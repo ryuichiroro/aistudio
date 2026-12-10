@@ -7,6 +7,7 @@
 ├─ tsconfig.json         allowJs, checkJs, noEmit, strict, module/moduleResolution: nodenext, lib: dom + es2023。対象は packages/*/src と apps/*/*/src
 ├─ .gitattributes        * text=auto eol=lf（画像・音声は binary）
 ├─ .editorconfig / .gitignore
+├─ favicon.svg           全アプリ共通のアイコン（1 つだけ置き、各 index.html から相対パスで参照）
 ├─ apps/games/roguelike/ 最初のプロジェクト
 ├─ packages/<名前>/      @kit/<名前>（必要になったフェーズで作る）
 ├─ scripts/              dev-server.js, sync.js, test.js, check.js, lib/workspace.js（アプリ/パッケージ列挙の共通処理）
@@ -15,7 +16,7 @@
 
 ### アプリの形
 - `package.json`: name, private, type: module, displayName, description, `dependencies: {"@kit/x": "*"}`
-- `index.html`: `<!-- importmap:start -->`〜`<!-- importmap:end -->` の間を sync が生成
+- `index.html`: `<!-- importmap:start -->`〜`<!-- importmap:end -->` の間を sync が生成。`<link rel="icon" href="<ルートへの相対パス>/favicon.svg">` を書く
 - `src/`, `test/`, `CLAUDE.md`（固有ルール）
 
 ### パッケージの形
@@ -53,3 +54,8 @@
 - 2026-12-10 scripts に test.js / check.js — 成功 1 行・失敗箇所のみの出力でトークンを節約
 - 2026-12-10 TypeScript 7（ネイティブ版）を採用 — 最新安定版で checkJs の動作を確認済み
 - 2026-12-10 scripts と test/ は型検査の対象外 — @types/node を入れず開発用依存を typescript だけに保つため
+- 2026-12-10 favicon はルートの favicon.svg 1 つを相対パスで参照 — 複製せず、dev-server でも Pages のサブパスでも 404 にならない
+- 2026-12-10 @kit/rng は mulberry32、状態は 32bit 整数 1 つ — state に数値で入れて JSON 往復できる
+- 2026-12-10 @kit/grid の方向は文字列名（"n"〜"nw"）— アクション・状態にそのまま入る
+- 2026-12-10 @kit/input は割り当てを受け取り code → key の順で引く — キー割り当てはアプリの data、テンキーは NumLock に左右されない
+- 2026-12-10 roguelike: 進めない移動は同じ state を返しターンを消費しない — 壁にぶつかっても損をしない

@@ -1,4 +1,8 @@
-// roguelike の起動。P1 以降で状態の生成・入力・描画をここで接続する。
+// roguelike の起動。シードを決め、入力を reduce に、状態を描画につなぐ。
+import { createKeyboard } from "@kit/input";
+import { createGame, reduce } from "./core/reduce.js";
+import { KEY_BINDINGS } from "./data/keys.js";
+import { createRenderer } from "./ui/render.js";
 
 /**
  * アプリのルート要素を取得する。
@@ -10,4 +14,24 @@ function getRoot() {
   return root;
 }
 
-getRoot().dataset.ready = "true";
+/**
+ * URL の ?seed= があればそれを、なければランダムなシードを使う。
+ * @returns {number}
+ */
+function chooseSeed() {
+  const fromUrl = Number.parseInt(new URLSearchParams(location.search).get("seed") ?? "", 10);
+  return Number.isFinite(fromUrl) ? fromUrl >>> 0 : Math.floor(Math.random() * 2 ** 32);
+}
+
+const root = getRoot();
+const render = createRenderer(root);
+let state = createGame(chooseSeed());
+render(state);
+
+createKeyboard(KEY_BINDINGS).subscribe((action) => {
+  const next = reduce(state, action);
+  if (next === state) return;
+  state = next;
+  render(state);
+});
+root.dataset.ready = "true";

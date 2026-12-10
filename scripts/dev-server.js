@@ -32,7 +32,7 @@ function portal() {
   const items = listApps()
     .map((a) => `<li><a href="/${a.dir}/">${a.pkg.displayName ?? a.name}</a> — ${a.pkg.description ?? ""}</li>`)
     .join("\n");
-  return `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>aistudio</title><ul>\n${items}\n</ul></html>`;
+  return `<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>aistudio</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><ul>\n${items}\n</ul></html>`;
 }
 
 const server = createServer((req, res) => {

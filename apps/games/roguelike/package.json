@@ -4,5 +4,9 @@
   "type": "module",
   "displayName": "ローグライク",
   "description": "倒したモンスターが個体値つきで仲間になる階層式ローグライク",
-  "dependencies": {}
+  "dependencies": {
+    "@kit/grid": "*",
+    "@kit/input": "*",
+    "@kit/rng": "*"
+  }
 }
