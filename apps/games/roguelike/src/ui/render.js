@@ -1,16 +1,20 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
-import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, SLOT_LABELS } from "../data/view.js";
+import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, SLOT_LABELS, TOUCH } from "../data/view.js";
+import { SWIPE_THRESHOLD } from "../data/keys.js";
+import { createSwipe } from "@kit/input";
 import { INVENTORY_MAX, LEVEL } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
 import { playerStats } from "../core/stats.js";
-import { expForNext, scoreOf } from "../core/progress.js";
+import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
 import { allyBarText, createOfferDialog, drawAllyList } from "./allies.js";
+import { createScreens } from "./screens.js";
+import { createTouchControls } from "./controls.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {{ inventoryOpen: boolean, alliesOpen: boolean, selectedAlly: number | null }} ViewState 画面だけの状態（state には入れない） */
+/** @typedef {import("./screens.js").ScreenView & { inventoryOpen: boolean, alliesOpen: boolean, selectedAlly: number | null }} ViewState 画面だけの状態（state には入れない） */
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
@@ -18,10 +22,13 @@ import { allyBarText, createOfferDialog, drawAllyList } from "./allies.js";
  * @property {(index: number) => void} onUse 持ち物をクリックした
  * @property {(id: number) => void} onSelectAlly 仲間一覧の行をクリックした
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
+ * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
+ * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
 /**
  * root の中に画面を作る。キャラの待機アニメと画面幅の変化には自分で描き直す。
+ * 画面が狭いか指で操作する端末なら、パッドと画面ボタンを出してキーの説明を隠す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
  * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu> }}
@@ -32,11 +39,14 @@ export function createRenderer(root, handlers) {
   root.style.fontFamily = "ui-monospace, Consolas, 'Courier New', monospace";
   root.style.position = "relative";
   root.style.display = "inline-block";
+  root.style.maxWidth = "100%";
+  document.body.style.margin = "8px";
 
   const status = document.createElement("div");
   const allyBar = document.createElement("div");
   allyBar.style.minHeight = "1.3em";
-  const board = createBoard();
+  const board = createBoard(() => root.getBoundingClientRect().height - board.element.getBoundingClientRect().height);
+  board.element.style.touchAction = "none";
   const log = document.createElement("div");
   log.style.whiteSpace = "pre";
   log.style.minHeight = `${LOG_LINES * 1.3}em`;
@@ -49,20 +59,35 @@ export function createRenderer(root, handlers) {
   help.textContent = TEXT.help;
   const menu = createMonsterMenu({ onAttack: handlers.onAttack });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
-  const overlay = createOverlay();
-  root.replaceChildren(status, allyBar, board.element, log, inventory, allyList, help, menu.element, offer.element, overlay.element);
+  const controls = createTouchControls(handlers.onInput);
+  const screens = createScreens({ onConfirm: handlers.onConfirm });
+  root.replaceChildren(status, allyBar, board.element, log, controls.element, inventory, allyList, help, menu.element, offer.element, screens.element);
+  createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
+    swipedAt = performance.now();
+    handlers.onInput({ type: "move", dir });
+  });
+  const coarse = matchMedia("(pointer: coarse)");
+  const layout = () => {
+    const touch = coarse.matches || document.documentElement.clientWidth < TOUCH.breakpoint;
+    controls.element.style.display = touch ? "flex" : "none";
+    help.style.display = touch ? "none" : "block";
+  };
+  layout();
 
   /** @type {GameState | null} */
   let last = null;
+  /** スワイプの直後に来るクリックは無視する（スワイプを敵のクリックと取り違えない） */
+  let swipedAt = -Infinity;
   board.element.addEventListener("click", (e) => {
     if (!last) return;
     e.stopPropagation();
+    if (performance.now() - swipedAt < TOUCH.swipeClickGuardMs) return;
     const rect = root.getBoundingClientRect();
-    handlers.onBoardClick(board.cellAt(last, e.clientX, e.clientY), e.clientX - rect.left, e.clientY - rect.top);
+    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), e.clientX - rect.left, e.clientY - rect.top);
   });
   const redrawBoard = () => { if (last) board.draw(last, performance.now()); };
   setInterval(redrawBoard, IDLE_FRAME_MS);
-  addEventListener("resize", redrawBoard);
+  addEventListener("resize", () => { layout(); redrawBoard(); });
 
   return {
     menu,
@@ -80,7 +105,7 @@ export function createRenderer(root, handlers) {
       drawInventory(inventory, state, view.inventoryOpen, handlers.onUse);
       drawAllyList(allyList, state, { open: view.alliesOpen, selectedId: view.selectedAlly }, handlers.onSelectAlly);
       offer.update(state);
-      overlay.update(state);
+      screens.update(state, view);
     },
   };
 }
@@ -112,37 +137,3 @@ function drawInventory(el, state, open, onUse) {
   el.replaceChildren(title, ...rows);
 }
 
-/**
- * ゲームオーバー / クリア画面（盤面の上に重ねる）。
- * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
- */
-function createOverlay() {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: "2",
-    flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.4em",
-  });
-  const title = document.createElement("div");
-  title.style.fontSize = "1.8em";
-  const stats = document.createElement("div");
-  stats.style.textAlign = "center";
-  stats.style.whiteSpace = "pre";
-  const hint = document.createElement("div");
-  hint.style.color = THEME.muted;
-  hint.style.marginTop = "0.8em";
-  hint.textContent = TEXT.endHint;
-  element.append(title, stats, hint);
-  return {
-    element,
-    update(state) {
-      const ended = state.status !== "playing";
-      element.style.display = ended ? "flex" : "none";
-      element.dataset.end = ended ? state.status : "";
-      if (!ended) return;
-      const cleared = state.status === "cleared";
-      title.textContent = cleared ? TEXT.clearTitle : TEXT.gameOverTitle;
-      title.style.color = cleared ? THEME.accent : THEME.danger;
-      stats.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state) }).join("\n");
-    },
-  };
-}

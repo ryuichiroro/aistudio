@@ -1,0 +1,60 @@
+// タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。どちらもハイスコアを出す。描画のみ。
+import { THEME, TEXT } from "../data/view.js";
+import { scoreOf } from "../core/progress.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
+/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1） */
+
+/**
+ * 重ねる画面を作る。どこをタップしても onConfirm（開始 / タイトルへ）。
+ * @param {{ onConfirm: () => void }} handlers
+ * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView) => void }}
+ */
+export function createScreens(handlers) {
+  const element = document.createElement("div");
+  Object.assign(element.style, {
+    position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: "2", cursor: "pointer",
+    flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.4em", textAlign: "center", padding: "0 0.5em",
+  });
+  const title = document.createElement("div");
+  title.style.fontSize = "1.8em";
+  const body = document.createElement("div");
+  body.style.whiteSpace = "pre-wrap";
+  const record = document.createElement("div");
+  record.style.color = THEME.accent;
+  const scores = document.createElement("div");
+  Object.assign(scores.style, { whiteSpace: "pre", marginTop: "0.6em", textAlign: "left" });
+  const hint = document.createElement("div");
+  hint.style.color = THEME.muted;
+  hint.style.marginTop = "0.8em";
+  element.append(title, body, record, scores, hint);
+  element.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
+
+  return {
+    element,
+    update(state, view) {
+      const ended = state.status !== "playing";
+      const shown = !view.started || ended;
+      element.style.display = shown ? "flex" : "none";
+      element.dataset.screen = !shown ? "" : ended ? state.status : "title";
+      if (!shown) return;
+      if (ended) {
+        const cleared = state.status === "cleared";
+        title.textContent = cleared ? TEXT.clearTitle : TEXT.gameOverTitle;
+        title.style.color = cleared ? THEME.accent : THEME.danger;
+        body.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state) }).join("\n");
+        record.textContent = view.lastRank >= 0 ? TEXT.newRecord(view.lastRank) : "";
+        hint.textContent = TEXT.endHint;
+      } else {
+        title.textContent = TEXT.gameTitle;
+        title.style.color = THEME.accent;
+        body.textContent = TEXT.gameSubtitle;
+        record.textContent = "";
+        hint.textContent = TEXT.titleHint;
+      }
+      const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
+      scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");
+    },
+  };
+}

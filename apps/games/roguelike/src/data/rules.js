@@ -71,3 +71,6 @@ export const RECRUIT = Object.freeze({ perLevel: 0.005, max: 0.75, maxAllies: 3 
 
 /** 仲間の行動（GD 10 章）: プレイヤーから保つ距離、戦いに行く敵までの距離、加わる・階を移るときに置く場所を探す半径 */
 export const ALLY = Object.freeze({ keepDistance: 2, engageRange: 3, placeRadius: 3 });
+
+/** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
+export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });

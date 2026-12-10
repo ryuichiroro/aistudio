@@ -11,29 +11,40 @@ import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
 /**
  * 盤面の canvas と、state を描く関数、画面上の位置からマスを引く関数を作る。
- * @returns {{ element: HTMLCanvasElement, draw: (state: GameState, timeMs: number) => void, cellAt: (state: GameState, clientX: number, clientY: number) => import("@kit/grid").Point }}
+ * 画面に全体が入らないときはプレイヤーを中心にした一部（カメラ）だけを描く。
+ * @param {() => number} reservedHeight 盤面以外が使う縦の高さ（px）。盤面の行数を決めるのに使う
+ * @returns {{ element: HTMLCanvasElement, draw: (state: GameState, timeMs: number) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }} cellAt は最後に描いた範囲で引く
  */
-export function createBoard() {
+export function createBoard(reservedHeight) {
   const element = document.createElement("canvas");
   element.style.display = "block";
   element.style.margin = "0.5em 0";
   makePixelated(element);
   const ctx = element.getContext("2d");
   if (!ctx) throw new Error("createBoard: 2d context を取得できません");
+  /** 最後に描いた範囲（マス） */
+  let view = { x: 0, y: 0, cols: 1, rows: 1 };
 
   return {
     element,
     draw(state, timeMs) {
       const { width, height } = state.map;
-      const scale = fitScale(width * SPRITE_SIZE);
+      const available = document.documentElement.clientWidth - BOARD_SCALE.margin;
+      const scale = Math.min(BOARD_SCALE.max, Math.max(BOARD_SCALE.min, Math.floor(available / (width * SPRITE_SIZE))));
       const cell = SPRITE_SIZE * scale;
-      if (element.width !== width * cell || element.height !== height * cell) {
-        element.width = width * cell;
-        element.height = height * cell;
+      const cols = Math.max(1, Math.min(width, Math.floor(available / cell)));
+      const fitRows = Math.floor((window.innerHeight - reservedHeight()) / cell);
+      const rows = Math.min(height, Math.max(BOARD_SCALE.minRows, fitRows));
+      view = { x: cameraStart(state.player.x, cols, width), y: cameraStart(state.player.y, rows, height), cols, rows };
+      if (element.width !== cols * cell || element.height !== rows * cell) {
+        element.width = cols * cell;
+        element.height = rows * cell;
       }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = UNKNOWN_COLOR;
       ctx.fillRect(0, 0, element.width, element.height);
+      ctx.setTransform(1, 0, 0, 1, -view.x * cell, -view.y * cell);
 
       const visible = new Set(visibleIndices(state.map, state.player));
       for (let i = 0; i < state.map.tiles.length; i++) {
@@ -68,25 +79,25 @@ export function createBoard() {
       }
       drawActor(PLAYER.frames, PLAYER.palette, state.player.x, state.player.y);
     },
-    cellAt(state, clientX, clientY) {
+    cellAt(clientX, clientY) {
       const rect = element.getBoundingClientRect();
       return {
-        x: Math.floor(((clientX - rect.left) / rect.width) * state.map.width),
-        y: Math.floor(((clientY - rect.top) / rect.height) * state.map.height),
+        x: view.x + Math.floor(((clientX - rect.left) / rect.width) * view.cols),
+        y: view.y + Math.floor(((clientY - rect.top) / rect.height) * view.rows),
       };
     },
   };
 }
 
 /**
- * 画面幅に収まる最大の整数倍率（BOARD_SCALE の範囲）。
- * @param {number} baseWidth 1 倍のときの幅（px）
+ * カメラの左端（上端）: 中心を pos に合わせ、マップの外に出ないようにする。
+ * @param {number} pos
+ * @param {number} size 見せるマス数
+ * @param {number} total マップのマス数
  * @returns {number}
  */
-function fitScale(baseWidth) {
-  const available = document.documentElement.clientWidth - BOARD_SCALE.margin;
-  const fit = Math.floor(available / baseWidth);
-  return Math.min(BOARD_SCALE.max, Math.max(BOARD_SCALE.min, fit));
+function cameraStart(pos, size, total) {
+  return Math.max(0, Math.min(total - size, pos - Math.floor(size / 2)));
 }
 
 /**

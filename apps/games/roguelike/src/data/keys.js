@@ -62,3 +62,21 @@ export const KEY_BINDINGS = Object.freeze({
   Escape: { type: "close" },
 });
 
+
+/** スワイプとみなす最小の距離（px） */
+export const SWIPE_THRESHOLD = 24;
+
+/** 仮想 8 方向パッド（@kit/input の createPad に渡す。中央は足踏み）。label は表示 @type {readonly (readonly { label: string, input: KeyAction }[])[]} */
+export const TOUCH_PAD = Object.freeze([
+  [{ label: "↖", input: { type: "move", dir: "nw" } }, { label: "↑", input: { type: "move", dir: "n" } }, { label: "↗", input: { type: "move", dir: "ne" } }],
+  [{ label: "←", input: { type: "move", dir: "w" } }, { label: "・", input: { type: "wait" } }, { label: "→", input: { type: "move", dir: "e" } }],
+  [{ label: "↙", input: { type: "move", dir: "sw" } }, { label: "↓", input: { type: "move", dir: "s" } }, { label: "↘", input: { type: "move", dir: "se" } }],
+]);
+
+/** 画面ボタン（持ち物・仲間一覧・決定・閉じる）。1 列に並べる @type {readonly (readonly { label: string, input: KeyAction }[])[]} */
+export const TOUCH_BUTTONS = Object.freeze([
+  [{ label: "持ち物", input: { type: "inventory" } }],
+  [{ label: "仲間", input: { type: "allies" } }],
+  [{ label: "決定", input: { type: "confirm" } }],
+  [{ label: "閉じる", input: { type: "close" } }],
+]);

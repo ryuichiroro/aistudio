@@ -3,8 +3,11 @@
 /** 見たことがないマスの色 */
 export const UNKNOWN_COLOR = "#000000";
 
-/** 盤面の拡大率（整数）の範囲と、幅を測るときに引く左右の余白（px）。画面幅に収まる最大の倍率を選ぶ */
-export const BOARD_SCALE = Object.freeze({ min: 1, max: 4, margin: 32 });
+/**
+ * 盤面の拡大率（整数）の範囲、幅を測るときに引く左右の余白（px）、縦に見せる最小の行数。
+ * 画面幅に収まる最大の倍率を選び、全体が入らなければプレイヤー中心の一部だけ見せる
+ */
+export const BOARD_SCALE = Object.freeze({ min: 1, max: 4, margin: 16, minRows: 9 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
@@ -20,6 +23,12 @@ export const LOG_LINES = 4;
 
 /** 盤面で仲間に付ける印（マスの左上の四角）の色と、1 倍のときの大きさ（ドット） */
 export const ALLY_MARK = Object.freeze({ color: "#5dff9a", size: 3 });
+
+/** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
+export const TOUCH = Object.freeze({ breakpoint: 640, buttonSize: 48, buttonWidth: 76, gap: 4, swipeClickGuardMs: 400 });
+
+/** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
+export const MENU_WIDTH = 160;
 
 /** 満腹度がこの値以下なら危険色 */
 export const SATIETY_DANGER = 20;
@@ -66,7 +75,16 @@ export const TEXT = Object.freeze({
   clearTitle: "ダンジョン踏破！",
   /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number }} s */
   endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
-  endHint: "Enter で最初から",
+  endHint: "Enter / タップでタイトルへ",
+  gameTitle: "ローグライク",
+  gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
+  titleHint: "Enter / タップで開始",
+  highScoresTitle: "ハイスコア",
+  noHighScores: "まだ記録がない",
+  /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean }} e */
+  highScoreRow: (rank, e) => `${rank + 1}. ${String(e.score).padStart(5)}  ${e.floor}F Lv${e.level}${e.cleared ? " 踏破" : ""}`,
+  /** @param {number} rank 0 始まり */
+  newRecord: (rank) => `ハイスコア ${rank + 1} 位！`,
 });
 
 /** 開発用ページ（sprites.html）の拡大率と文言 */

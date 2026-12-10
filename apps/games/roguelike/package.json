@@ -10,6 +10,7 @@
     "@kit/input": "*",
     "@kit/pathfinding": "*",
     "@kit/pixel": "*",
-    "@kit/rng": "*"
+    "@kit/rng": "*",
+    "@kit/storage": "*"
   }
 }
