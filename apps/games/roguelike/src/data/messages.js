@@ -17,4 +17,24 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   enemyMiss: (name) => `${name}の攻撃をかわした。`,
   playerDown: "あなたは力尽きた……",
+  bossArrive: "奥から重い足音が響く。この階の主がいる……",
+  /** @param {string} name */
+  cleared: (name) => `${name}を打ち倒した！ ダンジョンを踏破した！`,
+  /** @param {number} level */
+  levelUp: (level) => `レベルが上がった！ Lv ${level} になった。`,
+  /** @param {number} satiety 20 か 0 */
+  hunger: (satiety) => (satiety === 0 ? "お腹が空きすぎて体力が削れていく……" : "お腹が空いてきた。"),
+  starveDown: "空腹のまま力尽きた……",
+  /** @param {string} name */
+  pickUp: (name) => `${name}を拾った。`,
+  /** @param {string} name */
+  bagFull: (name) => `持ち物がいっぱいで${name}を拾えない。`,
+  /** @param {string} name @param {number} amount */
+  healed: (name, amount) => `${name}を使った。HP が ${amount} 回復した。`,
+  /** @param {string} name @param {number} amount */
+  fed: (name, amount) => `${name}を食べた。満腹度が ${amount} 回復した。`,
+  /** @param {string} name */
+  recruitUp: (name) => `${name}を吹いた。この階のモンスターが心を開きやすくなった。`,
+  /** @param {string} name */
+  revealed: (name) => `${name}を広げた。この階の地形が分かった。`,
 });

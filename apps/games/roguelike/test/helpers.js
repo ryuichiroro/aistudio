@@ -1,14 +1,14 @@
 // テスト用: 文字列の図から GameState を作る。
 import { TILE } from "../src/data/dungeon.js";
-import { PLAYER } from "../src/data/rules.js";
+import { PLAYER, SATIETY } from "../src/data/rules.js";
 import { monsterStats } from "../src/core/monster.js";
 import { playerStats } from "../src/core/stats.js";
 
 /** 図の文字 → 種族 id */
-const LEGEND = /** @type {Record<string, string>} */ ({ m: "mokori", u: "tsunousa", k: "karatoge", h: "hibachi" });
+const LEGEND = /** @type {Record<string, string>} */ ({ m: "mokori", u: "tsunousa", k: "karatoge", h: "hibachi", B: "ooguro" });
 
 /**
- * # 壁、. 床、@ プレイヤー、m/u/k/h モンスター（Lv1、個体値 0、出現順は左上から）。
+ * # 壁、. 床、> 階段、@ プレイヤー、m/u/k/h/B モンスター（B はボス。Lv1、個体値 0、出現順は左上から）。
  * @param {string[]} rows
  * @param {{ rooms?: { x: number, y: number, w: number, h: number }[], level?: number, ivs?: number, rngState?: number }} [options]
  * @returns {import("../src/core/reduce.js").GameState}
@@ -34,14 +34,14 @@ export function fromAscii(rows, options = {}) {
         m.hp = monsterStats(m).hp;
         monsters.push(m);
       }
-      tiles.push(c === "#" ? TILE.wall : TILE.floor);
+      tiles.push(c === "#" ? TILE.wall : c === ">" ? TILE.stairs : TILE.floor);
     }
   }
   return {
     seed: 1, rngState: options.rngState ?? 1, floor: 1, turn: 0, status: "playing",
     map: { width, height, tiles, rooms: options.rooms ?? [] },
     seen: new Array(width * height).fill(0),
-    player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp },
-    monsters, nextId: monsters.length + 1, kills: 0, log: [],
+    player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0 },
+    monsters, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
   };
 }

@@ -8,7 +8,8 @@ export const BOARD_SCALE = Object.freeze({ min: 1, max: 4, margin: 32 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
-  background: "#12141a", text: "#c9ccd6", muted: "#7a7f8c", danger: "#ff6b6b", overlay: "rgba(10, 11, 15, 0.88)",
+  background: "#12141a", text: "#c9ccd6", muted: "#7a7f8c", danger: "#ff6b6b", accent: "#ffd36b", overlay: "rgba(10, 11, 15, 0.88)",
+  panel: "#1e2230", border: "#3a4054",
 });
 
 /** HP がこの割合以下なら危険色 */
@@ -17,15 +18,35 @@ export const HP_DANGER_RATIO = 0.3;
 /** ログの表示行数 */
 export const LOG_LINES = 4;
 
+/** 満腹度がこの値以下なら危険色 */
+export const SATIETY_DANGER = 20;
+
+/** 持ち物の番号キーの表示（KEY_BINDINGS の slot と同じ並び） */
+export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]);
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
-  /** @param {{ floor: number, level: number, hp: number, maxHp: number, turn: number }} s */
-  status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　ターン ${s.turn}`,
-  help: "移動・攻撃: 矢印 / テンキー / WASD+QEZC（斜めは QEZC・テンキー 7913）　足踏み: スペース",
+  /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
+  status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
+  help: [
+    "移動・攻撃: 矢印 / テンキー / WASD+QEZC（斜めは QEZC・テンキー 7913）　足踏み: スペース",
+    "階段を降りる: 階段の上で Enter　持ち物: I（開いて番号キーかクリックで使う）　見えているモンスターをクリック: 攻撃・調べる",
+  ].join("\n"),
+  /** @param {number} count @param {number} max */
+  inventoryTitle: (count, max) => `持ち物 ${count}/${max}（I）`,
+  inventoryEmpty: "何も持っていない",
+  /** @param {string} key @param {string} name */
+  inventoryItem: (key, name) => `${key}  ${name}`,
+  menuAttack: "攻撃",
+  menuAttackFar: "隣にいないので攻撃できない",
+  menuExamine: "調べる",
+  /** @param {{ name: string, level: number, rank: string, shiny: boolean }} e */
+  examine: (e) => [`${e.name}`, `Lv ${e.level}`, `ランク ${e.rank}`, e.shiny ? "色違い" : "通常の色"],
   gameOverTitle: "ゲームオーバー",
-  /** @param {{ floor: number, level: number, turn: number, kills: number, seed: number }} s */
-  gameOverStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `シード ${s.seed}`],
-  gameOverHint: "Enter で最初から",
+  clearTitle: "ダンジョン踏破！",
+  /** @param {{ floor: number, level: number, turn: number, kills: number, score: number, seed: number }} s */
+  endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `スコア ${s.score}`, `シード ${s.seed}`],
+  endHint: "Enter で最初から",
 });
 
 /** 開発用ページ（sprites.html）の拡大率と文言 */
@@ -36,6 +57,7 @@ export const SPRITE_SHEET = Object.freeze({
   lit: "見えている",
   seen: "見たことがある",
   player: "プレイヤー",
+  items: "アイテム",
   monsters: "モンスター",
   normal: "通常",
   shiny: "色違い",

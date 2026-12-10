@@ -1,25 +1,19 @@
 // 盤面上の共通操作: 占有の判定、攻撃、ログ。draft（reduce 内で複製した state）を直接書き換える。
 import { speciesById } from "../data/monsters.js";
-import { LOG_LIMIT } from "../data/rules.js";
+import { BOSS } from "../data/rules.js";
 import { MESSAGES, SHINY_MARK } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
+import { pushLog } from "./log.js";
+import { gainExp } from "./progress.js";
+
+export { pushLog };
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-
-/**
- * ログに 1 行足す（古い行は LOG_LIMIT を超えた分だけ捨てる）。
- * @param {GameState} draft
- * @param {string} text
- */
-export function pushLog(draft, text) {
-  draft.log.push(text);
-  if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
-}
 
 /**
  * 表示名（色違いは印つき）。
@@ -51,7 +45,7 @@ export function isOccupied(state, p) {
 }
 
 /**
- * プレイヤーが monsters[index] を攻撃する。倒したら取り除き、倒した数を増やす。
+ * プレイヤーが monsters[index] を攻撃する。倒したら取り除き、倒した数を増やして経験値（種族の経験値 × Lv）を得る。ボスならクリア。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {number} index
@@ -67,6 +61,12 @@ export function playerAttack(draft, rng, index) {
   draft.monsters.splice(index, 1);
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
+  if (target.species === BOSS.species) {
+    draft.status = "cleared";
+    pushLog(draft, MESSAGES.cleared(name));
+    return;
+  }
+  gainExp(draft, speciesById(target.species).exp * target.level);
 }
 
 /**

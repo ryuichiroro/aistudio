@@ -19,7 +19,7 @@ export const ROOMS = Object.freeze({
 export const MAX_REGENERATE = 50;
 
 /** マスの種類（state には数値で入る） */
-export const TILE = Object.freeze({ wall: 0, floor: 1 });
+export const TILE = Object.freeze({ wall: 0, floor: 1, stairs: 2 });
 
 /** 通れるマスの種類 @type {readonly number[]} */
-export const WALKABLE_TILES = Object.freeze([TILE.floor]);
+export const WALKABLE_TILES = Object.freeze([TILE.floor, TILE.stairs]);

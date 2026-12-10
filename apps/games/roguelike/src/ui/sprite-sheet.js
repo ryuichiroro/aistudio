@@ -1,7 +1,8 @@
 // 開発用ページ（sprites.html）: 全部の絵と色違い・暗い版を並べる。ゲーム本体からは使わない。
 import { pickFrame } from "@kit/pixel";
 import { SPECIES } from "../data/monsters.js";
-import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES } from "../data/sprites/index.js";
+import { ITEMS } from "../data/items.js";
+import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES, ITEM_SPRITES } from "../data/sprites/index.js";
 import { THEME, SPRITE_SHEET as T } from "../data/view.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
@@ -97,6 +98,7 @@ root.replaceChildren(
   h1,
   section(T.tiles, tileItems),
   section(T.player, characterFigures(T.player, PLAYER.frames, PLAYER.palette)),
+  section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
   ...SPECIES.map((s) => {
     const sprite = MONSTER_SPRITES[s.id];
     return section(`${T.monsters}: ${s.name}`, [

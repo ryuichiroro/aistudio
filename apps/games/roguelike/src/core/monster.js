@@ -1,9 +1,9 @@
 // モンスターの生成と出現（GD 6 章）。
 import { toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
-import { SPAWN } from "../data/rules.js";
+import { BOSS, SPAWN } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
-import { computeStats, rollIvs, rollShiny } from "./stats.js";
+import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -38,6 +38,17 @@ export function createMonster(rng, spec) {
 }
 
 /**
+ * ボスを作る（Lv・個体値は BOSS の固定値、色違いにならない。rng は使わない）。
+ * @param {{ id: number, x: number, y: number }} spec
+ * @returns {Monster}
+ */
+export function createBoss(spec) {
+  const ivs = uniformIvs(BOSS.iv);
+  const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
+  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null };
+}
+
+/**
  * 個体の現在の能力値（最大値）。
  * @param {Monster} m
  * @returns {Stats}
@@ -47,12 +58,12 @@ export function monsterStats(m) {
 }
 
 /**
- * その階に出る種族の id。
+ * その階に通常の出現で出る種族の id（ボスは含まない）。
  * @param {number} floor
  * @returns {string[]}
  */
 export function speciesForFloor(floor) {
-  return SPECIES.filter((s) => floor >= s.floors.min && floor <= s.floors.max).map((s) => s.id);
+  return SPECIES.filter((s) => !s.boss && floor >= s.floors.min && floor <= s.floors.max).map((s) => s.id);
 }
 
 /**

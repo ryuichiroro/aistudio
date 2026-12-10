@@ -4,7 +4,7 @@ import { checkSprite, spriteSize } from "@kit/pixel";
 import { SPECIES } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import {
-  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES,
+  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES,
 } from "../src/data/sprites/index.js";
 
 /**
@@ -51,4 +51,8 @@ test("全種族に 2 コマの絵と、通常・色違いのパレットがあ�
       assertSprite(`${s.id}[${i}] shiny`, rows, sprite.shinyPalette);
     });
   }
+});
+
+test("アイテムの絵は 16×16 で、記号がパレットにそろう", () => {
+  for (const [id, sprite] of Object.entries(ITEM_SPRITES)) assertSprite(id, sprite.rows, sprite.palette);
 });

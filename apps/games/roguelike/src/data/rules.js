@@ -3,11 +3,11 @@
 /** 能力の並び @type {readonly import("./monsters.js").StatKey[]} */
 export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd"]));
 
-/** プレイヤーの能力（GD 5 章）。個体値は全能力この値で固定 */
+/** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた）。個体値は全能力この値で固定 */
 export const PLAYER = Object.freeze({
   name: "あなた",
-  base: Object.freeze({ hp: 20, atk: 5, def: 3, spd: 5 }),
-  growth: Object.freeze({ hp: 4, atk: 1, def: 1, spd: 0.5 }),
+  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 5 }),
+  growth: Object.freeze({ hp: 5, atk: 1.5, def: 1.5, spd: 0.5 }),
   iv: 8,
   startLevel: 1,
 });
@@ -36,11 +36,32 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;
 
-/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
-export const SPAWN = Object.freeze({ initial: 5, interval: 40, max: 8, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
+/** 敵の出現（GD 6.1、入場時の数は 5 → 4 に調整）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
+export const SPAWN = Object.freeze({ initial: 4, interval: 40, max: 8, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
 
 /** 視界（GD 4 章）: 通路で見える距離 */
 export const VISION = Object.freeze({ corridorRadius: 1 });
 
 /** ログに残す行数（表示は TEXT 側で最新数行） */
 export const LOG_LIMIT = 50;
+
+/** レベル（GD 5 章）: 次の Lv に必要な累計経験値 = floor(expFactor × L²)、最大 Lv */
+export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
+
+/** 満腹度（GD 8 章）: 最大・開始値、減る間隔（ターン）、0 のとき毎ターン減る HP、警告を出す値 */
+export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze([20, 0]) });
+
+/** 自然回復（GD 8 章）: 0 から全回復するまでのターン数 */
+export const REGEN = Object.freeze({ fullTurns: 150 });
+
+/** 持ち物の上限（GD 9 章） */
+export const INVENTORY_MAX = 12;
+
+/** 階（GD 4 章）: 最後の階（ボスの階）、1 階に置くアイテム数、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数 */
+export const FLOORS = Object.freeze({ last: 5, itemsMin: 3, itemsMax: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
+
+/** ボス（GD 6.1）: 種族 id、Lv（固定）、個体値（全能力この値） */
+export const BOSS = Object.freeze({ species: "ooguro", level: 8, iv: 0 });
+
+/** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + クリアなら clearBonus（仲間の分は P4） */
+export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, clearBonus: 500 });

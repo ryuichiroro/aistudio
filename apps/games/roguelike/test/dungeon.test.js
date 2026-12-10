@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { generateDungeon } from "../src/core/dungeon.js";
 import { createGame } from "../src/core/reduce.js";
-import { MAP_SIZE, ROOMS, TILE } from "../src/data/dungeon.js";
+import { MAP_SIZE, ROOMS, TILE, WALKABLE_TILES } from "../src/data/dungeon.js";
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 1);
 
 /**
- * 4 方向の塗りつぶしで start から届く床の添字。
+ * 4 方向の塗りつぶしで start から届く通れるマス（床・階段）の添字。
  * @param {{ width: number, height: number, tiles: number[] }} map
  * @param {{ x: number, y: number }} start
  */
@@ -22,7 +22,7 @@ function reachable(map, start) {
       const y = p.y + dy;
       const i = y * map.width + x;
       if (x < 0 || y < 0 || x >= map.width || y >= map.height || seen.has(i)) continue;
-      if (map.tiles[i] !== TILE.floor) continue;
+      if (!WALKABLE_TILES.includes(map.tiles[i])) continue;
       seen.add(i);
       queue.push({ x, y });
     }
@@ -36,14 +36,15 @@ test("同じシードで同じダンジョン、違うシードで違うダン�
   assert.notDeepEqual(createGame(42).map.tiles, createGame(43).map.tiles);
 });
 
-test("複数シードで全部屋が連結し、床はすべて届く", () => {
+test("複数シードで全部屋が連結し、床と階段はすべて届く", () => {
   for (const seed of SEEDS) {
     const { map, player } = createGame(seed);
     const seen = reachable(map, player);
     for (const r of map.rooms) {
       assert.ok(seen.has(r.y * map.width + r.x), `seed ${seed}: 部屋 (${r.x},${r.y}) に届かない`);
     }
-    const floors = map.tiles.filter((t) => t === TILE.floor).length;
+    const floors = map.tiles.filter((t) => WALKABLE_TILES.includes(t)).length;
+    assert.equal(map.tiles.filter((t) => t === TILE.stairs).length, 1, `seed ${seed}: 1F の階段は 1 つ`);
     assert.equal(seen.size, floors, `seed ${seed}: 孤立した床がある`);
   }
 });

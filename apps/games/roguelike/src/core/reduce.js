@@ -1,19 +1,34 @@
 // ゲームの状態遷移。純粋関数: 入力 state を変えず、同じ state と action からは同じ結果を返す。
 import { createRng } from "@kit/rng";
 import { isDir, step } from "@kit/grid";
-import { MESSAGES } from "../data/messages.js";
-import { DOUBLE_ACTION_RATIO, PLAYER, SPAWN } from "../data/rules.js";
-import { generateDungeon, randomPointInRoom } from "./dungeon.js";
-import { canMove } from "./map.js";
-import { monsterStats, spawnMonster } from "./monster.js";
+import { TILE } from "../data/dungeon.js";
+import { DOUBLE_ACTION_RATIO, FLOORS, PLAYER, SATIETY, SPAWN } from "../data/rules.js";
+import { canMove, tileAt } from "./map.js";
+import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom } from "./vision.js";
-import { monsterIndexAt, playerAttack, pushLog } from "./actions.js";
+import { monsterIndexAt, playerAttack } from "./actions.js";
 import { monsterTurn } from "./ai.js";
+import { addMonster, enterFloor } from "./floor.js";
+import { pickUp, useItem } from "./items.js";
+import { tickSurvival } from "./survival.js";
+import { attackDir } from "./command.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
 /** @typedef {import("@kit/rng").Rng} Rng */
+
+/**
+ * プレイヤー。
+ * @typedef {object} Player
+ * @property {number} x
+ * @property {number} y
+ * @property {number} level
+ * @property {number} hp
+ * @property {number} exp 累計経験値
+ * @property {number} satiety 満腹度
+ * @property {number} regen 自然回復の端数（REGEN.fullTurns たまると HP +1）
+ */
 
 /**
  * JSON にできるゲーム状態。
@@ -22,19 +37,27 @@ import { monsterTurn } from "./ai.js";
  * @property {number} rngState 乱数の状態（@kit/rng）
  * @property {number} floor 階
  * @property {number} turn 経過ターン
- * @property {"playing" | "dead"} status
- * @property {import("./dungeon.js").DungeonMap} map
+ * @property {"playing" | "dead" | "cleared"} status
+ * @property {import("./dungeon.js").DungeonMap} map 階段は tiles の TILE.stairs
  * @property {number[]} seen 既知マップ（行優先、1 = 見たことがある）
- * @property {{ x: number, y: number, level: number, hp: number }} player
+ * @property {Player} player
  * @property {import("./monster.js").Monster[]} monsters 出現順
+ * @property {import("./items.js").FloorItem[]} items 床のアイテム
+ * @property {string[]} inventory 持ち物（アイテム id、拾った順）
+ * @property {number} recruitBonus この階の仲間率の加算（招き笛。P4 で使う）
  * @property {number} nextId 次に出すモンスターの id
  * @property {number} kills 倒した数
  * @property {string[]} log 古い順
  */
 
 /**
- * @typedef {{ type: "move", dir: Dir } | { type: "wait" } | { type: "restart", seed: number }} Action
- * restart はゲームオーバー中だけ有効
+ * @typedef {{ type: "move", dir: Dir }
+ *   | { type: "wait" }
+ *   | { type: "descend" }
+ *   | { type: "use", index: number }
+ *   | { type: "attack", id: number }
+ *   | { type: "restart", seed: number }} Action
+ * descend は階段の上でだけ、attack は隣の見えているモンスターにだけ、restart は冒険が終わったあとだけ有効
  */
 
 /**
@@ -44,53 +67,66 @@ import { monsterTurn } from "./ai.js";
  */
 export function createGame(seed) {
   const rng = createRng(seed);
-  const map = generateDungeon(rng);
-  const pos = randomPointInRoom(rng, rng.pick(map.rooms));
   const level = PLAYER.startLevel;
   /** @type {GameState} */
   const state = {
-    seed: seed >>> 0, rngState: 0, floor: 1, turn: 0, status: "playing", map,
-    seen: new Array(map.width * map.height).fill(0),
-    player: { x: pos.x, y: pos.y, level, hp: playerStats(level).hp },
-    monsters: [], nextId: 1, kills: 0, log: [],
+    seed: seed >>> 0, rngState: 0, floor: 1, turn: 0, status: "playing",
+    map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
+    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0 },
+    monsters: [], items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, log: [],
   };
-  for (let i = 0; i < SPAWN.initial; i++) addMonster(state, rng);
-  state.seen = revealFrom(state.seen, map, state.player);
-  pushLog(state, MESSAGES.arrive(state.floor));
+  enterFloor(state, rng);
   state.rngState = rng.getState();
   return state;
 }
 
 /**
- * action を適用した次の状態。進めない移動や不明な action は同じ state をそのまま返す（ターンを消費しない）。
+ * action を適用した次の状態。行えない action や不明な action は同じ state をそのまま返す（ターンを消費しない）。
  * @param {GameState} state
  * @param {Action} action
  * @returns {GameState}
  */
 export function reduce(state, action) {
-  if (state.status === "dead") {
+  if (state.status !== "playing") {
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
   switch (action.type) {
     case "move": {
-      if (!isDir(action.dir)) return state;
+      if (!isDir(action.dir) || !canMove(state.map, state.player, action.dir)) return state;
       const to = step(state.player, action.dir);
       const index = monsterIndexAt(state, to);
-      if (!canMove(state.map, state.player, action.dir)) return state;
       return playTurn(state, (draft, rng) => {
-        if (index >= 0) playerAttack(draft, rng, index);
-        else { draft.player.x = to.x; draft.player.y = to.y; }
+        if (index >= 0) { playerAttack(draft, rng, index); return; }
+        draft.player.x = to.x;
+        draft.player.y = to.y;
+        pickUp(draft);
       });
+    }
+    case "attack": {
+      const dir = attackDir(state, action.id);
+      return dir ? reduce(state, { type: "move", dir }) : state;
     }
     case "wait":
       return playTurn(state, () => {});
+    case "use":
+      if (!Number.isInteger(action.index) || action.index < 0 || action.index >= state.inventory.length) return state;
+      return playTurn(state, (draft) => useItem(draft, action.index));
+    case "descend": {
+      if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;
+      const draft = copyState(state);
+      const rng = createRng(state.rngState);
+      draft.floor += 1;
+      enterFloor(draft, rng);
+      draft.rngState = rng.getState();
+      return draft;
+    }
     default:
       return state;
   }
 }
 
 /**
- * 1 ターン進める: プレイヤー → 敵（出現順）→ 2 回行動の敵の 2 回目 → 追加出現 → 既知マップ更新。
+ * 1 ターン進める: プレイヤー → 敵（出現順）→ 2 回行動の敵の 2 回目 → 満腹度と自然回復 → 追加出現 → 既知マップ更新。
  * @param {GameState} state
  * @param {(draft: GameState, rng: Rng) => void} playerAction
  * @returns {GameState}
@@ -105,13 +141,14 @@ function playTurn(state, playerAction) {
     .map((m) => m.id));
   for (const pass of [false, true]) {
     for (const m of draft.monsters.slice()) {
-      if (draft.status === "dead") break;
+      if (draft.status !== "playing") break;
       if (pass && !fastIds.has(m.id)) continue;
       monsterTurn(draft, rng, m);
     }
   }
 
   draft.turn += 1;
+  if (draft.status === "playing") tickSurvival(draft);
   if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
     addMonster(draft, rng);
   }
@@ -121,19 +158,7 @@ function playTurn(state, playerAction) {
 }
 
 /**
- * 出せる場所があれば 1 体追加する。
- * @param {GameState} draft
- * @param {Rng} rng
- */
-function addMonster(draft, rng) {
-  const m = spawnMonster(rng, draft);
-  if (!m) return;
-  draft.monsters.push(m);
-  draft.nextId += 1;
-}
-
-/**
- * 1 ターン分だけ書き換えてよい複製。map と seen は書き換えないので共有する（seen は revealFrom が新しい配列を返す）。
+ * 1 ターン分だけ書き換えてよい複製。map と seen は書き換えないので共有する（seen は新しい配列に差し替える）。
  * @param {GameState} state
  * @returns {GameState}
  */
@@ -142,6 +167,8 @@ function copyState(state) {
     ...state,
     player: { ...state.player },
     monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal } })),
+    items: state.items.map((it) => ({ ...it })),
+    inventory: state.inventory.slice(),
     log: state.log.slice(),
   };
 }

@@ -1,4 +1,4 @@
-// 絵のまとめ。ui と開発用ページはここから読む。種族を増やすときは絵のファイルを足して MONSTER_SPRITES に 1 件足す。
+// 絵のまとめ。ui と開発用ページはここから読む。種族・アイテムを増やすときは絵のファイルを足して MONSTER_SPRITES / ITEM_SPRITES に 1 件足す。
 import { TILE } from "../dungeon.js";
 import { TILE_PALETTE, TILE_SEEN_PALETTE, FLOOR, WALL, STAIRS } from "./tiles.js";
 import { PLAYER_SPRITE } from "./player.js";
@@ -6,11 +6,14 @@ import { MOKORI_SPRITE } from "./mokori.js";
 import { TSUNOUSA_SPRITE } from "./tsunousa.js";
 import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
+import { OOGURO_SPRITE } from "./ooguro.js";
+import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
 /** @typedef {Readonly<{ palette: Palette, frames: readonly Pixmap[] }>} CharacterSprite */
 /** @typedef {Readonly<{ palette: Palette, shinyPalette: Palette, frames: readonly Pixmap[] }>} MonsterSprite */
+/** @typedef {Readonly<{ palette: Palette, rows: Pixmap }>} ItemSprite */
 
 /** 1 マスのドット数（縦横） */
 export const SPRITE_SIZE = 16;
@@ -25,7 +28,7 @@ export const TILE_PALETTES = Object.freeze({ lit: TILE_PALETTE, seen: TILE_SEEN_
 export const TILE_ART = Object.freeze({ floor: FLOOR, wall: WALL, stairs: Object.freeze([STAIRS]) });
 
 /** マスの種類 → 模様違いの並び @type {Readonly<Record<number, readonly Pixmap[]>>} */
-export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR });
+export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]) });
 
 /** @type {CharacterSprite} */
 export const PLAYER = PLAYER_SPRITE;
@@ -36,4 +39,13 @@ export const MONSTER_SPRITES = Object.freeze({
   tsunousa: TSUNOUSA_SPRITE,
   karatoge: KARATOGE_SPRITE,
   hibachi: HIBACHI_SPRITE,
+  ooguro: OOGURO_SPRITE,
+});
+
+/** アイテム id → 絵 @type {Readonly<Record<string, ItemSprite>>} */
+export const ITEM_SPRITES = Object.freeze({
+  herb: HERB_SPRITE,
+  bread: BREAD_SPRITE,
+  flute: FLUTE_SPRITE,
+  chart: CHART_SPRITE,
 });

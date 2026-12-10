@@ -11,7 +11,8 @@
  * @property {StatBlock} growth 成長率
  * @property {number} recruitRate 仲間率（0〜1、P4 で使う）
  * @property {number} exp 経験値（P3 で使う）
- * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む）
+ * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む。ボスは BOSS の設定で出す）
+ * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
  */
 
 /** @type {readonly Readonly<Species>[]} */
@@ -39,6 +40,12 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 8, atk: 5, def: 2, spd: 8 }),
     growth: Object.freeze({ hp: 2.2, atk: 1.1, def: 0.6, spd: 0.8 }),
     recruitRate: 0.12, exp: 4, floors: Object.freeze({ min: 3, max: 5 }),
+  }),
+  Object.freeze({
+    id: "ooguro", name: "オオグロガネ",
+    base: Object.freeze({ hp: 90, atk: 13, def: 9, spd: 6 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
 ]);
 

@@ -1,6 +1,6 @@
 // 盤面をドット絵で canvas に描く。描画のみ。
 import { pickFrame } from "@kit/pixel";
-import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_SCALE } from "../data/view.js";
 import { visibleIndices } from "../core/vision.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
@@ -10,8 +10,8 @@ import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 /** @typedef {import("@kit/pixel").Palette} Palette */
 
 /**
- * 盤面の canvas と、state を描く関数を作る。
- * @returns {{ element: HTMLCanvasElement, draw: (state: GameState, timeMs: number) => void }}
+ * 盤面の canvas と、state を描く関数、画面上の位置からマスを引く関数を作る。
+ * @returns {{ element: HTMLCanvasElement, draw: (state: GameState, timeMs: number) => void, cellAt: (state: GameState, clientX: number, clientY: number) => import("@kit/grid").Point }}
  */
 export function createBoard() {
   const element = document.createElement("canvas");
@@ -50,11 +50,23 @@ export function createBoard() {
         if (!visible.has(y * width + x)) return;
         ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), palette, scale), x * cell, y * cell);
       };
+      for (const it of state.items) {
+        if (!visible.has(it.y * width + it.x)) continue;
+        const sprite = ITEM_SPRITES[it.kind];
+        ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
+      }
       for (const m of state.monsters) {
         const sprite = MONSTER_SPRITES[m.species];
         drawActor(sprite.frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y);
       }
       drawActor(PLAYER.frames, PLAYER.palette, state.player.x, state.player.y);
+    },
+    cellAt(state, clientX, clientY) {
+      const rect = element.getBoundingClientRect();
+      return {
+        x: Math.floor(((clientX - rect.left) / rect.width) * state.map.width),
+        y: Math.floor(((clientY - rect.top) / rect.height) * state.map.height),
+      };
     },
   };
 }
