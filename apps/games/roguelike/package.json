@@ -1,0 +1,8 @@
+{
+  "name": "roguelike",
+  "private": true,
+  "type": "module",
+  "displayName": "ローグライク",
+  "description": "倒したモンスターが個体値つきで仲間になる階層式ローグライク",
+  "dependencies": {}
+}

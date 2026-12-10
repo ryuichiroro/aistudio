@@ -1,0 +1,21 @@
+{
+  "name": "aistudio",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "test": "node scripts/test.js",
+    "check": "node scripts/check.js",
+    "sync": "node scripts/sync.js"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

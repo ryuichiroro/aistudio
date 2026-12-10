@@ -6,19 +6,7 @@
 - ゲームの仕様は `apps/games/roguelike/GAME-DESIGN.md`（GD）
 
 ## 完了
-（まだなし）
-
-## P0 土台
-- [ ] ルート package.json: private, type: module, workspaces `["packages/*", "apps/*/*"]`, engines `node >=22`, devDependencies `typescript`, scripts `dev` / `test` / `check` / `sync`
-- [ ] tsconfig.json、.gitattributes、.gitignore（node_modules, dist）、.editorconfig（UTF-8, LF, 2 スペース）
-- [ ] scripts/dev-server.js、scripts/sync.js、scripts/test.js、scripts/check.js
-- [ ] apps/games/roguelike/: package.json、index.html（import map の区切りコメント付き）、src/main.js
-
-完了条件:
-- `npm install` が成功し、依存は typescript のみ
-- `npm run dev` で roguelike の空ページが開き、コンソールにエラーなし
-- `npm run sync` が import map を書き込み、2 回目は変更なし
-- `npm test` と `npm run check` がそれぞれ 1 行で成功を出す。わざと失敗させると失敗箇所だけ出て終了コード 1（確認後に戻す）
+- [x] P0 土台 — 2026-12-10
 
 ## P1 歩けるダンジョン
 - [ ] @kit/rng: シード付き乱数（int, float, pick, shuffle, chance）。状態を数値で取得・復元できる

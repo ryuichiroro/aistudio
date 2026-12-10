@@ -4,12 +4,12 @@
 ```
 /
 ├─ package.json          workspaces: ["packages/*", "apps/*/*"], engines.node >=22, devDependencies: typescript のみ
-├─ tsconfig.json         allowJs, checkJs, noEmit, strict, module/moduleResolution: nodenext, lib: dom + es2023
+├─ tsconfig.json         allowJs, checkJs, noEmit, strict, module/moduleResolution: nodenext, lib: dom + es2023。対象は packages/*/src と apps/*/*/src
 ├─ .gitattributes        * text=auto eol=lf（画像・音声は binary）
 ├─ .editorconfig / .gitignore
 ├─ apps/games/roguelike/ 最初のプロジェクト
 ├─ packages/<名前>/      @kit/<名前>（必要になったフェーズで作る）
-├─ scripts/              dev-server.js, sync.js, test.js, check.js
+├─ scripts/              dev-server.js, sync.js, test.js, check.js, lib/workspace.js（アプリ/パッケージ列挙の共通処理）
 └─ docs/
 ```
 
@@ -51,3 +51,5 @@
 - 2026-12-10 Node は workspaces、ブラウザは import map — 同じ `@kit/*` 指定子で両方動く
 - 2026-12-10 import map は sync が相対パスで生成 — 書き漏れ防止、dev と本番で HTML を変えない
 - 2026-12-10 scripts に test.js / check.js — 成功 1 行・失敗箇所のみの出力でトークンを節約
+- 2026-12-10 TypeScript 7（ネイティブ版）を採用 — 最新安定版で checkJs の動作を確認済み
+- 2026-12-10 scripts と test/ は型検査の対象外 — @types/node を入れず開発用依存を typescript だけに保つため

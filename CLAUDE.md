@@ -7,7 +7,7 @@
 ## 構成
 - `apps/games/roguelike/` … 最初のプロジェクト（固有のルールはその CLAUDE.md）
 - `packages/<名前>/` … 共有パッケージ `@kit/<名前>`。入口は `src/index.js`、README 冒頭に API 要約
-- `scripts/` … dev-server.js, sync.js, test.js, check.js
+- `scripts/` … dev-server.js, sync.js, test.js, check.js（共通処理は lib/workspace.js）
 - `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ
 
 ## ルール
