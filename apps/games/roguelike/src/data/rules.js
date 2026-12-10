@@ -84,5 +84,8 @@ export const EXP_SHARE = Object.freeze({ killer: 1, others: 1, min: 1 });
 /** 装備の枠（GD 9.1。中身は P9） */
 export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor", "accessory"]));
 
+/** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める */
+export const DEBUG_BOSS = Object.freeze({ level: 12 });
+
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });

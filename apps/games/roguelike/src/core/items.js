@@ -7,7 +7,7 @@ import { TILE } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { playerStats } from "./stats.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -81,6 +81,7 @@ export function useItem(draft, index) {
       const before = p.hp;
       p.hp = Math.min(playerStats(p.level).hp, p.hp + item.amount);
       pushLog(draft, MESSAGES.healed(item.name, p.hp - before));
+      pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
       break;
     }
     case "food": {

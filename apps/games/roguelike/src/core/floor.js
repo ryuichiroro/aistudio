@@ -8,6 +8,7 @@ import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
 import { pushLog } from "./log.js";
 import { placeAlliesNearPlayer } from "./allies.js";
+import { isWalkable } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -35,11 +36,16 @@ export function enterFloor(draft, rng) {
   placeAlliesNearPlayer(draft);
   draft.items = placeItems(rng, map, pos);
   draft.recruitBonus = 0;
+  draft.bossRoom = null;
+  draft.bossMet = false;
+  draft.stairsPrompt = false;
   draft.seen = new Array(map.width * map.height).fill(0);
   pushLog(draft, MESSAGES.arrive(draft.floor));
 
   if (isLast) {
-    const p = randomPointInRoom(rng, rng.pick(others));
+    const room = rng.pick(others);
+    const p = randomPointInRoom(rng, room);
+    draft.bossRoom = { ...room };
     draft.monsters.push(createBoss({ id: draft.nextId, x: p.x, y: p.y }));
     draft.nextId += 1;
     pushLog(draft, MESSAGES.bossArrive);
@@ -59,4 +65,21 @@ export function addMonster(draft, rng) {
   if (!m) return;
   draft.monsters.push(m);
   draft.nextId += 1;
+}
+
+/**
+ * 部屋の入口（部屋を囲む壁の輪のうち通れるマス。角は除く）のうち、上の行・左から最初のもの。なければ null。
+ * @param {import("./dungeon.js").DungeonMap} map
+ * @param {Room} room
+ * @returns {import("@kit/grid").Point | null}
+ */
+export function doorwayOf(map, room) {
+  for (let y = room.y - 1; y <= room.y + room.h; y++) {
+    for (let x = room.x - 1; x <= room.x + room.w; x++) {
+      const ring = x === room.x - 1 || x === room.x + room.w || y === room.y - 1 || y === room.y + room.h;
+      const corner = (x === room.x - 1 || x === room.x + room.w) && (y === room.y - 1 || y === room.y + room.h);
+      if (ring && !corner && isWalkable(map, { x, y })) return { x, y };
+    }
+  }
+  return null;
 }

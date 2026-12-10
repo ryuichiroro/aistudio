@@ -1,0 +1,134 @@
+// 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
+import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
+import { FX, FX_COLORS, FX_TEXT } from "../data/fx.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/log.js").UnitRef} UnitRef */
+/** @typedef {import("@kit/grid").Point} Point */
+/**
+ * タイムラインに入れる演出 1 つ。位置はマス。
+ * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
+ *   | { kind: "strike", at: Point, slash: boolean }
+ *   | { kind: "blink", unit: UnitRef, times: number }
+ *   | { kind: "popup", at: Point, text: string, color: string }
+ *   | { kind: "particles", at: Point, seed: number }
+ *   | { kind: "glow", at: Point }
+ *   | { kind: "shake", amplitude: number }
+ *   | { kind: "flash", peak: number }
+ *   | { kind: "banner", text: string }
+ *   | { kind: "hold" }} Effect hold はクリア / ゲームオーバー画面を出すのを待つ間
+ */
+/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" }>} Overlay 盤面の上に重ねて描くもの */
+/**
+ * ある時刻の描き方。
+ * @typedef {object} FxFrame
+ * @property {Point} shake 画面のずれ（マス）
+ * @property {number} flash 画面全体のフラッシュの不透明度
+ * @property {Record<string, Point>} offsets 駒（String(UnitRef)）のずれ（マス）
+ * @property {Record<string, true>} blinks 白く描く駒
+ * @property {{ effect: Overlay, t: number }[]} overlays
+ * @property {{ text: string, t: number } | null} banner 大きな名前の表示
+ */
+
+/**
+ * 演出の管理を作る。reduced() が true のときは揺れ・フラッシュ・踏み込みを弱く短く、点滅を 1 回にする。
+ * @param {{ reduced: () => boolean }} options
+ */
+export function createFx(options) {
+  /** @type {ReturnType<typeof createTimeline<Effect>>} */
+  const timeline = createTimeline();
+  /**
+   * @template {{ duration: number, amplitude?: number, peak?: number, times?: number }} S
+   * @param {S} spec
+   * @returns {S}
+   */
+  const tune = (spec) => reduceMotion(spec, options.reduced(), FX.reduced);
+
+  return {
+    /**
+     * next の事実から演出を足す。speed は早送りの倍率。
+     * @param {GameState} next
+     * @param {number} now
+     * @param {number} speed
+     */
+    play(next, now, speed) {
+      next.events.forEach((e, i) => {
+        /** @type {(effect: Effect, duration: number, delay?: number) => void} */
+        const add = (effect, duration, delay = 0) => timeline.add(effect, duration, now, { delay: i * FX.stagger + delay, speed });
+        switch (e.kind) {
+          case "attack": {
+            const lunge = tune(FX.lunge);
+            add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
+            const hitAt = lunge.duration / 2;
+            if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
+            const blink = tune(FX.blink);
+            add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
+            add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);
+            const color = e.target === "player" ? FX_COLORS.playerDamage : FX_COLORS.damage;
+            add({ kind: "popup", at: e.to, text: FX_TEXT.damage(e.damage), color }, FX.popup.duration, hitAt);
+            break;
+          }
+          case "defeat":
+            add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2);
+            if (e.boss) {
+              const flash = tune(FX.bossDefeat.flash);
+              add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
+              timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
+            }
+            break;
+          case "levelUp": {
+            const at = unitAt(next, e.unit);
+            if (at) add({ kind: "glow", at }, FX.levelUp.duration, FX.lunge.duration);
+            break;
+          }
+          case "heal":
+            add({ kind: "popup", at: unitAt(next, e.unit) ?? next.player, text: FX_TEXT.heal(e.amount), color: FX_COLORS.heal }, FX.popup.duration);
+            break;
+          case "bossRoom": {
+            const shake = tune(FX.bossEnter.shake);
+            add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
+            add({ kind: "banner", text: e.name }, FX.bossEnter.banner);
+            break;
+          }
+        }
+      });
+    },
+    /**
+     * now の描き方。
+     * @param {number} now
+     * @returns {FxFrame}
+     */
+    frame(now) {
+      /** @type {FxFrame} */
+      const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, blinks: {}, overlays: [], banner: null };
+      for (const { data: e, t } of timeline.active(now)) {
+        switch (e.kind) {
+          case "lunge": out.offsets[String(e.unit)] = lungeOffset(t, e.dx, e.dy, e.amplitude); break;
+          case "blink": if (blinkOn(t, e.times)) out.blinks[String(e.unit)] = true; break;
+          case "shake": { const s = shakeOffset(t, e.amplitude); out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y }; break; }
+          case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
+          case "banner": out.banner = { text: e.text, t }; break;
+          case "hold": break;
+          default: out.overlays.push({ effect: e, t });
+        }
+      }
+      return out;
+    },
+    /** @param {number} now @returns {boolean} 動いている演出があるか */
+    busy: (now) => timeline.busy(now),
+    /** @param {number} now @returns {boolean} 終了画面を出すのを待っているか */
+    holding: (now) => timeline.active(now).some((a) => a.data.kind === "hold"),
+    clear: () => timeline.clear(),
+  };
+}
+
+/**
+ * 駒の今の位置。いなければ null。
+ * @param {GameState} state
+ * @param {UnitRef} unit
+ * @returns {Point | null}
+ */
+function unitAt(state, unit) {
+  if (unit === "player") return state.player;
+  return state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit) ?? null;
+}

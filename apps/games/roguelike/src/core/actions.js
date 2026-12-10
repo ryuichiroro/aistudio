@@ -4,7 +4,7 @@ import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { returnEquipment } from "./equipment.js";
@@ -26,6 +26,7 @@ export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
   const { hit, damage } = rollAttack(rng, playerStats(draft.player.level).atk, monsterStats(target).def);
+  pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   hurtEnemy(draft, rng, target, damage, draft.player);
@@ -41,6 +42,7 @@ export function playerAttack(draft, rng, index) {
 export function allyAttack(draft, rng, ally, index) {
   const target = draft.monsters[index];
   const { hit, damage } = rollAttack(rng, monsterStats(ally).atk, monsterStats(target).def);
+  pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   hurtEnemy(draft, rng, target, damage, ally);
@@ -58,6 +60,7 @@ export function enemyAttack(draft, rng, m, target) {
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerStats(draft.player.level).def : monsterStats(/** @type {Ally} */ (target)).def;
   const { hit, damage } = rollAttack(rng, monsterStats(m).atk, def);
+  pushEvent(draft, { kind: "attack", from: at(m), to: at(target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {
     if (!hit) { pushLog(draft, MESSAGES.enemyMiss(name)); return; }
     pushLog(draft, MESSAGES.enemyHit(name, damage));
@@ -95,6 +98,7 @@ function hurtEnemy(draft, rng, target, damage, killer) {
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
   const species = speciesById(target.species);
+  pushEvent(draft, { kind: "defeat", at: at(target), id: target.id, boss: species.boss === true });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));
@@ -114,4 +118,13 @@ function hurtEnemy(draft, rng, target, damage, killer) {
  */
 export function expShare(base, isKiller) {
   return Math.max(EXP_SHARE.min, Math.floor(base * (isKiller ? EXP_SHARE.killer : EXP_SHARE.others)));
+}
+
+/**
+ * 位置だけの複製（事実の記録用）。
+ * @param {{ x: number, y: number }} p
+ * @returns {{ x: number, y: number }}
+ */
+function at(p) {
+  return { x: p.x, y: p.y };
 }

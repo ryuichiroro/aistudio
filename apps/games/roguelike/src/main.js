@@ -5,7 +5,8 @@ import { createStore } from "@kit/storage";
 import { createGame, reduce } from "./core/reduce.js";
 import { visibleMonsterAt } from "./core/command.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
-import { HIGH_SCORES, RECRUIT } from "./data/rules.js";
+import { DEBUG_BOSS, FLOORS, HIGH_SCORES, RECRUIT } from "./data/rules.js";
+import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { MENU_WIDTH } from "./data/view.js";
 import { createRenderer } from "./ui/render.js";
@@ -42,12 +43,25 @@ function randomSeed() {
 const scores = createStore({
   key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList,
 });
+/** ?debug=boss: ボス部屋の入口から始める開発用（ハイスコアに記録しない） */
+const debugBoss = new URLSearchParams(location.search).get("debug") === "boss";
+
+/**
+ * 新しい冒険の state。
+ * @param {number} seed
+ */
+function newGame(seed) {
+  return debugBoss ? createGame(seed, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true }) : createGame(seed);
+}
+
 const root = getRoot();
-let state = createGame(chooseSeed());
+let state = newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, fxSpeed: 1,
 };
+/** 押しっぱなしの判定: 直前の入力とその時刻 */
+let lastInput = { key: "", at: -Infinity };
 
 const screen = createRenderer(root, {
   onBoardClick(cell, left, top) {
@@ -64,6 +78,8 @@ const screen = createRenderer(root, {
   },
   onUi: handleUi,
   onAnswer: answer,
+  onDescend: () => dispatch({ type: "descend" }),
+  onStay: () => dispatch({ type: "stay" }),
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
 });
@@ -83,10 +99,12 @@ function dispatch(action) {
   const ended = state.status === "playing" && next.status !== "playing";
   state = next;
   if (ended) {
-    const result = addHighScore(scores.load(), scoreEntry(state));
-    scores.save(result.list);
-    view.highScores = result.list;
-    view.lastRank = result.rank;
+    if (!debugBoss) {
+      const result = addHighScore(scores.load(), scoreEntry(state));
+      scores.save(result.list);
+      view.highScores = result.list;
+      view.lastRank = result.rank;
+    }
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
     screen.menu.close();
@@ -150,8 +168,12 @@ function handleUi(cmd) {
  * @param {KeyAction} input
  */
 function handleInput(input) {
+  const key = JSON.stringify(input);
+  const now = performance.now();
+  view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
+  lastInput = { key, at: now };
   if (input.type === "confirm" && (!view.started || state.status !== "playing")) {
-    if (view.started) { state = createGame(randomSeed()); view.started = false; } // 終了画面 → タイトル
+    if (view.started) { state = newGame(randomSeed()); view.started = false; } // 終了画面 → タイトル
     else { view.started = true; view.lastRank = -1; } // タイトル → 冒険
     redraw();
     return;
@@ -180,6 +202,7 @@ function handleInput(input) {
       return;
     case "close":
       if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
+      if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
       screen.menu.close();
       view.inventoryOpen = view.alliesOpen = false;
       redraw();

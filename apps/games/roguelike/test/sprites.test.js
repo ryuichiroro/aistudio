@@ -4,7 +4,7 @@ import { checkSprite, spriteSize } from "@kit/pixel";
 import { SPECIES } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import {
-  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES,
+  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES,
 } from "../src/data/sprites/index.js";
 
 /**
@@ -55,4 +55,14 @@ test("全種族に 2 コマの絵と、通常・色違いのパレットがあ�
 
 test("アイテムの絵は 16×16 で、記号がパレットにそろう", () => {
   for (const [id, sprite] of Object.entries(ITEM_SPRITES)) assertSprite(id, sprite.rows, sprite.palette);
+});
+
+test("ボス部屋の絵は 16×16 で、明るい版・暗い版のパレットに記号がそろい、燭台の炎は 3 コマ", () => {
+  const all = [...BOSS_TILES.floor, ...BOSS_TILES.wall, BOSS_TILES.pillar, ...BOSS_TILES.candle, BOSS_TILES.circle];
+  all.forEach((rows, i) => {
+    assertSprite(`boss[${i}] lit`, rows, BOSS_TILES.palettes.lit);
+    assertSprite(`boss[${i}] seen`, rows, BOSS_TILES.palettes.seen);
+  });
+  assert.equal(BOSS_TILES.candle.length, 3);
+  assert.deepEqual(Object.keys(BOSS_TILES.palettes.lit).sort(), Object.keys(BOSS_TILES.palettes.seen).sort());
 });

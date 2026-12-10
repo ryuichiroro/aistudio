@@ -6,6 +6,7 @@
   "description": "倒したモンスターが個体値つきで仲間になる階層式ローグライク",
   "dependencies": {
     "@kit/fov": "*",
+    "@kit/fx": "*",
     "@kit/grid": "*",
     "@kit/input": "*",
     "@kit/pathfinding": "*",

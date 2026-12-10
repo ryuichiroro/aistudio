@@ -10,3 +10,23 @@ export function pushLog(draft, text) {
   draft.log.push(text);
   if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
 }
+
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {"player" | number} UnitRef プレイヤーか、仲間・敵の id */
+/**
+ * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
+ * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number }
+ *   | { kind: "defeat", at: Point, id: number, boss: boolean }
+ *   | { kind: "levelUp", unit: UnitRef }
+ *   | { kind: "heal", unit: UnitRef, amount: number }
+ *   | { kind: "bossRoom", name: string }} GameEvent
+ */
+
+/**
+ * そのターンの事実を 1 つ足す（state.events は reduce のたびに空から始まる）。
+ * @param {{ events: GameEvent[] }} draft
+ * @param {GameEvent} event
+ */
+export function pushEvent(draft, event) {
+  draft.events.push(event);
+}

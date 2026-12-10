@@ -2,7 +2,7 @@
 import { pickFrame } from "@kit/pixel";
 import { SPECIES } from "../data/monsters.js";
 import { ITEMS } from "../data/items.js";
-import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES, ITEM_SPRITES } from "../data/sprites/index.js";
+import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES } from "../data/sprites/index.js";
 import { THEME, SPRITE_SHEET as T } from "../data/view.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
@@ -94,9 +94,19 @@ const tileItems = Object.entries(TILE_ART).flatMap(([name, variants]) =>
     figure(`${name}${i + 1} ${T.seen}`, [rows], TILE_PALETTES.seen),
   ]));
 
+const B = BOSS_TILES;
+const bossItems = [
+  ...[...B.floor, ...B.wall, B.pillar, B.circle].flatMap((rows, i) => [
+    figure(`${i + 1} ${T.lit}`, [rows], B.palettes.lit),
+    figure(`${i + 1} ${T.seen}`, [rows], B.palettes.seen),
+  ]),
+  figure(T.animated, B.candle, B.palettes.lit),
+];
+
 root.replaceChildren(
   h1,
   section(T.tiles, tileItems),
+  section(T.bossRoom, bossItems),
   section(T.player, characterFigures(T.player, PLAYER.frames, PLAYER.palette)),
   section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
   ...SPECIES.map((s) => {

@@ -1,5 +1,8 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
-import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH } from "../data/view.js";
+import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
+import { FX_COLORS } from "../data/fx.js";
+import { createFx } from "./fx.js";
+import { createStairsDialog } from "./stairs.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { createSwipe } from "@kit/input";
 import { createTooltip } from "@kit/tooltip";
@@ -17,7 +20,10 @@ import { createInventory } from "./inventory.js";
 import { initLayout, applyLayout } from "./layout.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean }} ViewState 画面だけの状態（state には入れない） */
+/**
+ * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number }} ViewState
+ */
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
@@ -25,13 +31,15 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(index: number) => void} onUse 持ち物をクリックした
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
+ * @property {() => void} onDescend 階段の確認で進む
+ * @property {() => void} onStay 階段の確認でとどまる
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
 /**
  * root の中に画面を作る。表示領域いっぱいに広げ、横長なら盤面の右、縦長なら盤面の下に情報パネルを置く。
- * キャラの待機アニメと表示領域の変化には自分で描き直す。
+ * キャラの待機アニメ・演出・ボス部屋の炎と表示領域の変化には自分で描き直す（演出は state.events から作る）。
  * 画面が狭いか指で操作する端末なら、パッドと画面ボタンを出してキーの説明を隠す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
@@ -62,11 +70,20 @@ export function createRenderer(root, handlers) {
   const menu = createMonsterMenu({ onAttack: handlers.onAttack });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi);
+  const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const fx = createFx({ reduced: () => motion.matches });
+  const banner = document.createElement("div");
+  Object.assign(banner.style, {
+    position: "absolute", left: "0", right: "0", top: "38%", textAlign: "center", pointerEvents: "none", display: "none",
+    color: FX_COLORS.banner, fontWeight: "bold", textShadow: `0 0 6px ${THEME.background}, 0 0 2px ${THEME.background}`,
+  });
+  board.element.append(banner);
   const controls = createTouchControls(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm });
   const side = document.createElement("div");
   side.append(scroll, controls.element);
-  root.replaceChildren(main, side, menu.element, offer.element, overlay.element, screens.element);
+  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, overlay.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: controls.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -93,14 +110,47 @@ export function createRenderer(root, handlers) {
     const rect = root.getBoundingClientRect();
     handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), e.clientX - rect.left, e.clientY - rect.top);
   });
-  const redrawBoard = () => { if (last) board.draw(last, performance.now()); };
-  setInterval(redrawBoard, IDLE_FRAME_MS);
+  /** @type {ViewState | null} */
+  let lastView = null;
+  let lastIdleFrame = -1;
+  let wasHolding = false;
+  /** 盤面と名前の表示を now の演出つきで描く */
+  const redrawBoard = () => {
+    if (!last) return;
+    const now = performance.now();
+    const frame = fx.frame(now);
+    board.draw(last, now, frame);
+    banner.style.display = frame.banner ? "block" : "none";
+    if (frame.banner) {
+      banner.textContent = frame.banner.text;
+      banner.style.fontSize = `${Math.round(board.element.clientWidth * BANNER.widthRatio)}px`;
+      banner.style.opacity = String(frame.banner.t < BANNER.fadeFrom ? 1 : (1 - frame.banner.t) / (1 - BANNER.fadeFrom));
+    }
+  };
+  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマが変わったときだけ。終了画面の待ちが明けたら出す */
+  const tick = () => {
+    const now = performance.now();
+    const idleFrame = Math.floor(now / IDLE_FRAME_MS);
+    if (last && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
+    lastIdleFrame = idleFrame;
+    const holding = fx.holding(now);
+    if (wasHolding && !holding && last && lastView) screens.update(last, lastView, false);
+    wasHolding = holding;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
   addEventListener("resize", layout);
 
   return {
     menu,
     draw(state, view) {
+      const now = performance.now();
+      if (last && state !== last) {
+        if (state.seed !== last.seed || state.turn < last.turn) fx.clear(); // 新しい冒険
+        else fx.play(state, now, view.fxSpeed);
+      }
       last = state;
+      lastView = view;
       const p = state.player;
       const maxHp = playerStats(p.level).hp;
       const nextExp = p.level < LEVEL.maxLevel ? expForNext(p.level) : null;
@@ -108,13 +158,14 @@ export function createRenderer(root, handlers) {
       const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
       status.style.color = danger ? THEME.danger : THEME.text;
       drawAllyBar(allyBar, state, openAlly);
-      board.draw(state, performance.now());
+      redrawBoard();
       log.textContent = state.log.slice(-LOG_LINES).join("\n");
       inventory.update(state, view.inventoryOpen);
       drawAllyList(allyList, state, view.alliesOpen, openAlly);
       offer.update(state, view.compare !== null);
       overlay.update(state, view);
-      screens.update(state, view);
+      stairs.update(state);
+      screens.update(state, view, fx.holding(now));
     },
   };
 }

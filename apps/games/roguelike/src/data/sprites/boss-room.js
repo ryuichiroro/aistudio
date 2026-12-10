@@ -1,0 +1,181 @@
+// ボス部屋だけのタイルの絵（16×16、GD 13.2）。赤い絨毯の床・赤い目地の石壁・角の柱・上の壁の燭台（炎 3 コマ）・中央の魔法陣。
+
+/** 見えているときの色 */
+export const BOSS_TILE_PALETTE = Object.freeze({
+  ".": null,
+  r: "#6e1a22", R: "#4a0f16", q: "#842630", g: "#c9a24a", G: "#8a6a26",
+  K: "#3c2a32", k: "#2a1e24", h: "#57404a", m: "#5a1018",
+  p: "#7d7488", P: "#a49bb0", d: "#3e3846",
+  y: "#ffd35a", o: "#ff8a2a", w: "#e8e0cc",
+  v: "#b06cff", V: "#6f3fb0",
+});
+
+/** 見たことがあるだけのときの色（記号は同じ） */
+export const BOSS_TILE_SEEN_PALETTE = Object.freeze({
+  ".": null,
+  r: "#2c1216", R: "#1f0b0e", q: "#33161a", g: "#4d3f22", G: "#3a2e18",
+  K: "#1c161a", k: "#141013", h: "#261d22", m: "#260b0f",
+  p: "#35323a", P: "#423e47", d: "#1c1a20",
+  y: "#5a4a26", o: "#5a3a1e", w: "#4a4740",
+  v: "#3e2a55", V: "#2c1e40",
+});
+
+/** 絨毯の床（模様違い） */
+export const BOSS_FLOOR = Object.freeze([
+  Object.freeze([
+    "rrrrrrrrrrrrrrrr",
+    "rqrrrrrrrrrrrrqr",
+    "rrrrrrrgrrrrrrrr",
+    "rrrrrrgRgrrrrrrr",
+    "rrrrrgRqRgrrrrrr",
+    "rrrrgRqrqRgrrrrr",
+    "rrrrrgRqRgrrrrrr",
+    "rrrrrrgRgrrrrrrr",
+    "rrrrrrrgrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rqrrrrrrrrrrrrqr",
+    "rrrrrrrrrrrrrrrr",
+    "RRRRRRRRRRRRRRRR",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+  ]),
+  Object.freeze([
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrqrrrrrrrrrqrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrqqrrrrrrr",
+    "rrrrrrrqqrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+    "rrqrrrrrrrrrqrrr",
+    "RRRRRRRRRRRRRRRR",
+    "rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr",
+  ]),
+]);
+
+/** 赤い目地の石壁 */
+export const BOSS_WALL = Object.freeze([
+  Object.freeze([
+    "KKKKKKKmKKKKKKKm",
+    "KhhhhhKmKhhhhhKm",
+    "KkkkkkKmKkkkkkKm",
+    "KkkkkkKmKkkkkkKm",
+    "KkkkkkKmKkkkkkKm",
+    "KkkkkkKmKkkkkkKm",
+    "KKKKKKKmKKKKKKKm",
+    "mmmmmmmmmmmmmmmm",
+    "KKKmKKKKKKKmKKKK",
+    "hhKmKhhhhhKmKhhh",
+    "kkKmKkkkkkKmKkkk",
+    "kkKmKkkkkkKmKkkk",
+    "kkKmKkkkkkKmKkkk",
+    "kkKmKkkkkkKmKkkk",
+    "KKKmKKKKKKKmKKKK",
+    "mmmmmmmmmmmmmmmm",
+  ]),
+]);
+
+/** 角の柱（壁の代わりに描く） */
+export const BOSS_PILLAR = Object.freeze([
+  "gGGGGGGGGGGGGGGg",
+  "GggggggggggggggG",
+  "dGGGGGGGGGGGGGGd",
+  "ddpPPppppppPPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPppppppppPpdd",
+  "ddpPPppppppPPpdd",
+  "dGGGGGGGGGGGGGGd",
+  "GggggggggggggggG",
+  "gGGGGGGGGGGGGGGg",
+]);
+
+/** 燭台（上の壁に重ねる。炎が揺らめく 3 コマ） */
+export const BOSS_CANDLE = Object.freeze([
+  Object.freeze([
+    "................",
+    ".......y........",
+    "......yoy.......",
+    "......yoy.......",
+    ".......o........",
+    ".......w........",
+    ".......w........",
+    ".......w........",
+    ".....gggggg.....",
+    "......gGGg......",
+    ".......gg.......",
+    ".......gg.......",
+    "......gGGg......",
+    "................",
+    "................",
+    "................",
+  ]),
+  Object.freeze([
+    "........y.......",
+    ".......yy.......",
+    "......yoy.......",
+    "......yooy......",
+    ".......o........",
+    ".......w........",
+    ".......w........",
+    ".......w........",
+    ".....gggggg.....",
+    "......gGGg......",
+    ".......gg.......",
+    ".......gg.......",
+    "......gGGg......",
+    "................",
+    "................",
+    "................",
+  ]),
+  Object.freeze([
+    "................",
+    "......y.........",
+    "......yy........",
+    ".....yooy.......",
+    "......oo........",
+    ".......w........",
+    ".......w........",
+    ".......w........",
+    ".....gggggg.....",
+    "......gGGg......",
+    ".......gg.......",
+    ".......gg.......",
+    "......gGGg......",
+    "................",
+    "................",
+    "................",
+  ]),
+]);
+
+/** 床の魔法陣（部屋の中央の絨毯に重ねる） */
+export const BOSS_CIRCLE = Object.freeze([
+  "................",
+  ".....vvvvvv.....",
+  "...vvV....Vvv...",
+  "..vV...vv...Vv..",
+  ".vV...v..v...Vv.",
+  ".v...v....v...v.",
+  "vV..vvvvvvvv..Vv",
+  "v....v....v....v",
+  "v.....v..v.....v",
+  "vV.....vv.....Vv",
+  ".v............v.",
+  ".vV..........Vv.",
+  "..vV........Vv..",
+  "...vvV....Vvv...",
+  ".....vvvvvv.....",
+  "................",
+]);

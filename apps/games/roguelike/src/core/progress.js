@@ -3,7 +3,7 @@ import { LEVEL, SCORE } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -43,7 +43,10 @@ export function applyExp(unit, amount, maxHpAt) {
  * @param {number} amount
  */
 export function gainExp(draft, amount) {
-  for (const level of applyExp(draft.player, amount, (l) => playerStats(l).hp)) pushLog(draft, MESSAGES.levelUp(level));
+  for (const level of applyExp(draft.player, amount, (l) => playerStats(l).hp)) {
+    pushLog(draft, MESSAGES.levelUp(level));
+    pushEvent(draft, { kind: "levelUp", unit: "player" });
+  }
 }
 
 /**
@@ -55,6 +58,7 @@ export function gainExp(draft, amount) {
 export function allyGainExp(draft, ally, amount) {
   for (const level of applyExp(ally, amount, (l) => monsterStats({ ...ally, level: l }).hp)) {
     pushLog(draft, MESSAGES.allyLevelUp(monsterName(ally), level));
+    pushEvent(draft, { kind: "levelUp", unit: ally.id });
   }
 }
 

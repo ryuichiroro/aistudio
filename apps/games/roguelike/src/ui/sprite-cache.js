@@ -1,5 +1,6 @@
 // 絵を拡大済みの canvas にして使い回す。同じ絵・同じパレット・同じ倍率なら 1 回だけ作る。
 import { createSpriteCanvas } from "@kit/pixel";
+import { FX_COLORS } from "../data/fx.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
@@ -22,6 +23,23 @@ export function spriteCanvas(rows, palette, scale) {
   let canvas = byScale.get(scale);
   if (!canvas) { canvas = createSpriteCanvas(rows, palette, scale); byScale.set(scale, canvas); }
   return canvas;
+}
+
+/** @type {WeakMap<Palette, Palette>} */
+const whites = new WeakMap();
+
+/**
+ * 透明以外をすべて白にしたパレット（受けた側の白い点滅）。同じパレットには同じものを返す。
+ * @param {Palette} palette
+ * @returns {Palette}
+ */
+export function whitePalette(palette) {
+  let white = whites.get(palette);
+  if (!white) {
+    white = Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, v === null ? null : FX_COLORS.blink]));
+    whites.set(palette, white);
+  }
+  return white;
 }
 
 /**

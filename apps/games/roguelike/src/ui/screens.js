@@ -9,7 +9,7 @@ import { scoreOf } from "../core/progress.js";
 /**
  * 重ねる画面を作る。どこをタップしても onConfirm（開始 / タイトルへ）。
  * @param {{ onConfirm: () => void }} handlers
- * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
 export function createScreens(handlers) {
   const element = document.createElement("div");
@@ -33,9 +33,9 @@ export function createScreens(handlers) {
 
   return {
     element,
-    update(state, view) {
+    update(state, view, hold) {
       const ended = state.status !== "playing";
-      const shown = !view.started || ended;
+      const shown = !view.started || (ended && !hold);
       element.style.display = shown ? "flex" : "none";
       element.dataset.screen = !shown ? "" : ended ? state.status : "title";
       if (!shown) return;

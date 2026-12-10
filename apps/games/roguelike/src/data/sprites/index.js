@@ -8,6 +8,7 @@ import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
 import { OOGURO_SPRITE } from "./ooguro.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
+import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
@@ -29,6 +30,16 @@ export const TILE_ART = Object.freeze({ floor: FLOOR, wall: WALL, stairs: Object
 
 /** マスの種類 → 模様違いの並び @type {Readonly<Record<number, readonly Pixmap[]>>} */
 export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]) });
+
+/**
+ * ボス部屋の絵（GD 13.2）。floor・wall は模様違い、pillar は角の壁の代わり、candle は上の壁に重ねる炎のコマ（candleFrameMs ごと）、circle は中央の床に重ねる。
+ * candleEvery マスおきに燭台を置く
+ */
+export const BOSS_TILES = Object.freeze({
+  palettes: Object.freeze({ lit: BOSS_TILE_PALETTE, seen: BOSS_TILE_SEEN_PALETTE }),
+  floor: BOSS_FLOOR, wall: BOSS_WALL, pillar: BOSS_PILLAR, candle: BOSS_CANDLE, circle: BOSS_CIRCLE,
+  candleFrameMs: 160, candleEvery: 3,
+});
 
 /** @type {CharacterSprite} */
 export const PLAYER = PLAYER_SPRITE;

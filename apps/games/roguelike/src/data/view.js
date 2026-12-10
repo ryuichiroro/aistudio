@@ -47,6 +47,9 @@ export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8"
 /** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章） */
 export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: "☆" });
 
+/** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、出てから消え始めるまでの割合 */
+export const BANNER = Object.freeze({ widthRatio: 0.09, fadeFrom: 0.7 });
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -54,7 +57,7 @@ export const TEXT = Object.freeze({
   help: [
     "移動・攻撃: 矢印 / テンキー / WASD",
     "斜め: QEZC / テンキー 7913　足踏み: スペース",
-    "階段を降りる: 階段の上で Enter",
+    "階段を降りる: 階段の上で Enter（とどまっても後で進める）",
     "持ち物: I（番号キーかクリックで使う。乗せると説明）",
     "仲間一覧: P　モンスターをクリック: 攻撃・調べる",
     "ステータス: T / 上の Lv・HP や仲間の表示をクリック",
@@ -78,6 +81,9 @@ export const TEXT = Object.freeze({
   allyRow: (a) => `${a.name}  Lv ${a.level}  HP ${a.hp}/${a.maxHp}  ランク ${a.rank}`,
   /** @param {string} name */
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
+  stairsTitle: "下へ続く階段がある",
+  stairsGo: "進む（Enter）",
+  stairsStay: "とどまる（Esc）",
   offerAccept: "加える（Enter）",
   offerDecline: "断る（Esc）",
   offerReplace: "入れ替える（Enter）",
@@ -147,6 +153,7 @@ export const SPRITE_SHEET = Object.freeze({
   scale: 4,
   title: "絵の一覧（開発用）",
   tiles: "タイル",
+  bossRoom: "ボス部屋",
   lit: "見えている",
   seen: "見たことがある",
   player: "プレイヤー",

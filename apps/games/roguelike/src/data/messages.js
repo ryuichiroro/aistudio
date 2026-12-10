@@ -19,6 +19,8 @@ export const MESSAGES = Object.freeze({
   playerDown: "あなたは力尽きた……",
   bossArrive: "奥から重い足音が響く。この階の主がいる……",
   /** @param {string} name */
+  bossRoomEnter: (name) => `${name}が鉄の羽を震わせた。「小さき者よ、ここで錆びて眠れ」`,
+  /** @param {string} name */
   cleared: (name) => `${name}を打ち倒した！ ダンジョンを踏破した！`,
   /** @param {number} level */
   levelUp: (level) => `レベルが上がった！ Lv ${level} になった。`,

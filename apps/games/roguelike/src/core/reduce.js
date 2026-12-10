@@ -12,7 +12,12 @@ import { allyTurn, enemyTurn } from "./ai.js";
 import { allyIndexAt, monsterIndexAt } from "./units.js";
 import { answerOffer, canAnswer, farewell, warpStrayAllies } from "./allies.js";
 import { emptyEquipment } from "./equipment.js";
-import { addMonster, enterFloor } from "./floor.js";
+import { addMonster, doorwayOf, enterFloor } from "./floor.js";
+import { pushEvent, pushLog } from "./log.js";
+import { roomAt } from "./vision.js";
+import { speciesById } from "../data/monsters.js";
+import { BOSS } from "../data/rules.js";
+import { MESSAGES } from "../data/messages.js";
 import { pickUp, useItem } from "./items.js";
 import { tickSurvival } from "./survival.js";
 import { attackDir } from "./command.js";
@@ -55,6 +60,10 @@ import { attackDir } from "./command.js";
  * @property {number} kills 倒した数
  * @property {number} recruits 仲間にした数
  * @property {string[]} log 古い順
+ * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
+ * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
+ * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
+ * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  */
 
 /**
@@ -65,27 +74,37 @@ import { attackDir } from "./command.js";
  *   | { type: "attack", id: number }
  *   | { type: "recruit", accept: boolean, replace?: number }
  *   | { type: "farewell", id: number }
+ *   | { type: "stay" }
  *   | { type: "restart", seed: number }} Action
  * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
- * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない
+ * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
+ * stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 
 /**
- * 新しい冒険を始める。
+ * 新しい冒険を始める。options は開発用（?debug=boss）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って始める。
  * @param {number} seed
+ * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean }} [options]
  * @returns {GameState}
  */
-export function createGame(seed) {
+export function createGame(seed, options = {}) {
   const rng = createRng(seed);
-  const level = PLAYER.startLevel;
+  const level = options.startLevel ?? PLAYER.startLevel;
   /** @type {GameState} */
   const state = {
-    seed: seed >>> 0, rngState: 0, floor: 1, turn: 0, status: "playing",
+    seed: seed >>> 0, rngState: 0, floor: options.startFloor ?? 1, turn: 0, status: "playing",
     map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
     player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false,
   };
   enterFloor(state, rng);
+  const door = options.nearBoss && state.bossRoom ? doorwayOf(state.map, state.bossRoom) : null;
+  if (door) {
+    state.player.x = door.x;
+    state.player.y = door.y;
+    state.seen = revealFrom(state.seen, state.map, door);
+  }
   state.rngState = rng.getState();
   return state;
 }
@@ -106,6 +125,12 @@ export function reduce(state, action) {
     answerOffer(draft, action.accept === true, action.replace);
     return draft;
   }
+  if (state.stairsPrompt && action.type !== "descend") {
+    const closed = { ...state, stairsPrompt: false, events: [] };
+    if (action.type === "stay") return closed;
+    const next = reduce(closed, action);
+    return next === closed ? state : next;
+  }
   switch (action.type) {
     case "move": {
       if (!isDir(action.dir) || !canMove(state.map, state.player, action.dir)) return state;
@@ -118,6 +143,7 @@ export function reduce(state, action) {
         draft.player.x = to.x;
         draft.player.y = to.y;
         pickUp(draft);
+        draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
       });
     }
     case "attack": {
@@ -164,6 +190,7 @@ function playTurn(state, playerAction) {
   const leaders = {};
   draft.allies.reduce((prev, a) => { leaders[a.id] = prev; return { x: a.x, y: a.y }; }, { x: draft.player.x, y: draft.player.y });
   playerAction(draft, rng);
+  meetBoss(draft);
 
   const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
   const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
@@ -192,6 +219,18 @@ function playTurn(state, playerAction) {
 }
 
 /**
+ * プレイヤーが初めてボス部屋に入ったら、台詞をログに出して事実を残す。
+ * @param {GameState} draft
+ */
+function meetBoss(draft) {
+  if (!draft.bossRoom || draft.bossMet || roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) === null) return;
+  draft.bossMet = true;
+  const name = speciesById(BOSS.species).name;
+  pushLog(draft, MESSAGES.bossRoomEnter(name));
+  pushEvent(draft, { kind: "bossRoom", name });
+}
+
+/**
  * 1 ターン分だけ書き換えてよい複製。map と seen は書き換えないので共有する（seen は新しい配列に差し替える）。
  * @param {GameState} state
  * @returns {GameState}
@@ -206,5 +245,6 @@ function copyState(state) {
     items: state.items.map((it) => ({ ...it })),
     inventory: state.inventory.slice(),
     log: state.log.slice(),
+    events: [],
   };
 }
