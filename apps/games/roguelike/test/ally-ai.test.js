@@ -41,7 +41,7 @@ test("追従: 部屋を斜めや折り返しで歩いても 2 マス以内", () 
   }
 });
 
-test("仲間は 3 マス以内の見えている敵に近づいて攻撃し、倒せば倒した数に入る", () => {
+test("仲間は見えている敵に近づいて攻撃し、倒せば倒した数に入る", () => {
   const room = { rooms: [{ x: 1, y: 1, w: 7, h: 3 }] };
   let s = fromAscii(["#########", "#.......#", "#@M..m..#", "#.......#", "#########"], { ...room, level: 6 });
   let hit = false;
@@ -54,7 +54,7 @@ test("仲間は 3 マス以内の見えている敵に近づいて攻撃し、�
   assert.equal(s.kills, 1);
 });
 
-test("3 マスより遠い敵には向かわず、プレイヤーのそばにとどまる", () => {
+test("主人公から ALLY_MOVE.engageRange より遠い敵には向かわず、主人公のそばにとどまる", () => {
   const room = { rooms: [{ x: 1, y: 1, w: 11, h: 1 }] };
   const s = fromAscii(["#############", "#@M........k#", "#############"], room);
   const after = reduce(s, { type: "wait" });
@@ -80,7 +80,7 @@ test("仲間がいても同じ state と action からは同じ結果", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(a)), a);
 });
 
-test("追従: 離れた仲間は最短経路で 3 マス以内に戻る", () => {
+test("追従: 離れた仲間は最短経路で主人公の隣まで戻る", () => {
   const room = { rooms: [{ x: 1, y: 1, w: 12, h: 5 }] };
   let s = fromAscii([
     "##############",
@@ -92,16 +92,17 @@ test("追従: 離れた仲間は最短経路で 3 マス以内に戻る", () => 
     "##############",
   ], room);
   assert.ok(chebyshev(s.allies[0], s.player) > ALLY.keepDistance);
-  for (let i = 0; i < 4; i++) s = reduce(s, { type: "wait" });
-  assert.ok(chebyshev(s.allies[0], s.player) <= ALLY.keepDistance);
-  assert.equal(s.allies[0].x, 4, "最短（6 → 3 マス）で 3 歩");
+  for (let i = 0; i < 5; i++) s = reduce(s, { type: "wait" });
+  assert.equal(chebyshev(s.allies[0], s.player), 1, "最短（6 → 1 マス）で 5 歩");
+  const stay = reduce(s, { type: "wait" });
+  assert.deepEqual([stay.allies[0].x, stay.allies[0].y], [s.allies[0].x, s.allies[0].y], "隣に着いたら待つ");
 });
 
-test("通路では後ろに一列で並ぶ（1 体目はプレイヤーのすぐ後ろ、以降はその後ろ）", () => {
+test("後ろに一列で並ぶ（主人公に近い順に、すぐ後ろ・その後ろ…）", () => {
   let s = fromAscii(["##################", "#.@...............#", "#.MUK.............#", "##################"]);
   for (let i = 0; i < 8; i++) s = reduce(s, { type: "move", dir: "e" });
   const p = s.player;
-  assert.deepEqual(s.allies.map((a) => [a.x, a.y]), [[p.x - 1, p.y], [p.x - 2, p.y], [p.x - 3, p.y]]);
+  assert.deepEqual(s.allies.map((a) => [a.x, a.y]).sort((u, v) => v[0] - u[0]), [[p.x - 1, p.y], [p.x - 2, p.y], [p.x - 3, p.y]]);
 });
 
 test("ワープ: プレイヤーから 8 マス以上離れると、そのターンの終わりに近くへ来る（ログに出す）", () => {

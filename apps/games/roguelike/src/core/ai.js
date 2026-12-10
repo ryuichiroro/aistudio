@@ -1,10 +1,10 @@
-// 敵と仲間の行動（GD 7・10 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
+// 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
 import { chebyshev } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
-import { ALLY, MIDBOSS } from "../data/rules.js";
+import { ALLY_MOVE, MIDBOSS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { canStep } from "./map.js";
-import { canSee, roomAt } from "./vision.js";
+import { canSee } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 
@@ -50,28 +50,70 @@ function guardTurn(draft, rng, m, home) {
 }
 
 /**
- * 仲間 a の 1 回の行動（GD 10 章）。
- * 1. プレイヤーから keepDistance 以内なら、engageRange 以内の見えている敵のうち最も近いものを攻撃するか、keepDistance を超えない範囲で近づく
- * 2. プレイヤーが通路にいれば、前の者（1 体目はプレイヤー、以降は 1 つ前の仲間）がターンの初めにいたマス leader へ向かい一列に並ぶ
- * 3. keepDistance より離れていれば最短経路でプレイヤーへ近づく。どれもなければその場で待つ
+ * 仲間 a（並びの index 番目）の 1 回の行動（GD 15 章）。主人公が何をしたターンでも毎ターン動く。
+ * 1. 隣に敵がいれば攻撃する
+ * 2. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
+ * 3. 主人公から engageRange 以内に、自分か主人公から見えている敵がいれば、主人公から chaseLeash を超えない範囲で近づく
+ * 4. それ以外（近づけないときも）は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally} a
- * @param {Point | null} leader
+ * @param {number} index
  */
-export function allyTurn(draft, rng, a, leader) {
+export function allyTurn(draft, rng, a, index) {
   const player = draft.player;
+  const adjacent = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+  if (adjacent) { allyAttack(draft, rng, a, draft.monsters.indexOf(adjacent)); return; }
+  const behind = supportTarget(draft, a);
+  if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return; }
+  const foe = foeFor(draft, a);
   /** @param {Point} p */
-  const withinKeep = (p) => chebyshev(p, player) <= ALLY.keepDistance;
-  if (withinKeep(a)) {
-    const near = draft.monsters.filter((m) => chebyshev(a, m) <= ALLY.engageRange);
-    const foe = nearestVisible(draft, a, near);
-    if (foe && approach(draft, a, foe, () => allyAttack(draft, rng, a, draft.monsters.indexOf(foe)))) return;
-    if (foe && stepToward(draft, a, foe, withinKeep)) return;
+  const leashed = (p) => chebyshev(p, player) <= ALLY_MOVE.chaseLeash;
+  if (foe && stepToward(draft, a, foe, leashed)) return;
+  follow(draft, a, index);
+}
+
+/**
+ * 仲間 a が戦う敵: 主人公から engageRange 以内で、a か主人公から見えているもののうち a に最も近いもの。いなければ null。
+ * @param {GameState} draft
+ * @param {Ally} a
+ * @returns {Monster | null}
+ */
+export function foeFor(draft, a) {
+  const near = draft.monsters.filter((m) => chebyshev(m, draft.player) <= ALLY_MOVE.engageRange
+    && (canSee(draft.map, a, m) || canSee(draft.map, draft.player, m)));
+  return near.reduce((/** @type {Monster | null} */ best, m) => (!best || chebyshev(a, m) < chebyshev(a, best) ? m : best), null);
+}
+
+/**
+ * 後ろからの援護で狙える敵: a から直線（縦・横・斜め）で 2 マス先にいて、間のマスに味方（主人公か仲間）が 1 体だけいる敵。なければ null。
+ * @param {GameState} draft
+ * @param {Point} a
+ * @returns {Monster | null}
+ */
+export function supportTarget(draft, a) {
+  for (const m of draft.monsters) {
+    const dx = m.x - a.x;
+    const dy = m.y - a.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;
+    const mid = { x: a.x + dx / 2, y: a.y + dy / 2 };
+    const friend = (mid.x === draft.player.x && mid.y === draft.player.y) || draft.allies.some((o) => o.x === mid.x && o.y === mid.y);
+    if (friend && canStep(draft.map, a, mid) && canStep(draft.map, mid, m)) return m;
   }
-  const inCorridor = roomAt(draft.map, player) === null;
-  if (inCorridor && leader && (leader.x !== a.x || leader.y !== a.y) && stepToward(draft, a, leader)) return;
-  if (!withinKeep(a)) stepToward(draft, a, player);
+  return null;
+}
+
+/**
+ * 一列の追従: 主人公の通った跡の index 番目（なければ主人公）へ 1 歩。もう着いていれば動かない。跡へ進めなければ主人公へ近づく（隣なら待つ）。
+ * @param {GameState} draft
+ * @param {Ally} a
+ * @param {number} index
+ */
+function follow(draft, a, index) {
+  const spot = draft.trail[index] ?? draft.player;
+  if (spot.x === a.x && spot.y === a.y) return;
+  if (stepToward(draft, a, spot)) return;
+  if (chebyshev(a, draft.player) > 1) stepToward(draft, a, draft.player);
 }
 
 /**

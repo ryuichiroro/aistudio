@@ -44,6 +44,8 @@ export const MESSAGES = Object.freeze({
   revealed: (name) => `${name}を広げた。この階の地形が分かった。`,
   /** @param {string} ally @param {string} enemy @param {number} damage */
   allyHit: (ally, enemy, damage) => `${ally}の攻撃。${enemy}に ${damage} のダメージ。`,
+  /** @param {string} ally @param {string} enemy @param {number} damage */
+  allySupport: (ally, enemy, damage) => `${ally}が後ろから援護。${enemy}に ${damage} のダメージ。`,
   /** @param {string} ally @param {string} enemy */
   allyMiss: (ally, enemy) => `${ally}の攻撃は${enemy}にかわされた。`,
   /** @param {string} enemy @param {string} ally @param {number} damage */

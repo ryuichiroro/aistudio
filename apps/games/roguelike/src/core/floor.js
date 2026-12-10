@@ -42,6 +42,7 @@ export function enterFloor(draft, rng) {
   draft.bossRoom = null;
   draft.bossMet = false;
   draft.stairsPrompt = false;
+  draft.trail = [];
   draft.seen = new Array(map.width * map.height).fill(0);
   pushLog(draft, MESSAGES.arrive(draft.floor));
 

@@ -56,7 +56,7 @@ export function fromAscii(rows, options = {}) {
     seen: new Array(width * height).fill(0),
     player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters, allies, offer: null, recruits: 0, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
-    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null,
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [],
   };
 }
 

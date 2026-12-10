@@ -34,18 +34,21 @@ export function playerAttack(draft, rng, index) {
 }
 
 /**
- * 仲間 ally が monsters[index] を攻撃する。
+ * 仲間 ally が monsters[index] を攻撃する。rate は威力の倍率（後ろからの援護は ALLY_MOVE.supportRate。命中すれば最低 1）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally} ally
  * @param {number} index
+ * @param {number} [rate]
  */
-export function allyAttack(draft, rng, ally, index) {
+export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
-  const { hit, damage } = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterStats(target).def);
+  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterStats(target).def);
+  const hit = roll.hit;
+  const damage = hit ? Math.max(1, Math.floor(roll.damage * rate)) : 0;
   pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
-  pushLog(draft, MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
+  pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   damageEnemy(draft, rng, target, damage, ally);
 }
 

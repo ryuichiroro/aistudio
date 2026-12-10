@@ -70,10 +70,17 @@ export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, 
 export const RECRUIT = Object.freeze({ perLevel: 0.005, max: 0.75, maxAllies: 3 });
 
 /**
- * 仲間の行動（GD 10 章）: プレイヤーから保つ距離、戦いに行く敵までの距離、加わる・階を移る・ワープするときに置く場所を探す半径、
+ * 仲間の合流（GD 10・15 章）: keepDistance この距離以内なら見えなくてもはぐれたと数えない、加わる・階を移る・ワープするときに置く場所を探す半径、
  * この距離以上離れたらワープ、プレイヤーから見えない（かつ keepDistance より遠い）状態がこのターン数続いたらワープ
  */
-export const ALLY = Object.freeze({ keepDistance: 3, engageRange: 3, placeRadius: 3, warpDistance: 8, warpHiddenTurns: 3 });
+export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistance: 8, warpHiddenTurns: 3 });
+
+/**
+ * 仲間の動き（GD 15 章）: engageRange 主人公からこの距離以内の、仲間か主人公から見えている敵と戦う。
+ * chaseLeash 戦うときも主人公からこの距離より離れない。trailLength 主人公の通った跡を覚えるマス数（一列の追従に使う）。
+ * supportRate 味方 1 体越しに 2 マス先を攻撃する援護の威力の倍率
+ */
+export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7 });
 
 /**
  * 経験値の配分（GD 5 章）: 得る経験値 = floor(基本経験値 × 割合)、最低 min。
@@ -100,4 +107,4 @@ export const MIDBOSS = Object.freeze({ levelBonus: 1, statScale: 1.25, leash: 2 
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 1 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 2 });

@@ -1,8 +1,8 @@
 // ゲームの状態遷移。純粋関数: 入力 state を変えず、同じ state と action からは同じ結果を返す。
 import { createRng } from "@kit/rng";
-import { isDir, step } from "@kit/grid";
+import { chebyshev, isDir, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
-import { DOUBLE_ACTION_RATIO, FLOORS, PLAYER, SATIETY, SPAWN } from "../data/rules.js";
+import { ALLY_MOVE, DOUBLE_ACTION_RATIO, FLOORS, PLAYER, SATIETY, SPAWN } from "../data/rules.js";
 import { canMove, tileAt } from "./map.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
@@ -65,6 +65,7 @@ import { attackDir } from "./command.js";
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
+ * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */
 
 /**
@@ -100,7 +101,7 @@ export function createGame(seed, options = {}) {
     map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
     player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
-    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null,
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [],
   };
   enterFloor(state, rng);
   const door = options.nearBoss && state.bossRoom ? doorwayOf(state.map, state.bossRoom) : null;
@@ -198,7 +199,7 @@ export function reduce(state, action) {
 /**
  * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
  * → はぐれた仲間のワープ → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
- * 仲間が通路で一列に並ぶための「前の者」の位置は、ターンの初めの位置で決める。
+ * プレイヤーが動いたら、動く前のマスを通った跡 trail の先頭に足す（仲間の一列の追従に使う）。
  * @param {GameState} state
  * @param {(draft: GameState, rng: Rng) => void} playerAction
  * @returns {GameState}
@@ -206,19 +207,21 @@ export function reduce(state, action) {
 function playTurn(state, playerAction) {
   const draft = copyState(state);
   const rng = createRng(state.rngState);
-  /** @type {Record<number, Point>} 仲間の id → 前の者（プレイヤーか 1 つ前の仲間）のターンの初めの位置 */
-  const leaders = {};
-  draft.allies.reduce((prev, a) => { leaders[a.id] = prev; return { x: a.x, y: a.y }; }, { x: draft.player.x, y: draft.player.y });
+  const start = { x: draft.player.x, y: draft.player.y };
+  /** @type {Record<number, number>} 仲間の id → 一列の何番目に付くか（ターンの初めに主人公に近い順。同じ距離は加わった順） */
+  const rank = {};
+  draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
   playerAction(draft, rng);
+  if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
 
   const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
   const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
   for (const second of [false, true]) {
-    for (const a of draft.allies.slice()) {
+    for (const a of draft.allies.slice().sort((p, q) => (rank[p.id] ?? 0) - (rank[q.id] ?? 0))) { // 列の前から動く
       if (draft.status !== "playing") break;
       if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
-      allyTurn(draft, rng, a, leaders[a.id] ?? null);
+      allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a));
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
