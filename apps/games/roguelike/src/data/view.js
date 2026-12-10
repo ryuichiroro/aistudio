@@ -177,6 +177,9 @@ export const TEXT = Object.freeze({
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
   titleHint: "Enter / タップで開始",
+  /** @param {{ floor: number, level: number, turn: number }} s */
+  continueHint: (s) => `Enter / タップで続きから（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
+  newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",
   /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean }} e */

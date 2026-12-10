@@ -5,7 +5,8 @@ import { createStore } from "@kit/storage";
 import { createGame, reduce } from "./core/reduce.js";
 import { visibleMonsterAt } from "./core/command.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
-import { DEBUG_BOSS, FLOORS, HIGH_SCORES, RECRUIT } from "./data/rules.js";
+import { isSavedGame } from "./core/save.js";
+import { DEBUG_BOSS, FLOORS, HIGH_SCORES, RECRUIT, SAVE } from "./data/rules.js";
 import { FX } from "./data/fx.js";
 import { itemById } from "./data/items.js";
 import { KEY_BINDINGS } from "./data/keys.js";
@@ -56,11 +57,16 @@ function newGame(seed) {
   return debugBoss ? createGame(seed, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true }) : createGame(seed);
 }
 
+/** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug=boss のときは使わない */
+const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** @type {import("./core/reduce.js").GameState | null} */ (null), validate: (v) => v === null || isSavedGame(v) });
+const useSave = !debugBoss && !new URLSearchParams(location.search).has("seed");
+const saved = useSave ? saves.load() : null;
+
 const root = getRoot();
-let state = newGame(chooseSeed());
+let state = saved ?? newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -84,6 +90,12 @@ const screen = createRenderer(root, {
   onCloseMap: () => { view.mapOpen = false; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
+  onNewGame() { // 保存した続きを捨てて新しい冒険を始める
+    saves.save(null);
+    state = newGame(randomSeed());
+    view.resumable = false;
+    handleInput({ type: "confirm" });
+  },
 });
 
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); } });
@@ -105,6 +117,7 @@ function dispatch(action) {
   const ended = state.status === "playing" && next.status !== "playing";
   sound.effects(state, next, action, view.fxSpeed);
   state = next;
+  if (useSave) saves.save(state.status === "playing" ? state : null);
   if (ended) {
     if (!debugBoss) {
       const result = addHighScore(scores.load(), scoreEntry(state));
@@ -206,7 +219,7 @@ function handleInput(input) {
   lastInput = { key, at: now };
   if (input.type === "confirm" && (!view.started || state.status !== "playing")) {
     if (view.started) { state = newGame(randomSeed()); view.started = false; } // 終了画面 → タイトル
-    else { view.started = true; view.lastRank = -1; } // タイトル → 冒険
+    else { view.started = true; view.lastRank = -1; view.resumable = false; } // タイトル → 冒険（続きからも同じ）
     redraw();
     return;
   }

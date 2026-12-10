@@ -108,5 +108,6 @@
 - 2026-12-11 roguelike: 効果音は ui/sound-cues.js が前後の state・action・events から決め、遅れは data/fx.js の演出の時間を使う（早送りの倍率も同じ）— core は音を知らず、演出とずれない
 - 2026-12-11 roguelike: 曲選びは ui が Math.random で種をまいた専用の rng で行い、state は読むだけ — ゲームのシードと再現性に影響しない
 - 2026-12-11 roguelike: 音の設定は @kit/storage に { bgm, se: { volume, muted } } で保存し、isSoundSettings で検査（壊れた値は既定値）。最初の pointerdown / keydown で unlock — ブラウザの自動再生の制限に合わせる
+- 2026-12-11 roguelike: 途中セーブは state をそのまま毎ターン @kit/storage に保存し、読み込みは core/save.js の isSavedGame で形を検査（版違い・壊れた値は捨てる）— state が JSON という最初からの決まりを使い、変換コードを持たない
 - 2026-12-11 roguelike: 外せないとき（持ち物がいっぱい）はログだけ足した state を返し、ターンを使わない — 理由が伝わり、損をしない
 - 2026-12-11 roguelike: 投げる向きの選択・装備する相手の選択は ui の view が持ち、決まったら 1 つの action（use の dir / equip）にする — やめても state が変わらない

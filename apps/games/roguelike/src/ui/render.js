@@ -38,6 +38,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
+ * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（保存した続きを捨てる）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
@@ -87,7 +88,7 @@ export function createRenderer(root, handlers) {
   board.element.append(banner);
   const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
   const controls = createTouchControls(handlers.onInput);
-  const screens = createScreens({ onConfirm: handlers.onConfirm });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame });
   const side = document.createElement("div");
   side.append(scroll, controls.element);
   root.replaceChildren(main, side, menu.element, offer.element, stairs.element, aim.element, overlay.element, screens.element);

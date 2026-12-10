@@ -1,0 +1,33 @@
+// 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+
+/** @param {unknown} v @returns {v is number} */
+const int = (v) => Number.isInteger(v);
+/** @param {unknown} v @returns {v is Record<string, unknown>} */
+const obj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** @param {unknown} v @returns {boolean} 位置と HP・Lv を持つ駒 */
+const unit = (v) => obj(v) && int(v.x) && int(v.y) && int(v.level) && typeof v.hp === "number" && v.hp > 0;
+/** @param {unknown} v @returns {boolean} */
+const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
+
+/**
+ * 続きから遊べる state か（冒険中で、マップ・駒・持ち物などの形が正しい）。壊れた値・古い形の値は false。
+ * @param {unknown} v
+ * @returns {v is GameState}
+ */
+export function isSavedGame(v) {
+  if (!obj(v) || v.status !== "playing") return false;
+  if (![v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) || /** @type {number} */ (v.floor) < 1) return false;
+  const map = v.map;
+  if (!obj(map) || !int(map.width) || !int(map.height) || !Array.isArray(map.tiles) || !Array.isArray(map.rooms)) return false;
+  const size = map.width * map.height;
+  if (size <= 0 || map.tiles.length !== size || !Array.isArray(v.seen) || v.seen.length !== size) return false;
+  const p = v.player;
+  if (!unit(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
+  if (!Array.isArray(v.monsters) || !v.monsters.every(unit)) return false;
+  if (!Array.isArray(v.allies) || !v.allies.every((a) => unit(a) && obj(a) && obj(a.equipment))) return false;
+  if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
+  if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;
+  return typeof v.recruitBonus === "number" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
+}

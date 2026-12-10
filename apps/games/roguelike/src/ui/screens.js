@@ -4,11 +4,11 @@ import { scoreOf } from "../core/progress.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
-/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1） */
+/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, resumable: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。resumable はタイトルの state が保存した続きか */
 
 /**
- * 重ねる画面を作る。どこをタップしても onConfirm（開始 / タイトルへ）。
- * @param {{ onConfirm: () => void }} handlers
+ * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。
+ * @param {{ onConfirm: () => void, onNewGame: () => void }} handlers
  * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
 export function createScreens(handlers) {
@@ -28,7 +28,15 @@ export function createScreens(handlers) {
   const hint = document.createElement("div");
   hint.style.color = THEME.muted;
   hint.style.marginTop = "0.8em";
-  element.append(title, body, record, scores, hint);
+  const fresh = document.createElement("button");
+  fresh.type = "button";
+  fresh.textContent = TEXT.newGame;
+  Object.assign(fresh.style, {
+    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
+    borderRadius: `${THEME.radius}px`, minHeight: "44px", padding: "0 16px", marginTop: "0.4em", cursor: "pointer",
+  });
+  fresh.addEventListener("click", (e) => { e.stopPropagation(); handlers.onNewGame(); });
+  element.append(title, body, record, scores, hint, fresh);
   element.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
 
   return {
@@ -51,8 +59,9 @@ export function createScreens(handlers) {
         title.style.color = THEME.accent;
         body.textContent = TEXT.gameSubtitle;
         record.textContent = "";
-        hint.textContent = TEXT.titleHint;
+        hint.textContent = view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint;
       }
+      fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
       const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
       scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");
     },
