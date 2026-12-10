@@ -3,6 +3,7 @@ import { TEXT, IV_STARS } from "../data/view.js";
 import { EQUIP_SLOTS, LEVEL, SATIETY, STAT_KEYS } from "../data/rules.js";
 import { speciesById } from "../data/monsters.js";
 import { itemById } from "../data/items.js";
+import { skillById } from "../data/skills.js";
 import { ivTotal, rankOf } from "../core/stats.js";
 import { monsterName } from "../core/monster.js";
 import { allyPower, equipBonus, playerPower } from "../core/effective.js";
@@ -31,7 +32,7 @@ export function playerSheet(state) {
   const p = state.player;
   const stats = playerPower(state);
   /** @type {string[]} */
-  const effects = state.boost ? [TEXT.effectBoost(state.boost.turns)] : [];
+  const effects = [...(state.boost ? [TEXT.effectBoost(state.boost.turns)] : []), ...statusTexts(p)];
   return {
     title: TEXT.sheetPlayerTitle,
     lines: [
@@ -61,8 +62,31 @@ export function allySheet(ally) {
       TEXT.sheetStats(stats, equipBonus(ally.equipment)),
       ...ivLines(ally),
       ...equipmentLines(ally.equipment),
+      ...skillLines(ally),
+      TEXT.sheetUseSkills(ally.useSkills),
+      TEXT.sheetEffects(statusTexts(ally)),
     ],
   };
+}
+
+/**
+ * スキルの一覧（名前・残りのクールタイム・説明）。
+ * @param {{ skills: import("../core/skills.js").SkillSlot[] }} unit
+ * @returns {string[]}
+ */
+export function skillLines(unit) {
+  const rows = unit.skills.map((s) => { const k = skillById(s.id); return TEXT.sheetSkill(k.name, k.desc, s.cd); });
+  return [TEXT.sheetSkillsTitle, ...(rows.length > 0 ? rows : [TEXT.sheetNoSkills])];
+}
+
+/**
+ * 能力アップと状態異常の表示。
+ * @param {{ ail: import("../core/skills.js").Ailments, buff: import("../core/skills.js").Buff | null }} unit
+ * @returns {string[]}
+ */
+export function statusTexts(unit) {
+  const ails = /** @type {(keyof typeof TEXT.ailNames)[]} */ (["sleep", "poison", "bind"]).filter((k) => unit.ail[k] > 0).map((k) => TEXT.effectAil(TEXT.ailNames[k], unit.ail[k]));
+  return [...(unit.buff ? [TEXT.effectBuff(unit.buff.atk, unit.buff.def, unit.buff.turns)] : []), ...ails];
 }
 
 /**

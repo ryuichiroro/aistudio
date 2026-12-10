@@ -107,4 +107,4 @@ export const MIDBOSS = Object.freeze({ levelBonus: 1, statScale: 1.25, leash: 2 
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 2 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 3 });

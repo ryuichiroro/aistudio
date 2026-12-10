@@ -3,6 +3,7 @@ import { THEME, TEXT } from "../data/view.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName, monsterStats } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
+import { skillById } from "../data/skills.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -88,12 +89,13 @@ export function createOfferDialog(handlers) {
       const offer = state.status === "playing" && !hidden ? state.offer : null;
       element.style.display = offer ? "flex" : "none";
       if (!offer) return;
-      const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null };
+      const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null, ail: { sleep: 0, poison: 0, bind: 0 }, buff: null };
       title.textContent = TEXT.offerTitle(monsterName(m));
       const full = state.allies.length >= RECRUIT.maxAllies;
       accept.textContent = full ? TEXT.offerReplace : TEXT.offerAccept;
       note.textContent = full ? TEXT.offerFullNote : "";
-      info.textContent = TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny }).slice(1).join("　");
+      const skills = m.skills.map((s) => skillById(s.id).name);
+      info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
     },
   };
 }

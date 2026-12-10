@@ -7,7 +7,10 @@ import { createBoss, createMidBoss, speciesForFloor, spawnMonster } from "./mons
 import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
+import { roomAt } from "./vision.js";
+import { speciesById } from "../data/monsters.js";
+import { BOSS } from "../data/rules.js";
 import { placeAlliesNearPlayer } from "./allies.js";
 import { isWalkable, tileAt } from "./map.js";
 
@@ -113,4 +116,16 @@ export function doorwayOf(map, room) {
     }
   }
   return null;
+}
+
+/**
+ * プレイヤーが初めてボス部屋に入ったら、台詞をログに出して事実を残す。
+ * @param {GameState} draft
+ */
+export function meetBoss(draft) {
+  if (!draft.bossRoom || draft.bossMet || roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) === null) return;
+  draft.bossMet = true;
+  const name = speciesById(BOSS.species).name;
+  pushLog(draft, MESSAGES.bossRoomEnter(name));
+  pushEvent(draft, { kind: "bossRoom", name });
 }

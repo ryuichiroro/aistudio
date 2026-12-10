@@ -22,7 +22,8 @@ import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
  *   | { type: "pick", id: number }
  *   | { type: "replace" }
  *   | { type: "equipTo", target: "player" | number }
- *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }} UiCommand
+ *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
+ *   | { type: "toggleSkills" }} UiCommand toggleSkills は開いている仲間の「スキルを使う」を切り替える
  */
 
 /**
@@ -89,6 +90,7 @@ export function createOverlay(onUi) {
         const sheet = allySheet(ally);
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }]];
+        buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
         show(sheet.title, [lines(sheet.lines)], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]]);
       } else {
         element.style.display = "none";

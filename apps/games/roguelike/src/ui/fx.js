@@ -1,6 +1,7 @@
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
 import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
 import { FX, FX_COLORS, FX_TEXT } from "../data/fx.js";
+import { skillById } from "../data/skills.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
@@ -92,7 +93,7 @@ export function createFx(options) {
             break;
           }
           case "effect":
-            if (e.effect === "sleep") add({ kind: "popup", at: e.at, text: FX_TEXT.sleep, color: FX_COLORS.sleep }, FX.popup.duration);
+            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind") add({ kind: "popup", at: e.at, text: FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration);
             else if (e.effect === "boost") add({ kind: "glow", at: e.at }, FX.levelUp.duration);
             else if (e.effect === "warp") add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             else {
@@ -101,6 +102,10 @@ export function createFx(options) {
               add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
               add({ kind: "flash", peak: flash.peak }, flash.duration);
             }
+            break;
+          case "skill": // スキルの名前を使った者の上に出し、光らせる（効果は続く attack・heal・effect の演出）
+            add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);
+            add({ kind: "glow", at: e.at }, FX.skill.glow);
             break;
           case "bossRoom": {
             const shake = tune(FX.bossEnter.shake);

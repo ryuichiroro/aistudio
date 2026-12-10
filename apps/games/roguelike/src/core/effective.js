@@ -45,21 +45,30 @@ export function specialAmount(equipment, special) {
 }
 
 /**
- * プレイヤーの能力値（装備の補正込み。奮い立ちは含めない）。
+ * プレイヤーの能力値（装備とスキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {GameState} state
  * @returns {Stats}
  */
 export function playerPower(state) {
-  return withBonus(playerStats(state.player.level), state.player.equipment);
+  return withBuff(withBonus(playerStats(state.player.level), state.player.equipment), state.player.buff);
 }
 
 /**
- * 仲間の能力値（装備の補正込み。奮い立ちは含めない）。
+ * 仲間の能力値（装備とスキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {Ally} ally
  * @returns {Stats}
  */
 export function allyPower(ally) {
-  return withBonus(monsterStats(ally), ally.equipment);
+  return withBuff(withBonus(monsterStats(ally), ally.equipment), ally.buff);
+}
+
+/**
+ * 敵の能力値（スキルの能力アップの補正込み）。
+ * @param {import("./monster.js").Monster} m
+ * @returns {Stats}
+ */
+export function monsterPower(m) {
+  return withBuff(monsterStats(m), m.buff);
 }
 
 /**
@@ -82,6 +91,13 @@ export function partyRecruitBonus(state) {
 }
 
 /**
+ * 能力アップの倍率を掛ける（切り捨て）。
+ */
+function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").Buff | null} */ buff) {
+  return buff ? { ...stats, atk: Math.floor(stats.atk * buff.atk), def: Math.floor(stats.def * buff.def) } : stats;
+}
+
+/**
  * @param {Stats} stats
  * @param {Equipment} equipment
  * @returns {Stats}
@@ -89,4 +105,16 @@ export function partyRecruitBonus(state) {
 function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
   return { ...stats, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
+}
+
+/**
+ * 駒（プレイヤー・仲間・敵）の能力値。どれかは state の中の位置で見分ける。
+ * @param {GameState} state
+ * @param {import("./reduce.js").Player | Ally | import("./monster.js").Monster} unit
+ * @returns {Stats}
+ */
+export function unitPower(state, unit) {
+  if (unit === state.player) return playerPower(state);
+  if (state.allies.includes(/** @type {Ally} */ (unit))) return allyPower(/** @type {Ally} */ (unit));
+  return monsterPower(/** @type {import("./monster.js").Monster} */ (unit));
 }

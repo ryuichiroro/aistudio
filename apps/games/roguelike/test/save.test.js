@@ -41,6 +41,8 @@ test("ない・壊れた・形の違う・終わった冒険の保存は続き�
     { ...s, inventory: [1] },
     { ...s, floor: 0 },
     { ...s, rngState: "x" },
+    { ...s, monsters: s.monsters.map(({ skills, ...m }) => m) }, // スキルのない古い形（P14 より前）
+    { ...s, player: { ...s.player, ail: undefined } },
   ];
   for (const v of bad) {
     assert.equal(isSavedGame(v), false);

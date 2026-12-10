@@ -1,0 +1,177 @@
+// スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
+import { chebyshev } from "@kit/grid";
+import { SKILL_RULES, skillById } from "../data/skills.js";
+import { MESSAGES } from "../data/messages.js";
+import { rollAttack } from "./combat.js";
+import { boosted, unitPower } from "./effective.js";
+import { canStep } from "./map.js";
+import { canSee } from "./vision.js";
+import { monsterName } from "./monster.js";
+import { pushEvent, pushLog } from "./log.js";
+import { damageEnemy, hurtParty } from "./actions.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./reduce.js").Player} Player */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {Player | Ally | Monster} Unit */
+/** @typedef {{ slot: number, targets: Unit[] }} SkillChoice */
+
+/** 能力アップを使い始める、見えている敵までの距離 */
+const BUFF_WHEN_FOE_WITHIN = 3;
+
+/**
+ * user（仲間か敵）がスキルを使えるなら使って true。仲間は useSkills が false なら使わない。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally | Monster} user
+ * @returns {boolean}
+ */
+export function trySkill(draft, rng, user) {
+  if ("useSkills" in user && !user.useSkills) return false;
+  const isEnemy = draft.monsters.includes(user);
+  const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters;
+  const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
+  const choice = chooseSkill(draft, user, foes, friends);
+  if (!choice) return false;
+  useSkill(draft, rng, user, choice, isEnemy);
+  return true;
+}
+
+/**
+ * 使うスキルと相手を決める（使えるもの = クールタイム 0）。優先順:
+ * 1 回復（HP が healBelow を切った味方がいる） 2 範囲（隣の敵が 2 体以上） 3 状態異常（届く敵がまだかかっていない）
+ * 4 能力アップ（3 マス以内に敵が見えていて、まだ上がっていない） 5 強い一撃（隣に敵） 6 遠距離（隣に敵がいない＝前が詰まっている・離れている）
+ * @param {GameState} state
+ * @param {Ally | Monster} user
+ * @param {Unit[]} foes
+ * @param {Unit[]} friends user を含む
+ * @returns {SkillChoice | null}
+ */
+export function chooseSkill(state, user, foes, friends) {
+  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0);
+  if (ready.length === 0) return null;
+  const seen = foes.filter((f) => canSee(state.map, user, f));
+  const adjacent = seen.filter((f) => chebyshev(user, f) === 1 && canStep(state.map, user, f));
+  /** @param {Unit} u */
+  const maxHp = (u) => unitPower(state, u).hp;
+  for (const kind of /** @type {const} */ (["heal", "area", "status", "buff", "strike", "ranged"])) {
+    for (const r of ready.filter((x) => x.skill.kind === kind)) {
+      const range = r.skill.range ?? 1;
+      /** @type {Unit[]} */
+      let targets = [];
+      if (kind === "heal") {
+        const hurt = friends.filter((f) => chebyshev(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * SKILL_RULES.healBelow);
+        targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
+      } else if (kind === "area") {
+        targets = adjacent.length >= 2 ? adjacent : [];
+      } else if (kind === "status") {
+        const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
+        targets = seen.filter((f) => chebyshev(user, f) <= range && f.ail[ail] === 0).slice(0, 1);
+      } else if (kind === "buff") {
+        const near = seen.some((f) => chebyshev(user, f) <= BUFF_WHEN_FOE_WITHIN);
+        targets = near && !user.buff ? friends.filter((f) => f === user || (chebyshev(user, f) <= range && !f.buff)) : [];
+      } else if (kind === "strike") {
+        targets = adjacent.slice(0, 1);
+      } else if (adjacent.length === 0) {
+        targets = seen.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
+      }
+      if (targets.length > 0) return { slot: r.slot, targets };
+    }
+  }
+  return null;
+}
+
+/**
+ * 遠距離で狙えるか: 直線（縦・横・斜め）で 2〜range マス先、間のマスは通れて敵がいない（味方はいてよい）。
+ * @param {GameState} state
+ * @param {Unit} from
+ * @param {Unit} to
+ * @param {number} range
+ * @param {Unit[]} foes
+ * @returns {boolean}
+ */
+export function inLine(state, from, to, range, foes) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.max(Math.abs(dx), Math.abs(dy));
+  if (dist < 2 || dist > range || (dx !== 0 && Math.abs(dx) !== dist) || (dy !== 0 && Math.abs(dy) !== dist)) return false;
+  const sx = Math.sign(dx);
+  const sy = Math.sign(dy);
+  let prev = { x: from.x, y: from.y };
+  for (let i = 1; i <= dist; i++) {
+    const p = { x: from.x + sx * i, y: from.y + sy * i };
+    if (!canStep(state.map, prev, p)) return false;
+    if (i < dist && foes.some((f) => f.x === p.x && f.y === p.y)) return false;
+    prev = p;
+  }
+  return true;
+}
+
+/**
+ * スキルを使う: クールタイムを入れ、事実（skill）とログを残し、種類ごとの効果を相手に与える。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally | Monster} user
+ * @param {SkillChoice} choice
+ * @param {boolean} isEnemy
+ */
+export function useSkill(draft, rng, user, choice, isEnemy) {
+  const slot = user.skills[choice.slot];
+  const skill = skillById(slot.id);
+  slot.cd = skill.cooldown;
+  pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
+  pushEvent(draft, { kind: "skill", at: { x: user.x, y: user.y }, unit: user.id, skill: skill.id });
+  for (const t of choice.targets) {
+    const name = nameOf(draft, t);
+    switch (skill.kind) {
+      case "heal": {
+        const max = unitPower(draft, t).hp;
+        const amount = Math.max(1, Math.min(max - t.hp, Math.floor(max * (skill.power ?? 0))));
+        t.hp += amount;
+        pushEvent(draft, { kind: "heal", unit: refOf(draft, t), amount });
+        pushLog(draft, MESSAGES.skillHeal(name, amount));
+        break;
+      }
+      case "buff":
+        t.buff = { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: skill.turns ?? 1 };
+        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: "boost" });
+        pushLog(draft, MESSAGES.skillBuff(name));
+        break;
+      case "status": {
+        const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
+        t.ail[ail] = skill.turns ?? 1;
+        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: ail });
+        pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
+        break;
+      }
+      default: {
+        if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
+        const atk = unitPower(draft, user).atk * (skill.power ?? 1);
+        const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
+        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: user.id, target: refOf(draft, t), hit, damage });
+        if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
+        pushLog(draft, MESSAGES.skillHit(name, damage));
+        if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
+        else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
+        if (draft.status !== "playing") return;
+      }
+    }
+  }
+}
+
+/** @param {GameState} draft @param {Unit} u @returns {boolean} */
+function alive(draft, u) {
+  return u === draft.player || draft.allies.includes(/** @type {Ally} */ (u)) || draft.monsters.includes(/** @type {Monster} */ (u));
+}
+
+/** @param {GameState} draft @param {Unit} u @returns {string} */
+function nameOf(draft, u) {
+  return u === draft.player ? MESSAGES.you : monsterName(/** @type {Monster} */ (u));
+}
+
+/** @param {GameState} draft @param {Unit} u @returns {import("./log.js").UnitRef} */
+function refOf(draft, u) {
+  return u === draft.player ? "player" : /** @type {Monster} */ (u).id;
+}

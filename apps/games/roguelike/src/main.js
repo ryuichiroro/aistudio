@@ -85,6 +85,7 @@ const screen = createRenderer(root, {
   onUi: handleUi,
   onAnswer: answer,
   onDescend: () => dispatch({ type: "descend" }),
+  onLearn: (forget) => dispatch({ type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onCancelAim: () => { view.aiming = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
@@ -181,6 +182,9 @@ function handleUi(cmd) {
     case "unequip":
       dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
       break;
+    case "toggleSkills":
+      if (typeof view.sheet?.target === "number") dispatch({ type: "skillToggle", id: view.sheet.target });
+      break;
     case "back":
       if (view.equipPick !== null) view.equipPick = null;
       else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
@@ -237,6 +241,11 @@ function handleInput(input) {
     const index = view.aiming;
     if (input.type === "move") { view.aiming = null; dispatch({ type: "use", index, dir: input.dir }); redraw(); }
     else if (input.type === "close") { view.aiming = null; redraw(); }
+    return;
+  }
+  if (state.skillOffer) { // スキルを忘れる選択: 1〜4 で忘れる、Esc で覚えない
+    if (input.type === "slot") dispatch({ type: "learn", forget: input.index });
+    else if (input.type === "close") dispatch({ type: "learn", forget: null });
     return;
   }
   if (overlayOpen()) { // 重ねた画面の操作だけ受け付ける

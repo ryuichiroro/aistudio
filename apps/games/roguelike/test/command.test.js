@@ -40,10 +40,12 @@ test("見えているモンスターだけ選べる。空いたマスは null", 
   assert.equal(visibleMonsterAt(s, { x: -1, y: 0 }), null);
 });
 
-test("調べる: 種族・Lv・個体値の合計からのランク・色違いの印", () => {
+test("調べる: 種族・Lv・個体値の合計からのランク・色違いの印・スキル", () => {
   const s = fromAscii(["#####", "#@m.#", "#####"], { level: 4, ivs: 13 });
   const m = s.monsters[0];
-  assert.deepEqual(examine(m), { name: "モコリ", level: 4, rank: "S", shiny: false }); // 52
+  assert.deepEqual(examine(m), { name: "モコリ", level: 4, rank: "S", shiny: false, skills: [] }); // 52
+  const skilled = examine({ ...m, skills: [{ id: "whirl", cd: 2 }] });
+  assert.deepEqual(skilled.skills.map((k) => [k.name, k.cd]), [["つむじ払い", 2]], "スキルと残りのクールタイム");
   assert.equal(examine({ ...m, ivs: { hp: 15, atk: 15, def: 11, spd: 0 } }).rank, "B"); // 41
   assert.equal(examine({ ...m, ivs: { hp: 15, atk: 15, def: 12, spd: 0 } }).rank, "A"); // 42
   assert.equal(examine({ ...m, ivs: { hp: 0, atk: 0, def: 0, spd: 17 } }).rank, "D"); // 17

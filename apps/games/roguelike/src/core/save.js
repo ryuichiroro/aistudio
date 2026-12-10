@@ -6,8 +6,10 @@
 const int = (v) => Number.isInteger(v);
 /** @param {unknown} v @returns {v is Record<string, unknown>} */
 const obj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-/** @param {unknown} v @returns {boolean} 位置と HP・Lv を持つ駒 */
-const unit = (v) => obj(v) && int(v.x) && int(v.y) && int(v.level) && typeof v.hp === "number" && v.hp > 0;
+/** @param {unknown} v @returns {boolean} 位置と HP・Lv・状態異常を持つ駒 */
+const unit = (v) => obj(v) && int(v.x) && int(v.y) && int(v.level) && typeof v.hp === "number" && v.hp > 0 && obj(v.ail);
+/** @param {unknown} v @returns {boolean} スキルを持つ駒 */
+const skilled = (v) => unit(v) && obj(v) && Array.isArray(v.skills) && v.skills.every((s) => obj(s) && typeof s.id === "string" && int(s.cd));
 /** @param {unknown} v @returns {boolean} */
 const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
 
@@ -25,8 +27,9 @@ export function isSavedGame(v) {
   if (size <= 0 || map.tiles.length !== size || !Array.isArray(v.seen) || v.seen.length !== size) return false;
   const p = v.player;
   if (!unit(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
-  if (!Array.isArray(v.monsters) || !v.monsters.every(unit)) return false;
-  if (!Array.isArray(v.allies) || !v.allies.every((a) => unit(a) && obj(a) && obj(a.equipment))) return false;
+  if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
+  if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean")) return false;
+  if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
   if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;
   if (!Array.isArray(v.trail) || !v.trail.every((p) => obj(p) && int(p.x) && int(p.y))) return false;

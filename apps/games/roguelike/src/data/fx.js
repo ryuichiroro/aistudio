@@ -14,6 +14,8 @@ export const FX = Object.freeze({
   defeat: Object.freeze({ duration: 380, count: 10, distance: 0.7, sizeCells: 0.12 }),
   /** レベルアップの光 */
   levelUp: Object.freeze({ duration: 520 }),
+  /** スキルを使ったときの光 */
+  skill: Object.freeze({ glow: 300 }),
   /** 同じターンの事実を少しずつずらして見せる間隔 */
   stagger: 70,
   /** ボス部屋に入ったときの揺れと名前の表示 */
@@ -39,6 +41,9 @@ export const FX_COLORS = Object.freeze({
   heal: COLOR.success,
   miss: COLOR.muted,
   sleep: COLOR.accent,
+  skill: COLOR.accent,
+  poison: COLOR.success,
+  bind: COLOR.muted,
   slash: COLOR.text,
   impact: COLOR.danger,
   particle: COLOR.text,
@@ -51,6 +56,10 @@ export const FX_COLORS = Object.freeze({
 export const FX_TEXT = Object.freeze({
   miss: "ミス",
   sleep: "Zz",
+  poison: "毒",
+  bind: "足止め",
+  /** @param {string} name スキルの名前 */
+  skill: (name) => name,
   /** @param {number} n */
   damage: (n) => String(n),
   /** @param {number} n */

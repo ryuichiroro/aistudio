@@ -6,6 +6,7 @@ import { BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
+import { initialSkills, noAilments } from "./skills.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -23,18 +24,21 @@ import { roomAt, visibleIndices } from "./vision.js";
  * @property {Stats} ivs 個体値（以後変わらない）
  * @property {boolean} shiny 色違いか
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
- * @property {number} sleep 眠っている残りターン（0 なら起きている）
+ * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
+ * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
+ * @property {import("./skills.js").Ailments} ail スキルの状態異常
+ * @property {import("./skills.js").Buff | null} buff 能力アップ
  */
 
 /**
- * 仲間。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備を持つ。
- * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment }} Ally
+ * 仲間。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean }} Ally
  */
 
 /**
- * 個体を作る。色違い → 個体値の順に決める（rng は 5 回進む）。HP は最大値で始まる。scale の既定は 1。
+ * 個体を作る。色違い → 個体値 → スキル（Lv までの習得判定）の順に決める。HP は最大値で始まる。scale の既定は 1。
  * @param {Rng} rng
  * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number }} spec
  * @returns {Monster}
@@ -42,8 +46,9 @@ import { roomAt, visibleIndices } from "./vision.js";
 export function createMonster(rng, spec) {
   const shiny = rollShiny(rng);
   const ivs = rollIvs(rng, shiny);
+  const skills = initialSkills(rng, spec.species, spec.level);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, home: null };
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, home: null, skills, ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
 }
@@ -56,10 +61,12 @@ export function createMonster(rng, spec) {
  */
 export function createMidBoss(rng, spec) {
   const ivs = rollIvs(rng, false);
+  const level = spec.floor + MIDBOSS.levelBonus;
   /** @type {Monster} */
   const m = {
-    id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.floor + MIDBOSS.levelBonus, hp: 0, ivs, shiny: false,
+    id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs, shiny: false,
     goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, home: { x: spec.x, y: spec.y },
+    skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
   m.hp = monsterStats(m).hp;
   return m;
@@ -82,7 +89,8 @@ export function floorScale(floor) {
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
-  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null };
+  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null,
+    skills: initialSkills(/** @type {any} */ (null), BOSS.species, BOSS.level), ail: noAilments(), buff: null };
 }
 
 /**

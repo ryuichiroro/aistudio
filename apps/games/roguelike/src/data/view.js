@@ -154,6 +154,26 @@ export const TEXT = Object.freeze({
   sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
   sheetClose: "閉じる（Esc）",
   sheetFarewell: "お別れ",
+  sheetSkillsTitle: "スキル",
+  sheetNoSkills: "　なし",
+  /** @param {string} name @param {string} desc @param {number} cd */
+  sheetSkill: (name, desc, cd) => `　${name}（${cd > 0 ? `あと ${cd} ターン` : "使える"}）— ${desc}`,
+  /** @param {boolean} on */
+  sheetUseSkills: (on) => `スキルを使う: ${on ? "使う" : "使わない"}`,
+  /** @param {boolean} on */
+  skillToggle: (on) => (on ? "スキルを使わせない" : "スキルを使わせる"),
+  /** @param {number} atk @param {number} def @param {number} turns */
+  effectBuff: (atk, def, turns) => `能力アップ（${atk !== 1 ? `攻撃 ×${atk}` : `防御 ×${def}`}、残り ${turns}）`,
+  ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め" }),
+  /** @param {string} name @param {number} turns */
+  effectAil: (name, turns) => `${name}（残り ${turns}）`,
+  /** @param {string} name @param {string} skill */
+  learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている\n忘れるスキルを選んでください（1〜4 / Esc で覚えない）`,
+  /** @param {number} i @param {string} skill */
+  learnForget: (i, skill) => `${i + 1}. ${skill}を忘れる`,
+  learnSkip: "覚えない",
+  /** @param {string[]} names */
+  offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */
   farewellConfirm: (name) => `本当に${name}と別れますか？\n別れた仲間は戻りません`,
   farewellYes: "別れる（Enter）",
@@ -167,8 +187,9 @@ export const TEXT = Object.freeze({
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",
-  /** @param {{ name: string, level: number, rank: string, shiny: boolean }} e */
-  examine: (e) => [`${e.name}`, `Lv ${e.level}`, `ランク ${e.rank}`, e.shiny ? "色違い" : "通常の色"],
+  /** @param {{ name: string, level: number, rank: string, shiny: boolean, skills: { name: string, desc: string, cd: number }[] }} e */
+  examine: (e) => [`${e.name}`, `Lv ${e.level}`, `ランク ${e.rank}`, e.shiny ? "色違い" : "通常の色",
+    e.skills.length > 0 ? "スキル" : "スキル なし", ...e.skills.map((s) => `　${s.name}（${s.cd > 0 ? `あと ${s.cd}` : "使える"}）— ${s.desc}`)],
   gameOverTitle: "ゲームオーバー",
   clearTitle: "ダンジョン踏破！",
   /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number }} s */

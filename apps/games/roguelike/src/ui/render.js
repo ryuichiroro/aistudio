@@ -3,6 +3,7 @@ import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER 
 import { FX_COLORS } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
+import { createLearnDialog } from "./learn.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
@@ -35,6 +36,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
+ * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
@@ -77,6 +79,7 @@ export function createRenderer(root, handlers) {
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
+  const learn = createLearnDialog({ onLearn: handlers.onLearn });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const fx = createFx({ reduced: () => motion.matches });
@@ -91,7 +94,7 @@ export function createRenderer(root, handlers) {
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame });
   const side = document.createElement("div");
   side.append(scroll, controls.element);
-  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, aim.element, overlay.element, screens.element);
+  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, learn.element, aim.element, overlay.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: controls.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -173,6 +176,7 @@ export function createRenderer(root, handlers) {
       offer.update(state, view.compare !== null);
       overlay.update(state, view);
       stairs.update(state);
+      learn.update(state);
       aim.update(state, view.aiming);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));

@@ -2,8 +2,8 @@
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
-import { monsterName, monsterStats } from "./monster.js";
-import { allyPower, boosted, playerPower } from "./effective.js";
+import { monsterName } from "./monster.js";
+import { allyPower, boosted, monsterPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
@@ -26,7 +26,7 @@ import { EXP_SHARE } from "../data/rules.js";
 export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
-  const { hit, damage } = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterStats(target).def);
+  const { hit, damage } = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def);
   pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
@@ -43,7 +43,7 @@ export function playerAttack(draft, rng, index) {
  */
 export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
-  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterStats(target).def);
+  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def);
   const hit = roll.hit;
   const damage = hit ? Math.max(1, Math.floor(roll.damage * rate)) : 0;
   pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
@@ -63,30 +63,42 @@ export function enemyAttack(draft, rng, m, target) {
   const name = monsterName(m);
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (target)).def;
-  const { hit, damage } = rollAttack(rng, monsterStats(m).atk, def);
+  const { hit, damage } = rollAttack(rng, monsterPower(m).atk, def);
   pushEvent(draft, { kind: "attack", from: at(m), to: at(target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {
     if (!hit) { pushLog(draft, MESSAGES.enemyMiss(name)); return; }
     pushLog(draft, MESSAGES.enemyHit(name, damage));
-    draft.player.hp = Math.max(0, draft.player.hp - damage);
-    if (draft.player.hp > 0) return;
+  } else {
+    const allyName = monsterName(/** @type {Ally} */ (target));
+    if (!hit) { pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
+    pushLog(draft, MESSAGES.enemyHitAlly(name, allyName, damage));
+  }
+  hurtParty(draft, target, damage);
+}
+
+/**
+ * プレイヤーか仲間に damage を与える（スキルの眠りは覚める）。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱（装備は戻る）。
+ * @param {GameState} draft
+ * @param {Player | Ally} target
+ * @param {number} damage
+ */
+export function hurtParty(draft, target, damage) {
+  target.hp = Math.max(0, target.hp - damage);
+  target.ail.sleep = 0;
+  if (target.hp > 0) return;
+  if (target === draft.player) {
     draft.status = "dead";
     pushLog(draft, MESSAGES.playerDown);
     return;
   }
   const ally = /** @type {Ally} */ (target);
-  const allyName = monsterName(ally);
-  if (!hit) { pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
-  pushLog(draft, MESSAGES.enemyHitAlly(name, allyName, damage));
-  ally.hp = Math.max(0, ally.hp - damage);
-  if (ally.hp > 0) return;
   draft.allies.splice(draft.allies.indexOf(ally), 1);
   returnEquipment(draft, ally);
-  pushLog(draft, MESSAGES.allyDown(allyName));
+  pushLog(draft, MESSAGES.allyDown(monsterName(ally)));
 }
 
 /**
- * 敵に damage を与え、0 になったら倒す: 取り除き、倒した数を増やす。ボスならクリア。
+ * 敵に damage を与え（スキルの眠りは覚める）、0 になったら倒す: 取り除き、倒した数を増やす。ボスならクリア。
  * それ以外はプレイヤーと（離脱していない）仲間全員が経験値を得て（expShare）、仲間判定をする。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -96,6 +108,7 @@ export function enemyAttack(draft, rng, m, target) {
  */
 export function damageEnemy(draft, rng, target, damage, killer) {
   target.hp = Math.max(0, target.hp - damage);
+  target.ail.sleep = 0;
   if (target.hp > 0) return;
   const name = monsterName(target);
   draft.monsters.splice(draft.monsters.indexOf(target), 1);
@@ -111,7 +124,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   if (target.home) dropTreasure(draft, rng, target);
   const base = species.exp * target.level;
   gainExp(draft, expShare(base, killer === draft.player));
-  for (const ally of draft.allies) allyGainExp(draft, ally, expShare(base, killer === ally));
+  for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
 }
 

@@ -10,13 +10,14 @@ import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
 import { emptyEquipment, returnEquipment } from "./equipment.js";
 import { partyRecruitBonus } from "./effective.js";
+import { noAilments } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y">} Offer 仲間に加わりたい個体（倒した敵のまま） */
+/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills">} Offer 仲間に加わりたい個体（倒した敵のまま。スキルも引き継ぐ） */
 
 /**
  * 仲間になる確率 = 種族の仲間率 + プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。ボスは 0。
@@ -42,7 +43,7 @@ export function rollRecruit(draft, rng, m) {
   const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus + partyRecruitBonus(draft));
   if (chance <= 0 || m.home || draft.offer || !rng.chance(chance)) return;
   const name = monsterName(m);
-  draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y };
+  draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills: m.skills.map((s) => ({ id: s.id, cd: 0 })) };
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 
@@ -57,6 +58,7 @@ export function allyFromOffer(state, offer) {
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+    skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true,
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

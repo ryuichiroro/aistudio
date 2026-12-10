@@ -41,6 +41,7 @@ export function soundCues(prev, next, action, speed) {
       case "effect": cue(e.effect === "blast" ? "blast" : "use", base); break;
       case "bossRoom": cue("bossAppear", base); break;
       case "heal": cue("heal", base); break;
+      case "skill": cue("skill", base); break;
     }
   });
   const sameFloor = prev.floor === next.floor;

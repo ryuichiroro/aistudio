@@ -21,7 +21,8 @@ export function pushLog(draft, text) {
  *   | { kind: "heal", unit: UnitRef, amount: number }
  *   | { kind: "bossRoom", name: string }
  *   | { kind: "damage", at: Point, target: number, amount: number }
- *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" }} GameEvent
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" }
+ *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

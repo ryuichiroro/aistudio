@@ -4,6 +4,8 @@ import { MESSAGES } from "../data/messages.js";
 import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
+import { allyLearn } from "./skills.js";
+/** @typedef {import("@kit/rng").Rng} Rng */
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -50,15 +52,18 @@ export function gainExp(draft, amount) {
 }
 
 /**
- * 仲間が経験値を得る（レベルアップはログに出す）。
+ * 仲間が経験値を得る（レベルアップはログに出し、上がるたびにスキルの習得判定。GD 16 章）。
  * @param {GameState} draft
+ * @param {Rng} rng
  * @param {Ally} ally
  * @param {number} amount
  */
-export function allyGainExp(draft, ally, amount) {
+export function allyGainExp(draft, rng, ally, amount) {
   for (const level of applyExp(ally, amount, (l) => monsterStats({ ...ally, level: l }).hp)) {
-    pushLog(draft, MESSAGES.allyLevelUp(monsterName(ally), level));
+    const name = monsterName(ally);
+    pushLog(draft, MESSAGES.allyLevelUp(name, level));
     pushEvent(draft, { kind: "levelUp", unit: ally.id });
+    allyLearn(draft, rng, ally, level, name);
   }
 }
 

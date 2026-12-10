@@ -32,6 +32,7 @@ const EAT_AT = 15;
  * @returns {Action}
  */
 function decide(s) {
+  if (s.skillOffer) return { type: "learn", forget: 0 }; // 4 つ埋まっていたら最初のスキルを忘れる
   if (s.offer) return s.allies.length < RECRUIT.maxAllies ? { type: "recruit", accept: true } : { type: "recruit", accept: false };
   if (s.stairsPrompt) return stairsSealed(s) ? { type: "stay" } : { type: "descend" };
   const p = s.player;

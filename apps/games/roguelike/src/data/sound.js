@@ -32,6 +32,7 @@ export const SFX = Object.freeze({
     { wave: "triangle", freq: 523, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 392, at: 90, duration: 90, volume: 0.5 },
     { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },
   ]),
+  skill: sfx([{ wave: "square", freq: 660, freqEnd: 1320, duration: 120, volume: 0.4 }, { wave: "triangle", freq: 990, at: 90, duration: 120, volume: 0.4 }]),
   menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
   bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
   unseal: sfx([

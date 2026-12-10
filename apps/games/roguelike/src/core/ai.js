@@ -7,6 +7,7 @@ import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
+import { trySkill } from "./skill-ai.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -15,13 +16,15 @@ import { allyAttack, enemyAttack } from "./actions.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
+ * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。使えるスキルがあれば使う。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  */
 export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
+  if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
+  if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
@@ -50,7 +53,8 @@ function guardTurn(draft, rng, m, home) {
 }
 
 /**
- * 仲間 a（並びの index 番目）の 1 回の行動（GD 15 章）。主人公が何をしたターンでも毎ターン動く。
+ * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
+ * 0. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 1. 隣に敵がいれば攻撃する
  * 2. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
  * 3. 主人公から engageRange 以内に、自分か主人公から見えている敵がいれば、主人公から chaseLeash を超えない範囲で近づく
@@ -61,6 +65,8 @@ function guardTurn(draft, rng, m, home) {
  * @param {number} index
  */
 export function allyTurn(draft, rng, a, index) {
+  if (a.ail.sleep > 0) { a.ail.sleep -= 1; return; }
+  if (trySkill(draft, rng, a)) return;
   const player = draft.player;
   const adjacent = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
   if (adjacent) { allyAttack(draft, rng, a, draft.monsters.indexOf(adjacent)); return; }
@@ -149,7 +155,7 @@ function approach(draft, unit, target, attack) {
 }
 
 /**
- * goal へ 1 歩進む。goal に誰かいても、その手前までの経路で考える。進めなければ false。
+ * goal へ 1 歩進む。goal に誰かいても、その手前までの経路で考える。進めなければ（足止め中も）false。
  * @param {GameState} draft
  * @param {Point} unit 書き換える（x, y）
  * @param {Point} goal
@@ -157,6 +163,7 @@ function approach(draft, unit, target, attack) {
  * @returns {boolean}
  */
 export function stepToward(draft, unit, goal, allow = () => true) {
+  if ((/** @type {{ ail?: { bind: number } }} */ (unit)).ail?.bind) return false; // 足止め中は動けない
   const path = findPath(unit, goal, {
     canPass: (from, to) => canStep(draft.map, from, to) && ((to.x === goal.x && to.y === goal.y) || !isOccupied(draft, to)),
   });

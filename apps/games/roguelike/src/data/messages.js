@@ -44,6 +44,33 @@ export const MESSAGES = Object.freeze({
   revealed: (name) => `${name}を広げた。この階の地形が分かった。`,
   /** @param {string} ally @param {string} enemy @param {number} damage */
   allyHit: (ally, enemy, damage) => `${ally}の攻撃。${enemy}に ${damage} のダメージ。`,
+  /** @param {string} name @param {string} skill */
+  learned: (name, skill) => `${name}は${skill}を覚えた。`,
+  /** @param {string} name @param {string} skill */
+  learnFull: (name, skill) => `${name}は${skill}を覚えたがっている。忘れるスキルを選んでください。`,
+  /** @param {string} skill */
+  learnSkipped: (skill) => `${skill}は覚えなかった。`,
+  /** @param {string} old @param {string} skill */
+  learnReplaced: (old, skill) => `${old}を忘れて${skill}を覚えた。`,
+  /** @param {string} user @param {string} skill */
+  skillUsed: (user, skill) => `${user}の${skill}！`,
+  /** @param {string} target @param {number} damage */
+  skillHit: (target, damage) => `${target}に ${damage} のダメージ。`,
+  /** @param {string} target */
+  skillMiss: (target) => `${target}には当たらなかった。`,
+  /** @param {string} target @param {number} amount */
+  skillHeal: (target, amount) => `${target}の HP が ${amount} 回復した。`,
+  /** @param {string} target */
+  skillBuff: (target) => `${target}の力がみなぎる。`,
+  /** @param {string} target @param {string} ail */
+  skillAil: (target, ail) => `${target}は${ail}。`,
+  ailText: Object.freeze({ sleep: "眠ってしまった", poison: "毒におかされた", bind: "足を止められた" }),
+  /** @param {string} name */
+  asleep: (name) => `${name}は眠っていて動けない。`,
+  /** @param {string} name */
+  bound: (name) => `${name}は足を止められていて動けない。`,
+  /** @param {string} name */
+  woke: (name) => `${name}は目を覚ました。`,
   /** @param {string} ally @param {string} enemy @param {number} damage */
   allySupport: (ally, enemy, damage) => `${ally}が後ろから援護。${enemy}に ${damage} のダメージ。`,
   /** @param {string} ally @param {string} enemy */
