@@ -44,6 +44,9 @@ export const SATIETY_DANGER = 20;
 /** 持ち物の番号キーの表示（KEY_BINDINGS の slot と同じ並び） */
 export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]);
 
+/** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章） */
+export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: "☆" });
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -54,6 +57,7 @@ export const TEXT = Object.freeze({
     "階段を降りる: 階段の上で Enter",
     "持ち物: I（番号キーかクリックで使う。乗せると説明）",
     "仲間一覧: P　モンスターをクリック: 攻撃・調べる",
+    "ステータス: T / 上の Lv・HP や仲間の表示をクリック",
     "仲間の申し出: Enter で加える / Esc で断る",
     "仲間のいるマスへ動くと入れ替わる",
   ].join("\n"),
@@ -64,22 +68,59 @@ export const TEXT = Object.freeze({
   inventoryItem: (key, name) => `${key} ${name}`,
   /** @param {string} name @param {string} description */
   itemTooltip: (name, description) => `${name}\n${description}`,
-  /** @param {{ name: string, hp: number, maxHp: number }[]} allies */
-  allyBar: (allies) => (allies.length === 0 ? "" : `仲間: ${allies.map((a) => `${a.name} ${a.hp}/${a.maxHp}`).join("　")}`),
+  allyBarLabel: "仲間:",
+  /** @param {{ name: string, hp: number, maxHp: number }} a */
+  allyBarItem: (a) => `${a.name} ${a.hp}/${a.maxHp}`,
   /** @param {number} count @param {number} max */
-  alliesTitle: (count, max) => `仲間 ${count}/${max}（P、選ぶと詳細）`,
+  alliesTitle: (count, max) => `仲間 ${count}/${max}（P、選ぶとステータス）`,
   alliesEmpty: "仲間はいない",
   /** @param {{ name: string, level: number, hp: number, maxHp: number, rank: string }} a */
   allyRow: (a) => `${a.name}  Lv ${a.level}  HP ${a.hp}/${a.maxHp}  ランク ${a.rank}`,
-  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s @param {Record<"hp" | "atk" | "def" | "spd", number>} iv @param {number} total */
-  allyDetail: (s, iv, total) => [
-    `能力  HP ${s.hp} / 攻 ${s.atk} / 防 ${s.def} / 速 ${s.spd}`,
-    `個体値 HP ${iv.hp} / 攻 ${iv.atk} / 防 ${iv.def} / 速 ${iv.spd}（合計 ${total}）`,
-  ],
   /** @param {string} name */
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
   offerAccept: "加える（Enter）",
   offerDecline: "断る（Esc）",
+  offerReplace: "入れ替える（Enter）",
+  offerFullNote: "仲間はいっぱいだ。入れ替えるか断る",
+  sheetPlayerTitle: "あなた",
+  /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
+  sheetLevel: (level, exp, toNext) => `Lv ${level}　EXP ${exp}（${toNext === null ? "最大レベル" : `次まで ${toNext}`}）`,
+  /** @param {number} hp @param {number} max */
+  sheetHp: (hp, max) => `HP ${hp}/${max}`,
+  /** @param {number} satiety @param {number} max */
+  sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
+  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s */
+  sheetStats: (s) => `攻撃 ${s.atk}　防御 ${s.def}　速さ ${s.spd}`,
+  /** @param {string} species @param {string} rank @param {boolean} shiny */
+  sheetSpecies: (species, rank, shiny) => `${species}　ランク ${rank}　${shiny ? "色違い" : "通常の色"}`,
+  /** @param {number} total */
+  sheetIvTitle: (total) => `個体値（合計 ${total}）`,
+  /** 個体値の行の能力名（等幅で揃える） */
+  ivLabels: Object.freeze({ hp: "HP  ", atk: "攻撃", def: "防御", spd: "速さ" }),
+  /** @param {string} label @param {string} stars @param {number} value */
+  sheetIv: (label, stars, value) => `  ${label} ${stars} ${String(value).padStart(2)}`,
+  sheetEquipTitle: "装備",
+  /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
+  equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
+  equipNone: "なし",
+  /** @param {string} slot @param {string} name */
+  sheetEquip: (slot, name) => `  ${slot} ${name}`,
+  /** @param {string[]} effects */
+  sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
+  /** @param {{ kills: number, recruits: number, turn: number }} s */
+  sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
+  sheetClose: "閉じる（Esc）",
+  sheetFarewell: "お別れ",
+  /** @param {string} name */
+  farewellConfirm: (name) => `本当に${name}と別れますか？\n別れた仲間は戻りません`,
+  farewellYes: "別れる（Enter）",
+  cancel: "やめる（Esc）",
+  compareTitle: "お別れする仲間を選ぶ",
+  compareNew: "新しい仲間",
+  comparePick: "この仲間と別れる",
+  /** @param {string} oldName @param {string} newName */
+  replaceConfirm: (oldName, newName) => `${oldName}と別れて${newName}を迎えますか？`,
+  replaceYes: "迎える（Enter）",
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",

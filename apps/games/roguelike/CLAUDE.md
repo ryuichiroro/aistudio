@@ -9,7 +9,7 @@
 - `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
 - `src/data/sprites/` … ドット絵（16×16 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
 - `src/ui/` … 描画のみ
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`・`ui/sheet-text.js`）のテスト
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
 
 ## 設計ルール

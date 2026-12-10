@@ -9,20 +9,21 @@ import { playerStats } from "../core/stats.js";
 import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
-import { allyBarText, createOfferDialog, drawAllyList } from "./allies.js";
+import { drawAllyBar, createOfferDialog, drawAllyList } from "./allies.js";
+import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
 import { createTouchControls } from "./controls.js";
 import { createInventory } from "./inventory.js";
 import { initLayout, applyLayout } from "./layout.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {import("./screens.js").ScreenView & { inventoryOpen: boolean, alliesOpen: boolean, selectedAlly: number | null }} ViewState 画面だけの状態（state には入れない） */
+/** @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean }} ViewState 画面だけの状態（state には入れない） */
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(index: number) => void} onUse 持ち物をクリックした
- * @property {(id: number) => void} onSelectAlly 仲間一覧の行をクリックした
+ * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
@@ -39,8 +40,12 @@ import { initLayout, applyLayout } from "./layout.js";
 export function createRenderer(root, handlers) {
   const main = document.createElement("div");
   const status = document.createElement("div");
+  status.style.cursor = "pointer";
+  status.addEventListener("click", (e) => { e.stopPropagation(); handlers.onUi({ type: "openSheet", target: "player" }); });
   const allyBar = document.createElement("div");
   allyBar.style.minHeight = "1.35em";
+  /** @param {number} id */
+  const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => redrawBoard());
   board.element.style.touchAction = "none";
   main.append(status, allyBar, board.element);
@@ -56,11 +61,12 @@ export function createRenderer(root, handlers) {
   scroll.append(log, inventory.element, allyList, help);
   const menu = createMonsterMenu({ onAttack: handlers.onAttack });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
+  const overlay = createOverlay(handlers.onUi);
   const controls = createTouchControls(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm });
   const side = document.createElement("div");
   side.append(scroll, controls.element);
-  root.replaceChildren(main, side, menu.element, offer.element, screens.element);
+  root.replaceChildren(main, side, menu.element, offer.element, overlay.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: controls.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -101,12 +107,13 @@ export function createRenderer(root, handlers) {
       status.textContent = TEXT.status({ ...p, floor: state.floor, maxHp, nextExp, turn: state.turn });
       const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
       status.style.color = danger ? THEME.danger : THEME.text;
-      allyBar.textContent = allyBarText(state);
+      drawAllyBar(allyBar, state, openAlly);
       board.draw(state, performance.now());
       log.textContent = state.log.slice(-LOG_LINES).join("\n");
       inventory.update(state, view.inventoryOpen);
-      drawAllyList(allyList, state, { open: view.alliesOpen, selectedId: view.selectedAlly }, handlers.onSelectAlly);
-      offer.update(state);
+      drawAllyList(allyList, state, view.alliesOpen, openAlly);
+      offer.update(state, view.compare !== null);
+      overlay.update(state, view);
       screens.update(state, view);
     },
   };

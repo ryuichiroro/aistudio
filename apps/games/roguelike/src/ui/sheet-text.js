@@ -1,0 +1,111 @@
+// ステータス画面と比較画面の中身（GD 11 章）。自分と仲間で同じ形 { title, lines } を作る。DOM を使わない。
+import { TEXT, IV_STARS } from "../data/view.js";
+import { EQUIP_SLOTS, LEVEL, SATIETY, STAT_KEYS } from "../data/rules.js";
+import { speciesById } from "../data/monsters.js";
+import { itemById } from "../data/items.js";
+import { playerStats, ivTotal, rankOf } from "../core/stats.js";
+import { monsterName, monsterStats } from "../core/monster.js";
+import { expForNext } from "../core/progress.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/monster.js").Ally} Ally */
+/** @typedef {{ title: string, lines: string[] }} Sheet 見出しと本文の行 */
+
+/**
+ * 個体値の ★ 表示: floor(個体値 / 3) 個の ★ と残りの ☆（全部で 5 個）。
+ * @param {number} iv
+ * @returns {string}
+ */
+export function ivStars(iv) {
+  const full = Math.min(IV_STARS.max, Math.floor(iv / IV_STARS.divisor));
+  return IV_STARS.full.repeat(full) + IV_STARS.empty.repeat(IV_STARS.max - full);
+}
+
+/**
+ * 自分のステータス: レベル・EXP（次まで）・HP・満腹度・能力値・装備・一時的な効果・冒険の記録。
+ * @param {GameState} state
+ * @returns {Sheet}
+ */
+export function playerSheet(state) {
+  const p = state.player;
+  const stats = playerStats(p.level);
+  return {
+    title: TEXT.sheetPlayerTitle,
+    lines: [
+      levelLine(p),
+      `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,
+      TEXT.sheetStats(stats),
+      ...equipmentLines(p.equipment),
+      TEXT.sheetEffects([]),
+      TEXT.sheetRecord(state),
+    ],
+  };
+}
+
+/**
+ * 仲間のステータス: 種族・ランク・色違いか・レベル・EXP・HP・能力値・個体値（★ と数値）・装備。見出しは名前。
+ * @param {Ally} ally
+ * @returns {Sheet}
+ */
+export function allySheet(ally) {
+  const stats = monsterStats(ally);
+  return {
+    title: monsterName(ally),
+    lines: [
+      speciesLine(ally),
+      levelLine(ally),
+      TEXT.sheetHp(ally.hp, stats.hp),
+      TEXT.sheetStats(stats),
+      ...ivLines(ally),
+      ...equipmentLines(ally.equipment),
+    ],
+  };
+}
+
+/**
+ * 入れ替えの比較用の短いステータス: 種族・ランク・色違いか・Lv・個体値。
+ * @param {Ally} ally
+ * @returns {Sheet}
+ */
+export function compareSheet(ally) {
+  return { title: monsterName(ally), lines: [speciesLine(ally), `Lv ${ally.level}`, ...ivLines(ally)] };
+}
+
+/**
+ * @param {Ally} ally
+ * @returns {string}
+ */
+function speciesLine(ally) {
+  return TEXT.sheetSpecies(speciesById(ally.species).name, rankOf(ally.ivs), ally.shiny);
+}
+
+/**
+ * @param {{ level: number, exp: number }} unit
+ * @returns {string}
+ */
+function levelLine(unit) {
+  const toNext = unit.level < LEVEL.maxLevel ? expForNext(unit.level) - unit.exp : null;
+  return TEXT.sheetLevel(unit.level, unit.exp, toNext);
+}
+
+/**
+ * @param {Ally} ally
+ * @returns {string[]}
+ */
+function ivLines(ally) {
+  return [TEXT.sheetIvTitle(ivTotal(ally.ivs)), ...STAT_KEYS.map((k) => TEXT.sheetIv(TEXT.ivLabels[k], ivStars(ally.ivs[k]), ally.ivs[k]))];
+}
+
+/**
+ * @param {import("../core/equipment.js").Equipment} equipment
+ * @returns {string[]}
+ */
+function equipmentLines(equipment) {
+  return [
+    TEXT.sheetEquipTitle,
+    ...EQUIP_SLOTS.map((slot) => {
+      const kind = equipment[slot];
+      return TEXT.sheetEquip(TEXT.equipSlots[slot], kind ? itemById(kind).name : TEXT.equipNone);
+    }),
+  ];
+}

@@ -25,7 +25,10 @@ import { roomAt, visibleIndices } from "./vision.js";
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  */
 
-/** @typedef {Monster & { exp: number, regen: number }} Ally 仲間。累計経験値と自然回復の端数を持つ */
+/**
+ * 仲間。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備を持つ。
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment }} Ally
+ */
 
 /**
  * 個体を作る。色違い → 個体値の順に決める（rng は 5 回進む）。HP は最大値で始まる。

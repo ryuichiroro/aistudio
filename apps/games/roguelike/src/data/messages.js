@@ -56,5 +56,9 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   recruitDecline: (name) => `${name}を見送った。`,
   /** @param {string} name */
-  recruitFull: (name) => `${name}が仲間に加わりたそうだが、もう連れて行けない。`,
+  recruitOfferFull: (name) => `${name}が仲間に加わりたそうだ。仲間はいっぱいだ。`,
+  /** @param {string} name */
+  farewell: (name) => `${name}と別れた。`,
+  /** @param {string} name */
+  allyWarp: (name) => `${name}が追いついてきた。`,
 });

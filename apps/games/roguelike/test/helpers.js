@@ -3,6 +3,7 @@ import { TILE } from "../src/data/dungeon.js";
 import { PLAYER, SATIETY } from "../src/data/rules.js";
 import { monsterStats } from "../src/core/monster.js";
 import { playerStats } from "../src/core/stats.js";
+import { emptyEquipment } from "../src/core/equipment.js";
 
 /** 図の文字 → 種族 id */
 const LEGEND = /** @type {Record<string, string>} */ ({ m: "mokori", u: "tsunousa", k: "karatoge", h: "hibachi", B: "ooguro" });
@@ -41,7 +42,7 @@ export function fromAscii(rows, options = {}) {
       if (ALLY_LEGEND[c]) {
         const a = {
           id: 100 + allies.length, species: ALLY_LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
-          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, exp: 0, regen: 0,
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
         };
         a.hp = monsterStats(a).hp;
         allies.push(a);
@@ -53,7 +54,7 @@ export function fromAscii(rows, options = {}) {
     seed: 1, rngState: options.rngState ?? 1, floor: 1, turn: 0, status: "playing",
     map: { width, height, tiles, rooms: options.rooms ?? [] },
     seen: new Array(width * height).fill(0),
-    player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0 },
+    player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters, allies, offer: null, recruits: 0, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
   };
 }

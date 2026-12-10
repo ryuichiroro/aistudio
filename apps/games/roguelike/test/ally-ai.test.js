@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chebyshev } from "@kit/grid";
-import { reduce } from "../src/core/reduce.js";
+import { createGame, reduce } from "../src/core/reduce.js";
+import { TILE } from "../src/data/dungeon.js";
 import { ALLY } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
@@ -77,4 +78,67 @@ test("仲間がいても同じ state と action からは同じ結果", () => {
   for (let i = 0; i < 15; i++) { a = reduce(a, { type: "wait" }); b = reduce(b, { type: "wait" }); }
   assert.deepEqual(a, b);
   assert.deepEqual(JSON.parse(JSON.stringify(a)), a);
+});
+
+test("追従: 離れた仲間は最短経路で 3 マス以内に戻る", () => {
+  const room = { rooms: [{ x: 1, y: 1, w: 12, h: 5 }] };
+  let s = fromAscii([
+    "##############",
+    "#M...........#",
+    "#............#",
+    "#......@.....#",
+    "#............#",
+    "#............#",
+    "##############",
+  ], room);
+  assert.ok(chebyshev(s.allies[0], s.player) > ALLY.keepDistance);
+  for (let i = 0; i < 4; i++) s = reduce(s, { type: "wait" });
+  assert.ok(chebyshev(s.allies[0], s.player) <= ALLY.keepDistance);
+  assert.equal(s.allies[0].x, 4, "最短（6 → 3 マス）で 3 歩");
+});
+
+test("通路では後ろに一列で並ぶ（1 体目はプレイヤーのすぐ後ろ、以降はその後ろ）", () => {
+  let s = fromAscii(["##################", "#.@...............#", "#.MUK.............#", "##################"]);
+  for (let i = 0; i < 8; i++) s = reduce(s, { type: "move", dir: "e" });
+  const p = s.player;
+  assert.deepEqual(s.allies.map((a) => [a.x, a.y]), [[p.x - 1, p.y], [p.x - 2, p.y], [p.x - 3, p.y]]);
+});
+
+test("ワープ: プレイヤーから 8 マス以上離れると、そのターンの終わりに近くへ来る（ログに出す）", () => {
+  const s = fromAscii(["################", "#@.........#.#M#", "################"], { rooms: [{ x: 1, y: 1, w: 10, h: 1 }] });
+  assert.ok(chebyshev(s.allies[0], s.player) >= ALLY.warpDistance);
+  const after = reduce(s, { type: "wait" });
+  assert.ok(chebyshev(after.allies[0], after.player) <= ALLY.placeRadius);
+  assert.match(after.log.at(-1) ?? "", /追いついてきた/);
+});
+
+test("ワープ: 見えない状態が 3 ターン続くと近くへ来る。3 マス以内なら見えなくても数えない", () => {
+  const s = fromAscii(["##########", "#@....#M##", "##########"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+  let t = s;
+  for (let i = 1; i < ALLY.warpHiddenTurns; i++) {
+    t = reduce(t, { type: "wait" });
+    assert.deepEqual([t.allies[0].x, t.allies[0].y], [7, 1], `${i} ターン目はまだ`);
+  }
+  t = reduce(t, { type: "wait" });
+  assert.ok(chebyshev(t.allies[0], t.player) <= ALLY.placeRadius);
+
+  let col = fromAscii(["############", "#.@.........#", "#.MUK.......#", "############"]);
+  for (let i = 0; i < 6; i++) col = reduce(col, { type: "move", dir: "e" });
+  assert.ok(col.allies.every((a) => a.hidden === 0), "一列の仲間は数えない");
+  assert.ok(!col.log.some((l) => l.includes("追いついてきた")));
+});
+
+test("階段: どこにいても全員一緒に次の階へ行き、プレイヤーの近くに立つ", () => {
+  let s = createGame(21);
+  const i = s.map.tiles.indexOf(TILE.stairs);
+  const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
+  const far = fromAscii(["#####", "#MUK#", "#####"]).allies.map((a, n) => ({ ...a, x: n, y: 0, hidden: 2 }));
+  s = { ...s, player: { ...s.player, ...p }, allies: far };
+  const next = reduce(s, { type: "descend" });
+  assert.equal(next.floor, 2);
+  assert.equal(next.allies.length, 3);
+  for (const a of next.allies) {
+    assert.ok(chebyshev(a, next.player) <= ALLY.placeRadius);
+    assert.equal(a.hidden, 0);
+  }
 });

@@ -6,9 +6,10 @@
  *   | { type: "confirm" }
  *   | { type: "inventory" }
  *   | { type: "allies" }
+ *   | { type: "status" }
  *   | { type: "slot", index: number }
  *   | { type: "close" }} KeyAction
- * confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・slot は画面の操作
+ * confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・status（自分のステータス画面）・slot は画面の操作
  */
 
 /** @type {Readonly<Record<string, KeyAction>>} */
@@ -46,6 +47,8 @@ export const KEY_BINDINGS = Object.freeze({
   KeyI: { type: "inventory" },
   // 仲間一覧を開く・閉じる
   KeyP: { type: "allies" },
+  // 自分のステータス画面を開く・閉じる
+  KeyT: { type: "status" },
   Digit1: { type: "slot", index: 0 },
   Digit2: { type: "slot", index: 1 },
   Digit3: { type: "slot", index: 2 },
@@ -58,7 +61,7 @@ export const KEY_BINDINGS = Object.freeze({
   Digit0: { type: "slot", index: 9 },
   Minus: { type: "slot", index: 10 },
   Equal: { type: "slot", index: 11 },
-  // メニュー・持ち物を閉じる
+  // メニュー・持ち物・ステータス画面を閉じる
   Escape: { type: "close" },
 });
 

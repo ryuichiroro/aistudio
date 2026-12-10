@@ -1,32 +1,44 @@
-// 仲間の表示（GD 10・11 章）: HP の行、仲間一覧（選ぶと能力値と個体値）、加わりたがっているときの確認。描画のみ。
+// 仲間の表示（GD 10・11 章）: HP の行、仲間一覧（どちらも選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName, monsterStats } from "../core/monster.js";
-import { ivTotal, rankOf } from "../core/stats.js";
+import { rankOf } from "../core/stats.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 仲間の HP の 1 行（仲間がいなければ空）。
+ * 仲間の HP の 1 行（仲間がいなければ空）。名前をクリックするとその仲間を onSelect に渡す。
+ * @param {HTMLElement} el
  * @param {GameState} state
- * @returns {string}
+ * @param {(id: number) => void} onSelect
  */
-export function allyBarText(state) {
-  return TEXT.allyBar(state.allies.map((a) => ({ name: monsterName(a), hp: a.hp, maxHp: monsterStats(a).hp })));
+export function drawAllyBar(el, state, onSelect) {
+  if (state.allies.length === 0) { el.replaceChildren(); return; }
+  const label = document.createElement("span");
+  label.textContent = TEXT.allyBarLabel;
+  const items = state.allies.map((a) => {
+    const item = document.createElement("span");
+    item.textContent = TEXT.allyBarItem({ name: monsterName(a), hp: a.hp, maxHp: monsterStats(a).hp });
+    Object.assign(item.style, { cursor: "pointer", marginLeft: "1em", textDecoration: "underline dotted" });
+    item.dataset.allyId = String(a.id);
+    item.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
+    return item;
+  });
+  el.replaceChildren(label, ...items);
 }
 
 /**
- * 仲間一覧: 見出しは常に、一覧は開いているときだけ。行をクリックすると selectedId の詳細を出す。
+ * 仲間一覧: 見出しは常に、一覧は開いているときだけ。行をクリックするとその仲間を onSelect に渡す。
  * @param {HTMLElement} el
  * @param {GameState} state
- * @param {{ open: boolean, selectedId: number | null }} view
+ * @param {boolean} open
  * @param {(id: number) => void} onSelect
  */
-export function drawAllyList(el, state, view, onSelect) {
+export function drawAllyList(el, state, open, onSelect) {
   const title = document.createElement("div");
   title.style.color = THEME.muted;
   title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
-  if (!view.open) { el.replaceChildren(title); return; }
+  if (!open) { el.replaceChildren(title); return; }
   /** @type {HTMLElement[]} */
   const rows = [];
   for (const a of state.allies) {
@@ -37,11 +49,6 @@ export function drawAllyList(el, state, view, onSelect) {
     row.dataset.allyId = String(a.id);
     row.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
     rows.push(row);
-    if (view.selectedId !== a.id) continue;
-    const detail = document.createElement("div");
-    Object.assign(detail.style, { whiteSpace: "pre", color: THEME.accent, paddingLeft: "1em" });
-    detail.textContent = TEXT.allyDetail(stats, a.ivs, ivTotal(a.ivs)).join("\n");
-    rows.push(detail);
   }
   if (rows.length === 0) {
     const empty = document.createElement("div");
@@ -52,9 +59,9 @@ export function drawAllyList(el, state, view, onSelect) {
 }
 
 /**
- * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。
+ * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。満員なら「入れ替える」/「断る」。hidden なら出さない（比較画面を開いているとき）。
  * @param {{ onAnswer: (accept: boolean) => void }} handlers
- * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createOfferDialog(handlers) {
   const element = document.createElement("div");
@@ -66,21 +73,26 @@ export function createOfferDialog(handlers) {
   const title = document.createElement("div");
   title.style.color = THEME.accent;
   const info = document.createElement("div");
+  const note = document.createElement("div");
+  note.style.color = THEME.muted;
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", gap: "8px" });
   const accept = button(TEXT.offerAccept, () => handlers.onAnswer(true));
   const decline = button(TEXT.offerDecline, () => handlers.onAnswer(false));
   buttons.append(accept, decline);
-  element.append(title, info, buttons);
+  element.append(title, info, note, buttons);
   element.addEventListener("click", (e) => e.stopPropagation());
   return {
     element,
-    update(state) {
-      const offer = state.status === "playing" ? state.offer : null;
+    update(state, hidden) {
+      const offer = state.status === "playing" && !hidden ? state.offer : null;
       element.style.display = offer ? "flex" : "none";
       if (!offer) return;
       const m = { ...offer, id: 0, hp: 0, goal: null };
       title.textContent = TEXT.offerTitle(monsterName(m));
+      const full = state.allies.length >= RECRUIT.maxAllies;
+      accept.textContent = full ? TEXT.offerReplace : TEXT.offerAccept;
+      note.textContent = full ? TEXT.offerFullNote : "";
       info.textContent = TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny }).slice(1).join("　");
     },
   };

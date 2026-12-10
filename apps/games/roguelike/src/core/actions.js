@@ -7,6 +7,8 @@ import { playerStats } from "./stats.js";
 import { pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
+import { returnEquipment } from "./equipment.js";
+import { EXP_SHARE } from "../data/rules.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -26,7 +28,7 @@ export function playerAttack(draft, rng, index) {
   const { hit, damage } = rollAttack(rng, playerStats(draft.player.level).atk, monsterStats(target).def);
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
-  hurtEnemy(draft, rng, target, damage);
+  hurtEnemy(draft, rng, target, damage, draft.player);
 }
 
 /**
@@ -41,7 +43,7 @@ export function allyAttack(draft, rng, ally, index) {
   const { hit, damage } = rollAttack(rng, monsterStats(ally).atk, monsterStats(target).def);
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
-  hurtEnemy(draft, rng, target, damage);
+  hurtEnemy(draft, rng, target, damage, ally);
 }
 
 /**
@@ -72,18 +74,20 @@ export function enemyAttack(draft, rng, m, target) {
   ally.hp = Math.max(0, ally.hp - damage);
   if (ally.hp > 0) return;
   draft.allies.splice(draft.allies.indexOf(ally), 1);
+  returnEquipment(draft, ally);
   pushLog(draft, MESSAGES.allyDown(allyName));
 }
 
 /**
  * 敵に damage を与え、0 になったら倒す: 取り除き、倒した数を増やす。ボスならクリア。
- * それ以外はプレイヤーと仲間全員が 種族の経験値 × Lv を得て、仲間判定をする。
+ * それ以外はプレイヤーと（離脱していない）仲間全員が経験値を得て（expShare）、仲間判定をする。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} target
  * @param {number} damage
+ * @param {Player | Ally} killer 倒した者
  */
-function hurtEnemy(draft, rng, target, damage) {
+function hurtEnemy(draft, rng, target, damage, killer) {
   target.hp = Math.max(0, target.hp - damage);
   if (target.hp > 0) return;
   const name = monsterName(target);
@@ -96,8 +100,18 @@ function hurtEnemy(draft, rng, target, damage) {
     pushLog(draft, MESSAGES.cleared(name));
     return;
   }
-  const exp = species.exp * target.level;
-  gainExp(draft, exp);
-  for (const ally of draft.allies) allyGainExp(draft, ally, exp);
+  const base = species.exp * target.level;
+  gainExp(draft, expShare(base, killer === draft.player));
+  for (const ally of draft.allies) allyGainExp(draft, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
+}
+
+/**
+ * 1 人が得る経験値 = floor(基本経験値 × 割合)、最低 EXP_SHARE.min。割合は倒した者なら killer、ほかは others（GD 5 章）。
+ * @param {number} base 種族の経験値 × 敵 Lv
+ * @param {boolean} isKiller
+ * @returns {number}
+ */
+export function expShare(base, isKiller) {
+  return Math.max(EXP_SHARE.min, Math.floor(base * (isKiller ? EXP_SHARE.killer : EXP_SHARE.others)));
 }

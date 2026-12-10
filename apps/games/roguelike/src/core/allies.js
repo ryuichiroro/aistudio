@@ -1,11 +1,14 @@
-// 仲間（GD 10 章）: 倒したときの判定、申し出への返事、置き場所。
+// 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
 import { speciesById } from "../data/monsters.js";
 import { ALLY, RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
+import { chebyshev } from "@kit/grid";
 import { isWalkable } from "./map.js";
+import { canSee } from "./vision.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
+import { emptyEquipment, returnEquipment } from "./equipment.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -28,7 +31,7 @@ export function recruitChance(species, playerLevel, bonus) {
 }
 
 /**
- * 倒した敵 m の仲間判定。成功して空きがあれば draft.offer に入れ、満員ならあきらめる（ログのみ）。
+ * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
  * ボスと、申し出が残っているときは判定しない（rng を進めない）。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -38,32 +41,100 @@ export function rollRecruit(draft, rng, m) {
   const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus);
   if (chance <= 0 || draft.offer || !rng.chance(chance)) return;
   const name = monsterName(m);
-  if (draft.allies.length >= RECRUIT.maxAllies) { pushLog(draft, MESSAGES.recruitFull(name)); return; }
   draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y };
-  pushLog(draft, MESSAGES.recruitOffer(name));
+  pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 
 /**
- * 申し出に答える。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に HP 全快で置く。
+ * 申し出の個体を仲間として作る（HP 全快、経験値 0、装備なし）。位置は申し出の場所、id は state.nextId。
+ * @param {Pick<GameState, "nextId">} state
+ * @param {Offer} offer
+ * @returns {Ally}
+ */
+export function allyFromOffer(state, offer) {
+  /** @type {Ally} */
+  const ally = {
+    id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
+    x: offer.x, y: offer.y, hp: 0, goal: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+  };
+  ally.hp = monsterStats(ally).hp;
+  return ally;
+}
+
+/**
+ * 申し出にこの返事ができるか。満員で加えるなら replaceId（今いる仲間の id）が要り、空きがあれば replaceId は付けない。断るのはいつでもよい。
+ * @param {GameState} state
+ * @param {boolean} accept
+ * @param {number | undefined} replaceId
+ * @returns {boolean}
+ */
+export function canAnswer(state, accept, replaceId) {
+  if (!state.offer) return false;
+  if (!accept) return true;
+  const full = state.allies.length >= RECRUIT.maxAllies;
+  return full ? state.allies.some((a) => a.id === replaceId) : replaceId === undefined;
+}
+
+/**
+ * 申し出に答える（canAnswer が true のときだけ呼ぶ）。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に置く。
+ * 入れ替えなら replaceId の仲間と別れ（装備は持ち物へ）、その場所（空いていなければ近く）に置く。
  * @param {GameState} draft
  * @param {boolean} accept
+ * @param {number} [replaceId]
  */
-export function answerOffer(draft, accept) {
+export function answerOffer(draft, accept, replaceId) {
   const offer = draft.offer;
   if (!offer) return;
   draft.offer = null;
-  const base = { ...offer, id: draft.nextId, hp: 0, goal: null };
-  const name = monsterName(base);
-  const pos = accept && draft.allies.length < RECRUIT.maxAllies ? freeCellNear(draft, offer) ?? freeCellNear(draft, draft.player) : null;
+  const ally = allyFromOffer(draft, offer);
+  const name = monsterName(ally);
   if (!accept) { pushLog(draft, MESSAGES.recruitDecline(name)); return; }
-  if (!pos) { pushLog(draft, MESSAGES.recruitFull(name)); return; }
-  /** @type {Ally} */
-  const ally = { ...base, x: pos.x, y: pos.y, exp: 0, regen: 0 };
-  ally.hp = monsterStats(ally).hp;
+  /** @type {Point} */
+  let origin = offer;
+  const old = draft.allies.find((a) => a.id === replaceId);
+  if (old) {
+    origin = { x: old.x, y: old.y };
+    farewell(draft, old.id);
+  }
+  const pos = freeCellNear(draft, origin) ?? freeCellNear(draft, draft.player);
+  if (!pos) return;
+  ally.x = pos.x;
+  ally.y = pos.y;
   draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;
   pushLog(draft, MESSAGES.recruitJoin(name));
+}
+
+/**
+ * id の仲間と別れる（戻らない）。装備は持ち物へ。いなければ何もしない。
+ * @param {GameState} draft
+ * @param {number} id
+ */
+export function farewell(draft, id) {
+  const index = draft.allies.findIndex((a) => a.id === id);
+  if (index < 0) return;
+  const [ally] = draft.allies.splice(index, 1);
+  returnEquipment(draft, ally);
+  pushLog(draft, MESSAGES.farewell(monsterName(ally)));
+}
+
+/**
+ * ターンの終わりに、はぐれた仲間をプレイヤーの近くへワープさせる（ログに出す）。
+ * プレイヤーから warpDistance 以上離れたか、keepDistance より遠くでプレイヤーから見えない状態が warpHiddenTurns ターン続いた仲間が対象。
+ * @param {GameState} draft
+ */
+export function warpStrayAllies(draft) {
+  const player = draft.player;
+  for (const a of draft.allies) {
+    const dist = chebyshev(a, player);
+    a.hidden = dist > ALLY.keepDistance && !canSee(draft.map, player, a) ? a.hidden + 1 : 0;
+    if (dist < ALLY.warpDistance && a.hidden < ALLY.warpHiddenTurns) continue;
+    const pos = freeCellNear(draft, player);
+    if (!pos) continue;
+    Object.assign(a, { x: pos.x, y: pos.y, goal: null, hidden: 0 });
+    pushLog(draft, MESSAGES.allyWarp(monsterName(a)));
+  }
 }
 
 /**
@@ -76,7 +147,7 @@ export function placeAlliesNearPlayer(draft) {
   for (const a of placed) {
     const pos = freeCellNear(draft, draft.player);
     if (!pos) continue;
-    draft.allies.push({ ...a, x: pos.x, y: pos.y, goal: null });
+    draft.allies.push({ ...a, x: pos.x, y: pos.y, goal: null, hidden: 0 });
   }
 }
 

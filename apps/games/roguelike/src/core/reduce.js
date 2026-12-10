@@ -10,7 +10,8 @@ import { revealFrom } from "./vision.js";
 import { playerAttack } from "./actions.js";
 import { allyTurn, enemyTurn } from "./ai.js";
 import { allyIndexAt, monsterIndexAt } from "./units.js";
-import { answerOffer } from "./allies.js";
+import { answerOffer, canAnswer, farewell, warpStrayAllies } from "./allies.js";
+import { emptyEquipment } from "./equipment.js";
 import { addMonster, enterFloor } from "./floor.js";
 import { pickUp, useItem } from "./items.js";
 import { tickSurvival } from "./survival.js";
@@ -30,6 +31,7 @@ import { attackDir } from "./command.js";
  * @property {number} exp 累計経験値
  * @property {number} satiety 満腹度
  * @property {number} regen 自然回復の端数（REGEN.fullTurns たまると HP +1）
+ * @property {import("./equipment.js").Equipment} equipment 装備（P9 で使う）
  */
 
 /**
@@ -61,9 +63,11 @@ import { attackDir } from "./command.js";
  *   | { type: "descend" }
  *   | { type: "use", index: number }
  *   | { type: "attack", id: number }
- *   | { type: "recruit", accept: boolean }
+ *   | { type: "recruit", accept: boolean, replace?: number }
+ *   | { type: "farewell", id: number }
  *   | { type: "restart", seed: number }} Action
- * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。recruit はターンを使わない
+ * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
+ * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない
  */
 
 /**
@@ -78,7 +82,7 @@ export function createGame(seed) {
   const state = {
     seed: seed >>> 0, rngState: 0, floor: 1, turn: 0, status: "playing",
     map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
-    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0 },
+    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
   };
   enterFloor(state, rng);
@@ -97,9 +101,9 @@ export function reduce(state, action) {
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
   if (state.offer) {
-    if (action.type !== "recruit") return state;
+    if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;
     const draft = copyState(state);
-    answerOffer(draft, action.accept === true);
+    answerOffer(draft, action.accept === true, action.replace);
     return draft;
   }
   switch (action.type) {
@@ -125,6 +129,12 @@ export function reduce(state, action) {
     case "use":
       if (!Number.isInteger(action.index) || action.index < 0 || action.index >= state.inventory.length) return state;
       return playTurn(state, (draft) => useItem(draft, action.index));
+    case "farewell": {
+      if (!state.allies.some((a) => a.id === action.id)) return state;
+      const draft = copyState(state);
+      farewell(draft, action.id);
+      return draft;
+    }
     case "descend": {
       if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;
       const draft = copyState(state);
@@ -141,7 +151,8 @@ export function reduce(state, action) {
 
 /**
  * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
- * → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
+ * → はぐれた仲間のワープ → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
+ * 仲間が通路で一列に並ぶための「前の者」の位置は、ターンの初めの位置で決める。
  * @param {GameState} state
  * @param {(draft: GameState, rng: Rng) => void} playerAction
  * @returns {GameState}
@@ -149,6 +160,9 @@ export function reduce(state, action) {
 function playTurn(state, playerAction) {
   const draft = copyState(state);
   const rng = createRng(state.rngState);
+  /** @type {Record<number, Point>} 仲間の id → 前の者（プレイヤーか 1 つ前の仲間）のターンの初めの位置 */
+  const leaders = {};
+  draft.allies.reduce((prev, a) => { leaders[a.id] = prev; return { x: a.x, y: a.y }; }, { x: draft.player.x, y: draft.player.y });
   playerAction(draft, rng);
 
   const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
@@ -157,7 +171,7 @@ function playTurn(state, playerAction) {
     for (const a of draft.allies.slice()) {
       if (draft.status !== "playing") break;
       if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
-      allyTurn(draft, rng, a);
+      allyTurn(draft, rng, a, leaders[a.id] ?? null);
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
@@ -166,6 +180,7 @@ function playTurn(state, playerAction) {
     }
   }
 
+  if (draft.status === "playing") warpStrayAllies(draft);
   draft.turn += 1;
   if (draft.status === "playing") tickSurvival(draft);
   if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
@@ -184,9 +199,9 @@ function playTurn(state, playerAction) {
 function copyState(state) {
   return {
     ...state,
-    player: { ...state.player },
+    player: { ...state.player, equipment: { ...state.player.equipment } },
     monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal } })),
-    allies: state.allies.map((a) => ({ ...a, goal: a.goal && { ...a.goal } })),
+    allies: state.allies.map((a) => ({ ...a, goal: a.goal && { ...a.goal }, equipment: { ...a.equipment } })),
     offer: state.offer && { ...state.offer, ivs: { ...state.offer.ivs } },
     items: state.items.map((it) => ({ ...it })),
     inventory: state.inventory.slice(),

@@ -83,18 +83,6 @@ test("断ると加わらない", () => {
   assert.equal(declined.offer, null);
 });
 
-test("上限は 3 体。満員のときは成功してもあきらめる（申し出は出ない）", () => {
-  const rows = ["#########", "#MMM....#", "#..@m...#", "#.......#", "#########"];
-  let gaveUp = 0;
-  for (let r = 1; r <= 300; r++) {
-    const after = reduce(killSetup(r, rows), { type: "move", dir: "e" });
-    assert.equal(after.offer, null);
-    assert.equal(after.allies.length, RECRUIT.maxAllies);
-    if (after.log.some((l) => l.includes("もう連れて行けない"))) gaveUp += 1;
-  }
-  assert.ok(gaveUp > 0);
-});
-
 test("ボスは仲間にならない", () => {
   for (let r = 1; r <= 50; r++) {
     const s = fromAscii(["######", "#.@B.#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 1 }], rngState: r });

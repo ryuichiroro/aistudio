@@ -69,8 +69,20 @@ export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, 
 /** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。連れて行ける数 maxAllies */
 export const RECRUIT = Object.freeze({ perLevel: 0.005, max: 0.75, maxAllies: 3 });
 
-/** 仲間の行動（GD 10 章）: プレイヤーから保つ距離、戦いに行く敵までの距離、加わる・階を移るときに置く場所を探す半径 */
-export const ALLY = Object.freeze({ keepDistance: 2, engageRange: 3, placeRadius: 3 });
+/**
+ * 仲間の行動（GD 10 章）: プレイヤーから保つ距離、戦いに行く敵までの距離、加わる・階を移る・ワープするときに置く場所を探す半径、
+ * この距離以上離れたらワープ、プレイヤーから見えない（かつ keepDistance より遠い）状態がこのターン数続いたらワープ
+ */
+export const ALLY = Object.freeze({ keepDistance: 3, engageRange: 3, placeRadius: 3, warpDistance: 8, warpHiddenTurns: 3 });
+
+/**
+ * 経験値の配分（GD 5 章）: 得る経験値 = floor(基本経験値 × 割合)、最低 min。
+ * killer は倒した者（プレイヤーか仲間）、others はそれ以外のプレイヤー・仲間（離脱した仲間は除く）
+ */
+export const EXP_SHARE = Object.freeze({ killer: 1, others: 1, min: 1 });
+
+/** 装備の枠（GD 9.1。中身は P9） */
+export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor", "accessory"]));
 
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });

@@ -1,11 +1,11 @@
 // roguelike の起動。シードを決め、入力（キー・タッチ）を reduce に、状態を描画につなぐ。
-// 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ハイスコア）もここで持つ。
+// 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
 import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
 import { createGame, reduce } from "./core/reduce.js";
 import { visibleMonsterAt } from "./core/command.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
-import { HIGH_SCORES } from "./data/rules.js";
+import { HIGH_SCORES, RECRUIT } from "./data/rules.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { MENU_WIDTH } from "./data/view.js";
 import { createRenderer } from "./ui/render.js";
@@ -13,6 +13,7 @@ import { createRenderer } from "./ui/render.js";
 /** @typedef {import("./core/reduce.js").Action} Action */
 /** @typedef {import("./data/keys.js").KeyAction} KeyAction */
 /** @typedef {import("./core/highscores.js").ScoreEntry} ScoreEntry */
+/** @typedef {import("./ui/overlay.js").UiCommand} UiCommand */
 
 /**
  * アプリのルート要素を取得する。
@@ -45,12 +46,12 @@ const root = getRoot();
 let state = createGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, selectedAlly: null,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null,
 };
 
 const screen = createRenderer(root, {
   onBoardClick(cell, left, top) {
-    const m = view.started && state.status === "playing" ? visibleMonsterAt(state, cell) : null;
+    const m = view.started && state.status === "playing" && !overlayOpen() ? visibleMonsterAt(state, cell) : null;
     if (m) screen.menu.open(state, m, Math.min(left, root.clientWidth - MENU_WIDTH), top);
     else screen.menu.close();
   },
@@ -61,13 +62,8 @@ const screen = createRenderer(root, {
   onUse(index) {
     dispatch({ type: "use", index });
   },
-  onSelectAlly(id) {
-    view.selectedAlly = view.selectedAlly === id ? null : id;
-    redraw();
-  },
-  onAnswer(accept) {
-    dispatch({ type: "recruit", accept });
-  },
+  onUi: handleUi,
+  onAnswer: answer,
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
 });
@@ -92,7 +88,59 @@ function dispatch(action) {
     view.highScores = result.list;
     view.lastRank = result.rank;
     view.inventoryOpen = view.alliesOpen = false;
+    view.sheet = view.compare = null;
     screen.menu.close();
+  }
+  redraw();
+}
+
+/**
+ * 仲間の申し出に答える。満員で加えるなら、まず入れ替えの比較画面を開く。
+ * @param {boolean} accept
+ */
+function answer(accept) {
+  if (accept && state.allies.length >= RECRUIT.maxAllies) { view.compare = { pick: null }; redraw(); return; }
+  dispatch({ type: "recruit", accept });
+}
+
+/** @returns {boolean} ステータス画面か比較画面が開いているか（その間はターンを進めない） */
+function overlayOpen() {
+  return view.sheet !== null || view.compare !== null;
+}
+
+/**
+ * ステータス画面・お別れの確認・入れ替えの比較と確認の操作。ターンを使うのは core の action（farewell / recruit）だけで、どちらもターンを使わない。
+ * @param {UiCommand} cmd
+ */
+function handleUi(cmd) {
+  if (!view.started || state.status !== "playing") return;
+  screen.menu.close();
+  switch (cmd.type) {
+    case "openSheet":
+      if (!view.compare) view.sheet = { target: cmd.target, confirming: false };
+      break;
+    case "back":
+      if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
+      else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: false } : null;
+      break;
+    case "askFarewell":
+      if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: true };
+      break;
+    case "farewell": {
+      const id = view.sheet?.confirming ? view.sheet.target : null;
+      view.sheet = null;
+      if (typeof id === "number") dispatch({ type: "farewell", id });
+      break;
+    }
+    case "pick":
+      if (view.compare) view.compare = { pick: cmd.id };
+      break;
+    case "replace": {
+      const id = view.compare?.pick ?? null;
+      view.compare = null;
+      if (id !== null) dispatch({ type: "recruit", accept: true, replace: id });
+      break;
+    }
   }
   redraw();
 }
@@ -109,7 +157,16 @@ function handleInput(input) {
     return;
   }
   if (!view.started) return;
+  if (overlayOpen()) { // 重ねた画面の操作だけ受け付ける
+    if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) handleUi({ type: "back" });
+    else if (input.type === "confirm" && view.compare?.pick != null) handleUi({ type: "replace" });
+    else if (input.type === "confirm" && view.sheet?.confirming) handleUi({ type: "farewell" });
+    return;
+  }
   switch (input.type) {
+    case "status":
+      handleUi({ type: "openSheet", target: "player" });
+      return;
     case "inventory":
       view.inventoryOpen = !view.inventoryOpen;
       redraw();
@@ -128,7 +185,8 @@ function handleInput(input) {
       redraw();
       return;
     case "confirm":
-      dispatch(state.offer ? { type: "recruit", accept: true } : { type: "descend" });
+      if (state.offer) answer(true);
+      else dispatch({ type: "descend" });
       return;
     default:
       screen.menu.close();
