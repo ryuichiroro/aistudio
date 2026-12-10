@@ -1,5 +1,5 @@
 // マップ上の通行判定（GD 3 章の角抜け禁止を含む）。
-import { delta, inBounds, isDiagonal, step, toIndex } from "@kit/grid";
+import { inBounds, step, toIndex } from "@kit/grid";
 import { TILE, WALKABLE_TILES } from "../data/dungeon.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
@@ -34,8 +34,20 @@ export function isWalkable(map, p) {
  * @returns {boolean}
  */
 export function canMove(map, from, dir) {
-  if (!isWalkable(map, step(from, dir))) return false;
-  if (!isDiagonal(dir)) return true;
-  const d = delta(dir);
-  return isWalkable(map, { x: from.x + d.x, y: from.y }) && isWalkable(map, { x: from.x, y: from.y + d.y });
+  return canStep(map, from, step(from, dir));
+}
+
+/**
+ * 隣のマス to へ 1 歩進めるか（canMove の座標版。@kit/pathfinding の canPass に使う）。
+ * @param {DungeonMap} map
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {boolean}
+ */
+export function canStep(map, from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !isWalkable(map, to)) return false;
+  if (dx === 0 || dy === 0) return true;
+  return isWalkable(map, { x: to.x, y: from.y }) && isWalkable(map, { x: from.x, y: to.y });
 }

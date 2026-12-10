@@ -1,0 +1,93 @@
+// 能力値・個体値・ランク・色違い（GD 5 章, 6.2, 6.3）。
+import { IV_BONUS, IV_RANGE, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
+
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {import("../data/monsters.js").StatKey} StatKey */
+/** @typedef {Record<StatKey, number>} Stats */
+
+/**
+ * 1 つの能力値: 基礎 + floor(成長率 × (L − 1)) + floor(個体値 × (L + 5) / 20)。
+ * @param {number} base
+ * @param {number} growth
+ * @param {number} iv
+ * @param {number} level
+ * @returns {number}
+ */
+export function statValue(base, growth, iv, level) {
+  return base + Math.floor(growth * (level - 1)) + Math.floor((iv * (level + IV_BONUS.levelOffset)) / IV_BONUS.divisor);
+}
+
+/**
+ * 4 能力をまとめて計算する。
+ * @param {{ base: Readonly<Stats>, growth: Readonly<Stats> }} kind 種族またはプレイヤーの定義
+ * @param {Readonly<Stats>} ivs
+ * @param {number} level
+ * @returns {Stats}
+ */
+export function computeStats(kind, ivs, level) {
+  const out = /** @type {Stats} */ ({});
+  for (const k of STAT_KEYS) out[k] = statValue(kind.base[k], kind.growth[k], ivs[k], level);
+  return out;
+}
+
+/**
+ * プレイヤーの能力値（個体値は固定）。
+ * @param {number} level
+ * @returns {Stats}
+ */
+export function playerStats(level) {
+  return computeStats(PLAYER, uniformIvs(PLAYER.iv), level);
+}
+
+/**
+ * 全能力が同じ値の個体値。
+ * @param {number} value
+ * @returns {Stats}
+ */
+export function uniformIvs(value) {
+  const out = /** @type {Stats} */ ({});
+  for (const k of STAT_KEYS) out[k] = value;
+  return out;
+}
+
+/**
+ * 出現時の個体値。通常は各能力 0〜15、色違いは 8〜15 の一様乱数。rng は 4 回進む。
+ * @param {Rng} rng
+ * @param {boolean} shiny
+ * @returns {Stats}
+ */
+export function rollIvs(rng, shiny) {
+  const min = shiny ? SHINY.ivMin : IV_RANGE.min;
+  const out = /** @type {Stats} */ ({});
+  for (const k of STAT_KEYS) out[k] = rng.int(min, IV_RANGE.max);
+  return out;
+}
+
+/**
+ * 色違いかを 1/64 で決める。rng は 1 回進む。
+ * @param {Rng} rng
+ * @returns {boolean}
+ */
+export function rollShiny(rng) {
+  return rng.chance(SHINY.rate);
+}
+
+/**
+ * 個体値の合計。
+ * @param {Readonly<Stats>} ivs
+ * @returns {number}
+ */
+export function ivTotal(ivs) {
+  return STAT_KEYS.reduce((sum, k) => sum + ivs[k], 0);
+}
+
+/**
+ * 個体値の合計からランク（S〜D）。
+ * @param {Readonly<Stats>} ivs
+ * @returns {string}
+ */
+export function rankOf(ivs) {
+  const total = ivTotal(ivs);
+  const found = RANKS.find((r) => total >= r.min);
+  return found ? found.rank : RANKS[RANKS.length - 1].rank;
+}

@@ -1,0 +1,20 @@
+# @kit/pathfinding
+
+- `findPath(start: Point, goal: Point, { canPass, maxNodes? }): Point[] | null` … 8 方向・1 歩コスト 1 の A* 最短経路
+  - 戻り値は start を含まず goal を含む座標の列。start = goal なら `[]`、届かなければ `null`
+  - `canPass(from: Point, to: Point): boolean` … 隣の to へ 1 歩進めるか（範囲外・壁・斜めの角抜け・他の駒など）
+  - `maxNodes`（既定 10000）… 調べるマスの上限。超えたら `null`
+  - 同点の候補は決まった順で選ぶので、同じ入力からは常に同じ経路
+
+## 例
+```js
+import { findPath } from "@kit/pathfinding";
+const path = findPath(enemy, player, {
+  canPass: (from, to) => (equals(to, player) || !occupied(to)) && canMoveBetween(from, to),
+});
+if (path) moveTo(path[0]);
+```
+
+## メモ
+- マスの中身は知らない。goal に駒が居るなら、canPass で goal だけ通れるようにする
+- ヒューリスティックはチェビシェフ距離（8 方向・均一コストで最短を保証）

@@ -2,26 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
 import { canMove } from "../src/core/map.js";
-import { TILE } from "../src/data/dungeon.js";
-
-/**
- * 文字列の図からテスト用の state を作る。# 壁 . 床 @ プレイヤー
- * @param {string[]} rows
- */
-function fromAscii(rows) {
-  const height = rows.length;
-  const width = rows[0].length;
-  const tiles = [];
-  let player = { x: 0, y: 0 };
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const c = rows[y][x];
-      if (c === "@") player = { x, y };
-      tiles.push(c === "#" ? TILE.wall : TILE.floor);
-    }
-  }
-  return { seed: 1, rngState: 1, floor: 1, turn: 0, map: { width, height, tiles, rooms: [] }, player };
-}
+import { fromAscii } from "./helpers.js";
 
 test("床へは 8 方向に動け、ターンが進み、元の state は変わらない", () => {
   const state = fromAscii([
@@ -39,7 +20,7 @@ test("床へは 8 方向に動け、ターンが進み、元の state は変わ�
   };
   for (const [dir, pos] of Object.entries(expected)) {
     const next = reduce(state, { type: "move", dir: /** @type {any} */ (dir) });
-    assert.deepEqual(next.player, pos, dir);
+    assert.deepEqual({ x: next.player.x, y: next.player.y }, pos, dir);
     assert.equal(next.turn, 1);
   }
   assert.equal(JSON.stringify(state), before);
@@ -76,7 +57,8 @@ test("マップの外へは出られない", () => {
   const state = fromAscii(["@."]);
   assert.equal(reduce(state, { type: "move", dir: "w" }), state);
   assert.equal(reduce(state, { type: "move", dir: "n" }), state);
-  assert.deepEqual(reduce(state, { type: "move", dir: "e" }).player, { x: 1, y: 0 });
+  const moved = reduce(state, { type: "move", dir: "e" }).player;
+  assert.deepEqual({ x: moved.x, y: moved.y }, { x: 1, y: 0 });
 });
 
 test("足踏みはターンだけ進み、不明な action は無視する", () => {

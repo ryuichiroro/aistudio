@@ -20,7 +20,12 @@ function getRoot() {
  */
 function chooseSeed() {
   const fromUrl = Number.parseInt(new URLSearchParams(location.search).get("seed") ?? "", 10);
-  return Number.isFinite(fromUrl) ? fromUrl >>> 0 : Math.floor(Math.random() * 2 ** 32);
+  return Number.isFinite(fromUrl) ? fromUrl >>> 0 : randomSeed();
+}
+
+/** @returns {number} */
+function randomSeed() {
+  return Math.floor(Math.random() * 2 ** 32);
 }
 
 const root = getRoot();
@@ -28,8 +33,9 @@ const render = createRenderer(root);
 let state = createGame(chooseSeed());
 render(state);
 
-createKeyboard(KEY_BINDINGS).subscribe((action) => {
-  const next = reduce(state, action);
+createKeyboard(KEY_BINDINGS).subscribe((input) => {
+  const action = input.type === "restart" ? { type: "restart", seed: randomSeed() } : input;
+  const next = reduce(state, /** @type {import("./core/reduce.js").Action} */ (action));
   if (next === state) return;
   state = next;
   render(state);

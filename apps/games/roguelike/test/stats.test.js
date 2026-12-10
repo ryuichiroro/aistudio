@@ -1,0 +1,93 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { statValue, computeStats, playerStats, rollIvs, rollShiny, rankOf, ivTotal } from "../src/core/stats.js";
+import { createMonster } from "../src/core/monster.js";
+import { speciesById } from "../src/data/monsters.js";
+import { IV_RANGE, SHINY, STAT_KEYS } from "../src/data/rules.js";
+
+test("能力値の式: 基礎 + floor(成長率 × (L−1)) + floor(個体値 × (L+5) / 20)", () => {
+  assert.equal(statValue(12, 3.0, 0, 1), 12);
+  assert.equal(statValue(12, 3.0, 15, 1), 16, "Lv1 の個体値補正は最大 +4");
+  assert.equal(statValue(12, 3.0, 15, 15), 12 + 42 + 15, "Lv15 の個体値補正は最大 +15");
+  assert.equal(statValue(5, 0.5, 8, 2), 5 + 0 + 2, "端数は切り捨て");
+  assert.equal(statValue(9, 1.4, 7, 4), 9 + 4 + 3);
+  assert.deepEqual(computeStats(speciesById("tsunousa"), { hp: 0, atk: 15, def: 0, spd: 0 }, 3), { hp: 13, atk: 14, def: 3, spd: 7 });
+  assert.deepEqual(playerStats(1), { hp: 22, atk: 7, def: 5, spd: 7 }, "プレイヤーは個体値 8 固定");
+});
+
+test("ランクの境界値", () => {
+  /** @param {number} total */
+  const ivsOf = (total) => {
+    const base = Math.floor(total / 4);
+    const ivs = { hp: base, atk: base, def: base, spd: base };
+    ivs.hp += total - base * 4;
+    return ivs;
+  };
+  /** @type {[number, string][]} */
+  const cases = [[60, "S"], [52, "S"], [51, "A"], [42, "A"], [41, "B"], [30, "B"], [29, "C"], [18, "C"], [17, "D"], [0, "D"]];
+  for (const [total, rank] of cases) {
+    assert.equal(ivTotal(ivsOf(total)), total);
+    assert.equal(rankOf(ivsOf(total)), rank, `合計 ${total}`);
+  }
+});
+
+test("個体値は各能力 0〜15 の整数で、同じシードなら同じ値", () => {
+  const rng = createRng(7);
+  const counts = new Array(16).fill(0);
+  for (let i = 0; i < 5000; i++) {
+    const ivs = rollIvs(rng, false);
+    for (const k of STAT_KEYS) {
+      assert.ok(Number.isInteger(ivs[k]) && ivs[k] >= IV_RANGE.min && ivs[k] <= IV_RANGE.max);
+      counts[ivs[k]]++;
+    }
+  }
+  assert.ok(counts.every((c) => c > 0), "0〜15 のどの値も出る");
+  for (const seed of [1, 99, 123456]) {
+    assert.deepEqual(rollIvs(createRng(seed), false), rollIvs(createRng(seed), false));
+    const spec = { id: 1, species: "mokori", level: 2, x: 0, y: 0 };
+    assert.deepEqual(createMonster(createRng(seed), spec), createMonster(createRng(seed), spec));
+  }
+});
+
+test("色違いの個体値は各能力 8〜15（下限 8）", () => {
+  const rng = createRng(11);
+  let sawMin = false;
+  for (let i = 0; i < 5000; i++) {
+    const ivs = rollIvs(rng, true);
+    for (const k of STAT_KEYS) {
+      assert.ok(ivs[k] >= SHINY.ivMin && ivs[k] <= IV_RANGE.max, `${k}=${ivs[k]}`);
+      if (ivs[k] === SHINY.ivMin) sawMin = true;
+    }
+  }
+  assert.ok(sawMin);
+  // 生成された個体でも、色違いなら下限 8 を守る
+  const spec = { id: 1, species: "hibachi", level: 3, x: 0, y: 0 };
+  const shinies = Array.from({ length: 20000 }, (_, i) => createMonster(createRng(i), spec)).filter((m) => m.shiny);
+  assert.ok(shinies.length > 0);
+  for (const m of shinies) for (const k of STAT_KEYS) assert.ok(m.ivs[k] >= SHINY.ivMin);
+});
+
+test("色違いの出現率は約 1/64", () => {
+  const rng = createRng(2026);
+  const n = 64000;
+  let shiny = 0;
+  for (let i = 0; i < n; i++) if (rollShiny(rng)) shiny++;
+  // 期待値 1000、標準偏差 約 31。±15% に収まる
+  assert.ok(shiny > 850 && shiny < 1150, `色違い ${shiny} / ${n}`);
+});
+
+test("ランクの出現率が仕様の目安どおり（S 約 1%, A 約 10%, B 約 45%, C 約 35%, D 約 9%）", () => {
+  const rng = createRng(31337);
+  const n = 40000;
+  /** @type {Record<string, number>} */
+  const counts = { S: 0, A: 0, B: 0, C: 0, D: 0 };
+  for (let i = 0; i < n; i++) counts[rankOf(rollIvs(rng, false))]++;
+  // 一様な個体値 4 つの合計から求めた理論値と、許容幅
+  /** @type {Record<string, [number, number]>} */
+  const expected = { S: [0.0076, 0.004], A: [0.1031, 0.01], B: [0.4102, 0.015], C: [0.3881, 0.015], D: [0.0910, 0.01] };
+  for (const [rank, [p, tol]] of Object.entries(expected)) {
+    const rate = counts[rank] / n;
+    assert.ok(Math.abs(rate - p) < tol, `${rank}: ${rate.toFixed(4)}（理論値 ${p}）`);
+  }
+});

@@ -1,6 +1,6 @@
 // PC のキー割り当て（GD 3 章）。キーは KeyboardEvent.code。@kit/input に渡す。
 
-/** @typedef {{ type: "move", dir: import("@kit/grid").Dir } | { type: "wait" }} KeyAction */
+/** @typedef {{ type: "move", dir: import("@kit/grid").Dir } | { type: "wait" } | { type: "restart" }} KeyAction restart のシードは main.js が足す */
 
 /** @type {Readonly<Record<string, KeyAction>>} */
 export const KEY_BINDINGS = Object.freeze({
@@ -30,4 +30,8 @@ export const KEY_BINDINGS = Object.freeze({
   KeyQ: { type: "move", dir: "nw" },
   // 足踏み
   Space: { type: "wait" },
+  // ゲームオーバーから最初へ
+  Enter: { type: "restart" },
+  NumpadEnter: { type: "restart" },
 });
+
