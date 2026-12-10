@@ -1,7 +1,7 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
 import { fitScale, scrollOffset } from "./camera.js";
 import { visibleIndices } from "../core/vision.js";
@@ -12,6 +12,8 @@ import { bossTileLayers } from "./boss-room.js";
 import { drawAura, drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { FX } from "../data/fx.js";
+import { heroImage, heroFrame, nextMotion } from "./hero.js";
+import { drawGearMarks } from "./gear-marks.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -37,6 +39,8 @@ export function createBoard(onResize) {
   new ResizeObserver(onResize).observe(element);
   /** 最後に描いたときのスクロール位置と 1 マスの大きさ（デバイスピクセル）、CSS px あたりのデバイスピクセル */
   let view = { ox: 0, oy: 0, cell: SPRITE_SIZE, ratio: 1 };
+  /** 主人公の向きと動いた時刻 @type {import("./hero.js").HeroMotion | null} */
+  let motion = null;
 
   return {
     element,
@@ -106,8 +110,13 @@ export function createBoard(onResize) {
         if (!visible.has(a.y * width + a.x)) continue;
         ctx.fillStyle = ALLY_MARK.color;
         ctx.fillRect(a.x * cell, a.y * cell, ALLY_MARK.size * scale, ALLY_MARK.size * scale);
+        drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
-      drawActor(PLAYER.frames, PLAYER.palette, state.player.x, state.player.y, "player");
+      const lunge = fx?.offsets.player;
+      motion = nextMotion(motion, state.player, timeMs, lunge ? Math.sign(lunge.x) : 0);
+      const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
+      const hero = heroImage(state.player.equipment, pose, index, motion.facing);
+      drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
       if (!fx) return;
       drawOverlays(ctx, fx.overlays, cell);
       drawFlash(ctx, fx.flash, w, h);

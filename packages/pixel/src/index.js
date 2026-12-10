@@ -130,9 +130,23 @@ export function pickFrame(frames, timeMs, frameMs) {
 }
 
 /**
+ * 左右反転した絵（右向きの絵から左向きを作る）。記号は 1 文字ずつ扱う。
+ * @param {Pixmap} rows
+ * @returns {Pixmap}
+ */
+export function flipX(rows) {
+  return Object.freeze(rows.map((row) => [...row].reverse().join("")));
+}
+
+/**
  * @param {number} scale
  * @param {string} name
  */
 function assertScale(scale, name) {
   if (!Number.isInteger(scale) || scale < 1) throw new RangeError(`${name}: scale は 1 以上の整数 (${scale})`);
 }
+
+export { composeLayers, attachLayer } from "./layers.js";
+/** @typedef {import("./layers.js").Layer} Layer */
+/** @typedef {import("./layers.js").Anchor} Anchor */
+/** @typedef {import("./layers.js").Attachment} Attachment */

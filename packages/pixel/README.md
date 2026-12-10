@@ -8,6 +8,9 @@
 - `drawSprite(ctx, rows, palette, { x, y, scale }?)` … ctx に scale 倍（1 以上の整数）でぼかさず描く。ctx は `fillStyle` と `fillRect` があればよい
 - `createSpriteCanvas(rows, palette, scale?): HTMLCanvasElement` … 下ごしらえ済みの canvas（ブラウザ専用）
 - `pickFrame(frames, timeMs, frameMs): T` … 時刻からコマを選ぶ（frameMs ごとに次へ、最後の次は最初）
+- `flipX(rows): Pixmap` … 左右反転した絵（右向きから左向きを作る）
+- `composeLayers(layers, blank?): { rows, palette }` … `Layer = { rows, palette, x?, y? }` を順に重ねた 1 枚（最初が土台で大きさを決める、はみ出しは切る、透明は下を残す、同じ記号で色が違えば Error）
+- `attachLayer(art, anchor): Layer` … 取り付け位置 `Anchor = { x, y, pose? }` に、付ける側の絵 `Attachment = { palette, poses: { default, [pose]: { rows, pivot } } }` の付け根を合わせて置く
 
 ## 例
 ```js

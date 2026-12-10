@@ -2,7 +2,9 @@
 import { pickFrame } from "@kit/pixel";
 import { SPECIES } from "../data/monsters.js";
 import { ITEMS } from "../data/items.js";
-import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES } from "../data/sprites/index.js";
+import { heroImage } from "./hero.js";
+import { EQUIP_SLOTS } from "../data/rules.js";
+import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, WORN_GEAR, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES } from "../data/sprites/index.js";
 import { THEME, SPRITE_SHEET as T } from "../data/view.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
@@ -61,6 +63,37 @@ function characterFigures(label, frames, palette) {
   ];
 }
 
+/** @type {readonly { pose: import("../data/sprites/index.js").HeroPose, index: number }[]} 主人公の全コマ */
+const HERO_FRAMES = /** @type {const} */ (["idle", "walk", "attack"]).flatMap((pose) => PLAYER.poses[pose].map((_, index) => ({ pose, index })));
+
+/**
+ * 主人公の全コマ（右向き・左向き）に装備を重ねた絵。
+ * @param {string} label
+ * @param {import("./hero.js").Worn} worn
+ * @returns {HTMLElement[]}
+ */
+function heroFigures(label, worn) {
+  return /** @type {const} */ (["right", "left"]).flatMap((facing) => HERO_FRAMES.map(({ pose, index }) => {
+    const img = heroImage(worn, pose, index, facing);
+    return figure(`${label} ${T.poseName(pose, index + 1)}${facing === "left" ? ` ${T.left}` : ""}`, [img.rows], img.palette);
+  }));
+}
+
+/**
+ * 装備の組み合わせ 1 つを、全コマを順に見せるアニメにする。
+ * @param {import("./hero.js").Worn} worn
+ * @returns {HTMLElement}
+ */
+function comboFigure(worn) {
+  const images = HERO_FRAMES.map(({ pose, index }) => heroImage(worn, pose, index, "right"));
+  const names = EQUIP_SLOTS.map((slot) => worn[slot]).filter((id) => id !== null).map((id) => ITEMS.find((it) => it.id === id)?.name ?? id);
+  return figure(names.join("・") || T.bare, images.map((i) => i.rows), images[0].palette);
+}
+
+/** @param {"weapon" | "armor" | "accessory"} slot @returns {(string | null)[]} 何も着けないを含む、その枠の装備 id */
+const choices = (slot) => [null, ...ITEMS.filter((it) => it.slot === slot && WORN_GEAR[it.id]).map((it) => it.id)];
+const NONE = Object.freeze({ weapon: null, armor: null, accessory: null });
+
 /**
  * 見出しと横並びの絵。
  * @param {string} title
@@ -107,7 +140,9 @@ root.replaceChildren(
   h1,
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),
-  section(T.player, characterFigures(T.player, PLAYER.frames, PLAYER.palette)),
+  section(T.player, heroFigures(T.bare, NONE)),
+  ...ITEMS.filter((it) => it.slot && WORN_GEAR[it.id]).map((it) => section(`${T.heroGear}: ${it.name}`, heroFigures(it.name, { ...NONE, [/** @type {string} */ (it.slot)]: it.id }))),
+  section(T.heroCombos, choices("weapon").flatMap((weapon) => choices("armor").flatMap((armor) => choices("accessory").map((accessory) => comboFigure({ weapon, armor, accessory }))))),
   section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
   ...SPECIES.map((s) => {
     const sprite = MONSTER_SPRITES[s.id];

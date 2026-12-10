@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkSprite, spriteSize, toColors, swapPalette, drawSprite, pickFrame } from "@kit/pixel";
+import { checkSprite, spriteSize, toColors, swapPalette, drawSprite, pickFrame, flipX } from "@kit/pixel";
 
 const PALETTE = Object.freeze({ ".": null, a: "#111", b: "#eee" });
 
@@ -89,4 +89,9 @@ test("pickFrame は frameMs ごとにコマを切り替え、最後の次は最�
   assert.equal(pickFrame(["only"], 12345, 500), "only");
   assert.throws(() => pickFrame([], 0, 500), RangeError);
   assert.throws(() => pickFrame(frames, 0, 0), RangeError);
+});
+
+test("flipX は各行を左右反転し、記号は 1 文字ずつ扱う", () => {
+  assert.deepEqual(flipX(["ab.", ".ba"]), [".ba", "ab."]);
+  assert.deepEqual(flipX(["😀a"]), ["a😀"]);
 });

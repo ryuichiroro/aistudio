@@ -32,6 +32,12 @@ export const LOG_LINES = 4;
 /** 盤面で仲間に付ける印（マスの左上の四角）の色と、1 倍のときの大きさ（ドット） */
 export const ALLY_MARK = Object.freeze({ color: COLOR.success, size: 3 });
 
+/** 仲間の装備マーク（GD 18 章）: マスの右端に、装備している枠ごとに上から小さな四角。大きさとすき間はドット、色は枠ごと */
+export const GEAR_MARK = Object.freeze({
+  size: 2, gap: 1, outline: COLOR.void,
+  colors: Object.freeze({ weapon: COLOR.danger, armor: COLOR.accent, accessory: COLOR.text }),
+});
+
 /** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
 
@@ -255,4 +261,10 @@ export const SPRITE_SHEET = Object.freeze({
   /** @param {number} n */
   frame: (n) => `${n} コマ目`,
   animated: "アニメ",
+  /** コマの名前（ポーズ → 何コマ目） */
+  poseName: (/** @type {string} */ pose, /** @type {number} */ n) => `${({ idle: "待機", walk: "歩き", attack: "攻撃" })[pose] ?? pose} ${n}`,
+  left: "左向き",
+  heroGear: "主人公 × 装備（コマごと）",
+  heroCombos: "主人公 × 装備の組み合わせ（全コマを順に）",
+  bare: "装備なし",
 });

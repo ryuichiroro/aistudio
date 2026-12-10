@@ -35,9 +35,9 @@ test("床と壁は模様違いが 2〜3 種あり、マスの種類すべてに�
   for (const id of Object.values(TILE)) assert.ok(TILE_SPRITES[id]?.length > 0, `TILE ${id}`);
 });
 
-test("プレイヤーは 16×16 の 2 コマ", () => {
-  assert.equal(PLAYER.frames.length, 2);
-  PLAYER.frames.forEach((rows, i) => assertSprite(`player[${i}]`, rows, PLAYER.palette));
+test("主人公は 16×16 で、待機 2・歩き 2・攻撃 1 コマ", () => {
+  assert.deepEqual([PLAYER.poses.idle.length, PLAYER.poses.walk.length, PLAYER.poses.attack.length], [2, 2, 1]);
+  for (const [pose, frames] of Object.entries(PLAYER.poses)) frames.forEach((rows, i) => assertSprite(`player.${pose}[${i}]`, rows, PLAYER.palette));
 });
 
 test("全種族に 2 コマの絵と、通常・色違いのパレットがある", () => {

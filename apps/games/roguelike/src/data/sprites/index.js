@@ -2,6 +2,7 @@
 import { TILE } from "../dungeon.js";
 import { TILE_PALETTE, TILE_SEEN_PALETTE, FLOOR, WALL, STAIRS } from "./tiles.js";
 import { PLAYER_SPRITE } from "./player.js";
+import { WORN_GEAR as WORN } from "./gear-worn.js";
 import { MOKORI_SPRITE } from "./mokori.js";
 import { TSUNOUSA_SPRITE } from "./tsunousa.js";
 import { KARATOGE_SPRITE } from "./karatoge.js";
@@ -19,6 +20,10 @@ import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_
 /** @typedef {Readonly<{ palette: Palette, frames: readonly Pixmap[] }>} CharacterSprite */
 /** @typedef {Readonly<{ palette: Palette, shinyPalette: Palette, frames: readonly Pixmap[] }>} MonsterSprite */
 /** @typedef {Readonly<{ palette: Palette, rows: Pixmap }>} ItemSprite */
+/** @typedef {"idle" | "walk" | "attack"} HeroPose */
+/** @typedef {Readonly<Record<string, import("@kit/pixel").Anchor>>} HeroAnchors 取り付け位置の名前（hand / body）→ 位置 */
+/** @typedef {Readonly<{ palette: Palette, poses: Readonly<Record<HeroPose, readonly Pixmap[]>>, anchors: Readonly<Record<HeroPose, readonly HeroAnchors[]>> }>} HeroSprite 右向き。anchors はコマと同じ並び */
+/** @typedef {Readonly<{ anchor: string, art: import("@kit/pixel").Attachment }>} WornArt */
 
 /** 1 マスのドット数（縦横） */
 export const SPRITE_SIZE = 16;
@@ -48,8 +53,14 @@ export const BOSS_TILES = Object.freeze({
 /** 封印された階段に重ねる絵（中ボスがいる間） */
 export const SEAL_SPRITE = Object.freeze({ rows: SEAL, palettes: Object.freeze({ lit: SEAL_PALETTE, seen: SEAL_SEEN_PALETTE }) });
 
-/** @type {CharacterSprite} */
+/** 主人公（待機 2・歩き 2・攻撃 1 コマ、右向き） @type {HeroSprite} */
 export const PLAYER = PLAYER_SPRITE;
+
+/** 歩きのコマの長さと、動いてから歩きのコマを見せる時間（ミリ秒） */
+export const HERO_TIMING = Object.freeze({ walkFrameMs: 140, walkHoldMs: 280 });
+
+/** 装備 id → 主人公に重ねる絵（GD 18 章） @type {Readonly<Record<string, WornArt>>} */
+export const WORN_GEAR = WORN;
 
 /** 種族 id → 絵 @type {Readonly<Record<string, MonsterSprite>>} */
 export const MONSTER_SPRITES = Object.freeze({
