@@ -25,7 +25,7 @@ import { initLayout, applyLayout } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean }} ViewState
  */
 /**
  * @typedef {object} Handlers

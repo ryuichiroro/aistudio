@@ -1,0 +1,77 @@
+// 効果音の合成パラメータ・設定の既定値・音の設定画面の文言（GD 14 章）。時間はミリ秒、周波数は Hz。
+// Tone: { wave, freq, freqEnd?, at?, duration, volume? }（@kit/sound）。ファミコン風に矩形波・三角波・ノイズだけを使う
+
+/** @typedef {import("@kit/sound").Tone} Tone */
+
+/** @type {(tones: Tone[]) => readonly Tone[]} */
+const sfx = (tones) => Object.freeze(tones.map((t) => Object.freeze(t)));
+
+/** 効果音の一覧 */
+export const SFX = Object.freeze({
+  step: sfx([{ wave: "triangle", freq: 140, freqEnd: 90, duration: 40, volume: 0.35 }]),
+  swing: sfx([{ wave: "noise", freq: 3000, freqEnd: 900, duration: 60, volume: 0.25 }]),
+  hit: sfx([{ wave: "square", freq: 320, freqEnd: 110, duration: 80, volume: 0.6 }, { wave: "noise", freq: 2500, duration: 60, volume: 0.5 }]),
+  miss: sfx([{ wave: "triangle", freq: 600, freqEnd: 900, duration: 70, volume: 0.4 }]),
+  hurt: sfx([{ wave: "square", freq: 180, freqEnd: 70, duration: 140, volume: 0.7 }, { wave: "noise", freq: 1200, duration: 100, volume: 0.5 }]),
+  defeat: sfx([{ wave: "noise", freq: 4000, freqEnd: 200, duration: 260, volume: 0.6 }, { wave: "square", freq: 440, freqEnd: 110, duration: 200, volume: 0.35 }]),
+  levelUp: sfx([
+    { wave: "square", freq: 523, duration: 80, volume: 0.45 }, { wave: "square", freq: 659, at: 80, duration: 80, volume: 0.45 },
+    { wave: "square", freq: 784, at: 160, duration: 80, volume: 0.45 }, { wave: "square", freq: 1047, at: 240, duration: 220, volume: 0.45 },
+  ]),
+  pickup: sfx([{ wave: "square", freq: 988, duration: 50, volume: 0.35 }, { wave: "square", freq: 1319, at: 50, duration: 90, volume: 0.35 }]),
+  use: sfx([{ wave: "triangle", freq: 440, freqEnd: 880, duration: 160, volume: 0.55 }]),
+  heal: sfx([{ wave: "triangle", freq: 660, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 880, at: 90, duration: 160, volume: 0.5 }]),
+  blast: sfx([{ wave: "noise", freq: 6000, freqEnd: 120, duration: 420, volume: 0.9 }]),
+  equip: sfx([{ wave: "square", freq: 220, duration: 40, volume: 0.45 }, { wave: "noise", freq: 5000, at: 40, duration: 50, volume: 0.4 }, { wave: "square", freq: 330, at: 70, duration: 70, volume: 0.4 }]),
+  join: sfx([
+    { wave: "square", freq: 784, duration: 90, volume: 0.4 }, { wave: "square", freq: 988, at: 90, duration: 90, volume: 0.4 },
+    { wave: "square", freq: 1175, at: 180, duration: 240, volume: 0.4 },
+  ]),
+  farewell: sfx([{ wave: "triangle", freq: 659, duration: 140, volume: 0.45 }, { wave: "triangle", freq: 494, at: 140, duration: 260, volume: 0.45 }]),
+  stairs: sfx([
+    { wave: "triangle", freq: 523, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 392, at: 90, duration: 90, volume: 0.5 },
+    { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },
+  ]),
+  menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
+  bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
+  unseal: sfx([
+    { wave: "square", freq: 392, duration: 100, volume: 0.45 }, { wave: "square", freq: 523, at: 100, duration: 100, volume: 0.45 },
+    { wave: "square", freq: 659, at: 200, duration: 100, volume: 0.45 }, { wave: "triangle", freq: 1047, at: 300, duration: 360, volume: 0.5 },
+  ]),
+  gameOver: sfx([
+    { wave: "triangle", freq: 392, duration: 220, volume: 0.6 }, { wave: "triangle", freq: 330, at: 220, duration: 220, volume: 0.6 },
+    { wave: "triangle", freq: 262, at: 440, duration: 220, volume: 0.6 }, { wave: "triangle", freq: 196, at: 660, duration: 600, volume: 0.6 },
+  ]),
+  clear: sfx([
+    { wave: "square", freq: 523, duration: 120, volume: 0.45 }, { wave: "square", freq: 659, at: 120, duration: 120, volume: 0.45 },
+    { wave: "square", freq: 784, at: 240, duration: 120, volume: 0.45 }, { wave: "square", freq: 1047, at: 360, duration: 500, volume: 0.45 },
+    { wave: "triangle", freq: 262, at: 360, duration: 500, volume: 0.6 },
+  ]),
+});
+
+/** @typedef {keyof typeof SFX} SfxName */
+
+/** 効果音の鳴らし方: 同じ名前は 1 回の更新で max 回まで（大勢が動いても割れない） */
+export const SFX_LIMIT = Object.freeze({ maxSame: 2 });
+
+/** 音の設定: 保存先のキー・形の版・既定値・音量の刻み */
+export const SOUND_SETTINGS = Object.freeze({
+  storeKey: "roguelike.sound",
+  version: 1,
+  defaults: Object.freeze({ bgm: Object.freeze({ volume: 0.5, muted: false }), se: Object.freeze({ volume: 0.7, muted: false }) }),
+  step: 0.1,
+});
+
+/** 音の設定画面の文言 */
+export const SOUND_TEXT = Object.freeze({
+  title: "音の設定",
+  bgm: "BGM",
+  se: "効果音",
+  down: "−",
+  up: "＋",
+  mute: "消音",
+  unmute: "消音中",
+  close: "閉じる",
+  /** @param {number} v 0〜1 */
+  percent: (v) => `${Math.round(v * 100)}%`,
+});

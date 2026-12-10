@@ -11,6 +11,7 @@ import { itemById } from "./data/items.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { MENU_WIDTH } from "./data/view.js";
 import { createRenderer } from "./ui/render.js";
+import { createGameSound } from "./ui/sound.js";
 
 /** @typedef {import("./core/reduce.js").Action} Action */
 /** @typedef {import("./data/keys.js").KeyAction} KeyAction */
@@ -59,7 +60,7 @@ const root = getRoot();
 let state = newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -85,8 +86,12 @@ const screen = createRenderer(root, {
   onConfirm: () => handleInput({ type: "confirm" }),
 });
 
+const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); } });
+
 function redraw() {
   screen.draw(state, view);
+  const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
+  sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
 }
 
 /**
@@ -98,6 +103,7 @@ function dispatch(action) {
   const next = reduce(state, action);
   if (next === state) return;
   const ended = state.status === "playing" && next.status !== "playing";
+  sound.effects(state, next, action, view.fxSpeed);
   state = next;
   if (ended) {
     if (!debugBoss) {
@@ -204,6 +210,11 @@ function handleInput(input) {
     redraw();
     return;
   }
+  if (view.soundOpen) { // 音の設定画面: 閉じる操作だけ（ボタンは画面の中）
+    if (input.type === "sound" || input.type === "close") { view.soundOpen = false; redraw(); }
+    return;
+  }
+  if (input.type === "sound") { screen.menu.close(); view.soundOpen = true; redraw(); return; }
   if (!view.started) return;
   if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）
     if (input.type === "map" || input.type === "close") { view.mapOpen = false; redraw(); }

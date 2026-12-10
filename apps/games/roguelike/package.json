@@ -12,6 +12,7 @@
     "@kit/pathfinding": "*",
     "@kit/pixel": "*",
     "@kit/rng": "*",
+    "@kit/sound": "*",
     "@kit/storage": "*",
     "@kit/styles": "*",
     "@kit/tooltip": "*"

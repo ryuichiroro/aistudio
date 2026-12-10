@@ -1,0 +1,106 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { parseTrack, songLength } from "@kit/sound";
+import { createGame, reduce } from "../src/core/reduce.js";
+import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute } from "../src/ui/sound-cues.js";
+import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
+import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
+import { FX } from "../src/data/fx.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
+
+/** @returns {Pick<Storage, "getItem" | "setItem"> & { data: Record<string, string> }} */
+const memory = () => {
+  /** @type {Record<string, string>} */
+  const data = {};
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
+};
+
+test("曲は通常 4・ボス 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+  assert.equal(NORMAL_SONGS.length, 4);
+  assert.equal(BOSS_SONGS.length, 2);
+  for (const song of [...NORMAL_SONGS, ...BOSS_SONGS]) {
+    const tracks = song.tracks.map((t) => parseTrack(t.notes));
+    const loop = songLength(tracks);
+    assert.ok(loop > 0 && loop % 16 === 0);
+    for (const t of tracks) assert.equal(loop % t.length, 0);
+  }
+});
+
+test("曲選び: 新しい冒険と階が変わったら通常曲、ボス部屋でボス曲、同じ階では変えず、冒険中でなければ止める", () => {
+  const s = createGame(5);
+  const rng = createRng(1);
+  const random = () => rng.float();
+  const first = chooseMusic(null, s, true, null, random);
+  assert.equal(first?.kind, "normal");
+  assert.equal(chooseMusic(s, { ...s, turn: s.turn + 1 }, true, first, random), null);
+  const down = { ...s, floor: 2 };
+  for (let i = 0; i < 20; i++) {
+    const next = chooseMusic(s, down, true, first, random);
+    assert.equal(next?.kind, "normal");
+    assert.notEqual(next && "index" in next ? next.index : -1, first && "index" in first ? first.index : -1, "続けて同じ曲にしない");
+  }
+  assert.equal(chooseMusic(s, { ...s, bossMet: true }, true, first, random)?.kind, "boss");
+  assert.deepEqual(chooseMusic(s, s, false, first, random), { kind: "stop" });
+  assert.equal(chooseMusic(s, s, false, { kind: "stop" }, random), null);
+});
+
+test("曲選びはゲームの乱数の状態を変えない（state を読むだけで、別の乱数を使う）", () => {
+  const s = createGame(77);
+  const before = JSON.stringify(s);
+  const rng = createRng(9);
+  chooseMusic(null, s, true, null, () => rng.float());
+  chooseMusic(s, { ...s, floor: 2 }, true, { kind: "normal", index: 0 }, () => rng.float());
+  assert.equal(JSON.stringify(s), before);
+  assert.deepEqual(reduce(s, { type: "wait" }), reduce(createGame(77), { type: "wait" }));
+});
+
+test("音の設定: 保存して読み込める。ない・壊れた・範囲外の値は既定値", () => {
+  const storage = memory();
+  const store = createSoundSettingsStore(storage);
+  assert.deepEqual(store.load(), SOUND_SETTINGS.defaults);
+  const changed = toggleMute(stepVolume(store.load(), "bgm", -1), "se");
+  assert.ok(store.save(changed));
+  assert.deepEqual(createSoundSettingsStore(storage).load(), changed);
+  for (const bad of ["{oops", JSON.stringify({ v: SOUND_SETTINGS.version, data: { bgm: { volume: 3, muted: false }, se: { volume: 1, muted: false } } }),
+    JSON.stringify({ v: SOUND_SETTINGS.version, data: { bgm: { volume: 0.5 } } }), JSON.stringify({ v: 999, data: changed })]) {
+    storage.data[SOUND_SETTINGS.storeKey] = bad;
+    assert.deepEqual(createSoundSettingsStore(storage).load(), SOUND_SETTINGS.defaults);
+  }
+});
+
+test("音量の上げ下げは 0〜1 に収まり、上げると消音を解く", () => {
+  let s = { bgm: { volume: 0.95, muted: true }, se: { volume: 0.05, muted: false } };
+  s = stepVolume(s, "bgm", 1);
+  assert.deepEqual(s.bgm, { volume: 1, muted: false });
+  s = stepVolume(stepVolume(s, "se", -1), "se", -1);
+  assert.equal(s.se.volume, 0);
+});
+
+test("効果音: 命中は演出と同じく踏み込みの半分で鳴り、早送りでは早まる。同じ音は上限まで", () => {
+  const s = fromAscii(["#####", "#@m.#", "#####"], { level: 30 });
+  const next = reduce(s, { type: "move", dir: "e" });
+  const cues = soundCues(s, next, { type: "move", dir: "e" }, 1);
+  const hit = cues.find((c) => c.name === "hit" || c.name === "miss");
+  assert.ok(hit);
+  assert.equal(hit.delay, FX.lunge.duration / 2);
+  const fast = soundCues(s, next, { type: "move", dir: "e" }, FX.fastForward.speed).find((c) => c.name === hit.name);
+  assert.equal(fast?.delay, FX.lunge.duration / 2 / FX.fastForward.speed);
+  assert.ok(!cues.some((c) => c.name === "step"), "攻撃は足音を鳴らさない");
+  const many = { ...next, events: Array.from({ length: 6 }, () => /** @type {const} */ ({ kind: "levelUp", unit: "player" })) };
+  assert.equal(soundCues(s, many, { type: "wait" }, 1).filter((c) => c.name === "levelUp").length, SFX_LIMIT.maxSame);
+  for (const c of cues) assert.ok(SFX[c.name]);
+});
+
+test("効果音: 歩く・階段・倒れる・クリア", () => {
+  const s = fromAscii(["#####", "#@..#", "#####"]);
+  const moved = reduce(s, { type: "move", dir: "e" });
+  assert.ok(soundCues(s, moved, { type: "move", dir: "e" }, 1).some((c) => c.name === "step"));
+  const on = onOpenStairs(createGame(21));
+  const down = reduce(on, { type: "descend" });
+  assert.ok(soundCues(on, down, { type: "descend" }, 1).some((c) => c.name === "stairs"));
+  const dead = { ...s, status: /** @type {const} */ ("dead") };
+  assert.ok(soundCues(s, dead, { type: "wait" }, 1).some((c) => c.name === "gameOver"));
+  const cleared = soundCues(s, { ...s, status: /** @type {const} */ ("cleared") }, { type: "wait" }, 1).find((c) => c.name === "clear");
+  assert.equal(cleared?.delay, FX.bossDefeat.endDelay);
+});

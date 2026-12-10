@@ -8,6 +8,7 @@
  *   | { type: "allies" }
  *   | { type: "status" }
  *   | { type: "map" }
+ *   | { type: "sound" }
  *   | { type: "slot", index: number }
  *   | { type: "close" }} KeyAction
  * confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・status（自分のステータス画面）・slot は画面の操作
@@ -52,6 +53,8 @@ export const KEY_BINDINGS = Object.freeze({
   KeyT: { type: "status" },
   // 全体マップを開く・閉じる
   KeyM: { type: "map" },
+  // 音の設定を開く・閉じる
+  KeyO: { type: "sound" },
   Digit1: { type: "slot", index: 0 },
   Digit2: { type: "slot", index: 1 },
   Digit3: { type: "slot", index: 2 },
@@ -79,11 +82,12 @@ export const TOUCH_PAD = Object.freeze([
   [{ label: "↙", input: { type: "move", dir: "sw" } }, { label: "↓", input: { type: "move", dir: "s" } }, { label: "↘", input: { type: "move", dir: "se" } }],
 ]);
 
-/** 画面ボタン（持ち物・仲間一覧・全体マップ・決定・閉じる）。1 列に並べる @type {readonly (readonly { label: string, input: KeyAction }[])[]} */
+/** 画面ボタン（持ち物・仲間一覧・全体マップ・音の設定・決定・閉じる）。1 列に並べる @type {readonly (readonly { label: string, input: KeyAction }[])[]} */
 export const TOUCH_BUTTONS = Object.freeze([
   [{ label: "持ち物", input: { type: "inventory" } }],
   [{ label: "仲間", input: { type: "allies" } }],
   [{ label: "地図", input: { type: "map" } }],
+  [{ label: "音", input: { type: "sound" } }],
   [{ label: "決定", input: { type: "confirm" } }],
   [{ label: "閉じる", input: { type: "close" } }],
 ]);

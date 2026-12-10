@@ -1,0 +1,9 @@
+// @kit/sound: Web Audio API で合成する効果音とループする BGM（音声ファイルを使わない）。
+export { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
+export { isSoundSettings, effectiveVolume } from "./settings.js";
+export { createSound } from "./engine.js";
+
+/** @typedef {import("./notes.js").Song} Song */
+/** @typedef {import("./notes.js").Wave} Wave */
+/** @typedef {import("./engine.js").Tone} Tone */
+/** @typedef {import("./settings.js").SoundSettings} SoundSettings */

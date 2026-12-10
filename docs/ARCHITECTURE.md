@@ -104,5 +104,9 @@
 - 2026-12-11 roguelike: 封印中の descend はログだけでターンを使わない（no-op ではなく copy を返す）— 押したのに何も起きないように見せない
 - 2026-12-11 roguelike: ミニマップと全体マップは ui/map-view.js の drawMap 1 つを大きさと full（アイテム・中ボスの印）で使い分け、開閉は ui の view.mapOpen — core を変えずターンも進まない
 - 2026-12-11 roguelike: 自動プレイ scripts/simulate.js は core だけを使うボット（地図を知っている）。その結果で中ボスを Lv 階+2・×1.5 → 階+1・×1.25 に、入場時の敵を 4 → GD どおり 5 に — 数値は data のまま、目安として使う
+- 2026-12-11 @kit/sound は音符データの解釈（純粋関数）と Web Audio の再生（効果音の合成・先読みでループする BGM・別々の音量）に分け、乱数は持たない — Node で解釈をテストでき、曲選びは使う側の乱数で行う
+- 2026-12-11 roguelike: 効果音は ui/sound-cues.js が前後の state・action・events から決め、遅れは data/fx.js の演出の時間を使う（早送りの倍率も同じ）— core は音を知らず、演出とずれない
+- 2026-12-11 roguelike: 曲選びは ui が Math.random で種をまいた専用の rng で行い、state は読むだけ — ゲームのシードと再現性に影響しない
+- 2026-12-11 roguelike: 音の設定は @kit/storage に { bgm, se: { volume, muted } } で保存し、isSoundSettings で検査（壊れた値は既定値）。最初の pointerdown / keydown で unlock — ブラウザの自動再生の制限に合わせる
 - 2026-12-11 roguelike: 外せないとき（持ち物がいっぱい）はログだけ足した state を返し、ターンを使わない — 理由が伝わり、損をしない
 - 2026-12-11 roguelike: 投げる向きの選択・装備する相手の選択は ui の view が持ち、決まったら 1 つの action（use の dir / equip）にする — やめても state が変わらない

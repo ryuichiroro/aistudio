@@ -1,0 +1,31 @@
+# @kit/sound
+
+Web Audio API でその場で合成する効果音と、音符データからループ再生する BGM（音声ファイルを使わない）。
+
+- 音符データ（純粋関数）
+  - トラックは空白区切りの音符: `C4`・`F#3:2`・`Bb5:4`・`r:2`（休符）・`x`（ノイズ）。`:数` は長さ（ステップ、既定 1）、`|` は無視
+  - `noteFrequency(name): number` … 音名 → Hz（A4 = 440）
+  - `parseTrack(text): { notes: { step, length, freq }[], length }` … 解釈（ノイズの freq は 0）
+  - `songLength(parsedTracks): number` … 曲 1 周のステップ数（最長のトラック。短いトラックは曲の中で繰り返す）
+  - `notesBetween(parsed, loop, from, to): Note[]` … [from, to) で鳴り始める音符（曲はループし、step は通しの番号）
+  - `stepSeconds(bpm, stepsPerBeat = 4): number`
+- 設定（純粋関数）
+  - `isSoundSettings(v): boolean` … `{ bgm: { volume 0〜1, muted }, se: {…} }` の形か（保存値の検査に）
+  - `effectiveVolume({ volume, muted }): number`
+- `createSound({ createContext? })` … 鳴らす係。`unlock()` を最初のクリックかキー入力の中で呼ぶまで鳴らさない
+  - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song)` / `stopMusic()` / `ready()`
+  - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume? }[] }`、wave は square / triangle / sawtooth / sine / noise
+  - Tone: `{ wave, freq, freqEnd?, at?, duration, volume? }`（時間はミリ秒。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
+
+## 例
+```js
+import { createSound } from "@kit/sound";
+const sound = createSound();
+addEventListener("pointerdown", () => sound.unlock(), { once: true });
+sound.playMusic({ bpm: 120, tracks: [{ wave: "square", notes: "C5:2 E5:2 G5:4" }, { wave: "triangle", notes: "C3:4 G2:4" }] });
+sound.playEffect([{ wave: "square", freq: 880, freqEnd: 440, duration: 80 }]);
+```
+
+## メモ
+- BGM は 50ms ごとに 0.25 秒先まで予約する（タブの裏でも途切れにくい）
+- 乱数は使わない（ノイズの波形は固定の式）。曲選びなどは使う側が自分の乱数で行う

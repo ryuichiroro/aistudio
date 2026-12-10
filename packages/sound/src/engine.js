@@ -1,0 +1,173 @@
+// Web Audio API の再生部分: 効果音の合成と、先読みで予約してループする BGM。BGM と効果音は別々の音量。
+import { parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
+import { effectiveVolume } from "./settings.js";
+
+/** @typedef {import("./notes.js").Wave} Wave */
+/** @typedef {import("./notes.js").Song} Song */
+/** @typedef {import("./notes.js").ParsedTrack} ParsedTrack */
+/** @typedef {import("./settings.js").SoundSettings} SoundSettings */
+/**
+ * 効果音の 1 音。時間はミリ秒。freqEnd があれば鳴っている間に周波数を滑らせる（ノイズは低域通過の周波数）。
+ * @typedef {{ wave: Wave, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number }} Tone
+ */
+
+/** 先読みの間隔と先読みする長さ（秒） */
+const LOOKAHEAD = Object.freeze({ intervalMs: 50, aheadSec: 0.25 });
+/** 音の立ち上がりと BGM の音の切れ目（秒） */
+const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03 });
+/** 1 音あたりの音量（重なっても割れにくく） */
+const VOICE_GAIN = 0.25;
+
+/**
+ * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
+ * @param {{ createContext?: () => AudioContext }} [options] 既定は new AudioContext()
+ */
+export function createSound(options = {}) {
+  const createContext = options.createContext ?? (() => new AudioContext());
+  /** @type {AudioContext | null} */
+  let ctx = null;
+  /** @type {{ bgm: GainNode, se: GainNode } | null} */
+  let gains = null;
+  /** @type {AudioBuffer | null} */
+  let noise = null;
+  /** @type {SoundSettings} */
+  let settings = { bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false } };
+  /** @type {Song | null} */
+  let song = null;
+  /** @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval> } | null} */
+  let playing = null;
+  /** @type {Set<AudioScheduledSourceNode>} */
+  const musicVoices = new Set();
+  /** @type {WeakMap<Song, ParsedTrack[]>} */
+  const parsed = new WeakMap();
+
+  const applyVolumes = () => {
+    if (!ctx || !gains) return;
+    gains.bgm.gain.setValueAtTime(effectiveVolume(settings.bgm), ctx.currentTime);
+    gains.se.gain.setValueAtTime(effectiveVolume(settings.se), ctx.currentTime);
+  };
+
+  /** @param {AudioContext} c */
+  const noiseBuffer = (c) => {
+    if (noise) return noise;
+    const buffer = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    let x = 0x2545f491;
+    for (let i = 0; i < data.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; data[i] = ((x >>> 0) / 0xffffffff) * 2 - 1; }
+    return (noise = buffer);
+  };
+
+  /**
+   * 1 音を when 秒から length 秒鳴らす。
+   * @param {GainNode} out @param {Wave} wave @param {number} freq @param {number | undefined} freqEnd
+   * @param {number} when @param {number} length @param {number} volume
+   * @returns {AudioScheduledSourceNode | null}
+   */
+  const voice = (out, wave, freq, freqEnd, when, length, volume) => {
+    if (!ctx) return null;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, when);
+    env.gain.linearRampToValueAtTime(volume * VOICE_GAIN, when + ENVELOPE.attack);
+    env.gain.setValueAtTime(volume * VOICE_GAIN, Math.max(when + ENVELOPE.attack, when + length - ENVELOPE.release));
+    env.gain.linearRampToValueAtTime(0, when + length);
+    env.connect(out);
+    /** @type {AudioScheduledSourceNode} */
+    let source;
+    if (wave === "noise") {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(ctx);
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(freq || 8000, when);
+      if (freqEnd) filter.frequency.exponentialRampToValueAtTime(freqEnd, when + length);
+      src.connect(filter);
+      filter.connect(env);
+      source = src;
+    } else {
+      const osc = ctx.createOscillator();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, when);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, when + length);
+      osc.connect(env);
+      source = osc;
+    }
+    source.start(when);
+    source.stop(when + length + 0.01);
+    return source;
+  };
+
+  const schedule = () => {
+    if (!ctx || !gains || !playing || !song) return;
+    const [now, out] = [playing, gains.bgm];
+    const secs = stepSeconds(song.bpm, song.stepsPerBeat);
+    const until = Math.floor((ctx.currentTime + LOOKAHEAD.aheadSec - now.start) / secs) + 1;
+    if (until <= now.nextStep) return;
+    song.tracks.forEach((spec, i) => {
+      for (const n of notesBetween(now.tracks[i], now.loop, now.nextStep, until)) {
+        const v = voice(out, spec.wave, n.freq, undefined, now.start + n.step * secs, n.length * secs, spec.volume ?? 1);
+        if (!v) continue;
+        musicVoices.add(v);
+        v.onended = () => musicVoices.delete(v);
+      }
+    });
+    now.nextStep = until;
+  };
+
+  const startMusic = () => {
+    if (!ctx || !song) return;
+    let tracks = parsed.get(song);
+    if (!tracks) { tracks = song.tracks.map((t) => parseTrack(t.notes)); parsed.set(song, tracks); }
+    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs) };
+    schedule();
+  };
+
+  const haltMusic = () => {
+    if (playing) clearInterval(playing.timer);
+    playing = null;
+    for (const v of musicVoices) { try { v.stop(); } catch { /* もう止まっている */ } }
+    musicVoices.clear();
+  };
+
+  return {
+    /** 最初のクリックかキー入力の中で呼ぶ。2 回目以降は何もしない（止まっていれば再開する） */
+    unlock() {
+      if (ctx) { if (ctx.state === "suspended") void ctx.resume(); return; }
+      try { ctx = createContext(); } catch { return; } // Web Audio のないところでは鳴らさない
+      gains = { bgm: ctx.createGain(), se: ctx.createGain() };
+      gains.bgm.connect(ctx.destination);
+      gains.se.connect(ctx.destination);
+      applyVolumes();
+      if (song) startMusic();
+    },
+    /** @returns {boolean} unlock 済みで鳴らせるか */
+    ready: () => ctx !== null,
+    /**
+     * 音量とミュートを変える（すぐ反映）。
+     * @param {SoundSettings} next
+     */
+    setSettings(next) { settings = next; applyVolumes(); },
+    /**
+     * 効果音を delayMs 後に鳴らす。unlock 前は鳴らさない。
+     * @param {readonly Tone[]} tones
+     * @param {number} [delayMs]
+     */
+    playEffect(tones, delayMs = 0) {
+      if (!ctx || !gains || effectiveVolume(settings.se) === 0) return;
+      const base = ctx.currentTime + delayMs / 1000;
+      for (const t of tones) voice(gains.se, t.wave, t.freq, t.freqEnd, base + (t.at ?? 0) / 1000, t.duration / 1000, t.volume ?? 1);
+    },
+    /**
+     * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。
+     * @param {Song} next
+     */
+    playMusic(next) {
+      if (song === next && playing) return;
+      haltMusic();
+      song = next;
+      startMusic();
+    },
+    /** BGM を止める */
+    stopMusic() { haltMusic(); song = null; },
+  };
+}

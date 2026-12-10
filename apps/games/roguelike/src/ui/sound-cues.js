@@ -1,0 +1,125 @@
+// 音を鳴らすきっかけ（GD 14 章）: 前後の state と action から効果音と遅れ（P7 の演出と同じ時刻）を、state から BGM を決める。
+// 音の設定の保存もここ。DOM も音も使わない（鳴らすのは ui/sound.js）。
+import { createStore } from "@kit/storage";
+import { isSoundSettings } from "@kit/sound";
+import { stairsSealed } from "../core/units.js";
+import { FX } from "../data/fx.js";
+import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
+import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/reduce.js").Action} Action */
+/** @typedef {import("../data/sound.js").SfxName} SfxName */
+/** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
+/** @typedef {{ name: SfxName, delay: number }} Cue delay はミリ秒 */
+/** @typedef {{ kind: "normal" | "boss", index: number } | { kind: "stop" } | null} MusicChoice null は今の曲のまま */
+
+/**
+ * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、そのターンの事実は FX.stagger ずつずらし、命中は踏み込みの半分で鳴らす。speed は早送りの倍率。
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @param {Action} action
+ * @param {number} speed
+ * @returns {Cue[]}
+ */
+export function soundCues(prev, next, action, speed) {
+  /** @type {Cue[]} */
+  const cues = [];
+  /** @type {(name: SfxName, delay?: number) => void} */
+  const cue = (name, delay = 0) => cues.push({ name, delay: delay / speed });
+  const hitAt = FX.lunge.duration / 2;
+  next.events.forEach((e, i) => {
+    const base = i * FX.stagger;
+    switch (e.kind) {
+      case "attack":
+        cue("swing", base);
+        cue(!e.hit ? "miss" : e.target === "player" ? "hurt" : "hit", base + hitAt);
+        break;
+      case "defeat": cue("defeat", base + hitAt); break;
+      case "levelUp": cue("levelUp", base + FX.lunge.duration); break;
+      case "damage": cue("hit", base); break;
+      case "effect": cue(e.effect === "blast" ? "blast" : "use", base); break;
+      case "bossRoom": cue("bossAppear", base); break;
+      case "heal": cue("heal", base); break;
+    }
+  });
+  const sameFloor = prev.floor === next.floor;
+  if (next.floor > prev.floor) cue("stairs");
+  if (sameFloor && stairsSealed(prev) && !stairsSealed(next)) cue("unseal", FX.defeat.duration);
+  if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
+  if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
+  if ((action.type === "equip" || action.type === "unequip") && next.turn !== prev.turn) cue("equip");
+  if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage")) cue("use");
+  if (sameFloor && action.type !== "use" && action.type !== "unequip" && next.inventory.length > prev.inventory.length) cue("pickup");
+  if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
+  if (prev.status === "playing" && next.status === "dead") cue("gameOver", FX.lunge.duration);
+  if (prev.status === "playing" && next.status === "cleared") cue("clear", FX.bossDefeat.endDelay);
+  /** @type {Record<string, number>} */
+  const seen = {};
+  return cues.filter((c) => (seen[c.name] = (seen[c.name] ?? 0) + 1) <= SFX_LIMIT.maxSame);
+}
+
+/**
+ * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときは通常曲、ボス部屋に入ったらボス曲。
+ * 曲は random（0 以上 1 未満、ゲームの乱数とは別のもの）で選び、続けて同じ曲にならないようにする。state は読むだけ。
+ * @param {GameState | null} prev 前に見た state（初めてなら null）
+ * @param {GameState} next
+ * @param {boolean} playing 冒険の画面か（タイトル・終了画面なら false）
+ * @param {MusicChoice} current 今流している曲
+ * @param {() => number} random
+ * @returns {MusicChoice}
+ */
+export function chooseMusic(prev, next, playing, current, random) {
+  if (!playing || next.status !== "playing") return current?.kind === "stop" ? null : { kind: "stop" };
+  const fresh = !prev || prev.seed !== next.seed || next.turn < prev.turn || current === null || current.kind === "stop";
+  if (next.bossMet && (fresh || !prev?.bossMet || prev.floor !== next.floor)) return pick("boss", BOSS_SONGS.length, current, random);
+  if (fresh || prev.floor !== next.floor) return pick("normal", NORMAL_SONGS.length, current, random);
+  return null;
+}
+
+/**
+ * @param {"normal" | "boss"} kind
+ * @param {number} count
+ * @param {MusicChoice} current
+ * @param {() => number} random
+ * @returns {MusicChoice}
+ */
+function pick(kind, count, current, random) {
+  const avoid = current && current.kind === kind && count > 1 ? current.index : -1;
+  let index = Math.floor(random() * (avoid >= 0 ? count - 1 : count));
+  if (avoid >= 0 && index >= avoid) index += 1;
+  return { kind, index };
+}
+
+/**
+ * 音の設定の保存先（壊れた値・形の違う値は既定値）。
+ * @param {Pick<Storage, "getItem" | "setItem">} [storage] 既定は localStorage
+ */
+export function createSoundSettingsStore(storage) {
+  return createStore({
+    key: SOUND_SETTINGS.storeKey, version: SOUND_SETTINGS.version, validate: isSoundSettings, storage,
+    defaults: /** @type {SoundSettings} */ (JSON.parse(JSON.stringify(SOUND_SETTINGS.defaults))),
+  });
+}
+
+/**
+ * 音量を刻みで上げ下げした設定（0〜1 に収め、上げたら消音を解く）。
+ * @param {SoundSettings} s
+ * @param {"bgm" | "se"} channel
+ * @param {-1 | 1} dir
+ * @returns {SoundSettings}
+ */
+export function stepVolume(s, channel, dir) {
+  const volume = Math.round(Math.min(1, Math.max(0, s[channel].volume + dir * SOUND_SETTINGS.step)) * 100) / 100;
+  return { ...s, [channel]: { volume, muted: dir > 0 ? false : s[channel].muted } };
+}
+
+/**
+ * 消音を切り替えた設定。
+ * @param {SoundSettings} s
+ * @param {"bgm" | "se"} channel
+ * @returns {SoundSettings}
+ */
+export function toggleMute(s, channel) {
+  return { ...s, [channel]: { ...s[channel], muted: !s[channel].muted } };
+}
