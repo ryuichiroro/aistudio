@@ -1,0 +1,13 @@
+# aistudio
+
+ゲームやツールなど複数の Web プロジェクトを 1 リポジトリで管理するワークスペース。実行時依存ゼロ・ビルドなし。
+
+- 公開ページ: https://ryuichiroro.github.io/aistudio/
+- ローグライク: https://ryuichiroro.github.io/aistudio/apps/games/roguelike/
+
+## 開発
+- `npm run dev` … ローカル配信
+- `npm test` / `npm run check` … テスト / 型検査
+- `npm run sync` … import map を生成
+
+構成とルールは [CLAUDE.md](CLAUDE.md)、仕組みは [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)、進行は [docs/ROADMAP.md](docs/ROADMAP.md)。
