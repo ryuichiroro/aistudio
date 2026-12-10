@@ -116,6 +116,15 @@ export function stepVolume(s, channel, dir) {
 }
 
 /**
+ * 「フォーカスが外れたら止める」を切り替えた設定（ない古い設定は ON とみなす）。
+ * @param {SoundSettings} s
+ * @returns {SoundSettings}
+ */
+export function togglePauseOnBlur(s) {
+  return { ...s, pauseOnBlur: !(s.pauseOnBlur ?? true) };
+}
+
+/**
  * 消音を切り替えた設定。
  * @param {SoundSettings} s
  * @param {"bgm" | "se"} channel

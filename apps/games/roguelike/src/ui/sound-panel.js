@@ -1,7 +1,7 @@
 // 音の設定画面（GD 14 章）: BGM と効果音の音量（−／＋）と消音。スマホでも押しやすい大きさのボタン。描画のみ。
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
-import { stepVolume, toggleMute } from "./sound-cues.js";
+import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
 
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
 
@@ -62,6 +62,15 @@ export function createSoundPanel(handlers) {
     element.append(row);
     rows[channel] = { value, mute };
   }
+  const blurRow = document.createElement("div");
+  Object.assign(blurRow.style, { display: "flex", alignItems: "center", gap: "8px" });
+  const blurName = document.createElement("span");
+  blurName.textContent = SOUND_TEXT.pauseOnBlur;
+  Object.assign(blurName.style, { flex: "1", color: THEME.text });
+  const blur = button("", () => change(togglePauseOnBlur));
+  blur.style.minWidth = "5em";
+  blurRow.append(blurName, blur);
+  element.append(blurRow);
   const close = button(SOUND_TEXT.close, handlers.onClose);
   close.style.alignSelf = "flex-end";
   element.append(close);
@@ -78,6 +87,7 @@ export function createSoundPanel(handlers) {
         mute.textContent = s[channel].muted ? SOUND_TEXT.unmute : SOUND_TEXT.mute;
         mute.style.borderColor = s[channel].muted ? THEME.danger : THEME.border;
       }
+      blur.textContent = (s.pauseOnBlur ?? true) ? SOUND_TEXT.on : SOUND_TEXT.off;
     },
   };
 }

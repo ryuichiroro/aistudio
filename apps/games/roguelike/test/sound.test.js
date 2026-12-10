@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute } from "../src/ui/sound-cues.js";
+import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
 import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
@@ -59,11 +59,14 @@ test("音の設定: 保存して読み込める。ない・壊れた・範囲外
   const storage = memory();
   const store = createSoundSettingsStore(storage);
   assert.deepEqual(store.load(), SOUND_SETTINGS.defaults);
-  const changed = toggleMute(stepVolume(store.load(), "bgm", -1), "se");
+  assert.equal(store.load().pauseOnBlur, true, "フォーカスが外れたら止めるのが標準");
+  const changed = togglePauseOnBlur(toggleMute(stepVolume(store.load(), "bgm", -1), "se"));
+  assert.equal(changed.pauseOnBlur, false);
   assert.ok(store.save(changed));
   assert.deepEqual(createSoundSettingsStore(storage).load(), changed);
   for (const bad of ["{oops", JSON.stringify({ v: SOUND_SETTINGS.version, data: { bgm: { volume: 3, muted: false }, se: { volume: 1, muted: false } } }),
-    JSON.stringify({ v: SOUND_SETTINGS.version, data: { bgm: { volume: 0.5 } } }), JSON.stringify({ v: 999, data: changed })]) {
+    JSON.stringify({ v: SOUND_SETTINGS.version, data: { bgm: { volume: 0.5 } } }), JSON.stringify({ v: 999, data: changed }),
+    JSON.stringify({ v: SOUND_SETTINGS.version, data: { ...changed, pauseOnBlur: "off" } })]) {
     storage.data[SOUND_SETTINGS.storeKey] = bad;
     assert.deepEqual(createSoundSettingsStore(storage).load(), SOUND_SETTINGS.defaults);
   }

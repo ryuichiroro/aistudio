@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume } from "../src/index.js";
+import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, createSound } from "../src/index.js";
 
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≈ ${b}`);
 
@@ -46,4 +46,61 @@ test("設定の検査と実際の音量", () => {
   }
   assert.equal(effectiveVolume({ volume: 0.4, muted: true }), 0);
   assert.equal(effectiveVolume({ volume: 0.4, muted: false }), 0.4);
+});
+
+test("止めるかの判断: 見えていなければ止める。フォーカスが外れたら pauseOnBlur のときだけ止める", () => {
+  for (const visible of [true, false]) {
+    for (const focused of [true, false]) {
+      for (const pauseOnBlur of [true, false]) {
+        const want = !visible || (pauseOnBlur && !focused);
+        assert.equal(shouldPause({ visible, focused, pauseOnBlur }), want, JSON.stringify({ visible, focused, pauseOnBlur }));
+      }
+    }
+  }
+  assert.ok(isSoundSettings({ bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false }, pauseOnBlur: false }));
+  assert.equal(isSoundSettings({ bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false }, pauseOnBlur: "no" }), false);
+});
+
+/** 呼ばれたことを記録するだけの AudioContext の代わり */
+function fakeContext() {
+  const calls = /** @type {string[]} */ ([]);
+  const param = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({ connect() {}, gain: param(), frequency: param() });
+  const ctx = {
+    calls, currentTime: 0, state: "running", destination: {}, sampleRate: 8000,
+    createGain: () => node(),
+    createOscillator: () => { calls.push("osc"); return { ...node(), type: "", start() {}, stop() {}, onended: null }; },
+    createBiquadFilter: () => node(),
+    createBuffer: () => ({ getChannelData: () => new Float32Array(8) }),
+    createBufferSource: () => { calls.push("noise"); return { ...node(), buffer: null, loop: false, start() {}, stop() {}, onended: null }; },
+    suspend: () => { calls.push("suspend"); ctx.state = "suspended"; return Promise.resolve(); },
+    resume: () => { calls.push("resume"); ctx.state = "running"; return Promise.resolve(); },
+  };
+  return ctx;
+}
+
+test("一時停止: AudioContext を止めて再開する。止めている間の効果音は鳴らさない", () => {
+  const ctx = fakeContext();
+  const sound = createSound({ createContext: () => /** @type {any} */ (ctx) });
+  sound.unlock();
+  sound.setPaused(true);
+  assert.equal(sound.paused(), true);
+  sound.playEffect([{ wave: "square", freq: 440, duration: 50 }]);
+  assert.ok(!ctx.calls.includes("osc"), "止めている間の効果音は作らない");
+  sound.setPaused(true);
+  assert.deepEqual(ctx.calls.filter((c) => c === "suspend"), ["suspend"], "同じ状態なら何もしない");
+  sound.setPaused(false);
+  assert.ok(ctx.calls.includes("resume"));
+  sound.playEffect([{ wave: "square", freq: 440, duration: 50 }]);
+  assert.ok(ctx.calls.includes("osc"), "再開したら鳴る");
+});
+
+test("unlock より前に止めた場合は、unlock しても止まったまま", () => {
+  const ctx = fakeContext();
+  const sound = createSound({ createContext: () => /** @type {any} */ (ctx) });
+  sound.setPaused(true);
+  sound.unlock();
+  assert.equal(ctx.state, "suspended");
+  sound.unlock();
+  assert.ok(!ctx.calls.includes("resume"), "止めている間は unlock で再開しない");
 });

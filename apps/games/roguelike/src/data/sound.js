@@ -59,7 +59,7 @@ export const SFX_LIMIT = Object.freeze({ maxSame: 2 });
 export const SOUND_SETTINGS = Object.freeze({
   storeKey: "roguelike.sound",
   version: 1,
-  defaults: Object.freeze({ bgm: Object.freeze({ volume: 0.5, muted: false }), se: Object.freeze({ volume: 0.7, muted: false }) }),
+  defaults: Object.freeze({ bgm: Object.freeze({ volume: 0.5, muted: false }), se: Object.freeze({ volume: 0.7, muted: false }), pauseOnBlur: true }),
   step: 0.1,
 });
 
@@ -73,6 +73,9 @@ export const SOUND_TEXT = Object.freeze({
   mute: "消音",
   unmute: "消音中",
   close: "閉じる",
+  pauseOnBlur: "ほかのウィンドウを操作中は止める",
+  on: "ON",
+  off: "OFF",
   /** @param {number} v 0〜1 */
   percent: (v) => `${Math.round(v * 100)}%`,
 });

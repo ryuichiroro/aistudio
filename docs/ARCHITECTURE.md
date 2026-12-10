@@ -117,5 +117,7 @@
 - 2026-12-11 roguelike: スキルを使う判断は乱数を使わない決まった優先順（skill-ai.js）、効果の命中とダメージは通常の攻撃の式、演出と効果音は attack・heal・effect の事実に skill（名前を出す）を足すだけ — テストで使い分けを保証でき、新しい演出部品が要らない
 - 2026-12-11 roguelike: 毒は HP 1 で止め、スキルの眠りは攻撃で覚める（眠り玉の深い眠りは別の sleep のまま）— 誰が倒したかの扱いを増やさず、P9 の道具の効き方も変えない。駒の形が変わったので途中セーブの版を 3 に
 - 2026-12-11 roguelike: ボスは state.bossRoom の中だけで動く（徘徊しない。外にいたら部屋へ戻る）— 広いマップでボスが部屋を出て見つからず、クリアできない不具合を直す。保存済みの冒険でも次のターンから戻る
+- 2026-12-11 sound: バックグラウンドでの停止は AudioContext の suspend / resume で行う（setPaused）— 時間ごと止まるので BGM は続きから鳴り、予約済みの音も後から鳴らない。止めている間の playEffect は捨てる
+- 2026-12-11 sound: 止めるかの判断は shouldPause({ visible, focused, pauseOnBlur }) の純粋関数、見張りは watchPage（visibilitychange・blur・focus・pagehide・pageshow）。設定の pauseOnBlur は省略可（ない＝ON）なので、保存済みの音の設定は版を上げずにそのまま読める
 - 2026-12-11 roguelike: 外せないとき（持ち物がいっぱい）はログだけ足した state を返し、ターンを使わない — 理由が伝わり、損をしない
 - 2026-12-11 roguelike: 投げる向きの選択・装備する相手の選択は ui の view が持ち、決まったら 1 つの action（use の dir / equip）にする — やめても state が変わらない

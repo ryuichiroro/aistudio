@@ -38,6 +38,7 @@ export function createSound(options = {}) {
   let playing = null;
   /** @type {Set<AudioScheduledSourceNode>} */
   const musicVoices = new Set();
+  let paused = false;
   /** @type {WeakMap<Song, ParsedTrack[]>} */
   const parsed = new WeakMap();
 
@@ -132,14 +133,28 @@ export function createSound(options = {}) {
   return {
     /** 最初のクリックかキー入力の中で呼ぶ。2 回目以降は何もしない（止まっていれば再開する） */
     unlock() {
-      if (ctx) { if (ctx.state === "suspended") void ctx.resume(); return; }
+      if (ctx) { if (ctx.state === "suspended" && !paused) void ctx.resume(); return; }
       try { ctx = createContext(); } catch { return; } // Web Audio のないところでは鳴らさない
       gains = { bgm: ctx.createGain(), se: ctx.createGain() };
       gains.bgm.connect(ctx.destination);
       gains.se.connect(ctx.destination);
       applyVolumes();
+      if (paused) void ctx.suspend();
       if (song) startMusic();
     },
+    /**
+     * 一時停止する / 再開する。止めている間は時間も止まるので、BGM は止めたところから続く。止めている間の効果音は鳴らさない（後からも鳴らない）。
+     * @param {boolean} next
+     */
+    setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      if (!ctx) return;
+      if (paused) void ctx.suspend();
+      else void ctx.resume();
+    },
+    /** @returns {boolean} 一時停止中か */
+    paused: () => paused,
     /** @returns {boolean} unlock 済みで鳴らせるか */
     ready: () => ctx !== null,
     /**
@@ -153,7 +168,7 @@ export function createSound(options = {}) {
      * @param {number} [delayMs]
      */
     playEffect(tones, delayMs = 0) {
-      if (!ctx || !gains || effectiveVolume(settings.se) === 0) return;
+      if (!ctx || !gains || paused || effectiveVolume(settings.se) === 0) return;
       const base = ctx.currentTime + delayMs / 1000;
       for (const t of tones) voice(gains.se, t.wave, t.freq, t.freqEnd, base + (t.at ?? 0) / 1000, t.duration / 1000, t.volume ?? 1);
     },

@@ -10,10 +10,14 @@ Web Audio API でその場で合成する効果音と、音符データからル
   - `notesBetween(parsed, loop, from, to): Note[]` … [from, to) で鳴り始める音符（曲はループし、step は通しの番号）
   - `stepSeconds(bpm, stepsPerBeat = 4): number`
 - 設定（純粋関数）
-  - `isSoundSettings(v): boolean` … `{ bgm: { volume 0〜1, muted }, se: {…} }` の形か（保存値の検査に）
+  - `isSoundSettings(v): boolean` … `{ bgm: { volume 0〜1, muted }, se: {…}, pauseOnBlur? }` の形か（保存値の検査に）
   - `effectiveVolume({ volume, muted }): number`
+- バックグラウンド
+  - `shouldPause({ visible, focused, pauseOnBlur }): boolean` … 見えていなければ止める。pauseOnBlur ならフォーカスが外れても止める
+  - `watchPage(onChange, { doc?, win? }): () => void` … visibilitychange・blur・focus・pagehide・pageshow で `{ visible, focused }` を知らせる（最初に 1 回）。返り値で見張りをやめる
 - `createSound({ createContext? })` … 鳴らす係。`unlock()` を最初のクリックかキー入力の中で呼ぶまで鳴らさない
   - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song)` / `stopMusic()` / `ready()`
+  - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
   - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume? }[] }`、wave は square / triangle / sawtooth / sine / noise
   - Tone: `{ wave, freq, freqEnd?, at?, duration, volume? }`（時間はミリ秒。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
 

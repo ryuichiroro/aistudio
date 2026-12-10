@@ -1,6 +1,6 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
-import { createSound } from "@kit/sound";
+import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { createRng } from "@kit/rng";
 import { SFX } from "../data/sound.js";
 import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
@@ -29,6 +29,10 @@ export function createGameSound(root, handlers) {
   let menuKey = "";
   let panelOpen = false;
 
+  let page = { visible: true, focused: true };
+  const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
+  watchPage((next) => { page = next; applyPause(); }); // 見えない・フォーカスが外れたら止め、戻ったら続きから（GD 14.1）
+
   const unlock = () => engine.unlock();
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, unlock, { capture: true });
 
@@ -37,6 +41,7 @@ export function createGameSound(root, handlers) {
       settings = next;
       store.save(next);
       engine.setSettings(next);
+      applyPause();
       engine.playEffect(SFX.menu);
       panel.update(settings, panelOpen);
     },
