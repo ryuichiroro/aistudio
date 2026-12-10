@@ -114,3 +114,24 @@ test("5F のボスは開始の部屋からいちばん遠い部屋にいる", ()
     for (const r of s.map.rooms) assert.ok(chebyshev(roomCenter(r), roomCenter(start)) <= d, `seed ${seed}`);
   }
 });
+
+test("5F のボスはボス部屋から出ない（徘徊しない）。部屋に入った相手には近づいて戦う", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    let s = createGame(seed, { startFloor: FLOORS.last });
+    const r = /** @type {import("../src/core/dungeon.js").Room} */ (s.bossRoom);
+    const inRoom = (/** @type {{ x: number, y: number }} */ p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+    for (let t = 0; t < 150; t++) {
+      s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999, satiety: 100 } };
+      const boss = s.monsters.find((m) => m.species === "ooguro");
+      assert.ok(boss, `seed ${seed}: ボスがいる`);
+      assert.ok(inRoom(boss), `seed ${seed} ${t} ターン目: ボスが部屋の外 (${boss.x},${boss.y})`);
+    }
+  }
+  const near = createGame(4, { startFloor: FLOORS.last, startLevel: 12, nearBoss: true });
+  const boss = /** @type {import("../src/core/monster.js").Monster} */ (near.monsters.find((m) => m.species === "ooguro"));
+  const before = chebyshev(boss, near.player);
+  let s = near;
+  for (let t = 0; t < 6; t++) s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999 } };
+  const after = s.monsters.find((m) => m.species === "ooguro");
+  assert.ok(after && (chebyshev(after, s.player) < before || s.events.some((e) => e.kind === "attack" && e.attacker === after.id) || chebyshev(after, s.player) === 1), "近づくか戦う");
+});

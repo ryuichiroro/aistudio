@@ -2,7 +2,8 @@
 import { chebyshev } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { ALLY_MOVE, MIDBOSS } from "../data/rules.js";
-import { randomPointInRoom } from "./dungeon.js";
+import { randomPointInRoom, roomCenter } from "./dungeon.js";
+import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { isOccupied } from "./units.js";
@@ -26,6 +27,7 @@ export function enemyTurn(draft, rng, m) {
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
+  if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom); return; }
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
@@ -50,6 +52,22 @@ function guardTurn(draft, rng, m, home) {
   const nearHome = (p) => chebyshev(p, home) <= MIDBOSS.leash;
   if (target && stepToward(draft, m, target, nearHome)) return;
   if (m.x !== home.x || m.y !== home.y) stepToward(draft, m, home);
+}
+
+/**
+ * ボスの 1 回の行動（GD 4 章）: ボス部屋から出ない。見えている相手が隣なら攻撃、部屋の中で近づけるなら近づき、部屋の外にいたら部屋へ戻る。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} m
+ * @param {import("./dungeon.js").Room} room
+ */
+function bossTurn(draft, rng, m, room) {
+  /** @param {Point} p */
+  const inRoom = (p) => p.x >= room.x && p.x < room.x + room.w && p.y >= room.y && p.y < room.y + room.h;
+  const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
+  if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
+  if (target && stepToward(draft, m, target, inRoom)) return;
+  if (!inRoom(m)) stepToward(draft, m, roomCenter(room));
 }
 
 /**
