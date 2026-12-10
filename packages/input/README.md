@@ -5,6 +5,9 @@
   - options: `target`（既定 window）、`repeat`（押しっぱなしも通知、既定 true）
 - `keyboard.subscribe(listener: (input: T) => void): () => void` … 購読。戻り値で解除
 - `keyboard.dispose(): void` … 監視をやめ、全購読を解除
+- `swipeDirection(dx, dy, threshold): Dir | null` … 移動量から 8 方向（45° の扇形、y は下が正）。短ければ null
+- `createSwipe(target, { threshold = 24 }?): { subscribe, dispose }` … target 上のスワイプ（pointerdown → pointerup）を Dir で通知。タップは無視
+- `createPad(rows: ({ label, input: T } | null)[][], { repeatDelay = 350, repeatInterval = 140, document }?): { element, buttons, subscribe, dispose }` … ボタンの格子（仮想パッド）。押した瞬間に T を通知し、押しっぱなしで繰り返す
 
 ## 例
 ```js
@@ -17,4 +20,5 @@ const off = kb.subscribe((action) => dispatch(action));
 - キー割り当ては持たない。使う側（アプリの data）から渡す
 - 割り当てのあるキーだけ preventDefault する。Ctrl/Alt/Meta との同時押しは無視（ブラウザのショートカットを妨げない）
 - テンキーは NumLock の有無で key が変わるため code（"Numpad8" など）で割り当てるとよい
-- タッチ（スワイプ・仮想パッド）は P5 で追加予定
+- 方向の型は @kit/grid の Dir。パッドの並び（8 方向・足踏みなど）は使う側が決める
+- スワイプの target には CSS の `touch-action: none`、パッドのボタンは `touch-action: manipulation`（自動で付く）でスクロール・ダブルタップ拡大と取り合わない

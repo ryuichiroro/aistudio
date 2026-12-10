@@ -2,5 +2,8 @@
   "name": "@kit/input",
   "private": true,
   "type": "module",
-  "exports": "./src/index.js"
+  "exports": "./src/index.js",
+  "dependencies": {
+    "@kit/grid": "*"
+  }
 }
