@@ -7,14 +7,17 @@ import { playerStats } from "../core/stats.js";
 import { expForNext, scoreOf } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
+import { allyBarText, createOfferDialog, drawAllyList } from "./allies.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {{ inventoryOpen: boolean }} ViewState 画面だけの状態（state には入れない） */
+/** @typedef {{ inventoryOpen: boolean, alliesOpen: boolean, selectedAlly: number | null }} ViewState 画面だけの状態（state には入れない） */
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(index: number) => void} onUse 持ち物をクリックした
+ * @property {(id: number) => void} onSelectAlly 仲間一覧の行をクリックした
+ * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  */
 
 /**
@@ -31,18 +34,23 @@ export function createRenderer(root, handlers) {
   root.style.display = "inline-block";
 
   const status = document.createElement("div");
+  const allyBar = document.createElement("div");
+  allyBar.style.minHeight = "1.3em";
   const board = createBoard();
   const log = document.createElement("div");
   log.style.whiteSpace = "pre";
   log.style.minHeight = `${LOG_LINES * 1.3}em`;
   const inventory = document.createElement("div");
   inventory.style.marginTop = "0.4em";
+  const allyList = document.createElement("div");
+  allyList.style.marginTop = "0.4em";
   const help = document.createElement("div");
   Object.assign(help.style, { color: THEME.muted, fontSize: "0.85em", marginTop: "0.5em", whiteSpace: "pre-wrap" });
   help.textContent = TEXT.help;
   const menu = createMonsterMenu({ onAttack: handlers.onAttack });
+  const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay();
-  root.replaceChildren(status, board.element, log, inventory, help, menu.element, overlay.element);
+  root.replaceChildren(status, allyBar, board.element, log, inventory, allyList, help, menu.element, offer.element, overlay.element);
 
   /** @type {GameState | null} */
   let last = null;
@@ -66,9 +74,12 @@ export function createRenderer(root, handlers) {
       status.textContent = TEXT.status({ ...p, floor: state.floor, maxHp, nextExp, turn: state.turn });
       const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
       status.style.color = danger ? THEME.danger : THEME.text;
+      allyBar.textContent = allyBarText(state);
       board.draw(state, performance.now());
       log.textContent = state.log.slice(-LOG_LINES).join("\n");
       drawInventory(inventory, state, view.inventoryOpen, handlers.onUse);
+      drawAllyList(allyList, state, { open: view.alliesOpen, selectedId: view.selectedAlly }, handlers.onSelectAlly);
+      offer.update(state);
       overlay.update(state);
     },
   };

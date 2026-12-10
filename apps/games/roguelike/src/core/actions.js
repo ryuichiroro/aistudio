@@ -1,51 +1,21 @@
-// 盤面上の共通操作: 占有の判定、攻撃、ログ。draft（reduce 内で複製した state）を直接書き換える。
+// 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
 import { speciesById } from "../data/monsters.js";
-import { BOSS } from "../data/rules.js";
-import { MESSAGES, SHINY_MARK } from "../data/messages.js";
+import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
-import { monsterStats } from "./monster.js";
+import { monsterName, monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { pushLog } from "./log.js";
-import { gainExp } from "./progress.js";
-
-export { pushLog };
+import { allyGainExp, gainExp } from "./progress.js";
+import { rollRecruit } from "./allies.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./reduce.js").Player} Player */
 /** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
-/** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 表示名（色違いは印つき）。
- * @param {Monster} m
- * @returns {string}
- */
-export function monsterName(m) {
-  return speciesById(m.species).name + (m.shiny ? SHINY_MARK : "");
-}
-
-/**
- * p にいるモンスターの添字。いなければ −1。
- * @param {GameState} state
- * @param {Point} p
- * @returns {number}
- */
-export function monsterIndexAt(state, p) {
-  return state.monsters.findIndex((m) => m.x === p.x && m.y === p.y);
-}
-
-/**
- * p にプレイヤーかモンスターがいるか。
- * @param {GameState} state
- * @param {Point} p
- * @returns {boolean}
- */
-export function isOccupied(state, p) {
-  return (state.player.x === p.x && state.player.y === p.y) || monsterIndexAt(state, p) >= 0;
-}
-
-/**
- * プレイヤーが monsters[index] を攻撃する。倒したら取り除き、倒した数を増やして経験値（種族の経験値 × Lv）を得る。ボスならクリア。
+ * プレイヤーが monsters[index] を攻撃する。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {number} index
@@ -56,32 +26,78 @@ export function playerAttack(draft, rng, index) {
   const { hit, damage } = rollAttack(rng, playerStats(draft.player.level).atk, monsterStats(target).def);
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
+  hurtEnemy(draft, rng, target, damage);
+}
+
+/**
+ * 仲間 ally が monsters[index] を攻撃する。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally} ally
+ * @param {number} index
+ */
+export function allyAttack(draft, rng, ally, index) {
+  const target = draft.monsters[index];
+  const { hit, damage } = rollAttack(rng, monsterStats(ally).atk, monsterStats(target).def);
+  if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
+  pushLog(draft, MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
+  hurtEnemy(draft, rng, target, damage);
+}
+
+/**
+ * 敵 m が target（プレイヤーか仲間）を攻撃する。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} m
+ * @param {Player | Ally} target
+ */
+export function enemyAttack(draft, rng, m, target) {
+  const name = monsterName(m);
+  const isPlayer = target === draft.player;
+  const def = isPlayer ? playerStats(draft.player.level).def : monsterStats(/** @type {Ally} */ (target)).def;
+  const { hit, damage } = rollAttack(rng, monsterStats(m).atk, def);
+  if (isPlayer) {
+    if (!hit) { pushLog(draft, MESSAGES.enemyMiss(name)); return; }
+    pushLog(draft, MESSAGES.enemyHit(name, damage));
+    draft.player.hp = Math.max(0, draft.player.hp - damage);
+    if (draft.player.hp > 0) return;
+    draft.status = "dead";
+    pushLog(draft, MESSAGES.playerDown);
+    return;
+  }
+  const ally = /** @type {Ally} */ (target);
+  const allyName = monsterName(ally);
+  if (!hit) { pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
+  pushLog(draft, MESSAGES.enemyHitAlly(name, allyName, damage));
+  ally.hp = Math.max(0, ally.hp - damage);
+  if (ally.hp > 0) return;
+  draft.allies.splice(draft.allies.indexOf(ally), 1);
+  pushLog(draft, MESSAGES.allyDown(allyName));
+}
+
+/**
+ * 敵に damage を与え、0 になったら倒す: 取り除き、倒した数を増やす。ボスならクリア。
+ * それ以外はプレイヤーと仲間全員が 種族の経験値 × Lv を得て、仲間判定をする。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} target
+ * @param {number} damage
+ */
+function hurtEnemy(draft, rng, target, damage) {
   target.hp = Math.max(0, target.hp - damage);
   if (target.hp > 0) return;
-  draft.monsters.splice(index, 1);
+  const name = monsterName(target);
+  draft.monsters.splice(draft.monsters.indexOf(target), 1);
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
-  if (target.species === BOSS.species) {
+  const species = speciesById(target.species);
+  if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));
     return;
   }
-  gainExp(draft, speciesById(target.species).exp * target.level);
-}
-
-/**
- * モンスターがプレイヤーを攻撃する。HP が 0 になったらゲームオーバー。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Monster} m
- */
-export function monsterAttack(draft, rng, m) {
-  const name = monsterName(m);
-  const { hit, damage } = rollAttack(rng, monsterStats(m).atk, playerStats(draft.player.level).def);
-  if (!hit) { pushLog(draft, MESSAGES.enemyMiss(name)); return; }
-  pushLog(draft, MESSAGES.enemyHit(name, damage));
-  draft.player.hp = Math.max(0, draft.player.hp - damage);
-  if (draft.player.hp > 0) return;
-  draft.status = "dead";
-  pushLog(draft, MESSAGES.playerDown);
+  const exp = species.exp * target.level;
+  gainExp(draft, exp);
+  for (const ally of draft.allies) allyGainExp(draft, ally, exp);
+  rollRecruit(draft, rng, target);
 }

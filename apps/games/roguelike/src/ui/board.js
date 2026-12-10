@@ -1,7 +1,7 @@
 // 盤面をドット絵で canvas に描く。描画のみ。
 import { pickFrame } from "@kit/pixel";
 import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES } from "../data/sprites/index.js";
-import { UNKNOWN_COLOR, BOARD_SCALE } from "../data/view.js";
+import { UNKNOWN_COLOR, BOARD_SCALE, ALLY_MARK } from "../data/view.js";
 import { visibleIndices } from "../core/vision.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
@@ -58,6 +58,13 @@ export function createBoard() {
       for (const m of state.monsters) {
         const sprite = MONSTER_SPRITES[m.species];
         drawActor(sprite.frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y);
+      }
+      for (const a of state.allies) {
+        const sprite = MONSTER_SPRITES[a.species];
+        drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y);
+        if (!visible.has(a.y * width + a.x)) continue;
+        ctx.fillStyle = ALLY_MARK.color;
+        ctx.fillRect(a.x * cell, a.y * cell, ALLY_MARK.size * scale, ALLY_MARK.size * scale);
       }
       drawActor(PLAYER.frames, PLAYER.palette, state.player.x, state.player.y);
     },

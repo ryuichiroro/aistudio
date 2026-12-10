@@ -1,6 +1,7 @@
 // モンスターの生成と出現（GD 6 章）。
 import { toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
+import { SHINY_MARK } from "../data/messages.js";
 import { BOSS, SPAWN } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
@@ -24,6 +25,8 @@ import { roomAt, visibleIndices } from "./vision.js";
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  */
 
+/** @typedef {Monster & { exp: number, regen: number }} Ally 仲間。累計経験値と自然回復の端数を持つ */
+
 /**
  * 個体を作る。色違い → 個体値の順に決める（rng は 5 回進む）。HP は最大値で始まる。
  * @param {Rng} rng
@@ -46,6 +49,15 @@ export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
   return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null };
+}
+
+/**
+ * 表示名（色違いは印つき）。
+ * @param {Monster} m
+ * @returns {string}
+ */
+export function monsterName(m) {
+  return speciesById(m.species).name + (m.shiny ? SHINY_MARK : "");
 }
 
 /**
@@ -80,7 +92,7 @@ export function rollLevel(rng, floor) {
  * プレイヤーから見えない空いた床に 1 体出す。出せる場所がなければ null。
  * なるべくプレイヤーのいない部屋を選ぶ。
  * @param {Rng} rng
- * @param {{ floor: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], nextId: number }} state
+ * @param {{ floor: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
  * @returns {Monster | null}
  */
 export function spawnMonster(rng, state) {
@@ -91,7 +103,7 @@ export function spawnMonster(rng, state) {
   const visible = new Set(visibleIndices(map, player));
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
-    const taken = (p.x === player.x && p.y === player.y) || monsters.some((m) => m.x === p.x && m.y === p.y);
+    const taken = (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies].some((m) => m.x === p.x && m.y === p.y);
     if (taken || visible.has(toIndex(p, map.width))) continue;
     const species = rng.pick(speciesForFloor(state.floor));
     return createMonster(rng, { id: state.nextId, species, level: rollLevel(rng, state.floor), x: p.x, y: p.y });

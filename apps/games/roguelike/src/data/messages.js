@@ -37,4 +37,24 @@ export const MESSAGES = Object.freeze({
   recruitUp: (name) => `${name}を吹いた。この階のモンスターが心を開きやすくなった。`,
   /** @param {string} name */
   revealed: (name) => `${name}を広げた。この階の地形が分かった。`,
+  /** @param {string} ally @param {string} enemy @param {number} damage */
+  allyHit: (ally, enemy, damage) => `${ally}の攻撃。${enemy}に ${damage} のダメージ。`,
+  /** @param {string} ally @param {string} enemy */
+  allyMiss: (ally, enemy) => `${ally}の攻撃は${enemy}にかわされた。`,
+  /** @param {string} enemy @param {string} ally @param {number} damage */
+  enemyHitAlly: (enemy, ally, damage) => `${enemy}の攻撃。${ally}が ${damage} のダメージを受けた。`,
+  /** @param {string} enemy @param {string} ally */
+  enemyMissAlly: (enemy, ally) => `${ally}は${enemy}の攻撃をかわした。`,
+  /** @param {string} ally */
+  allyDown: (ally) => `${ally}は倒れて、冒険から離れていった……`,
+  /** @param {string} ally @param {number} level */
+  allyLevelUp: (ally, level) => `${ally}は Lv ${level} になった。`,
+  /** @param {string} name */
+  recruitOffer: (name) => `${name}が仲間に加わりたそうだ。`,
+  /** @param {string} name */
+  recruitJoin: (name) => `${name}が仲間に加わった！`,
+  /** @param {string} name */
+  recruitDecline: (name) => `${name}を見送った。`,
+  /** @param {string} name */
+  recruitFull: (name) => `${name}が仲間に加わりたそうだが、もう連れて行けない。`,
 });

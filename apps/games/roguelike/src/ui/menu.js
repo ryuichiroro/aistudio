@@ -1,7 +1,7 @@
 // モンスターのコマンドメニュー（GD 3 章）: 攻撃・調べる。描画と入力の受け取りのみ。判定は core/command.js。
 import { THEME, TEXT } from "../data/view.js";
 import { attackDir, examine } from "../core/command.js";
-import { monsterName } from "../core/actions.js";
+import { monsterName } from "../core/monster.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Monster} Monster */

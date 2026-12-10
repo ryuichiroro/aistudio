@@ -18,6 +18,9 @@ export const HP_DANGER_RATIO = 0.3;
 /** ログの表示行数 */
 export const LOG_LINES = 4;
 
+/** 盤面で仲間に付ける印（マスの左上の四角）の色と、1 倍のときの大きさ（ドット） */
+export const ALLY_MARK = Object.freeze({ color: "#5dff9a", size: 3 });
+
 /** 満腹度がこの値以下なら危険色 */
 export const SATIETY_DANGER = 20;
 
@@ -30,13 +33,30 @@ export const TEXT = Object.freeze({
   status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
   help: [
     "移動・攻撃: 矢印 / テンキー / WASD+QEZC（斜めは QEZC・テンキー 7913）　足踏み: スペース",
-    "階段を降りる: 階段の上で Enter　持ち物: I（開いて番号キーかクリックで使う）　見えているモンスターをクリック: 攻撃・調べる",
+    "階段を降りる: 階段の上で Enter　持ち物: I（開いて番号キーかクリックで使う）　仲間一覧: P　見えているモンスターをクリック: 攻撃・調べる",
+    "仲間の申し出: Enter で加える / Esc で断る（仲間のいるマスへ動くと入れ替わる）",
   ].join("\n"),
   /** @param {number} count @param {number} max */
   inventoryTitle: (count, max) => `持ち物 ${count}/${max}（I）`,
   inventoryEmpty: "何も持っていない",
   /** @param {string} key @param {string} name */
   inventoryItem: (key, name) => `${key}  ${name}`,
+  /** @param {{ name: string, hp: number, maxHp: number }[]} allies */
+  allyBar: (allies) => (allies.length === 0 ? "" : `仲間: ${allies.map((a) => `${a.name} ${a.hp}/${a.maxHp}`).join("　")}`),
+  /** @param {number} count @param {number} max */
+  alliesTitle: (count, max) => `仲間 ${count}/${max}（P、選ぶと詳細）`,
+  alliesEmpty: "仲間はいない",
+  /** @param {{ name: string, level: number, hp: number, maxHp: number, rank: string }} a */
+  allyRow: (a) => `${a.name}  Lv ${a.level}  HP ${a.hp}/${a.maxHp}  ランク ${a.rank}`,
+  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s @param {Record<"hp" | "atk" | "def" | "spd", number>} iv @param {number} total */
+  allyDetail: (s, iv, total) => [
+    `能力  HP ${s.hp} / 攻 ${s.atk} / 防 ${s.def} / 速 ${s.spd}`,
+    `個体値 HP ${iv.hp} / 攻 ${iv.atk} / 防 ${iv.def} / 速 ${iv.spd}（合計 ${total}）`,
+  ],
+  /** @param {string} name */
+  offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
+  offerAccept: "加える（Enter）",
+  offerDecline: "断る（Esc）",
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",
@@ -44,8 +64,8 @@ export const TEXT = Object.freeze({
   examine: (e) => [`${e.name}`, `Lv ${e.level}`, `ランク ${e.rank}`, e.shiny ? "色違い" : "通常の色"],
   gameOverTitle: "ゲームオーバー",
   clearTitle: "ダンジョン踏破！",
-  /** @param {{ floor: number, level: number, turn: number, kills: number, score: number, seed: number }} s */
-  endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `スコア ${s.score}`, `シード ${s.seed}`],
+  /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number }} s */
+  endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
   endHint: "Enter で最初から",
 });
 

@@ -3,7 +3,7 @@ import { DIRECTIONS, chebyshev, delta, toIndex, inBounds } from "@kit/grid";
 import { canStep } from "./map.js";
 import { visibleIndices } from "./vision.js";
 import { rankOf } from "./stats.js";
-import { monsterName } from "./actions.js";
+import { monsterName } from "./monster.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */

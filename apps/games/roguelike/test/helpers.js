@@ -6,9 +6,11 @@ import { playerStats } from "../src/core/stats.js";
 
 /** 図の文字 → 種族 id */
 const LEGEND = /** @type {Record<string, string>} */ ({ m: "mokori", u: "tsunousa", k: "karatoge", h: "hibachi", B: "ooguro" });
+/** 図の文字 → 仲間の種族 id */
+const ALLY_LEGEND = /** @type {Record<string, string>} */ ({ M: "mokori", U: "tsunousa", K: "karatoge", H: "hibachi" });
 
 /**
- * # 壁、. 床、> 階段、@ プレイヤー、m/u/k/h/B モンスター（B はボス。Lv1、個体値 0、出現順は左上から）。
+ * # 壁、. 床、> 階段、@ プレイヤー、m/u/k/h/B 敵（B はボス）、M/U/K/H 仲間（大文字。経験値 0）。Lv・個体値は options（既定 Lv1・0）、並びは左上から。
  * @param {string[]} rows
  * @param {{ rooms?: { x: number, y: number, w: number, h: number }[], level?: number, ivs?: number, rngState?: number }} [options]
  * @returns {import("../src/core/reduce.js").GameState}
@@ -22,6 +24,8 @@ export function fromAscii(rows, options = {}) {
   let player = { x: 0, y: 0 };
   /** @type {import("../src/core/monster.js").Monster[]} */
   const monsters = [];
+  /** @type {import("../src/core/monster.js").Ally[]} */
+  const allies = [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const c = rows[y][x];
@@ -34,6 +38,14 @@ export function fromAscii(rows, options = {}) {
         m.hp = monsterStats(m).hp;
         monsters.push(m);
       }
+      if (ALLY_LEGEND[c]) {
+        const a = {
+          id: 100 + allies.length, species: ALLY_LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, exp: 0, regen: 0,
+        };
+        a.hp = monsterStats(a).hp;
+        allies.push(a);
+      }
       tiles.push(c === "#" ? TILE.wall : c === ">" ? TILE.stairs : TILE.floor);
     }
   }
@@ -42,6 +54,6 @@ export function fromAscii(rows, options = {}) {
     map: { width, height, tiles, rooms: options.rooms ?? [] },
     seen: new Array(width * height).fill(0),
     player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0 },
-    monsters, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
+    monsters, allies, offer: null, recruits: 0, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
   };
 }

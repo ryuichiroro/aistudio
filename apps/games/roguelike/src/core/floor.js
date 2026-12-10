@@ -1,4 +1,4 @@
-// 階の作り直し（GD 4 章）: マップ・プレイヤーの位置・階段・アイテム・敵。HP・満腹度・持ち物は引き継ぐ。
+// 階の作り直し（GD 4 章）: マップ・プレイヤーの位置・階段・アイテム・敵。HP・満腹度・持ち物・仲間は引き継ぐ（仲間はプレイヤーの近くへ）。
 import { TILE } from "../data/dungeon.js";
 import { FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
@@ -7,6 +7,7 @@ import { createBoss, spawnMonster } from "./monster.js";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
 import { pushLog } from "./log.js";
+import { placeAlliesNearPlayer } from "./allies.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -31,6 +32,7 @@ export function enterFloor(draft, rng) {
   draft.player.x = pos.x;
   draft.player.y = pos.y;
   draft.monsters = [];
+  placeAlliesNearPlayer(draft);
   draft.items = placeItems(rng, map, pos);
   draft.recruitBonus = 0;
   draft.seen = new Array(map.width * map.height).fill(0);

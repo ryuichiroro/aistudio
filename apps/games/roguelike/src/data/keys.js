@@ -5,9 +5,10 @@
  *   | { type: "wait" }
  *   | { type: "confirm" }
  *   | { type: "inventory" }
+ *   | { type: "allies" }
  *   | { type: "slot", index: number }
  *   | { type: "close" }} KeyAction
- * confirm は main.js が「階段を降りる」か「最初から（シード付き）」に変える。inventory・slot・close は画面の操作
+ * confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・slot は画面の操作
  */
 
 /** @type {Readonly<Record<string, KeyAction>>} */
@@ -43,6 +44,8 @@ export const KEY_BINDINGS = Object.freeze({
   NumpadEnter: { type: "confirm" },
   // 持ち物を開く・閉じる、持ち物の 1〜12 番目を使う（開いているときだけ）
   KeyI: { type: "inventory" },
+  // 仲間一覧を開く・閉じる
+  KeyP: { type: "allies" },
   Digit1: { type: "slot", index: 0 },
   Digit2: { type: "slot", index: 1 },
   Digit3: { type: "slot", index: 2 },

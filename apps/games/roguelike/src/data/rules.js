@@ -63,5 +63,11 @@ export const FLOORS = Object.freeze({ last: 5, itemsMin: 3, itemsMax: 5, itemPla
 /** ボス（GD 6.1）: 種族 id、Lv（固定）、個体値（全能力この値） */
 export const BOSS = Object.freeze({ species: "ooguro", level: 8, iv: 0 });
 
-/** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + クリアなら clearBonus（仲間の分は P4） */
-export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, clearBonus: 500 });
+/** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + 仲間にした数 × perRecruit + クリアなら clearBonus */
+export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, clearBonus: 500 });
+
+/** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。連れて行ける数 maxAllies */
+export const RECRUIT = Object.freeze({ perLevel: 0.005, max: 0.75, maxAllies: 3 });
+
+/** 仲間の行動（GD 10 章）: プレイヤーから保つ距離、戦いに行く敵までの距離、加わる・階を移るときに置く場所を探す半径 */
+export const ALLY = Object.freeze({ keepDistance: 2, engageRange: 3, placeRadius: 3 });
