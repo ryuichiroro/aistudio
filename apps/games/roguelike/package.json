@@ -9,6 +9,7 @@
     "@kit/grid": "*",
     "@kit/input": "*",
     "@kit/pathfinding": "*",
+    "@kit/pixel": "*",
     "@kit/rng": "*"
   }
 }

@@ -1,0 +1,113 @@
+// 開発用ページ（sprites.html）: 全部の絵と色違い・暗い版を並べる。ゲーム本体からは使わない。
+import { pickFrame } from "@kit/pixel";
+import { SPECIES } from "../data/monsters.js";
+import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, MONSTER_SPRITES } from "../data/sprites/index.js";
+import { THEME, SPRITE_SHEET as T } from "../data/view.js";
+import { spriteCanvas, makePixelated } from "./sprite-cache.js";
+
+/** @typedef {import("@kit/pixel").Pixmap} Pixmap */
+/** @typedef {import("@kit/pixel").Palette} Palette */
+
+/** アニメ表示の canvas と、その絵 */
+/** @type {{ canvas: HTMLCanvasElement, frames: readonly Pixmap[], palette: Palette }[]} */
+const animated = [];
+
+/**
+ * 絵 1 枚と見出しの組。
+ * @param {string} label
+ * @param {readonly Pixmap[]} frames 1 コマなら静止、2 コマ以上ならアニメ
+ * @param {Palette} palette
+ * @returns {HTMLElement}
+ */
+function figure(label, frames, palette) {
+  const fig = document.createElement("figure");
+  Object.assign(fig.style, { margin: "0", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" });
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = spriteCanvas(frames[0], palette, T.scale).width;
+  makePixelated(canvas);
+  if (frames.length > 1) animated.push({ canvas, frames, palette });
+  drawInto(canvas, frames[0], palette);
+  const caption = document.createElement("figcaption");
+  caption.style.fontSize = "0.8em";
+  caption.style.color = THEME.muted;
+  caption.textContent = label;
+  fig.append(canvas, caption);
+  return fig;
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {Pixmap} rows
+ * @param {Palette} palette
+ */
+function drawInto(canvas, rows, palette) {
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(spriteCanvas(rows, palette, T.scale), 0, 0);
+}
+
+/**
+ * キャラの 1 行: 各コマの静止とアニメ。
+ * @param {string} label
+ * @param {readonly Pixmap[]} frames
+ * @param {Palette} palette
+ * @returns {HTMLElement[]}
+ */
+function characterFigures(label, frames, palette) {
+  return [
+    ...frames.map((rows, i) => figure(`${label} ${T.frame(i + 1)}`, [rows], palette)),
+    figure(`${label} ${T.animated}`, frames, palette),
+  ];
+}
+
+/**
+ * 見出しと横並びの絵。
+ * @param {string} title
+ * @param {HTMLElement[]} items
+ * @returns {HTMLElement}
+ */
+function section(title, items) {
+  const el = document.createElement("section");
+  const h = document.createElement("h2");
+  h.style.fontSize = "1em";
+  h.textContent = title;
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" });
+  row.append(...items);
+  el.append(h, row);
+  return el;
+}
+
+const root = document.getElementById("app");
+if (!root) throw new Error("#app not found");
+document.body.style.background = THEME.background;
+document.body.style.color = THEME.text;
+document.body.style.fontFamily = "ui-monospace, Consolas, 'Courier New', monospace";
+const h1 = document.createElement("h1");
+h1.style.fontSize = "1.2em";
+h1.textContent = T.title;
+
+const tileItems = Object.entries(TILE_ART).flatMap(([name, variants]) =>
+  variants.flatMap((rows, i) => [
+    figure(`${name}${i + 1} ${T.lit}`, [rows], TILE_PALETTES.lit),
+    figure(`${name}${i + 1} ${T.seen}`, [rows], TILE_PALETTES.seen),
+  ]));
+
+root.replaceChildren(
+  h1,
+  section(T.tiles, tileItems),
+  section(T.player, characterFigures(T.player, PLAYER.frames, PLAYER.palette)),
+  ...SPECIES.map((s) => {
+    const sprite = MONSTER_SPRITES[s.id];
+    return section(`${T.monsters}: ${s.name}`, [
+      ...characterFigures(T.normal, sprite.frames, sprite.palette),
+      ...characterFigures(T.shiny, sprite.frames, sprite.shinyPalette),
+    ]);
+  }),
+);
+
+setInterval(() => {
+  const now = performance.now();
+  for (const a of animated) drawInto(a.canvas, pickFrame(a.frames, now, IDLE_FRAME_MS), a.palette);
+}, IDLE_FRAME_MS);
+root.dataset.ready = "true";

@@ -1,0 +1,46 @@
+// プレイヤーの絵（16×16、待機 2 コマ）。
+
+export const PLAYER_SPRITE = Object.freeze({
+  palette: Object.freeze({
+    ".": null, k: "#0d0d14", r: "#e24b3b", h: "#6b3b1f", s: "#f2c79a", S: "#c9925f",
+    b: "#3d7be0", B: "#26509c", y: "#ffd75e", g: "#7a4a2a",
+  }),
+  frames: Object.freeze([
+    Object.freeze([
+      "................",
+      ".....kkkkkk.....",
+      "....krrrrrrk....",
+      "...krrrrrrrrk...",
+      "...khhhhhhhhk...",
+      "...khsssssshk...",
+      "...kskssssksk...",
+      "...kSssssssSk...",
+      "....kSSSSSSk....",
+      "..kbbbbbbbbbbk..",
+      ".kbBbbbbbbbbBbk.",
+      ".ksBbbbbbbbbBsk.",
+      "..kyyyyyyyyyyk..",
+      "..kBBBBkkBBBBk..",
+      "..kgggk..kgggk..",
+      "...kkk....kkk...",
+    ]),
+    Object.freeze([
+      "................",
+      "................",
+      ".....kkkkkk.....",
+      "....krrrrrrk....",
+      "...krrrrrrrrk...",
+      "...khhhhhhhhk...",
+      "...khsssssshk...",
+      "...kskssssksk...",
+      "...kSssssssSk...",
+      "..kbkSSSSSSkbk..",
+      ".kbBbbbbbbbbBbk.",
+      ".ksBbbbbbbbbBsk.",
+      "..kyyyyyyyyyyk..",
+      "..kBBBBkkBBBBk..",
+      "..kgggk..kgggk..",
+      "...kkk....kkk...",
+    ]),
+  ]),
+});

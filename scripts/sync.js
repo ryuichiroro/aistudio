@@ -1,5 +1,5 @@
-// 各アプリの index.html に、package.json の @kit/* 依存（推移的）から import map を書き込む。
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// 各アプリ直下の HTML（index.html と、印のある開発用ページ）に、package.json の @kit/* 依存（推移的）から import map を書き込む。
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ROOT, listApps, listPackages } from "./lib/workspace.js";
 
@@ -47,20 +47,23 @@ let changed = 0;
 let total = 0;
 try {
   for (const app of listApps()) {
-    const file = join(ROOT, app.dir, "index.html");
-    if (!existsSync(file)) continue;
-    const html = readFileSync(file, "utf8");
-    const s = html.indexOf(START);
-    const e = html.indexOf(END);
-    if (s < 0 || e < s) throw new Error(`${app.dir}/index.html: ${START} 〜 ${END} がありません`);
-    const indent = html.slice(html.lastIndexOf("\n", s) + 1, s);
-    const block = renderImportMap(app.dir, collectKitDeps(app.pkg, app.name), indent);
-    const next = html.slice(0, s) + block + html.slice(e + END.length);
-    total++;
-    if (next !== html) { writeFileSync(file, next); changed++; }
+    const deps = collectKitDeps(app.pkg, app.name);
+    const pages = readdirSync(join(ROOT, app.dir)).filter((f) => f.endsWith(".html")).sort();
+    for (const page of pages) {
+      const file = join(ROOT, app.dir, page);
+      const html = readFileSync(file, "utf8");
+      const s = html.indexOf(START);
+      const e = html.indexOf(END);
+      if (s < 0 && page !== "index.html") continue;
+      if (s < 0 || e < s) throw new Error(`${app.dir}/${page}: ${START} 〜 ${END} がありません`);
+      const indent = html.slice(html.lastIndexOf("\n", s) + 1, s);
+      const next = html.slice(0, s) + renderImportMap(app.dir, deps, indent) + html.slice(e + END.length);
+      total++;
+      if (next !== html) { writeFileSync(file, next); changed++; }
+    }
   }
 } catch (err) {
   console.error(`sync: 失敗 — ${/** @type {Error} */ (err).message}`);
   process.exit(1);
 }
-console.log(`sync: ${total} アプリ中 ${changed} 件を更新`);
+console.log(`sync: ${total} ページ中 ${changed} 件を更新`);

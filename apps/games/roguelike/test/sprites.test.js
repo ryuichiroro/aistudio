@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkSprite, spriteSize } from "@kit/pixel";
+import { SPECIES } from "../src/data/monsters.js";
+import { TILE } from "../src/data/dungeon.js";
+import {
+  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES,
+} from "../src/data/sprites/index.js";
+
+/**
+ * 絵が 16×16 で、使う記号がすべてパレットにあることを確かめる。
+ * @param {string} label
+ * @param {readonly string[]} rows
+ * @param {Readonly<Record<string, string | null>>} palette
+ */
+function assertSprite(label, rows, palette) {
+  assert.deepEqual(checkSprite(rows, palette), [], label);
+  assert.deepEqual(spriteSize(rows), { width: SPRITE_SIZE, height: SPRITE_SIZE }, label);
+}
+
+test("タイルの絵は 16×16 で、明るい版・暗い版のパレットに記号がそろう", () => {
+  for (const [name, variants] of Object.entries(TILE_ART)) {
+    assert.ok(variants.length >= 1, name);
+    variants.forEach((rows, i) => {
+      assertSprite(`${name}[${i}] lit`, rows, TILE_PALETTES.lit);
+      assertSprite(`${name}[${i}] seen`, rows, TILE_PALETTES.seen);
+    });
+  }
+  assert.deepEqual(Object.keys(TILE_PALETTES.lit).sort(), Object.keys(TILE_PALETTES.seen).sort());
+});
+
+test("床と壁は模様違いが 2〜3 種あり、マスの種類すべてに絵がある", () => {
+  assert.ok(TILE_ART.floor.length >= 2 && TILE_ART.floor.length <= 3);
+  assert.ok(TILE_ART.wall.length >= 2 && TILE_ART.wall.length <= 3);
+  for (const id of Object.values(TILE)) assert.ok(TILE_SPRITES[id]?.length > 0, `TILE ${id}`);
+});
+
+test("プレイヤーは 16×16 の 2 コマ", () => {
+  assert.equal(PLAYER.frames.length, 2);
+  PLAYER.frames.forEach((rows, i) => assertSprite(`player[${i}]`, rows, PLAYER.palette));
+});
+
+test("全種族に 2 コマの絵と、通常・色違いのパレットがある", () => {
+  for (const s of SPECIES) {
+    const sprite = MONSTER_SPRITES[s.id];
+    assert.ok(sprite, `${s.id} の絵がない`);
+    assert.equal(sprite.frames.length, 2, s.id);
+    assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`);
+    sprite.frames.forEach((rows, i) => {
+      assertSprite(`${s.id}[${i}]`, rows, sprite.palette);
+      assertSprite(`${s.id}[${i}] shiny`, rows, sprite.shinyPalette);
+    });
+  }
+});

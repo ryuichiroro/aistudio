@@ -1,17 +1,10 @@
-// 表示の文字・色・日本語の文言。ui はここから読む。
-import { TILE } from "./dungeon.js";
+// 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。
 
-/** マスの表示（文字、見えているときの色、見たことがあるだけのときの色） @type {Readonly<Record<number, { glyph: string, color: string, seenColor: string }>>} */
-export const TILE_VIEW = Object.freeze({
-  [TILE.wall]: Object.freeze({ glyph: "#", color: "#8a91a3", seenColor: "#3b4050" }),
-  [TILE.floor]: Object.freeze({ glyph: "·", color: "#5d6474", seenColor: "#2a2e38" }),
-});
+/** 見たことがないマスの色 */
+export const UNKNOWN_COLOR = "#000000";
 
-/** 見たことがないマス */
-export const UNKNOWN_VIEW = Object.freeze({ glyph: " ", color: "#000000" });
-
-/** プレイヤーの表示 */
-export const PLAYER_VIEW = Object.freeze({ glyph: "@", color: "#ffd75e" });
+/** 盤面の拡大率（整数）の範囲と、幅を測るときに引く左右の余白（px）。画面幅に収まる最大の倍率を選ぶ */
+export const BOARD_SCALE = Object.freeze({ min: 1, max: 4, margin: 32 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
@@ -33,4 +26,20 @@ export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, turn: number, kills: number, seed: number }} s */
   gameOverStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `シード ${s.seed}`],
   gameOverHint: "Enter で最初から",
+});
+
+/** 開発用ページ（sprites.html）の拡大率と文言 */
+export const SPRITE_SHEET = Object.freeze({
+  scale: 4,
+  title: "絵の一覧（開発用）",
+  tiles: "タイル",
+  lit: "見えている",
+  seen: "見たことがある",
+  player: "プレイヤー",
+  monsters: "モンスター",
+  normal: "通常",
+  shiny: "色違い",
+  /** @param {number} n */
+  frame: (n) => `${n} コマ目`,
+  animated: "アニメ",
 });
