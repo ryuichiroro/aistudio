@@ -1,5 +1,9 @@
-// 仲間の表示（GD 10・11 章）: HP の行、仲間一覧（どちらも選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
-import { THEME, TEXT } from "../data/view.js";
+// 仲間の表示（GD 10・11・17 章）: HP の行、仲間のカード（どちらも選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+import { createSpriteCanvas } from "@kit/pixel";
+import { THEME, TEXT, LAYOUT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
+import { MONSTER_SPRITES } from "../data/sprites/index.js";
+import { allyPower } from "../core/effective.js";
+import { makePixelated } from "./sprite-cache.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName, monsterStats } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
@@ -29,34 +33,73 @@ export function drawAllyBar(el, state, onSelect) {
 }
 
 /**
- * 仲間一覧: 見出しは常に、一覧は開いているときだけ。行をクリックするとその仲間を onSelect に渡す。
- * @param {HTMLElement} el
- * @param {GameState} state
- * @param {boolean} open
+ * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー。常に出す。selected（P キー）なら見出しを強調する。
+ * カードをクリックするとその仲間を onSelect に渡す。中身が変わったときだけ作り直す。
  * @param {(id: number) => void} onSelect
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean) => void }}
  */
-export function drawAllyList(el, state, open, onSelect) {
+export function createAllyCards(onSelect) {
+  const element = document.createElement("div");
   const title = document.createElement("div");
-  title.style.color = THEME.muted;
-  title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
-  if (!open) { el.replaceChildren(title); return; }
-  /** @type {HTMLElement[]} */
-  const rows = [];
-  for (const a of state.allies) {
-    const stats = monsterStats(a);
-    const row = document.createElement("div");
-    row.textContent = TEXT.allyRow({ name: monsterName(a), level: a.level, hp: a.hp, maxHp: stats.hp, rank: rankOf(a.ivs) });
-    row.style.cursor = "pointer";
-    row.dataset.allyId = String(a.id);
-    row.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
-    rows.push(row);
-  }
-  if (rows.length === 0) {
-    const empty = document.createElement("div");
-    empty.textContent = TEXT.alliesEmpty;
-    rows.push(empty);
-  }
-  el.replaceChildren(title, ...rows);
+  const list = document.createElement("div");
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px" });
+  element.append(title, list);
+  let shown = "";
+  return {
+    element,
+    update(state, selected) {
+      title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
+      title.style.color = selected ? THEME.accent : THEME.muted;
+      const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp }));
+      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny])]);
+      if (key === shown) return;
+      shown = key;
+      list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
+      if (rows.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = TEXT.alliesEmpty;
+        list.replaceChildren(empty);
+        return;
+      }
+      list.replaceChildren(...rows.map(({ a, name, maxHp }) => card(a, name, maxHp, onSelect)));
+    },
+  };
+}
+
+/**
+ * 仲間 1 体のカード。
+ * @param {import("../core/monster.js").Ally} a
+ * @param {string} name
+ * @param {number} maxHp
+ * @param {(id: number) => void} onSelect
+ * @returns {HTMLElement}
+ */
+function card(a, name, maxHp, onSelect) {
+  const el = document.createElement("div");
+  el.dataset.allyId = String(a.id);
+  Object.assign(el.style, {
+    display: "flex", alignItems: "center", gap: "6px", padding: "3px 5px", minWidth: "0", cursor: "pointer",
+    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
+  });
+  const sprite = MONSTER_SPRITES[a.species];
+  const icon = createSpriteCanvas(sprite.frames[0], a.shiny ? sprite.shinyPalette : sprite.palette, ALLY_CARD.spriteScale);
+  makePixelated(icon);
+  icon.style.flex = "none";
+  const body = document.createElement("div");
+  Object.assign(body.style, { flex: "1", minWidth: "0" });
+  const text = document.createElement("div");
+  Object.assign(text.style, { whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis", fontSize: "0.9em" });
+  text.textContent = TEXT.allyCard({ name, level: a.level, hp: a.hp, maxHp });
+  const bar = document.createElement("div");
+  Object.assign(bar.style, { height: `${ALLY_CARD.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden", marginTop: "2px" });
+  const fill = document.createElement("div");
+  const ratio = maxHp > 0 ? Math.max(0, Math.min(1, a.hp / maxHp)) : 0;
+  Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
+  bar.append(fill);
+  body.append(text, bar);
+  el.append(icon, body);
+  el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
+  return el;
 }
 
 /**

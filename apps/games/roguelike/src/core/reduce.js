@@ -17,7 +17,7 @@ import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { answerLearn, noAilments, tickStatus } from "./skills.js";
 import { unitPower } from "./effective.js";
-import { canUse, pickUp, useItem } from "./items.js";
+import { canDrop, canPickUp, canUse, dropItem, pickUp, useItem } from "./items.js";
 import { tickSurvival } from "./survival.js";
 import { attackDir } from "./command.js";
 
@@ -75,6 +75,7 @@ import { attackDir } from "./command.js";
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir }
+ *   | { type: "pickup" } | { type: "drop", index: number }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number }
@@ -93,7 +94,7 @@ import { attackDir } from "./command.js";
  */
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop"]);
 
 /**
  * 新しい冒険を始める。options は開発用（?debug=boss）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って始める。
@@ -179,6 +180,10 @@ export function reduce(state, action) {
     case "use":
       if (!canUse(state, action.index, action.dir)) return state;
       return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir));
+    case "pickup":
+      return canPickUp(state) ? playTurn(state, pickUp) : state;
+    case "drop":
+      return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
     case "equip":
       if (!canEquip(state, action.index, action.target)) return state;
       return playTurn(state, (draft) => equip(draft, action.index, action.target));

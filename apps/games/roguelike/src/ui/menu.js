@@ -1,4 +1,4 @@
-// モンスターのコマンドメニュー（GD 3 章）: 攻撃・調べる。描画と入力の受け取りのみ。判定は core/command.js。
+// モンスターのコマンドメニュー（GD 3・17 章）: 攻撃（離れていれば近づく）・調べる。描画と入力の受け取りのみ。判定は core/command.js。
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
 import { attackDir, examine } from "../core/command.js";
 import { monsterName } from "../core/monster.js";
@@ -8,7 +8,7 @@ import { monsterName } from "../core/monster.js";
 
 /**
  * 盤面の上に重ねる小さなメニューを作る。中のクリックは外へ伝えない（外のクリックで閉じる処理と分ける）。
- * @param {{ onAttack: (id: number) => void }} handlers 攻撃を選んだとき
+ * @param {{ onAttack: (id: number) => void, onApproach: (id: number) => void }} handlers 攻撃を選んだ / 離れた相手に近づくを選んだ
  * @returns {{ element: HTMLElement, open: (state: GameState, m: Monster, left: number, top: number) => void, close: () => void, isOpen: () => boolean }}
  */
 export function createMonsterMenu(handlers) {
@@ -29,7 +29,8 @@ export function createMonsterMenu(handlers) {
 
   /** @type {Monster | null} */
   let target = null;
-  attack.addEventListener("click", () => { if (target && !attack.disabled) handlers.onAttack(target.id); });
+  let far = false;
+  attack.addEventListener("click", () => { if (target) (far ? handlers.onApproach : handlers.onAttack)(target.id); });
   look.addEventListener("click", () => { if (target) info.textContent = TEXT.examine(examine(target)).join("\n"); });
 
   return {
@@ -37,12 +38,9 @@ export function createMonsterMenu(handlers) {
     open(state, m, left, top) {
       target = m;
       title.textContent = monsterName(m);
-      const far = attackDir(state, m.id) === null;
-      attack.disabled = far;
+      far = attackDir(state, m.id) === null;
       attack.title = far ? TEXT.menuAttackFar : "";
-      attack.style.color = far ? THEME.muted : THEME.text;
-      attack.style.cursor = far ? "not-allowed" : "pointer";
-      attack.textContent = far ? `${TEXT.menuAttack}（${TEXT.menuAttackFar}）` : TEXT.menuAttack;
+      attack.textContent = far ? TEXT.menuApproach : TEXT.menuAttack;
       info.textContent = "";
       element.style.left = `${left}px`;
       element.style.top = `${top}px`;

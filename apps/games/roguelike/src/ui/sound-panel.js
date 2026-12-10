@@ -1,4 +1,4 @@
-// 音の設定画面（GD 14 章）: BGM と効果音の音量（−／＋）と消音。スマホでも押しやすい大きさのボタン。描画のみ。
+// 設定画面（GD 14・17 章）: BGM と効果音の音量（−／＋）と消音、バックグラウンドで止めるか、ほかの設定の行（extra）。スマホでも押しやすい大きさのボタン。描画のみ。
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
 import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
@@ -10,7 +10,7 @@ const TOUCH_SIZE = 44;
 
 /**
  * 設定画面を作る。ボタンを押すと onChange に新しい設定を渡す。
- * @param {{ onChange: (s: SoundSettings) => void, onClose: () => void }} handlers
+ * @param {{ onChange: (s: SoundSettings) => void, onClose: () => void, extra?: HTMLElement[] }} handlers extra は閉じるボタンの前に足す行
  * @returns {{ element: HTMLElement, update: (s: SoundSettings, open: boolean) => void }}
  */
 export function createSoundPanel(handlers) {
@@ -70,7 +70,7 @@ export function createSoundPanel(handlers) {
   const blur = button("", () => change(togglePauseOnBlur));
   blur.style.minWidth = "5em";
   blurRow.append(blurName, blur);
-  element.append(blurRow);
+  element.append(blurRow, ...(handlers.extra ?? []));
   const close = button(SOUND_TEXT.close, handlers.onClose);
   close.style.alignSelf = "flex-end";
   element.append(close);

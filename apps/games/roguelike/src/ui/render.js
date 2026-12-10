@@ -1,5 +1,7 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
 import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
+import { createPopupMenu } from "./popup.js";
+import { createHelp } from "./help.js";
 import { FX_COLORS } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
@@ -15,10 +17,10 @@ import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
-import { drawAllyBar, createOfferDialog, drawAllyList } from "./allies.js";
+import { drawAllyBar, createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
-import { createTouchControls } from "./controls.js";
+import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
 import { initLayout, applyLayout } from "./layout.js";
 
@@ -26,13 +28,16 @@ import { initLayout, applyLayout } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、showPad は 8 方向パッドを出すか
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean }} ViewState
  */
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
- * @property {(index: number) => void} onUse 持ち物をクリックした
+ * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ
+ * @property {(index: number, left: number, top: number) => void} onUse 持ち物をクリックした（root 内の位置）
+ * @property {() => void} onCloseHelp 操作の説明を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
@@ -41,17 +46,17 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
  * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（保存した続きを捨てる）
- * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
+ * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
 /**
  * root の中に画面を作る。表示領域いっぱいに広げ、横長なら盤面の右、縦長なら盤面の下に情報パネルを置く。
  * キャラの待機アニメ・演出・ボス部屋の炎と表示領域の変化には自分で描き直す（演出は state.events から作る）。
- * 画面が狭いか指で操作する端末なら、パッドと画面ボタンを出してキーの説明を隠す。
+ * 情報パネルには、よく使う操作のボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu> }}
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu> }}
  */
 export function createRenderer(root, handlers) {
   const main = document.createElement("div");
@@ -68,14 +73,16 @@ export function createRenderer(root, handlers) {
   const log = document.createElement("div");
   Object.assign(log.style, { whiteSpace: "pre-wrap", minHeight: `${LOG_LINES * 1.35}em` });
   const tooltip = createTooltip();
-  const inventory = createInventory(tooltip, handlers.onUse);
-  const allyList = document.createElement("div");
-  const help = document.createElement("div");
-  Object.assign(help.style, { color: THEME.muted, fontSize: "0.85em", whiteSpace: "pre-wrap" });
-  help.textContent = TEXT.help;
+  const inventory = createInventory(tooltip, (index, x, y) => {
+    const rect = root.getBoundingClientRect();
+    handlers.onUse(index, x - rect.left, y - rect.top);
+  });
+  const allyCards = createAllyCards(openAlly);
   const scroll = document.createElement("div");
-  scroll.append(log, inventory.element, allyList, help);
-  const menu = createMonsterMenu({ onAttack: handlers.onAttack });
+  scroll.append(log, inventory.element, allyCards.element);
+  const menu = createMonsterMenu({ onAttack: handlers.onAttack, onApproach: handlers.onApproach });
+  const popup = createPopupMenu();
+  const help = createHelp({ onClose: handlers.onCloseHelp });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
@@ -90,24 +97,19 @@ export function createRenderer(root, handlers) {
   });
   board.element.append(banner);
   const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
-  const controls = createTouchControls(handlers.onInput);
+  const toolbar = createToolbar(handlers.onInput);
+  const pad = createTouchPad(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame });
   const side = document.createElement("div");
-  side.append(scroll, controls.element);
-  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, learn.element, aim.element, overlay.element, screens.element);
-  const parts = { root, main, board: board.element, side, scroll, controls: controls.element };
+  side.append(toolbar.element, scroll, pad.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, aim.element, overlay.element, help.element, screens.element);
+  const parts = { root, main, board: board.element, side, scroll, controls: pad.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
     swipedAt = performance.now();
     handlers.onInput({ type: "move", dir });
   });
-  const coarse = matchMedia("(pointer: coarse)");
-  const layout = () => {
-    applyLayout(parts);
-    const touch = coarse.matches || document.documentElement.clientWidth < TOUCH.breakpoint;
-    controls.element.style.display = touch ? "flex" : "none";
-    help.style.display = touch ? "none" : "block";
-  };
+  const layout = () => applyLayout(parts);
   layout();
 
   /** @type {GameState | null} */
@@ -154,6 +156,7 @@ export function createRenderer(root, handlers) {
 
   return {
     menu,
+    popup,
     draw(state, view) {
       const now = performance.now();
       if (last && state !== last) {
@@ -172,7 +175,9 @@ export function createRenderer(root, handlers) {
       redrawBoard();
       log.textContent = state.log.slice(-LOG_LINES).join("\n");
       inventory.update(state, view.inventoryOpen);
-      drawAllyList(allyList, state, view.alliesOpen, openAlly);
+      allyCards.update(state, view.alliesOpen);
+      pad.element.style.display = view.showPad && view.started && state.status === "playing" ? "flex" : "none";
+      help.update(view.helpOpen);
       offer.update(state, view.compare !== null);
       overlay.update(state, view);
       stairs.update(state);

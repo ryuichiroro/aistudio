@@ -7,8 +7,8 @@ import { THEME, LAYOUT } from "../data/view.js";
  * @property {HTMLElement} main 盤面の列（ステータス・仲間の HP・盤面）
  * @property {HTMLElement} board 盤面の枠（残りの高さいっぱい）
  * @property {HTMLElement} side 情報パネル
- * @property {HTMLElement} scroll 情報パネルの中でスクロールする部分（ログ・持ち物・仲間・説明）
- * @property {HTMLElement} controls 情報パネルの下に固定するタッチ操作
+ * @property {HTMLElement} scroll 情報パネルの中でスクロールする部分（ログ・持ち物・仲間）
+ * @property {HTMLElement} controls 情報パネルの下に固定する 8 方向パッド
  */
 
 /**

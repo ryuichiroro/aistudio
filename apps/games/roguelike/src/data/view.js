@@ -19,7 +19,7 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
-  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, overlay: COLOR.overlay,
+  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
 });
 
@@ -33,7 +33,16 @@ export const LOG_LINES = 4;
 export const ALLY_MARK = Object.freeze({ color: COLOR.success, size: 3 });
 
 /** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
-export const TOUCH = Object.freeze({ breakpoint: 640, buttonSize: 48, buttonWidth: 76, gap: 4, swipeClickGuardMs: 400 });
+export const TOUCH = Object.freeze({ buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
+
+/** 自動移動: 1 歩ごとの間隔（ms）。演出が見える長さ */
+export const AUTO_WALK = Object.freeze({ stepMs: 150 });
+
+/** 仲間のカード: 絵の倍率と HP バーの高さ（px） */
+export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
+
+/** 操作の設定（8 方向パッドを出すか）の保存。標準は出さない */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false }) });
 
 /** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
@@ -76,17 +85,38 @@ export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
   status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
   help: [
-    "移動・攻撃: 矢印 / テンキー / WASD",
-    "斜め: QEZC / テンキー 7913　足踏み: スペース",
-    "階段を降りる: 階段の上で Enter（とどまっても後で進める）",
-    "持ち物: I（番号キーかクリックで使う。乗せると説明）",
-    "装備品は選ぶと着ける相手を選ぶ。投げる物は選んでから向き",
-    "仲間一覧: P　全体マップ: M　音の設定: O",
-    "モンスターをクリック: 攻撃・調べる",
-    "ステータス: T / 上の Lv・HP や仲間の表示をクリック",
-    "仲間の申し出: Enter で加える / Esc で断る",
+    "【クリック・タップ】",
+    "床: そこまで自動で歩く（敵が見えた・アイテムに乗った・階段・ダメージで止まる。もう一度で止める）",
+    "隣のマス: 1 歩　モンスター: 攻撃・調べる（離れていれば近づく）",
+    "自分: 足踏み・足元を拾う・ステータス",
+    "持ち物: 使う / 装備する / 投げる / 置く（乗せる・長押しで説明）",
+    "仲間のカード・上の Lv や HP: ステータス画面",
+    "投げる向き: 盤面のマスか敵をクリック",
+    "",
+    "【キーボード】",
+    "移動・攻撃: 矢印 / テンキー / WASD　斜め: QEZC / テンキー 7913",
+    "足踏み: スペース　足元を拾う: G　階段を降りる: 階段の上で Enter",
+    "持ち物: I（番号キーで使う）　仲間: P　ステータス: T　全体マップ: M",
+    "設定: O　この説明: H か ?　確認: Enter / Esc",
+    "",
     "仲間のいるマスへ動くと入れ替わる",
   ].join("\n"),
+  helpTitle: "操作の説明",
+  close: "閉じる",
+  settingsTitle: "設定",
+  padSetting: "8 方向パッド",
+  /** @param {boolean} on */
+  padState: (on) => (on ? "表示" : "非表示"),
+  menuWait: "足踏み",
+  menuPickup: "足元を拾う",
+  menuStatus: "ステータス",
+  menuApproach: "近づく",
+  itemUse: "使う",
+  itemEquip: "装備する（相手を選ぶ）",
+  itemThrow: "投げる（向きを選ぶ）",
+  itemDrop: "置く",
+  /** @param {{ name: string, level: number, hp: number, maxHp: number }} a */
+  allyCard: (a) => `${a.name}\nLv ${a.level}　HP ${a.hp}/${a.maxHp}`,
   /** @param {number} count @param {number} max */
   inventoryTitle: (count, max) => `持ち物 ${count}/${max}（I）`,
   inventoryEmpty: "何も持っていない",
@@ -98,7 +128,7 @@ export const TEXT = Object.freeze({
   /** @param {{ name: string, hp: number, maxHp: number }} a */
   allyBarItem: (a) => `${a.name} ${a.hp}/${a.maxHp}`,
   /** @param {number} count @param {number} max */
-  alliesTitle: (count, max) => `仲間 ${count}/${max}（P、選ぶとステータス）`,
+  alliesTitle: (count, max) => `仲間 ${count}/${max}（P）`,
   alliesEmpty: "仲間はいない",
   /** @param {{ name: string, level: number, hp: number, maxHp: number, rank: string }} a */
   allyRow: (a) => `${a.name}  Lv ${a.level}  HP ${a.hp}/${a.maxHp}  ランク ${a.rank}`,
@@ -147,7 +177,7 @@ export const TEXT = Object.freeze({
   equipSelf: "自分",
   /** @param {string} item */
   aimTitle: (item) => `${item}を投げる向きを選ぶ`,
-  aimHint: "移動キー / パッド / スワイプ",
+  aimHint: "盤面のマスか敵をクリック / 移動キー / スワイプ",
   /** @param {string[]} effects */
   sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
   /** @param {{ kills: number, recruits: number, turn: number }} s */

@@ -77,6 +77,46 @@ export function pickUp(draft) {
 }
 
 /**
+ * 足元にアイテムがあり、持ち物に空きがあるか（拾う行動ができるか）。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function canPickUp(state) {
+  return state.inventory.length < INVENTORY_MAX && itemAt(state, state.player) !== null;
+}
+
+/**
+ * 持ち物の index 番目を足元に置けるか（足元にアイテムも階段もない）。
+ * @param {GameState} state
+ * @param {number} index
+ * @returns {boolean}
+ */
+export function canDrop(state, index) {
+  return state.inventory[index] !== undefined && itemAt(state, state.player) === null && tileAt(state.map, state.player) !== TILE.stairs;
+}
+
+/**
+ * 持ち物の index 番目を足元に置く（canDrop が true のときだけ呼ぶ）。
+ * @param {GameState} draft
+ * @param {number} index
+ */
+export function dropItem(draft, index) {
+  const [kind] = draft.inventory.splice(index, 1);
+  draft.items.push({ kind, x: draft.player.x, y: draft.player.y });
+  pushLog(draft, MESSAGES.dropItem(itemById(kind).name));
+}
+
+/**
+ * p にあるアイテムの種類。なければ null。
+ * @param {GameState} state
+ * @param {import("@kit/grid").Point} p
+ * @returns {string | null}
+ */
+export function itemAt(state, p) {
+  return state.items.find((it) => it.x === p.x && it.y === p.y)?.kind ?? null;
+}
+
+/**
  * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるものは向き dir が要る。
  * @param {GameState} state
  * @param {number} index

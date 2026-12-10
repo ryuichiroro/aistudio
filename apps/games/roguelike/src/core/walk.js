@@ -1,0 +1,80 @@
+// クリックでの自動移動（GD 17.2）: 次の 1 歩の向きと、止まる理由。1 歩ずつ普通の move として進める（ui がくり返す）。
+import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
+import { findPath } from "@kit/pathfinding";
+import { TILE } from "../data/dungeon.js";
+import { canStep, tileAt } from "./map.js";
+import { visibleIndices } from "./vision.js";
+import { itemAt } from "./items.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("@kit/grid").Dir} Dir */
+/**
+ * 自動移動の行き先。target はモンスターに近づくときのその id（行き先はそのモンスターの今の場所。隣に着いたら止まる）
+ * @typedef {{ goal: Point, target: number | null }} Walk
+ */
+/** @typedef {"arrived" | "enemy" | "item" | "stairs" | "damage" | "blocked" | "prompt"} WalkStop 止まる理由 */
+
+/**
+ * 行き先の今の座標（モンスターに近づくときはその場所。いなくなっていれば null）。
+ * @param {GameState} state
+ * @param {Walk} walk
+ * @returns {Point | null}
+ */
+export function walkGoal(state, walk) {
+  if (walk.target === null) return walk.goal;
+  const m = state.monsters.find((x) => x.id === walk.target);
+  return m ? { x: m.x, y: m.y } : null;
+}
+
+/**
+ * 次の 1 歩の向き。見たことのあるマスだけを通り、モンスターのいるマスは避ける（仲間とは入れ替わるので通れる）。
+ * 着いている・道がない・モンスターの隣に着いたときは null。
+ * @param {GameState} state
+ * @param {Walk} walk
+ * @returns {Dir | null}
+ */
+export function walkStep(state, walk) {
+  const goal = walkGoal(state, walk);
+  const p = state.player;
+  if (!goal || (goal.x === p.x && goal.y === p.y)) return null;
+  if (walk.target !== null && chebyshev(p, goal) <= 1) return null;
+  const { map } = state;
+  const path = findPath(p, goal, {
+    canPass: (from, to) => canStep(map, from, to) && state.seen[toIndex(to, map.width)] === 1
+      && ((to.x === goal.x && to.y === goal.y) || !state.monsters.some((m) => m.x === to.x && m.y === to.y)),
+  });
+  const next = path?.[0];
+  if (!next || state.monsters.some((m) => m.x === next.x && m.y === next.y)) return null;
+  return DIRECTIONS.find((d) => { const v = delta(d); return p.x + v.x === next.x && p.y + v.y === next.y; }) ?? null;
+}
+
+/**
+ * 1 歩進んだあと、止まるか。止まるならその理由、続けるなら null。
+ * 確認が出た・ダメージを受けた・進めなかった・階段に着いた・アイテムに乗った・新しく敵が見えた（近づいている相手は除く）・着いた、の順に調べる。
+ * @param {GameState} prev 1 歩の前
+ * @param {GameState} next 1 歩の後
+ * @param {Walk} walk
+ * @returns {WalkStop | null}
+ */
+export function walkStop(prev, next, walk) {
+  if (next.status !== "playing" || next.offer || next.skillOffer || next.stairsPrompt) return "prompt";
+  if (next.player.hp < prev.player.hp) return "damage";
+  const p = next.player;
+  if (p.x === prev.player.x && p.y === prev.player.y) return "blocked";
+  if (tileAt(next.map, p) === TILE.stairs) return "stairs";
+  if (next.inventory.length > prev.inventory.length || itemAt(next, p) !== null) return "item";
+  const before = new Set(visibleEnemies(prev));
+  if (visibleEnemies(next).some((id) => id !== walk.target && !before.has(id))) return "enemy";
+  return walkStep(next, walk) === null ? "arrived" : null;
+}
+
+/**
+ * プレイヤーから見えているモンスターの id。
+ * @param {GameState} state
+ * @returns {number[]}
+ */
+export function visibleEnemies(state) {
+  const seen = new Set(visibleIndices(state.map, state.player));
+  return state.monsters.filter((m) => seen.has(toIndex(m, state.map.width))).map((m) => m.id);
+}

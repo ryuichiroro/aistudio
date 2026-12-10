@@ -8,6 +8,7 @@
 - `src/core/` … 純粋なゲームロジック。中心は `reduce(state, action) → state`
 - `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
 - `src/data/sprites/` … ドット絵（16×16 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
+- `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`）のテスト
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード]`。core だけを使う調整の目安）

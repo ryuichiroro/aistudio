@@ -1,0 +1,128 @@
+// クリック・タップの操作（GD 17.2）: 盤面のマス・持ち物・自分のクリックを、メニューか入力に変える。床のクリックで自動移動する。
+import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
+import { visibleMonsterAt } from "../core/command.js";
+import { canDrop, canPickUp } from "../core/items.js";
+import { isWalkable } from "../core/map.js";
+import { walkStep, walkStop } from "../core/walk.js";
+import { itemById } from "../data/items.js";
+import { AUTO_WALK, TEXT } from "../data/view.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/reduce.js").Action} Action */
+/** @typedef {import("../data/keys.js").KeyAction} KeyAction */
+/** @typedef {import("../core/walk.js").Walk} Walk */
+/** @typedef {import("@kit/grid").Point} Point */
+
+/**
+ * @typedef {object} ClickContext
+ * @property {() => GameState} state 今の state
+ * @property {() => boolean} canAct 盤面を操作できるか（冒険中で、重ねた画面が開いていない）
+ * @property {(action: Action) => void} dispatch
+ * @property {(input: KeyAction) => void} input キーと同じ入力（投げる向きの選択中なら向きになる）
+ * @property {(index: number) => void} chooseItem 持ち物を選ぶ（装備は相手選び、投げる物は向き選び、ほかは使う）
+ * @property {() => boolean} aiming 投げる向きを選んでいるか
+ * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
+ */
+
+/**
+ * クリックの係を作る。
+ * @param {ClickContext} ctx
+ */
+export function createClicks(ctx) {
+  /** @type {Walk | null} */
+  let walk = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+
+  const stop = () => { walk = null; clearTimeout(timer); };
+  /** 1 歩進め、止まる理由がなければ次の 1 歩を予約する */
+  const stepWalk = () => {
+    if (!walk) return;
+    const prev = ctx.state();
+    const dir = ctx.canAct() ? walkStep(prev, walk) : null;
+    if (!dir) { stop(); return; }
+    ctx.dispatch({ type: "move", dir });
+    const next = ctx.state();
+    if (next === prev || walkStop(prev, next, walk)) { stop(); return; }
+    timer = setTimeout(stepWalk, AUTO_WALK.stepMs);
+  };
+  /** @param {Walk} w */
+  const start = (w) => { stop(); walk = w; stepWalk(); };
+
+  return {
+    /** 自動移動を止める（キー入力・もう一度のクリック） */
+    stop,
+    /** @returns {boolean} 自動移動中か */
+    walking: () => walk !== null,
+    /**
+     * 盤面のマスをクリックした（left・top は root 内の位置）。歩いている途中なら止めるだけ。
+     * @param {Point} cell @param {number} left @param {number} top
+     */
+    board(cell, left, top) {
+      ctx.screen.menu.close();
+      ctx.screen.popup.close();
+      if (walk) { stop(); return; }
+      if (!ctx.canAct()) return;
+      const state = ctx.state();
+      const p = state.player;
+      if (ctx.aiming()) { // 投げる向き: クリックしたマスの方向
+        const dir = directionTo(p, cell);
+        if (dir) ctx.input({ type: "move", dir });
+        return;
+      }
+      if (cell.x === p.x && cell.y === p.y) {
+        ctx.screen.popup.open(TEXT.sheetPlayerTitle, [
+          { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
+          { label: TEXT.menuPickup, onClick: () => ctx.input({ type: "pickup" }), disabled: !canPickUp(state) },
+          { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
+        ], left, top);
+        return;
+      }
+      const m = visibleMonsterAt(state, cell);
+      if (m) { ctx.screen.menu.open(state, m, left, top); return; }
+      const dir = chebyshev(p, cell) === 1 ? directionTo(p, cell) : null;
+      if (dir) { ctx.input({ type: "move", dir }); return; }
+      const known = cell.x >= 0 && cell.y >= 0 && cell.x < state.map.width && cell.y < state.map.height && state.seen[toIndex(cell, state.map.width)] === 1;
+      if (known && isWalkable(state.map, cell)) start({ goal: cell, target: null });
+    },
+    /**
+     * 離れたモンスターに近づく（隣に着いたら止まる）。
+     * @param {number} id
+     */
+    approach(id) {
+      ctx.screen.menu.close();
+      const m = ctx.state().monsters.find((x) => x.id === id);
+      if (m && ctx.canAct()) start({ goal: { x: m.x, y: m.y }, target: id });
+    },
+    /**
+     * 持ち物をクリックした: 使う / 装備する / 投げる / 置く のメニュー。
+     * @param {number} index @param {number} left @param {number} top
+     */
+    item(index, left, top) {
+      stop();
+      ctx.screen.menu.close();
+      const state = ctx.state();
+      const kind = state.inventory[index];
+      if (!ctx.canAct() || kind === undefined) return;
+      const item = itemById(kind);
+      const main = item.effect === "equip" ? TEXT.itemEquip : item.effect === "throw" ? TEXT.itemThrow : TEXT.itemUse;
+      ctx.screen.popup.open(item.name, [
+        { label: main, onClick: () => ctx.chooseItem(index) },
+        { label: TEXT.itemDrop, onClick: () => ctx.dispatch({ type: "drop", index }), disabled: !canDrop(state, index) },
+      ], left, top);
+    },
+  };
+}
+
+/**
+ * from から to の方向（8 方向。同じマスなら null）。
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {import("@kit/grid").Dir | null}
+ */
+export function directionTo(from, to) {
+  const dx = Math.sign(to.x - from.x);
+  const dy = Math.sign(to.y - from.y);
+  if (dx === 0 && dy === 0) return null;
+  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === dx && v.y === dy; }) ?? null;
+}

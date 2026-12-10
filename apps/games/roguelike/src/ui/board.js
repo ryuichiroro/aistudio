@@ -1,5 +1,6 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
 import { pickFrame } from "@kit/pixel";
+import { pointToCell } from "@kit/input";
 import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
 import { fitScale, scrollOffset } from "./camera.js";
@@ -112,11 +113,7 @@ export function createBoard(onResize) {
       drawFlash(ctx, fx.flash, w, h);
     },
     cellAt(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: Math.floor(((clientX - rect.left) * view.ratio + view.ox) / view.cell),
-        y: Math.floor(((clientY - rect.top) * view.ratio + view.oy) / view.cell),
-      };
+      return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio });
     },
   };
 }

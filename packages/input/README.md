@@ -8,7 +8,7 @@
 - `swipeDirection(dx, dy, threshold): Dir | null` … 移動量から 8 方向（45° の扇形、y は下が正）。短ければ null
 - `createSwipe(target, { threshold = 24 }?): { subscribe, dispose }` … target 上のスワイプ（pointerdown → pointerup）を Dir で通知。タップは無視
 - `createPad(rows: ({ label, input: T } | null)[][], { repeatDelay = 350, repeatInterval = 140, document }?): { element, buttons, subscribe, dispose }` … ボタンの格子（仮想パッド）。押した瞬間に T を通知し、押しっぱなしで繰り返す
-
+- `pointToCell(clientX, clientY, rect, { offsetX, offsetY, cellSize, pixelRatio = 1 }): { x, y }` … 画面上の点（クリック・タップ）を、スクロール・拡大した格子のマスに変える。rect は要素の left・top、offset と cellSize は描画の単位
 ## 例
 ```js
 import { createKeyboard } from "@kit/input";

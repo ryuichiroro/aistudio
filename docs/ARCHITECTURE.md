@@ -119,5 +119,9 @@
 - 2026-12-11 roguelike: ボスは state.bossRoom の中だけで動く（徘徊しない。外にいたら部屋へ戻る）— 広いマップでボスが部屋を出て見つからず、クリアできない不具合を直す。保存済みの冒険でも次のターンから戻る
 - 2026-12-11 sound: バックグラウンドでの停止は AudioContext の suspend / resume で行う（setPaused）— 時間ごと止まるので BGM は続きから鳴り、予約済みの音も後から鳴らない。止めている間の playEffect は捨てる
 - 2026-12-11 sound: 止めるかの判断は shouldPause({ visible, focused, pauseOnBlur }) の純粋関数、見張りは watchPage（visibilitychange・blur・focus・pagehide・pageshow）。設定の pauseOnBlur は省略可（ない＝ON）なので、保存済みの音の設定は版を上げずにそのまま読める
+- 2026-12-11 input: クリック位置 → マスの変換は pointToCell（スクロール・拡大・デバイスピクセル比を引数で受ける純粋関数）— 盤面を描くどのアプリでも使える
+- 2026-12-11 roguelike: 自動移動は core/walk.js の walkStep（次の 1 歩）と walkStop（止まる理由）の純粋関数、くり返しは input/clicks.js のタイマー — 1 歩ずつ普通の move なので演出・保存・リプレイの仕組みはそのまま。「敵が見えた」は 1 歩前に見えていなかった敵だけ（見えている敵がいても歩き出せる）
+- 2026-12-11 roguelike: 入力の振り分けを src/input/（clicks・commands）に分けて main.js を 300 行以内に — ui は描画のみのまま
+- 2026-12-11 roguelike: 設定画面は音の設定と 1 つにまとめ、パッドの表示は別の保存（roguelike.controls）— 音の設定の版を上げずに足せ、@kit/sound は操作の設定を知らなくてよい
 - 2026-12-11 roguelike: 外せないとき（持ち物がいっぱい）はログだけ足した state を返し、ターンを使わない — 理由が伝わり、損をしない
 - 2026-12-11 roguelike: 投げる向きの選択・装備する相手の選択は ui の view が持ち、決まったら 1 つの action（use の dir / equip）にする — やめても state が変わらない

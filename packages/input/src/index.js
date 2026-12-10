@@ -65,3 +65,4 @@ export function createKeyboard(bindings, options = {}) {
   };
 }
 export { swipeDirection, createSwipe, createPad } from "./touch.js";
+export { pointToCell } from "./cell.js";

@@ -65,7 +65,7 @@ export const SOUND_SETTINGS = Object.freeze({
 
 /** 音の設定画面の文言 */
 export const SOUND_TEXT = Object.freeze({
-  title: "音の設定",
+  title: "設定",
   bgm: "BGM",
   se: "効果音",
   down: "−",

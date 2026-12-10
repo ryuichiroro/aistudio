@@ -14,7 +14,7 @@ import { createSoundPanel } from "./sound-panel.js";
 /**
  * 音の係を作り、設定画面を root に置く。
  * @param {HTMLElement} root
- * @param {{ onClose: () => void }} handlers 設定画面を閉じた
+ * @param {{ onClose: () => void, extra?: HTMLElement[] }} handlers onClose は設定画面を閉じた、extra は設定画面に足す行
  */
 export function createGameSound(root, handlers) {
   const engine = createSound();
@@ -46,6 +46,7 @@ export function createGameSound(root, handlers) {
       panel.update(settings, panelOpen);
     },
     onClose: handlers.onClose,
+    extra: handlers.extra,
   });
   root.append(panel.element);
 

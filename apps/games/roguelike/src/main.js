@@ -3,21 +3,21 @@
 import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
 import { createGame, reduce } from "./core/reduce.js";
-import { visibleMonsterAt } from "./core/command.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
 import { isSavedGame } from "./core/save.js";
-import { DEBUG_BOSS, FLOORS, HIGH_SCORES, RECRUIT, SAVE } from "./data/rules.js";
+import { DEBUG_BOSS, FLOORS, HIGH_SCORES, SAVE } from "./data/rules.js";
 import { FX } from "./data/fx.js";
-import { itemById } from "./data/items.js";
 import { KEY_BINDINGS } from "./data/keys.js";
-import { MENU_WIDTH } from "./data/view.js";
 import { createRenderer } from "./ui/render.js";
 import { createGameSound } from "./ui/sound.js";
+import { createPadSettingRow } from "./ui/controls.js";
+import { createControlSettingsStore } from "./ui/control-settings.js";
+import { createClicks } from "./input/clicks.js";
+import { createCommands } from "./input/commands.js";
 
 /** @typedef {import("./core/reduce.js").Action} Action */
 /** @typedef {import("./data/keys.js").KeyAction} KeyAction */
 /** @typedef {import("./core/highscores.js").ScoreEntry} ScoreEntry */
-/** @typedef {import("./ui/overlay.js").UiCommand} UiCommand */
 
 /**
  * アプリのルート要素を取得する。
@@ -62,33 +62,33 @@ const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** 
 const useSave = !debugBoss && !new URLSearchParams(location.search).has("seed");
 const saved = useSave ? saves.load() : null;
 
+const controlStore = createControlSettingsStore();
 const root = getRoot();
 let state = saved ?? newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  helpOpen: false, showPad: controlStore.load().showPad,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
 
 const screen = createRenderer(root, {
-  onBoardClick(cell, left, top) {
-    const m = view.started && state.status === "playing" && !overlayOpen() ? visibleMonsterAt(state, cell) : null;
-    if (m) screen.menu.open(state, m, Math.min(left, root.clientWidth - MENU_WIDTH), top);
-    else screen.menu.close();
-  },
+  onBoardClick: (cell, left, top) => clicks.board(cell, left, top),
   onAttack(id) {
     screen.menu.close();
     dispatch({ type: "attack", id });
   },
-  onUse: chooseItem,
-  onUi: handleUi,
-  onAnswer: answer,
+  onApproach: (id) => clicks.approach(id),
+  onUse: (index, left, top) => clicks.item(index, left, top),
+  onUi: (cmd) => commands.handleUi(cmd),
+  onAnswer: (accept) => commands.answer(accept),
   onDescend: () => dispatch({ type: "descend" }),
   onLearn: (forget) => dispatch({ type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onCancelAim: () => { view.aiming = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
+  onCloseHelp: () => { view.helpOpen = false; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
   onNewGame() { // 保存した続きを捨てて新しい冒険を始める
@@ -98,13 +98,21 @@ const screen = createRenderer(root, {
     handleInput({ type: "confirm" });
   },
 });
+const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
+const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
+const clicks = createClicks({
+  state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !state.skillOffer,
+});
+const padRow = createPadSettingRow(() => { view.showPad = !view.showPad; controlStore.save({ showPad: view.showPad }); redraw(); });
 
-const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); } });
+const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: [padRow.element] });
 
 function redraw() {
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
+  padRow.update(view.showPad);
 }
 
 /**
@@ -130,93 +138,18 @@ function dispatch(action) {
     view.sheet = view.compare = null;
     view.equipPick = view.aiming = null;
     view.mapOpen = false;
-    screen.menu.close();
+    closeMenus();
+    clicks.stop();
   }
   redraw();
 }
 
 /**
- * 仲間の申し出に答える。満員で加えるなら、まず入れ替えの比較画面を開く。
- * @param {boolean} accept
- */
-function answer(accept) {
-  if (accept && state.allies.length >= RECRUIT.maxAllies) { view.compare = { pick: null }; redraw(); return; }
-  dispatch({ type: "recruit", accept });
-}
-
-/** @returns {boolean} ステータス画面・比較画面・装備の相手選びが開いているか（その間はターンを進めない） */
-function overlayOpen() {
-  return view.sheet !== null || view.compare !== null || view.equipPick !== null;
-}
-
-/**
- * 持ち物の index 番目を選んだ: 装備品なら相手選び、投げるものなら向きの選択、それ以外はすぐ使う。
- * @param {number} index
- */
-function chooseItem(index) {
-  const kind = state.inventory[index];
-  if (!view.started || state.status !== "playing" || kind === undefined) return;
-  const effect = itemById(kind).effect;
-  if (effect === "equip") { view.equipPick = index; redraw(); return; }
-  if (effect === "throw") { view.aiming = index; redraw(); return; }
-  dispatch({ type: "use", index });
-}
-
-/**
- * ステータス画面・お別れの確認・入れ替えの比較と確認の操作。ターンを使うのは core の action（farewell / recruit）だけで、どちらもターンを使わない。
- * @param {UiCommand} cmd
- */
-function handleUi(cmd) {
-  if (!view.started || state.status !== "playing") return;
-  screen.menu.close();
-  switch (cmd.type) {
-    case "openSheet":
-      if (!view.compare) view.sheet = { target: cmd.target, confirming: false };
-      break;
-    case "equipTo": {
-      const index = view.equipPick;
-      view.equipPick = null;
-      if (index !== null) dispatch({ type: "equip", index, target: cmd.target });
-      break;
-    }
-    case "unequip":
-      dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
-      break;
-    case "toggleSkills":
-      if (typeof view.sheet?.target === "number") dispatch({ type: "skillToggle", id: view.sheet.target });
-      break;
-    case "back":
-      if (view.equipPick !== null) view.equipPick = null;
-      else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
-      else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: false } : null;
-      break;
-    case "askFarewell":
-      if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: true };
-      break;
-    case "farewell": {
-      const id = view.sheet?.confirming ? view.sheet.target : null;
-      view.sheet = null;
-      if (typeof id === "number") dispatch({ type: "farewell", id });
-      break;
-    }
-    case "pick":
-      if (view.compare) view.compare = { pick: cmd.id };
-      break;
-    case "replace": {
-      const id = view.compare?.pick ?? null;
-      view.compare = null;
-      if (id !== null) dispatch({ type: "recruit", accept: true, replace: id });
-      break;
-    }
-  }
-  redraw();
-}
-
-/**
- * キー・パッド・画面ボタン・スワイプの入力。
+ * キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力。どれも自動移動を止める。
  * @param {KeyAction} input
  */
 function handleInput(input) {
+  clicks.stop();
   const key = JSON.stringify(input);
   const now = performance.now();
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
@@ -231,7 +164,11 @@ function handleInput(input) {
     if (input.type === "sound" || input.type === "close") { view.soundOpen = false; redraw(); }
     return;
   }
-  if (input.type === "sound") { screen.menu.close(); view.soundOpen = true; redraw(); return; }
+  if (view.helpOpen) { // 操作の説明: 閉じる操作だけ
+    if (input.type === "help" || input.type === "close") { view.helpOpen = false; redraw(); }
+    return;
+  }
+  if (input.type === "sound" || input.type === "help") { closeMenus(); view[input.type === "sound" ? "soundOpen" : "helpOpen"] = true; redraw(); return; }
   if (!view.started) return;
   if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）
     if (input.type === "map" || input.type === "close") { view.mapOpen = false; redraw(); }
@@ -248,18 +185,18 @@ function handleInput(input) {
     else if (input.type === "close") dispatch({ type: "learn", forget: null });
     return;
   }
-  if (overlayOpen()) { // 重ねた画面の操作だけ受け付ける
-    if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) handleUi({ type: "back" });
-    else if (input.type === "confirm" && view.compare?.pick != null) handleUi({ type: "replace" });
-    else if (input.type === "confirm" && view.sheet?.confirming) handleUi({ type: "farewell" });
+  if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
+    if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
+    else if (input.type === "confirm" && view.compare?.pick != null) commands.handleUi({ type: "replace" });
+    else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "farewell" });
     return;
   }
   switch (input.type) {
     case "status":
-      handleUi({ type: "openSheet", target: "player" });
+      commands.handleUi({ type: "openSheet", target: "player" });
       return;
     case "map":
-      screen.menu.close();
+      closeMenus();
       view.mapOpen = true;
       redraw();
       return;
@@ -272,26 +209,26 @@ function handleInput(input) {
       redraw();
       return;
     case "slot":
-      if (view.inventoryOpen) chooseItem(input.index);
+      if (view.inventoryOpen) commands.chooseItem(input.index);
       return;
     case "close":
       if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
       if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
-      screen.menu.close();
+      closeMenus();
       view.inventoryOpen = view.alliesOpen = false;
       redraw();
       return;
     case "confirm":
-      if (state.offer) answer(true);
+      if (state.offer) commands.answer(true);
       else dispatch({ type: "descend" });
       return;
     default:
-      screen.menu.close();
+      closeMenus();
       dispatch(input);
   }
 }
 
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
-document.addEventListener("click", () => screen.menu.close());
+document.addEventListener("click", closeMenus);
 redraw();
 root.dataset.ready = "true";

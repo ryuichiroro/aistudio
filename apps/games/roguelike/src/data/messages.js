@@ -33,6 +33,8 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   pickUp: (name) => `${name}を拾った。`,
   /** @param {string} name */
+  dropItem: (name) => `${name}を足元に置いた。`,
+  /** @param {string} name */
   bagFull: (name) => `持ち物がいっぱいで${name}を拾えない。`,
   /** @param {string} name @param {number} amount */
   healed: (name, amount) => `${name}を使った。HP が ${amount} 回復した。`,
