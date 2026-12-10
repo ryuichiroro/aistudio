@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { generateDungeon } from "../src/core/dungeon.js";
 import { createGame } from "../src/core/reduce.js";
-import { MAP_SIZE, ROOMS, TILE, WALKABLE_TILES } from "../src/data/dungeon.js";
+import { FLOOR_LAYOUT, layoutFor, TILE, WALKABLE_TILES } from "../src/data/dungeon.js";
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 1);
 
@@ -32,7 +32,7 @@ function reachable(map, start) {
 
 test("同じシードで同じダンジョン、違うシードで違うダンジョン", () => {
   assert.deepEqual(createGame(42), createGame(42));
-  assert.deepEqual(generateDungeon(createRng(42)), generateDungeon(createRng(42)));
+  assert.deepEqual(generateDungeon(createRng(42), layoutFor(1)), generateDungeon(createRng(42), layoutFor(1)));
   assert.notDeepEqual(createGame(42).map.tiles, createGame(43).map.tiles);
 });
 
@@ -52,10 +52,11 @@ test("複数シードで全部屋が連結し、床と階段はすべて届く",
 test("大きさ・部屋数・外周が仕様どおり", () => {
   for (const seed of SEEDS) {
     const { map, player } = createGame(seed);
-    assert.equal(map.width, MAP_SIZE.width);
-    assert.equal(map.height, MAP_SIZE.height);
+    const layout = layoutFor(1);
+    assert.equal(map.width, layout.width);
+    assert.equal(map.height, layout.height);
     assert.equal(map.tiles.length, map.width * map.height);
-    assert.ok(map.rooms.length >= ROOMS.minCount && map.rooms.length <= ROOMS.maxCount, `seed ${seed}`);
+    assert.ok(map.rooms.length >= layout.roomsMin && map.rooms.length <= layout.roomsMax, `seed ${seed}`);
     for (let x = 0; x < map.width; x++) {
       assert.equal(map.tiles[x], TILE.wall);
       assert.equal(map.tiles[(map.height - 1) * map.width + x], TILE.wall);

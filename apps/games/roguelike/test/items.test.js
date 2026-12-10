@@ -6,9 +6,9 @@ import { rollItemKind } from "../src/core/items.js";
 import { playerStats } from "../src/core/stats.js";
 import { ITEMS } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
-import { TILE } from "../src/data/dungeon.js";
+import { TILE, layoutFor } from "../src/data/dungeon.js";
 import { ITEM_SPRITES } from "../src/data/sprites/index.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -45,9 +45,7 @@ test("招き笛: その階の仲間率 +25%、次の階で 0 に戻る", () => {
   const s = withItems(["flute"]);
   const used = reduce(s, { type: "use", index: 0 });
   assert.equal(used.recruitBonus, 0.25);
-  const onStairs = createGame(5);
-  const stairs = onStairs.map.tiles.indexOf(TILE.stairs);
-  const moved = { ...onStairs, recruitBonus: 0.25, player: { ...onStairs.player, x: stairs % onStairs.map.width, y: Math.floor(stairs / onStairs.map.width) } };
+  const moved = { ...onOpenStairs(createGame(5)), recruitBonus: 0.25 };
   assert.equal(reduce(moved, { type: "descend" }).recruitBonus, 0);
 });
 
@@ -79,7 +77,7 @@ test("乗ると自動で拾い、いっぱいなら拾わない", () => {
 test("1 階に 3〜5 個置かれ、どれも床の上。その階で出るものだけが重みどおりに出る", () => {
   for (let seed = 1; seed < 60; seed++) {
     const s = createGame(seed);
-    assert.ok(s.items.length >= FLOORS.itemsMin && s.items.length <= FLOORS.itemsMax, `seed ${seed}`);
+    assert.ok(s.items.length >= layoutFor(1).itemsMin && s.items.length <= layoutFor(1).itemsMax, `seed ${seed}`);
     for (const it of s.items) assert.equal(s.map.tiles[it.y * s.map.width + it.x], TILE.floor);
   }
   const rng = createRng(3);

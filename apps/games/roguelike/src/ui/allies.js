@@ -88,7 +88,7 @@ export function createOfferDialog(handlers) {
       const offer = state.status === "playing" && !hidden ? state.offer : null;
       element.style.display = offer ? "flex" : "none";
       if (!offer) return;
-      const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0 };
+      const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null };
       title.textContent = TEXT.offerTitle(monsterName(m));
       const full = state.allies.length >= RECRUIT.maxAllies;
       accept.textContent = full ? TEXT.offerReplace : TEXT.offerAccept;

@@ -3,6 +3,9 @@
 /** 色違いの印（名前の横） */
 export const SHINY_MARK = "✦";
 
+/** 中ボスの印（名前の横） */
+export const MIDBOSS_MARK = "◆";
+
 export const MESSAGES = Object.freeze({
   /** @param {number} floor */
   arrive: (floor) => `${floor}F に降り立った。`,
@@ -64,6 +67,11 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
   you: "あなた",
+  stairsSealed: "階段は封印されている。そばを守る者を倒さなければ進めない。",
+  /** @param {string} name @param {string} item */
+  treasure: (name, item) => `${name}は${item}を落とした。`,
+  /** @param {number} floor */
+  midbossArrive: (floor) => `${floor}F の階段を何かが守っている……`,
   /** @param {string} who @param {string} item */
   equipped: (who, item) => `${who}は${item}を装備した。`,
   /** @param {string} who @param {string} item */

@@ -42,6 +42,18 @@ export const SPECIES = Object.freeze([
     recruitRate: 0.12, exp: 4, floors: Object.freeze({ min: 3, max: 5 }),
   }),
   Object.freeze({
+    id: "tsuchikure", name: "ツチクレ",
+    base: Object.freeze({ hp: 18, atk: 6, def: 6, spd: 3 }),
+    growth: Object.freeze({ hp: 3.6, atk: 1.2, def: 1.2, spd: 0.3 }),
+    recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 3, max: 5 }),
+  }),
+  Object.freeze({
+    id: "kazekiri", name: "カゼキリ",
+    base: Object.freeze({ hp: 10, atk: 7, def: 3, spd: 9 }),
+    growth: Object.freeze({ hp: 2.4, atk: 1.5, def: 0.7, spd: 0.9 }),
+    recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 4, max: 5 }),
+  }),
+  Object.freeze({
     id: "ooguro", name: "オオグロガネ",
     base: Object.freeze({ hp: 90, atk: 13, def: 9, spd: 6 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),

@@ -6,7 +6,7 @@ import { playerStats } from "../src/core/stats.js";
 import { speciesById } from "../src/data/monsters.js";
 import { FLOORS, LEVEL } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -61,9 +61,9 @@ test("階段の上で降りると次の階。HP・満腹度・持ち物・Lv を
   let s = createGame(21);
   assert.equal(reduce(s, { type: "descend" }), s, "階段の外");
   for (let floor = 1; floor < FLOORS.last; floor++) {
-    const i = s.map.tiles.indexOf(TILE.stairs);
-    assert.ok(i >= 0, `${floor}F に階段がある`);
-    s = { ...s, inventory: ["herb"], player: { ...s.player, x: i % s.map.width, y: Math.floor(i / s.map.width), hp: 7, satiety: 42, level: 4 } };
+    assert.ok(s.map.tiles.indexOf(TILE.stairs) >= 0, `${floor}F に階段がある`);
+    s = onOpenStairs(s);
+    s = { ...s, inventory: ["herb"], player: { ...s.player, hp: 7, satiety: 42, level: 4 } };
     s = reduce(s, { type: "descend" });
     assert.equal(s.floor, floor + 1);
     assert.deepEqual([s.player.hp, s.player.satiety, s.player.level, s.inventory], [7, 42, 4, ["herb"]]);
@@ -77,8 +77,6 @@ test("階段の上で降りると次の階。HP・満腹度・持ち物・Lv を
 });
 
 test("同じ state から降りると同じ階になる", () => {
-  const s = createGame(33);
-  const i = s.map.tiles.indexOf(TILE.stairs);
-  const on = { ...s, player: { ...s.player, x: i % s.map.width, y: Math.floor(i / s.map.width) } };
+  const on = onOpenStairs(createGame(33));
   assert.deepEqual(reduce(on, { type: "descend" }), reduce(on, { type: "descend" }));
 });

@@ -59,6 +59,18 @@ function bonusMark(n) {
   return n > 0 ? ` (+${n})` : "";
 }
 
+/**
+ * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色
+ */
+export const MAP_VIEW = Object.freeze({
+  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
+  markSize: Object.freeze({ big: 1.6, small: 0.8 }),
+  colors: Object.freeze({
+    background: COLOR.void, wall: COLOR.surface, floor: COLOR.border, stairs: COLOR.accent,
+    item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger,
+  }),
+});
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -69,7 +81,7 @@ export const TEXT = Object.freeze({
     "階段を降りる: 階段の上で Enter（とどまっても後で進める）",
     "持ち物: I（番号キーかクリックで使う。乗せると説明）",
     "装備品は選ぶと着ける相手を選ぶ。投げる物は選んでから向き",
-    "仲間一覧: P　モンスターをクリック: 攻撃・調べる",
+    "仲間一覧: P　全体マップ: M　モンスターをクリック: 攻撃・調べる",
     "ステータス: T / 上の Lv・HP や仲間の表示をクリック",
     "仲間の申し出: Enter で加える / Esc で断る",
     "仲間のいるマスへ動くと入れ替わる",
@@ -92,6 +104,8 @@ export const TEXT = Object.freeze({
   /** @param {string} name */
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
   stairsTitle: "下へ続く階段がある",
+  stairsSealedTitle: "階段は封印されている\n（そばを守る者を倒すと開く）",
+  mapTitle: "全体マップ（M / Esc / タップで閉じる）",
   stairsGo: "進む（Enter）",
   stairsStay: "とどまる（Esc）",
   offerAccept: "加える（Enter）",

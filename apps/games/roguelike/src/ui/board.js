@@ -1,9 +1,11 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
 import { pickFrame } from "@kit/pixel";
-import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
 import { fitScale, scrollOffset } from "./camera.js";
 import { visibleIndices } from "../core/vision.js";
+import { stairsSealed } from "../core/units.js";
+import { TILE } from "../data/dungeon.js";
 import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
 import { bossTileLayers } from "./boss-room.js";
 import { drawAura, drawFlash, drawOverlays } from "./fx-draw.js";
@@ -59,6 +61,7 @@ export function createBoard(onResize) {
       ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
 
       const visible = new Set(visibleIndices(state.map, state.player));
+      const sealed = stairsSealed(state);
       for (let i = 0; i < state.map.tiles.length; i++) {
         const isVisible = visible.has(i);
         if (!isVisible && state.seen[i] !== 1) continue;
@@ -68,6 +71,9 @@ export function createBoard(onResize) {
         if (boss) { for (const l of boss) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell); continue; }
         const palette = isVisible ? TILE_PALETTES.lit : TILE_PALETTES.seen;
         ctx.drawImage(spriteCanvas(tileVariant(state.map.tiles[i], x, y), palette, scale), x * cell, y * cell);
+        if (sealed && state.map.tiles[i] === TILE.stairs) {
+          ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
+        }
       }
 
       /**
@@ -91,7 +97,7 @@ export function createBoard(onResize) {
         const sprite = MONSTER_SPRITES[m.species];
         const isBoss = speciesById(m.species).boss === true;
         if (isBoss && visible.has(m.y * width + m.x)) drawAura(ctx, m, cell, timeMs);
-        drawActor(sprite.frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss ? FX.bossScale : 1);
+        drawActor(sprite.frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home ? FX.bossScale : 1);
       }
       for (const a of state.allies) {
         const sprite = MONSTER_SPRITES[a.species];

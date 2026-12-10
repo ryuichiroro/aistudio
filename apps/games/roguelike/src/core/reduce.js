@@ -9,7 +9,7 @@ import { playerStats } from "./stats.js";
 import { revealFrom } from "./vision.js";
 import { playerAttack } from "./actions.js";
 import { allyTurn, enemyTurn } from "./ai.js";
-import { allyIndexAt, monsterIndexAt } from "./units.js";
+import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
 import { answerOffer, canAnswer, farewell, warpStrayAllies } from "./allies.js";
 import { canEquip, emptyEquipment, equip, unequip, wearerOf } from "./equipment.js";
 import { addMonster, doorwayOf, enterFloor } from "./floor.js";
@@ -82,7 +82,7 @@ import { attackDir } from "./command.js";
  * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip は 1 ターン使う（外せないときはログだけでターンを使わない）。
- * stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
+ * descend は中ボスがいる間（階段の封印中）はログを出すだけでターンを使わない。stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 
 /**
@@ -177,6 +177,12 @@ export function reduce(state, action) {
     }
     case "descend": {
       if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;
+      if (stairsSealed(state)) { // 中ボスが生きている: ログで知らせるだけ（ターンを使わない）
+        const sealed = copyState(state);
+        sealed.stairsPrompt = false;
+        pushLog(sealed, MESSAGES.stairsSealed);
+        return sealed;
+      }
       const draft = copyState(state);
       const rng = createRng(state.rngState);
       draft.floor += 1;
@@ -253,7 +259,7 @@ function copyState(state) {
   return {
     ...state,
     player: { ...state.player, equipment: { ...state.player.equipment } },
-    monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal } })),
+    monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal } })), // home は書き換えないので共有
     allies: state.allies.map((a) => ({ ...a, goal: a.goal && { ...a.goal }, equipment: { ...a.equipment } })),
     offer: state.offer && { ...state.offer, ivs: { ...state.offer.ivs } },
     items: state.items.map((it) => ({ ...it })),

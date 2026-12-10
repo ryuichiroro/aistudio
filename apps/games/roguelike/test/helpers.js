@@ -34,7 +34,7 @@ export function fromAscii(rows, options = {}) {
       if (LEGEND[c]) {
         const m = {
           id: monsters.length + 1, species: LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
-          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0,
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0, scale: 1, home: null,
         };
         m.hp = monsterStats(m).hp;
         monsters.push(m);
@@ -42,7 +42,7 @@ export function fromAscii(rows, options = {}) {
       if (ALLY_LEGEND[c]) {
         const a = {
           id: 100 + allies.length, species: ALLY_LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
-          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
         };
         a.hp = monsterStats(a).hp;
         allies.push(a);
@@ -58,4 +58,15 @@ export function fromAscii(rows, options = {}) {
     monsters, allies, offer: null, recruits: 0, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
     events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null,
   };
+}
+
+/**
+ * 階段の上に立たせ、中ボスを取り除いた（封印を解いた）state。
+ * @param {import("../src/core/reduce.js").GameState} s
+ * @returns {import("../src/core/reduce.js").GameState}
+ */
+export function onOpenStairs(s) {
+  const i = s.map.tiles.indexOf(TILE.stairs);
+  const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
+  return { ...s, player: { ...s.player, ...p }, monsters: s.monsters.filter((m) => m.home === null) };
 }

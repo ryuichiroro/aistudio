@@ -4,6 +4,7 @@ import { FX_COLORS } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
 import { createAimHint } from "./aim.js";
+import { createMapViews } from "./map-view.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { createSwipe } from "@kit/input";
 import { createTooltip } from "@kit/tooltip";
@@ -24,7 +25,7 @@ import { initLayout, applyLayout } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -36,6 +37,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {() => void} onDescend 階段の確認で進む
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
+ * @property {() => void} onCloseMap 全体マップをタップした
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
@@ -83,6 +85,7 @@ export function createRenderer(root, handlers) {
     color: FX_COLORS.banner, fontWeight: "bold", textShadow: `0 0 6px ${THEME.background}, 0 0 2px ${THEME.background}`,
   });
   board.element.append(banner);
+  const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
   const controls = createTouchControls(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm });
   const side = document.createElement("div");
@@ -170,6 +173,7 @@ export function createRenderer(root, handlers) {
       overlay.update(state, view);
       stairs.update(state);
       aim.update(state, view.aiming);
+      maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));
     },
   };

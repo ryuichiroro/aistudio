@@ -4,7 +4,7 @@ import { chebyshev } from "@kit/grid";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { TILE } from "../src/data/dungeon.js";
 import { ALLY } from "../src/data/rules.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -129,11 +129,9 @@ test("ワープ: 見えない状態が 3 ターン続くと近くへ来る。3 �
 });
 
 test("階段: どこにいても全員一緒に次の階へ行き、プレイヤーの近くに立つ", () => {
-  let s = createGame(21);
-  const i = s.map.tiles.indexOf(TILE.stairs);
-  const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
+  let s = onOpenStairs(createGame(21));
   const far = fromAscii(["#####", "#MUK#", "#####"]).allies.map((a, n) => ({ ...a, x: n, y: 0, hidden: 2 }));
-  s = { ...s, player: { ...s.player, ...p }, allies: far };
+  s = { ...s, allies: far };
   const next = reduce(s, { type: "descend" });
   assert.equal(next.floor, 2);
   assert.equal(next.allies.length, 3);

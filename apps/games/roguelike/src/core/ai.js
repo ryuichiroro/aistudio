@@ -1,7 +1,7 @@
 // 敵と仲間の行動（GD 7・10 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
 import { chebyshev } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
-import { ALLY } from "../data/rules.js";
+import { ALLY, MIDBOSS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { canStep } from "./map.js";
 import { canSee, roomAt } from "./vision.js";
@@ -22,6 +22,7 @@ import { allyAttack, enemyAttack } from "./actions.js";
  */
 export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
+  if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
@@ -30,6 +31,22 @@ export function enemyTurn(draft, rng, m) {
     m.goal = randomPointInRoom(rng, rng.pick(draft.map.rooms));
   }
   if (!stepToward(draft, m, m.goal)) m.goal = null;
+}
+
+/**
+ * 中ボスの 1 回の行動（GD 4.1）: 見えている相手が隣なら攻撃、持ち場から leash マス以内で近づけるなら近づき、そうでなければ持ち場へ戻る。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} m
+ * @param {Point} home
+ */
+function guardTurn(draft, rng, m, home) {
+  const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
+  if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
+  /** @param {Point} p */
+  const nearHome = (p) => chebyshev(p, home) <= MIDBOSS.leash;
+  if (target && stepToward(draft, m, target, nearHome)) return;
+  if (m.x !== home.x || m.y !== home.y) stepToward(draft, m, home);
 }
 
 /**

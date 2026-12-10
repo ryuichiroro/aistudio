@@ -98,5 +98,11 @@
 - 2026-12-11 roguelike: 装備品もアイテムの表（effect: "equip"・slot・bonus・special）に入れ、出現は minFloor と重みで決める — data に 1 件足すだけで増やせ、拾う・持ち物・ツールチップの仕組みを共有
 - 2026-12-11 roguelike: 奮い立ちはパーティ全体の state.boost（残りターンと倍率）、眠りは敵ごとの sleep — 一時的な効果を JSON の数値で持つ
 - 2026-12-11 roguelike: アイテムのダメージは防御を無視する固定値で、倒せばプレイヤーが倒したことにする（経験値・仲間判定も同じ処理）— 説明どおりの数字になり、撃破の処理を 1 つに保つ
+- 2026-12-11 roguelike: 階ごとの大きさ・部屋数・アイテム数は data/dungeon.js の FLOOR_LAYOUT 1 表にし、generateDungeon は行（layout）を受け取る — 階を足すのは表に 1 行足すだけ
+- 2026-12-11 roguelike: 階層の倍率・中ボスの倍率は敵ごとの scale（数値）に持ち、monsterStats が掛ける。仲間になると scale 1 — 倍率の計算を 1 か所に保ち、保存しても同じ値
+- 2026-12-11 roguelike: 中ボスは種族を増やさず、持ち場 home を持つ普通の敵。封印は「home を持つ敵が生きているか」で判定し、state にフラグを足さない — 倒した瞬間に必ず開き、食い違いが起きない
+- 2026-12-11 roguelike: 封印中の descend はログだけでターンを使わない（no-op ではなく copy を返す）— 押したのに何も起きないように見せない
+- 2026-12-11 roguelike: ミニマップと全体マップは ui/map-view.js の drawMap 1 つを大きさと full（アイテム・中ボスの印）で使い分け、開閉は ui の view.mapOpen — core を変えずターンも進まない
+- 2026-12-11 roguelike: 自動プレイ scripts/simulate.js は core だけを使うボット（地図を知っている）。その結果で中ボスを Lv 階+2・×1.5 → 階+1・×1.25 に、入場時の敵を 4 → GD どおり 5 に — 数値は data のまま、目安として使う
 - 2026-12-11 roguelike: 外せないとき（持ち物がいっぱい）はログだけ足した state を返し、ターンを使わない — 理由が伝わり、損をしない
 - 2026-12-11 roguelike: 投げる向きの選択・装備する相手の選択は ui の view が持ち、決まったら 1 つの action（use の dir / equip）にする — やめても state が変わらない

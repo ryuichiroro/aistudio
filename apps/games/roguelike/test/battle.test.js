@@ -114,12 +114,14 @@ test("HP が 0 でゲームオーバー。移動は無視され、restart で最
   assert.equal(reduce(createGame(5), { type: "restart", seed: 1 }).seed, 5, "遊んでいる間の restart は無視");
 });
 
-test("冒険の開始時は敵 5 体、プレイヤーから見えない場所に出る", () => {
+test("冒険の開始時は敵 SPAWN.initial 体と中ボス 1 体。敵はプレイヤーから見えない場所に出る", () => {
   for (const seed of [1, 2, 3, 42, 777]) {
     const state = createGame(seed);
-    assert.equal(state.monsters.length, SPAWN.initial, `seed ${seed}`);
+    const normal = state.monsters.filter((m) => m.home === null);
+    assert.equal(normal.length, SPAWN.initial, `seed ${seed}`);
+    assert.equal(state.monsters.length - normal.length, 1, "中ボス");
     assert.equal(new Set(state.monsters.map((m) => `${m.x},${m.y}`)).size, state.monsters.length);
-    for (const m of state.monsters) assert.ok(m.level >= 1 && m.level <= 2);
+    for (const m of normal) assert.ok(m.level >= 1 && m.level <= 2);
   }
 });
 

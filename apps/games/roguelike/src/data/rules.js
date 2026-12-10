@@ -36,8 +36,8 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;
 
-/** 敵の出現（GD 6.1、入場時の数は 5 → 4 に調整）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
-export const SPAWN = Object.freeze({ initial: 4, interval: 40, max: 8, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
+/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
+export const SPAWN = Object.freeze({ initial: 5, interval: 40, max: 8, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
 
 /** 視界（GD 4 章）: 通路で見える距離 */
 export const VISION = Object.freeze({ corridorRadius: 1 });
@@ -57,8 +57,8 @@ export const REGEN = Object.freeze({ fullTurns: 150 });
 /** 持ち物の上限（GD 9 章） */
 export const INVENTORY_MAX = 12;
 
-/** 階（GD 4 章）: 最後の階（ボスの階）、1 階に置くアイテム数、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数 */
-export const FLOORS = Object.freeze({ last: 5, itemsMin: 3, itemsMax: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
+/** 階（GD 4 章）: 最後の階（ボスの階）、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数（大きさ・部屋数・アイテム数は data/dungeon.js の表） */
+export const FLOORS = Object.freeze({ last: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
 
 /** ボス（GD 6.1）: 種族 id、Lv（固定）、個体値（全能力この値） */
 export const BOSS = Object.freeze({ species: "ooguro", level: 8, iv: 0 });
@@ -86,6 +86,15 @@ export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor
 
 /** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める */
 export const DEBUG_BOSS = Object.freeze({ level: 12 });
+
+/** 階層の倍率（GD 6.1）: 敵の能力値 × (1 + perFloor × (階 − 1))、端数は切り捨て。仲間になったら外れる */
+export const FLOOR_SCALE = Object.freeze({ perFloor: 0.1 });
+
+/**
+ * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。
+ * 持ち場（置いたマス）から leash マスより離れない
+ */
+export const MIDBOSS = Object.freeze({ levelBonus: 1, statScale: 1.25, leash: 2 });
 
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });

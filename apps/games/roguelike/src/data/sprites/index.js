@@ -7,6 +7,9 @@ import { TSUNOUSA_SPRITE } from "./tsunousa.js";
 import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
 import { OOGURO_SPRITE } from "./ooguro.js";
+import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
+import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
+import { KAZEKIRI_SPRITE } from "./kazekiri.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import * as G from "./gear.js";
 import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
@@ -42,6 +45,9 @@ export const BOSS_TILES = Object.freeze({
   candleFrameMs: 160, candleEvery: 3,
 });
 
+/** 封印された階段に重ねる絵（中ボスがいる間） */
+export const SEAL_SPRITE = Object.freeze({ rows: SEAL, palettes: Object.freeze({ lit: SEAL_PALETTE, seen: SEAL_SEEN_PALETTE }) });
+
 /** @type {CharacterSprite} */
 export const PLAYER = PLAYER_SPRITE;
 
@@ -51,6 +57,8 @@ export const MONSTER_SPRITES = Object.freeze({
   tsunousa: TSUNOUSA_SPRITE,
   karatoge: KARATOGE_SPRITE,
   hibachi: HIBACHI_SPRITE,
+  tsuchikure: TSUCHIKURE_SPRITE,
+  kazekiri: KAZEKIRI_SPRITE,
   ooguro: OOGURO_SPRITE,
 });
 

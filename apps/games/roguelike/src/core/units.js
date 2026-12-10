@@ -32,3 +32,12 @@ export function allyIndexAt(state, p) {
 export function isOccupied(state, p) {
   return (state.player.x === p.x && state.player.y === p.y) || monsterIndexAt(state, p) >= 0 || allyIndexAt(state, p) >= 0;
 }
+
+/**
+ * 階段が封印されているか（中ボスが生きている間）。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function stairsSealed(state) {
+  return state.monsters.some((m) => m.home !== null);
+}

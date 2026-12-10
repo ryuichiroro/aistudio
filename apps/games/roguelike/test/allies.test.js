@@ -7,7 +7,7 @@ import { monsterStats } from "../src/core/monster.js";
 import { tickSurvival } from "../src/core/survival.js";
 import { RECRUIT, ALLY } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -111,11 +111,9 @@ test("仲間のいるマスへ移動すると位置を入れ替える", () => {
 });
 
 test("階を移ると仲間は全員ついてきて、プレイヤーの近くに立つ", () => {
-  let s = createGame(21);
-  const i = s.map.tiles.indexOf(TILE.stairs);
-  const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
+  let s = onOpenStairs(createGame(21));
   const base = fromAscii(["####", "#MU#", "####"]).allies;
-  s = { ...s, player: { ...s.player, ...p }, allies: base };
+  s = { ...s, allies: base };
   const next = reduce(s, { type: "descend" });
   assert.equal(next.allies.length, 2);
   for (const a of next.allies) {

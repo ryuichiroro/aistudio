@@ -50,6 +50,17 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "pendant", name: "絆の首飾り", description: "装飾。パーティの誰かが着けていれば仲間になりやすくなる（+10%）", effect: "equip", slot: "accessory", special: "recruit", amount: 0.1, weight: 3, minFloor: 3 }),
 ]);
 
+/** 中ボスが落とす物（GD 4.1）: アイテム id と重み。装備品かレアなアイテム */
+export const MIDBOSS_DROPS = Object.freeze([
+  Object.freeze({ id: "greatsword", weight: 3 }),
+  Object.freeze({ id: "ironmail", weight: 3 }),
+  Object.freeze({ id: "pendant", weight: 2 }),
+  Object.freeze({ id: "dagger", weight: 2 }),
+  Object.freeze({ id: "scale", weight: 2 }),
+  Object.freeze({ id: "fruit", weight: 2 }),
+  Object.freeze({ id: "incense", weight: 1 }),
+]);
+
 /**
  * id からアイテムを引く。
  * @param {string} id

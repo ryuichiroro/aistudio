@@ -3,7 +3,7 @@ import { inBounds, isDir, step, toIndex } from "@kit/grid";
 import { ITEMS, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { TILE } from "../data/dungeon.js";
+import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { canStep, isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -37,7 +37,7 @@ export function rollItemKind(rng, floor = 1) {
 }
 
 /**
- * 1 階分のアイテムを部屋の床に置く（3〜5 個、階段・avoid・ほかのアイテムとは重ねない）。
+ * 1 階分のアイテムを部屋の床に置く（数は階ごとの表、階段・avoid・ほかのアイテムとは重ねない）。
  * @param {Rng} rng
  * @param {import("./dungeon.js").DungeonMap} map
  * @param {Point} avoid プレイヤーの位置
@@ -47,7 +47,8 @@ export function rollItemKind(rng, floor = 1) {
 export function placeItems(rng, map, avoid, floor = 1) {
   /** @type {FloorItem[]} */
   const items = [];
-  const count = rng.int(FLOORS.itemsMin, FLOORS.itemsMax);
+  const layout = layoutFor(floor);
+  const count = rng.int(layout.itemsMin, layout.itemsMax);
   for (let n = 0; n < count; n++) {
     for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
       const p = randomPointInRoom(rng, rng.pick(map.rooms));

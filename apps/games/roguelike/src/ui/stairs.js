@@ -1,5 +1,6 @@
-// 階段の確認（GD 13 章）: 階段に乗った直後に「進む / とどまる」を盤面の上に出す。描画のみ。
+// 階段の確認（GD 13 章・4.1）: 階段に乗った直後に「進む / とどまる」を盤面の上に出す。封印中はそう知らせ、進むを出さない。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { stairsSealed } from "../core/units.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -18,9 +19,11 @@ export function createStairsDialog(handlers) {
   element.addEventListener("click", (e) => e.stopPropagation());
   const title = document.createElement("div");
   title.style.color = THEME.accent;
-  title.textContent = TEXT.stairsTitle;
+  title.style.whiteSpace = "pre";
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", gap: "8px" });
+  /** @type {HTMLButtonElement[]} */
+  const made = [];
   for (const [label, onClick] of /** @type {[string, () => void][]} */ ([[TEXT.stairsGo, handlers.onDescend], [TEXT.stairsStay, handlers.onStay]])) {
     const b = document.createElement("button");
     b.type = "button";
@@ -31,12 +34,17 @@ export function createStairsDialog(handlers) {
     });
     b.addEventListener("click", onClick);
     buttons.append(b);
+    made.push(b);
   }
+  const [go] = made;
   element.append(title, buttons);
   return {
     element,
     update(state) {
       element.style.display = state.status === "playing" && state.stairsPrompt ? "flex" : "none";
+      const sealed = stairsSealed(state);
+      title.textContent = sealed ? TEXT.stairsSealedTitle : TEXT.stairsTitle;
+      go.style.display = sealed ? "none" : "inline-block";
     },
   };
 }

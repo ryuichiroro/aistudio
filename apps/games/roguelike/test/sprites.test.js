@@ -4,7 +4,7 @@ import { checkSprite, spriteSize } from "@kit/pixel";
 import { SPECIES } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import {
-  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES,
+  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES, SEAL_SPRITE,
 } from "../src/data/sprites/index.js";
 
 /**
@@ -65,4 +65,9 @@ test("ボス部屋の絵は 16×16 で、明るい版・暗い版のパレット
   });
   assert.equal(BOSS_TILES.candle.length, 3);
   assert.deepEqual(Object.keys(BOSS_TILES.palettes.lit).sort(), Object.keys(BOSS_TILES.palettes.seen).sort());
+});
+
+test("封印の絵は 16×16 で、明るい版・暗い版のパレットに記号がそろう", () => {
+  assertSprite("seal lit", SEAL_SPRITE.rows, SEAL_SPRITE.palettes.lit);
+  assertSprite("seal seen", SEAL_SPRITE.rows, SEAL_SPRITE.palettes.seen);
 });

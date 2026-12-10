@@ -33,14 +33,14 @@ export function recruitChance(species, playerLevel, bonus) {
 
 /**
  * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
- * ボスと、申し出が残っているときは判定しない（rng を進めない）。
+ * ボス・中ボスと、申し出が残っているときは判定しない（rng を進めない）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  */
 export function rollRecruit(draft, rng, m) {
   const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus + partyRecruitBonus(draft));
-  if (chance <= 0 || draft.offer || !rng.chance(chance)) return;
+  if (chance <= 0 || m.home || draft.offer || !rng.chance(chance)) return;
   const name = monsterName(m);
   draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y };
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
@@ -56,7 +56,7 @@ export function allyFromOffer(state, offer) {
   /** @type {Ally} */
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
-    x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+    x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

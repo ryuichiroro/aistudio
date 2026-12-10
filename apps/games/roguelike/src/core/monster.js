@@ -1,8 +1,8 @@
 // モンスターの生成と出現（GD 6 章）。
 import { toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
-import { SHINY_MARK } from "../data/messages.js";
-import { BOSS, SPAWN } from "../data/rules.js";
+import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
+import { BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
@@ -24,6 +24,8 @@ import { roomAt, visibleIndices } from "./vision.js";
  * @property {boolean} shiny 色違いか
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠っている残りターン（0 なら起きている）
+ * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
+ * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
  */
 
 /**
@@ -32,16 +34,44 @@ import { roomAt, visibleIndices } from "./vision.js";
  */
 
 /**
- * 個体を作る。色違い → 個体値の順に決める（rng は 5 回進む）。HP は最大値で始まる。
+ * 個体を作る。色違い → 個体値の順に決める（rng は 5 回進む）。HP は最大値で始まる。scale の既定は 1。
  * @param {Rng} rng
- * @param {{ id: number, species: string, level: number, x: number, y: number }} spec
+ * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number }} spec
  * @returns {Monster}
  */
 export function createMonster(rng, spec) {
   const shiny = rollShiny(rng);
   const ivs = rollIvs(rng, shiny);
-  const hp = computeStats(speciesById(spec.species), ivs, spec.level).hp;
-  return { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp, ivs, shiny, goal: null, sleep: 0 };
+  /** @type {Monster} */
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, home: null };
+  m.hp = monsterStats(m).hp;
+  return m;
+}
+
+/**
+ * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、色違いにならない、持ち場はいるマス。rng は 4 回進む。
+ * @param {Rng} rng
+ * @param {{ id: number, species: string, floor: number, x: number, y: number }} spec
+ * @returns {Monster}
+ */
+export function createMidBoss(rng, spec) {
+  const ivs = rollIvs(rng, false);
+  /** @type {Monster} */
+  const m = {
+    id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.floor + MIDBOSS.levelBonus, hp: 0, ivs, shiny: false,
+    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, home: { x: spec.x, y: spec.y },
+  };
+  m.hp = monsterStats(m).hp;
+  return m;
+}
+
+/**
+ * 階層の倍率: 1 + perFloor × (階 − 1)。
+ * @param {number} floor
+ * @returns {number}
+ */
+export function floorScale(floor) {
+  return 1 + FLOOR_SCALE.perFloor * (floor - 1);
 }
 
 /**
@@ -52,25 +82,29 @@ export function createMonster(rng, spec) {
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
-  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0 };
+  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null };
 }
 
 /**
- * 表示名（色違いは印つき）。
- * @param {Monster} m
+ * 表示名（色違い・中ボスは印つき）。
+ * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null }} m
  * @returns {string}
  */
 export function monsterName(m) {
-  return speciesById(m.species).name + (m.shiny ? SHINY_MARK : "");
+  return speciesById(m.species).name + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
 }
 
 /**
- * 個体の現在の能力値（最大値）。
- * @param {Monster} m
+ * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に掛けて切り捨てる。
+ * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
-  return computeStats(speciesById(m.species), m.ivs, m.level);
+  const stats = computeStats(speciesById(m.species), m.ivs, m.level);
+  const scale = m.scale ?? 1;
+  if (scale === 1) return stats;
+  for (const k of STAT_KEYS) stats[k] = Math.floor(stats[k] * scale);
+  return stats;
 }
 
 /**
@@ -110,7 +144,7 @@ export function spawnMonster(rng, state) {
     const taken = (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies].some((m) => m.x === p.x && m.y === p.y);
     if (taken || visible.has(toIndex(p, map.width))) continue;
     const species = rng.pick(speciesForFloor(state.floor));
-    return createMonster(rng, { id: state.nextId, species, level: rollLevel(rng, state.floor), x: p.x, y: p.y });
+    return createMonster(rng, { id: state.nextId, species, level: rollLevel(rng, state.floor), x: p.x, y: p.y, scale: floorScale(state.floor) });
   }
   return null;
 }

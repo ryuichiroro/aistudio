@@ -59,7 +59,7 @@ const root = getRoot();
 let state = newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -80,6 +80,7 @@ const screen = createRenderer(root, {
   onDescend: () => dispatch({ type: "descend" }),
   onStay: () => dispatch({ type: "stay" }),
   onCancelAim: () => { view.aiming = null; redraw(); },
+  onCloseMap: () => { view.mapOpen = false; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
 });
@@ -108,6 +109,7 @@ function dispatch(action) {
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
     view.equipPick = view.aiming = null;
+    view.mapOpen = false;
     screen.menu.close();
   }
   redraw();
@@ -203,6 +205,10 @@ function handleInput(input) {
     return;
   }
   if (!view.started) return;
+  if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）
+    if (input.type === "map" || input.type === "close") { view.mapOpen = false; redraw(); }
+    return;
+  }
   if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
     const index = view.aiming;
     if (input.type === "move") { view.aiming = null; dispatch({ type: "use", index, dir: input.dir }); redraw(); }
@@ -218,6 +224,11 @@ function handleInput(input) {
   switch (input.type) {
     case "status":
       handleUi({ type: "openSheet", target: "player" });
+      return;
+    case "map":
+      screen.menu.close();
+      view.mapOpen = true;
+      redraw();
       return;
     case "inventory":
       view.inventoryOpen = !view.inventoryOpen;

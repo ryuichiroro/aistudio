@@ -1,20 +1,22 @@
 // ダンジョン生成（GD 4 章）。部屋を重ならないように置き、隣どうしを L 字の通路でつなぐ。
-import { MAP_SIZE, ROOMS, MAX_REGENERATE, TILE } from "../data/dungeon.js";
+import { ROOMS, MAX_REGENERATE, TILE } from "../data/dungeon.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Room 内側の床の左上と寸法 */
 /** @typedef {{ width: number, height: number, tiles: number[], rooms: Room[] }} DungeonMap tiles は行優先 */
+/** @typedef {{ width: number, height: number, roomsMin: number, roomsMax: number }} Layout 大きさと部屋数（data/dungeon.js の FLOOR_LAYOUT の行） */
 
 /**
- * 1 階分のマップを作る。同じ rng の状態からは同じマップになる。rng は進む。
+ * 1 階分のマップを layout の大きさ・部屋数で作る。同じ rng の状態からは同じマップになる。rng は進む。
  * @param {Rng} rng
+ * @param {Layout} layout
  * @returns {DungeonMap}
  */
-export function generateDungeon(rng) {
+export function generateDungeon(rng, layout) {
   for (let i = 0; i < MAX_REGENERATE; i++) {
-    const rooms = placeRooms(rng, rng.int(ROOMS.minCount, ROOMS.maxCount));
-    if (rooms.length >= ROOMS.minCount) return carve(rng, rooms);
+    const rooms = placeRooms(rng, layout, rng.int(layout.roomsMin, layout.roomsMax));
+    if (rooms.length >= layout.roomsMin) return carve(rng, layout, rooms);
   }
   throw new Error("generateDungeon: 部屋を置けませんでした（data/dungeon.js の数値を確認）");
 }
@@ -40,11 +42,12 @@ export function randomPointInRoom(rng, room) {
 
 /**
  * @param {Rng} rng
+ * @param {Layout} layout
  * @param {number} target
  * @returns {Room[]}
  */
-function placeRooms(rng, target) {
-  const { width, height } = MAP_SIZE;
+function placeRooms(rng, layout, target) {
+  const { width, height } = layout;
   /** @type {Room[]} */
   const rooms = [];
   for (let i = 0; i < ROOMS.placeAttempts && rooms.length < target; i++) {
@@ -69,11 +72,12 @@ function overlaps(a, b, margin) {
 /**
  * 壁で埋めたマップに部屋と通路を掘る。部屋は左から順に並べ、隣どうしをつなぐので全部屋が連結する。
  * @param {Rng} rng
+ * @param {Layout} layout
  * @param {Room[]} placed
  * @returns {DungeonMap}
  */
-function carve(rng, placed) {
-  const { width, height } = MAP_SIZE;
+function carve(rng, layout, placed) {
+  const { width, height } = layout;
   const tiles = new Array(width * height).fill(TILE.wall);
   const rooms = placed.slice().sort((a, b) => a.x - b.x || a.y - b.y);
   /** @param {number} x @param {number} y */

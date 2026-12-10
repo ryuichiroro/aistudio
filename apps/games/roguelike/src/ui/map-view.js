@@ -1,0 +1,93 @@
+// ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
+import { TILE } from "../data/dungeon.js";
+import { speciesById } from "../data/monsters.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+
+/**
+ * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと中ボス・ボスの印も描く。
+ * @param {HTMLCanvasElement} canvas
+ * @param {GameState} state
+ * @param {number} cellPx 1 以上の整数
+ * @param {boolean} full
+ */
+export function drawMap(canvas, state, cellPx, full) {
+  const { width, height, tiles } = state.map;
+  if (canvas.width !== width * cellPx || canvas.height !== height * cellPx) {
+    canvas.width = width * cellPx;
+    canvas.height = height * cellPx;
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const colors = MAP_VIEW.colors;
+  for (let i = 0; i < tiles.length; i++) {
+    if (state.seen[i] !== 1) continue;
+    ctx.fillStyle = tiles[i] === TILE.wall ? colors.wall : colors.floor;
+    ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
+  }
+  /** @param {{ x: number, y: number }} p @param {string} color @param {number} size マスに対する大きさ */
+  const mark = (p, color, size) => {
+    const s = Math.max(1, Math.round(cellPx * size));
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round((p.x + 0.5) * cellPx - s / 2), Math.round((p.y + 0.5) * cellPx - s / 2), s, s);
+  };
+  const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
+  const stairs = tiles.indexOf(TILE.stairs);
+  if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.big);
+  if (full) {
+    for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
+    for (const m of state.monsters) {
+      if ((m.home || speciesById(m.species).boss) && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
+    }
+  }
+  for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
+  mark(state.player, colors.player, MAP_VIEW.markSize.big);
+}
+
+/**
+ * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
+ * @param {HTMLElement} board
+ * @param {{ onClose: () => void }} handlers 全体マップをクリックした
+ * @returns {{ update: (state: GameState, open: boolean) => void }} open は全体マップを出すか
+ */
+export function createMapViews(board, handlers) {
+  const mini = document.createElement("canvas");
+  Object.assign(mini.style, {
+    position: "absolute", right: "4px", top: "4px", pointerEvents: "none", imageRendering: "pixelated",
+    background: MAP_VIEW.colors.background, opacity: String(MAP_VIEW.miniOpacity), borderRadius: `${THEME.radius}px`,
+  });
+  const fullBox = document.createElement("div");
+  Object.assign(fullBox.style, {
+    position: "absolute", inset: "0", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center",
+    gap: "6px", background: THEME.overlay, cursor: "pointer", zIndex: "1",
+  });
+  fullBox.dataset.map = "full";
+  const title = document.createElement("div");
+  title.textContent = TEXT.mapTitle;
+  title.style.color = THEME.accent;
+  const fullCanvas = document.createElement("canvas");
+  fullCanvas.style.imageRendering = "pixelated";
+  fullBox.append(title, fullCanvas);
+  fullBox.addEventListener("click", (e) => { e.stopPropagation(); handlers.onClose(); });
+  board.append(mini, fullBox);
+
+  return {
+    update(state, open) {
+      const ratio = window.devicePixelRatio || 1;
+      const { width, height } = state.map;
+      const miniCss = Math.max(1, Math.min(MAP_VIEW.miniCellPx, Math.floor((board.clientWidth * MAP_VIEW.miniWidthRatio) / width)));
+      drawMap(mini, state, Math.max(1, Math.round(miniCss * ratio)), false);
+      mini.style.width = `${width * miniCss}px`;
+      mini.style.height = `${height * miniCss}px`;
+      mini.style.display = open ? "none" : "block";
+      fullBox.style.display = open ? "flex" : "none";
+      if (!open) return;
+      const fullCss = Math.max(1, Math.floor(Math.min((board.clientWidth * 0.95) / width, (board.clientHeight * 0.85) / height)));
+      drawMap(fullCanvas, state, Math.max(1, Math.round(fullCss * ratio)), true);
+      fullCanvas.style.width = `${width * fullCss}px`;
+      fullCanvas.style.height = `${height * fullCss}px`;
+    },
+  };
+}

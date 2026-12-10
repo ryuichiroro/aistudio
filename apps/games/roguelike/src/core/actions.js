@@ -7,7 +7,8 @@ import { allyPower, boosted, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
-import { returnEquipment } from "./equipment.js";
+import { dropCellNear, returnEquipment } from "./equipment.js";
+import { MIDBOSS_DROPS, itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -104,6 +105,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
     pushLog(draft, MESSAGES.cleared(name));
     return;
   }
+  if (target.home) dropTreasure(draft, rng, target);
   const base = species.exp * target.level;
   gainExp(draft, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, ally, expShare(base, killer === ally));
@@ -127,4 +129,20 @@ export function expShare(base, isKiller) {
  */
 function at(p) {
   return { x: p.x, y: p.y };
+}
+
+/**
+ * 中ボスが落とす物（MIDBOSS_DROPS の重みで 1 つ。rng は 1 回進む）を倒れた場所に置く。埋まっていれば近くの空いた床。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} m
+ */
+function dropTreasure(draft, rng, m) {
+  const total = MIDBOSS_DROPS.reduce((sum, d) => sum + d.weight, 0);
+  let r = rng.float() * total;
+  const drop = MIDBOSS_DROPS.find((d) => (r -= d.weight) < 0) ?? MIDBOSS_DROPS[MIDBOSS_DROPS.length - 1];
+  const at = dropCellNear(draft, m);
+  if (!at) return;
+  draft.items.push({ kind: drop.id, x: at.x, y: at.y });
+  pushLog(draft, MESSAGES.treasure(monsterName(m), itemById(drop.id).name));
 }
