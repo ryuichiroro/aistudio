@@ -1,0 +1,21 @@
+# roguelike
+
+階層式ローグライク。倒したモンスターが個体値つきで仲間になる。
+**仕様は `GAME-DESIGN.md`**（必要な章だけ読む）。フェーズは `docs/ROADMAP.md`。
+
+## 構成
+- `src/main.js` … 起動。シード決定、入力の接続、描画ループ
+- `src/core/` … 純粋なゲームロジック。中心は `reduce(state, action) → state`
+- `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
+- `src/ui/` … 描画のみ
+- `test/` … core と data のテスト
+
+## 設計ルール
+- **core は純粋。** DOM・`Math.random`・`localStorage`・`Date` 禁止。乱数は `@kit/rng`、その状態は state に数値で持つ
+- 同じ state と action からは常に同じ結果。reduce は入力 state を変更しない
+- **数値・色・文言はすべて src/data。** core / ui に直書きしない
+- **ui は描画のみ。** 入力はアクション（例: `{ type: "move", dir }`）に変換して dispatch に渡す
+- **状態は JSON 化できるプレーンなオブジェクト。** クラス・関数・Map/Set を入れない（あとで保存を足すため）
+- 依存の向き: ui → core → data
+- 名前・文言はオリジナル。既存作品の名称や決まり文句を使わない
+- 「あとで足す」機能（GD 12 章）は作らない。ただし種族・階層・アイテムは data の追加だけで増やせる形にする

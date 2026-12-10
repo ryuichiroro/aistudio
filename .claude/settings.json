@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(npm run check:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npm run sync:*)",
+      "PowerShell(npm test)",
+      "PowerShell(npm test:*)",
+      "PowerShell(npm run test:*)",
+      "PowerShell(npm run check:*)",
+      "PowerShell(npm run dev:*)",
+      "PowerShell(npm run sync:*)"
+    ],
+    "deny": [
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(**/package-lock.json)",
+      "Read(**/*.png)",
+      "Read(**/*.jpg)",
+      "Read(**/*.jpeg)",
+      "Read(**/*.gif)",
+      "Read(**/*.webp)",
+      "Read(**/*.ico)",
+      "Read(**/*.mp3)",
+      "Read(**/*.ogg)",
+      "Read(**/*.wav)",
+      "Read(**/*.m4a)",
+      "Read(**/*.woff)",
+      "Read(**/*.woff2)",
+      "Read(**/*.ttf)"
+    ]
+  }
+}

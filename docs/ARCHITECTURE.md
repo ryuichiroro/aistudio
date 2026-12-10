@@ -1,0 +1,53 @@
+# ARCHITECTURE
+
+## 構成
+```
+/
+├─ package.json          workspaces: ["packages/*", "apps/*/*"], engines.node >=22, devDependencies: typescript のみ
+├─ tsconfig.json         allowJs, checkJs, noEmit, strict, module/moduleResolution: nodenext, lib: dom + es2023
+├─ .gitattributes        * text=auto eol=lf（画像・音声は binary）
+├─ .editorconfig / .gitignore
+├─ apps/games/roguelike/ 最初のプロジェクト
+├─ packages/<名前>/      @kit/<名前>（必要になったフェーズで作る）
+├─ scripts/              dev-server.js, sync.js, test.js, check.js
+└─ docs/
+```
+
+### アプリの形
+- `package.json`: name, private, type: module, displayName, description, `dependencies: {"@kit/x": "*"}`
+- `index.html`: `<!-- importmap:start -->`〜`<!-- importmap:end -->` の間を sync が生成
+- `src/`, `test/`, `CLAUDE.md`（固有ルール）
+
+### パッケージの形
+- `package.json`: name `@kit/<名前>`, private, type: module, `exports: "./src/index.js"`, 依存は他の @kit のみ
+- `README.md`: 冒頭数行に API 要約（関数名と引数・戻り値）
+- `src/index.js`（唯一の入口）, `test/`
+
+## 共有の仕組み
+- **Node（テスト・型検査）:** npm workspaces が `node_modules/@kit/*` をリンクし、`import '@kit/rng'` で解決
+- **ブラウザ:** 各アプリの index.html の import map で `@kit/*` → `packages/*/src/index.js` を解決
+- **sync.js:** アプリの package.json の `@kit/*` 依存を推移的にたどり、index.html からの**相対パス**で import map を書き込む。相対パスなので dev-server でも GitHub Pages でも同じ HTML が動く
+- **dev-server.js:** node:http でリポジトリルートを配信（MIME 対応）。`/` から roguelike へのリンク
+- **test.js / check.js:** node:test の run() と tsc を包み、成功時 1 行・失敗時は失敗箇所だけを出す。test は名前で対象を絞れる
+- **依存の向き:** apps → packages のみ。アプリ間、packages → apps は禁止（当面はレビューで守る）
+
+## 公開（P5）
+- GitHub Actions でリポジトリから node_modules・test・docs 等を除いたファイルを GitHub Pages にアップロード
+- 階層はそのまま。ルート index.html から roguelike へリンク、アプリは `/apps/games/roguelike/`
+
+## 育て方（今は作らない）
+| きっかけ | 足すもの |
+|---|---|
+| 2 つ目のプロジェクトを作るとき | `templates/` と新規作成スクリプト（`npm run new`） |
+| 〃 | 依存ルールの自動検査（未宣言 @kit・アプリ間・循環・プロジェクト外への相対 import） |
+| 〃 | プロジェクト一覧ページ（package.json の displayName / description から生成） |
+| 〃 | CI（test + check） |
+| パッケージが 5 つを超えたとき | `npm run map`（全パッケージの公開関数を 1 行ずつ出す） |
+| ROADMAP の決定が増えたとき | 古い決定を `docs/decisions-archive.md` へ |
+
+## 決定ログ
+- 2026-12-10 最小構成で始め、必要になったら足す — 空の入れ物の保守を避ける
+- 2026-12-10 ビルドなし・実行時依存ゼロ、型は JSDoc + tsc — 保守を減らす
+- 2026-12-10 Node は workspaces、ブラウザは import map — 同じ `@kit/*` 指定子で両方動く
+- 2026-12-10 import map は sync が相対パスで生成 — 書き漏れ防止、dev と本番で HTML を変えない
+- 2026-12-10 scripts に test.js / check.js — 成功 1 行・失敗箇所のみの出力でトークンを節約
