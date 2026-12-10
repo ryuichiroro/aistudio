@@ -23,6 +23,8 @@ export const FX = Object.freeze({
   /** ボスのオーラ（明滅の周期と濃さ）。ボスは通常の bossScale 倍で描く */
   aura: Object.freeze({ periodMs: 1400, minAlpha: 0.12, maxAlpha: 0.32, radius: 1.1 }),
   bossScale: 2,
+  /** 轟きの札の揺れとフラッシュ */
+  blast: Object.freeze({ shake: Object.freeze({ duration: 260, amplitude: 0.12 }), flash: Object.freeze({ duration: 200, peak: 0.45 }) }),
   /** 同じ入力がこの間隔より早く続いたら（押しっぱなし）speed 倍で早送り */
   fastForward: Object.freeze({ speed: 3, repeatWindowMs: 260 }),
   /** 「動きを減らす」設定での弱め方（揺れ・フラッシュ・踏み込みの強さ、長さ） */
@@ -36,6 +38,7 @@ export const FX_COLORS = Object.freeze({
   playerDamage: COLOR.danger,
   heal: COLOR.success,
   miss: COLOR.muted,
+  sleep: COLOR.accent,
   slash: COLOR.text,
   impact: COLOR.danger,
   particle: COLOR.text,
@@ -47,6 +50,7 @@ export const FX_COLORS = Object.freeze({
 
 export const FX_TEXT = Object.freeze({
   miss: "ミス",
+  sleep: "Zz",
   /** @param {number} n */
   damage: (n) => String(n),
   /** @param {number} n */

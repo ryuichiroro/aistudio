@@ -7,6 +7,7 @@ import { visibleMonsterAt } from "./core/command.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
 import { DEBUG_BOSS, FLOORS, HIGH_SCORES, RECRUIT } from "./data/rules.js";
 import { FX } from "./data/fx.js";
+import { itemById } from "./data/items.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { MENU_WIDTH } from "./data/view.js";
 import { createRenderer } from "./ui/render.js";
@@ -58,7 +59,7 @@ const root = getRoot();
 let state = newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, fxSpeed: 1,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -73,13 +74,12 @@ const screen = createRenderer(root, {
     screen.menu.close();
     dispatch({ type: "attack", id });
   },
-  onUse(index) {
-    dispatch({ type: "use", index });
-  },
+  onUse: chooseItem,
   onUi: handleUi,
   onAnswer: answer,
   onDescend: () => dispatch({ type: "descend" }),
   onStay: () => dispatch({ type: "stay" }),
+  onCancelAim: () => { view.aiming = null; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
 });
@@ -107,6 +107,7 @@ function dispatch(action) {
     }
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
+    view.equipPick = view.aiming = null;
     screen.menu.close();
   }
   redraw();
@@ -121,9 +122,22 @@ function answer(accept) {
   dispatch({ type: "recruit", accept });
 }
 
-/** @returns {boolean} ステータス画面か比較画面が開いているか（その間はターンを進めない） */
+/** @returns {boolean} ステータス画面・比較画面・装備の相手選びが開いているか（その間はターンを進めない） */
 function overlayOpen() {
-  return view.sheet !== null || view.compare !== null;
+  return view.sheet !== null || view.compare !== null || view.equipPick !== null;
+}
+
+/**
+ * 持ち物の index 番目を選んだ: 装備品なら相手選び、投げるものなら向きの選択、それ以外はすぐ使う。
+ * @param {number} index
+ */
+function chooseItem(index) {
+  const kind = state.inventory[index];
+  if (!view.started || state.status !== "playing" || kind === undefined) return;
+  const effect = itemById(kind).effect;
+  if (effect === "equip") { view.equipPick = index; redraw(); return; }
+  if (effect === "throw") { view.aiming = index; redraw(); return; }
+  dispatch({ type: "use", index });
 }
 
 /**
@@ -137,8 +151,18 @@ function handleUi(cmd) {
     case "openSheet":
       if (!view.compare) view.sheet = { target: cmd.target, confirming: false };
       break;
+    case "equipTo": {
+      const index = view.equipPick;
+      view.equipPick = null;
+      if (index !== null) dispatch({ type: "equip", index, target: cmd.target });
+      break;
+    }
+    case "unequip":
+      dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
+      break;
     case "back":
-      if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
+      if (view.equipPick !== null) view.equipPick = null;
+      else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
       else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: false } : null;
       break;
     case "askFarewell":
@@ -179,6 +203,12 @@ function handleInput(input) {
     return;
   }
   if (!view.started) return;
+  if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
+    const index = view.aiming;
+    if (input.type === "move") { view.aiming = null; dispatch({ type: "use", index, dir: input.dir }); redraw(); }
+    else if (input.type === "close") { view.aiming = null; redraw(); }
+    return;
+  }
   if (overlayOpen()) { // 重ねた画面の操作だけ受け付ける
     if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) handleUi({ type: "back" });
     else if (input.type === "confirm" && view.compare?.pick != null) handleUi({ type: "replace" });
@@ -198,7 +228,7 @@ function handleInput(input) {
       redraw();
       return;
     case "slot":
-      if (view.inventoryOpen) dispatch({ type: "use", index: input.index });
+      if (view.inventoryOpen) chooseItem(input.index);
       return;
     case "close":
       if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }

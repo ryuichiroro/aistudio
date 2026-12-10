@@ -84,6 +84,24 @@ export function createFx(options) {
           case "heal":
             add({ kind: "popup", at: unitAt(next, e.unit) ?? next.player, text: FX_TEXT.heal(e.amount), color: FX_COLORS.heal }, FX.popup.duration);
             break;
+          case "damage": {
+            const blink = tune(FX.blink);
+            add({ kind: "strike", at: e.at, slash: false }, FX.strike.duration);
+            add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration);
+            add({ kind: "popup", at: e.at, text: FX_TEXT.damage(e.amount), color: FX_COLORS.damage }, FX.popup.duration);
+            break;
+          }
+          case "effect":
+            if (e.effect === "sleep") add({ kind: "popup", at: e.at, text: FX_TEXT.sleep, color: FX_COLORS.sleep }, FX.popup.duration);
+            else if (e.effect === "boost") add({ kind: "glow", at: e.at }, FX.levelUp.duration);
+            else if (e.effect === "warp") add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
+            else {
+              const shake = tune(FX.blast.shake);
+              const flash = tune(FX.blast.flash);
+              add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
+              add({ kind: "flash", peak: flash.peak }, flash.duration);
+            }
+            break;
           case "bossRoom": {
             const shake = tune(FX.bossEnter.shake);
             add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);

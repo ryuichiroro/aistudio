@@ -3,12 +3,13 @@ import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER 
 import { FX_COLORS } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
+import { createAimHint } from "./aim.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { createSwipe } from "@kit/input";
 import { createTooltip } from "@kit/tooltip";
 import { LEVEL } from "../data/rules.js";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
-import { playerStats } from "../core/stats.js";
+import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
@@ -22,7 +23,8 @@ import { initLayout, applyLayout } from "./layout.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number }} ViewState
+ * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -33,6 +35,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
  * @property {() => void} onStay 階段の確認でとどまる
+ * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・画面ボタン・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
@@ -71,6 +74,7 @@ export function createRenderer(root, handlers) {
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
+  const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const fx = createFx({ reduced: () => motion.matches });
   const banner = document.createElement("div");
@@ -83,7 +87,7 @@ export function createRenderer(root, handlers) {
   const screens = createScreens({ onConfirm: handlers.onConfirm });
   const side = document.createElement("div");
   side.append(scroll, controls.element);
-  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, overlay.element, screens.element);
+  root.replaceChildren(main, side, menu.element, offer.element, stairs.element, aim.element, overlay.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: controls.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -152,7 +156,7 @@ export function createRenderer(root, handlers) {
       last = state;
       lastView = view;
       const p = state.player;
-      const maxHp = playerStats(p.level).hp;
+      const maxHp = playerPower(state).hp;
       const nextExp = p.level < LEVEL.maxLevel ? expForNext(p.level) : null;
       status.textContent = TEXT.status({ ...p, floor: state.floor, maxHp, nextExp, turn: state.turn });
       const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
@@ -165,6 +169,7 @@ export function createRenderer(root, handlers) {
       offer.update(state, view.compare !== null);
       overlay.update(state, view);
       stairs.update(state);
+      aim.update(state, view.aiming);
       screens.update(state, view, fx.holding(now));
     },
   };

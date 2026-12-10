@@ -50,6 +50,15 @@ export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: 
 /** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、出てから消え始めるまでの割合 */
 export const BANNER = Object.freeze({ widthRatio: 0.09, fadeFrom: 0.7 });
 
+/**
+ * 補正の印（例: " (+3)"）。0 なら空。
+ * @param {number} n
+ * @returns {string}
+ */
+function bonusMark(n) {
+  return n > 0 ? ` (+${n})` : "";
+}
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -59,6 +68,7 @@ export const TEXT = Object.freeze({
     "斜め: QEZC / テンキー 7913　足踏み: スペース",
     "階段を降りる: 階段の上で Enter（とどまっても後で進める）",
     "持ち物: I（番号キーかクリックで使う。乗せると説明）",
+    "装備品は選ぶと着ける相手を選ぶ。投げる物は選んでから向き",
     "仲間一覧: P　モンスターをクリック: 攻撃・調べる",
     "ステータス: T / 上の Lv・HP や仲間の表示をクリック",
     "仲間の申し出: Enter で加える / Esc で断る",
@@ -95,8 +105,8 @@ export const TEXT = Object.freeze({
   sheetHp: (hp, max) => `HP ${hp}/${max}`,
   /** @param {number} satiety @param {number} max */
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
-  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s */
-  sheetStats: (s) => `攻撃 ${s.atk}　防御 ${s.def}　速さ ${s.spd}`,
+  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s 補正込み @param {{ atk: number, def: number }} bonus 装備の補正 */
+  sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}`,
   /** @param {string} species @param {string} rank @param {boolean} shiny */
   sheetSpecies: (species, rank, shiny) => `${species}　ランク ${rank}　${shiny ? "色違い" : "通常の色"}`,
   /** @param {number} total */
@@ -109,8 +119,20 @@ export const TEXT = Object.freeze({
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
   equipNone: "なし",
+  /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
+  sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
+  /** @param {{ atk?: number, def?: number }} bonus */
+  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : ""].filter(Boolean).join(" "),
+  /** @param {number} turns */
+  effectBoost: (turns) => `奮い立ち（残り ${turns}）`,
   /** @param {string} slot @param {string} name */
-  sheetEquip: (slot, name) => `  ${slot} ${name}`,
+  unequipButton: (slot, name) => `外す: ${slot} ${name}`,
+  /** @param {string} item */
+  equipWho: (item) => `${item}をだれに装備する？`,
+  equipSelf: "自分",
+  /** @param {string} item */
+  aimTitle: (item) => `${item}を投げる向きを選ぶ`,
+  aimHint: "移動キー / パッド / スワイプ",
   /** @param {string[]} effects */
   sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
   /** @param {{ kills: number, recruits: number, turn: number }} s */

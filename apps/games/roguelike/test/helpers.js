@@ -34,7 +34,7 @@ export function fromAscii(rows, options = {}) {
       if (LEGEND[c]) {
         const m = {
           id: monsters.length + 1, species: LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
-          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null,
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0,
         };
         m.hp = monsterStats(m).hp;
         monsters.push(m);
@@ -42,7 +42,7 @@ export function fromAscii(rows, options = {}) {
       if (ALLY_LEGEND[c]) {
         const a = {
           id: 100 + allies.length, species: ALLY_LEGEND[c], x, y, level: options.level ?? 1, hp: 0,
-          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+          ivs: { hp: iv, atk: iv, def: iv, spd: iv }, shiny: false, goal: null, sleep: 0, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
         };
         a.hp = monsterStats(a).hp;
         allies.push(a);
@@ -56,6 +56,6 @@ export function fromAscii(rows, options = {}) {
     seen: new Array(width * height).fill(0),
     player: { ...player, level: PLAYER.startLevel, hp: playerStats(PLAYER.startLevel).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters, allies, offer: null, recruits: 0, items: [], inventory: [], recruitBonus: 0, nextId: monsters.length + 1, kills: 0, log: [],
-    events: [], bossRoom: null, bossMet: false, stairsPrompt: false,
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null,
   };
 }

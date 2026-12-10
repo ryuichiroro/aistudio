@@ -1,0 +1,92 @@
+// 装備と一時的な効果を足した能力値（GD 5 章・9.1）。戦闘・表示はここを通す。state を変えない。
+import { EQUIP_SLOTS } from "../data/rules.js";
+import { itemById } from "../data/items.js";
+import { playerStats } from "./stats.js";
+import { monsterStats } from "./monster.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("./stats.js").Stats} Stats */
+/** @typedef {import("./equipment.js").Equipment} Equipment */
+/** @typedef {import("../data/items.js").Special} Special */
+
+/**
+ * 装備の補正の合計（攻撃・防御）。
+ * @param {Equipment} equipment
+ * @returns {{ atk: number, def: number }}
+ */
+export function equipBonus(equipment) {
+  const out = { atk: 0, def: 0 };
+  for (const slot of EQUIP_SLOTS) {
+    const kind = equipment[slot];
+    if (!kind) continue;
+    const bonus = itemById(kind).bonus;
+    out.atk += bonus?.atk ?? 0;
+    out.def += bonus?.def ?? 0;
+  }
+  return out;
+}
+
+/**
+ * 着けているアクセサリの特殊効果の量（着けていなければ 0）。
+ * @param {Equipment} equipment
+ * @param {Special} special
+ * @returns {number}
+ */
+export function specialAmount(equipment, special) {
+  let best = 0;
+  for (const slot of EQUIP_SLOTS) {
+    const kind = equipment[slot];
+    if (!kind) continue;
+    const item = itemById(kind);
+    if (item.special === special) best = Math.max(best, item.amount);
+  }
+  return best;
+}
+
+/**
+ * プレイヤーの能力値（装備の補正込み。奮い立ちは含めない）。
+ * @param {GameState} state
+ * @returns {Stats}
+ */
+export function playerPower(state) {
+  return withBonus(playerStats(state.player.level), state.player.equipment);
+}
+
+/**
+ * 仲間の能力値（装備の補正込み。奮い立ちは含めない）。
+ * @param {Ally} ally
+ * @returns {Stats}
+ */
+export function allyPower(ally) {
+  return withBonus(monsterStats(ally), ally.equipment);
+}
+
+/**
+ * 攻撃に使う値: 攻撃 × 奮い立ちの倍率（効いている間だけ）。
+ * @param {GameState} state
+ * @param {number} atk
+ * @returns {number}
+ */
+export function boosted(state, atk) {
+  return state.boost && state.boost.turns > 0 ? atk * state.boost.rate : atk;
+}
+
+/**
+ * パーティ（自分と仲間）の誰かが着けている仲間率の加算（いちばん大きいもの）。
+ * @param {GameState} state
+ * @returns {number}
+ */
+export function partyRecruitBonus(state) {
+  return Math.max(specialAmount(state.player.equipment, "recruit"), ...state.allies.map((a) => specialAmount(a.equipment, "recruit")));
+}
+
+/**
+ * @param {Stats} stats
+ * @param {Equipment} equipment
+ * @returns {Stats}
+ */
+function withBonus(stats, equipment) {
+  const bonus = equipBonus(equipment);
+  return { ...stats, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
+}

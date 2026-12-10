@@ -8,6 +8,7 @@ import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
 import { OOGURO_SPRITE } from "./ooguro.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
+import * as G from "./gear.js";
 import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -59,4 +60,21 @@ export const ITEM_SPRITES = Object.freeze({
   bread: BREAD_SPRITE,
   flute: FLUTE_SPRITE,
   chart: CHART_SPRITE,
+  fruit: G.FRUIT_SPRITE,
+  tonic: G.TONIC_SPRITE,
+  porridge: G.PORRIDGE_SPRITE,
+  pebble: G.PEBBLE_SPRITE,
+  thunder: G.THUNDER_SPRITE,
+  dust: G.DUST_SPRITE,
+  incense: G.INCENSE_SPRITE,
+  leap: G.LEAP_SPRITE,
+  club: G.CLUB_SPRITE,
+  dagger: G.DAGGER_SPRITE,
+  greatsword: G.GREATSWORD_SPRITE,
+  vest: G.VEST_SPRITE,
+  scale: G.SCALE_SPRITE,
+  ironmail: G.IRONMAIL_SPRITE,
+  sash: G.SASH_SPRITE,
+  bangle: G.BANGLE_SPRITE,
+  pendant: G.PENDANT_SPRITE,
 });

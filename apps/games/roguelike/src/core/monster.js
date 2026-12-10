@@ -23,6 +23,7 @@ import { roomAt, visibleIndices } from "./vision.js";
  * @property {Stats} ivs 個体値（以後変わらない）
  * @property {boolean} shiny 色違いか
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
+ * @property {number} sleep 眠っている残りターン（0 なら起きている）
  */
 
 /**
@@ -40,7 +41,7 @@ export function createMonster(rng, spec) {
   const shiny = rollShiny(rng);
   const ivs = rollIvs(rng, shiny);
   const hp = computeStats(speciesById(spec.species), ivs, spec.level).hp;
-  return { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp, ivs, shiny, goal: null };
+  return { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp, ivs, shiny, goal: null, sleep: 0 };
 }
 
 /**
@@ -51,7 +52,7 @@ export function createMonster(rng, spec) {
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
-  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null };
+  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0 };
 }
 
 /**

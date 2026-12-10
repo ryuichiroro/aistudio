@@ -76,7 +76,7 @@ test("乗ると自動で拾い、いっぱいなら拾わない", () => {
   assert.match(full.log.at(-1) ?? "", /拾えない/);
 });
 
-test("1 階に 3〜5 個置かれ、どれも床の上。重みどおりに出る", () => {
+test("1 階に 3〜5 個置かれ、どれも床の上。その階で出るものだけが重みどおりに出る", () => {
   for (let seed = 1; seed < 60; seed++) {
     const s = createGame(seed);
     assert.ok(s.items.length >= FLOORS.itemsMin && s.items.length <= FLOORS.itemsMax, `seed ${seed}`);
@@ -86,9 +86,11 @@ test("1 階に 3〜5 個置かれ、どれも床の上。重みどおりに出�
   /** @type {Record<string, number>} */
   const counts = {};
   const n = 20000;
-  for (let i = 0; i < n; i++) { const k = rollItemKind(rng); counts[k] = (counts[k] ?? 0) + 1; }
-  const total = ITEMS.reduce((a, i) => a + i.weight, 0);
-  for (const it of ITEMS) assert.ok(Math.abs(counts[it.id] / n - it.weight / total) < 0.02, it.id);
+  for (let i = 0; i < n; i++) { const k = rollItemKind(rng, 2); counts[k] = (counts[k] ?? 0) + 1; }
+  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= 2);
+  const total = pool.reduce((a, i) => a + i.weight, 0);
+  for (const it of pool) assert.ok(Math.abs(counts[it.id] / n - it.weight / total) < 0.02, it.id);
+  for (const it of ITEMS.filter((i) => (i.minFloor ?? 1) > 2)) assert.equal(counts[it.id], undefined, it.id);
 });
 
 test("全アイテムに絵がある", () => {
@@ -98,7 +100,9 @@ test("全アイテムに絵がある", () => {
 test("全アイテムに説明文があり、効果の量と食い違わない", () => {
   for (const item of ITEMS) {
     assert.ok(item.description.length > 0, item.id);
-    if (item.effect === "heal" || item.effect === "food") assert.ok(item.description.includes(String(item.amount)), item.id);
-    if (item.effect === "recruit") assert.ok(item.description.includes(`${Math.round(item.amount * 100)}%`), item.id);
+    if (item.effect === "heal" || item.effect === "food" || item.effect === "healParty" || item.effect === "blast" || item.effect === "throw") assert.ok(item.description.includes(String(item.amount)), item.id);
+    if (item.turns) assert.ok(item.description.includes(String(item.turns)), item.id);
+    for (const v of Object.values(item.bonus ?? {})) assert.ok(item.description.includes(`+${v}`), item.id);
+    if (item.effect === "recruit" || item.special === "recruit") assert.ok(item.description.includes(`${Math.round(item.amount * 100)}%`), item.id);
   }
 });

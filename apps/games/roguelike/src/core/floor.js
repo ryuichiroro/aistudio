@@ -34,7 +34,7 @@ export function enterFloor(draft, rng) {
   draft.player.y = pos.y;
   draft.monsters = [];
   placeAlliesNearPlayer(draft);
-  draft.items = placeItems(rng, map, pos);
+  draft.items = placeItems(rng, map, pos, draft.floor);
   draft.recruitBonus = 0;
   draft.bossRoom = null;
   draft.bossMet = false;

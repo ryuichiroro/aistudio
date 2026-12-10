@@ -9,6 +9,7 @@ import { monsterName, monsterStats } from "./monster.js";
 import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
 import { emptyEquipment, returnEquipment } from "./equipment.js";
+import { partyRecruitBonus } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -38,7 +39,7 @@ export function recruitChance(species, playerLevel, bonus) {
  * @param {Monster} m
  */
 export function rollRecruit(draft, rng, m) {
-  const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus);
+  const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus + partyRecruitBonus(draft));
   if (chance <= 0 || draft.offer || !rng.chance(chance)) return;
   const name = monsterName(m);
   draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y };
@@ -55,7 +56,7 @@ export function allyFromOffer(state, offer) {
   /** @type {Ally} */
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
-    x: offer.x, y: offer.y, hp: 0, goal: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
+    x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

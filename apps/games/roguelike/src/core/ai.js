@@ -15,12 +15,13 @@ import { allyAttack, enemyAttack } from "./actions.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 敵 m の 1 回の行動。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
+ * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  */
 export function enemyTurn(draft, rng, m) {
+  if (m.sleep > 0) { m.sleep -= 1; return; }
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;

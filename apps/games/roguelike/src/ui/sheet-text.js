@@ -3,8 +3,9 @@ import { TEXT, IV_STARS } from "../data/view.js";
 import { EQUIP_SLOTS, LEVEL, SATIETY, STAT_KEYS } from "../data/rules.js";
 import { speciesById } from "../data/monsters.js";
 import { itemById } from "../data/items.js";
-import { playerStats, ivTotal, rankOf } from "../core/stats.js";
-import { monsterName, monsterStats } from "../core/monster.js";
+import { ivTotal, rankOf } from "../core/stats.js";
+import { monsterName } from "../core/monster.js";
+import { allyPower, equipBonus, playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -28,15 +29,17 @@ export function ivStars(iv) {
  */
 export function playerSheet(state) {
   const p = state.player;
-  const stats = playerStats(p.level);
+  const stats = playerPower(state);
+  /** @type {string[]} */
+  const effects = state.boost ? [TEXT.effectBoost(state.boost.turns)] : [];
   return {
     title: TEXT.sheetPlayerTitle,
     lines: [
       levelLine(p),
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,
-      TEXT.sheetStats(stats),
+      TEXT.sheetStats(stats, equipBonus(p.equipment)),
       ...equipmentLines(p.equipment),
-      TEXT.sheetEffects([]),
+      TEXT.sheetEffects(effects),
       TEXT.sheetRecord(state),
     ],
   };
@@ -48,14 +51,14 @@ export function playerSheet(state) {
  * @returns {Sheet}
  */
 export function allySheet(ally) {
-  const stats = monsterStats(ally);
+  const stats = allyPower(ally);
   return {
     title: monsterName(ally),
     lines: [
       speciesLine(ally),
       levelLine(ally),
       TEXT.sheetHp(ally.hp, stats.hp),
-      TEXT.sheetStats(stats),
+      TEXT.sheetStats(stats, equipBonus(ally.equipment)),
       ...ivLines(ally),
       ...equipmentLines(ally.equipment),
     ],
@@ -105,7 +108,9 @@ function equipmentLines(equipment) {
     TEXT.sheetEquipTitle,
     ...EQUIP_SLOTS.map((slot) => {
       const kind = equipment[slot];
-      return TEXT.sheetEquip(TEXT.equipSlots[slot], kind ? itemById(kind).name : TEXT.equipNone);
+      if (!kind) return TEXT.sheetEquip(TEXT.equipSlots[slot], TEXT.equipNone, "");
+      const item = itemById(kind);
+      return TEXT.sheetEquip(TEXT.equipSlots[slot], item.name, item.bonus ? TEXT.bonusText(item.bonus) : "");
     }),
   ];
 }

@@ -63,4 +63,34 @@ export const MESSAGES = Object.freeze({
   farewell: (name) => `${name}と別れた。`,
   /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
+  you: "あなた",
+  /** @param {string} who @param {string} item */
+  equipped: (who, item) => `${who}は${item}を装備した。`,
+  /** @param {string} who @param {string} item */
+  unequipped: (who, item) => `${who}は${item}を外した。`,
+  /** @param {string} item */
+  unequipFull: (item) => `持ち物がいっぱいで${item}を外せない。`,
+  /** @param {string} item */
+  droppedNear: (item) => `持ち物がいっぱいなので${item}を足元に置いた。`,
+  /** @param {string} item */
+  healedFull: (item) => `${item}を食べた。HP がすべて回復した。`,
+  /** @param {string} item @param {number} amount */
+  healedParty: (item, amount) => `${item}を飲んだ。みんなの HP が ${amount} 回復した。`,
+  /** @param {string} item */
+  thrown: (item) => `${item}を投げた。`,
+  /** @param {string} item */
+  thrownMiss: (item) => `${item}は何にも当たらなかった。`,
+  /** @param {string} enemy @param {number} damage */
+  itemHit: (enemy, damage) => `${enemy}に ${damage} のダメージ。`,
+  /** @param {string} item */
+  blasted: (item) => `${item}を掲げた。轟音が響く！`,
+  /** @param {string} item */
+  nothingSeen: (item) => `${item}を使ったが、近くに敵はいなかった。`,
+  /** @param {string} item @param {number} count */
+  slept: (item, count) => `${item}をまいた。${count} 体の敵が眠りに落ちた。`,
+  /** @param {string} item @param {number} turns */
+  boosted: (item, turns) => `${item}を焚いた。${turns} ターンの間、みんなの力がみなぎる！`,
+  boostEnd: "みなぎっていた力が収まった。",
+  /** @param {string} item */
+  leapt: (item) => `${item}を破いた。体がどこかへ跳んだ！`,
 });

@@ -2,13 +2,16 @@
 import { THEME, TEXT } from "../data/view.js";
 import { allyFromOffer } from "../core/allies.js";
 import { monsterName } from "../core/monster.js";
+import { itemById } from "../data/items.js";
+import { EQUIP_SLOTS } from "../data/rules.js";
 import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("./sheet-text.js").Sheet} Sheet */
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming はお別れの確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
- * @typedef {{ sheet: { target: "player" | number, confirming: boolean } | null, compare: { pick: number | null } | null }} OverlayView
+ * equipPick は装備する相手を選んでいる持ち物の位置。
+ * @typedef {{ sheet: { target: "player" | number, confirming: boolean } | null, compare: { pick: number | null } | null, equipPick: number | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -17,7 +20,9 @@ import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
  *   | { type: "askFarewell" }
  *   | { type: "farewell" }
  *   | { type: "pick", id: number }
- *   | { type: "replace" }} UiCommand
+ *   | { type: "replace" }
+ *   | { type: "equipTo", target: "player" | number }
+ *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }} UiCommand
  */
 
 /**
@@ -65,23 +70,44 @@ export function createOverlay(onUi) {
         show(TEXT.compareTitle, [cards], [[TEXT.cancel, { type: "back" }]]);
         return;
       }
+      const pickIndex = playing ? view.equipPick : null;
+      const picked = pickIndex !== null ? state.inventory[pickIndex] : undefined;
+      if (picked !== undefined) {
+        /** @type {[string, UiCommand][]} */
+        const who = [[TEXT.equipSelf, { type: "equipTo", target: "player" }], ...state.allies.map((a) => /** @type {[string, UiCommand]} */ ([monsterName(a), { type: "equipTo", target: a.id }]))];
+        show(TEXT.equipWho(itemById(picked).name), [], [...who, [TEXT.cancel, { type: "back" }]]);
+        return;
+      }
       const target = playing ? view.sheet?.target : undefined;
       const ally = typeof target === "number" ? state.allies.find((a) => a.id === target) : undefined;
       if (target === "player") {
         const sheet = playerSheet(state);
-        show(sheet.title, [lines(sheet.lines)], [[TEXT.sheetClose, { type: "back" }]]);
+        show(sheet.title, [lines(sheet.lines)], [...unequipButtons(state.player.equipment, "player"), [TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         show(TEXT.farewellConfirm(monsterName(ally)), [], [[TEXT.farewellYes, { type: "farewell" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
         const sheet = allySheet(ally);
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }]];
-        show(sheet.title, [lines(sheet.lines)], [...buttons, [TEXT.sheetClose, { type: "back" }]]);
+        show(sheet.title, [lines(sheet.lines)], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]]);
       } else {
         element.style.display = "none";
       }
     },
   };
+}
+
+/**
+ * 着けている装備ごとの「外す」ボタン。
+ * @param {import("../core/equipment.js").Equipment} equipment
+ * @param {"player" | number} target
+ * @returns {[string, UiCommand][]}
+ */
+function unequipButtons(equipment, target) {
+  return EQUIP_SLOTS.flatMap((slot) => {
+    const kind = equipment[slot];
+    return kind ? [/** @type {[string, UiCommand]} */ ([TEXT.unequipButton(TEXT.equipSlots[slot], itemById(kind).name), { type: "unequip", target, slot }])] : [];
+  });
 }
 
 /**

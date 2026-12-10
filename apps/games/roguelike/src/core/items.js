@@ -1,32 +1,39 @@
 // アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
-import { inBounds, toIndex } from "@kit/grid";
+import { inBounds, isDir, step, toIndex } from "@kit/grid";
 import { ITEMS, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
-import { isWalkable, tileAt } from "./map.js";
-import { playerStats } from "./stats.js";
+import { canStep, isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
+import { allyPower, playerPower } from "./effective.js";
+import { damageEnemy } from "./actions.js";
+import { monsterName } from "./monster.js";
+import { visibleIndices } from "./vision.js";
+import { isOccupied } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("@kit/grid").Dir} Dir */
 /** @typedef {{ kind: string, x: number, y: number }} FloorItem 床に落ちているアイテム（kind はアイテム id） */
 
 /**
- * 出現の重みでアイテムの種類を選ぶ。rng は 1 回進む。
+ * 出現の重みでアイテムの種類を選ぶ（その階で出るもの: minFloor ≤ floor）。rng は 1 回進む。
  * @param {Rng} rng
+ * @param {number} [floor]
  * @returns {string} アイテム id
  */
-export function rollItemKind(rng) {
-  const total = ITEMS.reduce((sum, i) => sum + i.weight, 0);
+export function rollItemKind(rng, floor = 1) {
+  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor);
+  const total = pool.reduce((sum, i) => sum + i.weight, 0);
   let r = rng.float() * total;
-  for (const item of ITEMS) {
+  for (const item of pool) {
     r -= item.weight;
     if (r < 0) return item.id;
   }
-  return ITEMS[ITEMS.length - 1].id;
+  return pool[pool.length - 1].id;
 }
 
 /**
@@ -34,9 +41,10 @@ export function rollItemKind(rng) {
  * @param {Rng} rng
  * @param {import("./dungeon.js").DungeonMap} map
  * @param {Point} avoid プレイヤーの位置
+ * @param {number} [floor] 階（出るアイテムを決める）
  * @returns {FloorItem[]}
  */
-export function placeItems(rng, map, avoid) {
+export function placeItems(rng, map, avoid, floor = 1) {
   /** @type {FloorItem[]} */
   const items = [];
   const count = rng.int(FLOORS.itemsMin, FLOORS.itemsMax);
@@ -45,7 +53,7 @@ export function placeItems(rng, map, avoid) {
       const p = randomPointInRoom(rng, rng.pick(map.rooms));
       const taken = (p.x === avoid.x && p.y === avoid.y) || tileAt(map, p) !== TILE.floor || items.some((it) => it.x === p.x && it.y === p.y);
       if (taken) continue;
-      items.push({ kind: rollItemKind(rng), x: p.x, y: p.y });
+      items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
       break;
     }
   }
@@ -68,26 +76,94 @@ export function pickUp(draft) {
 }
 
 /**
- * 持ち物の index 番目を使って効果を出し、持ち物から取り除く。
- * @param {GameState} draft
+ * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるものは向き dir が要る。
+ * @param {GameState} state
  * @param {number} index
+ * @param {Dir | undefined} dir
+ * @returns {boolean}
  */
-export function useItem(draft, index) {
+export function canUse(state, index, dir) {
+  const kind = state.inventory[index];
+  if (kind === undefined) return false;
+  const effect = itemById(kind).effect;
+  if (effect === "equip") return false;
+  return effect !== "throw" || isDir(dir);
+}
+
+/**
+ * 持ち物の index 番目を使って効果を出し、持ち物から取り除く（canUse のときだけ呼ぶ）。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {number} index
+ * @param {Dir} [dir] 投げる向き
+ */
+export function useItem(draft, rng, index, dir) {
   const [kind] = draft.inventory.splice(index, 1);
   const item = itemById(kind);
   const p = draft.player;
+  const maxHp = playerPower(draft).hp;
   switch (item.effect) {
-    case "heal": {
+    case "heal":
+    case "healFull": {
       const before = p.hp;
-      p.hp = Math.min(playerStats(p.level).hp, p.hp + item.amount);
-      pushLog(draft, MESSAGES.healed(item.name, p.hp - before));
+      p.hp = item.effect === "heal" ? Math.min(maxHp, p.hp + item.amount) : maxHp;
+      pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, p.hp - before) : MESSAGES.healedFull(item.name));
       pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
+      break;
+    }
+    case "healParty": {
+      const before = p.hp;
+      p.hp = Math.min(maxHp, p.hp + item.amount);
+      pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
+      for (const a of draft.allies) {
+        const was = a.hp;
+        a.hp = Math.min(allyPower(a).hp, a.hp + item.amount);
+        pushEvent(draft, { kind: "heal", unit: a.id, amount: a.hp - was });
+      }
+      pushLog(draft, MESSAGES.healedParty(item.name, item.amount));
       break;
     }
     case "food": {
       const before = p.satiety;
       p.satiety = Math.min(SATIETY.max, p.satiety + item.amount);
       pushLog(draft, MESSAGES.fed(item.name, p.satiety - before));
+      break;
+    }
+    case "throw":
+      throwItem(draft, rng, item, /** @type {Dir} */ (dir));
+      break;
+    case "blast": {
+      const foes = visibleFoes(draft);
+      pushLog(draft, foes.length > 0 ? MESSAGES.blasted(item.name) : MESSAGES.nothingSeen(item.name));
+      if (foes.length > 0) pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "blast" });
+      for (const m of foes) itemDamage(draft, rng, m, item.amount);
+      break;
+    }
+    case "sleep": {
+      const foes = visibleFoes(draft);
+      for (const m of foes) {
+        m.sleep = Math.max(m.sleep, item.turns ?? 0);
+        pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "sleep" });
+      }
+      pushLog(draft, foes.length > 0 ? MESSAGES.slept(item.name, foes.length) : MESSAGES.nothingSeen(item.name));
+      break;
+    }
+    case "boost": {
+      const turns = item.turns ?? 0;
+      draft.boost = { turns, rate: item.amount };
+      for (const u of [p, ...draft.allies]) pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "boost" });
+      pushLog(draft, MESSAGES.boosted(item.name, turns));
+      break;
+    }
+    case "warp": {
+      const to = randomFreeFloor(draft, rng);
+      pushLog(draft, MESSAGES.leapt(item.name));
+      if (!to) break;
+      pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "warp" });
+      p.x = to.x;
+      p.y = to.y;
+      pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "warp" });
+      pickUp(draft);
       break;
     }
     case "recruit":
@@ -99,6 +175,63 @@ export function useItem(draft, index) {
       pushLog(draft, MESSAGES.revealed(item.name));
       break;
   }
+}
+
+/**
+ * 向き dir へ投げる: range マスまで進み、壁で止まる。仲間は飛び越え、最初の敵に amount ダメージ。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Readonly<import("../data/items.js").ItemKind>} item
+ * @param {Dir} dir
+ */
+function throwItem(draft, rng, item, dir) {
+  pushLog(draft, MESSAGES.thrown(item.name));
+  let at = { x: draft.player.x, y: draft.player.y };
+  for (let i = 0; i < (item.range ?? 0); i++) {
+    const next = step(at, dir);
+    if (!canStep(draft.map, at, next)) break;
+    at = next;
+    const target = draft.monsters.find((m) => m.x === at.x && m.y === at.y);
+    if (target) { itemDamage(draft, rng, target, item.amount); return; }
+  }
+  pushLog(draft, MESSAGES.thrownMiss(item.name));
+}
+
+/**
+ * アイテムで敵に固定のダメージを与える（防御は効かない。倒せばプレイヤーが倒したことになる）。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {import("./monster.js").Monster} target
+ * @param {number} amount
+ */
+function itemDamage(draft, rng, target, amount) {
+  pushLog(draft, MESSAGES.itemHit(monsterName(target), amount));
+  pushEvent(draft, { kind: "damage", at: { x: target.x, y: target.y }, target: target.id, amount });
+  damageEnemy(draft, rng, target, amount, draft.player);
+}
+
+/**
+ * プレイヤーから見えている敵（出現順）。
+ * @param {GameState} draft
+ * @returns {import("./monster.js").Monster[]}
+ */
+function visibleFoes(draft) {
+  const seen = new Set(visibleIndices(draft.map, draft.player));
+  return draft.monsters.filter((m) => seen.has(toIndex(m, draft.map.width)));
+}
+
+/**
+ * 同じ階の空いた床（階段を除く）をランダムに 1 つ。見つからなければ null。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @returns {Point | null}
+ */
+function randomFreeFloor(draft, rng) {
+  for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
+    const p = randomPointInRoom(rng, rng.pick(draft.map.rooms));
+    if (tileAt(draft.map, p) === TILE.floor && !isOccupied(draft, p) && (p.x !== draft.player.x || p.y !== draft.player.y)) return p;
+  }
+  return null;
 }
 
 /**

@@ -19,7 +19,10 @@ export function pushLog(draft, text) {
  *   | { kind: "defeat", at: Point, id: number, boss: boolean }
  *   | { kind: "levelUp", unit: UnitRef }
  *   | { kind: "heal", unit: UnitRef, amount: number }
- *   | { kind: "bossRoom", name: string }} GameEvent
+ *   | { kind: "bossRoom", name: string }
+ *   | { kind: "damage", at: Point, target: number, amount: number }
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" }} GameEvent
+ * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 
 /**

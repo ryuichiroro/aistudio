@@ -11,14 +11,14 @@ import { playerAttack } from "./actions.js";
 import { allyTurn, enemyTurn } from "./ai.js";
 import { allyIndexAt, monsterIndexAt } from "./units.js";
 import { answerOffer, canAnswer, farewell, warpStrayAllies } from "./allies.js";
-import { emptyEquipment } from "./equipment.js";
+import { canEquip, emptyEquipment, equip, unequip, wearerOf } from "./equipment.js";
 import { addMonster, doorwayOf, enterFloor } from "./floor.js";
 import { pushEvent, pushLog } from "./log.js";
 import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
 import { BOSS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { pickUp, useItem } from "./items.js";
+import { canUse, pickUp, useItem } from "./items.js";
 import { tickSurvival } from "./survival.js";
 import { attackDir } from "./command.js";
 
@@ -64,13 +64,16 @@ import { attackDir } from "./command.js";
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
+ * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  */
 
 /**
  * @typedef {{ type: "move", dir: Dir }
  *   | { type: "wait" }
  *   | { type: "descend" }
- *   | { type: "use", index: number }
+ *   | { type: "use", index: number, dir?: Dir }
+ *   | { type: "equip", index: number, target: "player" | number }
+ *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number }
  *   | { type: "recruit", accept: boolean, replace?: number }
  *   | { type: "farewell", id: number }
@@ -78,6 +81,7 @@ import { attackDir } from "./command.js";
  *   | { type: "restart", seed: number }} Action
  * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
+ * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip は 1 ターン使う（外せないときはログだけでターンを使わない）。
  * stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 
@@ -96,7 +100,7 @@ export function createGame(seed, options = {}) {
     map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
     player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment() },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
-    events: [], bossRoom: null, bossMet: false, stairsPrompt: false,
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null,
   };
   enterFloor(state, rng);
   const door = options.nearBoss && state.bossRoom ? doorwayOf(state.map, state.bossRoom) : null;
@@ -153,8 +157,18 @@ export function reduce(state, action) {
     case "wait":
       return playTurn(state, () => {});
     case "use":
-      if (!Number.isInteger(action.index) || action.index < 0 || action.index >= state.inventory.length) return state;
-      return playTurn(state, (draft) => useItem(draft, action.index));
+      if (!canUse(state, action.index, action.dir)) return state;
+      return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir));
+    case "equip":
+      if (!canEquip(state, action.index, action.target)) return state;
+      return playTurn(state, (draft) => equip(draft, action.index, action.target));
+    case "unequip": {
+      const unit = wearerOf(state, action.target);
+      if (!unit || !unit.equipment[action.slot]) return state;
+      const draft = copyState(state);
+      if (!unequip(draft, action.target, action.slot)) return draft; // いっぱいで外せない: ログだけ
+      return playTurn(state, (d) => { unequip(d, action.target, action.slot); });
+    }
     case "farewell": {
       if (!state.allies.some((a) => a.id === action.id)) return state;
       const draft = copyState(state);
