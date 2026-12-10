@@ -9,13 +9,13 @@
 - `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
 - `src/data/sprites/` … ドット絵（16×16 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
 - `src/ui/` … 描画のみ
-- `test/` … core と data のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`）のテスト
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
 
 ## 設計ルール
 - **core は純粋。** DOM・`Math.random`・`localStorage`・`Date` 禁止。乱数は `@kit/rng`、その状態は state に数値で持つ
 - 同じ state と action からは常に同じ結果。reduce は入力 state を変更しない
-- **数値・色・文言はすべて src/data。** core / ui に直書きしない
+- **数値・色・文言はすべて src/data。** core / ui に直書きしない。色は @kit/styles のトークンだけを使う（ドット絵のパレットは除く）
 - **ui は描画のみ。** 入力はアクション（例: `{ type: "move", dir }`）に変換して dispatch に渡す
 - **状態は JSON 化できるプレーンなオブジェクト。** クラス・関数・Map/Set を入れない（あとで保存を足すため）
 - 依存の向き: ui → core → data

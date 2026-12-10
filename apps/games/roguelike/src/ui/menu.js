@@ -15,7 +15,7 @@ export function createMonsterMenu(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px",
-    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: "4px", width: `${MENU_WIDTH}px`, boxSizing: "border-box", zIndex: "1",
+    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, width: `${MENU_WIDTH}px`, boxSizing: "border-box", zIndex: "1",
   });
   element.dataset.menu = "monster";
   const title = document.createElement("div");

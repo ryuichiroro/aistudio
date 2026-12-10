@@ -1,0 +1,28 @@
+// 見た目のトークン（色・フォント・角丸）。暗い背景の画面向け。何の画面かは知らない。
+
+/**
+ * 色のトークン（CSS の色）。役割の名前で引く。
+ * - background: 画面の背景 / surface: パネル・ボタン / border: 枠線
+ * - text: 本文 / muted: 補足 / accent: 強調 / danger: 危険 / success: 良い状態・味方
+ * - overlay: 画面に重ねる半透明の幕 / void: 何もない所（真っ黒）
+ */
+export const COLOR = Object.freeze({
+  background: "#12141a",
+  surface: "#1e2230",
+  border: "#3a4054",
+  text: "#c9ccd6",
+  muted: "#7a7f8c",
+  accent: "#ffd36b",
+  danger: "#ff6b6b",
+  success: "#5dff9a",
+  overlay: "rgba(10, 11, 15, 0.88)",
+  void: "#000000",
+});
+
+/** フォントのトークン（CSS の font-family） */
+export const FONT = Object.freeze({
+  mono: "ui-monospace, Consolas, 'Courier New', monospace",
+});
+
+/** 角丸のトークン（px） */
+export const RADIUS = Object.freeze({ small: 4, large: 6 });

@@ -94,3 +94,11 @@ test("1 階に 3〜5 個置かれ、どれも床の上。重みどおりに出�
 test("全アイテムに絵がある", () => {
   for (const it of ITEMS) assert.ok(ITEM_SPRITES[it.id], it.id);
 });
+
+test("全アイテムに説明文があり、効果の量と食い違わない", () => {
+  for (const item of ITEMS) {
+    assert.ok(item.description.length > 0, item.id);
+    if (item.effect === "heal" || item.effect === "food") assert.ok(item.description.includes(String(item.amount)), item.id);
+    if (item.effect === "recruit") assert.ok(item.description.includes(`${Math.round(item.amount * 100)}%`), item.id);
+  }
+});

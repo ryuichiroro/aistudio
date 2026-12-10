@@ -1,0 +1,20 @@
+# @kit/tooltip
+
+- `createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, document }?): Tooltip` … 浮かせる要素を 1 つ作り document.body に足す（ブラウザ専用）
+  - `tooltip.attach(target, content: () => string)` … マウスを乗せると出し、離すと消す。指では長押しで出し、次にどこかを触ると消える。content は出すたびに呼ぶ（`\n` で改行）
+  - 長押しで出したときは、指を離したときの click を target に届けない
+  - `tooltip.hide()` … 消す（target を描き直すときなどに呼ぶ） / `tooltip.dispose()` … 取り除く
+- `placeTooltip(anchor: Rect, tip: { width, height }, viewport: { width, height }, gap = 6): { left, top }` … 位置決め。基準の上に中央揃え、入らなければ下。画面の外にはみ出さない
+
+## 例
+```js
+import { createTooltip } from "@kit/tooltip";
+const tooltip = createTooltip();
+tooltip.attach(slotEl, () => `${item.name}\n${item.description}`);
+```
+
+## メモ
+- 色・フォントは @kit/styles のトークン
+- 中身は文字だけ（textContent）。HTML は入らない
+- target には `user-select: none` と `-webkit-touch-callout: none` を付け、contextmenu を止める（長押しで選択やメニューが出ないように）
+- 1 つの tooltip を複数の target で使い回す。target が描き直されて消えても、付けた監視は要素と一緒に消える

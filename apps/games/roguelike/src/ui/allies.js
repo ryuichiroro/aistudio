@@ -60,7 +60,7 @@ export function createOfferDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: "4px",
+    flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "offer";
   const title = document.createElement("div");

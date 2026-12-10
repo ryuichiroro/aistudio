@@ -1,0 +1,77 @@
+// 持ち物欄: 見出しと、開いているときは複数列のグリッド（列数は幅に合わせる）。マスをクリックで使い、乗せる / 長押しで説明。描画のみ。
+import { createSpriteCanvas } from "@kit/pixel";
+import { THEME, TEXT, SLOT_LABELS, LAYOUT } from "../data/view.js";
+import { INVENTORY_MAX } from "../data/rules.js";
+import { itemById } from "../data/items.js";
+import { ITEM_SPRITES } from "../data/sprites/index.js";
+import { makePixelated } from "./sprite-cache.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("@kit/tooltip").Tooltip} Tooltip */
+
+/**
+ * 持ち物欄を作る。中身が変わったときだけ作り直す（作り直すときは出ている説明を消す）。
+ * @param {Tooltip} tooltip
+ * @param {(index: number) => void} onUse マスをクリックした
+ * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean) => void }}
+ */
+export function createInventory(tooltip, onUse) {
+  const element = document.createElement("div");
+  const title = document.createElement("div");
+  title.style.color = THEME.muted;
+  const grid = document.createElement("div");
+  Object.assign(grid.style, {
+    display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px",
+  });
+  element.append(title, grid);
+  let shown = "";
+
+  return {
+    element,
+    update(state, open) {
+      title.textContent = TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX);
+      const key = open ? state.inventory.join(",") : "-";
+      if (key === shown) return;
+      shown = key;
+      tooltip.hide();
+      grid.style.display = open ? "grid" : "none";
+      if (!open) { grid.replaceChildren(); return; }
+      if (state.inventory.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = TEXT.inventoryEmpty;
+        grid.replaceChildren(empty);
+        return;
+      }
+      grid.replaceChildren(...state.inventory.map((kind, i) => slot(kind, i, tooltip, onUse)));
+    },
+  };
+}
+
+/**
+ * 持ち物の 1 マス: 番号・絵・名前。
+ * @param {string} kind
+ * @param {number} index
+ * @param {Tooltip} tooltip
+ * @param {(index: number) => void} onUse
+ * @returns {HTMLElement}
+ */
+function slot(kind, index, tooltip, onUse) {
+  const item = itemById(kind);
+  const el = document.createElement("div");
+  el.dataset.slot = String(index);
+  Object.assign(el.style, {
+    display: "flex", alignItems: "center", gap: "4px", padding: "2px 4px", minWidth: "0", cursor: "pointer",
+    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
+  });
+  const sprite = ITEM_SPRITES[kind];
+  const icon = createSpriteCanvas(sprite.rows, sprite.palette, LAYOUT.iconScale);
+  makePixelated(icon);
+  icon.style.flex = "none";
+  const label = document.createElement("span");
+  Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+  label.textContent = TEXT.inventoryItem(SLOT_LABELS[index], item.name);
+  el.append(icon, label);
+  el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index); });
+  tooltip.attach(el, () => TEXT.itemTooltip(item.name, item.description));
+  return el;
+}

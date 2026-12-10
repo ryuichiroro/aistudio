@@ -1,18 +1,26 @@
-// 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。
+// 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。色は @kit/styles のトークンだけを使う。
+import { COLOR, FONT, RADIUS } from "@kit/styles";
 
 /** 見たことがないマスの色 */
-export const UNKNOWN_COLOR = "#000000";
+export const UNKNOWN_COLOR = COLOR.void;
 
 /**
- * 盤面の拡大率（整数）の範囲、幅を測るときに引く左右の余白（px）、縦に見せる最小の行数。
- * 画面幅に収まる最大の倍率を選び、全体が入らなければプレイヤー中心の一部だけ見せる
+ * 盤面の表示: 短い辺に少なくとも minCells マス見える最大の整数倍で描く（デバイスピクセル単位なのでぼけない）。
+ * 1 マスは CSS で maxCellPx を超えない。盤面はプレイヤー中心にスクロールし、マップが小さければ中央に置く
  */
-export const BOARD_SCALE = Object.freeze({ min: 1, max: 4, margin: 16, minRows: 9 });
+export const BOARD_VIEW = Object.freeze({ minCells: 11, maxCellPx: 64 });
+
+/**
+ * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、
+ * それ以外は盤面の下に並べる。縦並びでは盤面に高さの minBoardRatio 以上を残し、はみ出す情報パネルはスクロールする。
+ * 持ち物のマスの最小幅 slotMinWidth（px、列数はここから決まる）とマスに出す絵の拡大率 iconScale、すき間 gap と文字の大きさ fontSize（px）
+ */
+export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRatio: 0.42, minBoardRatio: 0.45, slotMinWidth: 128, iconScale: 2, gap: 6, fontSize: 14 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
-  background: "#12141a", text: "#c9ccd6", muted: "#7a7f8c", danger: "#ff6b6b", accent: "#ffd36b", overlay: "rgba(10, 11, 15, 0.88)",
-  panel: "#1e2230", border: "#3a4054",
+  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, overlay: COLOR.overlay,
+  panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
 });
 
 /** HP がこの割合以下なら危険色 */
@@ -22,7 +30,7 @@ export const HP_DANGER_RATIO = 0.3;
 export const LOG_LINES = 4;
 
 /** 盤面で仲間に付ける印（マスの左上の四角）の色と、1 倍のときの大きさ（ドット） */
-export const ALLY_MARK = Object.freeze({ color: "#5dff9a", size: 3 });
+export const ALLY_MARK = Object.freeze({ color: COLOR.success, size: 3 });
 
 /** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ breakpoint: 640, buttonSize: 48, buttonWidth: 76, gap: 4, swipeClickGuardMs: 400 });
@@ -41,15 +49,21 @@ export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
   status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
   help: [
-    "移動・攻撃: 矢印 / テンキー / WASD+QEZC（斜めは QEZC・テンキー 7913）　足踏み: スペース",
-    "階段を降りる: 階段の上で Enter　持ち物: I（開いて番号キーかクリックで使う）　仲間一覧: P　見えているモンスターをクリック: 攻撃・調べる",
-    "仲間の申し出: Enter で加える / Esc で断る（仲間のいるマスへ動くと入れ替わる）",
+    "移動・攻撃: 矢印 / テンキー / WASD",
+    "斜め: QEZC / テンキー 7913　足踏み: スペース",
+    "階段を降りる: 階段の上で Enter",
+    "持ち物: I（番号キーかクリックで使う。乗せると説明）",
+    "仲間一覧: P　モンスターをクリック: 攻撃・調べる",
+    "仲間の申し出: Enter で加える / Esc で断る",
+    "仲間のいるマスへ動くと入れ替わる",
   ].join("\n"),
   /** @param {number} count @param {number} max */
   inventoryTitle: (count, max) => `持ち物 ${count}/${max}（I）`,
   inventoryEmpty: "何も持っていない",
   /** @param {string} key @param {string} name */
-  inventoryItem: (key, name) => `${key}  ${name}`,
+  inventoryItem: (key, name) => `${key} ${name}`,
+  /** @param {string} name @param {string} description */
+  itemTooltip: (name, description) => `${name}\n${description}`,
   /** @param {{ name: string, hp: number, maxHp: number }[]} allies */
   allyBar: (allies) => (allies.length === 0 ? "" : `仲間: ${allies.map((a) => `${a.name} ${a.hp}/${a.maxHp}`).join("　")}`),
   /** @param {number} count @param {number} max */

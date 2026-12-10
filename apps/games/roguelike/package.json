@@ -11,6 +11,8 @@
     "@kit/pathfinding": "*",
     "@kit/pixel": "*",
     "@kit/rng": "*",
-    "@kit/storage": "*"
+    "@kit/storage": "*",
+    "@kit/styles": "*",
+    "@kit/tooltip": "*"
   }
 }

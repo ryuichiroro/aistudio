@@ -38,6 +38,6 @@ export function createTouchControls(onInput) {
 function style(b, width, height, fontSize) {
   Object.assign(b.style, {
     width: `${width}px`, height: `${height}px`, fontFamily: "inherit", fontSize, padding: "0",
-    color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: "6px", userSelect: "none",
+    color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.buttonRadius}px`, userSelect: "none",
   });
 }

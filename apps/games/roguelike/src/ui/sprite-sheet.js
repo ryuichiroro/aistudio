@@ -83,7 +83,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 document.body.style.background = THEME.background;
 document.body.style.color = THEME.text;
-document.body.style.fontFamily = "ui-monospace, Consolas, 'Courier New', monospace";
+document.body.style.fontFamily = THEME.font;
 const h1 = document.createElement("h1");
 h1.style.fontSize = "1.2em";
 h1.textContent = T.title;
