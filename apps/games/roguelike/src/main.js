@@ -14,6 +14,8 @@ import { createPadSettingRow } from "./ui/controls.js";
 import { createControlSettingsStore } from "./ui/control-settings.js";
 import { createClicks } from "./input/clicks.js";
 import { createCommands } from "./input/commands.js";
+import { facingAfter, faceToward } from "./ui/facing.js";
+import { HERO_START_FACING } from "./data/sprites/index.js";
 
 /** @typedef {import("./core/reduce.js").Action} Action */
 /** @typedef {import("./data/keys.js").KeyAction} KeyAction */
@@ -68,7 +70,7 @@ let state = saved ?? newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  helpOpen: false, showPad: controlStore.load().showPad,
+  helpOpen: false, showPad: controlStore.load().showPad, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -94,6 +96,7 @@ const screen = createRenderer(root, {
   onNewGame() { // 保存した続きを捨てて新しい冒険を始める
     saves.save(null);
     state = newGame(randomSeed());
+    view.facing = HERO_START_FACING;
     view.resumable = false;
     handleInput({ type: "confirm" });
   },
@@ -102,6 +105,7 @@ const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null,
+  face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !state.skillOffer,
 });
 const padRow = createPadSettingRow(() => { view.showPad = !view.showPad; controlStore.save({ showPad: view.showPad }); redraw(); });
@@ -121,8 +125,11 @@ function redraw() {
  */
 function dispatch(action) {
   if (!view.started) return;
+  const facing = facingAfter(view.facing, action, state);
+  const turned = facing !== view.facing;
+  view.facing = facing;
   const next = reduce(state, action);
-  if (next === state) return;
+  if (next === state) { if (turned) redraw(); return; }
   const ended = state.status === "playing" && next.status !== "playing";
   sound.effects(state, next, action, view.fxSpeed);
   state = next;
@@ -155,7 +162,7 @@ function handleInput(input) {
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
   if (input.type === "confirm" && (!view.started || state.status !== "playing")) {
-    if (view.started) { state = newGame(randomSeed()); view.started = false; } // 終了画面 → タイトル
+    if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
     else { view.started = true; view.lastRank = -1; view.resumable = false; } // タイトル → 冒険（続きからも同じ）
     redraw();
     return;

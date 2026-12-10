@@ -21,6 +21,7 @@ import { AUTO_WALK, TEXT } from "../data/view.js";
  * @property {(input: KeyAction) => void} input キーと同じ入力（投げる向きの選択中なら向きになる）
  * @property {(index: number) => void} chooseItem 持ち物を選ぶ（装備は相手選び、投げる物は向き選び、ほかは使う）
  * @property {() => boolean} aiming 投げる向きを選んでいるか
+ * @property {(cell: Point) => void} face クリックしたマスの方向を向く（GD 20 章）
  * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
  */
 
@@ -70,6 +71,7 @@ export function createClicks(ctx) {
         if (dir) ctx.input({ type: "move", dir });
         return;
       }
+      ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
         ctx.screen.popup.open(TEXT.sheetPlayerTitle, [
           { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },

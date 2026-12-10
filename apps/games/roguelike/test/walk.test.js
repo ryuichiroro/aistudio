@@ -74,9 +74,11 @@ test("クリック: 床で自動移動が始まり、歩いている途中にも
   let state = hall("#@......#");
   /** @type {string[]} */
   const inputs = [];
+  /** @type {{ x: number, y: number }[]} */
+  const faced = [];
   const closed = () => {};
   const clicks = createClicks({
-    state: () => state, canAct: () => true, aiming: () => false, chooseItem: () => {},
+    state: () => state, canAct: () => true, aiming: () => false, chooseItem: () => {}, face: (cell) => { faced.push(cell); },
     dispatch: (a) => { state = reduce(state, a); },
     input: (i) => { inputs.push(i.type === "move" ? `move:${i.dir}` : i.type); },
     screen: /** @type {any} */ ({ menu: { close: closed, open: closed }, popup: { close: closed, open: closed } }),
@@ -90,6 +92,7 @@ test("クリック: 床で自動移動が始まり、歩いている途中にも
   clicks.board({ x: 3, y: 1 }, 0, 0);
   assert.deepEqual(inputs, ["move:e"], "隣のマスは 1 歩（キーと同じ入力）");
   assert.equal(clicks.walking(), false);
+  assert.deepEqual(faced, [{ x: 6, y: 1 }, { x: 3, y: 1 }], "クリックしたマスの方を向く（止めるだけのクリックでは向かない）");
   assert.equal(directionTo({ x: 2, y: 2 }, { x: 0, y: 5 }), "sw", "投げる向きはクリックしたマスの方向");
 });
 

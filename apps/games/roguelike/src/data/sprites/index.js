@@ -22,7 +22,9 @@ import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_
 /** @typedef {Readonly<{ palette: Palette, rows: Pixmap }>} ItemSprite */
 /** @typedef {"idle" | "walk" | "attack"} HeroPose */
 /** @typedef {Readonly<Record<string, import("@kit/pixel").Anchor>>} HeroAnchors 取り付け位置の名前（hand / body）→ 位置 */
-/** @typedef {Readonly<{ palette: Palette, poses: Readonly<Record<HeroPose, readonly Pixmap[]>>, anchors: Readonly<Record<HeroPose, readonly HeroAnchors[]>> }>} HeroSprite 右向き。anchors はコマと同じ並び */
+/** @typedef {"down" | "up" | "side" | "downSide" | "upSide"} HeroView 描く向き（横・斜めは右向き） */
+/** @typedef {Readonly<{ poses: Readonly<Record<HeroPose, readonly Pixmap[]>>, anchors: Readonly<Record<HeroPose, readonly HeroAnchors[]>> }>} HeroViewArt anchors はコマと同じ並び */
+/** @typedef {Readonly<{ palette: Palette, views: Readonly<Record<HeroView, HeroViewArt>> }>} HeroSprite */
 /** @typedef {Readonly<{ anchor: string, art: import("@kit/pixel").Attachment }>} WornArt */
 
 /** 1 マスのドット数（縦横） */
@@ -53,8 +55,23 @@ export const BOSS_TILES = Object.freeze({
 /** 封印された階段に重ねる絵（中ボスがいる間） */
 export const SEAL_SPRITE = Object.freeze({ rows: SEAL, palettes: Object.freeze({ lit: SEAL_PALETTE, seen: SEAL_SEEN_PALETTE }) });
 
-/** 主人公（待機 2・歩き 2・攻撃 1 コマ、右向き） @type {HeroSprite} */
+/** 主人公（5 つの向き × 待機 2・歩き 2・攻撃 1 コマ） @type {HeroSprite} */
 export const PLAYER = PLAYER_SPRITE;
+
+/** 8 方向 → 描く向きと左右反転（GD 20 章） @type {Readonly<Record<import("@kit/grid").Dir, Readonly<{ view: HeroView, flip: boolean }>>>} */
+export const HERO_FACING = Object.freeze({
+  s: Object.freeze({ view: "down", flip: false }),
+  n: Object.freeze({ view: "up", flip: false }),
+  e: Object.freeze({ view: "side", flip: false }),
+  w: Object.freeze({ view: "side", flip: true }),
+  se: Object.freeze({ view: "downSide", flip: false }),
+  sw: Object.freeze({ view: "downSide", flip: true }),
+  ne: Object.freeze({ view: "upSide", flip: false }),
+  nw: Object.freeze({ view: "upSide", flip: true }),
+});
+
+/** 冒険を始めたときの向き @type {import("@kit/grid").Dir} */
+export const HERO_START_FACING = "s";
 
 /** 歩きのコマの長さと、動いてから歩きのコマを見せる時間（ミリ秒） */
 export const HERO_TIMING = Object.freeze({ walkFrameMs: 140, walkHoldMs: 280 });

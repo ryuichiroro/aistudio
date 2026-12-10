@@ -24,8 +24,8 @@ import { drawGearMarks } from "./gear-marks.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }}
- * draw の fx はその時刻の演出（なければ null）。cellAt は最後に描いた範囲で引く
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }}
+ * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き。cellAt は最後に描いた範囲で引く
  */
 export function createBoard(onResize) {
   const element = document.createElement("div");
@@ -39,12 +39,12 @@ export function createBoard(onResize) {
   new ResizeObserver(onResize).observe(element);
   /** 最後に描いたときのスクロール位置と 1 マスの大きさ（デバイスピクセル）、CSS px あたりのデバイスピクセル */
   let view = { ox: 0, oy: 0, cell: SPRITE_SIZE, ratio: 1 };
-  /** 主人公の向きと動いた時刻 @type {import("./hero.js").HeroMotion | null} */
+  /** 主人公の動いた時刻 @type {import("./hero.js").HeroMotion | null} */
   let motion = null;
 
   return {
     element,
-    draw(state, timeMs, fx) {
+    draw(state, timeMs, fx, facing) {
       const { width, height } = state.map;
       const ratio = window.devicePixelRatio || 1;
       const w = Math.max(1, Math.floor(element.clientWidth * ratio));
@@ -113,9 +113,9 @@ export function createBoard(onResize) {
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const lunge = fx?.offsets.player;
-      motion = nextMotion(motion, state.player, timeMs, lunge ? Math.sign(lunge.x) : 0);
+      motion = nextMotion(motion, state.player, timeMs);
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
-      const hero = heroImage(state.player.equipment, pose, index, motion.facing);
+      const hero = heroImage(state.player.equipment, facing, pose, index);
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
       if (!fx) return;
       drawOverlays(ctx, fx.overlays, cell);

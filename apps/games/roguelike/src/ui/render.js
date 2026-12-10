@@ -1,4 +1,5 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
+import { HERO_START_FACING } from "../data/sprites/index.js";
 import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
@@ -29,7 +30,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
  * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、showPad は 8 方向パッドを出すか
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -132,7 +133,7 @@ export function createRenderer(root, handlers) {
     if (!last) return;
     const now = performance.now();
     const frame = fx.frame(now);
-    board.draw(last, now, frame);
+    board.draw(last, now, frame, lastView?.facing ?? HERO_START_FACING);
     banner.style.display = frame.banner ? "block" : "none";
     if (frame.banner) {
       banner.textContent = frame.banner.text;

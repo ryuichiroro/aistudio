@@ -24,25 +24,55 @@ const worn = (anchor, poses) => Object.freeze({ anchor, art: Object.freeze({ pal
 
 /** 装備 id → 重ねる絵 */
 export const WORN_GEAR = Object.freeze({
-  // 武器: 手から右上へ斜めに構え、攻撃では真上に振り上げる
+  // 武器: 横・斜めは右上へ構え（default）、攻撃で真上に振り上げる（raise）。正面・背中は下げて持ち（down）、攻撃で頭上に（overhead）
   club: worn("hand", {
     default: pose(["..qQ", "..QQ", ".q..", "...."], 0, 3),
     raise: pose([".qQ", ".QQ", ".q.", ".q.", "..."], 1, 4),
+    down: pose(["...", ".q.", ".qQ", ".QQ"], 1, 0),
+    overhead: pose([".qQ", ".QQ", ".q.", ".q.", "..."], 1, 4),
   }),
   dagger: worn("hand", {
     default: pose(["..W", "gW.", ".g."], 0, 2),
     raise: pose([".W.", "gWg", "..."], 1, 2),
+    down: pose(["...", "gWg", ".W."], 1, 0),
+    overhead: pose([".W.", "gWg", "..."], 1, 2),
   }),
   greatsword: worn("hand", {
     default: pose(["...n", "..nN", ".nN.", "gN..", ".g.."], 0, 4),
     raise: pose([".n.", ".nN", ".nN", ".nN", ".nN", "gNg", "..."], 1, 6),
+    down: pose(["...", "gNg", ".nN", ".nN"], 1, 0),
+    overhead: pose([".n.", ".nN", ".nN", ".nN", ".nN", "gNg", "..."], 1, 6),
   }),
-  // 防具: 胸を覆う。黒鉄の鎧は肩当てで形も変わる
-  vest: worn("body", { default: pose(["klLLLlk", "kLLLLLk"], 1, 0) }),
-  scale: worn("body", { default: pose(["kMmMmMk", "kmMmMmk"], 1, 0) }),
-  ironmail: worn("body", { default: pose([".kI...Ik.", "kIIiiiIIk", ".kIiiiIk."], 2, 1) }),
+  // 防具: 胸を覆う。黒鉄の鎧は肩当てで形も変わる。背中は肩と袖だけ見える
+  vest: worn("body", {
+    default: pose(["klLLLlk", "kLLLLLk"], 1, 0),
+    front: pose([".lLLLLl.", ".LLLLLL."], 1, 0),
+    back: pose(["LL....LL"], 1, 1),
+  }),
+  scale: worn("body", {
+    default: pose(["kMmMmMk", "kmMmMmk"], 1, 0),
+    front: pose([".MmMmMm.", ".mMmMmM."], 1, 0),
+    back: pose(["mM....Mm", "M......M", "m......m"], 1, 1),
+  }),
+  ironmail: worn("body", {
+    default: pose([".kI...Ik.", "kIIiiiIIk", ".kIiiiIk."], 2, 1),
+    front: pose(["II....II", "IIiiiiII", ".IiiiiI."], 1, 1),
+    back: pose(["II....II", "I......I", "i......i"], 1, 1),
+  }),
   // アクセサリ: 小さな飾りや光
-  sash: worn("body", { default: pose(["kRRRRRk", ".r....."], 1, -2) }),
-  bangle: worn("hand", { default: pose(["G.", "B."], 1, 1) }),
-  pendant: worn("body", { default: pose(["j.j", ".P."], -1, 0) }),
+  sash: worn("body", {
+    default: pose(["kRRRRRk", ".r....."], 1, -2),
+    front: pose(["RRRRRR", "....r."], 0, -2),
+    back: pose([".....R", ".....r"], 0, -2),
+  }),
+  bangle: worn("hand", {
+    default: pose(["G.", "B."], 1, 1),
+    down: pose(["G", "B", "."], 0, 2),
+    overhead: pose([".", "B", "G"], 0, 0),
+  }),
+  pendant: worn("body", {
+    default: pose(["j.j", ".P."], -1, 0),
+    front: pose(["j..j", ".PP."], -1, 0),
+    back: pose(["j..j"], -1, 1),
+  }),
 });

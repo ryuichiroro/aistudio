@@ -64,28 +64,30 @@ function characterFigures(label, frames, palette) {
 }
 
 /** @type {readonly { pose: import("../data/sprites/index.js").HeroPose, index: number }[]} 主人公の全コマ */
-const HERO_FRAMES = /** @type {const} */ (["idle", "walk", "attack"]).flatMap((pose) => PLAYER.poses[pose].map((_, index) => ({ pose, index })));
+const HERO_FRAMES = /** @type {const} */ (["idle", "walk", "attack"]).flatMap((pose) => PLAYER.views.side.poses[pose].map((_, index) => ({ pose, index })));
+/** 一覧に並べる向きの順 @type {readonly import("@kit/grid").Dir[]} */
+const FACINGS = Object.freeze(["s", "sw", "w", "nw", "n", "ne", "e", "se"]);
 
 /**
- * 主人公の全コマ（右向き・左向き）に装備を重ねた絵。
- * @param {string} label
+ * 主人公の全部の向き × コマに装備を重ねた絵（向きごとに 1 行）。
+ * @param {string} title
  * @param {import("./hero.js").Worn} worn
  * @returns {HTMLElement[]}
  */
-function heroFigures(label, worn) {
-  return /** @type {const} */ (["right", "left"]).flatMap((facing) => HERO_FRAMES.map(({ pose, index }) => {
-    const img = heroImage(worn, pose, index, facing);
-    return figure(`${label} ${T.poseName(pose, index + 1)}${facing === "left" ? ` ${T.left}` : ""}`, [img.rows], img.palette);
-  }));
+function heroSections(title, worn) {
+  return FACINGS.map((facing) => section(`${title}: ${T.dirNames[facing]}`, HERO_FRAMES.map(({ pose, index }) => {
+    const img = heroImage(worn, facing, pose, index);
+    return figure(T.poseName(pose, index + 1), [img.rows], img.palette);
+  })));
 }
 
 /**
- * 装備の組み合わせ 1 つを、全コマを順に見せるアニメにする。
+ * 装備の組み合わせ 1 つを、全部の向きとコマを順に見せるアニメにする。
  * @param {import("./hero.js").Worn} worn
  * @returns {HTMLElement}
  */
 function comboFigure(worn) {
-  const images = HERO_FRAMES.map(({ pose, index }) => heroImage(worn, pose, index, "right"));
+  const images = FACINGS.flatMap((facing) => HERO_FRAMES.map(({ pose, index }) => heroImage(worn, facing, pose, index)));
   const names = EQUIP_SLOTS.map((slot) => worn[slot]).filter((id) => id !== null).map((id) => ITEMS.find((it) => it.id === id)?.name ?? id);
   return figure(names.join("・") || T.bare, images.map((i) => i.rows), images[0].palette);
 }
@@ -140,8 +142,8 @@ root.replaceChildren(
   h1,
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),
-  section(T.player, heroFigures(T.bare, NONE)),
-  ...ITEMS.filter((it) => it.slot && WORN_GEAR[it.id]).map((it) => section(`${T.heroGear}: ${it.name}`, heroFigures(it.name, { ...NONE, [/** @type {string} */ (it.slot)]: it.id }))),
+  ...heroSections(`${T.player} ${T.bare}`, NONE),
+  ...ITEMS.filter((it) => it.slot && WORN_GEAR[it.id]).flatMap((it) => heroSections(`${T.heroGear} ${it.name}`, { ...NONE, [/** @type {string} */ (it.slot)]: it.id })),
   section(T.heroCombos, choices("weapon").flatMap((weapon) => choices("armor").flatMap((armor) => choices("accessory").map((accessory) => comboFigure({ weapon, armor, accessory }))))),
   section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
   ...SPECIES.map((s) => {
