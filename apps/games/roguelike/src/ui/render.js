@@ -68,6 +68,11 @@ import { initLayout, applyLayout } from "./layout.js";
  * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu> }}
  */
 export function createRenderer(root, handlers) {
+  // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
+  root.style.userSelect = "none";
+  root.style.setProperty("-webkit-user-select", "none");
+  root.style.setProperty("-webkit-touch-callout", "none");
+  root.addEventListener("contextmenu", (e) => e.preventDefault());
   const main = document.createElement("div");
   const status = document.createElement("div");
   status.style.cursor = "pointer";
