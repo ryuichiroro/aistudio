@@ -176,4 +176,5 @@ export const ITEM_SPRITES = Object.freeze({
   anklet: G2.ANKLET_SPRITE,
   earring: G2.EARRING_SPRITE,
   talisman: G2.TALISMAN_SPRITE,
+  nushilure: G2.NUSHILURE_SPRITE,
 });

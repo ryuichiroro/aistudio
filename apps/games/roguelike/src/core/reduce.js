@@ -60,6 +60,8 @@ import { copyState } from "./copy.js";
  * @property {import("./items.js").FloorItem[]} items 床のアイテム
  * @property {string[]} inventory 持ち物（アイテム id、拾った順）
  * @property {number} recruitBonus この階の仲間率の加算（招き笛。P4 で使う）
+ * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
+ * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
  * @property {number} nextId 次に出すモンスターの id
  * @property {number} kills 倒した数
  * @property {number} recruits 仲間にした数
@@ -108,9 +110,9 @@ import { copyState } from "./copy.js";
 const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop", "skill", "swap"]);
 
 /**
- * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。
+ * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。
  * @param {number} seed
- * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string }} [options]
+ * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number }} [options]
  * @returns {GameState}
  */
 export function createGame(seed, options = {}) {
@@ -124,6 +126,7 @@ export function createGame(seed, options = {}) {
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
     events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [], skillOffer: null,
     midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
+    ...(options.nushiScale ? { nushiScale: options.nushiScale } : {}),
   };
   enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss });
   for (let l = PLAYER.startLevel + 1; l <= level; l++) heroLearn(state, rng, l); // 開発用に高い Lv で始めるとき（6 つを超える分は覚えない）

@@ -1,6 +1,7 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
 import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, RECRUIT } from "../data/rules.js";
+import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
 import { chebyshev } from "@kit/grid";
 import { isWalkable } from "./map.js";
@@ -17,7 +18,7 @@ import { noAilments } from "./skills.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills">} Offer 仲間に加わりたい個体（倒した敵のまま。スキルも引き継ぐ） */
+/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title">} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
 
 /**
  * 仲間になる確率 = 種族の仲間率 + プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。ボスは 0。
@@ -40,10 +41,11 @@ export function recruitChance(species, playerLevel, bonus) {
  * @param {Monster} m
  */
 export function rollRecruit(draft, rng, m) {
-  const chance = recruitChance(m.species, draft.player.level, draft.recruitBonus + partyRecruitBonus(draft));
+  const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partyRecruitBonus(draft));
+  const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
   if (chance <= 0 || m.home || draft.offer || !rng.chance(chance)) return;
   const name = monsterName(m);
-  draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills: m.skills.map((s) => ({ id: s.id, cd: 0 })) };
+  draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills: m.skills.map((s) => ({ id: s.id, cd: 0 })), ...(m.nushi ? { nushi: true, title: m.title } : {}) };
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 
@@ -59,6 +61,7 @@ export function allyFromOffer(state, offer) {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
     skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
+    ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

@@ -194,3 +194,18 @@ export const ANKLET_SPRITE = sprite(/** @type {string[]} */ (RING), { j: "#8a5a2
 export const EARRING_SPRITE = sprite(EARRING, { r: "#c9a24a", e: "#2f6a9a", E: "#7ad0ff" });
 /** 不屈の護符 */
 export const TALISMAN_SPRITE = sprite(/** @type {string[]} */ (AMULET), { c: "#c03030", g: "#d8d0b8", J: "#f4f0e0", h: "#c03030" });
+
+/** 主寄せの香炉（P27。GD 32 章） */
+export const NUSHILURE_SPRITE = sprite(center([
+  "...s..s...",
+  "....s..s..",
+  "...s..s...",
+  "..kkkkkk..",
+  ".kgGggGgk.",
+  "kggggggggk",
+  "kpppppppPk",
+  "kpprrppPPk",
+  ".kpppppPk.",
+  "..kkkkkk..",
+  "..kk..kk..",
+]), { s: "#c8b8e8", k: "#2a1a30", g: "#e0b04a", G: "#fff0b0", p: "#6a3a8a", P: "#3a1a50", r: "#ff8ad8" });

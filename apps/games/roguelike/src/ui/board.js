@@ -12,7 +12,7 @@ import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
 import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawAura, drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
-import { FX } from "../data/fx.js";
+import { FX, FX_COLORS } from "../data/fx.js";
 import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
 import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
@@ -115,9 +115,9 @@ export function createBoard(onResize) {
       for (const m of state.monsters) {
         const sprite = MONSTER_SPRITES[m.species];
         const isBoss = speciesById(m.species).boss === true;
-        if (isBoss && visible.has(m.y * width + m.x)) drawAura(ctx, m, cell, timeMs);
+        if ((isBoss || m.nushi) && visible.has(m.y * width + m.x)) drawAura(ctx, m, cell, timeMs, m.nushi ? FX_COLORS.nushi : undefined);
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home ? FX.bossScale : 1);
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home || m.nushi ? FX.bossScale : 1); // ぬしも大きく（GD 32 章）
       }
       for (const a of state.allies) {
         const sprite = MONSTER_SPRITES[a.species];

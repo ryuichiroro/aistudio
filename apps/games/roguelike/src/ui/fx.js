@@ -108,6 +108,13 @@ export function createFx(options) {
           case "floor": // 階に入った: 景色の名前（GD 22.2）
             add({ kind: "banner", text: FX_TEXT.floor(e.floor, e.name), color: FX_COLORS.floorBanner }, FLOOR_BANNER.duration);
             break;
+          case "nushi": { // ぬしが現れた（GD 32 章）: フラッシュと文字。階に入ったときは景色の名前のあとに出す
+            const after = next.events.some((x) => x.kind === "floor") ? FLOOR_BANNER.duration : 0;
+            const flash = tune(FX.nushi.flash);
+            add({ kind: "flash", peak: flash.peak }, flash.duration, after);
+            add({ kind: "banner", text: FX_TEXT.nushi, color: FX_COLORS.nushi }, FX.nushi.banner, after);
+            break;
+          }
           case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
             add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
             break;

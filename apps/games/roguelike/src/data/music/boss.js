@@ -52,5 +52,15 @@ const sootDance = {
   ],
 };
 
-/** 大ボスの曲（data/bosses.js の song から引く） @type {Readonly<Record<string, Song>>} */
-export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance });
+/** 大物の影（イ短調、速く鳴りやまない警報。ぬしがいる階で流す。GD 32 章） @type {Song} */
+const nushiAlarm = {
+  bpm: 176,
+  tracks: [
+    { wave: "square", volume: 0.5, notes: "A5 r A5 r Bb5 r A5 r A5 r A5 r C6 B5 Bb5 A5 | A5 r A5 r Bb5 r A5 r E6:2 D#6:2 D6:2 C#6:2 | F5 A5 C6 F6 E6 C6 A5 E5 F5 A5 C6 F6 G6:4 | E6 D6 C6 B5 Bb5 A5 G#5 G5 F5:2 E5:2 G#5:2 B5:2" },
+    { wave: "triangle", volume: 0.9, notes: "A1 A2 A1 A2 A1 A2 A1 A2 A1 A2 A1 A2 Bb1 Bb2 Bb1 Bb2" },
+    { wave: "noise", volume: 0.35, notes: "x x r x x x r x" },
+  ],
+};
+
+/** 大ボスの曲（data/bosses.js の song から引く）と、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
+export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm });

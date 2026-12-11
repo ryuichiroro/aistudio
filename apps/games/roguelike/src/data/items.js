@@ -2,7 +2,7 @@
 
 /**
  * @typedef {"heal" | "healFull" | "healParty" | "food" | "throw" | "blast" | "sleep" | "boost" | "warp" | "recruit" | "reveal" | "equip"
- *   | "cure" | "guard" | "weaken" | "poisonFog" | "pierce" | "bomb" | "banish" | "exp" | "allyExp" | "refresh"} ItemEffect
+ *   | "cure" | "guard" | "weaken" | "poisonFog" | "pierce" | "bomb" | "banish" | "exp" | "allyExp" | "refresh" | "lure"} ItemEffect
  * heal: HP +amount / healFull: HP 全回復 / healParty: 自分と仲間全員の HP +amount / food: 満腹度 +amount /
  * throw: 方向を選んで投げ、直線上（range マスまで）の最初の敵に amount ダメージ（仲間は飛び越える） / blast: 見えている敵すべてに amount ダメージ /
  * sleep: 見えている敵すべてが turns ターン動けない / boost: turns ターン、自分と仲間の攻撃 ×amount / warp: 同じ階の空いた床へ跳ぶ /
@@ -10,7 +10,8 @@
  * （P16）cure: 自分と仲間の状態異常を治す / guard: turns ターン、自分と仲間の防御 ×amount / weaken: 見えている敵の攻撃を turns ターン ×amount /
  * poisonFog: 見えている敵すべてを turns ターン毒に / pierce: 投げて直線上（range マスまで）の敵すべてに amount ダメージ /
  * bomb: 投げて最初に当たった敵とその周り radius マスの敵に amount ダメージ / banish: 見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす /
- * exp: 経験値 +amount / allyExp: 仲間全員の経験値 +amount / refresh: 自分と仲間のスキルをすぐ使えるようにする
+ * exp: 経験値 +amount / allyExp: 仲間全員の経験値 +amount / refresh: 自分と仲間のスキルをすぐ使えるようにする /
+ * （P27）lure: この階の間、ぬしの出現率 ×amount（GD 32 章）
  */
 /**
  * @typedef {"slowHunger" | "regen" | "recruit" | "drain" | "poisonHit" | "crit" | "armorBreak" | "thorns" | "evade" | "ailWard" | "expUp" | "endure"} Special
@@ -69,6 +70,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "piercer", name: "貫き矢", description: "向きを選んで放つ。まっすぐ 10 マスまでの敵すべてに 18 ダメージ（仲間は飛び越える）", effect: "pierce", amount: 18, range: 10, weight: 7, minFloor: 2 }),
   Object.freeze({ id: "clearbell", name: "澄み鈴", description: "自分と仲間のスキルをすぐにまた使えるようにする", effect: "refresh", amount: 0, weight: 6, minFloor: 2 }),
   Object.freeze({ id: "burstball", name: "はぜ玉", description: "向きを選んで投げる。最初に当たった敵とその周り 1 マスの敵に 25 ダメージ", effect: "bomb", amount: 25, range: 10, radius: 1, weight: 5, minFloor: 3 }),
+  Object.freeze({ id: "nushilure", name: "主寄せの香炉", description: "焚くと、この階の間ぬしが 8 倍現れやすくなる", effect: "lure", amount: 8, weight: 2, minFloor: 2 }),
   Object.freeze({ id: "banishcard", name: "払い札", description: "見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす", effect: "banish", amount: 0, weight: 5, minFloor: 3 }),
   Object.freeze({ id: "oldnotes", name: "古老の手記", description: "読むと経験値を 50 得る", effect: "exp", amount: 50, weight: 4, minFloor: 3 }),
   Object.freeze({ id: "growdrop", name: "育ての雫", description: "仲間全員が経験値を 50 得る", effect: "allyExp", amount: 50, weight: 4, minFloor: 3 }),

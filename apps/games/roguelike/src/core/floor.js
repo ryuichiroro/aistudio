@@ -53,6 +53,7 @@ export function enterFloor(draft, rng, options = {}) {
   placeAlliesNearPlayer(draft);
   draft.items = placeItems(rng, map, pos, draft.floor);
   draft.recruitBonus = 0;
+  draft.nushiLure = 1;
   draft.bossRoom = null;
   draft.bossMet = false;
   draft.midRoom = null;
@@ -127,6 +128,10 @@ export function addMonster(draft, rng, limit) {
   const group = spawnMonsters(rng, draft, limit);
   draft.monsters.push(...group);
   draft.nextId += group.length;
+  for (const m of group.filter((g) => g.nushi)) { // ぬしが現れた（GD 32 章）: ログと画面の知らせ
+    pushLog(draft, MESSAGES.nushiOmen);
+    pushEvent(draft, { kind: "nushi", at: { x: m.x, y: m.y }, id: m.id });
+  }
 }
 
 /**

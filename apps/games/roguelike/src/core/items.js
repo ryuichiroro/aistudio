@@ -213,6 +213,10 @@ export function useItem(draft, rng, index, dir) {
       pickUp(draft);
       break;
     }
+    case "lure": // ぬしの出現率（GD 32 章）
+      draft.nushiLure = Math.max(draft.nushiLure ?? 1, item.amount);
+      pushLog(draft, MESSAGES.nushiLure(item.name));
+      break;
     case "recruit":
       draft.recruitBonus = Math.max(draft.recruitBonus, item.amount);
       pushLog(draft, MESSAGES.recruitUp(item.name));

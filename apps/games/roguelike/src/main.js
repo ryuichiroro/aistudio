@@ -6,6 +6,7 @@ import { createGame, reduce } from "./core/reduce.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
+import { NUSHI } from "./data/nushi.js";
 import { isSavedGame } from "./core/save.js";
 import { DEBUG_BOSS, FLOORS, HIGH_SCORES, SAVE } from "./data/rules.js";
 import { FX } from "./data/fx.js";
@@ -54,18 +55,20 @@ function randomSeed() {
 const scores = createStore({
   key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList,
 });
-/** ?debug=boss: ボス部屋の入口から始める開発用。?debug=theme-<id>: その景色の階から始める（GD 22.3）。?debug=midboss-<種族 id>: その中ボスの部屋の入口から始める（GD 24 章）。?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく始める（GD 25 章）。どちらもハイスコアに記録せず、途中セーブも使わない */
+/** ?debug=boss: ボス部屋の入口から始める開発用。?debug=theme-<id>: その景色の階から始める（GD 22.3）。?debug=midboss-<種族 id>: その中ボスの部屋の入口から始める（GD 24 章）。?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく始める（GD 25 章）。?debug=nushi: ぬしが出やすい（GD 32 章）。どちらもハイスコアに記録せず、途中セーブも使わない */
 const debugParam = new URLSearchParams(location.search).get("debug") ?? "";
 const debugTheme = debugParam.startsWith("theme-") ? THEMES.find((t) => t.id === debugParam.slice("theme-".length)) ?? null : null;
 const debugMidboss = debugParam.startsWith("midboss-") ? UNIQUE_MIDBOSSES.find((u) => u.species === debugParam.slice("midboss-".length)) ?? null : null;
 const debugBossId = debugParam.startsWith("boss-") && BOSS_CHOICES.includes(debugParam.slice("boss-".length)) ? debugParam.slice("boss-".length) : undefined;
-const debugBoss = debugParam === "boss" || debugBossId !== undefined || debugTheme !== null || debugMidboss !== null;
+const debugNushi = debugParam === "nushi"; // ぬしが出やすい（GD 32 章。NUSHI.debugScale 倍）
+const debugBoss = debugParam === "boss" || debugBossId !== undefined || debugTheme !== null || debugMidboss !== null || debugNushi;
 
 /**
  * 新しい冒険の state。
  * @param {number} seed
  */
 function newGame(seed) {
+  if (debugNushi) return createGame(seed, { nushiScale: NUSHI.debugScale });
   if (debugTheme) return createGame(seed, { startFloor: debugTheme.floors[0], theme: debugTheme.id });
   if (debugMidboss) return createGame(seed, { startFloor: debugMidboss.floors.min, startLevel: debugMidboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: debugMidboss.species, nearMidboss: true });
   return debugBoss ? createGame(seed, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss: debugBossId }) : createGame(seed);

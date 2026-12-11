@@ -21,6 +21,9 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   enemyMiss: (name) => `${name}の攻撃をかわした。`,
   playerDown: "あなたは力尽きた……",
+  nushiOmen: "ただならぬ気配がする……",
+  /** @param {string} item */
+  nushiLure: (item) => `${item}を焚いた。この階に大物が引き寄せられる……`,
   /** @param {string} name */
   wake: (name) => `${name}が目を覚ました！`,
   /** @param {string} name */

@@ -113,12 +113,13 @@ function drawImpact(ctx, cx, cy, cell, t) {
  * @param {{ x: number, y: number }} at マス
  * @param {number} cell
  * @param {number} timeMs
+ * @param {string} [color] 既定はボスの色（ぬしは FX_COLORS.nushi）
  */
-export function drawAura(ctx, at, cell, timeMs) {
+export function drawAura(ctx, at, cell, timeMs, color = FX_COLORS.aura) {
   const wave = (Math.sin((timeMs / FX.aura.periodMs) * Math.PI * 2) + 1) / 2;
   ctx.save();
   ctx.globalAlpha = FX.aura.minAlpha + (FX.aura.maxAlpha - FX.aura.minAlpha) * wave;
-  ctx.fillStyle = FX_COLORS.aura;
+  ctx.fillStyle = color;
   ctx.beginPath();
   const r = FX.aura.radius * cell * (0.9 + 0.1 * wave);
   ctx.ellipse((at.x + 0.5) * cell, (at.y + 0.7) * cell, r, r * 0.55, 0, 0, Math.PI * 2);

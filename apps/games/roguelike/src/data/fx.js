@@ -27,6 +27,8 @@ export const FX = Object.freeze({
   /** ボスのオーラ（明滅の周期と濃さ）。ボスは通常の bossScale 倍で描く */
   aura: Object.freeze({ periodMs: 1400, minAlpha: 0.12, maxAlpha: 0.32, radius: 1.1 }),
   bossScale: 2,
+  /** ぬしが現れたときのフラッシュと文字の表示（GD 32 章） */
+  nushi: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.5 }), banner: 2000 }),
   /** 大ボスが予告したマスの赤い明滅（GD 25 章） */
   omen: Object.freeze({ periodMs: 520, minAlpha: 0.18, maxAlpha: 0.5 }),
   /** 大ボスの形態変化（揺れ・フラッシュ・名前の表示） */
@@ -66,6 +68,7 @@ export const FX_COLORS = Object.freeze({
   particle: COLOR.text,
   glow: COLOR.accent,
   aura: COLOR.danger,
+  nushi: COLOR.rare,
   omen: COLOR.danger,
   banner: COLOR.danger,
   outline: COLOR.void,
@@ -77,6 +80,7 @@ export const FX_TEXT = Object.freeze({
   poison: "毒",
   bind: "足止め",
   notice: "！",
+  nushi: "ただならぬ気配……",
   /** @param {number} floor @param {string} name 景色の名前 */
   floor: (floor, name) => `${floor}F ${name}`,
   /** @param {string} name スキルの名前 */

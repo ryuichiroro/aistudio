@@ -83,7 +83,7 @@ export const MAP_VIEW = Object.freeze({
   markSize: Object.freeze({ big: 1.6, small: 0.8 }), omenLine: 0.5, // 中ボスの部屋の枠の太さ（マス）
   colors: Object.freeze({
     background: COLOR.void, stairs: COLOR.accent,
-    item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger,
+    item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
   }),
 });
 

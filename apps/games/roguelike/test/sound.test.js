@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
+import { NUSHI_SONG } from "../src/data/nushi.js";
 import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
 import { THEMES, themeById } from "../src/data/themes/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
@@ -17,9 +18,9 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 6・ボス 5。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+test("曲は通常 6・ボス 5 + ぬしの緊急曲 1。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 6);
-  assert.equal(Object.keys(BOSS_SONGS).length, 5);
+  assert.equal(Object.keys(BOSS_SONGS).length, 6);
   for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
@@ -116,4 +117,15 @@ test("効果音: 歩く・階段・倒れる・クリア", () => {
   assert.ok(soundCues(s, dead, { type: "wait" }, 1).some((c) => c.name === "gameOver"));
   const cleared = soundCues(s, { ...s, status: /** @type {const} */ ("cleared") }, { type: "wait" }, 1).find((c) => c.name === "clear");
   assert.equal(cleared?.delay, FX.bossDefeat.endDelay);
+});
+
+test("ぬしがいる階では緊急の曲、いなくなったら景色の曲に戻す（GD 32 章）", () => {
+  const s = createGame(3);
+  const normal = chooseMusic(null, s, true, null);
+  const withNushi = { ...s, monsters: s.monsters.map((m, i) => (i === 0 ? { ...m, nushi: true } : m)) };
+  const alarm = chooseMusic(s, withNushi, true, normal);
+  assert.deepEqual(alarm, { kind: "boss", song: NUSHI_SONG });
+  assert.ok(BOSS_SONGS[NUSHI_SONG]);
+  assert.equal(chooseMusic(withNushi, { ...withNushi, turn: withNushi.turn + 1 }, true, alarm), null, "いる間はそのまま");
+  assert.deepEqual(chooseMusic(withNushi, { ...s, turn: s.turn + 2 }, true, alarm), normal, "倒したら戻る");
 });

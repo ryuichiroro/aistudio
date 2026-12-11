@@ -1,0 +1,26 @@
+// ぬし（GD 32 章）: 雑魚の出現時にまれに現れる大物。確率・倍率・二つ名・専用の特技はここ。中ボス・大ボスはぬしにならない。
+
+/**
+ * rate: 1 体が出るときにぬしになる確率（1 階）。perFloor: 1 階深くなるごとに rate に掛ける割合（1 + perFloor × (階 − 1) 倍）。
+ * statScale: 能力値の倍率（階層の倍率にさらに掛ける）。recruitRate: 倒したときに仲間になりたがる確率（ふつうの仲間率の代わり）。
+ * debugScale: ?debug=nushi のときに出現率に掛ける倍率
+ */
+export const NUSHI = Object.freeze({ rate: 1 / 512, perFloor: 0.15, statScale: 1.5, recruitRate: 0.85, debugScale: 64 });
+
+/** ぬしがその階にいる間に流す緊急の曲（data/music/boss.js の BOSS_SONGS の名前） */
+export const NUSHI_SONG = "nushiAlarm";
+
+/** 二つ名（名前の前に付ける）。どれになるかはぬしになったときに乱数で選び、個体には並びの番号を持つ */
+export const NUSHI_TITLES = Object.freeze([
+  "いかずちの", "くれないの", "しろがねの", "こがねの", "あらしの", "つきよの", "ほむらの", "こおりの",
+  "まぼろしの", "いにしえの", "やみよの", "あかつきの", "はがねの", "みずうみの", "ささやきの", "とどろきの",
+  "よあけの", "たそがれの", "ゆきしろの", "ひかりの", "すみぞめの", "はるかぜの", "おおぞらの", "ちしおの",
+]);
+
+/** 種族 id → ぬしだけが持つ専用の特技（data/skills.js の id。仲間にしても持ち続ける） @type {Readonly<Record<string, string>>} */
+export const NUSHI_SKILLS = Object.freeze({
+  mokori: "nMokori", tsunousa: "nTsunousa", karatoge: "nKaratoge", hibachi: "nHibachi", tsuchikure: "nTsuchikure",
+  kazekiri: "nKazekiri", nemuritake: "nNemuritake", tsutamaki: "nTsutamaki", potari: "nPotari", kaimoguri: "nKaimoguri",
+  togemi: "nTogemi", kirabane: "nKirabane", kageboushi: "nKageboushi", yakeiwa: "nYakeiwa", hitodamari: "nHitodamari",
+  hyougaeru: "nHyougaeru", yukifukuro: "nYukifukuro", shimonoke: "nShimonoke", karayoroi: "nKarayoroi", yorubasa: "nYorubasa",
+});

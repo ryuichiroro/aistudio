@@ -52,6 +52,7 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.lineWidth = line;
     ctx.strokeRect((r.x - 1) * cellPx + line / 2, (r.y - 1) * cellPx + line / 2, (r.w + 2) * cellPx - line, (r.h + 2) * cellPx - line);
   }
+  for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
   mark(state.player, colors.player, MAP_VIEW.markSize.big);
 }

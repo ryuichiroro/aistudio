@@ -8,6 +8,8 @@ import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
 import { isWalkable } from "./map.js";
 import { initialSkills, noAilments } from "./skills.js";
+import { rollNushi } from "./nushi.js";
+import { NUSHI_TITLES } from "../data/nushi.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -34,7 +36,8 @@ import { initialSkills, noAilments } from "./skills.js";
  * @property {number} [by] 手下なら呼んだ中ボスの id
  * @property {boolean} [dormant] 眠っている（最初は眠っている種族。近づかれるか傷を負うと起きる。GD 28 章）
  * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
- * @property {boolean} [nushi] ぬしか（P27。図鑑の記録の枠は P26 で先に持つ）
+ * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
+ * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
  * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
@@ -105,12 +108,12 @@ export function createBoss(spec) {
 }
 
 /**
- * 表示名（色違い・中ボスは印つき）。
- * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null }} m
+ * 表示名（ぬしは二つ名が前に付く。色違い・中ボスは印つき）。
+ * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null, nushi?: boolean, title?: number }} m
  * @returns {string}
  */
 export function monsterName(m) {
-  return speciesById(m.species).name + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
+  return (m.nushi && m.title !== undefined ? NUSHI_TITLES[m.title] ?? "" : "") + speciesById(m.species).name + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
 }
 
 /**
@@ -167,10 +170,10 @@ export function rollLevel(rng, floor) {
 
 /**
  * プレイヤーから見えない空いた床に出す（GD 6.1・28 章）。種族は階と景色から重みで選ぶ。最初は眠っている種族は眠った状態で、
- * 群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
+ * どの 1 体も出たときにぬしになるかを決める（GD 32 章）。群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
  * なるべくプレイヤーのいない部屋を選ぶ。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
  * @param {Rng} rng
- * @param {{ floor: number, theme: string, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
+ * @param {{ floor: number, theme: string, nushiLure?: number, nushiScale?: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
  * @param {number} [limit] 出してよい数（既定は SPAWN.max までの残り。最低 1）
  * @returns {Monster[]}
  */
@@ -192,6 +195,7 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
     const make = (at) => {
       const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor) });
       if (speciesById(species).trait === "sleeper") m.dormant = true;
+      rollNushi(rng, state, m);
       group.push(m);
     };
     make(p);
