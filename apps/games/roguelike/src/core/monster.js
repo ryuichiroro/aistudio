@@ -33,6 +33,8 @@ import { initialSkills, noAilments } from "./skills.js";
  * @property {boolean} [split] 分裂する中ボスがもう分かれたか
  * @property {number} [by] 手下なら呼んだ中ボスの id
  * @property {boolean} [dormant] 眠っている（最初は眠っている種族。近づかれるか傷を負うと起きる。GD 28 章）
+ * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
+ * @property {boolean} [nushi] ぬしか（P27。図鑑の記録の枠は P26 で先に持つ）
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
  * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）

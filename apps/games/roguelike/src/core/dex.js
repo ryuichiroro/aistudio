@@ -1,0 +1,183 @@
+// 図鑑の記録（GD 31 章）。冒険の state とは別のデータで、1 手ごとに前後の state とそのターンの出来事から更新する。純粋（保存は main.js が @kit/storage で行う）。
+import { SPECIES, speciesById } from "../data/monsters.js";
+import { FLOORS, RANKS } from "../data/rules.js";
+import { THEMES } from "../data/themes/index.js";
+import { visibleIndices } from "./vision.js";
+import { rankOf } from "./stats.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {"normal" | "shiny" | "nushi"} DexForm 通常・色違い・ぬし（ぬしは P27 で出てくる。記録の枠は先に持つ） */
+/** @typedef {Record<DexForm, number>} FormCounts */
+/**
+ * 種族 1 つの記録。seen は見つけたか（1 / 0）、defeated・recruited は回数。skills は見たことのあるスキルの id、bestRank は仲間にした中での最高ランク（なければ null）。
+ * @typedef {{ seen: FormCounts, defeated: FormCounts, recruited: FormCounts, skills: string[], bestRank: string | null }} DexEntry
+ */
+/** @typedef {{ met: number, defeated: number, bestTurns: number | null }} BossRecord 中ボス・大ボスの記録（出会った回数・倒した回数・いちばん短い撃破ターン数） */
+/** @typedef {{ species: Record<string, DexEntry>, bosses: Record<string, BossRecord> }} Dex */
+
+const FORMS = /** @type {const} */ (["normal", "shiny", "nushi"]);
+
+/** @returns {Dex} 何も記録していない図鑑 */
+export function emptyDex() {
+  return { species: {}, bosses: {} };
+}
+
+/**
+ * 保存されていた値が図鑑の形か（読み込みの確かめ）。
+ * @param {unknown} v
+ * @returns {v is Dex}
+ */
+export function isDex(v) {
+  if (!v || typeof v !== "object") return false;
+  const d = /** @type {Dex} */ (v);
+  const counts = (/** @type {unknown} */ c) => !!c && typeof c === "object" && FORMS.every((f) => typeof (/** @type {any} */ (c))[f] === "number");
+  if (!d.species || typeof d.species !== "object" || !d.bosses || typeof d.bosses !== "object") return false;
+  return Object.values(d.species).every((e) => counts(e?.seen) && counts(e?.defeated) && counts(e?.recruited) && Array.isArray(e.skills) && (e.bestRank === null || typeof e.bestRank === "string"))
+    && Object.values(d.bosses).every((b) => typeof b?.met === "number" && typeof b?.defeated === "number" && (b.bestTurns === null || typeof b.bestTurns === "number"));
+}
+
+/**
+ * 個体の姿（ぬしを先に見る）。
+ * @param {{ shiny: boolean, nushi?: boolean }} m
+ * @returns {DexForm}
+ */
+export function formOf(m) {
+  return m.nushi ? "nushi" : m.shiny ? "shiny" : "normal";
+}
+
+/**
+ * 中ボス・大ボスか（図鑑のボスの記録をつける相手）。
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+export function isBossLike(m) {
+  return speciesById(m.species).boss === true || m.home !== null;
+}
+
+/**
+ * 主人公が初めて見た中ボス・大ボスに、見たターン（metTurn）を書く（撃破ターン数の起点）。draft を書き換える。
+ * @param {GameState} draft
+ */
+export function markMet(draft) {
+  const visible = new Set(visibleIndices(draft.map, draft.player));
+  for (const m of draft.monsters) {
+    if (m.metTurn === undefined && isBossLike(m) && visible.has(m.y * draft.map.width + m.x)) m.metTurn = draft.turn;
+  }
+}
+
+/** @returns {DexEntry} */
+function newEntry() {
+  return { seen: { normal: 0, shiny: 0, nushi: 0 }, defeated: { normal: 0, shiny: 0, nushi: 0 }, recruited: { normal: 0, shiny: 0, nushi: 0 }, skills: [], bestRank: null };
+}
+
+/**
+ * 1 手の前後から図鑑を更新した新しい図鑑（dex は変えない。何も変わらなければ dex をそのまま返す）。
+ * 見つけた: 主人公から見えている敵。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
+ * ボス: metTurn が付いたら「出会った」、倒して同じ種族の中ボス・大ボスがいなくなったら「倒した」（ターン数 = 倒したターン − metTurn）。
+ * @param {Dex} dex
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @returns {Dex}
+ */
+export function updateDex(dex, prev, next) {
+  const box = { out: /** @type {Dex | null} */ (null) }; // 書き換えるときだけ複製する
+  const edit = () => (box.out ??= structuredClone(dex));
+  const current = () => box.out ?? dex;
+  /** @param {string} id */
+  const entry = (id) => (edit().species[id] ??= newEntry());
+  /** @param {string} id */
+  const boss = (id) => (edit().bosses[id] ??= { met: 0, defeated: 0, bestTurns: null });
+  const visible = new Set(visibleIndices(next.map, next.player));
+  for (const m of next.monsters) {
+    if (!visible.has(m.y * next.map.width + m.x)) continue;
+    const f = formOf(m);
+    if (!(current().species[m.species]?.seen[f] > 0)) entry(m.species).seen[f] = 1;
+  }
+  for (const m of next.monsters) {
+    if (m.metTurn === undefined) continue;
+    const before = prev.monsters.find((p) => p.id === m.id);
+    if (before?.metTurn !== undefined && before.species === m.species) continue;
+    if (prev.monsters.some((p) => p.species === m.species && p.metTurn !== undefined)) continue; // 分かれた中ボスは 1 回と数える
+    boss(m.species).met += 1;
+  }
+  for (const e of next.events) {
+    if (e.kind === "defeat") {
+      const m = prev.monsters.find((p) => p.id === e.id);
+      if (!m) continue;
+      entry(m.species).defeated[formOf(m)] += 1;
+      if (!isBossLike(m) || next.monsters.some((o) => o.species === m.species && isBossLike(o))) continue;
+      const b = boss(m.species);
+      b.defeated += 1;
+      const start = Math.min(...prev.monsters.filter((p) => p.species === m.species && p.metTurn !== undefined).map((p) => /** @type {number} */ (p.metTurn)));
+      if (Number.isFinite(start)) b.bestTurns = b.bestTurns === null ? next.turn - start : Math.min(b.bestTurns, next.turn - start);
+    } else if (e.kind === "skill" && e.unit !== "player") {
+      const u = [...next.monsters, ...next.allies, ...prev.monsters].find((x) => x.id === e.unit);
+      if (u && !entry(u.species).skills.includes(e.skill)) entry(u.species).skills.push(e.skill);
+    }
+  }
+  for (const a of next.allies) {
+    if (prev.allies.some((p) => p.id === a.id)) continue;
+    const en = entry(a.species);
+    en.recruited[formOf(a)] += 1;
+    en.seen[formOf(a)] = 1;
+    const rank = rankOf(a.ivs);
+    if (en.bestRank === null || rankIndex(rank) < rankIndex(en.bestRank)) en.bestRank = rank;
+  }
+  return box.out ? trimUnchanged(dex, box.out) : dex;
+}
+
+/**
+ * 変わっていなければ元の dex を返す（新しい項目を作っただけで記録が増えていないとき）。
+ * @param {Dex} dex
+ * @param {Dex} out
+ * @returns {Dex}
+ */
+function trimUnchanged(dex, out) {
+  return JSON.stringify(dex) === JSON.stringify(out) ? dex : out;
+}
+
+/**
+ * ランクの並びでの位置（小さいほど高い）。
+ * @param {string} rank
+ * @returns {number}
+ */
+function rankIndex(rank) {
+  const i = RANKS.findIndex((r) => r.rank === rank);
+  return i < 0 ? RANKS.length : i;
+}
+
+/**
+ * 種族を見つけたか（どれかの姿で）。
+ * @param {Dex} dex
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function hasSeen(dex, id) {
+  const e = dex.species[id];
+  return !!e && FORMS.some((f) => e.seen[f] > 0);
+}
+
+/**
+ * 図鑑の達成率: 見つけた種族の数 / 全部の種族の数（種族のデータから数えるので、種族を足すと分母も増える）。
+ * @param {Dex} dex
+ * @param {string} [lineage] 系統で絞る
+ * @returns {{ seen: number, total: number }}
+ */
+export function dexProgress(dex, lineage) {
+  const list = SPECIES.filter((s) => lineage === undefined || s.lineage === lineage);
+  return { seen: list.filter((s) => hasSeen(dex, s.id)).length, total: list.length };
+}
+
+/**
+ * 種族が出てくる景色の id（図鑑の「出てくる景色」）。出やすい景色（Species.themes）があればそれ、大ボスはボス専用の景色、
+ * それ以外は出てくる階の範囲と重なる景色（最後の階まで出るならボス階の景色も）。
+ * @param {string} id
+ * @returns {string[]}
+ */
+export function themesOf(id) {
+  const s = speciesById(id);
+  if (s.themes) return [...s.themes];
+  if (s.boss) return THEMES.filter((t) => t.boss).map((t) => t.id);
+  return THEMES.filter((t) => (t.boss ? s.floors.max >= FLOORS.last : s.floors.min <= t.floors[1] && s.floors.max >= t.floors[0])).map((t) => t.id);
+}

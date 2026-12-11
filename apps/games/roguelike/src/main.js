@@ -4,6 +4,8 @@ import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
 import { createGame, reduce } from "./core/reduce.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
+import { emptyDex, isDex, updateDex } from "./core/dex.js";
+import { DEX_STORE } from "./data/dex.js";
 import { isSavedGame } from "./core/save.js";
 import { DEBUG_BOSS, FLOORS, HIGH_SCORES, SAVE } from "./data/rules.js";
 import { FX } from "./data/fx.js";
@@ -69,6 +71,9 @@ function newGame(seed) {
   return debugBoss ? createGame(seed, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss: debugBossId }) : createGame(seed);
 }
 
+/** 図鑑（GD 31 章）: 冒険とは別のキー。開発用の ?debug では読むだけで保存しない */
+const dexStore = createStore({ key: DEX_STORE.key, version: DEX_STORE.version, defaults: emptyDex(), validate: isDex });
+
 /** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug=boss のときは使わない */
 const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** @type {import("./core/reduce.js").GameState | null} */ (null), validate: (v) => v === null || isSavedGame(v) });
 const useSave = !debugBoss && !new URLSearchParams(location.search).has("seed");
@@ -81,7 +86,7 @@ let state = saved ?? newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  helpOpen: false, showPad: settings.showPad, foot: null, facing: HERO_START_FACING,
+  helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -107,6 +112,8 @@ const screen = createRenderer(root, {
   onCancelAim: () => { view.aiming = view.skillAim = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
   onCloseHelp: () => { view.helpOpen = false; redraw(); },
+  onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
+  onCloseDex: () => { view.dexOpen = false; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
   onNewGame() { // 保存した続きを捨てて新しい冒険を始める
@@ -122,7 +129,7 @@ const commands = createCommands({ state: () => state, view, dispatch, redraw, cl
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !state.skillOffer && !view.foot,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !view.foot,
 });
 const padRow = createPadSettingRow(() => { view.showPad = settings.showPad = !settings.showPad; controlStore.save(settings); redraw(); });
 const pickupRow = createToggleRow(TEXT.autoPickupSetting, TEXT.onOff, () => { settings.autoPickup = !settings.autoPickup; controlStore.save(settings); redraw(); });
@@ -151,6 +158,8 @@ function dispatch(action) {
   if (next === state) { if (turned) redraw(); return; }
   const ended = state.status === "playing" && next.status !== "playing";
   sound.effects(state, next, action, view.fxSpeed);
+  const dex = updateDex(view.dex, state, next);
+  if (dex !== view.dex) { view.dex = dex; if (!debugBoss) dexStore.save(dex); }
   state = next;
   if (useSave) saves.save(state.status === "playing" ? state : null);
   if (ended) {
@@ -180,7 +189,7 @@ function handleInput(input) {
   const now = performance.now();
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
-  if (input.type === "confirm" && (!view.started || state.status !== "playing")) {
+  if (input.type === "confirm" && !view.dexOpen && (!view.started || state.status !== "playing")) {
     if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
     else { view.started = true; view.lastRank = -1; view.resumable = false; } // タイトル → 冒険（続きからも同じ）
     redraw();
@@ -194,6 +203,11 @@ function handleInput(input) {
     if (input.type === "help" || input.type === "close") { view.helpOpen = false; redraw(); }
     return;
   }
+  if (view.dexOpen) { // 図鑑: 閉じる操作だけ（ボタンは画面の中）
+    if (input.type === "dex" || input.type === "close") { view.dexOpen = false; redraw(); }
+    return;
+  }
+  if (input.type === "dex") { closeMenus(); view.dexOpen = true; redraw(); return; }
   if (input.type === "sound" || input.type === "help") { closeMenus(); view[input.type === "sound" ? "soundOpen" : "helpOpen"] = true; redraw(); return; }
   if (!view.started) return;
   if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）

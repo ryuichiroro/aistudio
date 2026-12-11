@@ -10,6 +10,7 @@
  *   | { type: "map" }
  *   | { type: "sound" }
  *   | { type: "help" }
+ *   | { type: "dex" }
  *   | { type: "foot" }
  *   | { type: "tactic", id: number | null }
  *   | { type: "slot", index: number }
@@ -62,6 +63,8 @@ export const KEY_BINDINGS = Object.freeze({
   // 操作の説明を開く・閉じる
   KeyH: { type: "help" },
   Slash: { type: "help" },
+  // 図鑑を開く・閉じる（GD 31 章）
+  KeyB: { type: "dex" },
   // 足元の画面（拾う / 交換する / そのまま。GD 26.2）
   KeyG: { type: "foot" },
   // 仲間の作戦を全員まとめて切り替える（GD 26.6。1 体ずつは P のあと番号キー）
@@ -109,6 +112,7 @@ export const TOOLBAR = Object.freeze([
   { icon: "🗺", label: "地図", input: { type: "map" } },
   { icon: "⏳", label: "足踏み", input: { type: "wait" } },
   { icon: "✋", label: "足元", input: { type: "foot" }, footOnly: true },
+  { icon: "📖", label: "図鑑", input: { type: "dex" } },
   { icon: "⚙", label: "設定", input: { type: "sound" } },
   { icon: "?", label: "ヘルプ", input: { type: "help" } },
 ]);

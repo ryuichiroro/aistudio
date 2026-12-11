@@ -1,0 +1,69 @@
+// 図鑑（GD 31 章）: 保存の設定、画面の文言、種族の説明文。種族を足したら DEX_DESC に 1 行足す（なければ「説明はまだない」と出る）。
+
+/** 図鑑の保存先のキーとデータの形の版（冒険の途中セーブとは別。倒れても消えない） */
+export const DEX_STORE = Object.freeze({ key: "aistudio.roguelike.dex", version: 1 });
+
+/** 種族 id → 説明文 @type {Readonly<Record<string, string>>} */
+export const DEX_DESC = Object.freeze({
+  mokori: "丸い毛玉。ころころ転がって近づき、ぶつかってくる。人なつこく、仲間になりやすい。",
+  tsunousa: "額の角で突いてくる、よく跳ねる獣。打たれ弱いが一撃が鋭い。",
+  karatoge: "棘だらけの甲羅を背負う虫。足は遅いが、まともに叩いても刃が通りにくい。",
+  hibachi: "体に熱をためて飛ぶ羽虫。すばしこく、火の粉をまき散らす。",
+  tsuchikure: "土の塊から生まれた小さな人形。重く、遅く、そして固い。",
+  kazekiri: "刃のような翼で風を切る鳥。深い階の空気を裂いて、あっという間に迫る。",
+  nemuritake: "苔の洞窟で眠る茸。近づくと目を覚まし、眠りを誘う胞子を吐く。",
+  tsutamaki: "意思を持って動くツタの塊。足に絡みついて、獲物をその場に縫いとめる。",
+  potari: "遺跡の水たまりから生まれる小さなしずく。1 体は弱いが、群れで寄ってくる。",
+  kaimoguri: "水たまりに潜む貝。殻を閉じて眠っているが、起こすと手ごわい。",
+  togemi: "棘の実をつける株。根を張って動かず、近づく者に実を飛ばす。",
+  kirabane: "水晶の羽を持つ虫。羽に光をためて、離れたところから撃ってくる。",
+  kageboushi: "水晶に映った影が抜け出したもの。とても速いが、光に当たるともろい。",
+  yakeiwa: "溶岩の裂け目に転がる焼けた岩。岩のふりをして眠り、通りかかる者を待つ。",
+  hitodamari: "鬼火が寄り集まったかたまり。追い詰められると、ふっと逃げていく。",
+  hyougaeru: "氷をまとうカエル。口からつららを飛ばし、近づかせない。",
+  yukifukuro: "雪色のフクロウ。音もなく飛び、傷を負うとすぐに距離を取る。",
+  shimonoke: "霜をまとう大きな獣。かみつかれると体が凍え、足が止まる。",
+  karayoroi: "中身のない甲冑。古城をさまよい、のぞき穴の奥だけが光っている。",
+  yorubasa: "古城の闇に棲むコウモリ。いつも群れで飛び、四方から噛みつく。",
+  wakaremochi: "階段を守る大きな餅。ちぎってもちぎっても、もちはもち。",
+  yobigane: "目のある金の釣鐘。鳴るたびに、どこからか手下が集まってくる。",
+  yuragi: "揺らめく影の火。つかまえようとすると、するりと逃げて矢を射る。",
+  ooguro: "最下層に陣取る鉄の甲虫。重い一撃と固い殻で、挑む者を退ける。",
+  nagihara: "風をまとう大きな鳥。翼を広げると、足元の床が赤く光る。",
+  mayunonushi: "糸に包まれた大きな繭。中で何かが脈打っている。",
+  mayunonushi2: "繭を破って羽化した大きな蛾。鱗粉を散らして舞う。",
+  sumikui: "灯りを吸う煤の塊。燭台の火が消えるほど、固くなる。",
+});
+
+/** 図鑑の画面の文言 */
+export const DEX_TEXT = Object.freeze({
+  title: "図鑑",
+  open: "図鑑",
+  close: "閉じる",
+  back: "一覧へ",
+  all: "すべて",
+  unknown: "？？？",
+  noDesc: "説明はまだない。",
+  /** @param {number} seen @param {number} total */
+  progress: (seen, total) => `見つけた ${seen} / ${total}（${total > 0 ? Math.floor((seen / total) * 100) : 0}%）`,
+  forms: Object.freeze({ normal: "通常", shiny: "色違い", nushi: "ぬし" }),
+  /** @param {string} name */
+  lineage: (name) => `系統: ${name}`,
+  /** @param {string} names */
+  themes: (names) => `出てくる景色: ${names}`,
+  themesNone: "出てくる景色: 決まっていない",
+  /** @param {number} n */
+  seenMark: (n) => (n > 0 ? "○" : "－"),
+  /** @param {string} form @param {number} seen @param {number} defeated @param {number} recruited */
+  formRow: (form, seen, defeated, recruited) => `${form}: 見つけた ${seen > 0 ? "○" : "－"}　倒した ${defeated}　仲間にした ${recruited}`,
+  /** @param {string} names */
+  skills: (names) => `見たことのあるスキル: ${names}`,
+  skillsNone: "見たことのあるスキル: まだない",
+  /** @param {string | null} rank */
+  bestRank: (rank) => `仲間にした中での最高ランク: ${rank ?? "－"}`,
+  bossTag: "ボス",
+  /** @param {number} met @param {number} defeated @param {number | null} best */
+  bossRow: (met, defeated, best) => `出会った ${met} 回　倒した ${defeated} 回　いちばん短い撃破 ${best === null ? "－" : `${best} ターン`}`,
+  /** 一覧の項目の名前（見つけていない種族は ？？？） @param {string} name @param {boolean} seen */
+  itemName: (name, seen) => (seen ? name : "？？？"),
+});

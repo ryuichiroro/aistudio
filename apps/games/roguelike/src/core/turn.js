@@ -5,6 +5,7 @@ import { ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom } from "./vision.js";
+import { markMet } from "./dex.js";
 import { allyTurn, enemyTurn } from "./ai.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
 import { warpStrayAllies } from "./allies.js";
@@ -65,6 +66,7 @@ export function playTurn(state, playerAction) {
     addMonster(draft, rng);
   }
   draft.seen = revealFrom(draft.seen, draft.map, draft.player);
+  markMet(draft);
   draft.rngState = rng.getState();
   return draft;
 }

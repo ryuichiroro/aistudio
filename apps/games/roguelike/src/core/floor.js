@@ -7,6 +7,7 @@ import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
 import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
+import { markMet } from "./dex.js";
 import { pushEvent, pushLog } from "./log.js";
 import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
@@ -82,6 +83,7 @@ export function enterFloor(draft, rng, options = {}) {
   const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
   draft.seen = revealFrom(draft.seen, map, draft.player);
+  markMet(draft);
 }
 
 /**

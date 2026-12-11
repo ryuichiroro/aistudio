@@ -22,6 +22,7 @@ import { cellNames } from "./cell-names.js";
 import { drawAllyBar, createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
+import { createDex } from "./dex.js";
 import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
 import { createSkillBar } from "./skill-bar.js";
@@ -32,8 +33,8 @@ import { initLayout, applyLayout } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、showPad は 8 方向パッドを出すか
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -43,6 +44,8 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
  * @property {(index: number, left: number, top: number) => void} onUse 持ち物をクリックした（root 内の位置）
  * @property {() => void} onCloseHelp 操作の説明を閉じた
+ * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
+ * @property {() => void} onCloseDex 図鑑を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
@@ -98,6 +101,7 @@ export function createRenderer(root, handlers) {
   });
   const popup = createPopupMenu();
   const help = createHelp({ onClose: handlers.onCloseHelp });
+  const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
@@ -116,10 +120,10 @@ export function createRenderer(root, handlers) {
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const pad = createTouchPad(handlers.onInput);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, scroll, pad.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, aim.element, overlay.element, help.element, screens.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, aim.element, overlay.element, help.element, dex.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: pad.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -197,6 +201,7 @@ export function createRenderer(root, handlers) {
       allyCards.update(state, view.alliesOpen);
       pad.element.style.display = view.showPad && view.started && state.status === "playing" ? "flex" : "none";
       help.update(view.helpOpen);
+      dex.update(view.dexOpen, view.dex);
       offer.update(state, view.compare !== null);
       overlay.update(state, view);
       stairs.update(state);

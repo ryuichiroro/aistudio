@@ -156,3 +156,4 @@
 - 2026-12-12 roguelike: 景色の新種は Species.themes で出る景色を決め（その景色にだけ出て重み SPAWN.nativeWeight）、行動の特徴は Species.trait の 1 つ。眠り・撃つ・逃げるは core/traits.js、群れは出現（spawnMonsters が配列を返す）で扱う。最初の数・上限は群れも 1 体ずつ数える
 - 2026-12-12 roguelike: 離れて撃つ敵は専用の攻撃を作らず、遠距離スキル（クールタイム 1〜2）を最初から覚え、狙える間は寄らない（holdsAim）。仲間にしても同じスキルで撃てる
 - 2026-12-12 roguelike: 系統は data/lineages.js の一覧と Species.lineage（id）。ボス・中ボスにも付ける（図鑑の絞り込みで全種族を扱えるように）。開発用ページは一覧の順に種族を並べる
+- 2026-12-12 roguelike: 図鑑は冒険の state に入れず、main.js が 1 手ごとに updateDex(図鑑, 前の state, 次の state) で更新して別キーに保存する（core/dex.js は純粋）。ボスの撃破ターン数の起点だけは core が敵に metTurn として書く（途中セーブで再開しても数え直さない）
