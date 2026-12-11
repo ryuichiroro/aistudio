@@ -2,6 +2,7 @@
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
 import { speciesById } from "../data/monsters.js";
+import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -23,9 +24,10 @@ export function drawMap(canvas, state, cellPx, full) {
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const colors = MAP_VIEW.colors;
+  const ground = mapColors(state.theme); // 床・壁は景色の色（GD 22.2）
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
-    ctx.fillStyle = tiles[i] === TILE.wall ? colors.wall : colors.floor;
+    ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
     ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
   /** @param {{ x: number, y: number }} p @param {string} color @param {number} size マスに対する大きさ */

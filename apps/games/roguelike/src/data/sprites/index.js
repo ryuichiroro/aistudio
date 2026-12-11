@@ -4,10 +4,17 @@ import { TILE_PALETTE, TILE_SEEN_PALETTE, FLOOR, WALL, STAIRS } from "./tiles.js
 import { PLAYER_SPRITE } from "./player.js";
 import { WORN_GEAR as WORN } from "./gear-worn.js";
 import { MOKORI_SPRITE } from "./mokori.js";
+import { WAKAREMOCHI_SPRITE } from "./wakaremochi.js";
+import { YOBIGANE_SPRITE } from "./yobigane.js";
+import { YURAGI_SPRITE } from "./yuragi.js";
 import { TSUNOUSA_SPRITE } from "./tsunousa.js";
 import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
 import { OOGURO_SPRITE } from "./ooguro.js";
+import { NAGIHARA_SPRITE } from "./nagihara.js";
+import { MAYUNONUSHI_SPRITE } from "./mayunonushi.js";
+import { MAYUNONUSHI2_SPRITE } from "./mayunonushi2.js";
+import { SUMIKUI_SPRITE } from "./sumikui.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
 import { KAZEKIRI_SPRITE } from "./kazekiri.js";
@@ -19,7 +26,7 @@ import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
 /** @typedef {Readonly<{ palette: Palette, frames: readonly Pixmap[] }>} CharacterSprite */
-/** @typedef {Readonly<{ palette: Palette, shinyPalette: Palette, frames: readonly Pixmap[] }>} MonsterSprite */
+/** @typedef {Readonly<{ palette: Palette, shinyPalette: Palette, frames: readonly Pixmap[], attack?: Pixmap, down?: Pixmap }>} MonsterSprite attack・down は大ボスの攻撃・やられのコマ（GD 25 章） */
 /** @typedef {Readonly<{ palette: Palette, rows: Pixmap }>} ItemSprite */
 /** @typedef {"idle" | "walk" | "attack"} HeroPose */
 /** @typedef {Readonly<Record<string, import("@kit/pixel").Anchor>>} HeroAnchors 取り付け位置の名前（hand / body）→ 位置 */
@@ -40,8 +47,8 @@ export const TILE_PALETTES = Object.freeze({ lit: TILE_PALETTE, seen: TILE_SEEN_
 /** タイルの絵（名前 → 模様違いの並び）。開発用ページはこれを全部並べる @type {Readonly<Record<string, readonly Pixmap[]>>} */
 export const TILE_ART = Object.freeze({ floor: FLOOR, wall: WALL, stairs: Object.freeze([STAIRS]) });
 
-/** マスの種類 → 模様違いの並び @type {Readonly<Record<number, readonly Pixmap[]>>} */
-export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]) });
+/** マスの種類 → 模様違いの並び（block は床の上に景色の通れない飾りを重ねる。景色の絵は data/themes） @type {Readonly<Record<number, readonly Pixmap[]>>} */
+export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]), [TILE.block]: FLOOR });
 
 /**
  * ボス部屋の絵（GD 13.2）。floor・wall は模様違い、pillar は角の壁の代わり、candle は上の壁に重ねる炎のコマ（candleFrameMs ごと）、circle は中央の床に重ねる。
@@ -83,12 +90,19 @@ export const WORN_GEAR = WORN;
 /** 種族 id → 絵 @type {Readonly<Record<string, MonsterSprite>>} */
 export const MONSTER_SPRITES = Object.freeze({
   mokori: MOKORI_SPRITE,
+  wakaremochi: WAKAREMOCHI_SPRITE,
+  yobigane: YOBIGANE_SPRITE,
+  yuragi: YURAGI_SPRITE,
   tsunousa: TSUNOUSA_SPRITE,
   karatoge: KARATOGE_SPRITE,
   hibachi: HIBACHI_SPRITE,
   tsuchikure: TSUCHIKURE_SPRITE,
   kazekiri: KAZEKIRI_SPRITE,
   ooguro: OOGURO_SPRITE,
+  nagihara: NAGIHARA_SPRITE,
+  mayunonushi: MAYUNONUSHI_SPRITE,
+  mayunonushi2: MAYUNONUSHI2_SPRITE,
+  sumikui: SUMIKUI_SPRITE,
 });
 
 /** アイテム id → 絵 @type {Readonly<Record<string, ItemSprite>>} */

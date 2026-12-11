@@ -8,7 +8,8 @@ export const MIDBOSS_MARK = "◆";
 
 export const MESSAGES = Object.freeze({
   /** @param {number} floor */
-  arrive: (floor) => `${floor}F に降り立った。`,
+  /** @param {number} floor @param {string} theme 景色の名前 */
+  arrive: (floor, theme) => `${floor}F ${theme}に降り立った。`,
   /** @param {string} name @param {number} damage */
   playerHit: (name, damage) => `${name}に ${damage} のダメージ。`,
   /** @param {string} name */
@@ -22,7 +23,6 @@ export const MESSAGES = Object.freeze({
   playerDown: "あなたは力尽きた……",
   bossArrive: "奥から重い足音が響く。この階の主がいる……",
   /** @param {string} name */
-  bossRoomEnter: (name) => `${name}が鉄の羽を震わせた。「小さき者よ、ここで錆びて眠れ」`,
   /** @param {string} name */
   cleared: (name) => `${name}を打ち倒した！ ダンジョンを踏破した！`,
   /** @param {number} level */
@@ -176,6 +176,25 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   warded: (name) => `${name}には効かなかった。`,
   omen: "強い気配がする……",
+  /** @param {string} name @param {string} line */
+  bossLine: (name, line) => `${name}「${line}」`,
+  /** @param {string} name */
+  bossOmen: (name) => `${name}が大きく息を吸い込んだ。足元に赤い光が走る！`,
+  /** @param {string} name */
+  bossBlast: (name) => `${name}の突風が吹き荒れた！`,
+  /** @param {string} name @param {string} into */
+  bossPhase: (name, into) => `${name}の繭が裂け、${into}が姿を現した！`,
+  candleLit: "燭台に火が灯った。闇が少し薄れた。",
+  /** @param {string} name */
+  candleSnuff: (name) => `${name}が燭台の火を吸い込んだ！`,
+  /** @param {string} name @param {string} line */
+  midbossLine: (name, line) => `${name}「${line}」`,
+  /** @param {string} name */
+  midbossSplit: (name) => `${name}は 2 つに分かれた！`,
+  /** @param {string} name */
+  midbossSummon: (name) => `${name}が手下を呼んだ！`,
+  /** @param {string} name */
+  midbossBlink: (name) => `${name}はゆらりと消え、離れた所に現れた。`,
   alliesRetreat: "仲間が後に続いた。",
   /** @param {string} name @param {string} tactic */
   tacticSet: (name, tactic) => `${name}の作戦: ${tactic}`,

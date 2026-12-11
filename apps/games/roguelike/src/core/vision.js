@@ -2,7 +2,7 @@
 import { computeFov } from "@kit/fov";
 import { inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
-import { isWalkable } from "./map.js";
+import { isSeeThrough } from "./map.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
 /** @typedef {import("./dungeon.js").Room} Room */
@@ -33,7 +33,7 @@ export function visibleIndices(map, origin) {
   /** @param {Point} p */
   const inBox = (p) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1;
   const radius = Math.max(box.x1 - box.x0, box.y1 - box.y0) * 1.5;
-  return computeFov(origin, radius, (p) => inBox(p) && isWalkable(map, p))
+  return computeFov(origin, radius, (p) => inBox(p) && isSeeThrough(map, p))
     .filter((p) => inBox(p) && inBounds(p, map.width, map.height))
     .map((p) => toIndex(p, map.width));
 }

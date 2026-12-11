@@ -16,14 +16,16 @@ export function pushLog(draft, text) {
 /**
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
  * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number }
- *   | { kind: "defeat", at: Point, id: number, boss: boolean }
+ *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string }
  *   | { kind: "levelUp", unit: UnitRef }
  *   | { kind: "heal", unit: UnitRef, amount: number }
  *   | { kind: "bossRoom", name: string }
  *   | { kind: "notice", at: Point, id: number }
+ *   | { kind: "floor", floor: number, name: string }
+ *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string }
  *   | { kind: "damage", at: Point, target: number, amount: number }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" }
- *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）
+ *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。floor は階に入った（景色の名前を出す）
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

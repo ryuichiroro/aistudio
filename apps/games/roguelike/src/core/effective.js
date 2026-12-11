@@ -3,6 +3,7 @@ import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { playerStats } from "./stats.js";
 import { monsterStats } from "./monster.js";
+import { bossInfo } from "../data/bosses.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -64,12 +65,14 @@ export function allyPower(ally) {
 }
 
 /**
- * 敵の能力値（スキルの能力アップの補正込み）。
+ * 敵の能力値（スキルの能力アップと、燭台のボスの守りの補正込み）。
  * @param {import("./monster.js").Monster} m
  * @returns {Stats}
  */
 export function monsterPower(m) {
-  return withBuff(monsterStats(m), m.buff);
+  const stats = withBuff(monsterStats(m), m.buff);
+  const ward = m.ward ? (bossInfo(m.species)?.ward ?? 0) * m.ward : 0; // 燭台のボスは消えている燭台ごとに守りが上がる（GD 25 章）
+  return ward > 0 ? { ...stats, def: Math.round(stats.def * (1 + ward)) } : stats;
 }
 
 /**

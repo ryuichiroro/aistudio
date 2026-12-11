@@ -1,6 +1,6 @@
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
 import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
-import { FX, FX_COLORS, FX_TEXT } from "../data/fx.js";
+import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -14,12 +14,13 @@ import { skillById } from "../data/skills.js";
  *   | { kind: "popup", at: Point, text: string, color: string }
  *   | { kind: "particles", at: Point, seed: number }
  *   | { kind: "glow", at: Point }
+ *   | { kind: "fallen", at: Point, species: string }
  *   | { kind: "shake", amplitude: number }
  *   | { kind: "flash", peak: number }
- *   | { kind: "banner", text: string }
+ *   | { kind: "banner", text: string, color: string }
  *   | { kind: "hold" }} Effect hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
-/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" }>} Overlay 盤面の上に重ねて描くもの */
+/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" }>} Overlay 盤面の上に重ねて描くもの */
 /**
  * ある時刻の描き方。
  * @typedef {object} FxFrame
@@ -28,7 +29,7 @@ import { skillById } from "../data/skills.js";
  * @property {Record<string, Point>} offsets 駒（String(UnitRef)）のずれ（マス）
  * @property {Record<string, true>} blinks 白く描く駒
  * @property {{ effect: Overlay, t: number }[]} overlays
- * @property {{ text: string, t: number } | null} banner 大きな名前の表示
+ * @property {{ text: string, t: number, color: string } | null} banner 大きな名前の表示
  */
 
 /**
@@ -74,6 +75,7 @@ export function createFx(options) {
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species }, FX.bossDefeat.endDelay + flash.duration); // やられのコマ
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;
@@ -103,6 +105,9 @@ export function createFx(options) {
               add({ kind: "flash", peak: flash.peak }, flash.duration);
             }
             break;
+          case "floor": // 階に入った: 景色の名前（GD 22.2）
+            add({ kind: "banner", text: FX_TEXT.floor(e.floor, e.name), color: FX_COLORS.floorBanner }, FLOOR_BANNER.duration);
+            break;
           case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
             add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
             break;
@@ -110,10 +115,27 @@ export function createFx(options) {
             add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);
             add({ kind: "glow", at: e.at }, FX.skill.glow);
             break;
+          case "blast": { // 大ボスの予告した範囲攻撃（GD 25 章）
+            const shake = tune(FX.blast.shake);
+            const flash = tune(FX.blast.flash);
+            add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
+            add({ kind: "flash", peak: flash.peak }, flash.duration);
+            for (const c of e.cells) add({ kind: "particles", at: c, seed: c.x * 31 + c.y }, FX.defeat.duration);
+            break;
+          }
+          case "phase": { // 大ボスの形態変化
+            const shake = tune(FX.phase.shake);
+            const flash = tune(FX.phase.flash);
+            add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
+            add({ kind: "flash", peak: flash.peak }, flash.duration);
+            add({ kind: "banner", text: e.name, color: FX_COLORS.banner }, FX.phase.banner);
+            add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
+            break;
+          }
           case "bossRoom": {
             const shake = tune(FX.bossEnter.shake);
             add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
-            add({ kind: "banner", text: e.name }, FX.bossEnter.banner);
+            add({ kind: "banner", text: e.name, color: FX_COLORS.banner }, FX.bossEnter.banner);
             break;
           }
         }
@@ -133,7 +155,7 @@ export function createFx(options) {
           case "blink": if (blinkOn(t, e.times)) out.blinks[String(e.unit)] = true; break;
           case "shake": { const s = shakeOffset(t, e.amplitude); out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y }; break; }
           case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
-          case "banner": out.banner = { text: e.text, t }; break;
+          case "banner": out.banner = { text: e.text, t, color: e.color }; break;
           case "hold": break;
           default: out.overlays.push({ effect: e, t });
         }

@@ -1,5 +1,10 @@
 // 開発用ページ（sprites.html）: 全部の絵と色違い・暗い版を並べる。ゲーム本体からは使わない。
-import { pickFrame } from "@kit/pixel";
+import { composeLayers, pickFrame } from "@kit/pixel";
+import { THEMES } from "../data/themes/index.js";
+import { STAIRS } from "../data/sprites/tiles.js";
+import { TILE } from "../data/dungeon.js";
+import { themeTileLayers } from "./scenery.js";
+import { createMusicSheet } from "./music-sheet.js";
 import { SPECIES } from "../data/monsters.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
@@ -138,8 +143,46 @@ const bossItems = [
   figure(T.animated, B.candle, B.palettes.lit),
 ];
 
+/**
+ * 景色 1 つ（GD 22.3）: 並べた例、床・壁・階段・飾り（床に重ねる）の見えている / 見たことがある版。
+ * @param {import("../data/themes/index.js").Theme} t
+ * @returns {HTMLElement}
+ */
+function themeSection(t) {
+  const rows = ["WWWWWWWWWW", "W....W...W", "W..B.....W", "W......>.W", "WWWWWWWWWW"];
+  const sample = document.createElement("canvas");
+  const cell = 16 * T.scale / 2;
+  sample.width = rows[0].length * cell;
+  sample.height = rows.length * cell;
+  makePixelated(sample);
+  const ctx = sample.getContext("2d");
+  rows.forEach((line, y) => [...line].forEach((c, x) => {
+    const tile = c === "W" ? TILE.wall : c === "B" ? TILE.block : c === ">" ? TILE.stairs : TILE.floor;
+    for (const l of themeTileLayers(t.id, tile, x + 3, y + 5, x < 7)) ctx?.drawImage(spriteCanvas(l.rows, l.palette, T.scale / 2), x * cell, y * cell);
+  }));
+  const fig = document.createElement("figure");
+  Object.assign(fig.style, { margin: "0", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" });
+  const cap = document.createElement("figcaption");
+  cap.style.fontSize = "0.8em";
+  cap.style.color = THEME.muted;
+  cap.textContent = T.sample;
+  fig.append(sample, cap);
+  /** @param {string} label @param {import("@kit/pixel").Pixmap} rows */
+  const both = (label, rows) => [figure(`${label} ${T.lit}`, [rows], t.palettes.lit), figure(`${label} ${T.seen}`, [rows], t.palettes.seen)];
+  const decos = t.decos.map((d) => composeLayers([{ rows: t.floor[0], palette: t.palettes.lit }, { rows: d.rows, palette: t.palettes.lit }]));
+  return section(T.theme(t.name, t.floors), [
+    fig,
+    ...t.floor.flatMap((r, i) => both(`floor${i + 1}`, r)),
+    ...t.wall.flatMap((r, i) => both(`wall${i + 1}`, r)),
+    ...both("stairs", STAIRS),
+    ...decos.map((d, i) => figure(`${t.decos[i].name}${t.decos[i].block ? T.blockTag : ""}`, [d.rows], d.palette)),
+  ]);
+}
+
 root.replaceChildren(
   h1,
+  createMusicSheet(),
+  ...THEMES.map(themeSection),
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),
   ...heroSections(`${T.player} ${T.bare}`, NONE),
@@ -150,7 +193,9 @@ root.replaceChildren(
     const sprite = MONSTER_SPRITES[s.id];
     return section(`${T.monsters}: ${s.name}`, [
       ...characterFigures(T.normal, sprite.frames, sprite.palette),
-      ...characterFigures(T.shiny, sprite.frames, sprite.shinyPalette),
+      ...(s.boss ? [] : characterFigures(T.shiny, sprite.frames, sprite.shinyPalette)),
+      ...(sprite.attack ? [figure(T.poseName("attack", 1), [sprite.attack], sprite.palette)] : []), // 大ボスの攻撃・やられ（GD 25 章）
+      ...(sprite.down ? [figure(T.poseName("down", 1), [sprite.down], sprite.palette)] : []),
     ]);
   }),
 );

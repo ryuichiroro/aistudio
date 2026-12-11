@@ -1,0 +1,38 @@
+// 開発用ページの曲の試聴（GD 23 章）: 景色ごとの通常曲とボス曲を押して流し、切り替えはフェードで重ねる。描画と再生のみ。
+import { createSound } from "@kit/sound";
+import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+import { BOSSES } from "../data/bosses.js";
+import { speciesById } from "../data/monsters.js";
+import { MUSIC_FADE_MS, MUSIC_SHEET } from "../data/sound.js";
+import { THEMES } from "../data/themes/index.js";
+import { THEME } from "../data/view.js";
+
+/**
+ * 試聴のボタンの並び（見出しつき）。最初に押したときに音を鳴らせるようにする。
+ * @returns {HTMLElement}
+ */
+export function createMusicSheet() {
+  const sound = createSound();
+  const el = document.createElement("section");
+  const h = document.createElement("h2");
+  h.style.fontSize = "1em";
+  h.textContent = MUSIC_SHEET.title;
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
+  /** @param {string} label @param {() => void} onClick */
+  const button = (label, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    Object.assign(b.style, { font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.buttonRadius}px`, padding: "4px 10px", cursor: "pointer" });
+    b.addEventListener("click", () => { sound.unlock(); onClick(); });
+    return b;
+  };
+  row.append(
+    ...THEMES.map((t) => button(MUSIC_SHEET.normal(t.name, t.song), () => sound.playMusic(NORMAL_SONGS[t.song], { fadeMs: MUSIC_FADE_MS }))),
+    ...BOSSES.map((b) => button(MUSIC_SHEET.boss(speciesById(b.species).name, b.song), () => sound.playMusic(BOSS_SONGS[b.song], { fadeMs: MUSIC_FADE_MS }))),
+    button(MUSIC_SHEET.stop, () => sound.stopMusic({ fadeMs: MUSIC_FADE_MS })),
+  );
+  el.append(h, row);
+  return el;
+}

@@ -3,7 +3,7 @@ import { HERO_START_FACING } from "../data/sprites/index.js";
 import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
-import { FX_COLORS } from "../data/fx.js";
+import { FX_COLORS, AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
 import { createLearnDialog } from "./learn.js";
@@ -131,25 +131,26 @@ export function createRenderer(root, handlers) {
   });
   /** @type {ViewState | null} */
   let lastView = null;
-  let lastIdleFrame = -1;
+  let lastIdleFrame = -1; // 待機アニメか舞う粒のコマ
   let wasHolding = false;
   /** 盤面と名前の表示を now の演出つきで描く */
   const redrawBoard = () => {
     if (!last) return;
     const now = performance.now();
     const frame = fx.frame(now);
-    board.draw(last, now, frame, lastView?.facing ?? HERO_START_FACING);
+    board.draw(last, now, frame, lastView?.facing ?? HERO_START_FACING, motion.matches);
     banner.style.display = frame.banner ? "block" : "none";
     if (frame.banner) {
       banner.textContent = frame.banner.text;
+      banner.style.color = frame.banner.color;
       banner.style.fontSize = `${Math.round(board.element.clientWidth * BANNER.widthRatio)}px`;
       banner.style.opacity = String(frame.banner.t < BANNER.fadeFrom ? 1 : (1 - frame.banner.t) / (1 - BANNER.fadeFrom));
     }
   };
-  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマが変わったときだけ。終了画面の待ちが明けたら出す */
+  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。終了画面の待ちが明けたら出す */
   const tick = () => {
     const now = performance.now();
-    const idleFrame = Math.floor(now / IDLE_FRAME_MS);
+    const idleFrame = Math.floor(now / Math.min(IDLE_FRAME_MS, AMBIENT.frameMs));
     if (last && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);

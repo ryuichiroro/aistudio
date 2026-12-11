@@ -73,6 +73,8 @@ import { copyState } from "./copy.js";
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
+ * @property {string} theme この階の景色の id（data/themes。GD 22.2）
+ * @property {import("./boss-ai.js").Candle[]} candles ボス部屋の燭台（燭台のボスの階だけ。ほかは空。GD 25 章）
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */
 
@@ -106,9 +108,9 @@ import { copyState } from "./copy.js";
 const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop", "skill", "swap"]);
 
 /**
- * 新しい冒険を始める。options は開発用（?debug=boss）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って始める。
+ * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。
  * @param {number} seed
- * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean }} [options]
+ * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string }} [options]
  * @returns {GameState}
  */
 export function createGame(seed, options = {}) {
@@ -121,12 +123,13 @@ export function createGame(seed, options = {}) {
     player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment(), ail: noAilments(), buff: null, skills: [] },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
     events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [], skillOffer: null,
-    midRoom: null, omen: false, retreat: { streak: 0, turns: 0 },
+    midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
   };
-  enterFloor(state, rng);
+  enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss });
   for (let l = PLAYER.startLevel + 1; l <= level; l++) heroLearn(state, rng, l); // 開発用に高い Lv で始めるとき（6 つを超える分は覚えない）
   state.skillOffer = null;
-  const door = options.nearBoss && state.bossRoom ? doorwayOf(state.map, state.bossRoom) : null;
+  const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : null;
+  const door = near ? doorwayOf(state.map, near) : null;
   if (door) {
     state.player.x = door.x;
     state.player.y = door.y;

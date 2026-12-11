@@ -21,6 +21,9 @@
 /** @type {readonly Readonly<Skill>[]} */
 export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "rockbreak", name: "岩くだき", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵へ力をためた一撃（攻撃 ×1.6）" },
+  { id: "mochislam", name: "もち落とし", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵へ重たい体を落とす（攻撃 ×1.5）。ワカレモチ専用" },
+  { id: "toll", name: "しばり鐘", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵を鐘の音で 2 ターン足止めする。ヨビガネ専用" },
+  { id: "shadebolt", name: "影の矢", kind: "ranged", power: 1.0, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵を射る（攻撃 ×1.0）。ユラギ専用" },
   { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。味方越しにも届く" },
   { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 4, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
   { id: "whirl", name: "つむじ払い", kind: "area", power: 0.8, cooldown: 5, desc: "周りの敵すべてを払う（攻撃 ×0.8）" },
@@ -45,6 +48,13 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   tsuchikure: { learn: [{ id: "shell", level: 3 }, { id: "vines", level: 5 }, { id: "rockbreak", level: 7 }, { id: "whirl", level: 9 }] },
   kazekiri: { learn: [{ id: "needle", level: 4 }, { id: "whirl", level: 6 }, { id: "sparks", level: 8 }] },
   ooguro: { learn: [], fixed: ["rockbreak", "whirl", "shell"] },
+  nagihara: { learn: [], fixed: ["whirl", "rally"] },
+  mayunonushi: { learn: [], fixed: ["shell", "drowse"] },
+  mayunonushi2: { learn: [], fixed: ["rockbreak", "sparks", "whirl"] },
+  sumikui: { learn: [], fixed: ["venom", "rockbreak"] },
+  wakaremochi: { learn: [], fixed: ["mochislam"] },
+  yobigane: { learn: [], fixed: ["toll"] },
+  yuragi: { learn: [], fixed: ["shadebolt"] },
 }));
 
 /**

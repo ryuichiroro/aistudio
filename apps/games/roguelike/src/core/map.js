@@ -1,6 +1,6 @@
 // マップ上の通行判定（GD 3 章の角抜け禁止を含む）。
 import { inBounds, step, toIndex } from "@kit/grid";
-import { TILE, WALKABLE_TILES } from "../data/dungeon.js";
+import { SEE_THROUGH_TILES, TILE, WALKABLE_TILES } from "../data/dungeon.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -24,6 +24,16 @@ export function tileAt(map, p) {
  */
 export function isWalkable(map, p) {
   return WALKABLE_TILES.includes(tileAt(map, p));
+}
+
+/**
+ * そのマスを視線が通るか（床・階段・通れない飾り）。
+ * @param {DungeonMap} map
+ * @param {Point} p
+ * @returns {boolean}
+ */
+export function isSeeThrough(map, p) {
+  return SEE_THROUGH_TILES.includes(tileAt(map, p));
 }
 
 /**

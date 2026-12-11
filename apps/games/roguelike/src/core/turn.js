@@ -9,6 +9,7 @@ import { allyTurn, enemyTurn } from "./ai.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
 import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
+import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
 import { unitPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
@@ -36,6 +37,7 @@ export function playTurn(state, playerAction) {
   playerAction(draft, rng);
   if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
+  lightCandles(draft);
   checkOmen(draft);
   updateRetreat(draft, start, foes);
 

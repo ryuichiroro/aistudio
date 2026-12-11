@@ -46,7 +46,7 @@ test("全種族に 2 コマの絵と、通常・色違いのパレットがあ�
     const sprite = MONSTER_SPRITES[s.id];
     assert.ok(sprite, `${s.id} の絵がない`);
     assert.equal(sprite.frames.length, 2, s.id);
-    assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`);
+    if (!s.unique && !(s.boss && s.id !== "ooguro")) assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`); // 専用の中ボスと P21 の大ボスは色違いにならない
     sprite.frames.forEach((rows, i) => {
       assertSprite(`${s.id}[${i}]`, rows, sprite.palette);
       assertSprite(`${s.id}[${i}] shiny`, rows, sprite.shinyPalette);

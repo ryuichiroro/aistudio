@@ -1,6 +1,6 @@
 // 自動プレイのシミュレーション（GD 4・6 章の調整の目安）。core だけを使い、シードを変えて N 回、1F からボスまで単純なボットに遊ばせる。
-// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1]
-// ボットは地図を知っている（育つまでは近い敵を倒し、それから中ボス・階段・ボスへ向かう）。回復・満腹のアイテムを使い、装備は空いている枠に着け、仲間は空きがあれば加える。
+// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1] [boss（ボス戦だけを各ボス N 回） [Lv]]
+// ボットは地図を知っている（育つまでは近い敵を倒し、それから中ボス・階段・ボスへ向かう。燭台があれば先に灯し、大ボスの予告したマスからはよける）。回復・満腹のアイテムを使い、装備は空いている枠に着け、仲間は空きがあれば加える。
 // 主人公のスキル（GD 21 章）は、HP が減ったら回復系、隣に敵がいれば攻撃系・ひるませるもの・能力アップを使う。6 つ埋まったら最初のスキルを忘れる。
 import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
@@ -14,6 +14,7 @@ import { itemById } from "../src/data/items.js";
 import { skillById } from "../src/data/skills.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { speciesById } from "../src/data/monsters.js";
+import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, RECRUIT } from "../src/data/rules.js";
 
@@ -28,6 +29,8 @@ const HEAL_AT = 0.4;
 const READY_MARGIN = 1;
 /** 満腹度がこれを下回ったら食べる */
 const EAT_AT = 15;
+/** ボス戦だけのモード（引数の 3 つ目が boss）で始める Lv（5F に着くころの目安） */
+const BOSS_TRIAL_LEVEL = 9;
 
 /**
  * 1 手を決める。
@@ -44,6 +47,8 @@ function decide(s) {
   if (p.hp < playerPower(s).hp * HEAL_AT && heal >= 0) return { type: "use", index: heal };
   const food = find(["food"]);
   if (p.satiety < EAT_AT && food >= 0) return { type: "use", index: food };
+  const dodge = dodgeOmen(s);
+  if (dodge) return dodge;
   const skill = heroSkill(s);
   if (skill) return skill;
   const gear = s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
@@ -84,6 +89,8 @@ function heroSkill(s) {
  * @param {GameState} s
  */
 function objective(s) {
+  const candle = s.candles.filter((c) => !c.lit).sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0];
+  if (candle) return candle; // 燭台のボスは先に燭台を灯す
   if (s.floor >= FLOORS.last) return s.monsters.find((m) => speciesById(m.species).boss) ?? null;
   const guard = s.monsters.find((m) => m.home);
   const others = s.monsters.filter((m) => !m.home);
@@ -96,7 +103,20 @@ function objective(s) {
 }
 
 /**
- * goal へ 1 歩（駒のいるマスは避ける。goal は通れる）。経路がなければ足踏み。
+ * 大ボスが予告したマスに立っていたら、予告の外の空いた隣へよける（なければ null）。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function dodgeOmen(s) {
+  const cells = s.monsters.flatMap((m) => m.omen?.cells ?? []);
+  const inOmen = (/** @type {{ x: number, y: number }} */ q) => cells.some((c) => c.x === q.x && c.y === q.y);
+  if (!inOmen(s.player)) return null;
+  const dir = DIRECTIONS.find((d) => { const v = delta(d); const q = { x: s.player.x + v.x, y: s.player.y + v.y }; return canStep(s.map, s.player, q) && !isOccupied(s, q) && !inOmen(q); });
+  return dir ? { type: "move", dir } : null;
+}
+
+/**
+ * goal へ 1 歩（駒のいるマスは避ける。goal は通れる）。駒を避けた経路がなければ駒を無視した経路、それもなければ足踏み。
  * @param {GameState} s
  * @param {{ x: number, y: number }} goal
  * @returns {Action}
@@ -104,7 +124,7 @@ function objective(s) {
 function stepTo(s, goal) {
   const path = findPath(s.player, goal, {
     canPass: (from, to) => canStep(s.map, from, to) && ((to.x === goal.x && to.y === goal.y) || !isOccupied(s, to) || s.allies.some((a) => a.x === to.x && a.y === to.y)),
-  });
+  }) ?? findPath(s.player, goal, { canPass: (from, to) => canStep(s.map, from, to) }); // 通路を敵にふさがれていたら、駒を無視した道で進む（敵のマスへは攻撃になる）
   if (!path || path.length === 0) return { type: "wait" };
   const d = DIRECTIONS.find((dir) => { const v = delta(dir); return v.x === path[0].x - s.player.x && v.y === path[0].y - s.player.y; });
   return d ? { type: "move", dir: d } : { type: "wait" };
@@ -113,22 +133,36 @@ function stepTo(s, goal) {
 /**
  * 1 回遊ぶ。
  * @param {number} seed
+ * @param {Parameters<typeof createGame>[1]} [start] ボス戦だけのモードの始め方
  */
-function play(seed) {
-  let s = createGame(seed);
+function play(seed, start) {
+  let s = createGame(seed, start);
+  let boss = "";
   while (s.status === "playing" && s.turn < TURN_LIMIT) {
     const next = reduce(s, decide(s));
     s = next === s ? reduce(s, { type: "wait" }) : next;
+    if (!boss && s.floor >= FLOORS.last) boss = s.monsters.find((m) => speciesById(m.species).boss)?.species ?? "";
   }
 
-  return { floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
+  return { boss, floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
 }
 
 const n = Number(process.argv[2] ?? 200);
 const first = Number(process.argv[3] ?? 1);
+if (process.argv[4] === "boss") { // ボス戦だけ: 各ボスを n 回、ボス部屋の入口から Lv（引数の 4 つ目。既定は BOSS_TRIAL_LEVEL）で
+  const level = Number(process.argv[5] ?? BOSS_TRIAL_LEVEL);
+  console.log(`simulate boss: 各 ${n} 回（シード ${first}〜${first + n - 1}、Lv ${level}）`);
+  for (const id of BOSS_CHOICES) {
+    const runs = Array.from({ length: n }, (_, i) => play(first + i, { startFloor: FLOORS.last, startLevel: level, nearBoss: true, boss: id }));
+    console.log(`  ${speciesById(id).name}: 勝率 ${((runs.filter((r) => r.cleared).length / n) * 100).toFixed(1)}%`);
+  }
+  process.exit(0);
+}
 const results = Array.from({ length: n }, (_, i) => play(first + i));
 const avg = (/** @type {(r: ReturnType<typeof play>) => number} */ f) => (results.reduce((sum, r) => sum + f(r), 0) / n).toFixed(2);
 const byFloor = Array.from({ length: FLOORS.last }, (_, i) => results.filter((r) => r.floor === i + 1 && !r.cleared).length);
 console.log(`simulate: ${n} 回（シード ${first}〜${first + n - 1}）`);
 console.log(`  クリア率 ${((results.filter((r) => r.cleared).length / n) * 100).toFixed(1)}%　平均到達階 ${avg((r) => r.floor)}F　平均ターン ${avg((r) => r.turns)}　平均 Lv ${avg((r) => r.level)}　平均の仲間にした数 ${avg((r) => r.recruits)}`);
 console.log(`  倒れた階: ${byFloor.map((c, i) => `${i + 1}F ${c}`).join(" / ")}　打ち切り ${results.filter((r) => r.timeout).length}`);
+const byBoss = BOSS_CHOICES.map((id) => { const met = results.filter((r) => r.boss === id); return `${speciesById(id).name} ${met.filter((r) => r.cleared).length}/${met.length}`; });
+console.log(`  ボス別の勝ち（5F に着いた回のうち）: ${byBoss.join(" / ")}`);

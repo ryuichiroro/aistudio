@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRng } from "@kit/rng";
 import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
 import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
+import { THEMES, themeById } from "../src/data/themes/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
 import { fromAscii, onOpenStairs } from "./helpers.js";
+import { BOSS_CHOICES, bossInfo } from "../src/data/bosses.js";
 
 /** @returns {Pick<Storage, "getItem" | "setItem"> & { data: Record<string, string> }} */
 const memory = () => {
@@ -16,10 +17,10 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 4・ボス 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
-  assert.equal(NORMAL_SONGS.length, 4);
-  assert.equal(BOSS_SONGS.length, 2);
-  for (const song of [...NORMAL_SONGS, ...BOSS_SONGS]) {
+test("曲は通常 6・ボス 5。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+  assert.equal(Object.keys(NORMAL_SONGS).length, 6);
+  assert.equal(Object.keys(BOSS_SONGS).length, 5);
+  for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
     assert.ok(loop > 0 && loop % 16 === 0);
@@ -27,30 +28,39 @@ test("曲は通常 4・ボス 2。どれも解釈でき、トラックは曲の�
   }
 });
 
-test("曲選び: 新しい冒険と階が変わったら通常曲、ボス部屋でボス曲、同じ階では変えず、冒険中でなければ止める", () => {
-  const s = createGame(5);
-  const rng = createRng(1);
-  const random = () => rng.float();
-  const first = chooseMusic(null, s, true, null, random);
-  assert.equal(first?.kind, "normal");
-  assert.equal(chooseMusic(s, { ...s, turn: s.turn + 1 }, true, first, random), null);
-  const down = { ...s, floor: 2 };
-  for (let i = 0; i < 20; i++) {
-    const next = chooseMusic(s, down, true, first, random);
-    assert.equal(next?.kind, "normal");
-    assert.notEqual(next && "index" in next ? next.index : -1, first && "index" in first ? first.index : -1, "続けて同じ曲にしない");
-  }
-  assert.equal(chooseMusic(s, { ...s, bossMet: true }, true, first, random)?.kind, "boss");
-  assert.deepEqual(chooseMusic(s, s, false, first, random), { kind: "stop" });
-  assert.equal(chooseMusic(s, s, false, { kind: "stop" }, random), null);
+test("景色ごとに通常曲が 1 つずつ決まり、6 景色で 6 曲すべてを使う", () => {
+  const songs = THEMES.map((t) => t.song);
+  assert.equal(new Set(songs).size, THEMES.length);
+  for (const name of songs) assert.ok(NORMAL_SONGS[name], name);
+  assert.deepEqual([...songs].sort(), Object.keys(NORMAL_SONGS).sort());
 });
 
-test("曲選びはゲームの乱数の状態を変えない（state を読むだけで、別の乱数を使う）", () => {
+test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同じ曲なら変えない）、ボス部屋でボス曲、同じ階では変えず、冒険中でなければ止める", () => {
+  const s = createGame(5);
+  const first = chooseMusic(null, s, true, null);
+  assert.deepEqual(first, { kind: "normal", song: themeById(s.theme).song });
+  assert.equal(chooseMusic(s, { ...s, turn: s.turn + 1 }, true, first), null);
+  const other = THEMES.find((t) => !t.boss && t.song !== themeById(s.theme).song);
+  assert.deepEqual(chooseMusic(s, { ...s, floor: 2, theme: other?.id ?? "" }, true, first), { kind: "normal", song: other?.song });
+  assert.equal(chooseMusic(s, { ...s, floor: 2 }, true, first), null, "次の階も同じ景色なら曲を続ける");
+  assert.equal(chooseMusic(s, { ...s, bossMet: true }, true, first), null, "ボスのいない階では曲を変えない");
+  const last = createGame(5, { startFloor: 5, boss: "mayunonushi" });
+  const met = { ...last, bossMet: true };
+  const bossSong = chooseMusic(last, met, true, first);
+  assert.deepEqual(bossSong, { kind: "boss", song: bossInfo("mayunonushi")?.song }, "ボス部屋ではそのボスの曲");
+  assert.equal(chooseMusic(met, { ...met, turn: met.turn + 1 }, true, bossSong), null);
+  const hatched = { ...met, monsters: met.monsters.map((m) => (m.species === "mayunonushi" ? { ...m, species: "mayunonushi2" } : m)) };
+  assert.deepEqual(chooseMusic(met, hatched, true, bossSong), { kind: "boss", song: bossInfo("mayunonushi2")?.song }, "形態が変わったら曲も変わる");
+  for (const b of BOSS_CHOICES) assert.ok(BOSS_SONGS[/** @type {string} */ (bossInfo(b)?.song)], b);
+  assert.deepEqual(chooseMusic(s, s, false, first), { kind: "stop" });
+  assert.equal(chooseMusic(s, s, false, { kind: "stop" }), null);
+});
+
+test("曲選びはゲームの乱数の状態を変えない（state を読むだけ）", () => {
   const s = createGame(77);
   const before = JSON.stringify(s);
-  const rng = createRng(9);
-  chooseMusic(null, s, true, null, () => rng.float());
-  chooseMusic(s, { ...s, floor: 2 }, true, { kind: "normal", index: 0 }, () => rng.float());
+  chooseMusic(null, s, true, null);
+  chooseMusic(s, { ...s, floor: 2 }, true, { kind: "normal", song: "spring" });
   assert.equal(JSON.stringify(s), before);
   assert.deepEqual(reduce(s, { type: "wait" }), reduce(createGame(77), { type: "wait" }));
 });

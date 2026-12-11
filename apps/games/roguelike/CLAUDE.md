@@ -7,11 +7,13 @@
 - `src/main.js` … 起動。シード決定、入力の接続、描画ループ
 - `src/core/` … 純粋なゲームロジック。中心は `reduce(state, action) → state`
 - `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
+- `src/data/themes/` … 景色（床・壁・飾りの絵とパレット、舞う粒、出てくる階）。1 景色 1 ファイル、一覧は `index.js`
 - `src/data/sprites/` … ドット絵（16×16 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
 - `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/hero.js`・`ui/facing.js`）のテスト
-- `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード]`。core だけを使う調整の目安）
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`）のテスト
+- `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
+- `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
 
 ## 設計ルール

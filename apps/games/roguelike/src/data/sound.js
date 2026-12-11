@@ -55,6 +55,9 @@ export const SFX = Object.freeze({
 /** 効果音の鳴らし方: 同じ名前は 1 回の更新で max 回まで（大勢が動いても割れない） */
 export const SFX_LIMIT = Object.freeze({ maxSame: 2 });
 
+/** 曲を切り替えるとき、前の曲をフェードアウトしつつ次の曲をフェードインする長さ（ミリ秒。GD 23 章） */
+export const MUSIC_FADE_MS = 700;
+
 /** 音の設定: 保存先のキー・形の版・既定値・音量の刻み */
 export const SOUND_SETTINGS = Object.freeze({
   storeKey: "roguelike.sound",
@@ -78,4 +81,14 @@ export const SOUND_TEXT = Object.freeze({
   off: "OFF",
   /** @param {number} v 0〜1 */
   percent: (v) => `${Math.round(v * 100)}%`,
+});
+
+/** 開発用ページの試聴（GD 23 章） */
+export const MUSIC_SHEET = Object.freeze({
+  title: "曲の試聴",
+  stop: "止める",
+  /** @param {string} theme 景色の名前 @param {string} song 曲の名前 */
+  normal: (theme, song) => `${theme}（${song}）`,
+  /** @param {string} boss ボスの名前 @param {string} song 曲の名前 */
+  boss: (boss, song) => `${boss}（${song}）`,
 });

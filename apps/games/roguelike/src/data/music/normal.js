@@ -1,4 +1,4 @@
-// 通常の BGM 4 曲（オリジナル）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。短いトラック（ドラムなど）は曲の中で繰り返す。
+// 通常の BGM 6 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。短いトラック（ドラムなど）は曲の中で繰り返す。
 
 /** @typedef {import("@kit/sound").Song} Song */
 
@@ -42,5 +42,25 @@ const ruins = {
   ],
 };
 
-/** 通常の階の曲 @type {readonly Song[]} */
-export const NORMAL_SONGS = Object.freeze([corridor, spring, draft, ruins]);
+/** 水晶のきらめき（ロ短調、澄んだ分散和音） @type {Song} */
+const crystal = {
+  bpm: 100,
+  tracks: [
+    { wave: "triangle", volume: 0.6, notes: "B4 D5 F#5 B5 A5 F#5 D5 F#5 | G4 B4 D5 G5 F#5 D5 B4 D5 | E4 G4 B4 E5 D5 B4 G4 B4 | F#4 A#4 C#5 F#5 E5 C#5 A#4 C#5" },
+    { wave: "sine", volume: 0.5, notes: "F#6:8 r:8 D6:8 r:8 | E6:8 r:8 C#6:12 r:4" },
+    { wave: "square", volume: 0.25, notes: "B2:8 G2:8 E2:8 F#2:8" },
+  ],
+};
+
+/** 灼ける裂け目（ハ短調、速く激しい） @type {Song} */
+const ember = {
+  bpm: 150,
+  tracks: [
+    { wave: "square", volume: 0.45, notes: "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | Eb5 D5 C5 B4 C5 D5 Eb5 F5 G5:4 G4:4" },
+    { wave: "sawtooth", volume: 0.35, notes: "C2 C2 C3 C2 C2 C3 C2 C3 | Ab1 Ab1 Ab2 Ab1 Ab1 Ab2 Ab1 Ab2 | F1 F1 F2 F1 F1 F2 F1 F2 | G1 G1 G2 G1 G1 G2 B1 D2" },
+    { wave: "noise", volume: 0.3, notes: "x r x r x x x r" },
+  ],
+};
+
+/** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song（data/themes） @type {Readonly<Record<string, Song>>} */
+export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember });

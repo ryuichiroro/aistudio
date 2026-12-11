@@ -5,14 +5,16 @@ import { isSoundSettings } from "@kit/sound";
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
 import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
-import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+import { speciesById } from "../data/monsters.js";
+import { bossInfo } from "../data/bosses.js";
+import { themeById } from "../data/themes/index.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
 /** @typedef {import("../data/sound.js").SfxName} SfxName */
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
 /** @typedef {{ name: SfxName, delay: number }} Cue delay はミリ秒 */
-/** @typedef {{ kind: "normal" | "boss", index: number } | { kind: "stop" } | null} MusicChoice null は今の曲のまま */
+/** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
 
 /**
  * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、そのターンの事実は FX.stagger ずつずらし、命中は踏み込みの半分で鳴らす。speed は早送りの倍率。
@@ -61,35 +63,23 @@ export function soundCues(prev, next, action, speed) {
 }
 
 /**
- * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときは通常曲、ボス部屋に入ったらボス曲。
- * 曲は random（0 以上 1 未満、ゲームの乱数とは別のもの）で選び、続けて同じ曲にならないようにする。state は読むだけ。
+ * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。同じ曲なら変えない）、
+ * ボス部屋に入ったらそのボスの曲（GD 25 章。形態が変わって曲が変われば切り替える）。state は読むだけ（ゲームの乱数を使わない）。
  * @param {GameState | null} prev 前に見た state（初めてなら null）
  * @param {GameState} next
  * @param {boolean} playing 冒険の画面か（タイトル・終了画面なら false）
  * @param {MusicChoice} current 今流している曲
- * @param {() => number} random
  * @returns {MusicChoice}
  */
-export function chooseMusic(prev, next, playing, current, random) {
+export function chooseMusic(prev, next, playing, current) {
   if (!playing || next.status !== "playing") return current?.kind === "stop" ? null : { kind: "stop" };
   const fresh = !prev || prev.seed !== next.seed || next.turn < prev.turn || current === null || current.kind === "stop";
-  if (next.bossMet && (fresh || !prev?.bossMet || prev.floor !== next.floor)) return pick("boss", BOSS_SONGS.length, current, random);
-  if (fresh || prev.floor !== next.floor) return pick("normal", NORMAL_SONGS.length, current, random);
-  return null;
-}
-
-/**
- * @param {"normal" | "boss"} kind
- * @param {number} count
- * @param {MusicChoice} current
- * @param {() => number} random
- * @returns {MusicChoice}
- */
-function pick(kind, count, current, random) {
-  const avoid = current && current.kind === kind && count > 1 ? current.index : -1;
-  let index = Math.floor(random() * (avoid >= 0 ? count - 1 : count));
-  if (avoid >= 0 && index >= avoid) index += 1;
-  return { kind, index };
+  const boss = next.bossMet ? next.monsters.find((m) => speciesById(m.species).boss) : undefined;
+  const bossSong = boss && bossInfo(boss.species)?.song;
+  if (bossSong) return current?.kind === "boss" && current.song === bossSong ? null : { kind: "boss", song: bossSong };
+  if (!fresh && prev.floor === next.floor) return null;
+  const song = themeById(next.theme).song;
+  return current?.kind === "normal" && current.song === song ? null : { kind: "normal", song };
 }
 
 /**

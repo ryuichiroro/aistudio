@@ -1,3 +1,4 @@
+import { BOSS_CHOICES, bossInfo } from "../src/data/bosses.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chebyshev } from "@kit/grid";
@@ -53,10 +54,10 @@ test("攻撃・撃破・レベルアップ・回復が events に残り、次の
 
 test("最後の階はボス部屋を持ち、初めて入ったときだけ台詞と事実が出る", () => {
   const start = createGame(7, { startFloor: FLOORS.last, nearBoss: true });
-  const s = { ...start, monsters: start.monsters.filter((m) => m.species === "ooguro" || chebyshev(m, start.player) > 2) };
+  const s = { ...start, monsters: start.monsters.filter((m) => BOSS_CHOICES.includes(m.species) || chebyshev(m, start.player) > 2) };
   assert.ok(s.bossRoom);
   const room = s.bossRoom;
-  const boss = s.monsters.find((m) => m.species === "ooguro");
+  const boss = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
   assert.ok(boss && roomAt({ ...s.map, rooms: [room] }, boss));
   assert.equal(roomAt(s.map, s.player), null, "入口（部屋の外）から始まる");
   assert.ok(chebyshev(s.player, { x: Math.min(Math.max(s.player.x, room.x), room.x + room.w - 1), y: Math.min(Math.max(s.player.y, room.y), room.y + room.h - 1) }) === 1);
@@ -64,7 +65,8 @@ test("最後の階はボス部屋を持ち、初めて入ったときだけ台�
   const entered = dirs.map((dir) => reduce(s, { type: "move", dir })).find((n) => n.bossMet);
   assert.ok(entered, "隣の部屋の床へ入れる");
   assert.equal(entered.events.filter((e) => e.kind === "bossRoom").length, 1);
-  assert.equal(entered.log.filter((l) => l.includes("錆びて眠れ")).length, 1);
+  const line = /** @type {import("../src/data/bosses.js").BossInfo} */ (bossInfo(boss.species)).line;
+  assert.equal(entered.log.filter((l) => l.includes(line)).length, 1, "そのボスの台詞");
   const again = reduce(entered, { type: "wait" });
   assert.ok(!again.events.some((e) => e.kind === "bossRoom"));
 });

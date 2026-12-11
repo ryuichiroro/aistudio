@@ -11,12 +11,14 @@ export function copyState(state) {
   return {
     ...state,
     player: { ...state.player, equipment: { ...state.player.equipment }, ail: { ...state.player.ail }, skills: state.player.skills.map((s) => ({ ...s })) },
-    monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal }, skills: m.skills.map((s) => ({ ...s })), ail: { ...m.ail } })), // home・buff は書き換えないので共有
+    monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal }, skills: m.skills.map((s) => ({ ...s })), ail: { ...m.ail } })), // home・buff・omen は書き換えないので共有
     allies: state.allies.map((a) => ({ ...a, goal: a.goal && { ...a.goal }, equipment: { ...a.equipment }, skills: a.skills.map((s) => ({ ...s })), ail: { ...a.ail } })),
     offer: state.offer && { ...state.offer, ivs: { ...state.offer.ivs }, skills: state.offer.skills.map((s) => ({ ...s })) },
     items: state.items.map((it) => ({ ...it })),
     inventory: state.inventory.slice(),
     log: state.log.slice(),
     events: [],
+    retreat: { ...state.retreat },
+    candles: state.candles.map((c) => ({ ...c })),
   };
 }

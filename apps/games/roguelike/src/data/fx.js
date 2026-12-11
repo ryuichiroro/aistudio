@@ -27,6 +27,10 @@ export const FX = Object.freeze({
   /** ボスのオーラ（明滅の周期と濃さ）。ボスは通常の bossScale 倍で描く */
   aura: Object.freeze({ periodMs: 1400, minAlpha: 0.12, maxAlpha: 0.32, radius: 1.1 }),
   bossScale: 2,
+  /** 大ボスが予告したマスの赤い明滅（GD 25 章） */
+  omen: Object.freeze({ periodMs: 520, minAlpha: 0.18, maxAlpha: 0.5 }),
+  /** 大ボスの形態変化（揺れ・フラッシュ・名前の表示） */
+  phase: Object.freeze({ shake: Object.freeze({ duration: 500, amplitude: 0.2 }), flash: Object.freeze({ duration: 360, peak: 0.7 }), banner: 1600 }),
   /** 轟きの札の揺れとフラッシュ */
   blast: Object.freeze({ shake: Object.freeze({ duration: 260, amplitude: 0.12 }), flash: Object.freeze({ duration: 200, peak: 0.45 }) }),
   /** 同じ入力がこの間隔より早く続いたら（押しっぱなし）speed 倍で早送り */
@@ -35,7 +39,17 @@ export const FX = Object.freeze({
   reduced: Object.freeze({ strength: 0.35, durationScale: 0.6 }),
 });
 
+/**
+ * 景色の舞う粒（GD 22.2）: 景色の count は perCells マスあたりの数。「動きを減らす」では数を reducedCount 倍・速さを reducedSpeed 倍。
+ * alpha 濃さ、twinkleSpeed 明滅の速さ（1 秒あたりのラジアン）、frameMs 盤面を描き直す間隔（粒を動かすため）
+ */
+export const AMBIENT = Object.freeze({ perCells: 221, reducedCount: 0.4, reducedSpeed: 0.3, alpha: 0.7, twinkleSpeed: 2.5, frameMs: 50 });
+
+/** 階に入ったときの景色の名前の表示（ミリ秒） */
+export const FLOOR_BANNER = Object.freeze({ duration: 1800 });
+
 export const FX_COLORS = Object.freeze({
+  floorBanner: COLOR.text,
   flash: COLOR.text,
   blink: COLOR.text,
   damage: COLOR.text,
@@ -52,6 +66,7 @@ export const FX_COLORS = Object.freeze({
   particle: COLOR.text,
   glow: COLOR.accent,
   aura: COLOR.danger,
+  omen: COLOR.danger,
   banner: COLOR.danger,
   outline: COLOR.void,
 });
@@ -62,6 +77,8 @@ export const FX_TEXT = Object.freeze({
   poison: "毒",
   bind: "足止め",
   notice: "！",
+  /** @param {number} floor @param {string} name 景色の名前 */
+  floor: (floor, name) => `${floor}F ${name}`,
   /** @param {string} name スキルの名前 */
   skill: (name) => name,
   /** @param {number} n */

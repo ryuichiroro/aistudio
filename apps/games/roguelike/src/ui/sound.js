@@ -1,8 +1,7 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, shouldPause, watchPage } from "@kit/sound";
-import { createRng } from "@kit/rng";
-import { SFX } from "../data/sound.js";
+import { MUSIC_FADE_MS, SFX } from "../data/sound.js";
 import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
@@ -21,7 +20,6 @@ export function createGameSound(root, handlers) {
   const store = createSoundSettingsStore();
   let settings = store.load();
   engine.setSettings(settings);
-  const musicRng = createRng(Math.floor(Math.random() * 0x100000000)); // 曲選び専用（ゲームの rngState に触れない）
   /** @type {GameState | null} */
   let seen = null;
   /** @type {MusicChoice} */
@@ -66,12 +64,12 @@ export function createGameSound(root, handlers) {
      * @param {boolean} soundOpen 設定画面を出すか
      */
     update(state, playing, menus, soundOpen) {
-      const choice = chooseMusic(seen, state, playing, current, () => musicRng.float());
+      const choice = chooseMusic(seen, state, playing, current);
       seen = state;
       if (choice) {
         current = choice;
         if (choice.kind === "stop") engine.stopMusic();
-        else engine.playMusic((choice.kind === "boss" ? BOSS_SONGS : NORMAL_SONGS)[choice.index]);
+        else engine.playMusic(choice.kind === "boss" ? BOSS_SONGS[choice.song] : NORMAL_SONGS[choice.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
       }
       if (menus !== menuKey) { if (menuKey !== "") engine.playEffect(SFX.menu); menuKey = menus; }
       panelOpen = soundOpen;

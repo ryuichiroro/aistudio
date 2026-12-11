@@ -1,3 +1,4 @@
+import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chebyshev } from "@kit/grid";
@@ -107,7 +108,7 @@ test("階層の倍率: 敵の能力値 × (1 + 0.1 × (階 − 1))、切り捨�
 test("5F のボスは開始の部屋からいちばん遠い部屋にいる", () => {
   for (let seed = 1; seed <= 15; seed++) {
     const s = createGame(seed, { startFloor: FLOORS.last });
-    const boss = s.monsters.find((m) => m.species === "ooguro");
+    const boss = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
     const start = roomAt(s.map, s.player);
     assert.ok(boss && start && s.bossRoom);
     const d = chebyshev(roomCenter(s.bossRoom), roomCenter(start));
@@ -122,16 +123,16 @@ test("5F のボスはボス部屋から出ない（徘徊しない）。部屋�
     const inRoom = (/** @type {{ x: number, y: number }} */ p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
     for (let t = 0; t < 150; t++) {
       s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999, satiety: 100 } };
-      const boss = s.monsters.find((m) => m.species === "ooguro");
+      const boss = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
       assert.ok(boss, `seed ${seed}: ボスがいる`);
       assert.ok(inRoom(boss), `seed ${seed} ${t} ターン目: ボスが部屋の外 (${boss.x},${boss.y})`);
     }
   }
   const near = createGame(4, { startFloor: FLOORS.last, startLevel: 12, nearBoss: true });
-  const boss = /** @type {import("../src/core/monster.js").Monster} */ (near.monsters.find((m) => m.species === "ooguro"));
+  const boss = /** @type {import("../src/core/monster.js").Monster} */ (near.monsters.find((m) => BOSS_CHOICES.includes(m.species)));
   const before = chebyshev(boss, near.player);
   let s = near;
   for (let t = 0; t < 6; t++) s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999 } };
-  const after = s.monsters.find((m) => m.species === "ooguro");
+  const after = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
   assert.ok(after && (chebyshev(after, s.player) < before || s.events.some((e) => e.kind === "attack" && e.attacker === after.id) || chebyshev(after, s.player) === 1), "近づくか戦う");
 });

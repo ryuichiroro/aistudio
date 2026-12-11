@@ -1,3 +1,4 @@
+import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
@@ -70,7 +71,7 @@ test("階段の上で降りると次の階。HP・満腹度・持ち物・Lv を
     assert.deepEqual([s.player.hp, s.player.satiety, s.player.level, s.inventory], [7, 42, 4, ["herb"]]);
   }
   assert.equal(s.map.tiles.indexOf(TILE.stairs), -1, "最後の階に階段はない");
-  const bosses = s.monsters.filter((m) => m.species === "ooguro");
+  const bosses = s.monsters.filter((m) => BOSS_CHOICES.includes(m.species));
   assert.equal(bosses.length, 1);
   assert.equal(bosses[0].level, 8);
   assert.equal(bosses[0].shiny, false);

@@ -10,6 +10,8 @@ import { isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
 import { allyMode } from "./tactics.js";
+import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
+import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -28,6 +30,8 @@ export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (m.home && holdOnNotice(draft, m)) return;
+  if (m.home && uniqueTurn(draft, rng, m)) return;
+  if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom); return; }
@@ -52,6 +56,7 @@ function holdOnNotice(draft, m) {
     if (!nearestVisible(draft, m, [draft.player, ...draft.allies])) return false;
     m.alert = MIDBOSS_PLACE.noticeTurns;
     pushEvent(draft, { kind: "notice", at: { x: m.x, y: m.y }, id: m.id });
+    midBossLine(draft, m);
   }
   if (m.alert <= 0) return false;
   m.alert -= 1;
@@ -70,6 +75,7 @@ function guardTurn(draft, rng, m, home) {
   if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
   /** @param {Point} p */
   const nearHome = (p) => chebyshev(p, home) <= MIDBOSS.leash;
+  if (target && keepsDistance(m)) return; // ワープする中ボスは自分から寄らず、相手が見えている間は持ち場へも戻らない
   if (target && stepToward(draft, m, target, nearHome)) return;
   if (m.x !== home.x || m.y !== home.y) stepToward(draft, m, home);
 }

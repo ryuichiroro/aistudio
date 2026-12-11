@@ -13,6 +13,7 @@
  * @property {number} exp 経験値（P3 で使う）
  * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む。ボスは BOSS の設定で出す）
  * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
+ * @property {boolean} [unique] 専用の中ボスなら true（通常の出現の対象外。中ボスとしてだけ出る。GD 24 章。戦い方は data/midbosses.js）
  */
 
 /** @type {readonly Readonly<Species>[]} */
@@ -54,8 +55,50 @@ export const SPECIES = Object.freeze([
     recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 4, max: 5 }),
   }),
   Object.freeze({
+    id: "wakaremochi", name: "ワカレモチ",
+    base: Object.freeze({ hp: 22, atk: 6, def: 4, spd: 3 }),
+    growth: Object.freeze({ hp: 3.2, atk: 1.1, def: 0.8, spd: 0.3 }),
+    recruitRate: 0, exp: 12, floors: Object.freeze({ min: 1, max: 3 }), unique: true,
+  }),
+  Object.freeze({
+    id: "yobigane", name: "ヨビガネ",
+    base: Object.freeze({ hp: 18, atk: 5, def: 6, spd: 4 }),
+    growth: Object.freeze({ hp: 3, atk: 1, def: 1.1, spd: 0.4 }),
+    recruitRate: 0, exp: 12, floors: Object.freeze({ min: 2, max: 4 }), unique: true,
+  }),
+  Object.freeze({
+    id: "yuragi", name: "ユラギ",
+    base: Object.freeze({ hp: 14, atk: 7, def: 3, spd: 7 }),
+    growth: Object.freeze({ hp: 2.4, atk: 1.3, def: 0.6, spd: 0.8 }),
+    recruitRate: 0, exp: 12, floors: Object.freeze({ min: 3, max: 4 }), unique: true,
+  }),
+  Object.freeze({
     id: "ooguro", name: "オオグロガネ",
     base: Object.freeze({ hp: 90, atk: 13, def: 9, spd: 6 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "nagihara", name: "ナギハラ",
+    base: Object.freeze({ hp: 96, atk: 14, def: 9, spd: 7 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "mayunonushi", name: "マユノヌシ",
+    base: Object.freeze({ hp: 70, atk: 10, def: 12, spd: 3 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "mayunonushi2", name: "ハネノヌシ",
+    base: Object.freeze({ hp: 80, atk: 16, def: 8, spd: 9 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "sumikui", name: "スミクイ",
+    base: Object.freeze({ hp: 74, atk: 12, def: 6, spd: 6 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),

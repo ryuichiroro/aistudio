@@ -3,16 +3,20 @@ import { TILE, layoutFor } from "../data/dungeon.js";
 import { FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
-import { createBoss, createMidBoss, speciesForFloor, spawnMonster } from "./monster.js";
+import { createBoss, createMidBoss, spawnMonster } from "./monster.js";
 import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
 import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
-import { BOSS } from "../data/rules.js";
 import { placeAlliesNearPlayer } from "./allies.js";
 import { planMidBoss } from "./midboss-place.js";
+import { pickTheme, placeBlockers } from "./scenery.js";
+import { pickMidBoss } from "./midboss-ai.js";
+import { pickBoss, setupBossRoom } from "./boss-ai.js";
+import { bossInfo } from "../data/bosses.js";
+import { themeById } from "../data/themes/index.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -22,11 +26,14 @@ import { isWalkable, tileAt } from "./map.js";
 /**
  * draft.floor の階を作って draft に入れる。階段は開始の部屋から道のりでいちばん遠い部屋の奥に置き、その手前に中ボスを置く（GD 26.5。置けなければ部屋を広げる。
  * それでも置けないときは前のやり方: 開始の部屋以外のランダムな床に階段、その隣に中ボス）。最後の階は階段の代わりに、開始の部屋からいちばん遠い部屋にボスと取り巻きを置く。rng は進む。
+ * 景色は theme（開発用に決めるとき）か、階に合うものから rng で選ぶ。通れない飾りは駒とアイテムを置いたあと、追加の敵を出す前に置く（GD 22.2）。
  * @param {GameState} draft
  * @param {Rng} rng
+ * @param {{ theme?: string, midboss?: string, boss?: string }} [options] 開発用: 景色の id、中ボスの種族、大ボスの種族
  */
-export function enterFloor(draft, rng) {
+export function enterFloor(draft, rng, options = {}) {
   const map = generateDungeon(rng, layoutFor(draft.floor));
+  draft.theme = options.theme ?? pickTheme(rng, draft.floor, draft.floor >= FLOORS.last);
   const start = rng.pick(map.rooms);
   const pos = randomPointInRoom(rng, start);
   const others = map.rooms.filter((r) => r !== start);
@@ -49,21 +56,28 @@ export function enterFloor(draft, rng) {
   draft.bossMet = false;
   draft.midRoom = null;
   draft.omen = false;
+  draft.candles = [];
   draft.retreat = { streak: 0, turns: 0 };
   draft.stairsPrompt = false;
   draft.trail = [];
   draft.seen = new Array(map.width * map.height).fill(0);
-  pushLog(draft, MESSAGES.arrive(draft.floor));
+  const themeName = themeById(draft.theme).name;
+  pushLog(draft, MESSAGES.arrive(draft.floor, themeName));
+  pushEvent(draft, { kind: "floor", floor: draft.floor, name: themeName });
 
-  if (stairs) placeMidBoss(draft, rng, stairs, plan);
+  if (stairs) placeMidBoss(draft, rng, stairs, plan, options.midboss);
   if (isLast) {
     const room = farthestRoom(others, start);
     const p = randomPointInRoom(rng, room);
     draft.bossRoom = { ...room };
-    draft.monsters.push(createBoss({ id: draft.nextId, x: p.x, y: p.y }));
+    const boss = createBoss({ id: draft.nextId, species: pickBoss(rng, options.boss), x: p.x, y: p.y });
+    draft.monsters.push(boss);
     draft.nextId += 1;
+    setupBossRoom(draft, room, boss);
     pushLog(draft, MESSAGES.bossArrive);
   }
+  const avoid = [draft.player, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
+  placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
   const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
   for (let i = 0; i < count; i++) addMonster(draft, rng);
   draft.seen = revealFrom(draft.seen, map, draft.player);
@@ -76,15 +90,16 @@ export function enterFloor(draft, rng) {
  * @param {Rng} rng
  * @param {import("@kit/grid").Point} stairs
  * @param {import("./midboss-place.js").MidBossPlan | null} plan
+ * @param {string} [forced] 中ボスの種族（開発用）
  */
-function placeMidBoss(draft, rng, stairs, plan) {
+function placeMidBoss(draft, rng, stairs, plan, forced) {
   /** @param {import("@kit/grid").Point} p */
   const free = (p) => tileAt(draft.map, p) === TILE.floor && (p.x !== draft.player.x || p.y !== draft.player.y) && !draft.allies.some((a) => a.x === p.x && a.y === p.y);
   const cells = plan && free(plan.boss) ? [plan.boss] : DIRECTIONS.map((d) => step(stairs, d)).filter(free);
   if (cells.length === 0) return;
   const p = rng.pick(cells);
   if (plan) draft.midRoom = { ...plan.room };
-  draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), floor: draft.floor, x: p.x, y: p.y }));
+  draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced), floor: draft.floor, x: p.x, y: p.y }));
   draft.nextId += 1;
 }
 
@@ -135,7 +150,9 @@ export function doorwayOf(map, room) {
 export function meetBoss(draft) {
   if (!draft.bossRoom || draft.bossMet || roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) === null) return;
   draft.bossMet = true;
-  const name = speciesById(BOSS.species).name;
-  pushLog(draft, MESSAGES.bossRoomEnter(name));
+  const boss = draft.monsters.find((m) => speciesById(m.species).boss);
+  if (!boss) return;
+  const name = speciesById(boss.species).name;
+  pushLog(draft, MESSAGES.bossLine(name, bossInfo(boss.species)?.line ?? ""));
   pushEvent(draft, { kind: "bossRoom", name });
 }

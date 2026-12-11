@@ -82,7 +82,7 @@ export const MAP_VIEW = Object.freeze({
   miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
   markSize: Object.freeze({ big: 1.6, small: 0.8 }), omenLine: 0.5, // 中ボスの部屋の枠の太さ（マス）
   colors: Object.freeze({
-    background: COLOR.void, wall: COLOR.surface, floor: COLOR.border, stairs: COLOR.accent,
+    background: COLOR.void, stairs: COLOR.accent,
     item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger,
   }),
 });
@@ -279,6 +279,7 @@ export const SPRITE_SHEET = Object.freeze({
   title: "絵の一覧（開発用）",
   tiles: "タイル",
   bossRoom: "ボス部屋",
+  /** @param {string} name @param {readonly number[]} f 出てくる階 */ theme: (name, f) => `景色: ${name}（${f[0]}〜${f[1]}F）`, sample: "並べた例", blockTag: "（通れない）",
   lit: "見えている",
   seen: "見たことがある",
   player: "プレイヤー",
@@ -290,7 +291,7 @@ export const SPRITE_SHEET = Object.freeze({
   frame: (n) => `${n} コマ目`,
   animated: "アニメ",
   /** コマの名前（ポーズ → 何コマ目） */
-  poseName: (/** @type {string} */ pose, /** @type {number} */ n) => `${({ idle: "待機", walk: "歩き", attack: "攻撃" })[pose] ?? pose} ${n}`,
+  poseName: (/** @type {string} */ pose, /** @type {number} */ n) => `${({ idle: "待機", walk: "歩き", attack: "攻撃", down: "やられ" })[pose] ?? pose} ${n}`,
   /** 8 方向の名前 */
   dirNames: Object.freeze({ s: "下", sw: "左下", w: "左", nw: "左上", n: "上", ne: "右上", e: "右", se: "右下" }),
   heroGear: "主人公 × 装備（向き × コマ）",

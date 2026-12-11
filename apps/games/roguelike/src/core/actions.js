@@ -7,6 +7,7 @@ import { allyPower, boosted, monsterPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
+import { uniqueDrops } from "./midboss-ai.js";
 import { dropCellNear, returnEquipment } from "./equipment.js";
 import { MIDBOSS_DROPS, itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
@@ -138,13 +139,13 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
   const species = speciesById(target.species);
-  pushEvent(draft, { kind: "defeat", at: at(target), id: target.id, boss: species.boss === true });
+  pushEvent(draft, { kind: "defeat", at: at(target), id: target.id, boss: species.boss === true, ...(species.boss ? { species: target.species } : {}) });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));
     return;
   }
-  if (target.home) dropTreasure(draft, rng, target);
+  if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
@@ -171,15 +172,16 @@ function at(p) {
 }
 
 /**
- * 中ボスが落とす物（MIDBOSS_DROPS の重みで 1 つ。rng は 1 回進む）を倒れた場所に置く。埋まっていれば近くの空いた床。
+ * 中ボスが落とす物（専用の中ボスは専用の表、ほかは MIDBOSS_DROPS の重みで 1 つ。rng は 1 回進む）を倒れた場所に置く。埋まっていれば近くの空いた床。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  */
 function dropTreasure(draft, rng, m) {
-  const total = MIDBOSS_DROPS.reduce((sum, d) => sum + d.weight, 0);
+  const table = uniqueDrops(m) ?? MIDBOSS_DROPS;
+  const total = table.reduce((sum, d) => sum + d.weight, 0);
   let r = rng.float() * total;
-  const drop = MIDBOSS_DROPS.find((d) => (r -= d.weight) < 0) ?? MIDBOSS_DROPS[MIDBOSS_DROPS.length - 1];
+  const drop = table.find((d) => (r -= d.weight) < 0) ?? table[table.length - 1];
   const at = dropCellNear(draft, m);
   if (!at) return;
   draft.items.push({ kind: drop.id, x: at.x, y: at.y });

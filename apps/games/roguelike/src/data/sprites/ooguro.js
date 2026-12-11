@@ -1,7 +1,7 @@
-// オオグロガネ（ボス）の絵（16×16、待機 2 コマ）。鉄の甲虫。ボスは色違いにならないが、絵の形をそろえるため色違いのパレットも持つ。
+// オオグロガネ（ボス）の絵（16×16、待機 2 コマ・攻撃 attack・やられ down）。鉄の甲虫。ボスは色違いにならないが、絵の形をそろえるため色違いのパレットも持つ。
 
 const palette = Object.freeze({
-  ".": null, o: "#08090d", b: "#3a3f4f", h: "#8e97ad", e: "#ff4a3d", l: "#5b6070",
+  ".": null, o: "#08090d", b: "#3a3f4f", h: "#8e97ad", e: "#ff4a3d", l: "#5b6070", d: "#2a2c34",
 });
 
 export const OOGURO_SPRITE = Object.freeze({
@@ -44,5 +44,41 @@ export const OOGURO_SPRITE = Object.freeze({
       "................",
       "................",
     ]),
+  ]),
+  attack: Object.freeze([
+    "...o........o...",
+    "....o......o....",
+    ".....oooooo.....",
+    "....obbeebbo....",
+    "...oobbbbbboo...",
+    "l.ohhhboobhhho.l",
+    ".lohbbboobbbhol.",
+    "..ohbbboobbbho..",
+    "llobbbboobbbboll",
+    "..obbbboobbbbo..",
+    ".lobbbboobbbbol.",
+    "l.oobbboobbboo.l",
+    "....oooooooo....",
+    "................",
+    "................",
+    "................",
+  ]),
+  down: Object.freeze([
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "...o........o...",
+    ".....oooooo.....",
+    "....oddddddo....",
+    "d.oddddooddddo.d",
+    "..oddddooddddo..",
+    "ddoddddooddddodd",
+    ".doddddooddddod.",
+    "d.oodddoodddoo.d",
+    "................",
   ]),
 });

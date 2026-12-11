@@ -143,3 +143,13 @@
 - 2026-12-11 roguelike: 中ボスの置き場所は core/midboss-place.js。条件を満たす場所がなければ部屋を 1 マスずつ広げる（2000 階で前のやり方に戻る階は 0）。中ボスの部屋と予兆は state.midRoom / omen に持つ（SAVE.version 5）
 - 2026-12-11 roguelike: 仲間の作戦・撤退・HP が減ったときの判断は core/tactics.js の allyMode にまとめ、ai.js の allyTurn はその結果で分ける。下がれないときと道をふさがれたときだけ隣の敵を攻撃する（下がるだけだと追われて何もせずに倒されたため）
 - 2026-12-11 roguelike: reduce.js が 300 行を超えたため、1 ターンの流れ playTurn を core/turn.js に分けた
+- 2026-12-11 roguelike: 景色は data/themes（1 景色 1 ファイル + index.js）。絵は使い捨ての生成スクリプトで模様を作って書き出したただのデータで、手で直せる。描画（ui/scenery.js）と core（core/scenery.js）は景色ごとの分岐を持たず、景色は data の追加だけで増やせる
+- 2026-12-11 roguelike: 通れない飾りは TILE.block（通れないが視線は通す SEE_THROUGH_TILES）。置くたびに道のりの表で全部の通れるマスがつながるかを確かめる
+- 2026-12-11 roguelike: 盤面の描画は画面に入るマスだけを調べる（boardRange）。マップを広げても描画の手間が増えない。舞う粒のために盤面を AMBIENT.frameMs ごとに描き直す
+- 2026-12-11 roguelike: copyState が retreat を複製しておらず、入力 state を書き換えていた（P16b の不具合）。P18 で直した
+- 2026-12-11 sound: フェードは曲ごとの GainNode（bus）で行い、playMusic / stopMusic の fadeMs で前の曲を下げながら次の曲を上げる。音量の計算 fadeLevel は純粋関数として公開し、テストする
+- 2026-12-11 roguelike: 景色の曲は景色のデータの song（曲の名前）で決める。通常曲は名前 → 曲の表にし、ランダムに選ぶのはボス曲だけ（ゲームの乱数は使わない）
+- 2026-12-11 roguelike: 専用の中ボスは種族（unique: true）+ data/midbosses.js の戦い方の設定。戦い方は core/midboss-ai.js の uniqueTurn にまとめ、敵の AI からは 1 行で呼ぶ。分裂した 2 体はどちらも持ち場（home）を持つので、封印の判定（home のいる敵がいるか）を変えずに済む
+- 2026-12-11 roguelike: 自動プレイのボットは、通路で敵にふさがれると経路がなく足踏みし続けていた（広いマップで打ち切りが増えた原因）。駒を無視した経路で進む（敵のマスへは攻撃）ように直し、P18 の前後は直したボットで比べ直した
+- 2026-12-11 roguelike: 大ボスの予告・形態・燭台は state に持つ（予告は monster.omen にマスと予告したターン、形態は種族そのものを差し替え、燭台は state.candles と monster.ward）。形態を種族の差し替えにしたので、絵・スキル・能力値・曲が data の追加だけで変わる
+- 2026-12-11 roguelike: ボス曲は乱数で選ばず、そのときのボスの種族から決める（chooseMusic は state を読むだけになり、曲選び専用の乱数をやめた）

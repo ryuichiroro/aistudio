@@ -37,7 +37,7 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 export const DOUBLE_ACTION_RATIO = 1.5;
 
 /** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
-export const SPAWN = Object.freeze({ initial: 5, interval: 40, max: 8, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
+export const SPAWN = Object.freeze({ initial: 8, interval: 40, max: 12, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
 
 /** 視界（GD 4 章）: 通路で見える距離 */
 export const VISION = Object.freeze({ corridorRadius: 1 });
@@ -60,8 +60,8 @@ export const INVENTORY_MAX = 12;
 /** 階（GD 4 章）: 最後の階（ボスの階）、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数（大きさ・部屋数・アイテム数は data/dungeon.js の表） */
 export const FLOORS = Object.freeze({ last: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
 
-/** ボス（GD 6.1）: 種族 id、Lv（固定）、個体値（全能力この値） */
-export const BOSS = Object.freeze({ species: "ooguro", level: 8, iv: 0 });
+/** ボス（GD 6.1・25 章）: Lv（固定）、個体値（全能力この値）。種族は冒険ごとに data/bosses.js の BOSS_CHOICES から選ぶ */
+export const BOSS = Object.freeze({ level: 8, iv: 0 });
 
 /** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + 仲間にした数 × perRecruit + クリアなら clearBonus */
 export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, clearBonus: 500 });
@@ -103,8 +103,8 @@ export const EXP_SHARE = Object.freeze({ killer: 1, others: 1, min: 1 });
 /** 装備の枠（GD 9.1。中身は P9） */
 export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor", "accessory"]));
 
-/** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める */
-export const DEBUG_BOSS = Object.freeze({ level: 12 });
+/** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める。?debug=midboss-<id> は出てくる最初の階 + midbossLevelBonus の Lv で始める */
+export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
 
 /** 階層の倍率（GD 6.1）: 敵の能力値 × (1 + perFloor × (階 − 1))、端数は切り捨て。仲間になったら外れる */
 export const FLOOR_SCALE = Object.freeze({ perFloor: 0.1 });
@@ -126,4 +126,4 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 5 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 7 });

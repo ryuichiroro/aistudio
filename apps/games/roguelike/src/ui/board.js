@@ -1,14 +1,15 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, TILE_PALETTES, TILE_SPRITES, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
-import { fitScale, scrollOffset } from "./camera.js";
+import { boardRange, fitScale, scrollOffset } from "./camera.js";
+import { ambientParticles, themeTileLayers } from "./scenery.js";
 import { visibleIndices } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
 import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
-import { bossTileLayers } from "./boss-room.js";
+import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawAura, drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { FX } from "../data/fx.js";
@@ -24,8 +25,9 @@ import { drawGearMarks } from "./gear-marks.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }}
- * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き。cellAt は最後に描いた範囲で引く
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }}
+ * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める）。cellAt は最後に描いた範囲で引く。
+ * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
 export function createBoard(onResize) {
   const element = document.createElement("div");
@@ -44,8 +46,8 @@ export function createBoard(onResize) {
 
   return {
     element,
-    draw(state, timeMs, fx, facing) {
-      const { width } = state.map;
+    draw(state, timeMs, fx, facing, reduced = false) {
+      const { width, height } = state.map;
       const ratio = window.devicePixelRatio || 1;
       const w = Math.max(1, Math.floor(element.clientWidth * ratio));
       const h = Math.max(1, Math.floor(element.clientHeight * ratio));
@@ -67,15 +69,14 @@ export function createBoard(onResize) {
 
       const visible = new Set(visibleIndices(state.map, state.player));
       const sealed = stairsSealed(state);
-      for (let i = 0; i < state.map.tiles.length; i++) {
+      const boss = state.bossRoom ? state.monsters.find((m) => speciesById(m.species).boss)?.species : undefined;
+      const range = boardRange(state.player, width, height, Math.ceil(w / cell) + 2, Math.ceil(h / cell) + 2);
+      for (let y = range.y0; y <= range.y1; y++) for (let x = range.x0; x <= range.x1; x++) {
+        const i = y * width + x;
         const isVisible = visible.has(i);
         if (!isVisible && state.seen[i] !== 1) continue;
-        const x = i % width;
-        const y = Math.floor(i / width);
-        const boss = state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs);
-        if (boss) { for (const l of boss) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell); continue; }
-        const palette = isVisible ? TILE_PALETTES.lit : TILE_PALETTES.seen;
-        ctx.drawImage(spriteCanvas(tileVariant(state.map.tiles[i], x, y), palette, scale), x * cell, y * cell);
+        const layers = (state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs, boss)) || themeTileLayers(state.theme, state.map.tiles[i], x, y, isVisible);
+        for (const l of layers) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell);
         if (sealed && state.map.tiles[i] === TILE.stairs) {
           ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
         }
@@ -93,6 +94,13 @@ export function createBoard(onResize) {
         const py = Math.round((y + o.y - (big - 1)) * cell);
         ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale * big), px, py);
       };
+      if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
+      for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
+        const e = fallen.effect;
+        if (e.kind !== "fallen") continue;
+        const down = MONSTER_SPRITES[e.species]?.down;
+        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * FX.bossScale), Math.round((e.at.x - (FX.bossScale - 1) / 2) * cell), Math.round((e.at.y - (FX.bossScale - 1)) * cell));
+      }
       for (const it of state.items) {
         if (!visible.has(it.y * width + it.x)) continue;
         const sprite = ITEM_SPRITES[it.kind];
@@ -102,7 +110,8 @@ export function createBoard(onResize) {
         const sprite = MONSTER_SPRITES[m.species];
         const isBoss = speciesById(m.species).boss === true;
         if (isBoss && visible.has(m.y * width + m.x)) drawAura(ctx, m, cell, timeMs);
-        drawActor(sprite.frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home ? FX.bossScale : 1);
+        const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home ? FX.bossScale : 1);
       }
       for (const a of state.allies) {
         const sprite = MONSTER_SPRITES[a.species];
@@ -117,7 +126,15 @@ export function createBoard(onResize) {
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
       const hero = heroImage(state.player.equipment, facing, pose, index);
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const p of ambientParticles(state.theme, w, h, cell, timeMs, reduced)) {
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
       if (!fx) return;
+      ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
       drawOverlays(ctx, fx.overlays, cell);
       drawFlash(ctx, fx.flash, w, h);
     },
@@ -125,17 +142,4 @@ export function createBoard(onResize) {
       return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio });
     },
   };
-}
-
-/**
- * マスの模様違いを座標から決める（同じマスは常に同じ模様）。
- * @param {number} tile
- * @param {number} x
- * @param {number} y
- * @returns {Pixmap}
- */
-function tileVariant(tile, x, y) {
-  const variants = TILE_SPRITES[tile];
-  const hash = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0;
-  return variants[hash % variants.length];
 }

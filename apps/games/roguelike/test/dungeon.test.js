@@ -41,7 +41,9 @@ test("複数シードで全部屋が連結し、床と階段はすべて届く",
     const { map, player } = createGame(seed);
     const seen = reachable(map, player);
     for (const r of map.rooms) {
-      assert.ok(seen.has(r.y * map.width + r.x), `seed ${seed}: 部屋 (${r.x},${r.y}) に届かない`);
+      const cells = [];
+      for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (map.tiles[y * map.width + x] !== TILE.block) cells.push(y * map.width + x);
+      assert.ok(cells.every((i) => seen.has(i)), `seed ${seed}: 部屋 (${r.x},${r.y}) に届かないマスがある`);
     }
     const floors = map.tiles.filter((t) => WALKABLE_TILES.includes(t)).length;
     assert.equal(map.tiles.filter((t) => t === TILE.stairs).length, 1, `seed ${seed}: 1F の階段は 1 つ`);

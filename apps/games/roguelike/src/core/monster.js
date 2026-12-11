@@ -6,6 +6,7 @@ import { BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
+import { isWalkable } from "./map.js";
 import { initialSkills, noAilments } from "./skills.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -28,6 +29,11 @@ import { initialSkills, noAilments } from "./skills.js";
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
  * @property {number} [alert] 中ボスが相手に気づいてから動かない残りターン（まだ気づいていなければ無い。GD 26.5）
+ * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
+ * @property {boolean} [split] 分裂する中ボスがもう分かれたか
+ * @property {number} [by] 手下なら呼んだ中ボスの id
+ * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
+ * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
  * @property {import("./skills.js").Ailments} ail スキルの状態異常
  * @property {import("./skills.js").Buff | null} buff 能力アップ
@@ -84,14 +90,14 @@ export function floorScale(floor) {
 
 /**
  * ボスを作る（Lv・個体値は BOSS の固定値、色違いにならない。rng は使わない）。
- * @param {{ id: number, x: number, y: number }} spec
+ * @param {{ id: number, species: string, x: number, y: number }} spec
  * @returns {Monster}
  */
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
-  const hp = computeStats(speciesById(BOSS.species), ivs, BOSS.level).hp;
-  return { id: spec.id, species: BOSS.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null,
-    skills: initialSkills(/** @type {any} */ (null), BOSS.species, BOSS.level), ail: noAilments(), buff: null };
+  const hp = computeStats(speciesById(spec.species), ivs, BOSS.level).hp;
+  return { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null,
+    skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
 }
 
 /**
@@ -122,7 +128,7 @@ export function monsterStats(m) {
  * @returns {string[]}
  */
 export function speciesForFloor(floor) {
-  return SPECIES.filter((s) => !s.boss && floor >= s.floors.min && floor <= s.floors.max).map((s) => s.id);
+  return SPECIES.filter((s) => !s.boss && !s.unique && floor >= s.floors.min && floor <= s.floors.max).map((s) => s.id);
 }
 
 /**
@@ -150,7 +156,7 @@ export function spawnMonster(rng, state) {
   const visible = new Set(visibleIndices(map, player));
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
-    const taken = (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies].some((m) => m.x === p.x && m.y === p.y);
+    const taken = !isWalkable(map, p) || (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies].some((m) => m.x === p.x && m.y === p.y);
     if (taken || visible.has(toIndex(p, map.width))) continue;
     const species = rng.pick(speciesForFloor(state.floor));
     return createMonster(rng, { id: state.nextId, species, level: rollLevel(rng, state.floor), x: p.x, y: p.y, scale: floorScale(state.floor) });
