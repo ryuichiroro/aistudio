@@ -156,13 +156,15 @@ export function doorwayOf(map, room) {
 }
 
 /**
- * プレイヤーが初めてボス部屋に入ったら、台詞をログに出して事実を残す。
+ * プレイヤーが初めてボス部屋に入ったら（部屋の外でもボスの隣に来たら）、台詞をログに出して事実を残す。ここからボスのギミックが動く。
  * @param {GameState} draft
  */
 export function meetBoss(draft) {
-  if (!draft.bossRoom || draft.bossMet || roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) === null) return;
-  draft.bossMet = true;
+  if (!draft.bossRoom || draft.bossMet) return;
   const boss = draft.monsters.find((m) => speciesById(m.species).boss);
+  const inRoom = roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) !== null;
+  if (!inRoom && !(boss && chebyshev(boss, draft.player) <= 1)) return;
+  draft.bossMet = true;
   if (!boss) return;
   const name = speciesById(boss.species).name;
   pushLog(draft, MESSAGES.bossLine(name, bossInfo(boss.species)?.line ?? ""));

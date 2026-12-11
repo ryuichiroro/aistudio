@@ -3,7 +3,7 @@ import { chebyshev, isDir, step } from "@kit/grid";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { canStep } from "./map.js";
-import { canSee } from "./vision.js";
+import { canSee, sightLimit } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
@@ -41,7 +41,7 @@ export function heroSkillTargets(state, slot, dir) {
   const p = state.player;
   if (skillNeedsDir(s.id) && !isDir(dir)) return null;
   const range = skill.range ?? 1;
-  const seen = state.monsters.filter((m) => canSee(state.map, p, m));
+  const seen = state.monsters.filter((m) => canSee(state.map, p, m, sightLimit(state)));
   switch (skill.kind) {
     case "strike": {
       const to = step(p, /** @type {Dir} */ (dir));

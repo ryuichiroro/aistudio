@@ -5,7 +5,7 @@ import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE 
 import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
-import { visibleIndices } from "../core/vision.js";
+import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
 import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
@@ -74,7 +74,7 @@ export function createBoard(onResize) {
       const shake = fx ? fx.shake : { x: 0, y: 0 };
       ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
 
-      const visible = new Set(visibleIndices(state.map, state.player));
+      const visible = new Set(partyView(state));
       const sealed = stairsSealed(state);
       const boss = state.bossRoom ? state.monsters.find((m) => speciesById(m.species).boss)?.species : undefined;
       const range = boardRange(state.player, width, height, Math.ceil(w / cell) + 2, Math.ceil(h / cell) + 2);
@@ -127,6 +127,7 @@ export function createBoard(onResize) {
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
         if ((isBoss || m.nushi || charging) && seen) drawAura(ctx, m, cell, timeMs, charging ? MIDBOSS_MARKS.charge : m.nushi ? FX_COLORS.nushi : undefined);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
+        if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
         drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home || m.shade || m.nushi ? FX.bossScale : 1); // ぬしも大きく（GD 32 章）
         ctx.globalAlpha = 1;

@@ -9,6 +9,7 @@ import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, midBossDown, parryAttack } from "./midboss-guard.js";
+import { gateHit } from "./boss-gate.js";
 import { dropCellNear, returnEquipment } from "./equipment.js";
 import { MIDBOSS_DROPS, itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
@@ -136,7 +137,7 @@ export function hurtParty(draft, target, damage) {
  * @param {Player | Ally} killer 倒した者
  */
 export function damageEnemy(draft, rng, target, damage, killer) {
-  damage = absorbHit(draft, target, damage);
+  damage = gateHit(draft, rng, target, absorbHit(draft, target, damage));
   if (damage <= 0) return;
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;

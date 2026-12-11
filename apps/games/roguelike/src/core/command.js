@@ -1,7 +1,7 @@
 // クリックのコマンド（GD 3 章）: 見えているモンスターを選び、攻撃・調べる。
 import { DIRECTIONS, chebyshev, delta, toIndex, inBounds } from "@kit/grid";
 import { canStep } from "./map.js";
-import { visibleIndices } from "./vision.js";
+import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 import { monsterName } from "./monster.js";
 import { skillById } from "../data/skills.js";
@@ -19,7 +19,7 @@ import { skillById } from "../data/skills.js";
  */
 export function visibleMonsterAt(state, p) {
   if (!inBounds(p, state.map.width, state.map.height)) return null;
-  if (!visibleIndices(state.map, state.player).includes(toIndex(p, state.map.width))) return null;
+  if (!partyView(state).includes(toIndex(p, state.map.width))) return null;
   return state.monsters.find((m) => m.x === p.x && m.y === p.y) ?? null;
 }
 

@@ -99,6 +99,7 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   nagihara: { learn: [], fixed: ["whirl", "rally"] },
   mayunonushi: { learn: [], fixed: ["shell", "drowse"] },
   mayunonushi2: { learn: [], fixed: ["rockbreak", "sparks", "whirl"] },
+  mayuqueen: { learn: [], fixed: ["sparks", "drowse", "whirl"] },
   sumikui: { learn: [], fixed: ["venom", "rockbreak"] },
   wakaremochi: { learn: [], fixed: ["mochislam"] },
   yobigane: { learn: [], fixed: ["toll"] },

@@ -23,6 +23,7 @@ import { OOGURO_SPRITE } from "./ooguro.js";
 import { NAGIHARA_SPRITE } from "./nagihara.js";
 import { MAYUNONUSHI_SPRITE } from "./mayunonushi.js";
 import { MAYUNONUSHI2_SPRITE } from "./mayunonushi2.js";
+import { MAYUQUEEN_SPRITE } from "./mayuqueen.js";
 import { SUMIKUI_SPRITE } from "./sumikui.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
@@ -148,6 +149,7 @@ export const MONSTER_SPRITES = Object.freeze({
   nagihara: NAGIHARA_SPRITE,
   mayunonushi: MAYUNONUSHI_SPRITE,
   mayunonushi2: MAYUNONUSHI2_SPRITE,
+  mayuqueen: MAYUQUEEN_SPRITE,
   sumikui: SUMIKUI_SPRITE,
 });
 

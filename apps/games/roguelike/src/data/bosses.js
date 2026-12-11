@@ -1,41 +1,47 @@
-// 大ボス（GD 25 章）: 冒険ごとにゲームの乱数で 1 体。戦い方・台詞・曲・ボス部屋の絨毯の色。能力値と絵は data/monsters.js・data/sprites。
-// 予告・形態・仕掛けの状態は state に持つ（core/boss-ai.js）。
+// 大ボス（GD 25・33 章）: 冒険ごとにゲームの乱数で 1 体。4 体とも「◯◯王」のギミックボスで、HP の関門（2/3・1/3）がある。
+// 戦い方・台詞・曲・ボス部屋の絨毯の色・ギミックの数値。能力値と絵は data/monsters.js・data/sprites。状態は state に持つ（core/boss-ai.js・boss-gimmicks.js・boss-gate.js）。
 
-/** @typedef {"plain" | "omen" | "phase" | "candles"} BossStyle plain: 特別な動きなし / omen: 予告してから範囲攻撃 / phase: HP で形態が変わる / candles: 燭台の仕掛け */
+/** @typedef {"armor" | "gale" | "brood" | "dark"} BossStyle armor: 鎧と突進 / gale: 風と舞い上がり / brood: 3 形態と卵 / dark: 暗闇と燭台 */
 /**
  * 大ボス。line 部屋に入ったときの台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
- * omen: interval ターンに 1 回、range 以内の相手の足元を中心に radius（縦横の歩数）のマスを予告し、次のターンにそこへ power 倍で撃つ。
- * phase: HP が at 以下で into の種族に変わる（1 回）。HP は変わった種族の最大 HP × hpRate。
- * candles: 部屋の 4 隅の内側に燭台。消えている燭台 1 つごとに守りが ward 倍ずつ上がる。仲間か主人公が乗ると灯る。interval ターンに 1 回、灯った燭台を 1 つ消す
+ * armor: layers 鎧の層・armorRate 鎧があるうちに受けるダメージの倍率・every 突進の間隔・power 突進の倍率・stun かわされたときの気絶ターン。
+ * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま）、windEvery 風の間隔・push 押し流すマス数・feathers 関門で落とす羽根の数。
+ * brood: forms 関門ごとに変わる種族、every 卵を産む間隔（0 なら産まない）・hatch かえるまで・eggs 同時に置ける卵、blink 飛び回る間隔（0 なら飛ばない）、sight 視界の上限（0 なら狭めない）。
+ * dark: sight 暗闇の視界（灯った燭台 1 つごとに +1）・dimRate ひるんでいないときに受けるダメージの倍率・flinch ひるむターン・exposedRate ひるんでいる間の倍率・interval 燭台を 1 つ消す間隔
  * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
- *   interval?: number, range?: number, radius?: number, power?: number, at?: number, into?: string, hpRate?: number, ward?: number }>} BossInfo
+ *   interval?: number, range?: number, radius?: number, power?: number, ward?: number,
+ *   layers?: number, armorRate?: number, every?: number, stun?: number, windEvery?: number, push?: number, feathers?: number,
+ *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number }>} BossInfo
  */
 
-/** マユノヌシの部屋の絨毯（羽化のあとも同じ） */
+/** HP の関門（全員共通。最大 HP に対する割合。上から順に） */
+export const BOSS_GATES = Object.freeze([2 / 3, 1 / 3]);
+
+/** マユラギアの部屋の絨毯（形態が変わっても同じ） */
 const GREEN_CARPET = Object.freeze({ lit: Object.freeze({ r: "#2e5a2a", R: "#1e3e1c", q: "#3a6c34", m: "#173014" }), seen: Object.freeze({ r: "#142414", R: "#0e190d", q: "#182b17", m: "#0b160a" }) });
+const MAYU_FORMS = Object.freeze(["mayunonushi2", "mayuqueen"]);
 
 /** @type {readonly BossInfo[]} */
 export const BOSSES = Object.freeze([
-  Object.freeze({ species: "ooguro", style: "plain", song: "ironLord", line: "小さき者よ、ここで錆びて眠れ" }),
+  Object.freeze({ species: "ooguro", style: "armor", song: "ironLord", layers: 3, armorRate: 0.2, every: 3, power: 1.6, stun: 2,
+    line: "我が殻を砕けた者は、まだおらぬ" }),
   Object.freeze({
-    species: "nagihara", style: "omen", song: "galeSong", interval: 3, range: 4, radius: 1, power: 1.8,
+    species: "nagihara", style: "gale", song: "galeSong", interval: 3, range: 4, radius: 1, power: 1.8, windEvery: 6, push: 3, feathers: 3,
     line: "風の通り道に立つな。……と、言っておいてやろう",
     carpet: Object.freeze({ lit: Object.freeze({ r: "#1e3c6e", R: "#122a4e", q: "#2a4c84", m: "#10204a" }), seen: Object.freeze({ r: "#121a2c", R: "#0c121f", q: "#161f33", m: "#0b1226" }) }),
   }),
+  Object.freeze({ species: "mayunonushi", style: "brood", song: "deepPulse", forms: MAYU_FORMS, every: 4, hatch: 6, eggs: 3, blink: 0, sight: 0,
+    line: "まだ眠っていたいのだ……起こすなら、覚悟せよ", carpet: GREEN_CARPET }),
+  Object.freeze({ species: "mayunonushi2", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 0, hatch: 6, eggs: 3, blink: 3, sight: 0, line: "", carpet: GREEN_CARPET }),
+  Object.freeze({ species: "mayuqueen", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 6, hatch: 6, eggs: 2, blink: 0, sight: 3, line: "", carpet: GREEN_CARPET }),
   Object.freeze({
-    species: "mayunonushi", style: "phase", song: "deepPulse", at: 0.5, into: "mayunonushi2", hpRate: 0.7,
-    line: "まだ眠っていたいのだ……起こすなら、覚悟せよ",
-    carpet: GREEN_CARPET,
-  }),
-  Object.freeze({ species: "mayunonushi2", style: "plain", song: "wingSong", line: "", carpet: GREEN_CARPET }),
-  Object.freeze({
-    species: "sumikui", style: "candles", song: "sootDance", interval: 5, ward: 0.35,
+    species: "sumikui", style: "dark", song: "sootDance", interval: 7, sight: 2, dimRate: 0.35, flinch: 5, exposedRate: 1.5,
     line: "灯りはうまい。おまえの灯りも、いただこう",
     carpet: Object.freeze({ lit: Object.freeze({ r: "#3a2a44", R: "#281c30", q: "#4a3656", m: "#1c1224" }), seen: Object.freeze({ r: "#18121c", R: "#110c14", q: "#1d1622", m: "#0c080f" }) }),
   }),
 ]);
 
-/** 冒険の最初に選ばれうる大ボス（形態変化のあとの姿は除く） */
+/** 冒険の最初に選ばれうる大ボス（形態が変わったあとの姿は除く） */
 export const BOSS_CHOICES = Object.freeze(["ooguro", "nagihara", "mayunonushi", "sumikui"]);
 
 /**
@@ -46,3 +52,53 @@ export const BOSS_CHOICES = Object.freeze(["ooguro", "nagihara", "mayunonushi", 
 export function bossInfo(species) {
   return BOSSES.find((b) => b.species === species) ?? null;
 }
+
+/** 大ボスのギミックのログと、関門の文字（name はボスの名前） */
+export const BOSS_TEXT = Object.freeze({
+  /** @param {string} name */
+  gateLock: (name) => `${name}の守りが固まった！ このままでは攻撃が通らない。`,
+  /** @param {string} name */
+  gateOpen: (name) => `${name}の守りが崩れた！ また攻撃が通る。`,
+  gateBanner: "守りが固まった",
+  openBanner: "守りが崩れた",
+  /** @param {string} name */
+  blocked: (name) => `${name}には攻撃が通らない。ギミックを解こう。`,
+  /** @param {string} name */
+  dashOmen: (name) => `${name}が身を低く構えた。突進の通り道が光る！`,
+  /** @param {string} name */
+  dash: (name) => `${name}が突進した！`,
+  /** @param {string} name */
+  crash: (name) => `${name}は壁に激突して目を回した！`,
+  /** @param {string} name @param {number} left */
+  peel: (name, left) => `${name}の鎧がはがれ落ちた！（残り ${left} 層）`,
+  /** @param {string} dir */
+  windOmen: (dir) => `風向きが変わった……${dir}へ強い風が来る！`,
+  /** @param {string} dir */
+  windBanner: (dir) => `${dir}へ風が来る`,
+  wind: "突風が吹き抜け、押し流された！",
+  /** @param {string} name */
+  rise: (name) => `${name}は天井へ舞い上がった！ 羽根が舞い落ちてくる。`,
+  /** @param {string} who */
+  feather: (who) => `${who}は落ちてきた羽根を踏み砕いた。`,
+  /** @param {string} name */
+  land: (name) => `羽根を失い、${name}が降りてきた！`,
+  aloft: "天井の上で、攻撃が届かない。",
+  /** @param {string} name @param {string} into */
+  form: (name, into) => `${name}の姿が変わる……${into}！`,
+  /** @param {string} name */
+  egg: (name) => `${name}が卵を産み落とした。`,
+  /** @param {string} who */
+  crush: (who) => `${who}は卵を踏みつぶした。`,
+  /** @param {string} name */
+  hatch: (name) => `卵がかえり、${name}が生まれた！`,
+  /** @param {string} name */
+  flutter: (name) => `${name}は舞い上がり、別の場所へ降りた。`,
+  /** @param {string} name */
+  flinch: (name) => `燭台がすべて灯った！ ${name}はまぶしさにひるんでいる！`,
+  /** @param {string} name */
+  blowOut: (name) => `${name}が煤の息を吹いた！ 燭台がすべて消えた。`,
+  /** @param {string} name */
+  snuffOne: (name) => `${name}が燭台の火を吸い込んだ！ 闇が深くなる。`,
+  /** 風の向きの名前 */
+  dirs: Object.freeze({ n: "北", e: "東", s: "南", w: "西", ne: "北東", se: "南東", sw: "南西", nw: "北西" }),
+});

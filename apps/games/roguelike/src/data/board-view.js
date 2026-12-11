@@ -28,6 +28,12 @@ export const BOARD_TEXT = Object.freeze({
   burrowed: "盛り上がった土",
   web: "糸（踏むと 1 ターン動けない）",
   bud: "花の芽（咲くと中ボスが回復する。踏むと摘める）",
+  feather: "落ちてきた羽根（踏むと砕ける。全部砕くとボスが降りてくる）",
+  egg: "卵（育つと雑魚がかえる。踏むとつぶせる）",
+  /** @param {string} name @param {number} armor */
+  armored: (name, armor) => `${name}（鎧 ${armor} 層）`,
+  /** @param {string} name */
+  guarded: (name) => `${name}（守りが固い）`,
   stairs: "下への階段",
   stairsSealed: "封印された階段",
   /** @param {string} name */
@@ -46,7 +52,8 @@ export const COMPARE_SHEET = Object.freeze({
 /**
  * 中ボスのギミックの見た目（GD 34 章）。web 糸（放射の本数と太さ・濃さ）、bud 花の芽（半径はマスに対する割合。咲く間近ほど明るい）、
  * mound 潜っている土の盛り上がり、rise 浮かび上がるマスの予告、shadeAlpha 影の濃さ（本体を見分ける手がかり）、
- * mirror 鏡の向きの印（太さはドット、長さはマスに対する割合）、charge 力をためている間のオーラの色
+ * mirror 鏡の向きの印（太さはドット、長さはマスに対する割合）、charge 力をためている間のオーラの色。
+ * 大ボス（GD 33 章）: feather 落ちてきた羽根（斜めの線）、egg 卵（かえる間近は ripe の縁）、aloftAlpha 舞い上がっている大ボスの濃さ
  */
 export const MIDBOSS_MARKS = Object.freeze({
   web: Object.freeze({ color: COLOR.text, alpha: 0.55, spokes: 8, rings: 2, width: 1 }),
@@ -56,4 +63,7 @@ export const MIDBOSS_MARKS = Object.freeze({
   shadeAlpha: 0.72,
   mirror: Object.freeze({ color: COLOR.accent, width: 2, length: 0.8 }),
   charge: COLOR.danger,
+  feather: Object.freeze({ color: COLOR.accent, alpha: 0.9, length: 0.36, width: 2 }),
+  egg: Object.freeze({ color: COLOR.text, rim: COLOR.muted, ripe: COLOR.danger, width: 0.22, height: 0.28 }),
+  aloftAlpha: 0.4,
 });

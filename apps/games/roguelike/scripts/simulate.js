@@ -24,6 +24,8 @@ import { isFrontal } from "../src/core/midboss-guard.js";
 
 /** 1 回の冒険の上限ターン（迷ったときの打ち切り） */
 const TURN_LIMIT = 8000;
+/** 進み（階・倒した数・中ボスと大ボスの HP と関門）がこのターン数変わらなければ、膠着として打ち切る */
+const STALL_TURNS = 300;
 /** HP がこの割合を下回ったら回復を使う */
 const HEAL_AT = 0.4;
 /** 中ボスに挑む目安: 中ボスの Lv + これ以上 */
@@ -54,13 +56,13 @@ function decide(s) {
   if (skill) return skill;
   const gear = s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
-  const hittable = (/** @type {GameState["monsters"][number]} */ m) => !m.shade && !m.disguised && !m.under && !isFrontal(m, p); // 人が見分けるもの（影・鏡の正面・土の中）は打たない
+  const hittable = (/** @type {GameState["monsters"][number]} */ m) => !m.shade && !m.disguised && !m.under && !m.locked && !m.aloft && !isFrontal(m, p); // 人が見分けるもの（影・鏡の正面・土の中）は打たない
   for (const m of s.monsters) {
     const dir = hittable(m) ? attackDir(s, m.id) : null;
     if (dir) return { type: "move", dir };
   }
-  const near = s.monsters.filter((m) => !m.shade && !m.disguised && chebyshev(m, p) <= 4 && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
-  const target = near ?? objective(s);
+  const near = s.monsters.filter((m) => hittable(m) && chebyshev(m, p) <= 4 && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
+  const target = gimmick(s) ?? near ?? objective(s);
   const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return { type: "descend" };
@@ -75,7 +77,7 @@ function decide(s) {
 function heroSkill(s) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * HEAL_AT;
-  const foe = s.monsters.find((m) => !m.shade && !m.under && attackDir(s, m.id));
+  const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
   for (let slot = 0; slot < p.skills.length; slot++) {
     const kind = skillById(p.skills[slot].id).kind;
     const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
@@ -88,12 +90,34 @@ function heroSkill(s) {
 }
 
 /**
+ * 大ボスのギミックを解く先（羽根・近くの卵・守りが固いときや暗いときの燭台）。なければ null。
+ * @param {GameState} s
+ */
+function gimmick(s) {
+  const boss = s.monsters.find((m) => speciesById(m.species).boss);
+  if (!boss || !s.bossMet) return null;
+  const dist = (/** @type {{ x: number, y: number }} */ q) => chebyshev(q, s.player);
+  const marks = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && dist(k) <= 3)).sort((a, b) => dist(a) - dist(b));
+  if (marks.length > 0) return marks[0];
+  if (boss.locked && boss.armor !== undefined && !boss.omen && s.bossRoom) { // 鎧のボスが固まったら、離れて突進を誘う
+    const r = s.bossRoom;
+    /** @type {{ x: number, y: number }[]} */
+    const cells = [];
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!isOccupied(s, { x, y })) cells.push({ x, y });
+    return cells.sort((a, b) => chebyshev(b, boss) - chebyshev(a, boss))[0] ?? null;
+  }
+  return s.candles.filter((c) => !c.lit).sort((a, b) => dist(a) - dist(b))[0] ?? null;
+}
+
+/**
  * 向かう先: 階段（封印中は中ボス）、最後の階はボス。
  * @param {GameState} s
  */
 function objective(s) {
   const candle = s.candles.filter((c) => !c.lit).sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0];
   if (candle) return candle; // 燭台のボスは先に燭台を灯す
+  const mark = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && chebyshev(k, s.player) <= 3)).sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0];
+  if (mark) return mark; // 大ボスの羽根は砕き、近くの卵はつぶす
   if (s.floor >= FLOORS.last) return s.monsters.find((m) => speciesById(m.species).boss) ?? null;
   const guard = s.monsters.find((m) => m.home);
   const others = s.monsters.filter((m) => !m.home && !m.shade); // 影は倒せないので狙わない
@@ -153,15 +177,20 @@ function play(seed, start) {
   let boss = "";
   /** @type {Record<number, string>} */
   const mids = {};
-  while (s.status === "playing" && s.turn < TURN_LIMIT) {
+  let mark = "";
+  let since = 0;
+  while (s.status === "playing" && s.turn < TURN_LIMIT && s.turn - since < STALL_TURNS) {
     const next = reduce(s, decide(s));
     s = next === s ? reduce(s, { type: "wait" }) : next;
+    const key = [s.floor, s.kills, ...s.monsters.filter((m) => m.home || speciesById(m.species).boss).map((m) => `${m.hp}/${m.gate ?? 0}`)].join(",");
+    if (key !== mark) { mark = key; since = s.turn; }
     const mid = s.monsters.find((m) => m.home);
     if (mid && !mids[s.floor]) mids[s.floor] = mid.species;
     if (!boss && s.floor >= FLOORS.last) boss = s.monsters.find((m) => speciesById(m.species).boss)?.species ?? "";
   }
 
-  return { boss, mid: mids[s.floor] ?? "", floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
+  const foe = s.monsters.find((m) => speciesById(m.species).boss || m.home);
+  return { seed, stuck: foe ? speciesById(foe.species).name : "", boss, mid: mids[s.floor] ?? "", floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
 }
 
 const n = Number(process.argv[2] ?? 200);
@@ -171,7 +200,9 @@ if (process.argv[4] === "boss") { // ボス戦だけ: 各ボスを n 回、ボ�
   console.log(`simulate boss: 各 ${n} 回（シード ${first}〜${first + n - 1}、Lv ${level}）`);
   for (const id of BOSS_CHOICES) {
     const runs = Array.from({ length: n }, (_, i) => play(first + i, { startFloor: FLOORS.last, startLevel: level, nearBoss: true, boss: id }));
-    console.log(`  ${speciesById(id).name}: 勝率 ${((runs.filter((r) => r.cleared).length / n) * 100).toFixed(1)}%`);
+    const won = runs.filter((r) => r.cleared);
+    const stuck = runs.filter((r) => r.timeout).map((r) => r.seed);
+    console.log(`  ${speciesById(id).name}: 勝率 ${((won.length / n) * 100).toFixed(1)}%　倒すまでの平均ターン ${won.length ? (won.reduce((t, r) => t + r.turns, 0) / won.length).toFixed(1) : "-"}　打ち切り ${stuck.length}${stuck.length ? `（シード ${stuck.join(" ")}）` : ""}`);
   }
   process.exit(0);
 }
@@ -185,3 +216,5 @@ const byBoss = BOSS_CHOICES.map((id) => { const met = results.filter((r) => r.bo
 console.log(`  ボス別の勝ち（5F に着いた回のうち）: ${byBoss.join(" / ")}`);
 const mids = [...new Set(results.map((r) => r.mid).filter((id) => id))];
 console.log(`  中ボス別の倒れた数（その階で倒れた・打ち切り）: ${mids.map((id) => `${speciesById(id).name} ${results.filter((r) => r.mid === id && !r.cleared).length}${results.some((r) => r.mid === id && r.timeout) ? `（打ち切り ${results.filter((r) => r.mid === id && r.timeout).length}）` : ""}`).join(" / ")}`);
+const stuck = results.filter((r) => r.timeout);
+if (stuck.length > 0) console.log(`  打ち切りのシード: ${stuck.map((r) => `${r.seed}（${r.floor}F ${r.stuck || "相手なし"}）`).join(" / ")}`);

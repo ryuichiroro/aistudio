@@ -2,7 +2,7 @@
 import { chebyshev } from "@kit/grid";
 import { ALLY_TACTICS, MIDBOSS_PLACE } from "../data/rules.js";
 import { MESSAGES, TACTIC_NAMES } from "../data/messages.js";
-import { canSee } from "./vision.js";
+import { canSee, sightLimit } from "./vision.js";
 import { monsterName } from "./monster.js";
 import { allyPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -59,7 +59,7 @@ function nearestFoe(from, foes) {
  * @returns {Point[]}
  */
 export function foesInSight(state) {
-  return state.monsters.filter((m) => canSee(state.map, state.player, m)).map((m) => ({ x: m.x, y: m.y }));
+  return state.monsters.filter((m) => canSee(state.map, state.player, m, sightLimit(state))).map((m) => ({ x: m.x, y: m.y }));
 }
 
 /**

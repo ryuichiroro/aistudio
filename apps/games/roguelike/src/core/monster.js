@@ -49,6 +49,13 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {number} [taken] 力をためている間に受けたダメージ（タメヅチ）
  * @property {{ ally: Ally, turns: number }} [swallowed] 飲み込んでいる仲間と、吐き出すまでのターン（マルノミガメ）
  * @property {number} [puppet] 仲間が操られている残りターン（アヤツリコ）
+ * @property {number} [armor] 鎧のボスの残りの鎧の層（GD 33 章）
+ * @property {number} [gate] 大ボスが越えた HP の関門の数
+ * @property {boolean} [locked] 大ボスが関門で止まっている（ギミックを解くまで削れない）
+ * @property {boolean} [aloft] 風のボスが天井へ舞い上がっている（攻撃が当たらない）
+ * @property {{ dir: import("@kit/grid").Dir, turn: number }} [wind] 風のボスが知らせた風向きと、知らせたターン
+ * @property {number} [gust] 大ボスの 2 つ目の数え（風・卵）
+ * @property {number} [exposed] 暗闇のボスがひるんでいる間の終わりのターン
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
  * @property {import("./skills.js").Ailments} ail スキルの状態異常
  * @property {import("./skills.js").Buff | null} buff 能力アップ

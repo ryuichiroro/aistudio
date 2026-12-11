@@ -1,4 +1,4 @@
-// 中ボスのギミックの印（GD 34 章）: 床の糸と花の芽、潜っている土の盛り上がりと浮かぶマスの予告、鏡の向き。canvas に描くだけ。
+// 中ボス・大ボスのギミックの印（GD 33・34 章）: 床の糸・花の芽・羽根・卵、潜っている土の盛り上がりと浮かぶマスの予告、鏡の向き。canvas に描くだけ。
 import { delta } from "@kit/grid";
 import { MIDBOSS_MARKS } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -35,6 +35,27 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
         ctx.moveTo(cx + (cell * 0.45 * r) / (w.rings + 1), cy);
         ctx.arc(cx, cy, (cell * 0.45 * r) / (w.rings + 1), 0, Math.PI * 2);
       }
+      ctx.stroke();
+    } else if (k.kind === "feather") {
+      const f = MIDBOSS_MARKS.feather;
+      const d = cell * f.length;
+      ctx.globalAlpha = f.alpha;
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = f.width * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx - d, cy + d);
+      ctx.lineTo(cx + d, cy - d);
+      for (let j = -2; j <= 2; j++) { ctx.moveTo(cx + (j * d) / 3, cy - (j * d) / 3); ctx.lineTo(cx + (j * d) / 3 - d / 4, cy - (j * d) / 3 - d / 4); }
+      ctx.stroke();
+    } else if (k.kind === "egg") {
+      const e = MIDBOSS_MARKS.egg;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = e.color;
+      ctx.strokeStyle = k.t <= 2 ? e.ripe : e.rim;
+      ctx.lineWidth = scale;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + cell * 0.1, cell * e.width, cell * e.height, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     } else {
       const b = MIDBOSS_MARKS.bud;

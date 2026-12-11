@@ -1,6 +1,6 @@
 // マスのツールチップ（GD 27.2）: そのマスにあるものの名前。見えているマスは敵・仲間・アイテムも、見たことのあるマスは階段と飾りだけ。DOM を使わない。
 import { inBounds, toIndex } from "@kit/grid";
-import { visibleIndices } from "../core/vision.js";
+import { partyView } from "../core/vision.js";
 import { monsterName } from "../core/monster.js";
 import { stairsSealed } from "../core/units.js";
 import { itemById } from "../data/items.js";
@@ -22,14 +22,14 @@ export function cellNames(state, cell) {
   const { map } = state;
   if (!inBounds(cell, map.width, map.height)) return [];
   const i = toIndex(cell, map.width);
-  const visible = visibleIndices(map, state.player).includes(i);
+  const visible = partyView(state).includes(i);
   if (!visible && state.seen[i] !== 1) return [];
   const at = (/** @type {Point} */ u) => u.x === cell.x && u.y === cell.y;
   /** @type {string[]} */
   const names = [];
   if (visible) {
-    for (const m of state.monsters) if (at(m)) names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : monsterName(m));
-    for (const k of state.marks ?? []) if (at(k)) names.push(k.kind === "web" ? BOARD_TEXT.web : BOARD_TEXT.bud);
+    for (const m of state.monsters) if (at(m)) names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : monsterName(m));
+    for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);
     for (const a of state.allies) if (at(a)) names.push(BOARD_TEXT.ally(monsterName(a)));
     for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
   }

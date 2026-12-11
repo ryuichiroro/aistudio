@@ -9,7 +9,7 @@ import { canStep, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
 import { monsterName } from "./monster.js";
-import { visibleIndices } from "./vision.js";
+import { partyView } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { noAilments } from "./skills.js";
@@ -181,7 +181,7 @@ export function itemDamage(draft, rng, target, amount) {
  * @returns {Monster[]}
  */
 export function visibleFoes(draft) {
-  const seen = new Set(visibleIndices(draft.map, draft.player));
+  const seen = new Set(partyView(draft));
   return draft.monsters.filter((m) => seen.has(toIndex(m, draft.map.width)));
 }
 

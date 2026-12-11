@@ -2,7 +2,10 @@
 import { computeFov } from "@kit/fov";
 import { inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
+import { chebyshev } from "@kit/grid";
 import { isSeeThrough } from "./map.js";
+import { speciesById } from "../data/monsters.js";
+import { bossInfo } from "../data/bosses.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
 /** @typedef {import("./dungeon.js").Room} Room */
@@ -19,12 +22,13 @@ export function roomAt(map, p) {
 }
 
 /**
- * origin から見えるマスの添字（行優先）。
+ * origin から見えるマスの添字（行優先）。limit があれば origin からその歩数（チェビシェフ）までに限る（暗い部屋・鱗粉。GD 33 章）。
  * @param {DungeonMap} map
  * @param {Point} origin
+ * @param {number} [limit]
  * @returns {number[]}
  */
-export function visibleIndices(map, origin) {
+export function visibleIndices(map, origin, limit) {
   const room = roomAt(map, origin);
   /** 見える範囲の外枠（部屋なら壁を含む矩形、通路なら周囲 radius マス） */
   const box = room
@@ -34,7 +38,7 @@ export function visibleIndices(map, origin) {
   const inBox = (p) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1;
   const radius = Math.max(box.x1 - box.x0, box.y1 - box.y0) * 1.5;
   return computeFov(origin, radius, (p) => inBox(p) && isSeeThrough(map, p))
-    .filter((p) => inBox(p) && inBounds(p, map.width, map.height))
+    .filter((p) => inBox(p) && inBounds(p, map.width, map.height) && (limit === undefined || chebyshev(p, origin) <= limit))
     .map((p) => toIndex(p, map.width));
 }
 
@@ -43,10 +47,34 @@ export function visibleIndices(map, origin) {
  * @param {DungeonMap} map
  * @param {Point} from
  * @param {Point} to
+ * @param {number} [limit] 見える歩数の上限（visibleIndices と同じ）
  * @returns {boolean}
  */
-export function canSee(map, from, to) {
-  return visibleIndices(map, from).includes(toIndex(to, map.width));
+export function canSee(map, from, to, limit) {
+  return visibleIndices(map, from, limit).includes(toIndex(to, map.width));
+}
+
+/**
+ * 主人公の視界の上限（GD 33 章）: ボス部屋にいて、大ボスが暗くする（sight がある）ときだけ。暗闇のボスは灯った燭台 1 つごとに +1。ほかは undefined（上限なし）。
+ * @param {{ map: DungeonMap, player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
+ * @returns {number | undefined}
+ */
+export function sightLimit(state) {
+  const room = state.bossRoom;
+  if (!room || roomAt({ ...state.map, rooms: [room] }, state.player) === null) return undefined;
+  const boss = state.monsters.find((m) => speciesById(m.species).boss);
+  const info = boss && bossInfo(boss.species);
+  if (!info?.sight) return undefined;
+  return info.style === "dark" ? info.sight + state.candles.filter((c) => c.lit).length : info.sight;
+}
+
+/**
+ * 主人公から見えるマスの添字（視界の上限込み）。
+ * @param {{ map: DungeonMap, player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
+ * @returns {number[]}
+ */
+export function partyView(state) {
+  return visibleIndices(state.map, state.player, sightLimit(state));
 }
 
 /**
@@ -54,10 +82,11 @@ export function canSee(map, from, to) {
  * @param {readonly number[]} seen
  * @param {DungeonMap} map
  * @param {Point} origin
+ * @param {number} [limit] 見える歩数の上限
  * @returns {number[]}
  */
-export function revealFrom(seen, map, origin) {
-  const fresh = visibleIndices(map, origin).filter((i) => seen[i] !== 1);
+export function revealFrom(seen, map, origin, limit) {
+  const fresh = visibleIndices(map, origin, limit).filter((i) => seen[i] !== 1);
   if (fresh.length === 0) return /** @type {number[]} */ (seen);
   const next = seen.slice();
   for (const i of fresh) next[i] = 1;

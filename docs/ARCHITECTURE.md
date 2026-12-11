@@ -161,3 +161,6 @@
 - 2026-12-12 roguelike: ぬしの緊急曲は BOSS_SONGS の 1 曲として持ち、曲選び（chooseMusic）は「その階にぬしがいるか」を state から読むだけ。ボス部屋の曲が優先
 - 2026-12-12 roguelike: 中ボスのギミックは 3 か所に分けた。戦い方のターン（midboss-styles.js）、攻撃を受けた・倒れた・床を踏んだときのフック（midboss-guard.js。actions.js と turn.js から呼ぶ）、床の糸と芽（state.marks。階に入ると消える）。状態はみな Monster の任意の欄で、JSON のまま
 - 2026-12-12 roguelike: 倒せない相手（影）は「攻撃すると散って数ターンで戻る」にした。通路をふさがれて詰むのを防ぐため。仲間の AI は影・化けた姿・土の中を狙わない（aimable）
+- 2026-12-12 roguelike: 大ボスの HP の関門は damageEnemy の入口（boss-gate.js の gateHit）でまとめて止める。ギミックごとの解除は unlockGate を呼ぶだけにし、関門の位置は BOSS_GATES の 1 か所
+- 2026-12-12 roguelike: 暗闇・鱗粉の視界は visibleIndices に歩数の上限を足し、主人公の視界は partyView / sightLimit を通す（敵から主人公への視界は変えない）
+- 2026-12-12 roguelike: simulate.js は進み（階・倒した数・中ボスと大ボスの HP と関門）が 300 ターン変わらなければ膠着として打ち切り、そのシードを出す。詰まりの発見を速くするため

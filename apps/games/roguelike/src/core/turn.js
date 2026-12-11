@@ -4,7 +4,7 @@ import { chebyshev } from "@kit/grid";
 import { ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
-import { revealFrom } from "./vision.js";
+import { revealFrom, sightLimit } from "./vision.js";
 import { markMet } from "./dex.js";
 import { allyTurn, enemyTurn } from "./ai.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
@@ -68,7 +68,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
     addMonster(draft, rng);
   }
-  draft.seen = revealFrom(draft.seen, draft.map, draft.player);
+  draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
   draft.rngState = rng.getState();
   return draft;

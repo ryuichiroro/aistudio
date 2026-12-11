@@ -2,7 +2,7 @@
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
-import { visibleIndices } from "./vision.js";
+import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -60,7 +60,7 @@ export function isBossLike(m) {
  * @param {GameState} draft
  */
 export function markMet(draft) {
-  const visible = new Set(visibleIndices(draft.map, draft.player));
+  const visible = new Set(partyView(draft));
   for (const m of draft.monsters) {
     if (m.metTurn === undefined && isBossLike(m) && visible.has(m.y * draft.map.width + m.x)) m.metTurn = draft.turn;
   }
@@ -88,7 +88,7 @@ export function updateDex(dex, prev, next) {
   const entry = (id) => (edit().species[id] ??= newEntry());
   /** @param {string} id */
   const boss = (id) => (edit().bosses[id] ??= { met: 0, defeated: 0, bestTurns: null });
-  const visible = new Set(visibleIndices(next.map, next.player));
+  const visible = new Set(partyView(next));
   for (const m of next.monsters) {
     if (!visible.has(m.y * next.map.width + m.x)) continue;
     const f = formOf(m);

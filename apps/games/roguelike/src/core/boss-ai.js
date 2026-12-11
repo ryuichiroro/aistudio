@@ -1,15 +1,14 @@
-// 大ボス（GD 25 章）: 冒険ごとの選び方と、個性のある戦い方（予告してから範囲攻撃・HP で形態変化・燭台の仕掛け）。状態は state に持つ。
+// 大ボス（GD 25・33 章）: 冒険ごとの選び方、ボス部屋の支度、燭台、予告つきの範囲攻撃。ほかのギミックは boss-gimmicks.js、HP の関門は boss-gate.js。
 import { chebyshev } from "@kit/grid";
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
-import { speciesById } from "../data/monsters.js";
-import { monsterName, monsterStats } from "./monster.js";
+import { monsterName } from "./monster.js";
 import { isWalkable } from "./map.js";
 import { rollDamage } from "./combat.js";
 import { playerPower, allyPower, monsterPower } from "./effective.js";
 import { hurtParty } from "./actions.js";
-import { initialSkills } from "./skills.js";
 import { pushEvent, pushLog } from "./log.js";
+import { armorTurn, broodTurn, darkTurn, flinchBoss, galeTurn } from "./boss-gimmicks.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -30,22 +29,23 @@ export function pickBoss(rng, forced) {
 }
 
 /**
- * ボス部屋の仕掛けを置く: 燭台のボスなら部屋の 4 隅の内側に消えた燭台（ほかは空）。守りの重ね（ward）も合わせる。
+ * ボス部屋の支度: 暗闇のボスなら部屋の 4 隅の内側に消えた燭台（ほかは空）。鎧のボスは鎧を着る。
  * @param {GameState} draft
  * @param {import("./dungeon.js").Room} room
  * @param {Monster} boss
  */
 export function setupBossRoom(draft, room, boss) {
   draft.candles = [];
-  if (bossInfo(boss.species)?.style !== "candles") return;
+  const info = bossInfo(boss.species);
+  if (info?.style === "armor") boss.armor = info.layers ?? 0;
+  if (info?.style !== "dark") return;
   const xs = [room.x + 1, room.x + room.w - 2];
   const ys = [room.y + 1, room.y + room.h - 2];
   for (const y of ys) for (const x of xs) if (isWalkable(draft.map, { x, y })) draft.candles.push({ x, y, lit: false });
-  updateWard(draft);
 }
 
 /**
- * 主人公か仲間が乗っている消えた燭台を灯す（プレイヤーの行動のあとに呼ぶ）。
+ * 主人公か仲間が乗っている消えた燭台を灯す（駒が乗っている燭台は隣でよい。プレイヤーの行動のあとに呼ぶ）。すべて灯ったら暗闇のボスがひるむ。
  * @param {GameState} draft
  */
 export function lightCandles(draft) {
@@ -53,21 +53,20 @@ export function lightCandles(draft) {
   const party = [draft.player, ...draft.allies];
   let changed = false;
   draft.candles = draft.candles.map((c) => {
-    if (c.lit || !party.some((u) => u.x === c.x && u.y === c.y)) return c;
+    const blocked = draft.monsters.some((m) => m.x === c.x && m.y === c.y); // ボスなどが乗っている燭台は、隣に立てば灯る
+    if (c.lit || !party.some((u) => (u.x === c.x && u.y === c.y) || (blocked && chebyshev(u, c) <= 1))) return c;
     changed = true;
     pushLog(draft, MESSAGES.candleLit);
     pushEvent(draft, { kind: "effect", at: { x: c.x, y: c.y }, effect: "boost" });
     return { ...c, lit: true };
   });
-  if (changed) updateWard(draft);
+  if (!changed || !draft.candles.every((c) => c.lit)) return;
+  const boss = draft.monsters.find((m) => bossInfo(m.species)?.style === "dark");
+  if (boss) flinchBoss(draft, boss);
 }
 
 /**
- * 大ボスの戦い方。このターンの行動を使ったら true（使わなければ通常の行動へ）。
- * omen: 予告があり、予告したターンより後なら、予告したマスにいる相手へ撃つ（当たらなくても予告は消える）。
- *   予告がなく charge が 0 で range 以内に相手が見えていれば、いちばん近い相手の足元を中心に予告する。
- * phase: HP が at 以下になったら into の種族へ変わる（1 回だけ。変わった種族は phase ではない）。
- * candles: interval ターンに 1 回、灯った燭台のうちボスにいちばん近いものを消す。
+ * 大ボスの戦い方。このターンの行動を使ったら true（使わなければ通常の行動へ）。部屋に入るまでは何もしない。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -76,42 +75,25 @@ export function lightCandles(draft) {
 export function bossAction(draft, rng, m) {
   const info = bossInfo(m.species);
   if (!info || !draft.bossMet) return false;
-  if (info.style === "omen") return omenTurn(draft, rng, m, info);
-  if (info.style === "phase") {
-    if (m.hp > monsterStats(m).hp * (info.at ?? 0) || !info.into) return false;
-    const before = monsterName(m);
-    m.species = info.into;
-    m.hp = Math.max(1, Math.round(monsterStats(m).hp * (info.hpRate ?? 1)));
-    m.skills = initialSkills(/** @type {any} */ (null), info.into, m.level); // 大ボスのスキルは固定（rng を使わない）
-    m.buff = null;
-    pushLog(draft, MESSAGES.bossPhase(before, speciesById(info.into).name));
-    pushEvent(draft, { kind: "phase", at: { x: m.x, y: m.y }, name: speciesById(info.into).name });
-    return true;
+  switch (info.style) {
+    case "armor": return armorTurn(draft, rng, m, info);
+    case "gale": return galeTurn(draft, rng, m, info, () => omenTurn(draft, rng, m, info));
+    case "brood": return broodTurn(draft, rng, m, info);
+    case "dark": return darkTurn(draft, m, info);
+    default: return false;
   }
-  if (info.style === "candles") {
-    m.charge = (m.charge ?? 0) + 1;
-    if (m.charge % (info.interval ?? 1) !== 0) return false;
-    const lit = draft.candles.filter((c) => c.lit);
-    if (lit.length === 0) return false;
-    const target = lit.reduce((a, c) => (chebyshev(c, m) < chebyshev(a, m) ? c : a));
-    draft.candles = draft.candles.map((c) => (c === target ? { ...c, lit: false } : c));
-    updateWard(draft);
-    pushLog(draft, MESSAGES.candleSnuff(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "warp" });
-    return true;
-  }
-  return false;
 }
 
 /**
- * 予告と範囲攻撃。
+ * 予告と範囲攻撃（GD 25 章）: 予告があり、予告したターンより後なら、予告したマスにいる相手へ撃つ（当たらなくても予告は消える）。
+ * 予告がなく charge が 0 で range 以内に相手がいれば、いちばん近い相手の足元を中心に予告する。行動を使ったら true。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  * @param {import("../data/bosses.js").BossInfo} info
  * @returns {boolean}
  */
-function omenTurn(draft, rng, m, info) {
+export function omenTurn(draft, rng, m, info) {
   if (m.omen) {
     if (m.omen.turn >= draft.turn) return true; // 予告したターンは構えたまま
     const cells = m.omen.cells;
@@ -149,13 +131,3 @@ function omenTurn(draft, rng, m, info) {
   pushEvent(draft, { kind: "omen", cells });
   return true;
 }
-
-/**
- * 燭台のボスの守りの重ね（消えている燭台の数）をそろえる。
- * @param {GameState} draft
- */
-function updateWard(draft) {
-  const unlit = draft.candles.filter((c) => !c.lit).length;
-  for (const m of draft.monsters) if (bossInfo(m.species)?.style === "candles") m.ward = unlit;
-}
-

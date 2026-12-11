@@ -3,7 +3,7 @@ import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { TILE } from "../data/dungeon.js";
 import { canStep, tileAt } from "./map.js";
-import { visibleIndices } from "./vision.js";
+import { partyView } from "./vision.js";
 import { itemAt } from "./items.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -75,6 +75,6 @@ export function walkStop(prev, next, walk) {
  * @returns {number[]}
  */
 export function visibleEnemies(state) {
-  const seen = new Set(visibleIndices(state.map, state.player));
+  const seen = new Set(partyView(state));
   return state.monsters.filter((m) => !m.disguised && seen.has(toIndex(m, state.map.width))).map((m) => m.id);
 }

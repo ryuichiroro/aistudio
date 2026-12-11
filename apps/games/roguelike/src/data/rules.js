@@ -132,4 +132,4 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 10 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 11 });

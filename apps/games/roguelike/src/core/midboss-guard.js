@@ -7,6 +7,7 @@ import { isOccupied } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
+import { BOSS_TEXT } from "../data/bosses.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -15,7 +16,7 @@ import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: "web" | "bud", x: number, y: number, t: number }} Mark 床の糸（t は使わない）と花の芽（t は咲くまでのターン） */
+/** @typedef {{ kind: "web" | "bud" | "feather" | "egg", x: number, y: number, t: number }} Mark 床の糸・羽根（t は使わない）と、花の芽・卵（t は咲く・かえるまでのターン） */
 
 /**
  * 仲間が狙う相手か（影・化けた姿・土の中は狙わない。仲間は見分けて本体を狙う）。
@@ -161,7 +162,7 @@ export function freePuppets(draft) {
 }
 
 /**
- * 主人公と仲間が糸か花の芽のマスにいれば: 糸は切れて 1 ターン足止め、芽は摘み取る。
+ * 主人公と仲間が床の印のマスにいれば: 糸は切れて 1 ターン足止め、花の芽は摘み取り、卵はつぶし、羽根は砕く。
  * @param {GameState} draft
  */
 export function stepOnMarks(draft) {
@@ -177,7 +178,7 @@ export function stepOnMarks(draft) {
       pushLog(draft, MIDBOSS_TEXT.webbed(who));
       pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "bind" });
     } else {
-      pushLog(draft, MIDBOSS_TEXT.pick(who));
+      pushLog(draft, mark.kind === "bud" ? MIDBOSS_TEXT.pick(who) : mark.kind === "egg" ? BOSS_TEXT.crush(who) : BOSS_TEXT.feather(who));
     }
   }
 }

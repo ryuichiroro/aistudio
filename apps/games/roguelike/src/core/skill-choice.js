@@ -2,7 +2,7 @@
 import { chebyshev, isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { canStep, isWalkable } from "./map.js";
-import { canSee } from "./vision.js";
+import { canSee, sightLimit } from "./vision.js";
 import { heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
 import { directionToward } from "./command.js";
 
@@ -85,7 +85,7 @@ export function skillArea(state, slot, dir) {
         if (!canStep(state.map, cur, next)) break;
         cur = next;
         cells.push(cur);
-        if (state.monsters.some((m) => m.x === cur.x && m.y === cur.y && canSee(state.map, p, m))) break;
+        if (state.monsters.some((m) => m.x === cur.x && m.y === cur.y && canSee(state.map, p, m, sightLimit(state)))) break;
       }
       return cells;
     }
@@ -98,7 +98,7 @@ export function skillArea(state, slot, dir) {
         const c = { x, y };
         if (chebyshev(p, c) === 0) { if (skill.kind === "buff") cells.push(c); continue; }
         if (!isWalkable(state.map, c)) continue;
-        if (range > 1 ? canSee(state.map, p, c) : canStep(state.map, p, c)) cells.push(c);
+        if (range > 1 ? canSee(state.map, p, c, sightLimit(state)) : canStep(state.map, p, c)) cells.push(c);
       }
       return cells;
     }

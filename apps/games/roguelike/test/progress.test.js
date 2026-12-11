@@ -1,4 +1,4 @@
-import { BOSS_CHOICES } from "../src/data/bosses.js";
+import { BOSS_GATES, BOSS_CHOICES } from "../src/data/bosses.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
@@ -51,7 +51,9 @@ test("倒すと 種族の経験値 × Lv を得る", () => {
 });
 
 test("ボスを倒すとクリア。以後の移動は無視され、restart で最初から", () => {
-  const s = fightEast(fromAscii(["#####", "#@B.#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] }));
+  const arena = fromAscii(["#####", "#@B.#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
+  arena.monsters[0].gate = BOSS_GATES.length; // 関門は越えたあと（GD 33 章。関門は boss-gimmicks.test.js）
+  const s = fightEast(arena);
   assert.equal(s.status, "cleared");
   assert.match(s.log.at(-1) ?? "", /踏破/);
   assert.equal(reduce(s, { type: "move", dir: "w" }), s);
