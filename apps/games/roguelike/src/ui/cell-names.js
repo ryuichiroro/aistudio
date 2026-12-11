@@ -1,0 +1,51 @@
+// マスのツールチップ（GD 27.2）: そのマスにあるものの名前。見えているマスは敵・仲間・アイテムも、見たことのあるマスは階段と飾りだけ。DOM を使わない。
+import { inBounds, toIndex } from "@kit/grid";
+import { visibleIndices } from "../core/vision.js";
+import { monsterName } from "../core/monster.js";
+import { stairsSealed } from "../core/units.js";
+import { itemById } from "../data/items.js";
+import { TILE } from "../data/dungeon.js";
+import { BOARD_TEXT } from "../data/board-view.js";
+import { decoAt } from "./scenery.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("@kit/grid").Point} Point */
+
+/**
+ * cell にあるものの名前（上から 敵・仲間・アイテム・階段・飾り）。見たことのないマス・何もないマスは空。主人公は出さない。
+ * ボス部屋の中は景色の飾りを描かないので、飾りの名前も出さない。
+ * @param {GameState} state
+ * @param {Point} cell
+ * @returns {string[]}
+ */
+export function cellNames(state, cell) {
+  const { map } = state;
+  if (!inBounds(cell, map.width, map.height)) return [];
+  const i = toIndex(cell, map.width);
+  const visible = visibleIndices(map, state.player).includes(i);
+  if (!visible && state.seen[i] !== 1) return [];
+  const at = (/** @type {Point} */ u) => u.x === cell.x && u.y === cell.y;
+  /** @type {string[]} */
+  const names = [];
+  if (visible) {
+    for (const m of state.monsters) if (at(m)) names.push(monsterName(m));
+    for (const a of state.allies) if (at(a)) names.push(BOARD_TEXT.ally(monsterName(a)));
+    for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
+  }
+  const tile = map.tiles[i];
+  if (tile === TILE.stairs) names.push(stairsSealed(state) ? BOARD_TEXT.stairsSealed : BOARD_TEXT.stairs);
+  const deco = inBossRoom(state, cell) ? null : decoAt(state.theme, tile, cell.x, cell.y);
+  if (deco) names.push(deco.label);
+  return names;
+}
+
+/**
+ * ボス部屋の絵で描くマス（部屋とそれを囲む壁の輪）か。
+ * @param {GameState} state
+ * @param {Point} p
+ * @returns {boolean}
+ */
+function inBossRoom(state, p) {
+  const r = state.bossRoom;
+  return r !== null && r !== undefined && p.x >= r.x - 1 && p.x <= r.x + r.w && p.y >= r.y - 1 && p.y <= r.y + r.h;
+}

@@ -5,6 +5,7 @@ import { STAIRS } from "../data/sprites/tiles.js";
 import { TILE } from "../data/dungeon.js";
 import { themeTileLayers } from "./scenery.js";
 import { createMusicSheet } from "./music-sheet.js";
+import { createCompareSheet } from "./compare-sheet.js";
 import { SPECIES } from "../data/monsters.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
@@ -175,13 +176,14 @@ function themeSection(t) {
     ...t.floor.flatMap((r, i) => both(`floor${i + 1}`, r)),
     ...t.wall.flatMap((r, i) => both(`wall${i + 1}`, r)),
     ...both("stairs", STAIRS),
-    ...decos.map((d, i) => figure(`${t.decos[i].name}${t.decos[i].block ? T.blockTag : ""}`, [d.rows], d.palette)),
+    ...decos.map((d, i) => figure(`${t.decos[i].label}${t.decos[i].block ? T.blockTag : ""}`, [d.rows], d.palette)),
   ]);
 }
 
 root.replaceChildren(
   h1,
   createMusicSheet(),
+  createCompareSheet(),
   ...THEMES.map(themeSection),
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),

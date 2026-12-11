@@ -15,6 +15,7 @@ import { speciesById } from "../data/monsters.js";
 import { FX } from "../data/fx.js";
 import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
+import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -25,8 +26,9 @@ import { drawGearMarks } from "./gear-marks.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point }}
- * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める）。cellAt は最後に描いた範囲で引く。
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
+ * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきも止める）。
+ * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
 export function createBoard(onResize) {
@@ -43,6 +45,8 @@ export function createBoard(onResize) {
   let view = { ox: 0, oy: 0, cell: SPRITE_SIZE, ratio: 1 };
   /** 主人公の動いた時刻 @type {import("./hero.js").HeroMotion | null} */
   let motion = null;
+  /** スキルの範囲として盤面にうっすら出すマス @type {readonly import("@kit/grid").Point[] | null} */
+  let preview = null;
 
   return {
     element,
@@ -104,7 +108,9 @@ export function createBoard(onResize) {
       for (const it of state.items) {
         if (!visible.has(it.y * width + it.x)) continue;
         const sprite = ITEM_SPRITES[it.kind];
+        drawItemShadow(ctx, it.x * cell, it.y * cell, cell);
         ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
+        if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
       }
       for (const m of state.monsters) {
         const sprite = MONSTER_SPRITES[m.species];
@@ -126,6 +132,7 @@ export function createBoard(onResize) {
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
       const hero = heroImage(state.player.equipment, facing, pose, index);
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
+      if (preview) drawPreview(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const p of ambientParticles(state.theme, w, h, cell, timeMs, reduced)) {
         ctx.globalAlpha = p.alpha;
@@ -137,6 +144,12 @@ export function createBoard(onResize) {
       ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
       drawOverlays(ctx, fx.overlays, cell);
       drawFlash(ctx, fx.flash, w, h);
+    },
+    setPreview(cells) { preview = cells && cells.length > 0 ? cells : null; },
+    cellRect(c) {
+      const r = canvas.getBoundingClientRect();
+      const size = view.cell / view.ratio;
+      return { left: r.left + (c.x * view.cell - view.ox) / view.ratio, top: r.top + (c.y * view.cell - view.oy) / view.ratio, width: size, height: size };
     },
     cellAt(clientX, clientY) {
       return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio });

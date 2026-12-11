@@ -11,11 +11,11 @@ export const FROZEN_HOLLOW_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#2c3a44", b: "#1d2830", c: "#405664", W: "#d4ecf6", w: "#8fb4c6", s: "#6a8ea0", m: "#34505e", e: "#cfe6f0", f: "#5f7f8e", d: "#0d1419", p: "#a8dcf0", q: "#5f9ab4", r: "#f2fbff", g: "#ffffff",
+      a: "#2c3a44", b: "#232f38", c: "#384b57", W: "#bcd8e5", w: "#8fb4c6", s: "#779bad", m: "#547382", e: "#cfe6f0", f: "#5f7f8e", d: "#0d1419", p: "#a8dcf0", q: "#5f9ab4", r: "#f2fbff", g: "#ffffff", h: "#758893", k: "#505d66",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#141a1f", b: "#0d1216", c: "#1d272d", W: "#5f6a6f", w: "#405159", s: "#304048", m: "#17242a", e: "#5d686c", f: "#2b3940", d: "#06090b", p: "#4c636c", q: "#2b4551", r: "#6d7173", g: "#737373",
+      a: "#141a1f", b: "#10151a", c: "#192227", W: "#546167", w: "#405159", s: "#36464e", m: "#25343a", e: "#5d686c", f: "#2b3940", d: "#06090b", p: "#4c636c", q: "#2b4551", r: "#6d7173", g: "#737373", h: "#353d42", k: "#242a2e",
     }),
   }),
   floor: Object.freeze([
@@ -131,7 +131,7 @@ export const FROZEN_HOLLOW_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "spire", block: true, rows: Object.freeze([
+    Object.freeze({ name: "spire", label: "氷の柱", block: true, rows: Object.freeze([
       "......r.........",
       "......r.........",
       "......r.........",
@@ -149,23 +149,23 @@ export const FROZEN_HOLLOW_THEME = Object.freeze({
       "....rppprpppq...",
       "....rppprpppq...",
     ]) }),
-    Object.freeze({ name: "frost", block: false, rows: Object.freeze([
-      "rp..........r...",
-      "rp..............",
+    Object.freeze({ name: "frost", label: "霜", block: false, rows: Object.freeze([
+      "hk..........h...",
+      "hk..............",
       "................",
       "................",
       "................",
       "................",
-      "r...............",
+      "h...............",
       "................",
       "................",
-      "............r...",
+      "............h...",
       "................",
       "................",
-      ".........r......",
+      ".........h......",
       "................",
-      "....prp.........",
-      "........rr......",
+      "....khk.........",
+      "........hh......",
     ]) }),
   ]),
   decoRate: 0.08,

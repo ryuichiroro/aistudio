@@ -47,3 +47,16 @@ export function examine(m) {
   const skills = m.skills.map((s) => { const k = skillById(s.id); return { name: k.name, desc: k.desc, cd: s.cd }; });
   return { name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills };
 }
+
+/**
+ * from から to へまっすぐ（縦・横・斜めの線の上）の向き。線の上になければ・同じマスなら null。
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {Dir | null}
+ */
+export function directionToward(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if ((dx === 0 && dy === 0) || (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy))) return null;
+  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === Math.sign(dx) && v.y === Math.sign(dy); }) ?? null;
+}

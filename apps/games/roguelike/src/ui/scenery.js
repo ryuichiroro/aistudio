@@ -39,11 +39,28 @@ export function themeTileLayers(themeId, tile, x, y, lit) {
   if (tile === TILE.wall) return [{ rows: pick(theme.wall), palette }];
   if (tile === TILE.stairs) return [{ rows: STAIRS, palette }];
   const layers = [{ rows: pick(theme.floor), palette }];
-  const blocks = theme.decos.filter((d) => d.block);
-  const loose = theme.decos.filter((d) => !d.block);
-  if (tile === TILE.block && blocks.length > 0) layers.push({ rows: blocks[cellHash(x, y, 1) % blocks.length].rows, palette });
-  else if (loose.length > 0 && (cellHash(x, y, 2) % 1000) / 1000 < theme.decoRate) layers.push({ rows: loose[cellHash(x, y, 3) % loose.length].rows, palette });
+  const deco = decoAt(themeId, tile, x, y);
+  if (deco) layers.push({ rows: deco.rows, palette });
   return layers;
+}
+
+/**
+ * マスに描く飾り（通れない飾りのマスはその飾り、床は decoRate の割合で通れる飾り。なければ null）。themeTileLayers と同じものを選ぶ。
+ * @param {string} themeId
+ * @param {number} tile
+ * @param {number} x
+ * @param {number} y
+ * @returns {Theme["decos"][number] | null}
+ */
+export function decoAt(themeId, tile, x, y) {
+  const theme = themeById(themeId);
+  if (tile === TILE.block) {
+    const blocks = theme.decos.filter((d) => d.block);
+    return blocks.length > 0 ? blocks[cellHash(x, y, 1) % blocks.length] : null;
+  }
+  if (tile !== TILE.floor) return null;
+  const loose = theme.decos.filter((d) => !d.block);
+  return loose.length > 0 && (cellHash(x, y, 2) % 1000) / 1000 < theme.decoRate ? loose[cellHash(x, y, 3) % loose.length] : null;
 }
 
 /**

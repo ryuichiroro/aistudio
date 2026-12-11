@@ -13,14 +13,14 @@ import { OLD_CASTLE_THEME } from "./old-castle.js";
  * @typedef {Readonly<{ color: string, count: number, vx: number, vy: number, size: number, twinkle: boolean }>} ThemeParticles
  */
 /**
- * 景色 1 つ。floors は出てくる階の範囲（両端を含む）、boss はボス階専用。palettes の記号は床 a b c・壁 W w s m・階段 e f d・飾り p q r g。
- * decos は飾り（block なら通れない。core が部屋ごとに blockers の範囲の数だけ置く。通れるものは描画が decoRate の割合で床に散らす）。
+ * 景色 1 つ。floors は出てくる階の範囲（両端を含む）、boss はボス階専用。palettes の記号は床 a b c・壁 W w s m・階段 e f d・飾り p q r g・床に散らす飾り h k（床に近い暗い色。アイテムと見分けやすく）。
+ * decos は飾り（name は id、label はツールチップに出す名前。block なら通れない。core が部屋ごとに blockers の範囲の数だけ置く。通れるものは描画が decoRate の割合で床に散らす）。
  * map はミニマップと全体マップの床・壁の色（パレットの記号）、song はこの景色の通常曲の名前（data/music の NORMAL_SONGS。GD 23 章）
  * @typedef {Readonly<{
  *   id: string, name: string, floors: readonly [number, number] | readonly number[], boss: boolean, song: string,
  *   palettes: Readonly<{ lit: Palette, seen: Palette }>,
  *   floor: readonly Pixmap[], wall: readonly Pixmap[],
- *   decos: readonly Readonly<{ name: string, block: boolean, rows: Pixmap }>[],
+ *   decos: readonly Readonly<{ name: string, label: string, block: boolean, rows: Pixmap }>[],
  *   decoRate: number, blockers: readonly number[],
  *   particles: ThemeParticles,
  *   map: Readonly<{ floor: string, wall: string }>,

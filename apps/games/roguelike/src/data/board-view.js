@@ -1,0 +1,38 @@
+// 盤面の見やすさ（GD 27 章）: スキル一覧の文言、範囲の表示、アイテムの影ときらめき、マスのツールチップの文言。色は @kit/styles のトークンだけ。
+import { COLOR } from "@kit/styles";
+
+/** スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ */
+export const SKILL_PREVIEW = Object.freeze({ color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55 });
+
+/**
+ * 床に落ちているアイテムの印: 影（マスの下の方の横長の楕円。幅と高さはマスに対する割合、y は中心の高さ）と、
+ * ときどき光るきらめき（everyMs ごとに glintMs だけ。アイテムごとに時刻をずらす。size はドット、位置はマスに対する割合）
+ */
+export const ITEM_MARK = Object.freeze({
+  shadow: Object.freeze({ color: COLOR.void, alpha: 0.45, width: 0.62, height: 0.16, y: 0.86 }),
+  glint: Object.freeze({ color: COLOR.text, everyMs: 2600, glintMs: 360, size: 2, x: 0.72, y: 0.2 }),
+});
+
+/** 敵のメニューとマスのツールチップの文言 */
+export const BOARD_TEXT = Object.freeze({
+  menuSkill: "スキル",
+  menuBack: "戻る",
+  noSkills: "スキルをまだ覚えていない",
+  /** @param {"range" | "cooldown" | "noTarget"} reason @param {number} cd */
+  skillReason: (reason, cd) => (reason === "cooldown" ? `あと ${cd} ターン` : reason === "range" ? "届かない" : "相手がいない"),
+  /** 指で範囲を見るとき: 1 回目で範囲を出し、2 回目で使う */
+  tapAgain: "もう一度押すと使う",
+  stairs: "下への階段",
+  stairsSealed: "封印された階段",
+  /** @param {string} name */
+  ally: (name) => `${name}（仲間）`,
+});
+
+/** 開発用ページの比較表示（GD 27.2）: scale は 1 ドットの大きさ */
+export const COMPARE_SHEET = Object.freeze({
+  scale: 3,
+  title: "見分けやすさの比較（景色の床 × 全アイテム）",
+  note: "上の段: 床に落ちたアイテム（影つき）／下の段: 同じ床の飾り",
+  /** @param {string} name @param {readonly string[]} decos */
+  theme: (name, decos) => `${name}（飾り: ${decos.join("・")}）`,
+});

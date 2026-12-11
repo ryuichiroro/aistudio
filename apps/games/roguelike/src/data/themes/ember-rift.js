@@ -11,11 +11,11 @@ export const EMBER_RIFT_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#2e2220", b: "#1a1211", c: "#453030", W: "#8a5a48", w: "#5c3a30", s: "#432a24", m: "#1c1010", e: "#b07a5a", f: "#5a3a2e", d: "#0f0808", p: "#c0441c", q: "#5a1a0c", r: "#ffd070", g: "#ff7a2a",
+      a: "#2e2220", b: "#221817", c: "#3c2a2a", W: "#7a4f40", w: "#5c3a30", s: "#4c3028", m: "#321f1b", e: "#b07a5a", f: "#5a3a2e", d: "#0f0808", p: "#c0441c", q: "#5a1a0c", r: "#ffd070", g: "#ff7a2a", h: "#7d462e", k: "#543222",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#150f0e", b: "#0c0808", c: "#1f1616", W: "#3e2920", w: "#291a16", s: "#1e1310", m: "#0d0707", e: "#4f3729", f: "#291a15", d: "#070404", p: "#561f0d", q: "#290c05", r: "#735e32", g: "#733713",
+      a: "#150f0e", b: "#100b0a", c: "#1b1313", W: "#37241d", w: "#291a16", s: "#221512", m: "#170e0c", e: "#4f3729", f: "#291a15", d: "#070404", p: "#561f0d", q: "#290c05", r: "#735e32", g: "#733713", h: "#382015", k: "#26160f",
     }),
   }),
   floor: Object.freeze([
@@ -113,7 +113,7 @@ export const EMBER_RIFT_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "lava", block: true, rows: Object.freeze([
+    Object.freeze({ name: "lava", label: "溶岩だまり", block: true, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -131,7 +131,7 @@ export const EMBER_RIFT_THEME = Object.freeze({
       "................",
       "................",
     ]) }),
-    Object.freeze({ name: "ember", block: false, rows: Object.freeze([
+    Object.freeze({ name: "ember", label: "くすぶる燃えさし", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -141,11 +141,11 @@ export const EMBER_RIFT_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "..gg............",
-      "...qg...........",
-      ".....g......gg..",
-      ".....qgg...g....",
-      "......q.ggg.....",
+      "..hh............",
+      "...qh...........",
+      ".....h......hh..",
+      ".....qhh...h....",
+      "......q.hhh.....",
       "..........q.....",
       "................",
     ]) }),

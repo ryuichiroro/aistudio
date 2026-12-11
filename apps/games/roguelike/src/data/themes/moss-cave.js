@@ -11,11 +11,11 @@ export const MOSS_CAVE_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#2c3328", b: "#1b2119", c: "#3b4733", W: "#71805e", w: "#4f5a43", s: "#3a4232", m: "#20261c", e: "#8a9a72", f: "#48523d", d: "#0c0f0a", p: "#4f7a3a", q: "#2f4a24", r: "#8fbf5a", g: "#c8e88a",
+      a: "#2c3328", b: "#22281f", c: "#353f2f", W: "#657355", w: "#4f5a43", s: "#414a38", m: "#30382a", e: "#8a9a72", f: "#48523d", d: "#0c0f0a", p: "#4f7a3a", q: "#2f4a24", r: "#8fbf5a", g: "#c8e88a", h: "#546b3f", k: "#3e4c31",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#141712", b: "#0c0f0b", c: "#1b2017", W: "#333a2a", w: "#24291e", s: "#1a1e17", m: "#0e110d", e: "#3e4533", f: "#20251b", d: "#050705", p: "#24371a", q: "#152110", r: "#405629", g: "#5a683e",
+      a: "#141712", b: "#0f120e", c: "#181c15", W: "#2e3426", w: "#24291e", s: "#1e2219", m: "#161913", e: "#3e4533", f: "#20251b", d: "#050705", p: "#24371a", q: "#152110", r: "#405629", g: "#5a683e", h: "#26301c", k: "#1c2216",
     }),
   }),
   floor: Object.freeze([
@@ -113,7 +113,7 @@ export const MOSS_CAVE_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "boulder", block: true, rows: Object.freeze([
+    Object.freeze({ name: "boulder", label: "苔の岩", block: true, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -131,7 +131,7 @@ export const MOSS_CAVE_THEME = Object.freeze({
       ".....qqqqqq.....",
       "................",
     ]) }),
-    Object.freeze({ name: "tuft", block: false, rows: Object.freeze([
+    Object.freeze({ name: "tuft", label: "草むら", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -142,11 +142,11 @@ export const MOSS_CAVE_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "........r.......",
-      "........r.......",
-      "..r....p........",
-      "..p....p.r..r...",
-      "..p....p.p..p...",
+      "........h.......",
+      "........h.......",
+      "..h....k........",
+      "..k....k.h..h...",
+      "..k....k.k..k...",
       "................",
     ]) }),
   ]),

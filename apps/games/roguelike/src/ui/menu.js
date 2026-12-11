@@ -1,57 +1,153 @@
-// モンスターのコマンドメニュー（GD 3・17 章）: 攻撃（離れていれば近づく）・調べる。描画と入力の受け取りのみ。判定は core/command.js。
+// モンスターのコマンドメニュー（GD 3・17・27 章）: 攻撃（離れていれば近づく）・スキル（主人公のスキル一覧）・調べる。描画と入力の受け取りのみ。
+// 判定は core/command.js と core/skill-choice.js。範囲のあるスキルは、マウスを乗せる（指は 1 回目に押す）と効果の範囲を盤面に出す。
+import { DIRECTIONS, delta } from "@kit/grid";
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
+import { BOARD_TEXT } from "../data/board-view.js";
+import { skillById } from "../data/skills.js";
 import { attackDir, examine } from "../core/command.js";
 import { monsterName } from "../core/monster.js";
+import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Monster} Monster */
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("@kit/grid").Dir} Dir */
+
+/**
+ * @typedef {object} MonsterMenuHandlers
+ * @property {(id: number) => void} onAttack 隣の相手を攻撃
+ * @property {(id: number) => void} onApproach 離れた相手に近づく
+ * @property {(slot: number, dir: Dir | undefined) => void} onSkill スキルを使う（dir は向きの要るスキルだけ）
+ * @property {(cells: Point[] | null) => void} onPreview 盤面にうっすら出す範囲（null で消す）
+ */
 
 /**
  * 盤面の上に重ねる小さなメニューを作る。中のクリックは外へ伝えない（外のクリックで閉じる処理と分ける）。
- * @param {{ onAttack: (id: number) => void, onApproach: (id: number) => void }} handlers 攻撃を選んだ / 離れた相手に近づくを選んだ
+ * @param {MonsterMenuHandlers} handlers
  * @returns {{ element: HTMLElement, open: (state: GameState, m: Monster, left: number, top: number) => void, close: () => void, isOpen: () => boolean }}
  */
 export function createMonsterMenu(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px",
-    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, width: `${MENU_WIDTH}px`, boxSizing: "border-box", zIndex: "1",
+    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, minWidth: `${MENU_WIDTH}px`, maxWidth: `${MENU_WIDTH * 1.6}px`, boxSizing: "border-box", zIndex: "1",
   });
   element.dataset.menu = "monster";
-  const title = document.createElement("div");
-  const attack = button(TEXT.menuAttack);
-  const look = button(TEXT.menuExamine);
-  const info = document.createElement("div");
-  info.style.whiteSpace = "pre";
-  info.style.color = THEME.accent;
-  element.append(title, attack, look, info);
   element.addEventListener("click", (e) => e.stopPropagation());
+  /** 最後に押した指の種類（mouse 以外は、範囲のあるスキルを 1 回目で範囲を出すだけにする） */
+  let pointer = "mouse";
+  element.addEventListener("pointerdown", (e) => { pointer = e.pointerType; });
 
-  /** @type {Monster | null} */
-  let target = null;
-  let far = false;
-  attack.addEventListener("click", () => { if (target) (far ? handlers.onApproach : handlers.onAttack)(target.id); });
-  look.addEventListener("click", () => { if (target) info.textContent = TEXT.examine(examine(target)).join("\n"); });
+  /** @type {{ state: GameState, m: Monster, left: number, top: number } | null} */
+  let at = null;
+  /** 指で範囲を出しているスキルの枠 */
+  let armed = -1;
+
+  const close = () => {
+    at = null;
+    armed = -1;
+    element.style.display = "none";
+    handlers.onPreview(null);
+  };
+  /** 置いた要素の中に収まるように寄せる */
+  const place = () => {
+    if (!at) return;
+    element.style.display = "flex";
+    const parent = element.offsetParent ?? document.documentElement;
+    element.style.left = `${Math.max(0, Math.min(at.left, parent.clientWidth - element.offsetWidth - 4))}px`;
+    element.style.top = `${Math.max(0, Math.min(at.top, parent.clientHeight - element.offsetHeight - 4))}px`;
+  };
+
+  /** 攻撃・スキル・調べる */
+  const showMain = () => {
+    if (!at) return;
+    const { state, m } = at;
+    const title = heading(monsterName(m));
+    const far = attackDir(state, m.id) === null;
+    const attack = button(far ? TEXT.menuApproach : TEXT.menuAttack);
+    attack.title = far ? TEXT.menuAttackFar : "";
+    attack.addEventListener("click", () => { const id = m.id; close(); (far ? handlers.onApproach : handlers.onAttack)(id); });
+    const skill = button(BOARD_TEXT.menuSkill);
+    skill.addEventListener("click", showSkills);
+    const look = button(TEXT.menuExamine);
+    const info = document.createElement("div");
+    Object.assign(info.style, { whiteSpace: "pre", color: THEME.accent });
+    look.addEventListener("click", () => { info.textContent = TEXT.examine(examine(m)).join("\n"); place(); });
+    element.replaceChildren(title, attack, skill, look, info);
+    place();
+  };
+
+  /** 主人公のスキル一覧。使えないものは灰色で理由つき */
+  const showSkills = () => {
+    if (!at) return;
+    const { state, m } = at;
+    armed = -1;
+    const choices = skillChoices(state, m.id);
+    const rows = choices.map((c) => {
+      const skill = skillById(c.id);
+      const b = button(skill.name);
+      b.setAttribute("aria-disabled", String(!c.ready));
+      const note = document.createElement("span");
+      Object.assign(note.style, { marginLeft: "8px", fontSize: "0.85em", color: THEME.muted });
+      note.textContent = c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "";
+      b.append(note);
+      if (!c.ready) Object.assign(b.style, { color: THEME.muted, cursor: "not-allowed" });
+      const area = hasArea(c.id) ? skillArea(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && area) handlers.onPreview(area); });
+      b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && armed < 0) handlers.onPreview(null); });
+      b.addEventListener("click", () => {
+        if (pointer !== "mouse" && area && armed !== c.slot) { // 指: 1 回目は範囲を見せるだけ
+          armed = c.slot;
+          handlers.onPreview(area);
+          for (const r of rows) r.note.textContent = r.reason;
+          if (c.ready) note.textContent = BOARD_TEXT.tapAgain;
+          return;
+        }
+        if (!c.ready) return;
+        close();
+        handlers.onSkill(c.slot, c.dir);
+      });
+      return { button: b, note, reason: note.textContent };
+    });
+    const back = button(BOARD_TEXT.menuBack);
+    back.addEventListener("click", () => { handlers.onPreview(null); armed = -1; showMain(); });
+    const empty = document.createElement("div");
+    empty.style.color = THEME.muted;
+    empty.textContent = BOARD_TEXT.noSkills;
+    element.replaceChildren(heading(`${monsterName(m)}: ${BOARD_TEXT.menuSkill}`), ...(rows.length > 0 ? rows.map((r) => r.button) : [empty]), back);
+    place();
+  };
 
   return {
     element,
     open(state, m, left, top) {
-      target = m;
-      title.textContent = monsterName(m);
-      far = attackDir(state, m.id) === null;
-      attack.title = far ? TEXT.menuAttackFar : "";
-      attack.textContent = far ? TEXT.menuApproach : TEXT.menuAttack;
-      info.textContent = "";
-      element.style.left = `${left}px`;
-      element.style.top = `${top}px`;
-      element.style.display = "flex";
+      at = { state, m, left, top };
+      armed = -1;
+      handlers.onPreview(null);
+      showMain();
     },
-    close() {
-      target = null;
-      element.style.display = "none";
-    },
-    isOpen: () => target !== null,
+    close,
+    isOpen: () => at !== null,
   };
+}
+
+/**
+ * まっすぐに並んでいない相手でも、だいたいの向き（範囲の表示に使う）。
+ * @param {Point} from @param {Point} to
+ * @returns {Dir}
+ */
+function roughDir(from, to) {
+  const dx = Math.sign(to.x - from.x);
+  const dy = Math.sign(to.y - from.y);
+  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === dx && v.y === dy; }) ?? DIRECTIONS[0];
+}
+
+/** @param {string} text @returns {HTMLElement} */
+function heading(text) {
+  const el = document.createElement("div");
+  el.textContent = text;
+  Object.assign(el.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+  return el;
 }
 
 /**
@@ -62,6 +158,9 @@ function button(label) {
   const b = document.createElement("button");
   b.type = "button";
   b.textContent = label;
-  Object.assign(b.style, { font: "inherit", textAlign: "left", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, padding: "2px 6px", cursor: "pointer" });
+  Object.assign(b.style, {
+    font: "inherit", textAlign: "left", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
+    padding: "4px 6px", minHeight: "32px", cursor: "pointer", touchAction: "manipulation", whiteSpace: "nowrap",
+  });
   return b;
 }

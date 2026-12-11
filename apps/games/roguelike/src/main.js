@@ -93,6 +93,10 @@ const screen = createRenderer(root, {
     dispatch({ type: "attack", id });
   },
   onApproach: (id) => clicks.approach(id),
+  onSkill(slot, dir) {
+    screen.menu.close();
+    if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
+  },
   onUse: (index, left, top) => clicks.item(index, left, top),
   onUi: (cmd) => commands.handleUi(cmd),
   onAnswer: (accept) => commands.answer(accept),

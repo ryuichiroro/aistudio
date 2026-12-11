@@ -18,6 +18,7 @@ import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
+import { cellNames } from "./cell-names.js";
 import { drawAllyBar, createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
@@ -39,6 +40,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ
+ * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
  * @property {(index: number, left: number, top: number) => void} onUse 持ち物をクリックした（root 内の位置）
  * @property {() => void} onCloseHelp 操作の説明を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
@@ -84,7 +86,16 @@ export function createRenderer(root, handlers) {
   const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }));
   const scroll = document.createElement("div");
   scroll.append(log, inventory.element, allyCards.element);
-  const menu = createMonsterMenu({ onAttack: handlers.onAttack, onApproach: handlers.onApproach });
+  const menu = createMonsterMenu({
+    onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
+    onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
+  });
+  tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
+    if (!last || last.status !== "playing" || !lastView?.started) return null;
+    const cell = board.cellAt(x, y);
+    const names = cellNames(last, cell);
+    return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
+  });
   const popup = createPopupMenu();
   const help = createHelp({ onClose: handlers.onCloseHelp });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
@@ -170,6 +181,7 @@ export function createRenderer(root, handlers) {
         if (state.seed !== last.seed || state.turn < last.turn) fx.clear(); // 新しい冒険
         else fx.play(state, now, view.fxSpeed);
       }
+      if (state !== last) tooltip.hide();
       last = state;
       lastView = view;
       const p = state.player;

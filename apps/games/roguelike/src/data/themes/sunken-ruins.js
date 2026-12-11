@@ -11,11 +11,11 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#2a3338", b: "#192024", c: "#3a4850", W: "#8fa3a6", w: "#5f7276", s: "#46555a", m: "#1d2629", e: "#9ab4b8", f: "#4c5e62", d: "#0a0e10", p: "#6e7f80", q: "#3e4b4d", r: "#a8bcbd", g: "#3f8fa0",
+      a: "#2a3338", b: "#20282c", c: "#344046", W: "#7e9295", w: "#5f7276", s: "#4f5f64", m: "#344144", e: "#9ab4b8", f: "#4c5e62", d: "#0a0e10", p: "#6e7f80", q: "#3e4b4d", r: "#a8bcbd", g: "#3f8fa0", h: "#5b6b71", k: "#414c50",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#131719", b: "#0b0e10", c: "#1a2024", W: "#40494b", w: "#2b3335", s: "#202629", m: "#0d1112", e: "#455153", f: "#222a2c", d: "#050607", p: "#32393a", q: "#1c2223", r: "#4c5555", g: "#1c4048",
+      a: "#131719", b: "#0e1214", c: "#171c20", W: "#394143", w: "#2b3335", s: "#242b2d", m: "#181d1e", e: "#455153", f: "#222a2c", d: "#050607", p: "#32393a", q: "#1c2223", r: "#4c5555", g: "#1c4048", h: "#293033", k: "#1d2224",
     }),
   }),
   floor: Object.freeze([
@@ -131,7 +131,7 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "pillar", block: true, rows: Object.freeze([
+    Object.freeze({ name: "pillar", label: "崩れた柱", block: true, rows: Object.freeze([
       "................",
       "................",
       ".....p...p......",
@@ -149,7 +149,7 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
       "...qqqqqqqqqq...",
       "....rqqqqqqq....",
     ]) }),
-    Object.freeze({ name: "rubble", block: false, rows: Object.freeze([
+    Object.freeze({ name: "rubble", label: "石くず", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -160,14 +160,14 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "...rr.....r.....",
-      "..rrrr...rrr....",
-      "..rrrrr..qqq....",
-      "....rrr.........",
+      "...hh.....h.....",
+      "..hhhh...hhh....",
+      "..hhhhh..qqq....",
+      "....hhh.........",
       ".....q..........",
       "................",
     ]) }),
-    Object.freeze({ name: "puddle", block: false, rows: Object.freeze([
+    Object.freeze({ name: "puddle", label: "水たまり", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -177,10 +177,10 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "...qggggggggq...",
-      "..qggrrrrrrggq..",
-      "..qggrrrrrrggq..",
-      "...qggggggggq...",
+      "...qhhhhhhhhq...",
+      "..qhhkkkkkkhhq..",
+      "..qhhkkkkkkhhq..",
+      "...qhhhhhhhhq...",
       "................",
       "................",
       "................",

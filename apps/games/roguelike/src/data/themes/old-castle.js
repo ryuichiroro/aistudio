@@ -11,11 +11,11 @@ export const OLD_CASTLE_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#3a1a20", b: "#24101a", c: "#4a2630", W: "#8a7e94", w: "#57404a", s: "#3c2a32", m: "#1e1418", e: "#a49bb0", f: "#4a4052", d: "#0e0a0c", p: "#7d7488", q: "#3e3846", r: "#e8e0cc", g: "#ffd35a",
+      a: "#3a1a20", b: "#2d141c", c: "#44212a", W: "#78687a", w: "#57404a", s: "#45323a", m: "#32232a", e: "#a49bb0", f: "#4a4052", d: "#0e0a0c", p: "#7d7488", q: "#3e3846", r: "#e8e0cc", g: "#ffd35a", h: "#795e5f", k: "#593e3f",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#1a0c0e", b: "#10070c", c: "#211116", W: "#3e3943", w: "#271d21", s: "#1b1317", m: "#0e090b", e: "#4a464f", f: "#211d25", d: "#060505", p: "#38343d", q: "#1c1920", r: "#68655c", g: "#735f29",
+      a: "#1a0c0e", b: "#14090d", c: "#1e0f13", W: "#362f37", w: "#271d21", s: "#1f171b", m: "#171013", e: "#4a464f", f: "#211d25", d: "#060505", p: "#38343d", q: "#1c1920", r: "#68655c", g: "#735f29", h: "#362a2b", k: "#281c1c",
     }),
   }),
   floor: Object.freeze([
@@ -113,7 +113,7 @@ export const OLD_CASTLE_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "candle", block: true, rows: Object.freeze([
+    Object.freeze({ name: "candle", label: "燭台", block: true, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -131,7 +131,7 @@ export const OLD_CASTLE_THEME = Object.freeze({
       "........q.......",
       ".....qqqqqqq....",
     ]) }),
-    Object.freeze({ name: "rubble", block: false, rows: Object.freeze([
+    Object.freeze({ name: "rubble", label: "がれき", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -142,10 +142,10 @@ export const OLD_CASTLE_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "...........rrr..",
-      ".........rrrrr..",
-      ".........rrqq...",
-      ".........rrr....",
+      "...........hhh..",
+      ".........hhhhh..",
+      ".........hhqq...",
+      ".........hhh....",
       "..........q.....",
       "................",
     ]) }),

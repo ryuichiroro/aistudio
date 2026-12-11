@@ -11,11 +11,11 @@ export const CRYSTAL_MINE_THEME = Object.freeze({
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,
-      a: "#2a2838", b: "#1a1826", c: "#3a3650", W: "#8c86b0", w: "#5e5880", s: "#463f64", m: "#1c1828", e: "#a59fd0", f: "#4a4470", d: "#0b0a12", p: "#7a6ad8", q: "#4434a0", r: "#c8bcff", g: "#f0e8ff",
+      a: "#2a2838", b: "#201e2d", c: "#343046", W: "#7c769f", w: "#5e5880", s: "#4e486e", m: "#332e47", e: "#a59fd0", f: "#4a4470", d: "#0b0a12", p: "#7a6ad8", q: "#4434a0", r: "#c8bcff", g: "#f0e8ff", h: "#655e85", k: "#46435c",
     }),
     seen: Object.freeze({
       ".": null,
-      a: "#131219", b: "#0c0b11", c: "#1a1824", W: "#3f3c4f", w: "#2a283a", s: "#201c2d", m: "#0d0b12", e: "#4a485e", f: "#211f32", d: "#050508", p: "#373061", q: "#1f1748", r: "#5a5573", g: "#6c6873",
+      a: "#131219", b: "#0f0e14", c: "#171620", W: "#383548", w: "#2a283a", s: "#242032", m: "#171520", e: "#4a485e", f: "#211f32", d: "#050508", p: "#373061", q: "#1f1748", r: "#5a5573", g: "#6c6873", h: "#2d2a3c", k: "#201e29",
     }),
   }),
   floor: Object.freeze([
@@ -113,7 +113,7 @@ export const CRYSTAL_MINE_THEME = Object.freeze({
     ]),
   ]),
   decos: Object.freeze([
-    Object.freeze({ name: "crystal", block: true, rows: Object.freeze([
+    Object.freeze({ name: "crystal", label: "水晶の塊", block: true, rows: Object.freeze([
       "................",
       ".........r......",
       ".........r......",
@@ -131,7 +131,7 @@ export const CRYSTAL_MINE_THEME = Object.freeze({
       "...rpprppprpppq.",
       "..qqqqqqqqqqqqq.",
     ]) }),
-    Object.freeze({ name: "shards", block: false, rows: Object.freeze([
+    Object.freeze({ name: "shards", label: "水晶のかけら", block: false, rows: Object.freeze([
       "................",
       "................",
       "................",
@@ -141,12 +141,12 @@ export const CRYSTAL_MINE_THEME = Object.freeze({
       "................",
       "................",
       "................",
-      "........r.......",
-      "........pq......",
+      "........h.......",
+      "........kq......",
       "................",
-      ".......r........",
-      ".......pq..r....",
-      "...........pq...",
+      ".......h........",
+      ".......kq..h....",
+      "...........kq...",
       "................",
     ]) }),
   ]),
