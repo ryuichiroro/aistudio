@@ -76,5 +76,5 @@ export function walkStop(prev, next, walk) {
  */
 export function visibleEnemies(state) {
   const seen = new Set(visibleIndices(state.map, state.player));
-  return state.monsters.filter((m) => seen.has(toIndex(m, state.map.width))).map((m) => m.id);
+  return state.monsters.filter((m) => !m.disguised && seen.has(toIndex(m, state.map.width))).map((m) => m.id);
 }

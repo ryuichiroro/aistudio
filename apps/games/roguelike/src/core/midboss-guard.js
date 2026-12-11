@@ -1,0 +1,210 @@
+// 中ボスのギミックのうち、攻撃を受けたとき・倒れたとき・床を踏んだときの処理（GD 34 章）。actions.js と turn.js から使う。
+import { DIRECTIONS, chebyshev, delta, step } from "@kit/grid";
+import { rollDamage } from "./combat.js";
+import { monsterName, monsterStats } from "./monster.js";
+import { isWalkable } from "./map.js";
+import { isOccupied } from "./units.js";
+import { pushEvent, pushLog } from "./log.js";
+import { MESSAGES } from "../data/messages.js";
+import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./reduce.js").Player} Player */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("@kit/grid").Dir} Dir */
+/** @typedef {{ kind: "web" | "bud", x: number, y: number, t: number }} Mark 床の糸（t は使わない）と花の芽（t は咲くまでのターン） */
+
+/**
+ * 仲間が狙う相手か（影・化けた姿・土の中は狙わない。仲間は見分けて本体を狙う）。
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+export function aimable(m) {
+  return !m.shade && !m.disguised && !m.under;
+}
+
+/**
+ * from から to を向く 8 方向（同じマスなら null）。
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {Dir | null}
+ */
+export function dirToward(from, to) {
+  const sx = Math.sign(to.x - from.x);
+  const sy = Math.sign(to.y - from.y);
+  return DIRECTIONS.find((d) => delta(d).x === sx && delta(d).y === sy) ?? null;
+}
+
+/**
+ * 鏡の中ボスの正面（向きとの角度が 45 度以内）から来た攻撃か。
+ * @param {Monster} m
+ * @param {Point} from
+ * @returns {boolean}
+ */
+export function isFrontal(m, from) {
+  if (!m.facing) return false;
+  const f = delta(m.facing);
+  return Math.sign(from.x - m.x) * f.x + Math.sign(from.y - m.y) * f.y >= 1;
+}
+
+/**
+ * 直接の攻撃を受ける前の処理。null ならふつうに当たる。数なら攻撃はそこで終わり、攻撃した者がその数のダメージを受ける（0 なら何も起きない）。
+ * 土の中のアシモグリには届かない。ウツシミの正面からの攻撃ははね返る（攻撃した者の攻撃 vs 守り）。rng ははね返すときだけ進む。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} target
+ * @param {Player | Ally} attacker
+ * @param {number} atk 攻撃した者の攻撃
+ * @param {number} def 攻撃した者の守り
+ * @returns {number | null}
+ */
+export function parryAttack(draft, rng, target, attacker, atk, def) {
+  if (target.under) {
+    pushLog(draft, MIDBOSS_TEXT.untouchable(monsterName(target)));
+    return 0;
+  }
+  if (target.disguised || !isFrontal(target, attacker)) return null;
+  const damage = rollDamage(rng, atk, def);
+  const who = attacker === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (attacker));
+  pushLog(draft, MIDBOSS_TEXT.reflect(monsterName(target), who, damage));
+  pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "boost" });
+  return damage;
+}
+
+/**
+ * スキル・アイテムを含むすべてのダメージの前の処理。実際に与えるダメージを返す。
+ * 影は散り（本体が数ターンで呼び戻す）、土の中には効かない。化けていれば正体を現す。力をためている間は受けた量を数え、breakAt 以上でひるむ（stun ターン動けない）。
+ * 操る中ボスが傷を負うと、操られている仲間の糸が切れる。
+ * @param {GameState} draft
+ * @param {Monster} target
+ * @param {number} damage
+ * @returns {number}
+ */
+export function absorbHit(draft, target, damage) {
+  if (target.shade) { // 影は散って、しばらくすると本体の隣に戻る（midboss-styles.js）
+    pushLog(draft, MIDBOSS_TEXT.hollow(monsterName(target)));
+    draft.monsters.splice(draft.monsters.indexOf(target), 1);
+    pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "warp" });
+    return 0;
+  }
+  if (target.under) return 0;
+  if (target.disguised) reveal(draft, target);
+  const u = uniqueMidBoss(target.species);
+  if (!u || !target.home) return damage;
+  if (u.style === "charge" && (target.charge ?? 0) > 0) {
+    target.taken = (target.taken ?? 0) + damage;
+    if (target.taken >= monsterStats(target).hp * (u.breakAt ?? 1)) {
+      target.charge = 0;
+      target.taken = 0;
+      target.sleep = u.stun ?? 0;
+      pushLog(draft, MIDBOSS_TEXT.flinch(monsterName(target)));
+    }
+  }
+  if (u.style === "puppet") freePuppets(draft);
+  return damage;
+}
+
+/**
+ * 化けていた中ボスが正体を現す。
+ * @param {GameState} draft
+ * @param {Monster} m
+ */
+export function reveal(draft, m) {
+  delete m.disguised;
+  pushLog(draft, MIDBOSS_TEXT.reveal(monsterName(m)));
+  pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+}
+
+/**
+ * 中ボスが倒れたときの後始末: 影を消し、飲み込んだ仲間を吐き出し、操りの糸を切り、床の糸と芽を消す。
+ * @param {GameState} draft
+ * @param {Monster} m
+ */
+export function midBossDown(draft, m) {
+  for (const s of draft.monsters.filter((x) => x.shade && x.by === m.id)) {
+    draft.monsters.splice(draft.monsters.indexOf(s), 1);
+    pushEvent(draft, { kind: "effect", at: { x: s.x, y: s.y }, effect: "warp" });
+  }
+  if (m.swallowed) spitOut(draft, m);
+  if (uniqueMidBoss(m.species)?.style === "puppet") freePuppets(draft);
+  if (!draft.monsters.some((x) => x.home && x.id !== m.id)) delete draft.marks;
+}
+
+/**
+ * 飲み込んだ仲間を、中ボスの近くの空いた床（なければ中ボスのいたマス）へ吐き出す。
+ * @param {GameState} draft
+ * @param {Monster} m
+ */
+export function spitOut(draft, m) {
+  if (!m.swallowed) return;
+  const ally = m.swallowed.ally;
+  delete m.swallowed;
+  const cell = DIRECTIONS.map((d) => step(m, d)).find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p)) ?? { x: m.x, y: m.y };
+  draft.allies.push({ ...ally, x: cell.x, y: cell.y, goal: null });
+  pushLog(draft, MIDBOSS_TEXT.spit(monsterName(ally)));
+  pushEvent(draft, { kind: "effect", at: cell, effect: "warp" });
+}
+
+/**
+ * 操られている仲間の糸をすべて切る。
+ * @param {GameState} draft
+ */
+export function freePuppets(draft) {
+  for (const a of draft.allies) {
+    if (!a.puppet) continue;
+    delete a.puppet;
+    pushLog(draft, MIDBOSS_TEXT.freed(monsterName(a)));
+  }
+}
+
+/**
+ * 主人公と仲間が糸か花の芽のマスにいれば: 糸は切れて 1 ターン足止め、芽は摘み取る。
+ * @param {GameState} draft
+ */
+export function stepOnMarks(draft) {
+  if (!draft.marks?.length) return;
+  for (const u of [draft.player, ...draft.allies]) {
+    const i = draft.marks.findIndex((k) => k.x === u.x && k.y === u.y);
+    if (i < 0) continue;
+    const mark = draft.marks[i];
+    draft.marks.splice(i, 1);
+    const who = u === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (u));
+    if (mark.kind === "web") {
+      u.ail.bind = Math.max(u.ail.bind, 2); // このターンの終わりに 1 減るので、次のターンだけ動けない
+      pushLog(draft, MIDBOSS_TEXT.webbed(who));
+      pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "bind" });
+    } else {
+      pushLog(draft, MIDBOSS_TEXT.pick(who));
+    }
+  }
+}
+
+/**
+ * 置いたばかりの中ボスの支度: 化ける中ボスは化けて隠れ、影を連れる中ボスは隣に影を 1 体置く（影は持ち場を持たないので封印に数えない）。
+ * @param {GameState} draft
+ * @param {Monster} m
+ */
+export function setupMidBoss(draft, m) {
+  const u = uniqueMidBoss(m.species);
+  if (u?.style === "mimic") m.disguised = true;
+  if (u?.style === "shade") spawnShade(draft, m);
+}
+
+/**
+ * 本体の隣（主人公の隣は避ける）に影を 1 体置く。影は持ち場を持たないので封印に数えない。置けたら true。
+ * @param {GameState} draft
+ * @param {Monster} m 本体
+ * @returns {boolean}
+ */
+export function spawnShade(draft, m) {
+  const u = uniqueMidBoss(m.species);
+  const cell = DIRECTIONS.map((d) => step(m, d)).find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p) && chebyshev(p, draft.player) > 1);
+  if (!cell || !u) return false;
+  draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, home: null, shade: true, by: m.id, scale: m.scale * (u.power ?? 1),
+    skills: m.skills.map((s) => ({ ...s })), ail: { ...m.ail }, alert: 0 });
+  draft.nextId += 1;
+  return true;
+}

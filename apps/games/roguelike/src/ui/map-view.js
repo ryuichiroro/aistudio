@@ -42,7 +42,8 @@ export function drawMap(canvas, state, cellPx, full) {
   if (full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
     for (const m of state.monsters) {
-      if ((m.home || speciesById(m.species).boss) && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
+      if (m.disguised && seenAt(m)) mark(m, colors.item, MAP_VIEW.markSize.small); // 化けた中ボスはアイテムに見せる
+      else if ((m.home || speciesById(m.species).boss) && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
     }
   }
   if (state.omen && state.midRoom && state.monsters.some((m) => m.home)) {

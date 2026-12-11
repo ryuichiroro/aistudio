@@ -5,6 +5,15 @@ import { PLAYER_SPRITE } from "./player.js";
 import { WORN_GEAR as WORN } from "./gear-worn.js";
 import { MOKORI_SPRITE } from "./mokori.js";
 import { WAKAREMOCHI_SPRITE } from "./wakaremochi.js";
+import { ITOMAKIGUMO_SPRITE } from "./itomakigumo.js";
+import { TSUZURABAKE_SPRITE } from "./tsuzurabake.js";
+import { UTSUSHIMI_SPRITE } from "./utsushimi.js";
+import { MARUNOMIGAME_SPRITE } from "./marunomigame.js";
+import { HANAMORI_SPRITE } from "./hanamori.js";
+import { ASHIMOGURI_SPRITE } from "./ashimoguri.js";
+import { FUTATSUKAGE_SPRITE } from "./futatsukage.js";
+import { TAMEZUCHI_SPRITE } from "./tamezuchi.js";
+import { AYATSURIKO_SPRITE } from "./ayatsuriko.js";
 import { YOBIGANE_SPRITE } from "./yobigane.js";
 import { YURAGI_SPRITE } from "./yuragi.js";
 import { TSUNOUSA_SPRITE } from "./tsunousa.js";
@@ -105,6 +114,15 @@ export const WORN_GEAR = WORN;
 export const MONSTER_SPRITES = Object.freeze({
   mokori: MOKORI_SPRITE,
   wakaremochi: WAKAREMOCHI_SPRITE,
+  itomakigumo: ITOMAKIGUMO_SPRITE,
+  tsuzurabake: TSUZURABAKE_SPRITE,
+  utsushimi: UTSUSHIMI_SPRITE,
+  marunomigame: MARUNOMIGAME_SPRITE,
+  hanamori: HANAMORI_SPRITE,
+  ashimoguri: ASHIMOGURI_SPRITE,
+  futatsukage: FUTATSUKAGE_SPRITE,
+  tamezuchi: TAMEZUCHI_SPRITE,
+  ayatsuriko: AYATSURIKO_SPRITE,
   yobigane: YOBIGANE_SPRITE,
   yuragi: YURAGI_SPRITE,
   tsunousa: TSUNOUSA_SPRITE,

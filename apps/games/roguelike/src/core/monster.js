@@ -41,6 +41,14 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
  * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
+ * @property {boolean} [disguised] アイテムに化けて隠れている（GD 34 章: ツヅラバケ）
+ * @property {import("@kit/grid").Dir} [facing] 鏡の向き（ウツシミ）
+ * @property {number} [under] 土の中にいる残りターン（アシモグリ。0 か無しなら地上）
+ * @property {Point} [rise] 次のターンに浮かび上がるマス（アシモグリ）
+ * @property {boolean} [shade] 倒せない影か（フタツカゲ。by が本体の id）
+ * @property {number} [taken] 力をためている間に受けたダメージ（タメヅチ）
+ * @property {{ ally: Ally, turns: number }} [swallowed] 飲み込んでいる仲間と、吐き出すまでのターン（マルノミガメ）
+ * @property {number} [puppet] 仲間が操られている残りターン（アヤツリコ）
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
  * @property {import("./skills.js").Ailments} ail スキルの状態異常
  * @property {import("./skills.js").Buff | null} buff 能力アップ

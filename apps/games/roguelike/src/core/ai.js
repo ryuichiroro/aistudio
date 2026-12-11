@@ -11,6 +11,8 @@ import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
 import { allyMode } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
+import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
+import { aimable } from "./midboss-guard.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -31,8 +33,9 @@ export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (dormantTurn(draft, m)) return;
+  if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
-  if (m.home && uniqueTurn(draft, rng, m)) return;
+  if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
   if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
@@ -116,14 +119,15 @@ function bossTurn(draft, rng, m, room) {
  */
 export function allyTurn(draft, rng, a, index) {
   if (a.ail.sleep > 0) { a.ail.sleep -= 1; return; }
+  if (puppetTurn(draft, rng, a, stepToward)) return;
   const mode = allyMode(draft, a);
-  const adjacent = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+  const adjacent = draft.monsters.find((m) => aimable(m) && chebyshev(a, m) === 1 && canStep(draft.map, a, m));
   if (mode !== "fight") {
     if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return;
     const from = { x: a.x, y: a.y };
     follow(draft, a, index);
     if (mode === "stay" || a.x !== from.x || a.y !== from.y) return;
-    const blocker = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+    const blocker = draft.monsters.find((m) => aimable(m) && chebyshev(a, m) === 1 && canStep(draft.map, a, m));
     if (blocker) allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
     return;
   }
@@ -147,7 +151,7 @@ export function allyTurn(draft, rng, a, index) {
  */
 export function foeFor(draft, a) {
   const center = a.tactic === "free" ? a : draft.player;
-  const near = draft.monsters.filter((m) => chebyshev(m, center) <= ALLY_MOVE.engageRange
+  const near = draft.monsters.filter((m) => aimable(m) && chebyshev(m, center) <= ALLY_MOVE.engageRange
     && (canSee(draft.map, a, m) || canSee(draft.map, draft.player, m)));
   return near.reduce((/** @type {Monster | null} */ best, m) => (!best || chebyshev(a, m) < chebyshev(a, best) ? m : best), null);
 }
@@ -159,7 +163,7 @@ export function foeFor(draft, a) {
  * @returns {Monster | null}
  */
 export function supportTarget(draft, a) {
-  for (const m of draft.monsters) {
+  for (const m of draft.monsters.filter(aimable)) {
     const dx = m.x - a.x;
     const dy = m.y - a.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;

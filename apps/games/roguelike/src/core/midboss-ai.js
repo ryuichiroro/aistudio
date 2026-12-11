@@ -1,8 +1,8 @@
-// 専用の中ボス（GD 24 章）: 候補からの選び方と、個性のある戦い方（分裂・手下を呼ぶ・ワープ）。4.1 の決まり（封印・持ち場）は守る。
+// 専用の中ボス（GD 24・34 章）: 候補からの選び方と、個性のある戦い方（分裂・手下を呼ぶ・ワープ）。ほかの戦い方は midboss-styles.js。4.1 の決まり（封印・持ち場）は守る。
 import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { MIDBOSS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { NORMAL_MIDBOSS_WEIGHT, UNIQUE_MIDBOSSES, uniqueMidBoss } from "../data/midbosses.js";
+import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../data/midbosses.js";
 import { createMonster, floorScale, monsterName, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
 import { isWalkable } from "./map.js";
 import { isOccupied } from "./units.js";
@@ -15,7 +15,7 @@ import { pushEvent, pushLog } from "./log.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 中ボスの種族を選ぶ: 4.1 の中ボス（その階の種族から）と、階に合う専用の中ボスを重みで。forced があればそれ（開発用）。rng は進む。
+ * 中ボスの種族を選ぶ: その階の専用の中ボス 3 体から重みで（GD 34 章）。forced があればそれ（開発用）。rng は進む。
  * @param {Rng} rng
  * @param {number} floor
  * @param {string} [forced] 種族 id
@@ -25,10 +25,10 @@ import { pushEvent, pushLog } from "./log.js";
 export function pickMidBoss(rng, floor, forced, theme) {
   if (forced) return forced;
   const uniques = UNIQUE_MIDBOSSES.filter((u) => floor >= u.floors.min && floor <= u.floors.max);
-  const total = NORMAL_MIDBOSS_WEIGHT + uniques.reduce((sum, u) => sum + u.weight, 0);
-  let r = rng.float() * total;
+  if (uniques.length === 0) return rng.pick(speciesForFloor(floor, theme)); // 専用の中ボスがいない階（今は無い）
+  let r = rng.float() * uniques.reduce((sum, u) => sum + u.weight, 0);
   for (const u of uniques) if ((r -= u.weight) < 0) return u.species;
-  return rng.pick(speciesForFloor(floor, theme));
+  return uniques[uniques.length - 1].species;
 }
 
 /**
@@ -79,6 +79,7 @@ export function uniqueTurn(draft, rng, m) {
     pushEvent(draft, { kind: "effect", at: { x: cell.x, y: cell.y }, effect: "warp" });
     return true;
   }
+  if (u.style !== "blink") return false; // ほかの戦い方は midboss-styles.js
   if (m.charge && m.charge > 0) m.charge -= 1;
   if ((m.charge ?? 0) > 0 || !foes.some((f) => chebyshev(f, m) === 1)) return false;
   const home = m.home;

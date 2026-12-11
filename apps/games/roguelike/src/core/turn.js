@@ -15,6 +15,7 @@ import { tickStatus } from "./skills.js";
 import { unitPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
 import { copyState } from "./copy.js";
+import { stepOnMarks } from "./midboss-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -36,6 +37,7 @@ export function playTurn(state, playerAction) {
   draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
   const foes = foesInSight(draft);
   playerAction(draft, rng);
+  stepOnMarks(draft);
   if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
   lightCandles(draft);
@@ -57,6 +59,7 @@ export function playTurn(state, playerAction) {
     }
   }
 
+  stepOnMarks(draft);
   if (draft.status === "playing") warpStrayAllies(draft);
   draft.turn += 1;
   tickRetreat(draft);

@@ -61,6 +61,7 @@ import { copyState } from "./copy.js";
  * @property {string[]} inventory 持ち物（アイテム id、拾った順）
  * @property {number} recruitBonus この階の仲間率の加算（招き笛。P4 で使う）
  * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
+ * @property {import("./midboss-guard.js").Mark[]} [marks] 中ボスが床に出した糸と花の芽（GD 34 章。階に入ると消える）
  * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
  * @property {number} nextId 次に出すモンスターの id
  * @property {number} kills 倒した数

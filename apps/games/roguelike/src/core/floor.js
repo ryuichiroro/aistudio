@@ -15,6 +15,7 @@ import { placeAlliesNearPlayer } from "./allies.js";
 import { planMidBoss } from "./midboss-place.js";
 import { pickTheme, placeBlockers } from "./scenery.js";
 import { pickMidBoss } from "./midboss-ai.js";
+import { setupMidBoss } from "./midboss-guard.js";
 import { pickBoss, setupBossRoom } from "./boss-ai.js";
 import { bossInfo } from "../data/bosses.js";
 import { themeById } from "../data/themes/index.js";
@@ -54,6 +55,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.items = placeItems(rng, map, pos, draft.floor);
   draft.recruitBonus = 0;
   draft.nushiLure = 1;
+  delete draft.marks;
   draft.bossRoom = null;
   draft.bossMet = false;
   draft.midRoom = null;
@@ -103,8 +105,10 @@ function placeMidBoss(draft, rng, stairs, plan, forced) {
   if (cells.length === 0) return;
   const p = rng.pick(cells);
   if (plan) draft.midRoom = { ...plan.room };
-  draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y }));
+  const boss = createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y });
+  draft.monsters.push(boss);
   draft.nextId += 1;
+  setupMidBoss(draft, boss);
 }
 
 /**

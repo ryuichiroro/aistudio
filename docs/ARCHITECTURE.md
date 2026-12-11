@@ -159,3 +159,5 @@
 - 2026-12-12 roguelike: 図鑑は冒険の state に入れず、main.js が 1 手ごとに updateDex(図鑑, 前の state, 次の state) で更新して別キーに保存する（core/dex.js は純粋）。ボスの撃破ターン数の起点だけは core が敵に metTurn として書く（途中セーブで再開しても数え直さない）
 - 2026-12-12 roguelike: ぬしは種族を増やさず個体の印（monster.nushi と二つ名の番号 title）。能力の倍率は scale に掛けて既存の計算に乗せ、専用の特技はスキルの 1 つとして足す。判定は出現のたびに乱数を必ず 1 回使う（ぬしになるかで乱数の列がずれないように）
 - 2026-12-12 roguelike: ぬしの緊急曲は BOSS_SONGS の 1 曲として持ち、曲選び（chooseMusic）は「その階にぬしがいるか」を state から読むだけ。ボス部屋の曲が優先
+- 2026-12-12 roguelike: 中ボスのギミックは 3 か所に分けた。戦い方のターン（midboss-styles.js）、攻撃を受けた・倒れた・床を踏んだときのフック（midboss-guard.js。actions.js と turn.js から呼ぶ）、床の糸と芽（state.marks。階に入ると消える）。状態はみな Monster の任意の欄で、JSON のまま
+- 2026-12-12 roguelike: 倒せない相手（影）は「攻撃すると散って数ターンで戻る」にした。通路をふさがれて詰むのを防ぐため。仲間の AI は影・化けた姿・土の中を狙わない（aimable）

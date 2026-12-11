@@ -16,6 +16,9 @@ import { FX, FX_COLORS } from "../data/fx.js";
 import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
 import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
+import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
+import { MIDBOSS_MARKS } from "../data/board-view.js";
+import { uniqueMidBoss } from "../data/midbosses.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -105,19 +108,29 @@ export function createBoard(onResize) {
         const down = MONSTER_SPRITES[e.species]?.down;
         if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * FX.bossScale), Math.round((e.at.x - (FX.bossScale - 1) / 2) * cell), Math.round((e.at.y - (FX.bossScale - 1)) * cell));
       }
-      for (const it of state.items) {
+      drawFloorMarks(ctx, state, (x, y) => visible.has(y * width + x), cell, scale, timeMs);
+      const disguises = state.monsters.flatMap((m) => (m.disguised ? [{ kind: uniqueMidBoss(m.species)?.disguise ?? "", x: m.x, y: m.y }] : [])); // 化けた中ボスはアイテムに見せる
+      for (const it of [...state.items, ...disguises]) {
         if (!visible.has(it.y * width + it.x)) continue;
         const sprite = ITEM_SPRITES[it.kind];
+        if (!sprite) continue;
         drawItemShadow(ctx, it.x * cell, it.y * cell, cell);
         ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
         if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
       }
       for (const m of state.monsters) {
+        if (m.disguised) continue;
+        const seen = visible.has(m.y * width + m.x);
+        if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
         const sprite = MONSTER_SPRITES[m.species];
         const isBoss = speciesById(m.species).boss === true;
-        if ((isBoss || m.nushi) && visible.has(m.y * width + m.x)) drawAura(ctx, m, cell, timeMs, m.nushi ? FX_COLORS.nushi : undefined);
+        const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
+        if ((isBoss || m.nushi || charging) && seen) drawAura(ctx, m, cell, timeMs, charging ? MIDBOSS_MARKS.charge : m.nushi ? FX_COLORS.nushi : undefined);
+        if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home || m.nushi ? FX.bossScale : 1); // ぬしも大きく（GD 32 章）
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home || m.shade || m.nushi ? FX.bossScale : 1); // ぬしも大きく（GD 32 章）
+        ctx.globalAlpha = 1;
+        if (seen && m.facing) drawMirror(ctx, m, cell, scale);
       }
       for (const a of state.allies) {
         const sprite = MONSTER_SPRITES[a.species];

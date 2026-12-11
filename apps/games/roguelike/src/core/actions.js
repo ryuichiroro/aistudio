@@ -8,6 +8,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
+import { absorbHit, midBossDown, parryAttack } from "./midboss-guard.js";
 import { dropCellNear, returnEquipment } from "./equipment.js";
 import { MIDBOSS_DROPS, itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
@@ -29,6 +30,8 @@ export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
   const gear = draft.player.equipment;
+  const back = parryAttack(draft, rng, target, draft.player, boosted(draft, playerPower(draft).atk), playerPower(draft).def);
+  if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
   const hit = roll.hit;
   const damage = hit ? rollCritical(draft, rng, gear, roll.damage, MESSAGES.you) : 0;
@@ -49,6 +52,8 @@ export function playerAttack(draft, rng, index) {
  */
 export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
+  const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
+  if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
   const hit = roll.hit;
   const damage = hit ? rollCritical(draft, rng, ally.equipment, Math.max(1, Math.floor(roll.damage * rate)), monsterName(ally)) : 0;
@@ -131,6 +136,8 @@ export function hurtParty(draft, target, damage) {
  * @param {Player | Ally} killer 倒した者
  */
 export function damageEnemy(draft, rng, target, damage, killer) {
+  damage = absorbHit(draft, target, damage);
+  if (damage <= 0) return;
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;
   if (target.hp > 0) return;
@@ -145,6 +152,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
     pushLog(draft, MESSAGES.cleared(name));
     return;
   }
+  if (target.home) midBossDown(draft, target);
   if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));

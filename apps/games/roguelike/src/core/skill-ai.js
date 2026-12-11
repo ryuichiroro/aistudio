@@ -10,6 +10,7 @@ import { canSee } from "./vision.js";
 import { monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy, hurtParty } from "./actions.js";
+import { aimable } from "./midboss-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -37,7 +38,7 @@ const BUFF_WHEN_FOE_WITHIN = 3;
 export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
-  const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters;
+  const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters.filter(aimable);
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
   const choice = chooseSkill(draft, user, foes, friends, kinds);
   if (!choice) return false;

@@ -28,7 +28,8 @@ export function cellNames(state, cell) {
   /** @type {string[]} */
   const names = [];
   if (visible) {
-    for (const m of state.monsters) if (at(m)) names.push(m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : monsterName(m));
+    for (const m of state.monsters) if (at(m)) names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : monsterName(m));
+    for (const k of state.marks ?? []) if (at(k)) names.push(k.kind === "web" ? BOARD_TEXT.web : BOARD_TEXT.bud);
     for (const a of state.allies) if (at(a)) names.push(BOARD_TEXT.ally(monsterName(a)));
     for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
   }

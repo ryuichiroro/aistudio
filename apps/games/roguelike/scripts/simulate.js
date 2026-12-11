@@ -17,6 +17,7 @@ import { speciesById } from "../src/data/monsters.js";
 import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, RECRUIT } from "../src/data/rules.js";
+import { isFrontal } from "../src/core/midboss-guard.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
@@ -53,12 +54,14 @@ function decide(s) {
   if (skill) return skill;
   const gear = s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
+  const hittable = (/** @type {GameState["monsters"][number]} */ m) => !m.shade && !m.disguised && !m.under && !isFrontal(m, p); // 人が見分けるもの（影・鏡の正面・土の中）は打たない
   for (const m of s.monsters) {
-    const dir = attackDir(s, m.id);
+    const dir = hittable(m) ? attackDir(s, m.id) : null;
     if (dir) return { type: "move", dir };
   }
-  const near = s.monsters.filter((m) => chebyshev(m, p) <= 4 && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
-  const goal = near ?? objective(s);
+  const near = s.monsters.filter((m) => !m.shade && !m.disguised && chebyshev(m, p) <= 4 && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
+  const target = near ?? objective(s);
+  const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return { type: "descend" };
   return stepTo(s, goal);
@@ -72,7 +75,7 @@ function decide(s) {
 function heroSkill(s) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * HEAL_AT;
-  const foe = s.monsters.find((m) => attackDir(s, m.id));
+  const foe = s.monsters.find((m) => !m.shade && !m.under && attackDir(s, m.id));
   for (let slot = 0; slot < p.skills.length; slot++) {
     const kind = skillById(p.skills[slot].id).kind;
     const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
@@ -93,13 +96,23 @@ function objective(s) {
   if (candle) return candle; // 燭台のボスは先に燭台を灯す
   if (s.floor >= FLOORS.last) return s.monsters.find((m) => speciesById(m.species).boss) ?? null;
   const guard = s.monsters.find((m) => m.home);
-  const others = s.monsters.filter((m) => !m.home);
+  const others = s.monsters.filter((m) => !m.home && !m.shade); // 影は倒せないので狙わない
   if (guard && s.player.level < guard.level + READY_MARGIN && others.length > 0) { // 育つまでは周りの敵を倒す
     return others.reduce((a, b) => (chebyshev(a, s.player) <= chebyshev(b, s.player) ? a : b));
   }
   if (guard) return guard;
   const i = s.map.tiles.indexOf(TILE.stairs);
   return { x: i % s.map.width, y: Math.floor(i / s.map.width) };
+}
+
+/**
+ * 鏡の中ボスの横か後ろの空いたマス（なければ中ボス）。
+ * @param {GameState} s
+ * @param {GameState["monsters"][number]} m
+ */
+function flank(s, m) {
+  const cells = DIRECTIONS.map((d) => ({ x: m.x + delta(d).x, y: m.y + delta(d).y })).filter((q) => !isFrontal(m, q) && canStep(s.map, m, q) && (!isOccupied(s, q) || (q.x === s.player.x && q.y === s.player.y)));
+  return cells.sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0] ?? m;
 }
 
 /**
@@ -138,13 +151,17 @@ function stepTo(s, goal) {
 function play(seed, start) {
   let s = createGame(seed, start);
   let boss = "";
+  /** @type {Record<number, string>} */
+  const mids = {};
   while (s.status === "playing" && s.turn < TURN_LIMIT) {
     const next = reduce(s, decide(s));
     s = next === s ? reduce(s, { type: "wait" }) : next;
+    const mid = s.monsters.find((m) => m.home);
+    if (mid && !mids[s.floor]) mids[s.floor] = mid.species;
     if (!boss && s.floor >= FLOORS.last) boss = s.monsters.find((m) => speciesById(m.species).boss)?.species ?? "";
   }
 
-  return { boss, floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
+  return { boss, mid: mids[s.floor] ?? "", floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
 }
 
 const n = Number(process.argv[2] ?? 200);
@@ -166,3 +183,5 @@ console.log(`  クリア率 ${((results.filter((r) => r.cleared).length / n) * 1
 console.log(`  倒れた階: ${byFloor.map((c, i) => `${i + 1}F ${c}`).join(" / ")}　打ち切り ${results.filter((r) => r.timeout).length}`);
 const byBoss = BOSS_CHOICES.map((id) => { const met = results.filter((r) => r.boss === id); return `${speciesById(id).name} ${met.filter((r) => r.cleared).length}/${met.length}`; });
 console.log(`  ボス別の勝ち（5F に着いた回のうち）: ${byBoss.join(" / ")}`);
+const mids = [...new Set(results.map((r) => r.mid).filter((id) => id))];
+console.log(`  中ボス別の倒れた数（その階で倒れた・打ち切り）: ${mids.map((id) => `${speciesById(id).name} ${results.filter((r) => r.mid === id && !r.cleared).length}${results.some((r) => r.mid === id && r.timeout) ? `（打ち切り ${results.filter((r) => r.mid === id && r.timeout).length}）` : ""}`).join(" / ")}`);
