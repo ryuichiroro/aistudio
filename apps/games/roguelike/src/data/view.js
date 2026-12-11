@@ -49,7 +49,7 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
 
 /** 操作の設定（8 方向パッドを出すか）の保存。標準は出さない */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false }) });
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, autoPickup: true }) });
 
 /** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
@@ -80,7 +80,7 @@ function bonusMark(n) {
  */
 export const MAP_VIEW = Object.freeze({
   miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
-  markSize: Object.freeze({ big: 1.6, small: 0.8 }),
+  markSize: Object.freeze({ big: 1.6, small: 0.8 }), omenLine: 0.5, // 中ボスの部屋の枠の太さ（マス）
   colors: Object.freeze({
     background: COLOR.void, wall: COLOR.surface, floor: COLOR.border, stairs: COLOR.accent,
     item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger,
@@ -95,16 +95,17 @@ export const TEXT = Object.freeze({
     "【クリック・タップ】",
     "床: そこまで自動で歩く（敵が見えた・アイテムに乗った・階段・ダメージで止まる。もう一度で止める）",
     "隣のマス: 1 歩　モンスター: 攻撃・調べる（離れていれば近づく）",
-    "自分: 足踏み・足元を拾う・ステータス",
+    "自分: 足踏み・足元・ステータス　足元ボタン: 拾う / 交換する / そのまま（アイテムに乗っているときだけ）",
     "持ち物: 使う / 装備する / 投げる / 置く（乗せる・長押しで説明）",
-    "仲間のカード・上の Lv や HP: ステータス画面",
-    "投げる向き: 盤面のマスか敵をクリック",
+    "仲間のカード・上の Lv や HP: ステータス画面　カードの右のボタン: 作戦（戦う / ついて / 自由）　「全員」: まとめて切り替え",
+    "投げる向き・スキルの向き: 盤面のマスか敵をクリック",
+    "スキルのボタン: 使う（向きが要るものは向きを選ぶ。数字はクールタイムの残り）",
     "",
     "【キーボード】",
     "移動・攻撃: 矢印 / テンキー / WASD　斜め: QEZC / テンキー 7913",
-    "足踏み: スペース　足元を拾う: G　階段を降りる: 階段の上で Enter",
-    "持ち物: I（番号キーで使う）　仲間: P　ステータス: T　全体マップ: M",
-    "設定: O　この説明: H か ?　確認: Enter / Esc",
+    "足踏み: スペース　足元: G　階段を降りる: 階段の上で Enter",
+    "持ち物: I（番号キーで使う）　仲間: P（続けて番号キーでその仲間の作戦）　作戦（全員）: R　ステータス: T　全体マップ: M",
+    "スキル 1〜6: Y U J K L N　設定: O　この説明: H か ?　確認: Enter / Esc",
     "",
     "仲間のいるマスへ動くと入れ替わる",
   ].join("\n"),
@@ -114,8 +115,25 @@ export const TEXT = Object.freeze({
   padSetting: "8 方向パッド",
   /** @param {boolean} on */
   padState: (on) => (on ? "表示" : "非表示"),
+  autoPickupSetting: "自動で拾う",
+  /** @param {boolean} on */
+  onOff: (on) => (on ? "ON" : "OFF"),
   menuWait: "足踏み",
-  menuPickup: "足元を拾う",
+  menuFoot: "足元",
+  /** @param {string} item */
+  footTitle: (item) => `足元: ${item}\n（番号キー / ↑↓ と Enter / Esc で閉じる）`,
+  /** @param {string} item */
+  footSwapTitle: (item) => `${item}と交換するものを選ぶ\n（番号キー / ↑↓ と Enter / Esc で戻る）`,
+  footPickup: "拾う",
+  footSwap: "交換する",
+  footLeave: "そのまま",
+  footBack: "戻る",
+  /** @param {string} item */
+  footGive: (item) => `${item}を置く`,
+  /** @param {string} item */
+  footGiveWorn: (item) => `${item}（装備中）を外して置く`,
+  /** @param {number} i @param {string} label */
+  footOption: (i, label) => `${i + 1}. ${label}`,
   menuStatus: "ステータス",
   menuApproach: "近づく",
   itemUse: "使う",
@@ -185,6 +203,14 @@ export const TEXT = Object.freeze({
   /** @param {string} item */
   aimTitle: (item) => `${item}を投げる向きを選ぶ`,
   aimHint: "盤面のマスか敵をクリック / 移動キー / スワイプ",
+  /** @param {string} skill */
+  aimSkillTitle: (skill) => `${skill}を使う向きを選ぶ`,
+  /** @param {number} cd */
+  skillCooldown: (cd) => `あと ${cd}`,
+  skillEmpty: "—",
+  /** @param {string} key @param {string} name @param {string} desc @param {number} cd */
+  skillButtonTip: (key, name, desc, cd) => `[${key}] ${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
+  skillEmptyTip: "まだスキルがない。レベルが上がると覚える",
   /** @param {string[]} effects */
   sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
   /** @param {{ kills: number, recruits: number, turn: number }} s */
@@ -205,7 +231,8 @@ export const TEXT = Object.freeze({
   /** @param {string} name @param {number} turns */
   effectAil: (name, turns) => `${name}（残り ${turns}）`,
   /** @param {string} name @param {string} skill */
-  learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている\n忘れるスキルを選んでください（1〜4 / Esc で覚えない）`,
+  learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている\n忘れるスキルを選んでください（番号キー / Esc で覚えない）`,
+  you: "あなた",
   /** @param {number} i @param {string} skill */
   learnForget: (i, skill) => `${i + 1}. ${skill}を忘れる`,
   learnSkip: "覚えない",

@@ -1,25 +1,27 @@
 // ゲームの状態遷移。純粋関数: 入力 state を変えず、同じ state と action からは同じ結果を返す。
 import { createRng } from "@kit/rng";
-import { chebyshev, isDir, step } from "@kit/grid";
+import { isDir, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
-import { ALLY_MOVE, DOUBLE_ACTION_RATIO, FLOORS, PLAYER, SATIETY, SPAWN } from "../data/rules.js";
+import { FLOORS, PLAYER, SATIETY } from "../data/rules.js";
 import { canMove, tileAt } from "./map.js";
-import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom } from "./vision.js";
 import { playerAttack } from "./actions.js";
-import { allyTurn, enemyTurn } from "./ai.js";
+import { setTactic } from "./tactics.js";
+import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
-import { answerOffer, canAnswer, farewell, warpStrayAllies } from "./allies.js";
+import { answerOffer, canAnswer, farewell } from "./allies.js";
 import { canEquip, emptyEquipment, equip, unequip, wearerOf } from "./equipment.js";
-import { addMonster, doorwayOf, enterFloor, meetBoss } from "./floor.js";
+import { doorwayOf, enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
-import { answerLearn, noAilments, tickStatus } from "./skills.js";
-import { unitPower } from "./effective.js";
-import { canDrop, canPickUp, canUse, dropItem, pickUp, useItem } from "./items.js";
-import { tickSurvival } from "./survival.js";
+import { answerLearn, heroLearn, noAilments } from "./skills.js";
+import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
+import { skillById } from "../data/skills.js";
+import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } from "./items.js";
+import { canSwap, swapItem } from "./footing.js";
 import { attackDir } from "./command.js";
+import { copyState } from "./copy.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -38,6 +40,7 @@ import { attackDir } from "./command.js";
  * @property {import("./equipment.js").Equipment} equipment 装備（P9 で使う）
  * @property {import("./skills.js").Ailments} ail 敵のスキルによる状態異常（GD 16 章）
  * @property {import("./skills.js").Buff | null} buff 仲間のスキルによる能力アップ
+ * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
  */
 
 /**
@@ -64,18 +67,21 @@ import { attackDir } from "./command.js";
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
+ * @property {import("./dungeon.js").Room | null} midRoom 中ボスのいる部屋（階段の部屋。中ボスがいない階は null）と、その予兆を出したか omen（GD 26.5）
+ * @property {boolean} omen
+ * @property {import("./tactics.js").Retreat} retreat 主人公が敵から遠ざかった連続の数と撤退モードの残り（GD 26.6）
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
- * @property {import("./skills.js").SkillOffer | null} skillOffer 4 つ埋まった仲間が新しいスキルを覚えようとしている（返事待ち）
+ * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */
 
 /**
- * @typedef {{ type: "move", dir: Dir }
+ * @typedef {{ type: "move", dir: Dir, pickup?: boolean }
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir }
- *   | { type: "pickup" } | { type: "drop", index: number }
+ *   | { type: "pickup" } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number }
@@ -83,18 +89,21 @@ import { attackDir } from "./command.js";
  *   | { type: "farewell", id: number }
  *   | { type: "stay" }
  *   | { type: "learn", forget: number | null }
- *   | { type: "skillToggle", id: number }
+ *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
+ *   | { type: "skill", slot: number, dir?: Dir }
  *   | { type: "restart", seed: number }} Action
+ * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 26.1）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。
  * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip は 1 ターン使う（外せないときはログだけでターンを使わない）。
- * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。どちらもターンを使わない。
+ * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
+ * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
  * descend は中ボスがいる間（階段の封印中）はログを出すだけでターンを使わない。stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop", "skill", "swap"]);
 
 /**
  * 新しい冒険を始める。options は開発用（?debug=boss）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って始める。
@@ -109,11 +118,14 @@ export function createGame(seed, options = {}) {
   const state = {
     seed: seed >>> 0, rngState: 0, floor: options.startFloor ?? 1, turn: 0, status: "playing",
     map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
-    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment(), ail: noAilments(), buff: null },
+    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment(), ail: noAilments(), buff: null, skills: [] },
     monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
     events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [], skillOffer: null,
+    midRoom: null, omen: false, retreat: { streak: 0, turns: 0 },
   };
   enterFloor(state, rng);
+  for (let l = PLAYER.startLevel + 1; l <= level; l++) heroLearn(state, rng, l); // 開発用に高い Lv で始めるとき（6 つを超える分は覚えない）
+  state.skillOffer = null;
   const door = options.nearBoss && state.bossRoom ? doorwayOf(state.map, state.bossRoom) : null;
   if (door) {
     state.player.x = door.x;
@@ -167,7 +179,8 @@ export function reduce(state, action) {
         if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
         draft.player.x = to.x;
         draft.player.y = to.y;
-        pickUp(draft);
+        if (action.pickup === false) noticeFoot(draft);
+        else pickUp(draft);
         draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
       });
     }
@@ -177,11 +190,23 @@ export function reduce(state, action) {
     }
     case "wait":
       return playTurn(state, () => {});
+    case "skill": {
+      const targets = heroSkillTargets(state, action.slot, action.dir);
+      if (!targets) return state;
+      if (targets.length === 0) {
+        const draft = copyState(state);
+        pushLog(draft, MESSAGES.skillNoTarget(skillById(state.player.skills[action.slot].id).name));
+        return draft;
+      }
+      return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir));
+    }
     case "use":
       if (!canUse(state, action.index, action.dir)) return state;
       return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir));
     case "pickup":
       return canPickUp(state) ? playTurn(state, pickUp) : state;
+    case "swap":
+      return canSwap(state, action.give) ? playTurn(state, (draft) => swapItem(draft, action.give)) : state;
     case "drop":
       return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
     case "equip":
@@ -201,6 +226,7 @@ export function reduce(state, action) {
       draft.allies[i].useSkills = !draft.allies[i].useSkills;
       return draft;
     }
+    case "tactic": return setTactic(state, action.id, action.tactic);
     case "farewell": {
       if (!state.allies.some((a) => a.id === action.id)) return state;
       const draft = copyState(state);
@@ -225,69 +251,4 @@ export function reduce(state, action) {
     default:
       return state;
   }
-}
-
-/**
- * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
- * → はぐれた仲間のワープ → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
- * プレイヤーが動いたら、動く前のマスを通った跡 trail の先頭に足す（仲間の一列の追従に使う）。
- * @param {GameState} state
- * @param {(draft: GameState, rng: Rng) => void} playerAction
- * @returns {GameState}
- */
-function playTurn(state, playerAction) {
-  const draft = copyState(state);
-  const rng = createRng(state.rngState);
-  const start = { x: draft.player.x, y: draft.player.y };
-  /** @type {Record<number, number>} 仲間の id → 一列の何番目に付くか（ターンの初めに主人公に近い順。同じ距離は加わった順） */
-  const rank = {};
-  draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
-  playerAction(draft, rng);
-  if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
-  meetBoss(draft);
-
-  const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
-  const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
-  for (const second of [false, true]) {
-    for (const a of draft.allies.slice().sort((p, q) => (rank[p.id] ?? 0) - (rank[q.id] ?? 0))) { // 列の前から動く
-      if (draft.status !== "playing") break;
-      if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
-      allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a));
-    }
-    for (const m of draft.monsters.slice()) {
-      if (draft.status !== "playing") break;
-      if ((second && !fastIds.has(m.id)) || !draft.monsters.includes(m)) continue;
-      enemyTurn(draft, rng, m);
-    }
-  }
-
-  if (draft.status === "playing") warpStrayAllies(draft);
-  draft.turn += 1;
-  if (draft.status === "playing") tickSurvival(draft);
-  if (draft.status === "playing") tickStatus(draft, (u) => unitPower(draft, u).hp);
-  if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
-    addMonster(draft, rng);
-  }
-  draft.seen = revealFrom(draft.seen, draft.map, draft.player);
-  draft.rngState = rng.getState();
-  return draft;
-}
-
-/**
- * 1 ターン分だけ書き換えてよい複製。map と seen は書き換えないので共有する（seen は新しい配列に差し替える）。
- * @param {GameState} state
- * @returns {GameState}
- */
-function copyState(state) {
-  return {
-    ...state,
-    player: { ...state.player, equipment: { ...state.player.equipment }, ail: { ...state.player.ail } },
-    monsters: state.monsters.map((m) => ({ ...m, goal: m.goal && { ...m.goal }, skills: m.skills.map((s) => ({ ...s })), ail: { ...m.ail } })), // home・buff は書き換えないので共有
-    allies: state.allies.map((a) => ({ ...a, goal: a.goal && { ...a.goal }, equipment: { ...a.equipment }, skills: a.skills.map((s) => ({ ...s })), ail: { ...a.ail } })),
-    offer: state.offer && { ...state.offer, ivs: { ...state.offer.ivs }, skills: state.offer.skills.map((s) => ({ ...s })) },
-    items: state.items.map((it) => ({ ...it })),
-    inventory: state.inventory.slice(),
-    log: state.log.slice(),
-    events: [],
-  };
 }

@@ -103,6 +103,9 @@ export function createFx(options) {
               add({ kind: "flash", peak: flash.peak }, flash.duration);
             }
             break;
+          case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
+            add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
+            break;
           case "skill": // スキルの名前を使った者の上に出し、光らせる（効果は続く attack・heal・effect の演出）
             add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);
             add({ kind: "glow", at: e.at }, FX.skill.glow);

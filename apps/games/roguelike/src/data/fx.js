@@ -16,6 +16,8 @@ export const FX = Object.freeze({
   levelUp: Object.freeze({ duration: 520 }),
   /** スキルを使ったときの光 */
   skill: Object.freeze({ glow: 300 }),
+  /** 中ボスが気づいたときの頭上の「！」（GD 26.5） */
+  notice: Object.freeze({ duration: 900 }),
   /** 同じターンの事実を少しずつずらして見せる間隔 */
   stagger: 70,
   /** ボス部屋に入ったときの揺れと名前の表示 */
@@ -42,6 +44,7 @@ export const FX_COLORS = Object.freeze({
   miss: COLOR.muted,
   sleep: COLOR.accent,
   skill: COLOR.accent,
+  notice: COLOR.danger,
   poison: COLOR.success,
   bind: COLOR.muted,
   slash: COLOR.text,
@@ -58,6 +61,7 @@ export const FX_TEXT = Object.freeze({
   sleep: "Zz",
   poison: "毒",
   bind: "足止め",
+  notice: "！",
   /** @param {string} name スキルの名前 */
   skill: (name) => name,
   /** @param {number} n */

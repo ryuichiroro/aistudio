@@ -8,6 +8,7 @@ import { RECRUIT } from "../data/rules.js";
 import { monsterName, monsterStats } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { skillById } from "../data/skills.js";
+import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -34,24 +35,33 @@ export function drawAllyBar(el, state, onSelect) {
 
 /**
  * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー。常に出す。selected（P キー）なら見出しを強調する。
- * カードをクリックするとその仲間を onSelect に渡す。中身が変わったときだけ作り直す。
+ * カードをクリックするとその仲間を onSelect に渡す。カードの作戦のボタンと見出しの「全員」のボタンは onTactic に渡す（GD 26.6）。中身が変わったときだけ作り直す。
  * @param {(id: number) => void} onSelect
+ * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean) => void }}
  */
-export function createAllyCards(onSelect) {
+export function createAllyCards(onSelect, onTactic) {
   const element = document.createElement("div");
+  const head = document.createElement("div");
+  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px" });
   const title = document.createElement("div");
+  title.style.flex = "1";
+  const all = smallButton("", () => onTactic(null));
+  all.title = TACTIC_TEXT.allTip;
+  head.append(title, all);
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px" });
-  element.append(title, list);
+  element.append(head, list);
   let shown = "";
   return {
     element,
     update(state, selected) {
       title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
       title.style.color = selected ? THEME.accent : THEME.muted;
+      all.style.display = state.allies.length > 0 ? "inline-block" : "none";
+      if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
       const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp }));
-      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny])]);
+      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic])]);
       if (key === shown) return;
       shown = key;
       list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
@@ -61,7 +71,7 @@ export function createAllyCards(onSelect) {
         list.replaceChildren(empty);
         return;
       }
-      list.replaceChildren(...rows.map(({ a, name, maxHp }) => card(a, name, maxHp, onSelect)));
+      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `${i + 1}. ${name}` : name, maxHp, onSelect, onTactic)));
     },
   };
 }
@@ -72,9 +82,10 @@ export function createAllyCards(onSelect) {
  * @param {string} name
  * @param {number} maxHp
  * @param {(id: number) => void} onSelect
+ * @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, name, maxHp, onSelect) {
+function card(a, name, maxHp, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   Object.assign(el.style, {
@@ -97,9 +108,25 @@ function card(a, name, maxHp, onSelect) {
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
   body.append(text, bar);
-  el.append(icon, body);
+  const tactic = smallButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
+  tactic.title = TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name);
+  tactic.style.flex = "none";
+  el.append(icon, body, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;
+}
+
+/**
+ * 作戦の小さなボタン（押してもカードのクリックにはしない）。
+ * @param {string} label
+ * @param {() => void} onClick
+ * @returns {HTMLButtonElement}
+ */
+function smallButton(label, onClick) {
+  const b = button(label, onClick);
+  Object.assign(b.style, { fontSize: "0.8em", padding: "1px 6px", borderRadius: `${THEME.radius}px` });
+  b.addEventListener("click", (e) => e.stopPropagation());
+  return b;
 }
 
 /**

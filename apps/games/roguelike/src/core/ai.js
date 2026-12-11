@@ -1,7 +1,7 @@
 // 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
 import { chebyshev } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
-import { ALLY_MOVE, MIDBOSS } from "../data/rules.js";
+import { ALLY_MOVE, MIDBOSS, MIDBOSS_PLACE } from "../data/rules.js";
 import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
@@ -9,6 +9,8 @@ import { canSee } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
+import { allyMode } from "./tactics.js";
+import { pushEvent } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -25,6 +27,7 @@ import { trySkill } from "./skill-ai.js";
 export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
+  if (m.home && holdOnNotice(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom); return; }
@@ -36,6 +39,23 @@ export function enemyTurn(draft, rng, m) {
     m.goal = randomPointInRoom(rng, rng.pick(draft.map.rooms));
   }
   if (!stepToward(draft, m, m.goal)) m.goal = null;
+}
+
+/**
+ * 中ボスの猶予（GD 26.5）: 初めて相手が見えたターンから noticeTurns ターンは動かない。気づいたときに頭上の「！」の事実を出す。動かないなら true。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+function holdOnNotice(draft, m) {
+  if (m.alert === undefined) {
+    if (!nearestVisible(draft, m, [draft.player, ...draft.allies])) return false;
+    m.alert = MIDBOSS_PLACE.noticeTurns;
+    pushEvent(draft, { kind: "notice", at: { x: m.x, y: m.y }, id: m.id });
+  }
+  if (m.alert <= 0) return false;
+  m.alert -= 1;
+  return true;
 }
 
 /**
@@ -71,7 +91,9 @@ function bossTurn(draft, rng, m, room) {
 }
 
 /**
- * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
+ * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16・26.6 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
+ * 作戦と状況（tactics.js の allyMode）で分ける: fallBack は回復スキルがあれば使い、なければ後ろへ下がる。stay は回復だけ使って付いてくる（攻撃しない）。
+ * follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順:
  * 0. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 1. 隣に敵がいれば攻撃する
  * 2. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
@@ -84,27 +106,38 @@ function bossTurn(draft, rng, m, room) {
  */
 export function allyTurn(draft, rng, a, index) {
   if (a.ail.sleep > 0) { a.ail.sleep -= 1; return; }
+  const mode = allyMode(draft, a);
+  const adjacent = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+  if (mode !== "fight") {
+    if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return;
+    const from = { x: a.x, y: a.y };
+    follow(draft, a, index);
+    if (mode === "stay" || a.x !== from.x || a.y !== from.y) return;
+    const blocker = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+    if (blocker) allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
+    return;
+  }
   if (trySkill(draft, rng, a)) return;
   const player = draft.player;
-  const adjacent = draft.monsters.find((m) => chebyshev(a, m) === 1 && canStep(draft.map, a, m));
   if (adjacent) { allyAttack(draft, rng, a, draft.monsters.indexOf(adjacent)); return; }
   const behind = supportTarget(draft, a);
   if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return; }
   const foe = foeFor(draft, a);
   /** @param {Point} p */
-  const leashed = (p) => chebyshev(p, player) <= ALLY_MOVE.chaseLeash;
+  const leashed = (p) => a.tactic === "free" || chebyshev(p, player) <= ALLY_MOVE.chaseLeash; // 自由に戦うなら離れても追う
   if (foe && stepToward(draft, a, foe, leashed)) return;
   follow(draft, a, index);
 }
 
 /**
- * 仲間 a が戦う敵: 主人公から engageRange 以内で、a か主人公から見えているもののうち a に最も近いもの。いなければ null。
+ * 仲間 a が戦う敵: 主人公から engageRange 以内（作戦が「自由に戦う」なら a から）で、a か主人公から見えているもののうち a に最も近いもの。いなければ null。
  * @param {GameState} draft
  * @param {Ally} a
  * @returns {Monster | null}
  */
 export function foeFor(draft, a) {
-  const near = draft.monsters.filter((m) => chebyshev(m, draft.player) <= ALLY_MOVE.engageRange
+  const center = a.tactic === "free" ? a : draft.player;
+  const near = draft.monsters.filter((m) => chebyshev(m, center) <= ALLY_MOVE.engageRange
     && (canSee(draft.map, a, m) || canSee(draft.map, draft.player, m)));
   return near.reduce((/** @type {Monster | null} */ best, m) => (!best || chebyshev(a, m) < chebyshev(a, best) ? m : best), null);
 }

@@ -1,0 +1,68 @@
+// 1 ターンの流れ（GD 3 章）: プレイヤーの行動 → 仲間 → 敵 → ターンの終わりの処理。reduce.js から呼ぶ。
+import { createRng } from "@kit/rng";
+import { chebyshev } from "@kit/grid";
+import { ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
+import { monsterStats } from "./monster.js";
+import { playerStats } from "./stats.js";
+import { revealFrom } from "./vision.js";
+import { allyTurn, enemyTurn } from "./ai.js";
+import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
+import { warpStrayAllies } from "./allies.js";
+import { addMonster, meetBoss } from "./floor.js";
+import { tickStatus } from "./skills.js";
+import { unitPower } from "./effective.js";
+import { tickSurvival } from "./survival.js";
+import { copyState } from "./copy.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("@kit/rng").Rng} Rng */
+
+/**
+ * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
+ * → はぐれた仲間のワープ → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
+ * プレイヤーが動いたら、動く前のマスを通った跡 trail の先頭に足す（仲間の一列の追従に使う）。プレイヤーの行動のあと、中ボスの予兆と撤退モードを更新する（GD 26.5・26.6）。
+ * @param {GameState} state
+ * @param {(draft: GameState, rng: Rng) => void} playerAction
+ * @returns {GameState}
+ */
+export function playTurn(state, playerAction) {
+  const draft = copyState(state);
+  const rng = createRng(state.rngState);
+  const start = { x: draft.player.x, y: draft.player.y };
+  /** @type {Record<number, number>} 仲間の id → 一列の何番目に付くか（ターンの初めに主人公に近い順。同じ距離は加わった順） */
+  const rank = {};
+  draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
+  const foes = foesInSight(draft);
+  playerAction(draft, rng);
+  if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
+  meetBoss(draft);
+  checkOmen(draft);
+  updateRetreat(draft, start, foes);
+
+  const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
+  const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
+  for (const second of [false, true]) {
+    for (const a of draft.allies.slice().sort((p, q) => (rank[p.id] ?? 0) - (rank[q.id] ?? 0))) { // 列の前から動く
+      if (draft.status !== "playing") break;
+      if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
+      allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a));
+    }
+    for (const m of draft.monsters.slice()) {
+      if (draft.status !== "playing") break;
+      if ((second && !fastIds.has(m.id)) || !draft.monsters.includes(m)) continue;
+      enemyTurn(draft, rng, m);
+    }
+  }
+
+  if (draft.status === "playing") warpStrayAllies(draft);
+  draft.turn += 1;
+  tickRetreat(draft);
+  if (draft.status === "playing") tickSurvival(draft);
+  if (draft.status === "playing") tickStatus(draft, (u) => unitPower(draft, u).hp);
+  if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
+    addMonster(draft, rng);
+  }
+  draft.seen = revealFrom(draft.seen, draft.map, draft.player);
+  draft.rngState = rng.getState();
+  return draft;
+}

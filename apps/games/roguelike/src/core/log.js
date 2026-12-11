@@ -20,9 +20,10 @@ export function pushLog(draft, text) {
  *   | { kind: "levelUp", unit: UnitRef }
  *   | { kind: "heal", unit: UnitRef, amount: number }
  *   | { kind: "bossRoom", name: string }
+ *   | { kind: "notice", at: Point, id: number }
  *   | { kind: "damage", at: Point, target: number, amount: number }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" }
- *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）
+ *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

@@ -120,3 +120,35 @@ function createHeap() {
     },
   };
 }
+
+/**
+ * start から各マスまでの最短の歩数（8 方向・1 歩 1）。幅優先探索。届かないマスと limit を超えるマスは -1。
+ * 結果は行優先の配列（index = y × width + x）。start が範囲外なら全部 -1。
+ * @param {Point} start
+ * @param {{ width: number, height: number, canPass: (from: Point, to: Point) => boolean, limit?: number }} options
+ *   canPass は from から隣の to へ 1 歩進めるか（範囲内の to だけで呼ぶ）。limit は調べる歩数の上限（既定は無制限）
+ * @returns {number[]}
+ */
+export function distanceField(start, { width, height, canPass, limit = Infinity }) {
+  const dist = new Array(width * height).fill(-1);
+  if (start.x < 0 || start.y < 0 || start.x >= width || start.y >= height) return dist;
+  dist[start.y * width + start.x] = 0;
+  /** @type {Point[]} */
+  let frontier = [start];
+  for (let d = 1; frontier.length > 0 && d <= limit; d++) {
+    /** @type {Point[]} */
+    const next = [];
+    for (const p of frontier) {
+      for (const [dx, dy] of STEPS) {
+        const q = { x: p.x + dx, y: p.y + dy };
+        if (q.x < 0 || q.y < 0 || q.x >= width || q.y >= height) continue;
+        const i = q.y * width + q.x;
+        if (dist[i] >= 0 || !canPass(p, q)) continue;
+        dist[i] = d;
+        next.push(q);
+      }
+    }
+    frontier = next;
+  }
+  return dist;
+}

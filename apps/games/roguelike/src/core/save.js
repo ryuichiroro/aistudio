@@ -26,9 +26,10 @@ export function isSavedGame(v) {
   const size = map.width * map.height;
   if (size <= 0 || map.tiles.length !== size || !Array.isArray(v.seen) || v.seen.length !== size) return false;
   const p = v.player;
-  if (!unit(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
+  if (!skilled(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
   if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
-  if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean")) return false;
+  if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string")) return false;
+  if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
   if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
   if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;

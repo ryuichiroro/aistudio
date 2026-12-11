@@ -45,13 +45,13 @@ export function createBoard(onResize) {
   return {
     element,
     draw(state, timeMs, fx, facing) {
-      const { width, height } = state.map;
+      const { width } = state.map;
       const ratio = window.devicePixelRatio || 1;
       const w = Math.max(1, Math.floor(element.clientWidth * ratio));
       const h = Math.max(1, Math.floor(element.clientHeight * ratio));
       const scale = fitScale(w, h, SPRITE_SIZE, BOARD_VIEW.minCells, (BOARD_VIEW.maxCellPx * ratio) / SPRITE_SIZE);
       const cell = SPRITE_SIZE * scale;
-      view = { ox: scrollOffset(state.player.x, cell, w, width), oy: scrollOffset(state.player.y, cell, h, height), cell, ratio };
+      view = { ox: scrollOffset(state.player.x, cell, w), oy: scrollOffset(state.player.y, cell, h), cell, ratio };
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;

@@ -71,7 +71,7 @@ test("乗ると自動で拾い、いっぱいなら拾わない", () => {
   const full = reduce({ ...s, inventory: new Array(INVENTORY_MAX).fill("bread") }, { type: "move", dir: "e" });
   assert.equal(full.inventory.length, INVENTORY_MAX);
   assert.equal(full.items.length, 1);
-  assert.match(full.log.at(-1) ?? "", /拾えない/);
+  assert.match(full.log.at(-1) ?? "", /持ち物がいっぱい/);
 });
 
 test("1 階に 3〜5 個置かれ、どれも床の上。その階で出るものだけが重みどおりに出る", () => {

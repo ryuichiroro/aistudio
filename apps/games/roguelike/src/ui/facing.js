@@ -1,5 +1,5 @@
 // 主人公の向き（GD 20 章）。見た目だけの情報なので state には持たず、ui の view が持つ。DOM を使わない。
-// 移動した方向・攻撃した方向・クリックした方向を向く。足踏みやアイテムの使用（投げるのを含む）では変えない。
+// 移動した方向・攻撃した方向・クリックした方向・向きを選んだスキルの方向を向く。足踏みやアイテムの使用（投げるのを含む）では変えない。
 import { isDir } from "@kit/grid";
 import { attackDir } from "../core/command.js";
 
@@ -19,6 +19,7 @@ export function facingAfter(facing, action, state) {
   if (state.status !== "playing" || state.offer || state.skillOffer || state.player.ail.sleep > 0) return facing;
   if (action.type === "move") return isDir(action.dir) ? action.dir : facing;
   if (action.type === "attack") return attackDir(state, action.id) ?? facing;
+  if (action.type === "skill") return isDir(action.dir) ? action.dir : facing;
   return facing;
 }
 

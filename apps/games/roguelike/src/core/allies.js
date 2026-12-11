@@ -1,6 +1,6 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
 import { speciesById } from "../data/monsters.js";
-import { ALLY, RECRUIT } from "../data/rules.js";
+import { ALLY, ALLY_TACTICS, RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { chebyshev } from "@kit/grid";
 import { isWalkable } from "./map.js";
@@ -58,7 +58,7 @@ export function allyFromOffer(state, offer) {
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
-    skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true,
+    skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

@@ -19,6 +19,10 @@ import { damageEnemy, hurtParty } from "./actions.js";
 /** @typedef {Player | Ally | Monster} Unit */
 /** @typedef {{ slot: number, targets: Unit[] }} SkillChoice */
 
+/** スキルを考える種類の順（chooseSkill の優先順） */
+const KIND_ORDER = /** @type {const} */ (["heal", "area", "status", "buff", "strike", "ranged"]);
+/** @typedef {typeof KIND_ORDER[number]} SkillKindOrder */
+
 /** 能力アップを使い始める、見えている敵までの距離 */
 const BUFF_WHEN_FOE_WITHIN = 3;
 
@@ -27,14 +31,15 @@ const BUFF_WHEN_FOE_WITHIN = 3;
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally | Monster} user
+ * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて。HP が減って下がる仲間は ["heal"]）
  * @returns {boolean}
  */
-export function trySkill(draft, rng, user) {
+export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
   const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters;
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
-  const choice = chooseSkill(draft, user, foes, friends);
+  const choice = chooseSkill(draft, user, foes, friends, kinds);
   if (!choice) return false;
   useSkill(draft, rng, user, choice, isEnemy);
   return true;
@@ -48,16 +53,17 @@ export function trySkill(draft, rng, user) {
  * @param {Ally | Monster} user
  * @param {Unit[]} foes
  * @param {Unit[]} friends user を含む
+ * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて）
  * @returns {SkillChoice | null}
  */
-export function chooseSkill(state, user, foes, friends) {
+export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
   const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0);
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
   const adjacent = seen.filter((f) => chebyshev(user, f) === 1 && canStep(state.map, user, f));
   /** @param {Unit} u */
   const maxHp = (u) => unitPower(state, u).hp;
-  for (const kind of /** @type {const} */ (["heal", "area", "status", "buff", "strike", "ranged"])) {
+  for (const kind of KIND_ORDER.filter((k) => kinds.includes(k))) {
     for (const r of ready.filter((x) => x.skill.kind === kind)) {
       const range = r.skill.range ?? 1;
       /** @type {Unit[]} */
@@ -114,7 +120,7 @@ export function inLine(state, from, to, range, foes) {
  * スキルを使う: クールタイムを入れ、事実（skill）とログを残し、種類ごとの効果を相手に与える。
  * @param {GameState} draft
  * @param {Rng} rng
- * @param {Ally | Monster} user
+ * @param {Unit} user 仲間・敵・主人公（GD 21 章）
  * @param {SkillChoice} choice
  * @param {boolean} isEnemy
  */
@@ -123,7 +129,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   const skill = skillById(slot.id);
   slot.cd = skill.cooldown;
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
-  pushEvent(draft, { kind: "skill", at: { x: user.x, y: user.y }, unit: user.id, skill: skill.id });
+  pushEvent(draft, { kind: "skill", at: { x: user.x, y: user.y }, unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {
     const name = nameOf(draft, t);
     switch (skill.kind) {
@@ -152,7 +158,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
         const atk = unitPower(draft, user).atk * (skill.power ?? 1);
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
-        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: user.id, target: refOf(draft, t), hit, damage });
+        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: refOf(draft, user), target: refOf(draft, t), hit, damage });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
         pushLog(draft, MESSAGES.skillHit(name, damage));
         if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);

@@ -7,6 +7,7 @@ import { speciesById } from "../data/monsters.js";
 
 /**
  * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと中ボス・ボスの印も描く。
+ * 中ボスの予兆が出たら（state.omen）、中ボスが生きている間は中ボスの部屋を枠で囲む（未探索でも。GD 26.5）。
  * @param {HTMLCanvasElement} canvas
  * @param {GameState} state
  * @param {number} cellPx 1 以上の整数
@@ -41,6 +42,13 @@ export function drawMap(canvas, state, cellPx, full) {
     for (const m of state.monsters) {
       if ((m.home || speciesById(m.species).boss) && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
     }
+  }
+  if (state.omen && state.midRoom && state.monsters.some((m) => m.home)) {
+    const r = state.midRoom;
+    const line = Math.max(1, Math.round(cellPx * MAP_VIEW.omenLine));
+    ctx.strokeStyle = colors.guardian;
+    ctx.lineWidth = line;
+    ctx.strokeRect((r.x - 1) * cellPx + line / 2, (r.y - 1) * cellPx + line / 2, (r.w + 2) * cellPx - line, (r.h + 2) * cellPx - line);
   }
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
   mark(state.player, colors.player, MAP_VIEW.markSize.big);

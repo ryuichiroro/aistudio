@@ -12,6 +12,7 @@ import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
 import { BOSS } from "../data/rules.js";
 import { placeAlliesNearPlayer } from "./allies.js";
+import { planMidBoss } from "./midboss-place.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -19,7 +20,8 @@ import { isWalkable, tileAt } from "./map.js";
 /** @typedef {import("./dungeon.js").Room} Room */
 
 /**
- * draft.floor の階を作って draft に入れる。階段の隣には中ボスを置く。最後の階は階段の代わりに、開始の部屋からいちばん遠い部屋にボスと取り巻きを置く。rng は進む。
+ * draft.floor の階を作って draft に入れる。階段は開始の部屋から道のりでいちばん遠い部屋の奥に置き、その手前に中ボスを置く（GD 26.5。置けなければ部屋を広げる。
+ * それでも置けないときは前のやり方: 開始の部屋以外のランダムな床に階段、その隣に中ボス）。最後の階は階段の代わりに、開始の部屋からいちばん遠い部屋にボスと取り巻きを置く。rng は進む。
  * @param {GameState} draft
  * @param {Rng} rng
  */
@@ -31,8 +33,9 @@ export function enterFloor(draft, rng) {
   const isLast = draft.floor >= FLOORS.last;
   /** @type {import("@kit/grid").Point | null} */
   let stairs = null;
+  const plan = isLast ? null : planMidBoss(map, start, pos);
   if (!isLast) {
-    stairs = randomPointInRoom(rng, rng.pick(others));
+    stairs = plan ? plan.stairs : randomPointInRoom(rng, rng.pick(others));
     map.tiles[stairs.y * map.width + stairs.x] = TILE.stairs;
   }
   draft.map = map;
@@ -44,12 +47,15 @@ export function enterFloor(draft, rng) {
   draft.recruitBonus = 0;
   draft.bossRoom = null;
   draft.bossMet = false;
+  draft.midRoom = null;
+  draft.omen = false;
+  draft.retreat = { streak: 0, turns: 0 };
   draft.stairsPrompt = false;
   draft.trail = [];
   draft.seen = new Array(map.width * map.height).fill(0);
   pushLog(draft, MESSAGES.arrive(draft.floor));
 
-  if (stairs) placeMidBoss(draft, rng, stairs);
+  if (stairs) placeMidBoss(draft, rng, stairs, plan);
   if (isLast) {
     const room = farthestRoom(others, start);
     const p = randomPointInRoom(rng, room);
@@ -64,16 +70,20 @@ export function enterFloor(draft, rng) {
 }
 
 /**
- * 階段の隣の床（プレイヤーのいないマス）に中ボスを 1 体置く。置けなければ置かない（階段は封印されない）。
+ * 中ボスを 1 体置く。plan の場所が空いていればそこ、なければ階段の隣の床（プレイヤーと仲間のいないマス）。置けなければ置かない（階段は封印されない）。
+ * plan があれば、その部屋を中ボスの部屋（予兆の印の場所）にする。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {import("@kit/grid").Point} stairs
+ * @param {import("./midboss-place.js").MidBossPlan | null} plan
  */
-function placeMidBoss(draft, rng, stairs) {
-  const cells = DIRECTIONS.map((d) => step(stairs, d))
-    .filter((p) => tileAt(draft.map, p) === TILE.floor && (p.x !== draft.player.x || p.y !== draft.player.y) && !draft.allies.some((a) => a.x === p.x && a.y === p.y));
+function placeMidBoss(draft, rng, stairs, plan) {
+  /** @param {import("@kit/grid").Point} p */
+  const free = (p) => tileAt(draft.map, p) === TILE.floor && (p.x !== draft.player.x || p.y !== draft.player.y) && !draft.allies.some((a) => a.x === p.x && a.y === p.y);
+  const cells = plan && free(plan.boss) ? [plan.boss] : DIRECTIONS.map((d) => step(stairs, d)).filter(free);
   if (cells.length === 0) return;
   const p = rng.pick(cells);
+  if (plan) draft.midRoom = { ...plan.room };
   draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), floor: draft.floor, x: p.x, y: p.y }));
   draft.nextId += 1;
 }

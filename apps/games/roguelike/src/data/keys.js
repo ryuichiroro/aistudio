@@ -10,10 +10,12 @@
  *   | { type: "map" }
  *   | { type: "sound" }
  *   | { type: "help" }
- *   | { type: "pickup" }
+ *   | { type: "foot" }
+ *   | { type: "tactic", id: number | null }
  *   | { type: "slot", index: number }
+ *   | { type: "skill", slot: number }
  *   | { type: "close" }} KeyAction
- * confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・status（自分のステータス画面）・slot は画面の操作
+ * skill は主人公の slot 番目のスキル（向きが要るものは向きの選択に入る）。confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・status（自分のステータス画面）・slot は画面の操作
  */
 
 /** @type {Readonly<Record<string, KeyAction>>} */
@@ -60,8 +62,10 @@ export const KEY_BINDINGS = Object.freeze({
   // 操作の説明を開く・閉じる
   KeyH: { type: "help" },
   Slash: { type: "help" },
-  // 足元を拾う
-  KeyG: { type: "pickup" },
+  // 足元の画面（拾う / 交換する / そのまま。GD 26.2）
+  KeyG: { type: "foot" },
+  // 仲間の作戦を全員まとめて切り替える（GD 26.6。1 体ずつは P のあと番号キー）
+  KeyR: { type: "tactic", id: null },
   Digit1: { type: "slot", index: 0 },
   Digit2: { type: "slot", index: 1 },
   Digit3: { type: "slot", index: 2 },
@@ -74,9 +78,19 @@ export const KEY_BINDINGS = Object.freeze({
   Digit0: { type: "slot", index: 9 },
   Minus: { type: "slot", index: 10 },
   Equal: { type: "slot", index: 11 },
+  // 主人公のスキル 1〜6（GD 21.1。移動・持ち物の番号キーと重ならない右手のキー）
+  KeyY: { type: "skill", slot: 0 },
+  KeyU: { type: "skill", slot: 1 },
+  KeyJ: { type: "skill", slot: 2 },
+  KeyK: { type: "skill", slot: 3 },
+  KeyL: { type: "skill", slot: 4 },
+  KeyN: { type: "skill", slot: 5 },
   // メニュー・持ち物・ステータス画面を閉じる
   Escape: { type: "close" },
 });
+
+/** スキルのボタンに出すキーの名前（KEY_BINDINGS の skill と同じ並び） */
+export const SKILL_KEY_LABELS = Object.freeze(["Y", "U", "J", "K", "L", "N"]);
 
 
 /** スワイプとみなす最小の距離（px） */
@@ -89,12 +103,12 @@ export const TOUCH_PAD = Object.freeze([
   [{ label: "↙", input: { type: "move", dir: "sw" } }, { label: "↓", input: { type: "move", dir: "s" } }, { label: "↘", input: { type: "move", dir: "se" } }],
 ]);
 
-/** 常に出すボタン（GD 17.1）: アイコンと短いラベル。押すとキーと同じ入力 @type {readonly { icon: string, label: string, input: KeyAction }[]} */
+/** 常に出すボタン（GD 17.1）: アイコンと短いラベル。押すとキーと同じ入力。footOnly はアイテムの上にいるときだけ出す（GD 26.2） @type {readonly { icon: string, label: string, input: KeyAction, footOnly?: boolean }[]} */
 export const TOOLBAR = Object.freeze([
   { icon: "👤", label: "ステータス", input: { type: "status" } },
   { icon: "🗺", label: "地図", input: { type: "map" } },
   { icon: "⏳", label: "足踏み", input: { type: "wait" } },
-  { icon: "✋", label: "拾う", input: { type: "pickup" } },
+  { icon: "✋", label: "足元", input: { type: "foot" }, footOnly: true },
   { icon: "⚙", label: "設定", input: { type: "sound" } },
   { icon: "?", label: "ヘルプ", input: { type: "help" } },
 ]);

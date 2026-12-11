@@ -101,7 +101,7 @@ export function unequip(draft, who, slot) {
  * @param {GameState} draft
  * @param {Wearer} who
  */
-function clampHp(draft, who) {
+export function clampHp(draft, who) {
   const ally = who === "player" ? null : draft.allies.find((a) => a.id === who);
   const unit = ally ?? draft.player;
   const max = ally ? allyPower(ally).hp : playerPower(draft).hp;

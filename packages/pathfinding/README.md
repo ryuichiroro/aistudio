@@ -5,6 +5,7 @@
   - `canPass(from: Point, to: Point): boolean` … 隣の to へ 1 歩進めるか（範囲外・壁・斜めの角抜け・他の駒など）
   - `maxNodes`（既定 10000）… 調べるマスの上限。超えたら `null`
   - 同点の候補は決まった順で選ぶので、同じ入力からは常に同じ経路
+- `distanceField(start: Point, { width, height, canPass, limit? }): number[]` … start から各マスまでの最短の歩数（幅優先探索）。行優先の配列で、届かない・limit を超えるマスは -1
 
 ## 例
 ```js

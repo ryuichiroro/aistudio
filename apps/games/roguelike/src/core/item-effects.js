@@ -79,7 +79,7 @@ export function applyExtraEffect(draft, rng, item, dir) {
     }
     case "exp":
       pushLog(draft, MESSAGES.studied(item.name, item.amount));
-      gainExp(draft, item.amount);
+      gainExp(draft, rng, item.amount);
       break;
     case "allyExp":
       pushLog(draft, draft.allies.length > 0 ? MESSAGES.alliesGrew(item.name, item.amount) : MESSAGES.noAllies(item.name));

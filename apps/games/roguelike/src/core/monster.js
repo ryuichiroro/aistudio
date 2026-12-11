@@ -27,6 +27,7 @@ import { initialSkills, noAilments } from "./skills.js";
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
+ * @property {number} [alert] 中ボスが相手に気づいてから動かない残りターン（まだ気づいていなければ無い。GD 26.5）
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
  * @property {import("./skills.js").Ailments} ail スキルの状態異常
  * @property {import("./skills.js").Buff | null} buff 能力アップ
@@ -34,7 +35,7 @@ import { initialSkills, noAilments } from "./skills.js";
 
 /**
  * 仲間。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
- * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean }} Ally
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic }} Ally
  */
 
 /**

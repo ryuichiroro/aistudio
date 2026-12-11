@@ -1,0 +1,80 @@
+// 足元の画面の選択肢（GD 26.2・26.3）。DOM を使わない。表示は ui/foot.js、入力の振り分けは main.js。
+import { EQUIP_SLOTS, INVENTORY_MAX } from "../data/rules.js";
+import { itemById } from "../data/items.js";
+import { TEXT } from "../data/view.js";
+import { itemAt } from "../core/items.js";
+import { canSwap } from "../core/footing.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/reduce.js").Action} Action */
+/** @typedef {{ step: "menu" | "swap", cursor: number }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ） */
+/**
+ * 1 つの選択肢。action があれば選ぶとそれを渡して閉じる。next なら交換の一覧へ、close なら閉じるだけ、back なら最初の選択へ戻る。
+ * @typedef {{ label: string, disabled: boolean, action?: Action, next?: true, close?: true, back?: true }} FootOption
+ */
+
+/**
+ * 足元にアイテムがあるか（足元のボタンを出すか）。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function hasFootItem(state) {
+  return state.status === "playing" && itemAt(state, state.player) !== null;
+}
+
+/**
+ * 持ち物がいっぱいで、足元にアイテムがあるか（足元のボタンを目立たせる）。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function footNeedsAttention(state) {
+  return hasFootItem(state) && state.inventory.length >= INVENTORY_MAX;
+}
+
+/**
+ * 画面の見出し（足元のアイテムの名前）。
+ * @param {GameState} state
+ * @param {FootView} foot
+ * @returns {string}
+ */
+export function footTitle(state, foot) {
+  const kind = itemAt(state, state.player);
+  const name = kind ? itemById(kind).name : "";
+  return foot.step === "menu" ? TEXT.footTitle(name) : TEXT.footSwapTitle(name);
+}
+
+/**
+ * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
+ * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。
+ * @param {GameState} state
+ * @param {FootView} foot
+ * @returns {FootOption[]}
+ */
+export function footOptions(state, foot) {
+  /** @type {FootOption[]} */
+  const swaps = [
+    ...state.inventory.map((kind, index) => ({ label: TEXT.footGive(itemById(kind).name), disabled: !canSwap(state, { index }), action: /** @type {Action} */ ({ type: "swap", give: { index } }) })),
+    ...EQUIP_SLOTS.filter((slot) => state.player.equipment[slot]).map((slot) => ({
+      label: TEXT.footGiveWorn(itemById(/** @type {string} */ (state.player.equipment[slot])).name),
+      disabled: !canSwap(state, { slot }),
+      action: /** @type {Action} */ ({ type: "swap", give: { slot } }),
+    })),
+  ];
+  if (foot.step === "swap") return [...swaps, { label: TEXT.footBack, disabled: false, back: true }];
+  return [
+    { label: TEXT.footPickup, disabled: state.inventory.length >= INVENTORY_MAX, action: { type: "pickup" } },
+    { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: true },
+    { label: TEXT.footLeave, disabled: false, close: true },
+  ];
+}
+
+/**
+ * 上下の入力でカーソルを動かす（端で止まる）。
+ * @param {FootView} foot
+ * @param {number} count 選択肢の数
+ * @param {-1 | 1} delta
+ * @returns {FootView}
+ */
+export function moveCursor(foot, count, delta) {
+  return { ...foot, cursor: Math.max(0, Math.min(count - 1, foot.cursor + delta)) };
+}

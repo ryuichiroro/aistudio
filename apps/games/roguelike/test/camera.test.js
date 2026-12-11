@@ -8,12 +8,9 @@ test("拡大率は短い辺に minCells マス入る最大の整数倍", () => {
   assert.equal(fitScale(100, 100, 16, 11, 4), 1); // 狭くても 1 倍
 });
 
-test("スクロールはプレイヤーを中央に置き、マップの外を見せない", () => {
-  assert.equal(scrollOffset(24, 32, 320, 48), 24 * 32 + 16 - 160);
-  assert.equal(scrollOffset(0, 32, 320, 48), 0);
-  assert.equal(scrollOffset(47, 32, 320, 48), 48 * 32 - 320);
-});
-
-test("マップが表示領域より小さければ中央に置く", () => {
-  assert.equal(scrollOffset(5, 10, 200, 10), -50);
+test("スクロールはマップの端でも常にプレイヤーを中央に置く（GD 26.4）", () => {
+  assert.equal(scrollOffset(24, 32, 320), 24 * 32 + 16 - 160);
+  assert.equal(scrollOffset(0, 32, 320), 16 - 160, "左端: マップの外を見せる");
+  assert.equal(scrollOffset(47, 32, 320), 47 * 32 + 16 - 160, "右端も止めない");
+  assert.equal(scrollOffset(5, 10, 200), 55 - 100, "マップが小さくても主人公が中央");
 });

@@ -1,6 +1,7 @@
 // 自動プレイのシミュレーション（GD 4・6 章の調整の目安）。core だけを使い、シードを変えて N 回、1F からボスまで単純なボットに遊ばせる。
 // 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1]
 // ボットは地図を知っている（育つまでは近い敵を倒し、それから中ボス・階段・ボスへ向かう）。回復・満腹のアイテムを使い、装備は空いている枠に着け、仲間は空きがあれば加える。
+// 主人公のスキル（GD 21 章）は、HP が減ったら回復系、隣に敵がいれば攻撃系・ひるませるもの・能力アップを使う。6 つ埋まったら最初のスキルを忘れる。
 import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { createGame, reduce } from "../src/core/reduce.js";
@@ -10,6 +11,8 @@ import { isOccupied, stairsSealed } from "../src/core/units.js";
 import { playerPower } from "../src/core/effective.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
+import { skillById } from "../src/data/skills.js";
+import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, RECRUIT } from "../src/data/rules.js";
@@ -41,6 +44,8 @@ function decide(s) {
   if (p.hp < playerPower(s).hp * HEAL_AT && heal >= 0) return { type: "use", index: heal };
   const food = find(["food"]);
   if (p.satiety < EAT_AT && food >= 0) return { type: "use", index: food };
+  const skill = heroSkill(s);
+  if (skill) return skill;
   const gear = s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
   for (const m of s.monsters) {
@@ -52,6 +57,26 @@ function decide(s) {
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return { type: "descend" };
   return stepTo(s, goal);
+}
+
+/**
+ * 使う主人公のスキル（なければ null）。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function heroSkill(s) {
+  const p = s.player;
+  const hurt = p.hp < playerPower(s).hp * HEAL_AT;
+  const foe = s.monsters.find((m) => attackDir(s, m.id));
+  for (let slot = 0; slot < p.skills.length; slot++) {
+    const kind = skillById(p.skills[slot].id).kind;
+    const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
+    const want = (hurt && (kind === "heal" || kind === "partyHeal")) || (foe && ["strike", "area", "daunt", "buff", "status", "ranged"].includes(kind));
+    if (!want) continue;
+    const targets = heroSkillTargets(s, slot, dir);
+    if (targets && targets.length > 0) return { type: "skill", slot, dir };
+  }
+  return null;
 }
 
 /**

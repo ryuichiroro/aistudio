@@ -1,11 +1,15 @@
-// 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び）と、持ち物を選んだときの振り分け。
+// 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び・足元の画面）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
 import { RECRUIT } from "../data/rules.js";
 import { isAimed, itemById } from "../data/items.js";
+import { skillNeedsDir } from "../core/hero-skills.js";
+import { footOptions, hasFootItem, moveCursor } from "./foot.js";
+import { nextTactic } from "../core/tactics.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
 /** @typedef {import("../ui/overlay.js").UiCommand} UiCommand */
+/** @typedef {import("../data/keys.js").KeyAction} KeyAction */
 
 /**
  * @typedef {object} CommandContext
@@ -97,8 +101,62 @@ export function createCommands(ctx) {
       if (!playing() || kind === undefined) return;
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
-      if (isAimed(itemById(kind))) { view.aiming = index; ctx.redraw(); return; }
+      if (isAimed(itemById(kind))) { view.aiming = index; view.skillAim = null; ctx.redraw(); return; }
       ctx.dispatch({ type: "use", index });
+    },
+    /**
+     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
+     * @param {number} slot
+     */
+    chooseSkill(slot) {
+      const s = ctx.state().player.skills[slot];
+      if (!playing() || !s || s.cd > 0) return;
+      if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; ctx.redraw(); return; }
+      ctx.dispatch({ type: "skill", slot });
+    },
+    /**
+     * 仲間の作戦を次のものに切り替える（GD 26.6）。id が null なら全員を、先頭の仲間の次の作戦にそろえる。
+     * @param {number | null} id
+     */
+    cycleTactic(id) {
+      const state = ctx.state();
+      const ally = id === null ? state.allies[0] : state.allies.find((a) => a.id === id);
+      if (!playing() || !ally) return;
+      ctx.dispatch({ type: "tactic", id, tactic: nextTactic(ally.tactic) });
+    },
+    /** 足元の画面を開く（アイテムの上にいるときだけ。GD 26.2） */
+    openFoot() {
+      if (!playing() || !hasFootItem(ctx.state())) return;
+      view.foot = { step: "menu", cursor: 0 };
+      ctx.redraw();
+    },
+    /**
+     * 足元の画面の index 番目を選ぶ。選べないものは何もしない。
+     * @param {number} index
+     */
+    chooseFoot(index) {
+      const foot = view.foot;
+      const option = foot && footOptions(ctx.state(), foot)[index];
+      if (!option || option.disabled) return;
+      if (option.next) view.foot = { step: "swap", cursor: 0 };
+      else if (option.back) view.foot = { step: "menu", cursor: 1 };
+      else { view.foot = null; if (option.action) ctx.dispatch(option.action); }
+      ctx.redraw();
+    },
+    /**
+     * 足元の画面が開いている間の入力: 上下でカーソル、Enter で選ぶ、番号キーで直接選ぶ、Esc で戻る / 閉じる、G で閉じる。
+     * @param {KeyAction} input
+     */
+    footInput(input) {
+      const foot = view.foot;
+      if (!foot) return;
+      const count = footOptions(ctx.state(), foot).length;
+      if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
+      else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
+      else if (input.type === "slot") { this.chooseFoot(input.index); return; }
+      else if (input.type === "close") view.foot = foot.step === "swap" ? { step: "menu", cursor: 1 } : null;
+      else if (input.type === "foot") view.foot = null;
+      ctx.redraw();
     },
   };
 }

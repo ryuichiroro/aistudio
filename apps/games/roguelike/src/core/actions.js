@@ -146,7 +146,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   }
   if (target.home) dropTreasure(draft, rng, target);
   const base = species.exp * target.level;
-  gainExp(draft, expShare(base, killer === draft.player));
+  gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
 }

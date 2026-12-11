@@ -1,7 +1,8 @@
-// スキルを忘れる選択（GD 16 章）: 4 つ埋まった仲間が新しいスキルを覚えたがっているとき、忘れるもの（か覚えない）をボタンで選ぶ。描画のみ。
+// スキルを忘れる選択（GD 16 章・21 章）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、忘れるもの（か覚えない）をボタンで選ぶ。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { skillById } from "../data/skills.js";
 import { monsterName } from "../core/monster.js";
+import { learnerOf } from "../core/skills.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -43,14 +44,15 @@ export function createLearnDialog(handlers) {
     element,
     update(state) {
       const offer = state.status === "playing" ? state.skillOffer : null;
-      const ally = offer && state.allies.find((a) => a.id === offer.allyId);
-      element.style.display = offer && ally ? "flex" : "none";
-      if (!offer || !ally) { shown = ""; return; }
-      const key = `${offer.allyId}:${offer.skill}:${ally.skills.map((s) => s.id).join(",")}`;
+      const unit = offer && learnerOf(state, offer);
+      element.style.display = offer && unit ? "flex" : "none";
+      if (!offer || !unit) { shown = ""; return; }
+      const key = `${offer.who}:${offer.skill}:${unit.skills.map((s) => s.id).join(",")}`;
       if (key === shown) return;
       shown = key;
-      title.textContent = TEXT.learnTitle(monsterName(ally), skillById(offer.skill).name);
-      buttons.replaceChildren(...ally.skills.map((s, i) => button(TEXT.learnForget(i, skillById(s.id).name), i)), button(TEXT.learnSkip, null));
+      const name = offer.who === "player" ? TEXT.you : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
+      title.textContent = TEXT.learnTitle(name, skillById(offer.skill).name);
+      buttons.replaceChildren(...unit.skills.map((s, i) => button(TEXT.learnForget(i, skillById(s.id).name), i)), button(TEXT.learnSkip, null));
     },
   };
 }

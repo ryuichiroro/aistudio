@@ -35,7 +35,11 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   dropItem: (name) => `${name}を足元に置いた。`,
   /** @param {string} name */
-  bagFull: (name) => `持ち物がいっぱいで${name}を拾えない。`,
+  bagFull: (name) => `足元に${name}がある。持ち物がいっぱい。`,
+  /** @param {string} name */
+  footNotice: (name) => `足元に${name}がある。`,
+  /** @param {string} given @param {string} taken */
+  swapped: (given, taken) => `${given}を置いて、${taken}を拾った。`,
   /** @param {string} name @param {number} amount */
   healed: (name, amount) => `${name}を使った。HP が ${amount} 回復した。`,
   /** @param {string} name @param {number} amount */
@@ -132,6 +136,14 @@ export const MESSAGES = Object.freeze({
   boostEnd: "みなぎっていた力が収まった。",
   /** @param {string} item */
   leapt: (item) => `${item}を破いた。体がどこかへ跳んだ！`,
+  // P17 主人公のスキル
+  /** @param {string} skill */
+  skillNoTarget: (skill) => `${skill}が届く相手がいない。`,
+  partyHealed: "温かな灯がみんなを包み、傷が癒えた。",
+  /** @param {number} count */
+  summoned: (count) => count > 0 ? `${count} 体の仲間がそばに駆けつけた。` : "呼んだが、駆けつける場所がなかった。",
+  /** @param {number} count */
+  daunted: (count) => `${count} 体の敵がひるんだ！`,
   // P16 のアイテムと装備
   /** @param {string} item */
   cured: (item) => `${item}を使った。みんなの体から悪いものが抜けた。`,
@@ -163,4 +175,29 @@ export const MESSAGES = Object.freeze({
   endured: (name) => `${name}は踏みとどまった！`,
   /** @param {string} name */
   warded: (name) => `${name}には効かなかった。`,
+  omen: "強い気配がする……",
+  alliesRetreat: "仲間が後に続いた。",
+  /** @param {string} name @param {string} tactic */
+  tacticSet: (name, tactic) => `${name}の作戦: ${tactic}`,
+  /** @param {string} tactic */
+  tacticAll: (tactic) => `全員の作戦: ${tactic}`,
+});
+
+/**
+ * 仲間の作戦の名前（GD 26.6）。short はカードのボタンに出す短い名前
+ * @type {Readonly<Record<import("./rules.js").Tactic, { name: string, short: string }>>}
+ */
+export const TACTIC_NAMES = Object.freeze({
+  together: Object.freeze({ name: "いっしょに戦う", short: "戦う" }),
+  follow: Object.freeze({ name: "ついてきて", short: "ついて" }),
+  free: Object.freeze({ name: "自由に戦う", short: "自由" }),
+});
+
+/** 作戦の画面まわりの文言 */
+export const TACTIC_TEXT = Object.freeze({
+  /** @param {string} tactic */
+  cardTip: (tactic) => `作戦: ${tactic}（押すと切り替え）`,
+  /** @param {string} tactic */
+  allButton: (tactic) => `全員: ${tactic}`,
+  allTip: "全員の作戦をまとめて切り替える（R キー。P のあと番号キーで 1 体ずつ）",
 });

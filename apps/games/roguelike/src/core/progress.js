@@ -4,7 +4,7 @@ import { MESSAGES } from "../data/messages.js";
 import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyLearn } from "./skills.js";
+import { allyLearn, heroLearn } from "./skills.js";
 import { expRate } from "./gear-effects.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 
@@ -41,15 +41,17 @@ export function applyExp(unit, amount, maxHpAt) {
 }
 
 /**
- * プレイヤーが経験値を得る（レベルアップはログに出す）。
+ * プレイヤーが経験値を得る（レベルアップはログに出し、上がるたびに主人公のスキルを 1 つ覚える。GD 21.1）。
  * @param {GameState} draft
+ * @param {Rng} rng
  * @param {number} amount
  */
-export function gainExp(draft, amount) {
+export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
   for (const level of applyExp(draft.player, gained, (l) => playerStats(l).hp)) {
     pushLog(draft, MESSAGES.levelUp(level));
     pushEvent(draft, { kind: "levelUp", unit: "player" });
+    heroLearn(draft, rng, level);
   }
 }
 

@@ -59,6 +59,15 @@ export function placeItems(rng, map, avoid, floor = 1) {
 }
 
 /**
+ * 足元にアイテムがあれば、拾わずにログで知らせる（自動で拾う設定が OFF のとき。GD 26.1）。
+ * @param {GameState} draft
+ */
+export function noticeFoot(draft) {
+  const kind = itemAt(draft, draft.player);
+  if (kind) pushLog(draft, draft.inventory.length >= INVENTORY_MAX ? MESSAGES.bagFull(itemById(kind).name) : MESSAGES.footNotice(itemById(kind).name));
+}
+
+/**
  * 足元のアイテムを拾う（持ち物がいっぱいなら拾わずにログだけ出す）。
  * @param {GameState} draft
  */

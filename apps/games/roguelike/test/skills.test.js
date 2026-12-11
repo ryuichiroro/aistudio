@@ -25,19 +25,24 @@ test("data: すべての種族に習得候補があり、候補はどれも実�
   }
 });
 
-test("習得の再現性: 同じシードなら同じスキル、出現 Lv までの候補だけ、最大 4 つ", () => {
+test("習得の再現性: 同じシードなら同じスキル、出現 Lv までの候補だけ（足りなければいちばん低い候補）、最大 4 つ", () => {
   for (let seed = 1; seed <= 30; seed++) {
     const a = initialSkills(createRng(seed), "tsuchikure", 12);
     assert.deepEqual(a, initialSkills(createRng(seed), "tsuchikure", 12));
     assert.ok(a.length <= SKILL_RULES.max);
     const low = initialSkills(createRng(seed), "tsuchikure", 4);
-    for (const s of low) assert.ok(LEARNSETS.tsuchikure.learn.some((c) => c.id === s.id && c.level <= 4), s.id);
+    const lowest = Math.min(...LEARNSETS.tsuchikure.learn.map((c) => c.level));
+    for (const s of low) assert.ok(LEARNSETS.tsuchikure.learn.some((c) => c.id === s.id && c.level <= Math.max(4, lowest)), s.id);
   }
   const g1 = createGame(9, { startFloor: 4 });
   assert.deepEqual(g1.monsters.map((m) => m.skills), createGame(9, { startFloor: 4 }).monsters.map((m) => m.skills));
   assert.ok(createGame(9, { startFloor: 4 }).monsters.some((m) => m.skills.length > 0), "深い階の敵はスキルを持って出る");
-  const m = createMonster(createRng(3), { id: 1, species: "mokori", level: 1, x: 0, y: 0 });
-  assert.equal(m.skills.length, 0, "Lv1 のモコリは覚えうるスキルがない");
+  for (let seed = 1; seed <= 20; seed++) {
+    const m = createMonster(createRng(seed), { id: 1, species: "mokori", level: 1, x: 0, y: 0 });
+    assert.equal(m.skills.length, 1, "Lv1 でも最低 1 つ（GD 21.2）");
+    const lowest = Math.min(...LEARNSETS.mokori.learn.map((c) => c.level));
+    assert.ok(LEARNSETS.mokori.learn.some((c) => c.id === m.skills[0].id && c.level === lowest), "覚えられる Lv がいちばん低い候補から");
+  }
 });
 
 test("習得の確率: 同じ Lv では候補のどれか、覚えているものは選ばれない", () => {

@@ -2,17 +2,21 @@
 import { createPad } from "@kit/input";
 import { TOUCH_PAD, TOOLBAR } from "../data/keys.js";
 import { THEME, TOUCH, TEXT } from "../data/view.js";
+import { footNeedsAttention, hasFootItem } from "../input/foot.js";
 
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
+/** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * ボタンの列を作る。情報パネルの上に置く。
+ * ボタンの列を作る。情報パネルの上に置く。足元のボタンはアイテムの上にいるときだけ出し、持ち物がいっぱいなら目立たせる（GD 26.2・26.3）。
  * @param {(input: KeyAction) => void} onInput
- * @returns {{ element: HTMLElement }}
+ * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
  */
 export function createToolbar(onInput) {
   const element = document.createElement("div");
-  Object.assign(element.style, { display: "grid", gridTemplateColumns: `repeat(${TOOLBAR.length}, 1fr)`, gap: `${TOUCH.gap}px`, flex: "none" });
+  Object.assign(element.style, { display: "flex", gap: `${TOUCH.gap}px`, flex: "none" });
+  /** @type {HTMLButtonElement[]} アイテムの上にいるときだけ出すボタン */
+  const footButtons = [];
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
@@ -27,14 +31,26 @@ export function createToolbar(onInput) {
     Object.assign(label.style, { fontSize: "0.68em", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" });
     button.append(icon, label);
     Object.assign(button.style, {
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
+      display: "flex", flex: "1 1 0", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
       height: `${TOUCH.toolbarHeight}px`, padding: "0", font: "inherit", lineHeight: "1.1", color: THEME.text, background: THEME.panel,
       border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
     });
     button.addEventListener("click", () => onInput(b.input));
+    if (b.footOnly) footButtons.push(button);
     element.append(button);
   }
-  return { element };
+  return {
+    element,
+    update(state) {
+      const show = hasFootItem(state);
+      const loud = footNeedsAttention(state);
+      for (const b of footButtons) {
+        b.style.display = show ? "flex" : "none";
+        b.style.borderColor = loud ? THEME.accent : THEME.border;
+        b.style.color = loud ? THEME.accent : THEME.text;
+      }
+    },
+  };
 }
 
 /**
@@ -64,10 +80,21 @@ export function createTouchPad(onInput) {
  * @returns {{ element: HTMLElement, update: (showPad: boolean) => void }}
  */
 export function createPadSettingRow(onToggle) {
+  return createToggleRow(TEXT.padSetting, TEXT.padState, onToggle);
+}
+
+/**
+ * 設定画面に入れる「名前: 状態」の行（押すと切り替える）。
+ * @param {string} label
+ * @param {(on: boolean) => string} stateText
+ * @param {() => void} onToggle
+ * @returns {{ element: HTMLElement, update: (on: boolean) => void }}
+ */
+export function createToggleRow(label, stateText, onToggle) {
   const element = document.createElement("div");
   Object.assign(element.style, { display: "flex", alignItems: "center", gap: "8px" });
   const name = document.createElement("span");
-  name.textContent = TEXT.padSetting;
+  name.textContent = label;
   Object.assign(name.style, { flex: "1", color: THEME.text });
   const button = document.createElement("button");
   button.type = "button";
@@ -77,5 +104,5 @@ export function createPadSettingRow(onToggle) {
   });
   button.addEventListener("click", onToggle);
   element.append(name, button);
-  return { element, update: (showPad) => { button.textContent = TEXT.padState(showPad); } };
+  return { element, update: (on) => { button.textContent = stateText(on); } };
 }

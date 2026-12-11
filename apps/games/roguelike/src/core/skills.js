@@ -1,5 +1,5 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
-import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
+import { HERO_SKILLS, LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
 
@@ -8,7 +8,7 @@ import { pushLog } from "./log.js";
 /** @typedef {{ id: string, cd: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える） */
 /** @typedef {{ sleep: number, poison: number, bind: number }} Ailments 状態異常の残りターン（0 なら無し） */
 /** @typedef {{ atk: number, def: number, turns: number }} Buff 能力アップ（倍率と残りターン） */
-/** @typedef {{ allyId: number, skill: string }} SkillOffer 4 つ埋まった仲間が新しいスキルを覚えようとしている（返事待ち） */
+/** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
 
 /** @returns {Ailments} 状態異常なし */
 export function noAilments() {
@@ -31,6 +31,7 @@ export function rollLearn(rng, species, level, known) {
 
 /**
  * 出現したときのスキル: Lv1 から level まで 1 つずつ習得判定をしたのと同じ（4 つ埋まっていればランダムに入れ替える）。fixed（ボス）は必ず持つ。
+ * それでも minAtSpawn に足りなければ、候補のうち覚えられる Lv がいちばん低いものから足す（GD 21.2: Lv1 でも最低 1 つ）。
  * @param {Rng} rng
  * @param {string} species
  * @param {number} level
@@ -46,6 +47,12 @@ export function initialSkills(rng, species, level) {
     if (!id) continue;
     if (skills.length < SKILL_RULES.max) skills.push({ id, cd: 0 });
     else skills[rng.int(0, SKILL_RULES.max - 1)] = { id, cd: 0 };
+  }
+  while (skills.length < SKILL_RULES.minAtSpawn) {
+    const rest = (LEARNSETS[species]?.learn ?? []).filter((c) => !skills.some((k) => k.id === c.id));
+    if (rest.length === 0) break;
+    const lowest = Math.min(...rest.map((c) => c.level));
+    skills.push({ id: rng.pick(rest.filter((c) => c.level === lowest)).id, cd: 0 });
   }
   return skills;
 }
@@ -68,8 +75,41 @@ export function allyLearn(draft, rng, ally, level, name) {
     return;
   }
   if (draft.skillOffer) return;
-  draft.skillOffer = { allyId: ally.id, skill: id };
+  draft.skillOffer = { who: ally.id, skill: id };
   pushLog(draft, MESSAGES.learnFull(name, skillById(id).name));
+}
+
+/**
+ * 主人公が level に上がったときの習得（GD 21.1）: 候補のうち level 以下でまだ覚えていないものから 1 つ（rng は 1 回進む。候補がなければ進まない）。
+ * 空きがあれば覚え、6 つ埋まっていれば忘れるものを選ぶ返事待ち（skillOffer）にする。返事待ちがすでにあれば、この回は覚えない。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {number} level
+ */
+export function heroLearn(draft, rng, level) {
+  const p = draft.player;
+  const candidates = HERO_SKILLS.learn.filter((c) => c.level <= level && !p.skills.some((k) => k.id === c.id));
+  if (candidates.length === 0) return;
+  const id = rng.pick(candidates).id;
+  if (p.skills.length < HERO_SKILLS.max) {
+    p.skills.push({ id, cd: 0 });
+    pushLog(draft, MESSAGES.learned(MESSAGES.you, skillById(id).name));
+    return;
+  }
+  if (draft.skillOffer) return;
+  draft.skillOffer = { who: "player", skill: id };
+  pushLog(draft, MESSAGES.learnFull(MESSAGES.you, skillById(id).name));
+}
+
+/**
+ * 覚えようとしている者（主人公か仲間）。いなければ null。
+ * @param {GameState} state
+ * @param {SkillOffer} offer
+ * @returns {{ skills: SkillSlot[] } | null}
+ */
+export function learnerOf(state, offer) {
+  if (offer.who === "player") return state.player;
+  return state.allies.find((a) => a.id === offer.who) ?? null;
 }
 
 /**
@@ -80,12 +120,12 @@ export function allyLearn(draft, rng, ally, level, name) {
 export function answerLearn(draft, forget) {
   const offer = draft.skillOffer;
   draft.skillOffer = null;
-  const ally = offer && draft.allies.find((a) => a.id === offer.allyId);
-  if (!offer || !ally) return;
+  const unit = offer && learnerOf(draft, offer);
+  if (!offer || !unit) return;
   const name = (/** @type {(id: string) => string} */ (id) => skillById(id).name);
-  if (forget === null || !ally.skills[forget]) { pushLog(draft, MESSAGES.learnSkipped(name(offer.skill))); return; }
-  pushLog(draft, MESSAGES.learnReplaced(name(ally.skills[forget].id), name(offer.skill)));
-  ally.skills[forget] = { id: offer.skill, cd: 0 };
+  if (forget === null || !unit.skills[forget]) { pushLog(draft, MESSAGES.learnSkipped(name(offer.skill))); return; }
+  pushLog(draft, MESSAGES.learnReplaced(name(unit.skills[forget].id), name(offer.skill)));
+  unit.skills[forget] = { id: offer.skill, cd: 0 };
 }
 
 /**

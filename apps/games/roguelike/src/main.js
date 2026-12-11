@@ -10,8 +10,9 @@ import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
 import { createGameSound } from "./ui/sound.js";
-import { createPadSettingRow } from "./ui/controls.js";
-import { createControlSettingsStore } from "./ui/control-settings.js";
+import { createPadSettingRow, createToggleRow } from "./ui/controls.js";
+import { createControlSettingsStore, loadControlSettings } from "./ui/control-settings.js";
+import { TEXT } from "./data/view.js";
 import { createClicks } from "./input/clicks.js";
 import { createCommands } from "./input/commands.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
@@ -65,12 +66,13 @@ const useSave = !debugBoss && !new URLSearchParams(location.search).has("seed");
 const saved = useSave ? saves.load() : null;
 
 const controlStore = createControlSettingsStore();
+const settings = loadControlSettings(controlStore);
 const root = getRoot();
 let state = saved ?? newGame(chooseSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  helpOpen: false, showPad: controlStore.load().showPad, facing: HERO_START_FACING,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  helpOpen: false, showPad: settings.showPad, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -88,7 +90,8 @@ const screen = createRenderer(root, {
   onDescend: () => dispatch({ type: "descend" }),
   onLearn: (forget) => dispatch({ type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
-  onCancelAim: () => { view.aiming = null; redraw(); },
+  onFootChoose: (i) => commands.chooseFoot(i),
+  onCancelAim: () => { view.aiming = view.skillAim = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
   onCloseHelp: () => { view.helpOpen = false; redraw(); },
   onInput: handleInput,
@@ -104,19 +107,21 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const clicks = createClicks({
-  state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null,
+  state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !state.skillOffer,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !state.skillOffer && !view.foot,
 });
-const padRow = createPadSettingRow(() => { view.showPad = !view.showPad; controlStore.save({ showPad: view.showPad }); redraw(); });
+const padRow = createPadSettingRow(() => { view.showPad = settings.showPad = !settings.showPad; controlStore.save(settings); redraw(); });
+const pickupRow = createToggleRow(TEXT.autoPickupSetting, TEXT.onOff, () => { settings.autoPickup = !settings.autoPickup; controlStore.save(settings); redraw(); });
 
-const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: [padRow.element] });
+const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: [padRow.element, pickupRow.element] });
 
 function redraw() {
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
   padRow.update(view.showPad);
+  pickupRow.update(settings.autoPickup);
 }
 
 /**
@@ -125,6 +130,7 @@ function redraw() {
  */
 function dispatch(action) {
   if (!view.started) return;
+  if (action.type === "move") action = { ...action, pickup: settings.autoPickup }; // 自動で拾うか（GD 26.1）
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
   view.facing = facing;
@@ -143,7 +149,7 @@ function dispatch(action) {
     }
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
-    view.equipPick = view.aiming = null;
+    view.equipPick = view.aiming = view.skillAim = view.foot = null;
     view.mapOpen = false;
     closeMenus();
     clicks.stop();
@@ -187,7 +193,14 @@ function handleInput(input) {
     else if (input.type === "close") { view.aiming = null; redraw(); }
     return;
   }
-  if (state.skillOffer) { // スキルを忘れる選択: 1〜4 で忘れる、Esc で覚えない
+  if (view.foot) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
+  if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
+    const slot = view.skillAim;
+    if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
+    else if (input.type === "close") { view.skillAim = null; redraw(); }
+    return;
+  }
+  if (state.skillOffer) { // スキルを忘れる選択: 番号キーで忘れる、Esc で覚えない
     if (input.type === "slot") dispatch({ type: "learn", forget: input.index });
     else if (input.type === "close") dispatch({ type: "learn", forget: null });
     return;
@@ -217,6 +230,18 @@ function handleInput(input) {
       return;
     case "slot":
       if (view.inventoryOpen) commands.chooseItem(input.index);
+      else if (view.alliesOpen && state.allies[input.index]) commands.cycleTactic(state.allies[input.index].id); // P のあと番号キー: その仲間の作戦
+      return;
+    case "tactic":
+      commands.cycleTactic(input.id);
+      return;
+    case "foot":
+      closeMenus();
+      commands.openFoot();
+      return;
+    case "skill":
+      closeMenus();
+      commands.chooseSkill(input.slot);
       return;
     case "close":
       if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }

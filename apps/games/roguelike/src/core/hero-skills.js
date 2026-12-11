@@ -1,0 +1,124 @@
+// 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt）。ほかの種類の効果は skill-ai.js の useSkill と共通。
+import { chebyshev, isDir, step } from "@kit/grid";
+import { HERO_SKILLS, skillById } from "../data/skills.js";
+import { MESSAGES } from "../data/messages.js";
+import { canStep } from "./map.js";
+import { canSee } from "./vision.js";
+import { allyPower, playerPower } from "./effective.js";
+import { pushEvent, pushLog } from "./log.js";
+import { freeCellNear } from "./allies.js";
+import { wardsAilments } from "./gear-effects.js";
+import { useSkill } from "./skill-ai.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {import("@kit/grid").Dir} Dir */
+/** @typedef {import("./skill-ai.js").Unit} Unit */
+/** @typedef {import("./monster.js").Ally} Ally */
+
+/**
+ * スキルを使うときに向きを選ぶか（strike・ranged・status）。
+ * @param {string} id スキルの id
+ * @returns {boolean}
+ */
+export function skillNeedsDir(id) {
+  return HERO_SKILLS.aimed.includes(skillById(id).kind);
+}
+
+/**
+ * 主人公の slot 番目のスキルの相手。使えない（スキルがない・クールタイム中・向きが要るのに無い）なら null、届く相手がいなければ空の配列。
+ * strike は dir の隣の敵、ranged・status は dir へまっすぐ range マスまでの最初の敵（味方は越える。壁で止まる）、area・daunt は range 以内の見えている敵すべて、
+ * heal は自分、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間。
+ * @param {GameState} state
+ * @param {number} slot
+ * @param {Dir} [dir]
+ * @returns {Unit[] | null}
+ */
+export function heroSkillTargets(state, slot, dir) {
+  const s = state.player.skills[slot];
+  if (!s || s.cd > 0) return null;
+  const skill = skillById(s.id);
+  const p = state.player;
+  if (skillNeedsDir(s.id) && !isDir(dir)) return null;
+  const range = skill.range ?? 1;
+  const seen = state.monsters.filter((m) => canSee(state.map, p, m));
+  switch (skill.kind) {
+    case "strike": {
+      const to = step(p, /** @type {Dir} */ (dir));
+      return canStep(state.map, p, to) ? seen.filter((m) => m.x === to.x && m.y === to.y) : [];
+    }
+    case "ranged":
+    case "status": {
+      let at = { x: p.x, y: p.y };
+      for (let i = 0; i < range; i++) {
+        const next = step(at, /** @type {Dir} */ (dir));
+        if (!canStep(state.map, at, next)) break;
+        at = next;
+        const m = seen.find((u) => u.x === at.x && u.y === at.y);
+        if (m) return [m];
+      }
+      return [];
+    }
+    case "area":
+    case "daunt":
+      return seen.filter((m) => chebyshev(p, m) <= range && (range > 1 || canStep(state.map, p, m)));
+    case "heal":
+      return [p];
+    case "buff":
+      return [p, ...state.allies.filter((a) => chebyshev(p, a) <= range)];
+    case "partyHeal":
+      return [p, ...state.allies];
+    case "summon":
+      return state.allies.filter((a) => chebyshev(p, a) > range);
+  }
+  return [];
+}
+
+/**
+ * 主人公が slot 番目のスキルを使う（heroSkillTargets が空でない配列のときだけ呼ぶ）。クールタイムを入れ、効果を出す。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {number} slot
+ * @param {Dir} [dir]
+ */
+export function useHeroSkill(draft, rng, slot, dir) {
+  const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir));
+  const s = draft.player.skills[slot];
+  const skill = skillById(s.id);
+  if (!["partyHeal", "summon", "daunt"].includes(skill.kind)) {
+    useSkill(draft, rng, draft.player, { slot, targets }, false);
+    return;
+  }
+  s.cd = skill.cooldown;
+  const p = draft.player;
+  pushLog(draft, MESSAGES.skillUsed(MESSAGES.you, skill.name));
+  pushEvent(draft, { kind: "skill", at: { x: p.x, y: p.y }, unit: "player", skill: skill.id });
+  if (skill.kind === "partyHeal") {
+    for (const u of /** @type {(import("./reduce.js").Player | Ally)[]} */ (targets)) {
+      const max = u === p ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (u)).hp;
+      const amount = Math.max(0, Math.min(max - u.hp, Math.floor(max * (skill.power ?? 0))));
+      u.hp += amount;
+      pushEvent(draft, { kind: "heal", unit: u === p ? "player" : /** @type {Ally} */ (u).id, amount });
+    }
+    pushLog(draft, MESSAGES.partyHealed);
+  } else if (skill.kind === "summon") {
+    for (const a of /** @type {Ally[]} */ (targets)) {
+      const to = freeCellNear(draft, p);
+      if (!to) break;
+      pushEvent(draft, { kind: "effect", at: { x: a.x, y: a.y }, effect: "warp" });
+      a.x = to.x;
+      a.y = to.y;
+      a.goal = null;
+      pushEvent(draft, { kind: "effect", at: { x: a.x, y: a.y }, effect: "warp" });
+    }
+    pushLog(draft, MESSAGES.summoned(targets.length));
+  } else {
+    const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
+    for (const m of targets) {
+      if (wardsAilments(m)) continue;
+      m.ail[ail] = Math.max(m.ail[ail], skill.turns ?? 1);
+      pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: ail });
+    }
+    pushLog(draft, MESSAGES.daunted(targets.length));
+  }
+}

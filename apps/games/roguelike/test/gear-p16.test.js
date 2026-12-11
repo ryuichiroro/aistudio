@@ -139,7 +139,7 @@ test("学びの耳飾り: 得る経験値が 1.5 倍", () => {
   s.player.level = 1;
   s.player.exp = 0;
   s.player.equipment.accessory = "earring";
-  gainExp(s, 4);
+  gainExp(s, fixedRng(false), 4);
   assert.equal(s.player.exp, 6);
 });
 

@@ -1,12 +1,14 @@
 // スキル（GD 16 章）: 名前・効果・数値・種族ごとの習得候補。スキルを足すときは SKILLS に 1 件、覚えさせる種族の LEARNSETS に 1 行足す。
 
 /**
- * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status"} SkillKind
+ * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt"} SkillKind
+ * partyHeal・summon・daunt は主人公専用（GD 21 章。使い方は core/hero-skills.js）
  * @typedef {"sleep" | "poison" | "bind"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
- * @property {SkillKind} kind strike 隣の敵 / ranged 直線 2〜range マス先の敵（味方越しにも届く）/ area 周囲 8 マスの敵すべて / heal 自分か range 以内の味方 / buff 自分と range 以内の味方 / status range 以内の見えている敵
+ * @property {SkillKind} kind strike 隣の敵 / ranged 直線 2〜range マス先の敵（味方越しにも届く）/ area 周囲 8 マスの敵すべて / heal 自分か range 以内の味方 / buff 自分と range 以内の味方 / status range 以内の見えている敵 /
+ *   partyHeal 自分と仲間全員を回復 / summon range より離れた仲間をそばへ呼ぶ / daunt range 以内の見えている敵すべてを状態異常に
  * @property {number} cooldown 使ってから再び使えるまでのターン数
  * @property {string} desc 説明（ステータス画面・調べる）
  * @property {number} [power] 攻撃は攻撃力の倍率、回復は最大 HP に対する割合
@@ -28,12 +30,16 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "drowse", name: "まどろみ粉", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 7, desc: "2 マス以内の敵を 3 ターン眠らせる（攻撃を受けると起きる）" },
   { id: "venom", name: "にじみ毒", kind: "status", ail: "poison", range: 1, turns: 5, cooldown: 5, desc: "隣の敵を 5 ターン毒にする（毎ターン HP が減る。HP 1 で止まる）" },
   { id: "vines", name: "つる縛り", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵の足を 3 ターン止める（攻撃はできる）" },
+  // 主人公専用（GD 21 章）
+  { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 12, desc: "自分と仲間全員の HP を最大の 20% 回復" },
+  { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
+  { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, cooldown: 7, desc: "周りの敵すべてを 2 ターンひるませる（動けない。攻撃を受けると我に返る）" },
 ]).map((s) => Object.freeze(s)));
 
 /** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス） */
 export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */ ({
   mokori: { learn: [{ id: "whirl", level: 3 }, { id: "soothe", level: 5 }, { id: "rally", level: 8 }] },
-  tsunousa: { learn: [{ id: "rockbreak", level: 2 }, { id: "needle", level: 4 }, { id: "rally", level: 7 }] },
+  tsunousa: { learn: [{ id: "needle", level: 2 }, { id: "rockbreak", level: 4 }, { id: "rally", level: 7 }] },
   karatoge: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 4 }, { id: "vines", level: 7 }] },
   hibachi: { learn: [{ id: "sparks", level: 3 }, { id: "venom", level: 4 }, { id: "drowse", level: 6 }] },
   tsuchikure: { learn: [{ id: "shell", level: 3 }, { id: "vines", level: 5 }, { id: "rockbreak", level: 7 }, { id: "whirl", level: 9 }] },
@@ -42,10 +48,24 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
 }));
 
 /**
- * スキルの決まり: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率、healBelow AI が回復を使う HP の割合、
+ * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
  * poison 毒の 1 ターンの減り（最大 HP × ratio、最低 min。HP 1 で止まる）
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.4, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.8, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
+
+/**
+ * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップのたびに 1 つ選ぶ候補（覚えられる Lv）。
+ * 方向が要るのは strike・ranged・status（盤面のクリックか移動キーで向きを決める）
+ */
+export const HERO_SKILLS = Object.freeze({
+  max: 6,
+  learn: Object.freeze([
+    { id: "rockbreak", level: 2 }, { id: "needle", level: 2 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
+    { id: "glare", level: 4 }, { id: "kinship", level: 4 }, { id: "rally", level: 5 }, { id: "sparks", level: 5 },
+    { id: "beckon", level: 6 }, { id: "soothe", level: 6 }, { id: "vines", level: 7 },
+  ].map((c) => Object.freeze(c))),
+  aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status"])),
+});
 
 /**
  * id からスキルを引く。

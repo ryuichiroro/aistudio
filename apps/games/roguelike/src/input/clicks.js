@@ -1,7 +1,8 @@
 // クリック・タップの操作（GD 17.2）: 盤面のマス・持ち物・自分のクリックを、メニューか入力に変える。床のクリックで自動移動する。
 import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
 import { visibleMonsterAt } from "../core/command.js";
-import { canDrop, canPickUp } from "../core/items.js";
+import { canDrop } from "../core/items.js";
+import { hasFootItem } from "./foot.js";
 import { isWalkable } from "../core/map.js";
 import { walkStep, walkStop } from "../core/walk.js";
 import { isAimed, itemById } from "../data/items.js";
@@ -20,7 +21,7 @@ import { AUTO_WALK, TEXT } from "../data/view.js";
  * @property {(action: Action) => void} dispatch
  * @property {(input: KeyAction) => void} input キーと同じ入力（投げる向きの選択中なら向きになる）
  * @property {(index: number) => void} chooseItem 持ち物を選ぶ（装備は相手選び、投げる物は向き選び、ほかは使う）
- * @property {() => boolean} aiming 投げる向きを選んでいるか
+ * @property {() => boolean} aiming 投げる向き・スキルの向きを選んでいるか
  * @property {(cell: Point) => void} face クリックしたマスの方向を向く（GD 20 章）
  * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
  */
@@ -75,7 +76,7 @@ export function createClicks(ctx) {
       if (cell.x === p.x && cell.y === p.y) {
         ctx.screen.popup.open(TEXT.sheetPlayerTitle, [
           { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
-          { label: TEXT.menuPickup, onClick: () => ctx.input({ type: "pickup" }), disabled: !canPickUp(state) },
+          { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFootItem(state) },
           { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
         ], left, top);
         return;

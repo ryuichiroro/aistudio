@@ -83,6 +83,18 @@ export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistanc
 export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7 });
 
 /**
+ * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。
+ * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。
+ * tactics 作戦の並び（切り替えの順。先頭が標準）
+ */
+export const ALLY_TACTICS = Object.freeze({
+  farDistance: 4, retreatSteps: 2, retreatTurns: 5, lowHpRatio: 0.3,
+  tactics: Object.freeze(/** @type {const} */ (["together", "follow", "free"])),
+});
+
+/** @typedef {"together" | "follow" | "free"} Tactic 仲間の作戦: いっしょに戦う / ついてきて（攻撃しない）/ 自由に戦う */
+
+/**
  * 経験値の配分（GD 5 章）: 得る経験値 = floor(基本経験値 × 割合)、最低 min。
  * killer は倒した者（プレイヤーか仲間）、others はそれ以外のプレイヤー・仲間（離脱した仲間は除く）
  */
@@ -103,8 +115,15 @@ export const FLOOR_SCALE = Object.freeze({ perFloor: 0.1 });
  */
 export const MIDBOSS = Object.freeze({ levelBonus: 1, statScale: 1.25, leash: 2 });
 
+/**
+ * 中ボスの置き場所と予兆（GD 26.5）: 中ボスは部屋の入口から doorDistance マス以上（チェビシェフ）、壁から wallMargin マス以上離す。
+ * 置けなければ部屋を 1 マスずつ広げる（最大 growSteps 回）。予兆は中ボスの部屋まで道のりで omenDistance マス以内に近づいたとき。
+ * 中ボスは相手に気づいた最初の noticeTurns ターンは動かない
+ */
+export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, growSteps: 8, omenDistance: 10, noticeTurns: 1 });
+
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 3 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 5 });

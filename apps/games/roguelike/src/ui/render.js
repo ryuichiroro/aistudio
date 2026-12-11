@@ -23,14 +23,16 @@ import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
 import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
+import { createSkillBar } from "./skill-bar.js";
+import { createFootDialog } from "./foot.js";
 import { initLayout, applyLayout } from "./layout.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
- * aiming は投げる向きを選んでいる持ち物の位置（選んでいなければ null）
+ * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）
  * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、showPad は 8 方向パッドを出すか
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -44,6 +46,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {() => void} onDescend 階段の確認で進む
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
  * @property {() => void} onStay 階段の確認でとどまる
+ * @property {(index: number) => void} onFootChoose 足元の画面で選んだ（選択肢の番目）
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
  * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（保存した続きを捨てる）
@@ -54,7 +57,7 @@ import { initLayout, applyLayout } from "./layout.js";
 /**
  * root の中に画面を作る。表示領域いっぱいに広げ、横長なら盤面の右、縦長なら盤面の下に情報パネルを置く。
  * キャラの待機アニメ・演出・ボス部屋の炎と表示領域の変化には自分で描き直す（演出は state.events から作る）。
- * 情報パネルには、よく使う操作のボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
+ * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
  * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu> }}
@@ -78,7 +81,7 @@ export function createRenderer(root, handlers) {
     const rect = root.getBoundingClientRect();
     handlers.onUse(index, x - rect.left, y - rect.top);
   });
-  const allyCards = createAllyCards(openAlly);
+  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }));
   const scroll = document.createElement("div");
   scroll.append(log, inventory.element, allyCards.element);
   const menu = createMonsterMenu({ onAttack: handlers.onAttack, onApproach: handlers.onApproach });
@@ -89,6 +92,7 @@ export function createRenderer(root, handlers) {
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
+  const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const fx = createFx({ reduced: () => motion.matches });
   const banner = document.createElement("div");
@@ -99,11 +103,12 @@ export function createRenderer(root, handlers) {
   board.element.append(banner);
   const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
   const toolbar = createToolbar(handlers.onInput);
+  const skillBar = createSkillBar(handlers.onInput, tooltip);
   const pad = createTouchPad(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame });
   const side = document.createElement("div");
-  side.append(toolbar.element, scroll, pad.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, aim.element, overlay.element, help.element, screens.element);
+  side.append(toolbar.element, skillBar.element, scroll, pad.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, aim.element, overlay.element, help.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: pad.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -183,7 +188,10 @@ export function createRenderer(root, handlers) {
       overlay.update(state, view);
       stairs.update(state);
       learn.update(state);
-      aim.update(state, view.aiming);
+      aim.update(state, view.aiming, view.skillAim);
+      skillBar.update(state, view.skillAim);
+      toolbar.update(state);
+      foot.update(state, view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));
     },

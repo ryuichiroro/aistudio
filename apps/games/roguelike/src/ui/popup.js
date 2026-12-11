@@ -1,4 +1,4 @@
-// 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・足元を拾う・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
+// 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
 import { THEME, MENU_WIDTH } from "../data/view.js";
 
 /** @typedef {{ label: string, onClick: () => void, disabled?: boolean }} PopupItem */

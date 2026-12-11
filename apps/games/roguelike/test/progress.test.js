@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
 import { reduce, createGame } from "../src/core/reduce.js";
 import { expForNext, gainExp, scoreOf } from "../src/core/progress.js";
 import { playerStats } from "../src/core/stats.js";
@@ -29,7 +30,7 @@ test("必要経験値は floor(8 × L²)", () => {
 test("経験値で必要なだけレベルが上がり、増えた最大 HP の分だけ回復する", () => {
   const s = fromAscii(["###", "#@#", "###"]);
   s.player.hp = 3;
-  gainExp(s, 40); // 8 で Lv2、32 で Lv3
+  gainExp(s, createRng(1), 40); // 8 で Lv2、32 で Lv3
   assert.equal(s.player.level, 3);
   assert.equal(s.player.exp, 40);
   assert.equal(s.player.hp, 3 + playerStats(3).hp - playerStats(1).hp);
@@ -38,7 +39,7 @@ test("経験値で必要なだけレベルが上がり、増えた最大 HP の�
 
 test("最大 Lv で止まる", () => {
   const s = fromAscii(["###", "#@#", "###"]);
-  gainExp(s, 10 ** 7);
+  gainExp(s, createRng(1), 10 ** 7);
   assert.equal(s.player.level, LEVEL.maxLevel);
 });
 

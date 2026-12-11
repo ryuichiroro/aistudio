@@ -40,6 +40,7 @@ export function playerSheet(state) {
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
       ...equipmentLines(p.equipment),
+      ...skillLines(p),
       TEXT.sheetEffects(effects),
       TEXT.sheetRecord(state),
     ],

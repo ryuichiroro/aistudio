@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findPath } from "@kit/pathfinding";
+import { distanceField, findPath } from "@kit/pathfinding";
 
 /**
  * 図から start / goal / canPass を作る。# 壁、S 開始、G 目標。斜めは角を挟む 2 マスが両方通れるときだけ。
@@ -98,4 +98,20 @@ test("同じ入力からは同じ経路", () => {
   const a = findPath(m.start, m.goal, m);
   assert.deepEqual(a, findPath(m.start, m.goal, m));
   assertValid(m, /** @type {any[]} */ (a));
+});
+
+test("distanceField: 8 方向の歩数、壁の向こうは回り道、届かないマスと limit を超えるマスは -1", () => {
+  const rows = ["....", ".##.", "...#", "##.#"];
+  const open = (/** @type {{ x: number, y: number }} */ p) => rows[p.y][p.x] !== "#";
+  const field = distanceField({ x: 0, y: 0 }, { width: 4, height: 4, canPass: (_, to) => open(to) });
+  assert.equal(field[0], 0);
+  assert.equal(field[1 * 4 + 0], 1);
+  assert.equal(field[2 * 4 + 1], 2);
+  assert.equal(field[3 * 4 + 2], 3);
+  assert.equal(field[1 * 4 + 1], -1, "壁");
+  assert.equal(field[3 * 4 + 3], -1, "壁");
+  const near = distanceField({ x: 0, y: 0 }, { width: 4, height: 4, canPass: (_, to) => open(to), limit: 2 });
+  assert.equal(near[3 * 4 + 2], -1, "limit を超える");
+  assert.equal(near[2 * 4 + 1], 2);
+  assert.ok(distanceField({ x: 9, y: 0 }, { width: 4, height: 4, canPass: () => true }).every((d) => d === -1));
 });
