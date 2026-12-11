@@ -2,6 +2,7 @@
 import { COLOR, FONT, RADIUS } from "@kit/styles";
 
 /** @typedef {{ left: number, top: number, width: number, height: number }} Rect */
+/** @typedef {{ text: string, rect: Rect }} AreaTip 出す中身と、位置決めの基準（画面座標） */
 
 /**
  * 出す位置を決める。基準の上に中央揃えで出し、上に入らなければ下に出す。画面の外へははみ出さない。
@@ -36,6 +37,8 @@ function clamp(v, min, max) {
  * @typedef {object} Tooltip
  * @property {HTMLElement} element 浮かせて表示する要素（document.body に追加済み）
  * @property {(target: HTMLElement, content: () => string) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）
+ * @property {(target: HTMLElement, at: (clientX: number, clientY: number) => AreaTip | null) => void} attachArea target の中の場所ごとに中身を変える（盤面のマスなど）。
+ *   マウスは動くたびに at を呼び、中身か基準が変われば出し直す（null なら消す）。指では長押しした場所で呼ぶ
  * @property {() => void} hide 消す（中身が変わったときなどに呼ぶ）
  * @property {() => void} dispose 要素を取り除き、文書全体の監視をやめる
  */
@@ -59,14 +62,14 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   });
   doc.body.append(element);
 
-  /** @param {HTMLElement} target @param {string} text */
-  const show = (target, text) => {
+  /** @param {Rect} anchor @param {string} text */
+  const show = (anchor, text) => {
     element.textContent = text;
     element.style.visibility = "hidden";
     element.style.display = "block";
     const tip = element.getBoundingClientRect();
     const view = doc.documentElement;
-    const p = placeTooltip(target.getBoundingClientRect(), tip, { width: view.clientWidth, height: view.clientHeight }, gap);
+    const p = placeTooltip(anchor, tip, { width: view.clientWidth, height: view.clientHeight }, gap);
     element.style.left = `${p.left}px`;
     element.style.top = `${p.top}px`;
     element.style.visibility = "visible";
@@ -78,42 +81,67 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   doc.addEventListener("pointerdown", onDocDown, true);
   doc.addEventListener("scroll", hide, true);
 
+  /**
+   * 指の長押しで出す（出したら次に触ると消える）。長押しで出したときは、離したときの click を target に届けない。
+   * @param {HTMLElement} target
+   * @param {(clientX: number, clientY: number) => AreaTip | null} at 押した場所の中身
+   */
+  const holdToShow = (target, at) => {
+    Object.assign(target.style, { userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    let start = { x: 0, y: 0 };
+    let swallowClick = false;
+    const cancel = () => { clearTimeout(timer); timer = undefined; };
+    target.addEventListener("pointerdown", (e) => {
+      swallowClick = false;
+      if (e.pointerType === "mouse") return;
+      start = { x: e.clientX, y: e.clientY };
+      cancel();
+      timer = setTimeout(() => {
+        timer = undefined;
+        const tip = at(start.x, start.y);
+        if (!tip) return;
+        swallowClick = true;
+        show(tip.rect, tip.text);
+        pinned = true;
+      }, longPressMs);
+    });
+    target.addEventListener("pointermove", (e) => {
+      if (timer !== undefined && Math.hypot(e.clientX - start.x, e.clientY - start.y) > moveTolerance) cancel();
+    });
+    target.addEventListener("pointerup", cancel);
+    target.addEventListener("pointercancel", cancel);
+    target.addEventListener("contextmenu", (e) => e.preventDefault());
+    target.addEventListener("click", (e) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  };
+
   return {
     element,
     hide,
     attach(target, content) {
-      Object.assign(target.style, { userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
-      /** @type {ReturnType<typeof setTimeout> | undefined} */
-      let timer;
-      let start = { x: 0, y: 0 };
-      let swallowClick = false;
-      const cancel = () => { clearTimeout(timer); timer = undefined; };
-      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(target, content()); });
+      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(target.getBoundingClientRect(), content()); });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
-      target.addEventListener("pointerdown", (e) => {
-        swallowClick = false;
-        if (e.pointerType === "mouse") return;
-        start = { x: e.clientX, y: e.clientY };
-        cancel();
-        timer = setTimeout(() => {
-          timer = undefined;
-          swallowClick = true;
-          show(target, content());
-          pinned = true;
-        }, longPressMs);
-      });
+      holdToShow(target, () => ({ text: content(), rect: target.getBoundingClientRect() }));
+    },
+    attachArea(target, at) {
+      let shown = "";
       target.addEventListener("pointermove", (e) => {
-        if (timer !== undefined && Math.hypot(e.clientX - start.x, e.clientY - start.y) > moveTolerance) cancel();
+        if (e.pointerType !== "mouse") return;
+        const tip = at(e.clientX, e.clientY);
+        const key = tip ? `${tip.text}|${tip.rect.left}|${tip.rect.top}` : "";
+        if (key === shown && (key === "" || element.style.display !== "none")) return;
+        shown = key;
+        if (tip) show(tip.rect, tip.text);
+        else hide();
       });
-      target.addEventListener("pointerup", cancel);
-      target.addEventListener("pointercancel", cancel);
-      target.addEventListener("contextmenu", (e) => e.preventDefault());
-      target.addEventListener("click", (e) => {
-        if (!swallowClick) return;
-        swallowClick = false;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }, true);
+      target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { shown = ""; hide(); } });
+      holdToShow(target, (x, y) => at(x, y));
     },
     dispose() {
       doc.removeEventListener("pointerdown", onDocDown, true);

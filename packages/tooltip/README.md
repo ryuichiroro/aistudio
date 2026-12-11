@@ -3,6 +3,7 @@
 - `createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, document }?): Tooltip` … 浮かせる要素を 1 つ作り document.body に足す（ブラウザ専用）
   - `tooltip.attach(target, content: () => string)` … マウスを乗せると出し、離すと消す。指では長押しで出し、次にどこかを触ると消える。content は出すたびに呼ぶ（`\n` で改行）
   - 長押しで出したときは、指を離したときの click を target に届けない
+  - `tooltip.attachArea(target, at: (clientX, clientY) => { text, rect } | null)` … target の中の場所ごとに中身を変える（盤面のマスなど）。マウスは動くたびに at を呼び、中身か基準 rect が変わったら出し直す（null で消す）。指では長押しした場所で呼ぶ
   - `tooltip.hide()` … 消す（target を描き直すときなどに呼ぶ） / `tooltip.dispose()` … 取り除く
 - `placeTooltip(anchor: Rect, tip: { width, height }, viewport: { width, height }, gap = 6): { left, top }` … 位置決め。基準の上に中央揃え、入らなければ下。画面の外にはみ出さない
 
