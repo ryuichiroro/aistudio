@@ -21,6 +21,10 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   enemyMiss: (name) => `${name}の攻撃をかわした。`,
   playerDown: "あなたは力尽きた……",
+  /** @param {string} name */
+  wake: (name) => `${name}が目を覚ました！`,
+  /** @param {string} name */
+  flee: (name) => `${name}は逃げ出した！`,
   bossArrive: "奥から重い足音が響く。この階の主がいる……",
   /** @param {string} name */
   /** @param {string} name */

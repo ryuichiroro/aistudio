@@ -1,8 +1,8 @@
 // モンスターの生成と出現（GD 6 章）。
-import { toIndex } from "@kit/grid";
+import { DIRECTIONS, step, toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
-import { BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
+import { BEHAVIOR, BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
@@ -32,6 +32,8 @@ import { initialSkills, noAilments } from "./skills.js";
  * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
  * @property {boolean} [split] 分裂する中ボスがもう分かれたか
  * @property {number} [by] 手下なら呼んだ中ボスの id
+ * @property {boolean} [dormant] 眠っている（最初は眠っている種族。近づかれるか傷を負うと起きる。GD 28 章）
+ * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
  * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
@@ -123,12 +125,32 @@ export function monsterStats(m) {
 }
 
 /**
- * その階に通常の出現で出る種族の id（ボスは含まない）。
+ * その階に通常の出現で出る種族の id（ボス・専用の中ボスは含まない）。theme を渡すと、ほかの景色だけに出る種族を除く（GD 28 章）。
  * @param {number} floor
+ * @param {string} [theme]
  * @returns {string[]}
  */
-export function speciesForFloor(floor) {
-  return SPECIES.filter((s) => !s.boss && !s.unique && floor >= s.floors.min && floor <= s.floors.max).map((s) => s.id);
+export function speciesForFloor(floor, theme) {
+  return SPECIES.filter((s) => !s.boss && !s.unique && floor >= s.floors.min && floor <= s.floors.max
+    && (theme === undefined || !s.themes || s.themes.includes(theme))).map((s) => s.id);
+}
+
+/**
+ * その階・景色で出る種族を重みで 1 つ選ぶ。景色の出やすい種族は SPAWN.nativeWeight、ほかは 1。rng は 1 回進む。
+ * @param {Rng} rng
+ * @param {number} floor
+ * @param {string} theme
+ * @returns {string}
+ */
+export function pickSpecies(rng, floor, theme) {
+  const ids = speciesForFloor(floor, theme);
+  const weights = ids.map((id) => (speciesById(id).themes ? SPAWN.nativeWeight : 1));
+  let r = rng.float() * weights.reduce((a, w) => a + w, 0);
+  for (let i = 0; i < ids.length; i++) {
+    r -= weights[i];
+    if (r < 0) return ids[i];
+  }
+  return ids[ids.length - 1];
 }
 
 /**
@@ -142,24 +164,44 @@ export function rollLevel(rng, floor) {
 }
 
 /**
- * プレイヤーから見えない空いた床に 1 体出す。出せる場所がなければ null。
- * なるべくプレイヤーのいない部屋を選ぶ。
+ * プレイヤーから見えない空いた床に出す（GD 6.1・28 章）。種族は階と景色から重みで選ぶ。最初は眠っている種族は眠った状態で、
+ * 群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
+ * なるべくプレイヤーのいない部屋を選ぶ。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
  * @param {Rng} rng
- * @param {{ floor: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
- * @returns {Monster | null}
+ * @param {{ floor: number, theme: string, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
+ * @param {number} [limit] 出してよい数（既定は SPAWN.max までの残り。最低 1）
+ * @returns {Monster[]}
  */
-export function spawnMonster(rng, state) {
+export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.length) {
   const { map, player, monsters } = state;
   const here = roomAt(map, player);
   const rooms = map.rooms.filter((r) => r !== here);
   const candidates = rooms.length > 0 ? rooms : map.rooms;
   const visible = new Set(visibleIndices(map, player));
+  /** @type {Monster[]} */
+  const group = [];
+  /** @param {Point} p */
+  const taken = (p) => !isWalkable(map, p) || (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies, ...group].some((m) => m.x === p.x && m.y === p.y);
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
-    const taken = !isWalkable(map, p) || (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies].some((m) => m.x === p.x && m.y === p.y);
-    if (taken || visible.has(toIndex(p, map.width))) continue;
-    const species = rng.pick(speciesForFloor(state.floor));
-    return createMonster(rng, { id: state.nextId, species, level: rollLevel(rng, state.floor), x: p.x, y: p.y, scale: floorScale(state.floor) });
+    if (taken(p) || visible.has(toIndex(p, map.width))) continue;
+    const species = pickSpecies(rng, state.floor, state.theme);
+    /** @param {Point} at */
+    const make = (at) => {
+      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor) });
+      if (speciesById(species).trait === "sleeper") m.dormant = true;
+      group.push(m);
+    };
+    make(p);
+    if (speciesById(species).trait === "pack") {
+      const size = Math.min(rng.int(BEHAVIOR.packSize.min, BEHAVIOR.packSize.max), Math.max(1, limit));
+      for (const d of rng.shuffle(DIRECTIONS)) {
+        if (group.length >= size) break;
+        const q = step(p, d);
+        if (!taken(q)) make(q);
+      }
+    }
+    return group;
   }
-  return null;
+  return group;
 }

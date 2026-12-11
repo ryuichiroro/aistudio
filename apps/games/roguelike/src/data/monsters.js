@@ -1,7 +1,8 @@
-// モンスターの種族（GD 6.1）。種族を増やすときはここに 1 件足し、絵を data/sprites に足す。
+// モンスターの種族（GD 6.1・28 章）。種族を増やすときはここに 1 件足し、絵を data/sprites に足す。
 
 /** @typedef {"hp" | "atk" | "def" | "spd"} StatKey */
 /** @typedef {Readonly<Record<StatKey, number>>} StatBlock */
+/** @typedef {"sleeper" | "shooter" | "coward" | "pack"} Trait sleeper 最初は眠っている / shooter 離れて撃ち、狙える間は寄らない / coward HP が減ると逃げる / pack 群れで出る */
 
 /**
  * @typedef {object} Species
@@ -13,6 +14,8 @@
  * @property {number} exp 経験値（P3 で使う）
  * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む。ボスは BOSS の設定で出す）
  * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
+ * @property {readonly string[]} [themes] 出やすい景色の id（あればその景色にだけ出て、重みは SPAWN.nativeWeight。なければどの景色にも重み 1。GD 28 章）
+ * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）
  * @property {boolean} [unique] 専用の中ボスなら true（通常の出現の対象外。中ボスとしてだけ出る。GD 24 章。戦い方は data/midbosses.js）
  */
 
@@ -53,6 +56,76 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 10, atk: 7, def: 3, spd: 9 }),
     growth: Object.freeze({ hp: 2.4, atk: 1.5, def: 0.7, spd: 0.9 }),
     recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 4, max: 5 }),
+  }),
+  Object.freeze({
+    id: "nemuritake", name: "ネムリタケ",
+    base: Object.freeze({ hp: 13, atk: 4, def: 3, spd: 3 }),
+    growth: Object.freeze({ hp: 3.0, atk: 0.9, def: 0.9, spd: 0.3 }),
+    recruitRate: 0.25, exp: 3, floors: Object.freeze({ min: 1, max: 2 }),
+    themes: Object.freeze(["mossCave"]), trait: "sleeper",
+  }),
+  Object.freeze({
+    id: "potari", name: "ポタリ",
+    base: Object.freeze({ hp: 6, atk: 3, def: 2, spd: 6 }),
+    growth: Object.freeze({ hp: 1.8, atk: 0.8, def: 0.5, spd: 0.6 }),
+    recruitRate: 0.30, exp: 1, floors: Object.freeze({ min: 1, max: 3 }),
+    themes: Object.freeze(["sunkenRuins"]), trait: "pack",
+  }),
+  Object.freeze({
+    id: "kaimoguri", name: "カイモグリ",
+    base: Object.freeze({ hp: 14, atk: 4, def: 7, spd: 2 }),
+    growth: Object.freeze({ hp: 3.0, atk: 0.9, def: 1.5, spd: 0.2 }),
+    recruitRate: 0.18, exp: 3, floors: Object.freeze({ min: 1, max: 3 }),
+    themes: Object.freeze(["sunkenRuins"]), trait: "sleeper",
+  }),
+  Object.freeze({
+    id: "kirabane", name: "キラバネ",
+    base: Object.freeze({ hp: 9, atk: 6, def: 2, spd: 6 }),
+    growth: Object.freeze({ hp: 2.2, atk: 1.3, def: 0.5, spd: 0.6 }),
+    recruitRate: 0.15, exp: 4, floors: Object.freeze({ min: 2, max: 4 }),
+    themes: Object.freeze(["crystalMine"]), trait: "shooter",
+  }),
+  Object.freeze({
+    id: "yakeiwa", name: "ヤケイワ",
+    base: Object.freeze({ hp: 20, atk: 6, def: 9, spd: 2 }),
+    growth: Object.freeze({ hp: 3.6, atk: 1.1, def: 1.6, spd: 0.2 }),
+    recruitRate: 0.10, exp: 6, floors: Object.freeze({ min: 3, max: 4 }),
+    themes: Object.freeze(["emberRift"]), trait: "sleeper",
+  }),
+  Object.freeze({
+    id: "hitodamari", name: "ヒトダマリ",
+    base: Object.freeze({ hp: 11, atk: 7, def: 3, spd: 8 }),
+    growth: Object.freeze({ hp: 2.4, atk: 1.4, def: 0.6, spd: 0.8 }),
+    recruitRate: 0.12, exp: 5, floors: Object.freeze({ min: 3, max: 4 }),
+    themes: Object.freeze(["emberRift"]), trait: "coward",
+  }),
+  Object.freeze({
+    id: "hyougaeru", name: "ヒョウガエル",
+    base: Object.freeze({ hp: 13, atk: 6, def: 4, spd: 5 }),
+    growth: Object.freeze({ hp: 2.8, atk: 1.2, def: 0.8, spd: 0.5 }),
+    recruitRate: 0.14, exp: 5, floors: Object.freeze({ min: 3, max: 4 }),
+    themes: Object.freeze(["frozenHollow"]), trait: "shooter",
+  }),
+  Object.freeze({
+    id: "shimonoke", name: "シモノケ",
+    base: Object.freeze({ hp: 24, atk: 7, def: 5, spd: 3 }),
+    growth: Object.freeze({ hp: 4.0, atk: 1.3, def: 1.0, spd: 0.3 }),
+    recruitRate: 0.10, exp: 7, floors: Object.freeze({ min: 3, max: 4 }),
+    themes: Object.freeze(["frozenHollow"]),
+  }),
+  Object.freeze({
+    id: "karayoroi", name: "カラヨロイ",
+    base: Object.freeze({ hp: 22, atk: 9, def: 9, spd: 4 }),
+    growth: Object.freeze({ hp: 3.4, atk: 1.5, def: 1.5, spd: 0.4 }),
+    recruitRate: 0.08, exp: 9, floors: Object.freeze({ min: 5, max: 5 }),
+    themes: Object.freeze(["oldCastle"]),
+  }),
+  Object.freeze({
+    id: "yorubasa", name: "ヨルバサ",
+    base: Object.freeze({ hp: 10, atk: 7, def: 3, spd: 10 }),
+    growth: Object.freeze({ hp: 2.2, atk: 1.3, def: 0.5, spd: 1.0 }),
+    recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 5, max: 5 }),
+    themes: Object.freeze(["oldCastle"]), trait: "pack",
   }),
   Object.freeze({
     id: "wakaremochi", name: "ワカレモチ",

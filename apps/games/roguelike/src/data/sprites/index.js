@@ -18,6 +18,16 @@ import { SUMIKUI_SPRITE } from "./sumikui.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
 import { KAZEKIRI_SPRITE } from "./kazekiri.js";
+import { NEMURITAKE_SPRITE } from "./nemuritake.js";
+import { POTARI_SPRITE } from "./potari.js";
+import { KAIMOGURI_SPRITE } from "./kaimoguri.js";
+import { KIRABANE_SPRITE } from "./kirabane.js";
+import { YAKEIWA_SPRITE } from "./yakeiwa.js";
+import { HITODAMARI_SPRITE } from "./hitodamari.js";
+import { HYOUGAERU_SPRITE } from "./hyougaeru.js";
+import { SHIMONOKE_SPRITE } from "./shimonoke.js";
+import { KARAYOROI_SPRITE } from "./karayoroi.js";
+import { YORUBASA_SPRITE } from "./yorubasa.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import * as G from "./gear.js";
 import * as G2 from "./gear2.js";
@@ -98,6 +108,16 @@ export const MONSTER_SPRITES = Object.freeze({
   hibachi: HIBACHI_SPRITE,
   tsuchikure: TSUCHIKURE_SPRITE,
   kazekiri: KAZEKIRI_SPRITE,
+  nemuritake: NEMURITAKE_SPRITE,
+  potari: POTARI_SPRITE,
+  kaimoguri: KAIMOGURI_SPRITE,
+  kirabane: KIRABANE_SPRITE,
+  yakeiwa: YAKEIWA_SPRITE,
+  hitodamari: HITODAMARI_SPRITE,
+  hyougaeru: HYOUGAERU_SPRITE,
+  shimonoke: SHIMONOKE_SPRITE,
+  karayoroi: KARAYOROI_SPRITE,
+  yorubasa: YORUBASA_SPRITE,
   ooguro: OOGURO_SPRITE,
   nagihara: NAGIHARA_SPRITE,
   mayunonushi: MAYUNONUSHI_SPRITE,

@@ -3,7 +3,7 @@ import { TILE, layoutFor } from "../data/dungeon.js";
 import { FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
-import { createBoss, createMidBoss, spawnMonster } from "./monster.js";
+import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
 import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
@@ -79,7 +79,8 @@ export function enterFloor(draft, rng, options = {}) {
   const avoid = [draft.player, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
   placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
   const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
-  for (let i = 0; i < count; i++) addMonster(draft, rng);
+  const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える
+  for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
   draft.seen = revealFrom(draft.seen, map, draft.player);
 }
 
@@ -99,7 +100,7 @@ function placeMidBoss(draft, rng, stairs, plan, forced) {
   if (cells.length === 0) return;
   const p = rng.pick(cells);
   if (plan) draft.midRoom = { ...plan.room };
-  draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced), floor: draft.floor, x: p.x, y: p.y }));
+  draft.monsters.push(createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y }));
   draft.nextId += 1;
 }
 
@@ -115,15 +116,15 @@ export function farthestRoom(rooms, from) {
 }
 
 /**
- * 出せる場所があれば 1 体追加する。
+ * 出せる場所があれば敵を足す（群れで出る種族はまとめて。GD 28 章）。
  * @param {GameState} draft
  * @param {Rng} rng
+ * @param {number} [limit] 足してよい数（既定は SPAWN.max までの残り）
  */
-export function addMonster(draft, rng) {
-  const m = spawnMonster(rng, draft);
-  if (!m) return;
-  draft.monsters.push(m);
-  draft.nextId += 1;
+export function addMonster(draft, rng, limit) {
+  const group = spawnMonsters(rng, draft, limit);
+  draft.monsters.push(...group);
+  draft.nextId += group.length;
 }
 
 /**

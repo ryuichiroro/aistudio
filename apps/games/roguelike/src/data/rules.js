@@ -36,8 +36,14 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;
 
-/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数 */
-export const SPAWN = Object.freeze({ initial: 8, interval: 40, max: 12, levelSpread: 1, minLevel: 1, placeAttempts: 30 });
+/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数、景色の出やすい種族（Species.themes）の重み（GD 28 章） */
+export const SPAWN = Object.freeze({ initial: 8, interval: 40, max: 12, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3 });
+
+/**
+ * 敵の行動の特徴（GD 28 章）: sleeper は相手が見えて wakeRange マス以内に来るか、傷を負うと起きる（起きたターンは動かない）。
+ * coward は HP が最大の fleeBelow 以下で、見えている相手から遠ざかる。pack は packSize の数（最初の 1 体を含む）でまとまって出る
+ */
+export const BEHAVIOR = Object.freeze({ wakeRange: 2, fleeBelow: 0.3, packSize: Object.freeze({ min: 2, max: 3 }) });
 
 /** 視界（GD 4 章）: 通路で見える距離 */
 export const VISION = Object.freeze({ corridorRadius: 1 });
@@ -126,4 +132,4 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 7 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 8 });

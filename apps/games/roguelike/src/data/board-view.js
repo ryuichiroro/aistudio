@@ -22,6 +22,8 @@ export const BOARD_TEXT = Object.freeze({
   skillReason: (reason, cd) => (reason === "cooldown" ? `あと ${cd} ターン` : reason === "range" ? "届かない" : "相手がいない"),
   /** 指で範囲を見るとき: 1 回目で範囲を出し、2 回目で使う */
   tapAgain: "もう一度押すと使う",
+  /** @param {string} name 最初から眠っている敵（GD 28 章） */
+  sleeping: (name) => `${name}（眠っている）`,
   stairs: "下への階段",
   stairsSealed: "封印された階段",
   /** @param {string} name */

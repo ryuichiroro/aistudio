@@ -19,15 +19,16 @@ import { pushEvent, pushLog } from "./log.js";
  * @param {Rng} rng
  * @param {number} floor
  * @param {string} [forced] 種族 id
+ * @param {string} [theme] 景色の id（4.1 の中ボスは、ほかの景色だけに出る種族から選ばない）
  * @returns {string}
  */
-export function pickMidBoss(rng, floor, forced) {
+export function pickMidBoss(rng, floor, forced, theme) {
   if (forced) return forced;
   const uniques = UNIQUE_MIDBOSSES.filter((u) => floor >= u.floors.min && floor <= u.floors.max);
   const total = NORMAL_MIDBOSS_WEIGHT + uniques.reduce((sum, u) => sum + u.weight, 0);
   let r = rng.float() * total;
   for (const u of uniques) if ((r -= u.weight) < 0) return u.species;
-  return rng.pick(speciesForFloor(floor));
+  return rng.pick(speciesForFloor(floor, theme));
 }
 
 /**
@@ -71,7 +72,7 @@ export function uniqueTurn(draft, rng, m) {
     if (draft.monsters.filter((x) => x.by === m.id).length >= (u.minions ?? 0)) return false;
     const cell = freeNeighbor(draft, m);
     if (!cell) return false;
-    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor) });
+    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor) });
     draft.monsters.push({ ...minion, by: m.id });
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSummon(monsterName(m)));

@@ -13,6 +13,7 @@ import { allyMode } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
+import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -21,7 +22,7 @@ import { pushEvent } from "./log.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。使えるスキルがあれば使う。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
+ * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。最初から眠っている敵は起きるまで動かない。HP が減ると逃げる敵は逃げる。使えるスキルがあれば使う。離れて撃つ敵は狙える間は寄らない（GD 28 章）。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -29,12 +30,15 @@ import { pushEvent } from "./log.js";
 export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
+  if (dormantTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
   if (m.home && uniqueTurn(draft, rng, m)) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
+  if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom); return; }
+  if (holdsAim(draft, m)) return;
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
