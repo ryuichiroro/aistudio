@@ -1,17 +1,14 @@
 // アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
-import { inBounds, isDir, step, toIndex } from "@kit/grid";
-import { ITEMS, itemById } from "../data/items.js";
+import { inBounds, isDir, toIndex } from "@kit/grid";
+import { ITEMS, isAimed, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
-import { canStep, isWalkable, tileAt } from "./map.js";
+import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, playerPower } from "./effective.js";
-import { damageEnemy } from "./actions.js";
-import { monsterName } from "./monster.js";
-import { visibleIndices } from "./vision.js";
-import { isOccupied } from "./units.js";
+import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, visibleFoes } from "./item-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -117,7 +114,7 @@ export function itemAt(state, p) {
 }
 
 /**
- * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるものは向き dir が要る。
+ * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるもの（isAimed）は向き dir が要る。
  * @param {GameState} state
  * @param {number} index
  * @param {Dir | undefined} dir
@@ -128,7 +125,7 @@ export function canUse(state, index, dir) {
   if (kind === undefined) return false;
   const effect = itemById(kind).effect;
   if (effect === "equip") return false;
-  return effect !== "throw" || isDir(dir);
+  return !isAimed(itemById(kind)) || isDir(dir);
 }
 
 /**
@@ -215,64 +212,9 @@ export function useItem(draft, rng, index, dir) {
       draft.seen = revealAll(draft.map, draft.seen);
       pushLog(draft, MESSAGES.revealed(item.name));
       break;
+    default:
+      applyExtraEffect(draft, rng, item, dir);
   }
-}
-
-/**
- * 向き dir へ投げる: range マスまで進み、壁で止まる。仲間は飛び越え、最初の敵に amount ダメージ。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Readonly<import("../data/items.js").ItemKind>} item
- * @param {Dir} dir
- */
-function throwItem(draft, rng, item, dir) {
-  pushLog(draft, MESSAGES.thrown(item.name));
-  let at = { x: draft.player.x, y: draft.player.y };
-  for (let i = 0; i < (item.range ?? 0); i++) {
-    const next = step(at, dir);
-    if (!canStep(draft.map, at, next)) break;
-    at = next;
-    const target = draft.monsters.find((m) => m.x === at.x && m.y === at.y);
-    if (target) { itemDamage(draft, rng, target, item.amount); return; }
-  }
-  pushLog(draft, MESSAGES.thrownMiss(item.name));
-}
-
-/**
- * アイテムで敵に固定のダメージを与える（防御は効かない。倒せばプレイヤーが倒したことになる）。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {import("./monster.js").Monster} target
- * @param {number} amount
- */
-function itemDamage(draft, rng, target, amount) {
-  pushLog(draft, MESSAGES.itemHit(monsterName(target), amount));
-  pushEvent(draft, { kind: "damage", at: { x: target.x, y: target.y }, target: target.id, amount });
-  damageEnemy(draft, rng, target, amount, draft.player);
-}
-
-/**
- * プレイヤーから見えている敵（出現順）。
- * @param {GameState} draft
- * @returns {import("./monster.js").Monster[]}
- */
-function visibleFoes(draft) {
-  const seen = new Set(visibleIndices(draft.map, draft.player));
-  return draft.monsters.filter((m) => seen.has(toIndex(m, draft.map.width)));
-}
-
-/**
- * 同じ階の空いた床（階段を除く）をランダムに 1 つ。見つからなければ null。
- * @param {GameState} draft
- * @param {Rng} rng
- * @returns {Point | null}
- */
-function randomFreeFloor(draft, rng) {
-  for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
-    const p = randomPointInRoom(rng, rng.pick(draft.map.rooms));
-    if (tileAt(draft.map, p) === TILE.floor && !isOccupied(draft, p) && (p.x !== draft.player.x || p.y !== draft.player.y)) return p;
-  }
-  return null;
 }
 
 /**

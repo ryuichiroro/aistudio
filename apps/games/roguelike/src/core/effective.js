@@ -11,18 +11,19 @@ import { monsterStats } from "./monster.js";
 /** @typedef {import("../data/items.js").Special} Special */
 
 /**
- * 装備の補正の合計（攻撃・防御）。
+ * 装備の補正の合計（攻撃・防御・最大 HP）。
  * @param {Equipment} equipment
- * @returns {{ atk: number, def: number }}
+ * @returns {{ atk: number, def: number, hp: number }}
  */
 export function equipBonus(equipment) {
-  const out = { atk: 0, def: 0 };
+  const out = { atk: 0, def: 0, hp: 0 };
   for (const slot of EQUIP_SLOTS) {
     const kind = equipment[slot];
     if (!kind) continue;
     const bonus = itemById(kind).bonus;
     out.atk += bonus?.atk ?? 0;
     out.def += bonus?.def ?? 0;
+    out.hp += bonus?.hp ?? 0;
   }
   return out;
 }
@@ -104,7 +105,7 @@ function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").B
  */
 function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
-  return { ...stats, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
+  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
 }
 
 /**

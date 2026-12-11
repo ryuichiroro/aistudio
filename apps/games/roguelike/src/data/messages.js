@@ -132,4 +132,35 @@ export const MESSAGES = Object.freeze({
   boostEnd: "みなぎっていた力が収まった。",
   /** @param {string} item */
   leapt: (item) => `${item}を破いた。体がどこかへ跳んだ！`,
+  // P16 のアイテムと装備
+  /** @param {string} item */
+  cured: (item) => `${item}を使った。みんなの体から悪いものが抜けた。`,
+  /** @param {string} item @param {number} turns */
+  guarded: (item, turns) => `${item}を焚いた。${turns} ターンの間、みんなの守りが固くなる！`,
+  /** @param {string} item @param {number} count */
+  weakened: (item, count) => `${item}が広がった。${count} 体の敵の力が萎えた。`,
+  /** @param {string} item @param {number} count */
+  poisonedAll: (item, count) => `${item}を割った。${count} 体の敵が毒におかされた。`,
+  /** @param {string} item @param {number} count */
+  banished: (item, count) => `${item}を掲げた。${count} 体の敵がどこかへ飛ばされた！`,
+  /** @param {string} item @param {number} amount */
+  studied: (item, amount) => `${item}を読んだ。経験値を ${amount} 得た。`,
+  /** @param {string} item @param {number} amount */
+  alliesGrew: (item, amount) => `${item}を分け与えた。仲間たちが経験値を ${amount} 得た。`,
+  /** @param {string} item */
+  noAllies: (item) => `${item}を使ったが、分け与える仲間がいなかった。`,
+  /** @param {string} item */
+  refreshed: (item) => `${item}が澄んだ音を響かせた。みんなのスキルがまた使えるようになった。`,
+  /** @param {string} name @param {number} amount */
+  drained: (name, amount) => `${name}は HP を ${amount} 吸い取った。`,
+  /** @param {string} name */
+  critical: (name) => `${name}の会心の一撃！`,
+  /** @param {string} name */
+  evaded: (name) => `${name}はひらりと身をかわした。`,
+  /** @param {string} enemy @param {number} damage */
+  thorns: (enemy, damage) => `茨が${enemy}を刺した。${damage} のダメージ。`,
+  /** @param {string} name */
+  endured: (name) => `${name}は踏みとどまった！`,
+  /** @param {string} name */
+  warded: (name) => `${name}には効かなかった。`,
 });

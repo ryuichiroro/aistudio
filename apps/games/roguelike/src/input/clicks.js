@@ -4,7 +4,7 @@ import { visibleMonsterAt } from "../core/command.js";
 import { canDrop, canPickUp } from "../core/items.js";
 import { isWalkable } from "../core/map.js";
 import { walkStep, walkStop } from "../core/walk.js";
-import { itemById } from "../data/items.js";
+import { isAimed, itemById } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -107,7 +107,7 @@ export function createClicks(ctx) {
       const kind = state.inventory[index];
       if (!ctx.canAct() || kind === undefined) return;
       const item = itemById(kind);
-      const main = item.effect === "equip" ? TEXT.itemEquip : item.effect === "throw" ? TEXT.itemThrow : TEXT.itemUse;
+      const main = item.effect === "equip" ? TEXT.itemEquip : isAimed(item) ? TEXT.itemThrow : TEXT.itemUse;
       ctx.screen.popup.open(item.name, [
         { label: main, onClick: () => ctx.chooseItem(index) },
         { label: TEXT.itemDrop, onClick: () => ctx.dispatch({ type: "drop", index }), disabled: !canDrop(state, index) },

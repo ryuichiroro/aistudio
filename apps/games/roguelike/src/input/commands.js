@@ -1,7 +1,7 @@
 // 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
 import { RECRUIT } from "../data/rules.js";
-import { itemById } from "../data/items.js";
+import { isAimed, itemById } from "../data/items.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -97,7 +97,7 @@ export function createCommands(ctx) {
       if (!playing() || kind === undefined) return;
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
-      if (effect === "throw") { view.aiming = index; ctx.redraw(); return; }
+      if (isAimed(itemById(kind))) { view.aiming = index; ctx.redraw(); return; }
       ctx.dispatch({ type: "use", index });
     },
   };

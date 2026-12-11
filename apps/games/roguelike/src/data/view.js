@@ -20,6 +20,7 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 /** 画面全体の色 */
 export const THEME = Object.freeze({
   background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
+  rare: COLOR.rare,
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
 });
 
@@ -172,8 +173,8 @@ export const TEXT = Object.freeze({
   equipNone: "なし",
   /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
   sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
-  /** @param {{ atk?: number, def?: number }} bonus */
-  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : ""].filter(Boolean).join(" "),
+  /** @param {{ atk?: number, def?: number, hp?: number }} bonus */
+  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : ""].filter(Boolean).join(" "),
   /** @param {number} turns */
   effectBoost: (turns) => `奮い立ち（残り ${turns}）`,
   /** @param {string} slot @param {string} name */

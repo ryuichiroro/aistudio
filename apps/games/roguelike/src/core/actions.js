@@ -10,6 +10,7 @@ import { rollRecruit } from "./allies.js";
 import { dropCellNear, returnEquipment } from "./equipment.js";
 import { MIDBOSS_DROPS, itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
+import { afterStrike, defFactor, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -26,11 +27,15 @@ import { EXP_SHARE } from "../data/rules.js";
 export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
-  const { hit, damage } = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def);
+  const gear = draft.player.equipment;
+  const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
+  const hit = roll.hit;
+  const damage = hit ? rollCritical(draft, rng, gear, roll.damage, MESSAGES.you) : 0;
   pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   damageEnemy(draft, rng, target, damage, draft.player);
+  if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, MESSAGES.you, target, damage);
 }
 
 /**
@@ -43,13 +48,14 @@ export function playerAttack(draft, rng, index) {
  */
 export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
-  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def);
+  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
   const hit = roll.hit;
-  const damage = hit ? Math.max(1, Math.floor(roll.damage * rate)) : 0;
+  const damage = hit ? rollCritical(draft, rng, ally.equipment, Math.max(1, Math.floor(roll.damage * rate)), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   damageEnemy(draft, rng, target, damage, ally);
+  if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
 }
 
 /**
@@ -63,26 +69,43 @@ export function enemyAttack(draft, rng, m, target) {
   const name = monsterName(m);
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (target)).def;
-  const { hit, damage } = rollAttack(rng, monsterPower(m).atk, def);
+  const roll = rollAttack(rng, monsterPower(m).atk, def);
+  const evaded = roll.hit && rollEvade(rng, target.equipment);
+  const hit = roll.hit && !evaded;
+  const damage = hit ? roll.damage : 0;
+  if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", from: at(m), to: at(target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {
-    if (!hit) { pushLog(draft, MESSAGES.enemyMiss(name)); return; }
+    if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMiss(name)); return; }
     pushLog(draft, MESSAGES.enemyHit(name, damage));
   } else {
     const allyName = monsterName(/** @type {Ally} */ (target));
-    if (!hit) { pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
+    if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
     pushLog(draft, MESSAGES.enemyHitAlly(name, allyName, damage));
   }
   hurtParty(draft, target, damage);
+  const back = thornsDamage(target.equipment, damage);
+  if (back > 0 && draft.status === "playing" && draft.monsters.includes(m)) {
+    pushLog(draft, MESSAGES.thorns(name, back));
+    pushEvent(draft, { kind: "damage", at: at(m), target: m.id, amount: back });
+    damageEnemy(draft, rng, m, back, target);
+  }
 }
 
 /**
- * プレイヤーか仲間に damage を与える（スキルの眠りは覚める）。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱（装備は戻る）。
+ * プレイヤーか仲間に damage を与える（スキルの眠りは覚める。不屈の護符なら HP 1 で耐えることがある）。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱（装備は戻る）。
  * @param {GameState} draft
  * @param {Player | Ally} target
  * @param {number} damage
  */
 export function hurtParty(draft, target, damage) {
+  const maxHp = target === draft.player ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (target)).hp;
+  if (endures(target.equipment, target.hp, maxHp, damage)) {
+    target.hp = 1;
+    target.ail.sleep = 0;
+    pushLog(draft, MESSAGES.endured(target === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
+    return;
+  }
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;
   if (target.hp > 0) return;

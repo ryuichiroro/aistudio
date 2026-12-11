@@ -3,7 +3,7 @@
 /**
  * 色のトークン（CSS の色）。役割の名前で引く。
  * - background: 画面の背景 / surface: パネル・ボタン / border: 枠線
- * - text: 本文 / muted: 補足 / accent: 強調 / danger: 危険 / success: 良い状態・味方
+ * - text: 本文 / muted: 補足 / accent: 強調 / danger: 危険 / success: 良い状態・味方 / rare: 珍しいもの
  * - overlay: 画面に重ねる半透明の幕 / void: 何もない所（真っ黒）
  */
 export const COLOR = Object.freeze({
@@ -15,6 +15,7 @@ export const COLOR = Object.freeze({
   accent: "#ffd36b",
   danger: "#ff6b6b",
   success: "#5dff9a",
+  rare: "#c79bff",
   overlay: "rgba(10, 11, 15, 0.88)",
   void: "#000000",
 });

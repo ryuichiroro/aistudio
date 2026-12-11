@@ -5,6 +5,7 @@ import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyLearn } from "./skills.js";
+import { expRate } from "./gear-effects.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -45,7 +46,8 @@ export function applyExp(unit, amount, maxHpAt) {
  * @param {number} amount
  */
 export function gainExp(draft, amount) {
-  for (const level of applyExp(draft.player, amount, (l) => playerStats(l).hp)) {
+  const gained = Math.floor(amount * expRate(draft.player.equipment));
+  for (const level of applyExp(draft.player, gained, (l) => playerStats(l).hp)) {
     pushLog(draft, MESSAGES.levelUp(level));
     pushEvent(draft, { kind: "levelUp", unit: "player" });
   }
@@ -59,7 +61,8 @@ export function gainExp(draft, amount) {
  * @param {number} amount
  */
 export function allyGainExp(draft, rng, ally, amount) {
-  for (const level of applyExp(ally, amount, (l) => monsterStats({ ...ally, level: l }).hp)) {
+  const gained = Math.floor(amount * expRate(ally.equipment));
+  for (const level of applyExp(ally, gained, (l) => monsterStats({ ...ally, level: l }).hp)) {
     const name = monsterName(ally);
     pushLog(draft, MESSAGES.allyLevelUp(name, level));
     pushEvent(draft, { kind: "levelUp", unit: ally.id });

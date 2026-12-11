@@ -4,6 +4,7 @@ import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
 import { boosted, unitPower } from "./effective.js";
+import { wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { monsterName } from "./monster.js";
@@ -141,6 +142,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         break;
       case "status": {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
+        if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); continue; }
         t.ail[ail] = skill.turns ?? 1;
         pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: ail });
         pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));

@@ -130,3 +130,6 @@
 - 2026-12-11 roguelike: 主人公の向き・歩き・攻撃のコマは ui（ui/hero.js）が位置の変化と踏み込みの演出から決め、state には持たない — 見た目だけの情報で core を変えない
 - 2026-12-11 roguelike: 主人公の向き（8 方向）は ui の view が持ち、action を渡す前に facingAfter で決める（壁で進めなくても向く）— 見た目だけの情報なので state と途中セーブの形を変えない
 - 2026-12-11 roguelike: 描く向きは 5 種類、左側は flipX。取り付け位置の pose（down / overhead / front / back）で重ね絵を向きごとに替え、無い pose は default — 装備を足すときは使う pose の絵だけ描けばよい
+- 2026-12-11 roguelike: 装備の特殊効果は通常の攻撃（と敵の通常の攻撃）にだけ効き、確率の判定はその装備を着けているときだけ乱数を進める（core/gear-effects.js）— 着けていなければ今までと同じ結果になり、既存のテストとシードの再現が崩れない
+- 2026-12-11 roguelike: 投げる・放つアイテムは data の isAimed で見分け、P16 で足した効果は core/item-effects.js に分ける — items.js を 300 行以内に保ち、ui は向きの要るアイテムを effect 名で知らずに済む
+- 2026-12-11 styles: 色のトークンに rare（珍しいもの）を足す — roguelike のレア装備の名前の色。役割の名前なので他のアプリでも使える

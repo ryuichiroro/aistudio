@@ -70,6 +70,7 @@ function slot(kind, index, tooltip, onUse) {
   const label = document.createElement("span");
   Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
   label.textContent = TEXT.inventoryItem(SLOT_LABELS[index], item.name);
+  if (item.rarity === "rare") label.style.color = THEME.rare;
   el.append(icon, label);
   el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });
   tooltip.attach(el, () => TEXT.itemTooltip(item.name, item.description));

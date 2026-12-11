@@ -22,7 +22,7 @@ const FRUIT = [
   "................",
 ];
 
-const BOTTLE = [
+export const BOTTLE = [
   "................",
   "......cccc......",
   "......cCCc......",
@@ -79,7 +79,7 @@ const ROCK = [
   "................",
 ];
 
-const CARD = [
+export const CARD = [
   "................",
   "....pppppppp....",
   "....pPPPPPPp....",
@@ -155,7 +155,7 @@ const CLUB = [
   "................",
 ];
 
-const BLADE = [
+export const BLADE = [
   "................",
   "............bb..",
   "...........bBb..",
@@ -174,7 +174,7 @@ const BLADE = [
   "................",
 ];
 
-const ARMOR = [
+export const ARMOR = [
   "................",
   "...aa......aa...",
   "..aAAa....aAAa..",
@@ -212,7 +212,7 @@ const BELT = [
   "................",
 ];
 
-const RING = [
+export const RING = [
   "................",
   "................",
   "................",
@@ -231,7 +231,7 @@ const RING = [
   "................",
 ];
 
-const AMULET = [
+export const AMULET = [
   "................",
   "...c........c...",
   "....c......c....",

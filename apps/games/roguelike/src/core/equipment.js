@@ -6,6 +6,7 @@ import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
+import { allyPower, playerPower } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -73,6 +74,7 @@ export function equip(draft, index, who) {
   if (old) draft.inventory[index] = old;
   else draft.inventory.splice(index, 1);
   pushLog(draft, MESSAGES.equipped(wearerName(draft, who), item.name));
+  clampHp(draft, who);
 }
 
 /**
@@ -90,7 +92,20 @@ export function unequip(draft, who, slot) {
   unit.equipment[slot] = null;
   draft.inventory.push(kind);
   pushLog(draft, MESSAGES.unequipped(wearerName(draft, who), name));
+  clampHp(draft, who);
   return true;
+}
+
+/**
+ * 外して最大 HP が下がったとき、HP を最大までに収める。
+ * @param {GameState} draft
+ * @param {Wearer} who
+ */
+function clampHp(draft, who) {
+  const ally = who === "player" ? null : draft.allies.find((a) => a.id === who);
+  const unit = ally ?? draft.player;
+  const max = ally ? allyPower(ally).hp : playerPower(draft).hp;
+  unit.hp = Math.min(unit.hp, max);
 }
 
 /**

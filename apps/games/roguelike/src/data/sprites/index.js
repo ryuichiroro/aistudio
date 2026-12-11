@@ -13,6 +13,7 @@ import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
 import { KAZEKIRI_SPRITE } from "./kazekiri.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import * as G from "./gear.js";
+import * as G2 from "./gear2.js";
 import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -113,4 +114,24 @@ export const ITEM_SPRITES = Object.freeze({
   sash: G.SASH_SPRITE,
   bangle: G.BANGLE_SPRITE,
   pendant: G.PENDANT_SPRITE,
+  clearleaf: G2.CLEARLEAF_SPRITE,
+  hardincense: G2.HARDINCENSE_SPRITE,
+  witherfog: G2.WITHERFOG_SPRITE,
+  bitterball: G2.BITTERBALL_SPRITE,
+  piercer: G2.PIERCER_SPRITE,
+  clearbell: G2.CLEARBELL_SPRITE,
+  burstball: G2.BURSTBALL_SPRITE,
+  banishcard: G2.BANISHCARD_SPRITE,
+  oldnotes: G2.OLDNOTES_SPRITE,
+  growdrop: G2.GROWDROP_SPRITE,
+  fangknife: G2.FANGKNIFE_SPRITE,
+  venomsickle: G2.VENOMSICKLE_SPRITE,
+  thunderspear: G2.THUNDERSPEAR_SPRITE,
+  starsplitter: G2.STARSPLITTER_SPRITE,
+  thorncloak: G2.THORNCLOAK_SPRITE,
+  mistrobe: G2.MISTROBE_SPRITE,
+  dragonmail: G2.DRAGONMAIL_SPRITE,
+  anklet: G2.ANKLET_SPRITE,
+  earring: G2.EARRING_SPRITE,
+  talisman: G2.TALISMAN_SPRITE,
 });
