@@ -155,3 +155,4 @@
 - 2026-12-11 roguelike: ボス曲は乱数で選ばず、そのときのボスの種族から決める（chooseMusic は state を読むだけになり、曲選び専用の乱数をやめた）
 - 2026-12-12 roguelike: 景色の新種は Species.themes で出る景色を決め（その景色にだけ出て重み SPAWN.nativeWeight）、行動の特徴は Species.trait の 1 つ。眠り・撃つ・逃げるは core/traits.js、群れは出現（spawnMonsters が配列を返す）で扱う。最初の数・上限は群れも 1 体ずつ数える
 - 2026-12-12 roguelike: 離れて撃つ敵は専用の攻撃を作らず、遠距離スキル（クールタイム 1〜2）を最初から覚え、狙える間は寄らない（holdsAim）。仲間にしても同じスキルで撃てる
+- 2026-12-12 roguelike: 系統は data/lineages.js の一覧と Species.lineage（id）。ボス・中ボスにも付ける（図鑑の絞り込みで全種族を扱えるように）。開発用ページは一覧の順に種族を並べる

@@ -7,6 +7,7 @@ import { themeTileLayers } from "./scenery.js";
 import { createMusicSheet } from "./music-sheet.js";
 import { createCompareSheet } from "./compare-sheet.js";
 import { SPECIES } from "../data/monsters.js";
+import { LINEAGES } from "../data/lineages.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
 import { EQUIP_SLOTS } from "../data/rules.js";
@@ -191,9 +192,10 @@ root.replaceChildren(
   ...ITEMS.filter((it) => it.slot && WORN_GEAR[it.id]).flatMap((it) => heroSections(`${T.heroGear} ${it.name}`, { ...NONE, [/** @type {string} */ (it.slot)]: it.id })),
   section(T.heroCombos, choices("weapon").flatMap((weapon) => choices("armor").flatMap((armor) => choices("accessory").map((accessory) => comboFigure({ weapon, armor, accessory }))))),
   section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
-  ...SPECIES.map((s) => {
+  ...LINEAGES.flatMap((l) => SPECIES.filter((s) => s.lineage === l.id)).map((s) => { // 系統ごとに並べる（GD 30 章）
     const sprite = MONSTER_SPRITES[s.id];
-    return section(`${T.monsters}: ${s.name}`, [
+    const lineage = /** @type {import("../data/lineages.js").Lineage} */ (LINEAGES.find((l) => l.id === s.lineage));
+    return section(`${T.monsters} ${T.lineage(lineage.name)}: ${s.name}`, [
       ...characterFigures(T.normal, sprite.frames, sprite.palette),
       ...(s.boss ? [] : characterFigures(T.shiny, sprite.frames, sprite.shinyPalette)),
       ...(sprite.attack ? [figure(T.poseName("attack", 1), [sprite.attack], sprite.palette)] : []), // 大ボスの攻撃・やられ（GD 25 章）

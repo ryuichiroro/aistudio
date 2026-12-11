@@ -36,6 +36,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "glintshot", name: "きらめき撃ち", kind: "ranged", power: 0.8, range: 4, cooldown: 1, desc: "まっすぐ 4 マス先までの敵へ光を放つ（攻撃 ×0.8）。味方越しにも届く" },
   { id: "icicle", name: "つらら飛ばし", kind: "ranged", power: 1.0, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へつららを飛ばす（攻撃 ×1.0）。味方越しにも届く" },
   { id: "frostfang", name: "しもがみ", kind: "status", ail: "bind", range: 1, turns: 2, cooldown: 5, desc: "隣の敵にかみつき、冷たさで 2 ターン足を止める（攻撃はできる）" },
+  { id: "thornshot", name: "棘の実とばし", kind: "ranged", power: 0.9, range: 3, cooldown: 1, desc: "まっすぐ 3 マス先までの敵へ棘の実を飛ばす（攻撃 ×0.9）。味方越しにも届く" },
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 12, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
@@ -60,6 +61,10 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   shimonoke: { learn: [{ id: "frostfang", level: 1 }, { id: "rockbreak", level: 4 }, { id: "rally", level: 7 }] },
   karayoroi: { learn: [{ id: "shell", level: 1 }, { id: "rockbreak", level: 3 }, { id: "whirl", level: 6 }] },
   yorubasa: { learn: [{ id: "needle", level: 2 }, { id: "venom", level: 5 }] },
+  tsutamaki: { learn: [{ id: "vines", level: 1 }, { id: "venom", level: 4 }, { id: "soothe", level: 6 }] },
+  togemi: { learn: [{ id: "thornshot", level: 1 }, { id: "venom", level: 4 }, { id: "shell", level: 6 }] },
+  kageboushi: { learn: [{ id: "rockbreak", level: 1 }, { id: "drowse", level: 4 }, { id: "whirl", level: 6 }] },
+  yukifukuro: { learn: [{ id: "needle", level: 1 }, { id: "drowse", level: 4 }, { id: "soothe", level: 6 }] },
   ooguro: { learn: [], fixed: ["rockbreak", "whirl", "shell"] },
   nagihara: { learn: [], fixed: ["whirl", "rally"] },
   mayunonushi: { learn: [], fixed: ["shell", "drowse"] },
