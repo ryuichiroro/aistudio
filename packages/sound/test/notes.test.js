@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, createSound } from "../src/index.js";
+import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, createSound, fadeLevel } from "../src/index.js";
 
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≈ ${b}`);
 
@@ -103,4 +103,15 @@ test("unlock より前に止めた場合は、unlock しても止まったまま
   assert.equal(ctx.state, "suspended");
   sound.unlock();
   assert.ok(!ctx.calls.includes("resume"), "止めている間は unlock で再開しない");
+});
+
+test("fadeLevel: 直線で 0 → 1（in）/ 1 → 0（out）。範囲外は端の値、fadeMs が 0 なら終わった値", () => {
+  assert.equal(fadeLevel(0, 400, "in"), 0);
+  assert.equal(fadeLevel(100, 400, "in"), 0.25);
+  assert.equal(fadeLevel(400, 400, "in"), 1);
+  assert.equal(fadeLevel(900, 400, "in"), 1);
+  assert.equal(fadeLevel(100, 400, "out"), 0.75);
+  assert.equal(fadeLevel(-50, 400, "out"), 1);
+  assert.equal(fadeLevel(0, 0, "in"), 1);
+  assert.equal(fadeLevel(0, 0, "out"), 0);
 });

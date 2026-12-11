@@ -15,6 +15,18 @@ import { effectiveVolume } from "./settings.js";
 const LOOKAHEAD = Object.freeze({ intervalMs: 50, aheadSec: 0.25 });
 /** 音の立ち上がりと BGM の音の切れ目（秒） */
 const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03 });
+/**
+ * フェードの音量（0〜1、直線）。elapsedMs は始まってからの時間、fadeMs が 0 以下なら即座に終わった値。
+ * @param {number} elapsedMs
+ * @param {number} fadeMs
+ * @param {"in" | "out"} direction in は 0 → 1、out は 1 → 0
+ * @returns {number}
+ */
+export function fadeLevel(elapsedMs, fadeMs, direction) {
+  const t = fadeMs <= 0 ? 1 : Math.max(0, Math.min(1, elapsedMs / fadeMs));
+  return direction === "in" ? t : 1 - t;
+}
+
 /** 1 音あたりの音量（重なっても割れにくく） */
 const VOICE_GAIN = 0.25;
 
@@ -34,10 +46,11 @@ export function createSound(options = {}) {
   let settings = { bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false } };
   /** @type {Song | null} */
   let song = null;
-  /** @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval> } | null} */
+  /**
+   * 流している曲。bus はこの曲だけの音量（フェード用）、voices は予約した音
+   * @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval>, bus: GainNode, voices: Set<AudioScheduledSourceNode> } | null}
+   */
   let playing = null;
-  /** @type {Set<AudioScheduledSourceNode>} */
-  const musicVoices = new Set();
   let paused = false;
   /** @type {WeakMap<Song, ParsedTrack[]>} */
   const parsed = new WeakMap();
@@ -100,7 +113,7 @@ export function createSound(options = {}) {
 
   const schedule = () => {
     if (!ctx || !gains || !playing || !song) return;
-    const [now, out] = [playing, gains.bgm];
+    const [now, out] = [playing, playing.bus];
     const secs = stepSeconds(song.bpm, song.stepsPerBeat);
     const until = Math.floor((ctx.currentTime + LOOKAHEAD.aheadSec - now.start) / secs) + 1;
     if (until <= now.nextStep) return;
@@ -108,26 +121,42 @@ export function createSound(options = {}) {
       for (const n of notesBetween(now.tracks[i], now.loop, now.nextStep, until)) {
         const v = voice(out, spec.wave, n.freq, undefined, now.start + n.step * secs, n.length * secs, spec.volume ?? 1);
         if (!v) continue;
-        musicVoices.add(v);
-        v.onended = () => musicVoices.delete(v);
+        now.voices.add(v);
+        v.onended = () => now.voices.delete(v);
       }
     });
     now.nextStep = until;
   };
 
-  const startMusic = () => {
-    if (!ctx || !song) return;
+  /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする */
+  const startMusic = (fadeMs = 0) => {
+    if (!ctx || !gains || !song) return;
     let tracks = parsed.get(song);
     if (!tracks) { tracks = song.tracks.map((t) => parseTrack(t.notes)); parsed.set(song, tracks); }
-    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs) };
+    const bus = ctx.createGain();
+    bus.connect(gains.bgm);
+    bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), ctx.currentTime);
+    if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeMs / 1000);
+    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, voices: new Set() };
     schedule();
   };
 
-  const haltMusic = () => {
-    if (playing) clearInterval(playing.timer);
+  /** @param {number} [fadeMs] 0 より大きければフェードアウトしてから止める（その間に次の曲を始めてよい） */
+  const haltMusic = (fadeMs = 0) => {
+    const old = playing;
     playing = null;
-    for (const v of musicVoices) { try { v.stop(); } catch { /* もう止まっている */ } }
-    musicVoices.clear();
+    if (!old) return;
+    clearInterval(old.timer);
+    const stop = () => {
+      for (const v of old.voices) { try { v.stop(); } catch { /* もう止まっている */ } }
+      old.voices.clear();
+      old.bus.disconnect();
+    };
+    if (!ctx || fadeMs <= 0) { stop(); return; }
+    old.bus.gain.cancelScheduledValues(ctx.currentTime);
+    old.bus.gain.setValueAtTime(old.bus.gain.value, ctx.currentTime);
+    old.bus.gain.linearRampToValueAtTime(0, ctx.currentTime + fadeMs / 1000);
+    setTimeout(stop, fadeMs + LOOKAHEAD.aheadSec * 1000);
   };
 
   return {
@@ -174,15 +203,21 @@ export function createSound(options = {}) {
     },
     /**
      * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。
+     * fadeMs を渡すと、前の曲をフェードアウトしながら次の曲をフェードインする（重ねて切り替える）。
      * @param {Song} next
+     * @param {{ fadeMs?: number }} [options]
      */
-    playMusic(next) {
+    playMusic(next, options = {}) {
       if (song === next && playing) return;
-      haltMusic();
+      const fade = playing ? options.fadeMs ?? 0 : 0;
+      haltMusic(fade);
       song = next;
-      startMusic();
+      startMusic(fade);
     },
-    /** BGM を止める */
-    stopMusic() { haltMusic(); song = null; },
+    /**
+     * BGM を止める。fadeMs を渡すとフェードアウトしてから止める。
+     * @param {{ fadeMs?: number }} [options]
+     */
+    stopMusic(options = {}) { haltMusic(options.fadeMs ?? 0); song = null; },
   };
 }
