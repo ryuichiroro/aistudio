@@ -18,7 +18,7 @@ const CROWD = 3;
 /** 追い詰められたとみなす HP の割合（跳び札・払い札で逃げる） */
 const ESCAPE_AT = 0.25;
 /** 装飾の好み（大きいほど優先） @type {Readonly<Record<string, number>>} */
-const ACCESSORY = Object.freeze({ talisman: 6, anklet: 5, bangle: 4, earring: 3, pendant: 2, sash: 1 });
+const ACCESSORY = Object.freeze({ talisman: 6, anklet: 5, swiftsocks: 4.5, hourring: 3.5, bangle: 4, earring: 3, pendant: 2, sash: 1 });
 
 /** @param {GameState} s @param {Monster} m 狙える敵か（影・変装・土の中・空中は除く） */
 const open = (s, m) => !m.shade && !m.disguised && !m.under && !m.aloft && !m.locked && canSee(s.map, s.player, m);
@@ -52,6 +52,7 @@ export function battleItem(s, danger) {
       case "refresh": if (p.skills.filter((k) => k.cd > 0).length >= 2) return use; break;
       case "warp": if (ratio < ESCAPE_AT) return use; break;
       case "banish": if (ratio < ESCAPE_AT && near.some((m) => !m.home && !speciesById(m.species).boss)) return use; break;
+      case "snare": if (awake.every((m) => m.ail.bind > 0)) break; // falls through
       case "throw": case "pierce": case "bomb": {
         const dir = DIRECTIONS.find((d) => aims(s, d, item.range ?? 1, near));
         if (dir) return { type: "use", index, dir };
@@ -94,9 +95,11 @@ export function quietItem(s) {
       const value = worth(item.id);
       if (value > worth(s.player.equipment[item.slot])) return { type: "equip", index, target: "player" };
       const ally = s.allies.find((a) => value > worth(a.equipment[/** @type {typeof EQUIP_SLOTS[number]} */ (item.slot)]));
-      if (ally && item.special !== "slowHunger") return { type: "equip", index, target: ally.id };
+      if (ally) return { type: "equip", index, target: ally.id };
     }
     if (item.effect === "exp" || item.effect === "reveal" || item.effect === "lure") return { type: "use", index };
+    if (item.effect === "charm" && !s.charm) return { type: "use", index };
+    if (item.effect === "callback" && s.fallen && s.allies.length < RECRUIT.maxAllies) return { type: "use", index };
     if (item.effect === "recruit" && s.recruitBonus === 0) return { type: "use", index };
     if (item.effect === "allyExp" && s.allies.length > 0) return { type: "use", index };
   }

@@ -6,11 +6,11 @@
  * @type {readonly Readonly<{ width: number, height: number, roomsMin: number, roomsMax: number, itemsMin: number, itemsMax: number }>[]}
  */
 export const FLOOR_LAYOUT = Object.freeze([
-  Object.freeze({ width: 59, height: 34, roomsMin: 6, roomsMax: 12, itemsMin: 5, itemsMax: 8 }),
-  Object.freeze({ width: 69, height: 39, roomsMin: 8, roomsMax: 15, itemsMin: 6, itemsMax: 9 }),
-  Object.freeze({ width: 78, height: 47, roomsMin: 9, roomsMax: 18, itemsMin: 8, itemsMax: 11 }),
-  Object.freeze({ width: 88, height: 51, roomsMin: 12, roomsMax: 21, itemsMin: 9, itemsMax: 12 }),
-  Object.freeze({ width: 98, height: 59, roomsMin: 12, roomsMax: 21, itemsMin: 9, itemsMax: 12 }),
+  Object.freeze({ width: 59, height: 34, roomsMin: 6, roomsMax: 12, itemsMin: 5, itemsMax: 7 }),
+  Object.freeze({ width: 69, height: 39, roomsMin: 8, roomsMax: 15, itemsMin: 6, itemsMax: 8 }),
+  Object.freeze({ width: 78, height: 47, roomsMin: 9, roomsMax: 18, itemsMin: 7, itemsMax: 9 }),
+  Object.freeze({ width: 88, height: 51, roomsMin: 12, roomsMax: 21, itemsMin: 8, itemsMax: 10 }),
+  Object.freeze({ width: 98, height: 59, roomsMin: 12, roomsMax: 21, itemsMin: 7, itemsMax: 9 }),
 ]);
 
 /**

@@ -1,6 +1,6 @@
 // アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
 import { inBounds, isDir, toIndex } from "@kit/grid";
-import { ITEMS, isAimed, itemById } from "../data/items.js";
+import { ITEMS, RARITIES, RARITY_RATES, isAimed, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
@@ -8,7 +8,7 @@ import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, playerPower } from "./effective.js";
-import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, visibleFoes } from "./item-effects.js";
+import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -17,20 +17,28 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, visibleFoes }
 /** @typedef {{ kind: string, x: number, y: number }} FloorItem 床に落ちているアイテム（kind はアイテム id） */
 
 /**
- * 出現の重みでアイテムの種類を選ぶ（その階で出るもの: minFloor ≤ floor）。rng は 1 回進む。
+ * アイテムの種類を選ぶ（その階で出るもの: minFloor ≤ floor）: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
  * @param {Rng} rng
  * @param {number} [floor]
  * @returns {string} アイテム id
  */
 export function rollItemKind(rng, floor = 1) {
-  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor);
-  const total = pool.reduce((sum, i) => sum + i.weight, 0);
-  let r = rng.float() * total;
-  for (const item of pool) {
-    r -= item.weight;
-    if (r < 0) return item.id;
-  }
-  return pool[pool.length - 1].id;
+  const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
+  const rarity = RARITIES[rollIndex(rng, rates)];
+  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && (i.rarity ?? "common") === rarity);
+  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
+}
+
+/**
+ * 重みの並びから 1 つ選んだ番号。rng は 1 回進む。
+ * @param {Rng} rng
+ * @param {readonly number[]} weights
+ * @returns {number}
+ */
+function rollIndex(rng, weights) {
+  let r = rng.float() * weights.reduce((sum, w) => sum + w, 0);
+  const index = weights.findIndex((w) => (r -= w) < 0);
+  return index >= 0 ? index : weights.length - 1;
 }
 
 /**
@@ -189,7 +197,7 @@ export function useItem(draft, rng, index, dir) {
     case "sleep": {
       const foes = visibleFoes(draft);
       for (const m of foes) {
-        m.sleep = Math.max(m.sleep, item.turns ?? 0);
+        m.sleep = Math.max(m.sleep, turnsOn(item, m));
         pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "sleep" });
       }
       pushLog(draft, foes.length > 0 ? MESSAGES.slept(item.name, foes.length) : MESSAGES.nothingSeen(item.name));

@@ -13,7 +13,7 @@ import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
-import { unitPower } from "./effective.js";
+import { allyPower, playerPower, unitPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
@@ -45,8 +45,10 @@ export function playTurn(state, playerAction) {
   checkOmen(draft);
   updateRetreat(draft, start, foes);
 
-  const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
-  const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
+  // 主人公の装備の速さは、敵の 2 回行動だけを防ぐ（仲間の 2 回行動は減らさない）
+  const foeSpd = playerPower(draft).spd * DOUBLE_ACTION_RATIO;
+  const allySpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
+  const fastIds = new Set([...draft.allies.filter((a) => allyPower(a).spd >= allySpd), ...draft.monsters.filter((m) => monsterStats(m).spd >= foeSpd)].map((m) => m.id));
   /** @type {import("./ally-fight.js").AllyResult[]} */
   const results = [];
   for (const second of [false, true]) {

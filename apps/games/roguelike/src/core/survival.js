@@ -2,13 +2,14 @@
 import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
-import { allyPower, playerPower, specialAmount } from "./effective.js";
+import { reviveHero } from "./revive.js";
+import { allyPower, partySpecial, playerPower, specialAmount } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
 /**
  * 1 ターン分の満腹度と HP の変化（プレイヤーと仲間）と、奮い立ちの残りターン。draft.turn は進めたあとの値を使う。
- * - turn が decayInterval の倍数なら満腹度 −1（20 と 0 で警告）。腹持ちの帯なら decayInterval × 量 の倍数
+ * - turn が decayInterval の倍数なら満腹度 −1（20 と 0 で警告）。誰かが腹持ちの帯を着けていれば decayInterval × 量 の倍数
  * - 癒やしの腕輪を着けた者は regenerate を量の回数だけ行う
  * - 満腹度 0: HP −1（0 なら力尽きる）。回復せず、端数も貯めない
  * - それ以外: regenerate で回復
@@ -22,14 +23,14 @@ export function tickSurvival(draft) {
     if (draft.boost.turns === 0) { draft.boost = null; pushLog(draft, MESSAGES.boostEnd); }
   }
   const p = draft.player;
-  const interval = SATIETY.decayInterval * Math.max(1, specialAmount(p.equipment, "slowHunger"));
+  const interval = SATIETY.decayInterval * Math.max(1, partySpecial(draft, "slowHunger"));
   if (draft.turn % interval === 0 && p.satiety > 0) {
     p.satiety -= 1;
     if (SATIETY.warnAt.includes(p.satiety)) pushLog(draft, MESSAGES.hunger(p.satiety));
   }
   if (p.satiety === 0) {
     p.hp = Math.max(0, p.hp - SATIETY.starveDamage);
-    if (p.hp === 0) {
+    if (p.hp === 0 && !reviveHero(draft)) {
       draft.status = "dead";
       pushLog(draft, MESSAGES.starveDown);
     }

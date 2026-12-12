@@ -29,7 +29,7 @@ function withBoss(species, at, { rows = ROOM, alert = true } = {}) {
   if (alert) m.alert = 0;
   s.monsters = [m];
   s.nextId = 60;
-  s.player.hp = 999;
+  Object.assign(s.player, { level: 6, hp: 999 }); // 3F に着くころの Lv（Lv 1 だと中ボスが 2 回動く）
   setupMidBoss(s, m);
   return s;
 }

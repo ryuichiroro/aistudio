@@ -4,7 +4,7 @@
 export const BOSS_SPECIES = Object.freeze([
   Object.freeze({
     id: "wakaremochi", name: "ワカレモチ", lineage: "plant",
-    base: Object.freeze({ hp: 22, atk: 6, def: 4, spd: 3 }),
+    base: Object.freeze({ hp: 20, atk: 6, def: 4, spd: 3 }),
     growth: Object.freeze({ hp: 3.2, atk: 1.1, def: 0.8, spd: 0.3 }),
     recruitRate: 0, exp: 12, floors: Object.freeze({ min: 1, max: 1 }), unique: true,
   }),
@@ -28,7 +28,7 @@ export const BOSS_SPECIES = Object.freeze([
   }),
   Object.freeze({
     id: "tsuzurabake", name: "ツヅラバケ", lineage: "spirit",
-    base: Object.freeze({ hp: 20, atk: 6, def: 5, spd: 3 }),
+    base: Object.freeze({ hp: 18, atk: 5, def: 5, spd: 3 }),
     growth: Object.freeze({ hp: 3, atk: 1, def: 1, spd: 0.4 }),
     recruitRate: 0, exp: 12, floors: Object.freeze({ min: 1, max: 1 }), unique: true,
   }),
@@ -106,7 +106,7 @@ export const BOSS_SPECIES = Object.freeze([
   }),
   Object.freeze({
     id: "sumikui", name: "煤夜王ノクスミ", lineage: "spirit",
-    base: Object.freeze({ hp: 74, atk: 9, def: 6, spd: 6 }),
+    base: Object.freeze({ hp: 64, atk: 9, def: 6, spd: 6 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),

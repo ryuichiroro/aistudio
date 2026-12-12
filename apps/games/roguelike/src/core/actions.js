@@ -11,9 +11,10 @@ import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, midBossDown, parryAttack } from "./midboss-guard.js";
 import { gateHit } from "./boss-gate.js";
 import { dropCellNear, returnEquipment } from "./equipment.js";
-import { MIDBOSS_DROPS, itemById } from "../data/items.js";
+import { itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
-import { afterStrike, defFactor, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
+import { reviveHero } from "./revive.js";
+import { afterStrike, defFactor, strikeRate, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -35,7 +36,7 @@ export function playerAttack(draft, rng, index) {
   if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
   const hit = roll.hit;
-  const damage = hit ? rollCritical(draft, rng, gear, roll.damage, MESSAGES.you) : 0;
+  const damage = hit ? rollCritical(draft, rng, gear, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
   pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
@@ -57,7 +58,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
   const hit = roll.hit;
-  const damage = hit ? rollCritical(draft, rng, ally.equipment, Math.max(1, Math.floor(roll.damage * rate)), monsterName(ally)) : 0;
+  const damage = hit ? rollCritical(draft, rng, ally.equipment, Math.max(1, Math.floor(roll.damage * rate * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
@@ -117,6 +118,7 @@ export function hurtParty(draft, target, damage) {
   target.ail.sleep = 0;
   if (target.hp > 0) return;
   if (target === draft.player) {
+    if (reviveHero(draft)) return;
     draft.status = "dead";
     pushLog(draft, MESSAGES.playerDown);
     return;
@@ -124,6 +126,7 @@ export function hurtParty(draft, target, damage) {
   const ally = /** @type {Ally} */ (target);
   draft.allies.splice(draft.allies.indexOf(ally), 1);
   returnEquipment(draft, ally);
+  draft.fallen = ally;
   pushLog(draft, MESSAGES.allyDown(monsterName(ally)));
 }
 
@@ -181,13 +184,14 @@ function at(p) {
 }
 
 /**
- * 中ボスが落とす物（専用の中ボスは専用の表、ほかは MIDBOSS_DROPS の重みで 1 つ。rng は 1 回進む）を倒れた場所に置く。埋まっていれば近くの空いた床。
+ * 中ボスが落とす物（data/midbosses.js の drops から重みで 1 つ。rng は 1 回進む。専用の中ボスでなければ落とさない）を倒れた場所に置く。埋まっていれば近くの空いた床。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
  */
 function dropTreasure(draft, rng, m) {
-  const table = uniqueDrops(m) ?? MIDBOSS_DROPS;
+  const table = uniqueDrops(m);
+  if (!table) return;
   const total = table.reduce((sum, d) => sum + d.weight, 0);
   let r = rng.float() * total;
   const drop = table.find((d) => (r -= d.weight) < 0) ?? table[table.length - 1];

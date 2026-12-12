@@ -113,8 +113,8 @@ test("主人公専用: にらみ据えは周りの敵すべてをひるませ（
   assert.equal(after.player.hp, hp, "ひるんだ敵は攻撃してこない");
 });
 
-test("敵と仲間の習得率は約 2 倍（0.8）、最大 4 つ。主人公は 6 つ", () => {
-  assert.equal(SKILL_RULES.learnChance, 0.8);
+test("敵と仲間の習得率は 0.6、最大 4 つ。主人公は 6 つ", () => {
+  assert.equal(SKILL_RULES.learnChance, 0.6);
   assert.equal(SKILL_RULES.max, 4);
   assert.equal(SKILL_RULES.minAtSpawn, 1);
   assert.equal(HERO_SKILLS.max, 6);

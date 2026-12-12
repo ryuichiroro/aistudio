@@ -1,6 +1,6 @@
 // 持ち物欄（GD 17.1）: 見出しと複数列のグリッド（列数は幅に合わせる）を常に出す。I で選んだ状態（強調）。マスのクリックで onUse、乗せる / 長押しで説明。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
-import { THEME, TEXT, SLOT_LABELS, LAYOUT } from "../data/view.js";
+import { THEME, TEXT, SLOT_LABELS, LAYOUT, RARITY_COLORS, RARITY_NAMES } from "../data/view.js";
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
@@ -72,9 +72,9 @@ function slot(kind, index, tooltip, onUse) {
   const label = document.createElement("span");
   Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
   setKeyText(label, TEXT.inventoryItem(SLOT_LABELS[index], item.name));
-  if (item.rarity === "rare") label.style.color = THEME.rare;
+  if (item.rarity) label.style.color = RARITY_COLORS[item.rarity];
   el.append(icon, label);
   el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });
-  tooltip.attach(el, () => TEXT.itemTooltip(item.name, item.description));
+  tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description));
   return el;
 }

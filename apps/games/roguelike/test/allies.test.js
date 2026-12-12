@@ -5,7 +5,7 @@ import { recruitChance } from "../src/core/allies.js";
 import { scoreOf } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
 import { tickSurvival } from "../src/core/survival.js";
-import { RECRUIT, ALLY } from "../src/data/rules.js";
+import { RECRUIT, ALLY, EXP_SHARE } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
 import { fromAscii, onOpenStairs } from "./helpers.js";
 
@@ -56,7 +56,7 @@ test("倒したときの判定は式どおりの割合で成功する", () => {
     kills += 1;
     if (after.offer) offers += 1;
   }
-  assert.ok(Math.abs(offers / kills - recruitChance("mokori", 1, 0)) < 0.04, `${offers}/${kills}`);
+  assert.ok(Math.abs(offers / kills - recruitChance("mokori", 1, 0) * RECRUIT.aloneRate) < 0.04, `${offers}/${kills}`);
 });
 
 test("加えると倒した場所に HP 全快で加わり、個体値・色違い・Lv を引き継ぐ。返事はターンを使わない", () => {
@@ -92,14 +92,14 @@ test("ボスは仲間にならない", () => {
   }
 });
 
-test("倒すと仲間も同じ経験値を得てレベルアップし、最大 HP が増えた分回復する", () => {
+test("倒すと仲間も経験値（others の割合）を得てレベルアップし、最大 HP が増えた分回復する", () => {
   const s = fromAscii(["#########", "#.M.....#", "#..@m...#", "#.......#", "#########"], { ...ROOM, level: 5 });
   s.monsters[0].hp = 1;
   s.allies = s.allies.map((a) => ({ ...a, level: 1, hp: monsterStats({ ...a, level: 1 }).hp }));
   let after = s;
   for (let r = 1; after.kills === 0; r++) after = reduce({ ...s, rngState: r }, { type: "move", dir: "e" });
   const a = after.allies[0];
-  assert.equal(a.exp, 2 * 5);
+  assert.equal(a.exp, Math.floor(2 * 5 * EXP_SHARE.others));
   assert.equal(a.level, 2);
   assert.ok(after.log.some((l) => l.includes("Lv 2 になった")));
 });

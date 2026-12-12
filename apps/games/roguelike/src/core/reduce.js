@@ -19,6 +19,7 @@ import { answerLearn, heroLearn, noAilments } from "./skills.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } from "./items.js";
+import { useBlocked } from "./revive.js";
 import { canSwap, swapItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
@@ -64,6 +65,8 @@ import { reveal } from "./midboss-guard.js";
  * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
  * @property {import("./midboss-guard.js").Mark[]} [marks] 中ボスが床に出した糸と花の芽（GD 34 章。階に入ると消える）
  * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
+ * @property {import("./monster.js").Ally | null} [fallen] いちばん最後に倒れた仲間（帰り鈴で呼び戻す。GD 40 章）
+ * @property {boolean} [charm] なつき団子が効いているか（次に倒した普通の敵が必ず仲間になりたがる）
  * @property {number} nextId 次に出すモンスターの id
  * @property {number} kills 倒した数
  * @property {number} recruits 仲間にした数
@@ -227,9 +230,16 @@ export function reduce(state, action) {
       }
       return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir));
     }
-    case "use":
+    case "use": {
+      const blocked = useBlocked(state, action.index);
+      if (blocked) { // 使えない理由をログで知らせるだけ（ターンもアイテムも使わない）
+        const draft = copyState(state);
+        pushLog(draft, blocked);
+        return draft;
+      }
       if (!canUse(state, action.index, action.dir)) return state;
       return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir));
+    }
     case "pickup":
       return canPickUp(state) ? playTurn(state, pickUp) : state;
     case "swap":

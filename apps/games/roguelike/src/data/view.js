@@ -24,6 +24,11 @@ export const THEME = Object.freeze({
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
 });
 
+/** アイテムのレア度ごとの名前の色と呼び名（ふつうは付けない。GD 40 章） @type {Readonly<Record<"uncommon" | "rare" | "epic", string>>} */
+export const RARITY_COLORS = Object.freeze({ uncommon: COLOR.success, rare: COLOR.rare, epic: COLOR.accent });
+/** @type {Readonly<Record<"uncommon" | "rare" | "epic", string>>} */
+export const RARITY_NAMES = Object.freeze({ uncommon: "めずらしい", rare: "レア", epic: "とてもレア" });
+
 /** HP がこの割合以下なら危険色 */
 export const HP_DANGER_RATIO = 0.3;
 
@@ -174,16 +179,16 @@ export const TEXT = Object.freeze({
   sheetHp: (hp, max) => `HP ${hp}/${max}`,
   /** @param {number} satiety @param {number} max */
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
-  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s 補正込み @param {{ atk: number, def: number }} bonus 装備の補正 */
-  sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}`,
+  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s 補正込み @param {{ atk: number, def: number, spd: number }} bonus 装備の補正 */
+  sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}${bonusMark(bonus.spd)}`,
   sheetEquipTitle: "装備",
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
   equipNone: "なし",
   /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
   sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
-  /** @param {{ atk?: number, def?: number, hp?: number }} bonus */
-  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : ""].filter(Boolean).join(" "),
+  /** @param {{ atk?: number, def?: number, hp?: number, spd?: number }} bonus */
+  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : ""].filter(Boolean).join(" "),
   /** @param {number} turns */
   effectBoost: (turns) => `奮い立ち（残り ${turns}）`,
   /** @param {string} slot @param {string} name */

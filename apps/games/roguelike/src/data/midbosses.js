@@ -30,32 +30,32 @@ const drops = (...list) => Object.freeze(list.map(([id, weight]) => Object.freez
 export const UNIQUE_MIDBOSSES = Object.freeze([
   // 1 階
   Object.freeze({ species: "wakaremochi", style: "split", floors: on(1), weight: 1, splitAt: 0.5,
-    line: "ぺたり。ちぎっても　ちぎっても　もちはもち……", drops: drops(["fruit", 3], ["ironmail", 2], ["talisman", 1]) }),
+    line: "ぺたり。ちぎっても　ちぎっても　もちはもち……", drops: drops(["tonic", 3], ["scale", 2], ["fruit", 1]) }),
   Object.freeze({ species: "itomakigumo", style: "web", floors: on(1), weight: 1, interval: 3, count: 2, radius: 2, max: 8,
-    line: "しゅるしゅる……　ここは　わたしの　巣", drops: drops(["vest", 3], ["sash", 2], ["anklet", 1]) }),
+    line: "しゅるしゅる……　ここは　わたしの　巣", drops: drops(["anklet", 3], ["sash", 2], ["thorncloak", 1]) }),
   Object.freeze({ species: "tsuzurabake", style: "mimic", floors: on(1), weight: 1, disguise: "fruit",
-    line: "がばっ！　ひろいに　きたのが　うんのつき", drops: drops(["fruit", 3], ["pendant", 2], ["earring", 1]) }),
+    line: "がばっ！　ひろいに　きたのが　うんのつき", drops: drops(["tonic", 3], ["bangle", 2], ["fruit", 1]) }),
   // 2 階
   Object.freeze({ species: "yobigane", style: "summon", floors: on(2), weight: 1, interval: 5, minions: 3,
-    line: "ごぉん……　ごぉん……　来たれ、来たれ", drops: drops(["pendant", 3], ["incense", 2], ["dragonmail", 1]) }),
+    line: "ごぉん……　ごぉん……　来たれ、来たれ", drops: drops(["incense", 3], ["pendant", 2], ["flute", 1]) }),
   Object.freeze({ species: "utsushimi", style: "mirror", floors: on(2), weight: 1, interval: 3,
-    line: "まっすぐ　来るなら　まっすぐ　返す", drops: drops(["scale", 3], ["mistrobe", 2], ["clearbell", 1]) }),
+    line: "まっすぐ　来るなら　まっすぐ　返す", drops: drops(["mistrobe", 3], ["scale", 2], ["earring", 1]) }),
   Object.freeze({ species: "marunomigame", style: "glutton", floors: on(2), weight: 1, heal: 0.25, grow: 1.12, turns: 3, cooldown: 6,
-    line: "はら……へった……　ぜんぶ　のみこむ", drops: drops(["porridge", 3], ["ironmail", 2], ["bangle", 1]) }),
+    line: "はら……へった……　ぜんぶ　のみこむ", drops: drops(["porridge", 3], ["bangle", 2], ["ironmail", 1]) }),
   // 3 階
   Object.freeze({ species: "yuragi", style: "blink", floors: on(3), weight: 1, cooldown: 4,
-    line: "ゆらり。つかまえられるものなら……", drops: drops(["thunderspear", 3], ["starsplitter", 2], ["dagger", 1]) }),
+    line: "ゆらり。つかまえられるものなら……", drops: drops(["thunderspear", 3], ["greatsword", 2], ["venomsickle", 1]) }),
   Object.freeze({ species: "hanamori", style: "bloom", floors: on(3), weight: 1, count: 3, turns: 6, heal: 0.25,
-    line: "咲け、咲け。花が咲けば　わたしは　枯れない", drops: drops(["growdrop", 3], ["thorncloak", 2], ["clearleaf", 1]) }),
-  Object.freeze({ species: "ashimoguri", style: "burrow", floors: on(3), weight: 1, up: 3, down: 2, power: 1.5,
-    line: "ずずず……　足もとに　気をつけな", drops: drops(["greatsword", 3], ["anklet", 2], ["piercer", 1]) }),
+    line: "咲け、咲け。花が咲けば　わたしは　枯れない", drops: drops(["growdrop", 3], ["fruit", 2], ["thorncloak", 1]) }),
+  Object.freeze({ species: "ashimoguri", style: "burrow", floors: on(3), weight: 1, up: 3, down: 2, power: 1.3,
+    line: "ずずず……　足もとに　気をつけな", drops: drops(["greatsword", 3], ["burstball", 2], ["piercer", 1]) }),
   // 4 階
   Object.freeze({ species: "futatsukage", style: "shade", floors: on(4), weight: 1, power: 0.35, interval: 4,
-    line: "どちらが　ほんもの？　どちらも　ほんもの", drops: drops(["fangknife", 3], ["mistrobe", 2], ["talisman", 1]) }),
+    line: "どちらが　ほんもの？　どちらも　ほんもの", drops: drops(["ironmail", 3], ["earring", 2], ["talisman", 2]) }),
   Object.freeze({ species: "tamezuchi", style: "charge", floors: on(4), weight: 1, turns: 3, power: 1.8, radius: 2, breakAt: 0.15, stun: 2,
-    line: "ふぅぅ……　ためて　ためて　ぶちかます", drops: drops(["starsplitter", 3], ["dragonmail", 2], ["talisman", 1]) }),
+    line: "ふぅぅ……　ためて　ためて　ぶちかます", drops: drops(["greatsword", 3], ["ironmail", 2], ["starsplitter", 2]) }),
   Object.freeze({ species: "ayatsuriko", style: "puppet", floors: on(4), weight: 1, interval: 6, turns: 3, range: 4,
-    line: "あなたの　なかま、ちょっと　かしてね", drops: drops(["venomsickle", 3], ["earring", 2], ["clearbell", 1]) }),
+    line: "あなたの　なかま、ちょっと　かしてね", drops: drops(["thunderspear", 3], ["pendant", 2], ["dragonmail", 2]) }),
 ]);
 
 /**

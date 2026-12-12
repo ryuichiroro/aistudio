@@ -8,7 +8,7 @@ import { ITEMS } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
 import { TILE, layoutFor } from "../src/data/dungeon.js";
 import { ITEM_SPRITES } from "../src/data/sprites/index.js";
-import { fromAscii, onOpenStairs } from "./helpers.js";
+import { fromAscii, oddsOf, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -74,7 +74,7 @@ test("乗ると自動で拾い、いっぱいなら拾わない", () => {
   assert.match(full.log.at(-1) ?? "", /持ち物がいっぱい/);
 });
 
-test("1 階に 3〜5 個置かれ、どれも床の上。その階で出るものだけが重みどおりに出る", () => {
+test("決まった数が置かれ、どれも床の上。その階で出るものだけがレア度の確率と重みどおりに出る", () => {
   for (let seed = 1; seed < 60; seed++) {
     const s = createGame(seed);
     assert.ok(s.items.length >= layoutFor(1).itemsMin && s.items.length <= layoutFor(1).itemsMax, `seed ${seed}`);
@@ -86,8 +86,7 @@ test("1 階に 3〜5 個置かれ、どれも床の上。その階で出るも�
   const n = 20000;
   for (let i = 0; i < n; i++) { const k = rollItemKind(rng, 2); counts[k] = (counts[k] ?? 0) + 1; }
   const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= 2);
-  const total = pool.reduce((a, i) => a + i.weight, 0);
-  for (const it of pool) assert.ok(Math.abs(counts[it.id] / n - it.weight / total) < 0.02, it.id);
+  for (const it of pool) assert.ok(Math.abs(counts[it.id] / n - oddsOf(it, 2)) < 0.02, it.id);
   for (const it of ITEMS.filter((i) => (i.minFloor ?? 1) > 2)) assert.equal(counts[it.id], undefined, it.id);
 });
 

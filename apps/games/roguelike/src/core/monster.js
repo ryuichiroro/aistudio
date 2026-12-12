@@ -102,12 +102,12 @@ export function createMidBoss(rng, spec) {
 }
 
 /**
- * 階層の倍率: 1 + perFloor × (階 − 1)。
+ * 階層の倍率（data/rules.js の FLOOR_SCALE の表）。
  * @param {number} floor
  * @returns {number}
  */
 export function floorScale(floor) {
-  return 1 + FLOOR_SCALE.perFloor * (floor - 1);
+  return FLOOR_SCALE[Math.min(FLOOR_SCALE.length, Math.max(1, floor)) - 1];
 }
 
 /**
@@ -225,4 +225,13 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
     return group;
   }
   return group;
+}
+
+/**
+ * 中ボスか大ボスか（眠り粉・縛り縄が短くなる相手）。
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+export function isStrongFoe(m) {
+  return m.home !== null || speciesById(m.species).boss === true;
 }

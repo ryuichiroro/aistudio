@@ -5,8 +5,9 @@ import { playerPower } from "../src/core/effective.js";
 import { monsterPower } from "../src/core/effective.js";
 import { rollItemKind } from "../src/core/items.js";
 import { createRng } from "@kit/rng";
-import { ITEMS, itemById } from "../src/data/items.js";
-import { fromAscii } from "./helpers.js";
+import { ITEMS, RARITIES, RARITY_RATES, itemById } from "../src/data/items.js";
+import { expForNext } from "../src/core/progress.js";
+import { fromAscii, oddsOf } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -57,33 +58,34 @@ test("出現する階: minFloor より浅い階には出ず、深い階ほど強
   }
   /** @param {number} floor @param {"atk" | "def"} key */
   const best = (floor, key) => Math.max(...ITEMS.filter((i) => (i.minFloor ?? 1) <= floor).map((i) => i.bonus?.[key] ?? 0));
-  assert.ok(best(4, "atk") > best(3, "atk") && best(3, "atk") > best(1, "atk"));
-  assert.ok(best(4, "def") > best(2, "def") && best(2, "def") > best(1, "def"));
+  assert.ok(best(3, "atk") > best(2, "atk") && best(2, "atk") > best(1, "atk"));
+  assert.ok(best(3, "def") > best(2, "def") && best(2, "def") > best(1, "def"));
 });
 
-test("重みどおりに出る: 4F で足したアイテムがおおむね重みの割合で出る", () => {
-  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= 4);
-  const total = pool.reduce((sum, i) => sum + i.weight, 0);
+test("重みどおりに出る: 4F で足したアイテムがおおむねレア度の確率と重みの割合で出る", () => {
   const rng = createRng(42);
   const n = 40000;
   /** @type {Record<string, number>} */
   const count = {};
   for (let i = 0; i < n; i++) { const id = rollItemKind(rng, 4); count[id] = (count[id] ?? 0) + 1; }
   for (const id of [...NEW_ITEMS, ...NEW_GEAR]) {
-    const expected = itemById(id).weight / total;
+    const expected = oddsOf(itemById(id), 4);
     assert.ok(Math.abs((count[id] ?? 0) / n - expected) < 0.01, `${id}: ${(count[id] ?? 0) / n} / ${expected}`);
   }
 });
 
-test("レアは装備だけで、3F より深くから出て、重みが軽い。どの枠にもふつうとレアがある", () => {
-  const gear = ITEMS.filter((i) => i.effect === "equip");
-  for (const i of ITEMS) if (i.rarity === "rare") {
-    assert.equal(i.effect, "equip", i.id);
-    assert.ok((i.minFloor ?? 1) >= 3 && i.weight <= 3, i.id);
+test("レア度: 1F はめずらしいまで、レアは 2F から、とてもレアは 4F から。どの枠にもふつうかめずらしいと、レア以上がある", () => {
+  for (const r of RARITY_RATES) assert.ok(Math.abs(r.reduce((n, x) => n + x, 0) - 100) < 1e-9, "合計 100%");
+  for (const i of ITEMS) {
+    if (i.rarity === "rare") assert.ok((i.minFloor ?? 1) >= 2, i.id);
+    if (i.rarity === "epic") assert.ok((i.minFloor ?? 1) >= 4, i.id);
   }
+  RARITY_RATES.forEach((rates, f) => rates.forEach((rate, t) => {
+    if (rate > 0) assert.ok(ITEMS.some((i) => (i.rarity ?? "common") === RARITIES[t] && (i.minFloor ?? 1) <= f + 1), `${f + 1}F に ${RARITIES[t]} がない`);
+  }));
   for (const slot of ["weapon", "armor", "accessory"]) {
-    assert.ok(gear.some((i) => i.slot === slot && i.rarity === "rare"), `${slot} のレア`);
-    assert.ok(gear.some((i) => i.slot === slot && i.rarity !== "rare"), `${slot} のふつう`);
+    const gear = ITEMS.filter((i) => i.slot === slot);
+    assert.ok(gear.some((i) => i.rarity === "rare" || i.rarity === "epic") && gear.some((i) => !i.rarity || i.rarity === "uncommon"), slot);
   }
 });
 
@@ -162,10 +164,11 @@ test("払い札: 見えている敵を別の床へ飛ばし、中ボスは飛ば
 test("古老の手記で経験値、育ての雫で仲間全員が経験値を得る", () => {
   const s = withItems(ROWS, ["oldnotes", "growdrop"]);
   const read = reduce(s, { type: "use", index: 0 });
-  assert.ok(read.player.level > s.player.level || read.player.exp === s.player.exp + itemById("oldnotes").amount);
-  assert.ok(read.player.level > s.player.level, "50 あれば Lv1 から上がる");
-  const grew = reduce(read, { type: "use", index: 0 });
-  assert.ok(grew.allies[0].level > s.allies[0].level);
+  const gain = (/** @type {number} */ lv) => Math.round((expForNext(lv) - expForNext(lv - 1)) * itemById("oldnotes").amount);
+  assert.equal(read.player.exp, gain(1));
+  const deep = { ...s, player: { ...s.player, level: 10, exp: expForNext(9) }, allies: [{ ...s.allies[0], level: 6, exp: expForNext(5) }] };
+  assert.equal(reduce(deep, { type: "use", index: 0 }).player.exp - expForNext(9), gain(10), "Lv が高いほど多く得る");
+  assert.equal(reduce(deep, { type: "use", index: 1 }).allies[0].exp - expForNext(5), gain(6));
 });
 
 test("澄み鈴: 仲間のスキルがすぐ使えるようになる", () => {
@@ -178,7 +181,8 @@ test("澄み鈴: 仲間のスキルがすぐ使えるようになる", () => {
 test("足したアイテムと装備の説明に、量・ターン・割合が書いてある", () => {
   for (const id of [...NEW_ITEMS, ...NEW_GEAR]) {
     const item = itemById(id);
-    if (["pierce", "bomb", "exp", "allyExp"].includes(item.effect)) assert.ok(item.description.includes(String(item.amount)), id);
+    if (["pierce", "bomb"].includes(item.effect)) assert.ok(item.description.includes(String(item.amount)), id);
+    if (["exp", "allyExp"].includes(item.effect)) assert.ok(item.description.includes(`${item.amount * 100}%`), id);
     if (item.turns) assert.ok(item.description.includes(String(item.turns)), id);
     for (const v of Object.values(item.bonus ?? {})) assert.ok(item.description.includes(`+${v}`), id);
     if (["drain", "poisonHit", "crit", "armorBreak", "thorns", "evade", "endure"].includes(item.special ?? "")) {

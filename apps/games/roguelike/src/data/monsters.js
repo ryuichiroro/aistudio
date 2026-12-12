@@ -70,7 +70,7 @@ export const SPECIES = Object.freeze([
     id: "potari", name: "ポタリ", lineage: "water",
     base: Object.freeze({ hp: 6, atk: 3, def: 2, spd: 6 }),
     growth: Object.freeze({ hp: 1.8, atk: 0.8, def: 0.5, spd: 0.6 }),
-    recruitRate: 0.30, exp: 1, floors: Object.freeze({ min: 1, max: 3 }),
+    recruitRate: 0.30, exp: 2, floors: Object.freeze({ min: 1, max: 3 }),
     themes: Object.freeze(["sunkenRuins"]), trait: "pack",
   }),
   Object.freeze({
@@ -91,7 +91,7 @@ export const SPECIES = Object.freeze([
     id: "yakeiwa", name: "ヤケイワ", lineage: "stone",
     base: Object.freeze({ hp: 20, atk: 6, def: 9, spd: 2 }),
     growth: Object.freeze({ hp: 3.6, atk: 1.1, def: 1.6, spd: 0.2 }),
-    recruitRate: 0.10, exp: 6, floors: Object.freeze({ min: 3, max: 4 }),
+    recruitRate: 0.10, exp: 6, floors: Object.freeze({ min: 3, max: 5 }),
     themes: Object.freeze(["emberRift", "sandTemple"]), trait: "sleeper",
   }),
   Object.freeze({
@@ -112,12 +112,12 @@ export const SPECIES = Object.freeze([
     id: "shimonoke", name: "シモノケ", lineage: "beast",
     base: Object.freeze({ hp: 24, atk: 7, def: 5, spd: 3 }),
     growth: Object.freeze({ hp: 4.0, atk: 1.3, def: 1.0, spd: 0.3 }),
-    recruitRate: 0.10, exp: 7, floors: Object.freeze({ min: 3, max: 4 }),
+    recruitRate: 0.10, exp: 7, floors: Object.freeze({ min: 3, max: 5 }),
     themes: Object.freeze(["frozenHollow"]),
   }),
   Object.freeze({
     id: "karayoroi", name: "カラヨロイ", lineage: "spirit",
-    base: Object.freeze({ hp: 22, atk: 9, def: 9, spd: 4 }),
+    base: Object.freeze({ hp: 22, atk: 8, def: 8, spd: 4 }),
     growth: Object.freeze({ hp: 3.4, atk: 1.5, def: 1.5, spd: 0.4 }),
     recruitRate: 0.08, exp: 9, floors: Object.freeze({ min: 5, max: 5 }),
     themes: Object.freeze(["oldCastle"]),
@@ -187,7 +187,7 @@ export const SPECIES = Object.freeze([
   }),
   Object.freeze({
     id: "sunamori", name: "スナモリ", lineage: "stone",
-    base: Object.freeze({ hp: 19, atk: 10, def: 5, spd: 1 }),
+    base: Object.freeze({ hp: 19, atk: 8, def: 5, spd: 1 }),
     growth: Object.freeze({ hp: 3.4, atk: 1.7, def: 1, spd: 0.1 }),
     recruitRate: 0.1, exp: 6, floors: Object.freeze({ min: 3, max: 4 }),
     themes: Object.freeze(["sandTemple"]),

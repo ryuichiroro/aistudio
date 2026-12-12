@@ -1,5 +1,5 @@
 // 自動プレイの記録（measure.js）から、docs/BALANCE.md の自動で作る部分の文を組み立てる。
-import { ITEMS, itemById } from "../src/data/items.js";
+import { ITEMS, RARITIES, RARITY_RATES, itemById } from "../src/data/items.js";
 import { speciesById } from "../src/data/monsters.js";
 import { FLOORS } from "../src/data/rules.js";
 import { TARGETS } from "./balance-targets.js";
@@ -139,11 +139,13 @@ function itemTables(runs) {
   const rows = GROUPS.map(([name]) => [name, per((r) => list(r.picked), name), name === "装備" ? "—" : per((r) => list(r.used), name), per((r) => r.left, name)]);
   const floors = Array.from({ length: FLOORS.last }, (_, i) => {
     const pool = ITEMS.filter((it) => (it.minFloor ?? 1) <= i + 1);
-    const share = (/** @type {(it: typeof ITEMS[number]) => boolean} */ has) => `${fix(pct(pool.filter(has).reduce((n, it) => n + it.weight, 0), pool.reduce((n, it) => n + it.weight, 0)), 0)}%`;
-    return [`${i + 1}F`, pool.length, ...GROUPS.map(([name]) => share((it) => group(it.id) === name)), share((it) => it.rarity === "rare")];
+    const tier = (/** @type {typeof ITEMS[number]} */ it) => it.rarity ?? "common";
+    const odds = (/** @type {typeof ITEMS[number]} */ it) => (RARITY_RATES[i][RARITIES.indexOf(tier(it))] * it.weight) / pool.filter((o) => tier(o) === tier(it)).reduce((n, o) => n + o.weight, 0);
+    const share = (/** @type {(it: typeof ITEMS[number]) => boolean} */ has) => `${fix(pool.filter(has).reduce((n, it) => n + odds(it), 0), 0)}%`;
+    return [`${i + 1}F`, pool.length, ...GROUPS.map(([name]) => share((it) => group(it.id) === name)), ...RARITY_RATES[i].map((n) => `${n}%`)];
   });
   const each = ITEMS.map((it) => ({ it, p: mean(runs.map((x) => x.picked[it.id] ?? 0)), u: mean(runs.map((x) => x.used[it.id] ?? 0)), l: mean(runs.map((x) => x.left.filter((k) => k === it.id).length)) })).sort((a, b) => b.p - a.p);
-  return `1 回の冒険で拾う数: ${fix(mean(runs.map((r) => sum(r.picked))))} 個・${fix(mean(runs.map((r) => Object.keys(r.picked).length)))} 種類\n\n${table(["種類", "拾った", "使った", "余り"], rows)}\n\n今の出現率（床のアイテム。data/items.js の重みから計算）\n\n${table(["階", "種類の数", ...GROUPS.map(([n]) => n), "うちレア"], floors)}\n\n<details><summary>アイテムごとの 1 回あたりの数</summary>\n\n${table(["アイテム", "拾った", "使った", "余り"], each.map((e) => [e.it.name, fix(e.p, 2), e.it.effect === "equip" ? "—" : fix(e.u, 2), fix(e.l, 2)]))}\n\n</details>`;
+  return `1 回の冒険で拾う数: ${fix(mean(runs.map((r) => sum(r.picked))))} 個・${fix(mean(runs.map((r) => Object.keys(r.picked).length)))} 種類\n\n${table(["種類", "拾った", "使った", "余り"], rows)}\n\n今の出現率（床のアイテム。data/items.js のレア度の確率と重みから計算）\n\n${table(["階", "種類の数", ...GROUPS.map(([n]) => n), "ふつう", "めずらしい", "レア", "とてもレア"], floors)}\n\n<details><summary>アイテムごとの 1 回あたりの数</summary>\n\n${table(["アイテム", "拾った", "使った", "余り"], each.map((e) => [e.it.name, fix(e.p, 2), e.it.effect === "equip" ? "—" : fix(e.u, 2), fix(e.l, 2)]))}\n\n</details>`;
 }
 
 /** @param {RunRecord[]} runs */

@@ -3,17 +3,17 @@
 /** 能力の並び @type {readonly import("./monsters.js").StatKey[]} */
 export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd"]));
 
-/** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた）。個体値は全能力この値で固定 */
+/** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた。速さ 6 は個体値の効きを弱めた分の埋め合わせ）。個体値は全能力この値で固定 */
 export const PLAYER = Object.freeze({
   name: "あなた",
-  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 5 }),
-  growth: Object.freeze({ hp: 5, atk: 1.5, def: 1.5, spd: 0.5 }),
+  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 6 }),
+  growth: Object.freeze({ hp: 5, atk: 1.4, def: 1.1, spd: 0.5 }),
   iv: 8,
   startLevel: 1,
 });
 
 /** 能力値の式の個体値補正 floor(iv × (L + levelOffset) / divisor) */
-export const IV_BONUS = Object.freeze({ levelOffset: 5, divisor: 20 });
+export const IV_BONUS = Object.freeze({ levelOffset: 5, divisor: 28 });
 
 /** 個体値の範囲（両端を含む） */
 export const IV_RANGE = Object.freeze({ min: 0, max: 15 });
@@ -58,7 +58,7 @@ export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
 export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze([20, 0]) });
 
 /** 自然回復（GD 8 章）: 0 から全回復するまでのターン数 */
-export const REGEN = Object.freeze({ fullTurns: 150 });
+export const REGEN = Object.freeze({ fullTurns: 220 });
 
 /** 持ち物の上限（GD 9 章） */
 export const INVENTORY_MAX = 12;
@@ -72,8 +72,8 @@ export const BOSS = Object.freeze({ level: 8, iv: 0 });
 /** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + 仲間にした数 × perRecruit + クリアなら clearBonus */
 export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, clearBonus: 500 });
 
-/** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。連れて行ける数 maxAllies */
-export const RECRUIT = Object.freeze({ perLevel: 0.005, max: 0.75, maxAllies: 3 });
+/** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。仲間が 1 体もいなければ × aloneRate（GD 40 章）。連れて行ける数 maxAllies */
+export const RECRUIT = Object.freeze({ perLevel: 0.005, aloneRate: 1.5, max: 0.75, maxAllies: 3 });
 
 /**
  * 仲間の合流（GD 10・15 章）: keepDistance この距離以内なら見えなくてもはぐれたと数えない、加わる・階を移る・ワープするときに置く場所を探す半径、
@@ -105,7 +105,7 @@ export const ALLY_TACTICS = Object.freeze({
  * 経験値の配分（GD 5 章）: 得る経験値 = floor(基本経験値 × 割合)、最低 min。
  * killer は倒した者（プレイヤーか仲間）、others はそれ以外のプレイヤー・仲間（離脱した仲間は除く）
  */
-export const EXP_SHARE = Object.freeze({ killer: 1, others: 1, min: 1 });
+export const EXP_SHARE = Object.freeze({ killer: 1, others: 0.8, min: 1 });
 
 /** 装備の枠（GD 9.1。中身は P9） */
 export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor", "accessory"]));
@@ -113,8 +113,8 @@ export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor
 /** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める。?debug=midboss-<id> は出てくる最初の階 + midbossLevelBonus の Lv で始める */
 export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
 
-/** 階層の倍率（GD 6.1）: 敵の能力値 × (1 + perFloor × (階 − 1))、端数は切り捨て。仲間になったら外れる */
-export const FLOOR_SCALE = Object.freeze({ perFloor: 0.1 });
+/** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
+export const FLOOR_SCALE = Object.freeze([1, 1.38, 1.56, 1.67, 1.9]);
 
 /**
  * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。
@@ -133,4 +133,4 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 11 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 12 });

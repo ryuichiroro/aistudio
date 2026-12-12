@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
-import { playerPower, allyPower, partyRecruitBonus } from "../src/core/effective.js";
+import { playerPower, allyPower, partySpecial } from "../src/core/effective.js";
 import { playerStats } from "../src/core/stats.js";
 import { monsterStats } from "../src/core/monster.js";
 import { tickSurvival } from "../src/core/survival.js";
@@ -105,7 +105,7 @@ test("腹持ちの帯で満腹度の減りが半分、癒やしの腕輪で自�
   assert.ok(fast.allies[0].hp - 1 >= 2 * (slow.allies[0].hp - 1) - 1 && fast.allies[0].hp > slow.allies[0].hp);
 
   const s = setup([]);
-  assert.equal(partyRecruitBonus(s), 0);
+  assert.equal(partySpecial(s, "recruit"), 0);
   s.allies[0].equipment.accessory = "pendant";
-  assert.ok(Math.abs(partyRecruitBonus(s) - 0.1) < 1e-9);
+  assert.ok(Math.abs(partySpecial(s, "recruit") - 0.1) < 1e-9);
 });

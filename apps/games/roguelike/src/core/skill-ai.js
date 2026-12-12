@@ -4,7 +4,7 @@ import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
 import { boosted, unitPower } from "./effective.js";
-import { wardsAilments } from "./gear-effects.js";
+import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { monsterName } from "./monster.js";
@@ -128,7 +128,7 @@ export function inLine(state, from, to, range, foes) {
 export function useSkill(draft, rng, user, choice, isEnemy) {
   const slot = user.skills[choice.slot];
   const skill = skillById(slot.id);
-  slot.cd = skill.cooldown;
+  slot.cd = cooldownOf(user, skill.cooldown);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: { x: user.x, y: user.y }, unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {

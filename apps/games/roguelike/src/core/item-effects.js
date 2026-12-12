@@ -8,11 +8,12 @@ import { randomPointInRoom } from "./dungeon.js";
 import { canStep, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
-import { monsterName } from "./monster.js";
+import { isStrongFoe, monsterName } from "./monster.js";
 import { partyView } from "./vision.js";
 import { isOccupied } from "./units.js";
-import { allyGainExp, gainExp } from "./progress.js";
+import { allyGainExp, expForNext, gainExp } from "./progress.js";
 import { noAilments } from "./skills.js";
+import { callBack } from "./revive.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -78,19 +79,55 @@ export function applyExtraEffect(draft, rng, item, dir) {
       break;
     }
     case "exp":
-      pushLog(draft, MESSAGES.studied(item.name, item.amount));
-      gainExp(draft, rng, item.amount);
+      pushLog(draft, MESSAGES.studied(item.name, expOf(item, draft.player.level)));
+      gainExp(draft, rng, expOf(item, draft.player.level));
       break;
     case "allyExp":
-      pushLog(draft, draft.allies.length > 0 ? MESSAGES.alliesGrew(item.name, item.amount) : MESSAGES.noAllies(item.name));
-      for (const a of [...draft.allies]) allyGainExp(draft, rng, a, item.amount);
+      pushLog(draft, draft.allies.length > 0 ? MESSAGES.alliesGrew(item.name) : MESSAGES.noAllies(item.name));
+      for (const a of [...draft.allies]) allyGainExp(draft, rng, a, expOf(item, a.level));
       break;
     case "refresh":
       for (const u of party) if ("skills" in u) for (const s of /** @type {{ cd: number }[]} */ (u.skills)) s.cd = 0;
       for (const u of party) pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "boost" });
       pushLog(draft, MESSAGES.refreshed(item.name));
       break;
+    case "snare": {
+      pushLog(draft, MESSAGES.thrown(item.name));
+      const target = lineTargets(draft, item, /** @type {Dir} */ (dir))[0];
+      if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
+      target.ail.bind = Math.max(target.ail.bind, turnsOn(item, target));
+      pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "bind" });
+      pushLog(draft, MESSAGES.snared(monsterName(target)));
+      break;
+    }
+    case "charm":
+      draft.charm = true;
+      pushLog(draft, MESSAGES.charmReady(item.name));
+      break;
+    case "callback":
+      callBack(draft, item);
+      break;
   }
+}
+
+/**
+ * 経験値のアイテムで得る量: Lv level から次の Lv までの幅 × amount。
+ * @param {Item} item
+ * @param {number} level
+ * @returns {number}
+ */
+export function expOf(item, level) {
+  return Math.round((expForNext(level) - expForNext(level - 1)) * item.amount);
+}
+
+/**
+ * 眠り・足止めのアイテムが m に効くターン数（中ボス・大ボスには短い）。
+ * @param {Item} item
+ * @param {Monster} m
+ * @returns {number}
+ */
+export function turnsOn(item, m) {
+  return (isStrongFoe(m) ? item.strongTurns : undefined) ?? item.turns ?? 0;
 }
 
 /**

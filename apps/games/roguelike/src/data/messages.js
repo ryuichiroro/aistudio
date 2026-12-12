@@ -174,8 +174,8 @@ export const MESSAGES = Object.freeze({
   banished: (item, count) => `${item}を掲げた。${count} 体の敵がどこかへ飛ばされた！`,
   /** @param {string} item @param {number} amount */
   studied: (item, amount) => `${item}を読んだ。経験値を ${amount} 得た。`,
-  /** @param {string} item @param {number} amount */
-  alliesGrew: (item, amount) => `${item}を分け与えた。仲間たちが経験値を ${amount} 得た。`,
+  /** @param {string} item */
+  alliesGrew: (item) => `${item}を分け与えた。仲間たちが経験値を得た。`,
   /** @param {string} item */
   noAllies: (item) => `${item}を使ったが、分け与える仲間がいなかった。`,
   /** @param {string} item */
@@ -192,6 +192,20 @@ export const MESSAGES = Object.freeze({
   endured: (name) => `${name}は踏みとどまった！`,
   /** @param {string} name */
   warded: (name) => `${name}には効かなかった。`,
+  // P33b のアイテム（GD 40 章）
+  /** @param {string} item */
+  revived: (item) => `${item}が燃え上がり、あなたは立ち上がった！ 灯は消えた。`,
+  /** @param {string} item */
+  reviveHeld: (item) => `${item}は、持っているだけで倒れたときに助けてくれる。`,
+  callbackNobody: "呼び戻せる仲間がいない。",
+  callbackFull: "仲間がいっぱいで、呼び戻せない。",
+  /** @param {string} item @param {string} name */
+  calledBack: (item, name) => `${item}の音をたどって、${name}が帰ってきた！`,
+  /** @param {string} name */
+  snared: (name) => `${name}の足に縄が絡んだ！`,
+  /** @param {string} item */
+  charmReady: (item) => `${item}の甘いにおいが漂う。次に倒した敵がなついてきそうだ。`,
+  charmAlready: "もう甘いにおいが漂っている。",
   omen: "強い気配がする……",
   /** @param {string} name @param {string} line */
   bossLine: (name, line) => `${name}「${line}」`,

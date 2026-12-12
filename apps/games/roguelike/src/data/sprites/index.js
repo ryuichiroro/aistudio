@@ -51,6 +51,7 @@ import { KAREHANE_SPRITE } from "./karehane.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import * as G from "./gear.js";
 import * as G2 from "./gear2.js";
+import * as G3 from "./gear3.js";
 import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -198,6 +199,14 @@ export const ITEM_SPRITES = Object.freeze({
   banishcard: G2.BANISHCARD_SPRITE,
   oldnotes: G2.OLDNOTES_SPRITE,
   growdrop: G2.GROWDROP_SPRITE,
+  snare: G3.SNARE_SPRITE,
+  charmdango: G3.CHARMDANGO_SPRITE,
+  homebell: G3.HOMEBELL_SPRITE,
+  lifelamp: G3.LIFELAMP_SPRITE,
+  hatchet: G3.HATCHET_SPRITE,
+  kingblade: G3.KINGBLADE_SPRITE,
+  swiftsocks: G3.SWIFTSOCKS_SPRITE,
+  hourring: G3.HOURRING_SPRITE,
   fangknife: G2.FANGKNIFE_SPRITE,
   venomsickle: G2.VENOMSICKLE_SPRITE,
   thunderspear: G2.THUNDERSPEAR_SPRITE,

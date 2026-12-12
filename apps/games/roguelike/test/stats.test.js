@@ -6,15 +6,15 @@ import { createMonster } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
 import { IV_RANGE, PLAYER, SHINY, STAT_KEYS } from "../src/data/rules.js";
 
-test("能力値の式: 基礎 + floor(成長率 × (L−1)) + floor(個体値 × (L+5) / 20)", () => {
+test("能力値の式: 基礎 + floor(成長率 × (L−1)) + floor(個体値 × (L+5) / 28)", () => {
   assert.equal(statValue(12, 3.0, 0, 1), 12);
-  assert.equal(statValue(12, 3.0, 15, 1), 16, "Lv1 の個体値補正は最大 +4");
-  assert.equal(statValue(12, 3.0, 15, 15), 12 + 42 + 15, "Lv15 の個体値補正は最大 +15");
+  assert.equal(statValue(12, 3.0, 15, 1), 15, "Lv1 の個体値補正は最大 +3");
+  assert.equal(statValue(12, 3.0, 15, 15), 12 + 42 + 10, "Lv15 の個体値補正は最大 +10");
   assert.equal(statValue(5, 0.5, 8, 2), 5 + 0 + 2, "端数は切り捨て");
-  assert.equal(statValue(9, 1.4, 7, 4), 9 + 4 + 3);
-  assert.deepEqual(computeStats(speciesById("tsunousa"), { hp: 0, atk: 15, def: 0, spd: 0 }, 3), { hp: 13, atk: 14, def: 3, spd: 7 });
-  const b = PLAYER.base; // Lv1 の個体値 8 の補正は floor(8 × 6 / 20) = 2
-  assert.deepEqual(playerStats(1), { hp: b.hp + 2, atk: b.atk + 2, def: b.def + 2, spd: b.spd + 2 }, "プレイヤーは個体値 8 固定");
+  assert.equal(statValue(9, 1.4, 7, 4), 9 + 4 + 2);
+  assert.deepEqual(computeStats(speciesById("tsunousa"), { hp: 0, atk: 15, def: 0, spd: 0 }, 3), { hp: 13, atk: 12, def: 3, spd: 7 });
+  const b = PLAYER.base; // Lv1 の個体値 8 の補正は floor(8 × 6 / 28) = 1
+  assert.deepEqual(playerStats(1), { hp: b.hp + 1, atk: b.atk + 1, def: b.def + 1, spd: b.spd + 1 }, "プレイヤーは個体値 8 固定");
 });
 
 test("ランクの境界値", () => {

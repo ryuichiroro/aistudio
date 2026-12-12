@@ -136,4 +136,27 @@ export const WORN_GEAR = Object.freeze({
     front: pose(["J", "K"], -3, 0),
     back: pose(["J..J"], -1, 1),
   }),
+  // P33b
+  hatchet: worn("hand", {
+    default: pose(["..ii", ".iI.", ".Q..", "...."], 0, 3),
+    raise: pose([".iI", ".iI", ".Q.", "..."], 1, 3),
+    down: pose(["...", ".Q.", ".iI", ".iI"], 1, 0),
+    overhead: pose([".iI", ".iI", ".Q.", "..."], 1, 3),
+  }),
+  kingblade: worn("hand", {
+    default: pose(["...y", "..yY", "Ky..", ".K.."], 0, 3),
+    raise: pose([".y.", ".yY", ".yY", "KYK", "..."], 1, 4),
+    down: pose(["...", "KYK", ".yY", ".y."], 1, 0),
+    overhead: pose([".y.", ".yY", ".yY", "KYK", "..."], 1, 4),
+  }),
+  swiftsocks: worn("body", {
+    default: pose(["EJE"], 0, -5),
+    front: pose(["EJ..JE"], 0, -5),
+    back: pose(["EJ..JE"], 0, -5),
+  }),
+  hourring: worn("hand", {
+    default: pose(["E.", "a."], 1, 1),
+    down: pose(["E", "a", "."], 0, 2),
+    overhead: pose([".", "a", "E"], 0, 0),
+  }),
 });

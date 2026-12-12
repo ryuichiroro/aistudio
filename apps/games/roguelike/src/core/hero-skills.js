@@ -7,7 +7,7 @@ import { canSee, sightLimit } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
-import { wardsAilments } from "./gear-effects.js";
+import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { useSkill } from "./skill-ai.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -89,7 +89,7 @@ export function useHeroSkill(draft, rng, slot, dir) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
     return;
   }
-  s.cd = skill.cooldown;
+  s.cd = cooldownOf(draft.player, skill.cooldown);
   const p = draft.player;
   pushLog(draft, MESSAGES.skillUsed(MESSAGES.you, skill.name));
   pushEvent(draft, { kind: "skill", at: { x: p.x, y: p.y }, unit: "player", skill: skill.id });

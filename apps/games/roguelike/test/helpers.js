@@ -3,6 +3,7 @@ import { TILE } from "../src/data/dungeon.js";
 import { PLAYER, SATIETY } from "../src/data/rules.js";
 import { monsterStats } from "../src/core/monster.js";
 import { playerStats } from "../src/core/stats.js";
+import { ITEMS, RARITIES, RARITY_RATES } from "../src/data/items.js";
 import { emptyEquipment } from "../src/core/equipment.js";
 
 /** 図の文字 → 種族 id */
@@ -70,4 +71,11 @@ export function onOpenStairs(s) {
   const i = s.map.tiles.indexOf(TILE.stairs);
   const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
   return { ...s, player: { ...s.player, ...p }, monsters: s.monsters.filter((m) => m.home === null) };
+}
+
+/** その階で item が出る割合（レア度の確率 × 同じレア度の中の重み） @param {typeof ITEMS[number]} item @param {number} floor */
+export function oddsOf(item, floor) {
+  const tier = (/** @type {typeof ITEMS[number]} */ i) => i.rarity ?? "common";
+  const same = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && tier(i) === tier(item));
+  return same.includes(item) ? (RARITY_RATES[floor - 1][RARITIES.indexOf(tier(item))] / 100) * (item.weight / same.reduce((n, i) => n + i.weight, 0)) : 0;
 }

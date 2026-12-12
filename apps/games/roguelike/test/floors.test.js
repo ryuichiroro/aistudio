@@ -10,7 +10,7 @@ import { stairsSealed } from "../src/core/units.js";
 import { roomAt } from "../src/core/vision.js";
 import { FLOOR_LAYOUT, layoutFor, TILE } from "../src/data/dungeon.js";
 import { FLOORS, FLOOR_SCALE, MIDBOSS } from "../src/data/rules.js";
-import { MIDBOSS_DROPS } from "../src/data/items.js";
+import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -18,7 +18,7 @@ import { fromAscii } from "./helpers.js";
 /** @param {GameState} s */
 const stairsOf = (s) => { const i = s.map.tiles.indexOf(TILE.stairs); return { x: i % s.map.width, y: Math.floor(i / s.map.width) }; };
 
-test("階ごとの大きさ・部屋数・アイテム数が表どおりで、深いほど広く多い", () => {
+test("階ごとの大きさ・部屋数・アイテム数が表どおりで、深いほど広く部屋が多い", () => {
   for (let floor = 1; floor <= FLOORS.last; floor++) {
     const layout = layoutFor(floor);
     for (let seed = 1; seed <= 20; seed++) {
@@ -32,7 +32,7 @@ test("階ごとの大きさ・部屋数・アイテム数が表どおりで、�
   }
   for (let i = 1; i < FLOOR_LAYOUT.length; i++) {
     const [a, b] = [FLOOR_LAYOUT[i - 1], FLOOR_LAYOUT[i]];
-    assert.ok(b.width * b.height >= a.width * a.height && b.roomsMax >= a.roomsMax && b.itemsMax >= a.itemsMax);
+    assert.ok(b.width * b.height >= a.width * a.height && b.roomsMax >= a.roomsMax);
   }
 });
 
@@ -76,7 +76,7 @@ test("中ボスがいる間は降りられず（ターンを使わずログ）�
   }
   assert.equal(stairsSealed(after), false);
   assert.equal(after.offer, null, "中ボスは仲間にならない");
-  const drops = after.items.filter((it) => MIDBOSS_DROPS.some((d) => d.id === it.kind) && !s.items.some((o) => o.x === it.x && o.y === it.y));
+  const drops = after.items.filter((it) => UNIQUE_MIDBOSSES.some((u) => u.drops.some((d) => d.id === it.kind)) && !s.items.some((o) => o.x === it.x && o.y === it.y));
   assert.ok(drops.length >= 1, "落とし物");
   assert.match(after.log.join(""), /落とした/);
   const down = reduce({ ...after, offer: null, stairsPrompt: false }, { type: "descend" });
@@ -93,9 +93,10 @@ test("中ボスは持ち場から leash マスより離れない", () => {
   }
 });
 
-test("階層の倍率: 敵の能力値 × (1 + 0.1 × (階 − 1))、切り捨て。仲間になったら外れる", () => {
+test("階層の倍率: 敵の能力値 × 表の値、切り捨て。深いほど高い。仲間になったら外れる", () => {
   assert.equal(floorScale(1), 1);
-  assert.ok(Math.abs(floorScale(4) - (1 + FLOOR_SCALE.perFloor * 3)) < 1e-9);
+  assert.equal(FLOOR_SCALE.length, FLOORS.last);
+  for (let f = 2; f <= FLOORS.last; f++) assert.ok(floorScale(f) === FLOOR_SCALE[f - 1] && floorScale(f) > floorScale(f - 1));
   const s = createGame(11, { startFloor: 4 });
   const m = s.monsters.find((x) => x.home === null && x.by === undefined);
   assert.ok(m);

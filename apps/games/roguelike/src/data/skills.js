@@ -34,19 +34,19 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "hammer", name: "鎚打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を鎚で打つ（攻撃 ×1.4）。タメヅチ専用" },
   { id: "stringpull", name: "糸たぐり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵を糸で 2 ターン足止めする。アヤツリコ専用" },
   { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。味方越しにも届く" },
-  { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 4, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
-  { id: "whirl", name: "つむじ払い", kind: "area", power: 0.8, cooldown: 5, desc: "周りの敵すべてを払う（攻撃 ×0.8）" },
+  { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 3, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
+  { id: "whirl", name: "つむじ払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを払う（攻撃 ×1.0）" },
   { id: "soothe", name: "いやしの息", kind: "heal", power: 0.35, range: 2, cooldown: 6, desc: "自分か 2 マス以内の味方の HP を最大の 35% 回復" },
   { id: "rally", name: "たけり声", kind: "buff", buff: { atk: 1.3, def: 1 }, range: 2, turns: 5, cooldown: 9, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.3 倍" },
   { id: "shell", name: "甲羅がため", kind: "buff", buff: { atk: 1, def: 1.5 }, range: 0, turns: 5, cooldown: 8, desc: "自分の防御を 5 ターン 1.5 倍" },
   { id: "drowse", name: "まどろみ粉", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 7, desc: "2 マス以内の敵を 3 ターン眠らせる（攻撃を受けると起きる）" },
   { id: "venom", name: "にじみ毒", kind: "status", ail: "poison", range: 1, turns: 5, cooldown: 5, desc: "隣の敵を 5 ターン毒にする（毎ターン HP が減る。HP 1 で止まる）" },
   { id: "vines", name: "つる縛り", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵の足を 3 ターン止める（攻撃はできる）" },
-  { id: "glintshot", name: "きらめき撃ち", kind: "ranged", power: 0.8, range: 4, cooldown: 1, desc: "まっすぐ 4 マス先までの敵へ光を放つ（攻撃 ×0.8）。味方越しにも届く" },
+  { id: "glintshot", name: "きらめき撃ち", kind: "ranged", power: 0.8, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵へ光を放つ（攻撃 ×0.8）。味方越しにも届く" },
   { id: "icicle", name: "つらら飛ばし", kind: "ranged", power: 1.0, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へつららを飛ばす（攻撃 ×1.0）。味方越しにも届く" },
   { id: "frostfang", name: "しもがみ", kind: "status", ail: "bind", range: 1, turns: 2, cooldown: 5, desc: "隣の敵にかみつき、冷たさで 2 ターン足を止める（攻撃はできる）" },
-  { id: "thornshot", name: "棘の実とばし", kind: "ranged", power: 0.9, range: 3, cooldown: 1, desc: "まっすぐ 3 マス先までの敵へ棘の実を飛ばす（攻撃 ×0.9）。味方越しにも届く" },
-  { id: "dewshot", name: "露はじき", kind: "ranged", power: 0.8, range: 3, cooldown: 1, desc: "まっすぐ 3 マス先までの敵へ露の玉をはじく（攻撃 ×0.8）。味方越しにも届く" },
+  { id: "thornshot", name: "棘の実とばし", kind: "ranged", power: 0.9, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ棘の実を飛ばす（攻撃 ×0.9）。味方越しにも届く" },
+  { id: "dewshot", name: "露はじき", kind: "ranged", power: 0.8, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ露の玉をはじく（攻撃 ×0.8）。味方越しにも届く" },
   // ぬし専用の特技（GD 32 章。data/nushi.js の NUSHI_SKILLS）
   { id: "nMokori", name: "ふわもこ大回転", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてを転がって払う（攻撃 ×1.3）。ぬし専用" },
   { id: "nTsunousa", name: "大角突き", kind: "strike", power: 2.2, cooldown: 3, desc: "隣の敵を大きな角で突き上げる（攻撃 ×2.2）。ぬし専用" },
@@ -75,7 +75,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nSunamori", name: "砂の大落とし", kind: "strike", power: 2.4, cooldown: 4, desc: "隣の敵へ砂の塊を落とす（攻撃 ×2.4）。ぬし専用" },
   { id: "nKarehane", name: "枯れ枝の渦", kind: "area", power: 1.4, cooldown: 4, desc: "周りの敵すべてを枝の羽で切り裂く（攻撃 ×1.4）。ぬし専用" },
   // 主人公専用（GD 21 章）
-  { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 12, desc: "自分と仲間全員の HP を最大の 20% 回復" },
+  { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
   { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, cooldown: 7, desc: "周りの敵すべてを 2 ターンひるませる（動けない。攻撃を受けると我に返る）" },
 ]).map((s) => Object.freeze(s)));
@@ -105,7 +105,7 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   nehori: { learn: [{ id: "rockbreak", level: 2 }, { id: "rally", level: 5 }] },
   neishi: { learn: [{ id: "shell", level: 1 }, { id: "soothe", level: 5 }, { id: "rockbreak", level: 7 }] },
   shidagakure: { learn: [{ id: "vines", level: 1 }, { id: "drowse", level: 5 }, { id: "whirl", level: 7 }] },
-  tsuyukurage: { learn: [{ id: "dewshot", level: 1 }, { id: "soothe", level: 5 }, { id: "venom", level: 7 }] },
+  tsuyukurage: { learn: [{ id: "dewshot", level: 1 }, { id: "soothe", level: 3 }, { id: "venom", level: 7 }] },
   sunamori: { learn: [{ id: "rockbreak", level: 1 }, { id: "shell", level: 5 }, { id: "whirl", level: 8 }] },
   karehane: { learn: [{ id: "whirl", level: 1 }, { id: "needle", level: 6 }] },
   ooguro: { learn: [], fixed: ["rockbreak", "whirl", "shell"] },
@@ -132,7 +132,7 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
  * poison 毒の 1 ターンの減り（最大 HP × ratio、最低 min。HP 1 で止まる）
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.8, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
 
 /**
  * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップのたびに 1 つ選ぶ候補（覚えられる Lv）。

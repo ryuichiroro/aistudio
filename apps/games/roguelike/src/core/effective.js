@@ -12,12 +12,12 @@ import { bossInfo } from "../data/bosses.js";
 /** @typedef {import("../data/items.js").Special} Special */
 
 /**
- * 装備の補正の合計（攻撃・防御・最大 HP）。
+ * 装備の補正の合計（攻撃・防御・最大 HP・速さ）。
  * @param {Equipment} equipment
- * @returns {{ atk: number, def: number, hp: number }}
+ * @returns {{ atk: number, def: number, hp: number, spd: number }}
  */
 export function equipBonus(equipment) {
-  const out = { atk: 0, def: 0, hp: 0 };
+  const out = { atk: 0, def: 0, hp: 0, spd: 0 };
   for (const slot of EQUIP_SLOTS) {
     const kind = equipment[slot];
     if (!kind) continue;
@@ -25,6 +25,7 @@ export function equipBonus(equipment) {
     out.atk += bonus?.atk ?? 0;
     out.def += bonus?.def ?? 0;
     out.hp += bonus?.hp ?? 0;
+    out.spd += bonus?.spd ?? 0;
   }
   return out;
 }
@@ -86,12 +87,13 @@ export function boosted(state, atk) {
 }
 
 /**
- * パーティ（自分と仲間）の誰かが着けている仲間率の加算（いちばん大きいもの）。
+ * パーティ（自分と仲間）の誰かが着けている特殊効果の量（いちばん大きいもの。なければ 0）。
  * @param {GameState} state
+ * @param {Special} special
  * @returns {number}
  */
-export function partyRecruitBonus(state) {
-  return Math.max(specialAmount(state.player.equipment, "recruit"), ...state.allies.map((a) => specialAmount(a.equipment, "recruit")));
+export function partySpecial(state, special) {
+  return Math.max(specialAmount(state.player.equipment, special), ...state.allies.map((a) => specialAmount(a.equipment, special)));
 }
 
 /**
@@ -109,7 +111,7 @@ function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").B
  */
 export function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
-  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
+  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def, spd: stats.spd + bonus.spd };
 }
 
 /**

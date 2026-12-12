@@ -4,6 +4,7 @@ import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { specialAmount } from "./effective.js";
+import { isStrongFoe } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -19,6 +20,28 @@ import { pushEvent, pushLog } from "./log.js";
  */
 export function defFactor(equipment) {
   return 1 - specialAmount(equipment, "armorBreak");
+}
+
+/**
+ * 狩人の鉈・王討ちの剣: 通常の攻撃のダメージに掛ける倍率（相手が普通の敵か、中ボス・ボス・ぬしか。着けていなければ 1）。
+ * @param {Equipment} equipment
+ * @param {Monster} target
+ * @returns {number}
+ */
+export function strikeRate(equipment, target) {
+  const strong = isStrongFoe(target) || target.nushi === true;
+  return specialAmount(equipment, strong ? "slayer" : "hunter") || 1;
+}
+
+/**
+ * スキルを使ったあとのクールタイム（時縮めの指輪を着けていれば短い。最低 1）。敵は装備を持たない。
+ * @param {object} unit
+ * @param {number} cooldown
+ * @returns {number}
+ */
+export function cooldownOf(unit, cooldown) {
+  const cut = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") : 0;
+  return cut > 0 ? Math.min(cooldown, Math.max(1, cooldown - cut)) : cooldown;
 }
 
 /**
