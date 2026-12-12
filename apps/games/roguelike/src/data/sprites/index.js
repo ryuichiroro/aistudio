@@ -42,6 +42,12 @@ import { TSUTAMAKI_SPRITE } from "./tsutamaki.js";
 import { TOGEMI_SPRITE } from "./togemi.js";
 import { KAGEBOUSHI_SPRITE } from "./kageboushi.js";
 import { YUKIFUKURO_SPRITE } from "./yukifukuro.js";
+import { NEHORI_SPRITE } from "./nehori.js";
+import { NEISHI_SPRITE } from "./neishi.js";
+import { SHIDAGAKURE_SPRITE } from "./shidagakure.js";
+import { TSUYUKURAGE_SPRITE } from "./tsuyukurage.js";
+import { SUNAMORI_SPRITE } from "./sunamori.js";
+import { KAREHANE_SPRITE } from "./karehane.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import * as G from "./gear.js";
 import * as G2 from "./gear2.js";
@@ -145,6 +151,12 @@ export const MONSTER_SPRITES = Object.freeze({
   togemi: TOGEMI_SPRITE,
   kageboushi: KAGEBOUSHI_SPRITE,
   yukifukuro: YUKIFUKURO_SPRITE,
+  nehori: NEHORI_SPRITE,
+  neishi: NEISHI_SPRITE,
+  shidagakure: SHIDAGAKURE_SPRITE,
+  tsuyukurage: TSUYUKURAGE_SPRITE,
+  sunamori: SUNAMORI_SPRITE,
+  karehane: KAREHANE_SPRITE,
   ooguro: OOGURO_SPRITE,
   nagihara: NAGIHARA_SPRITE,
   mayunonushi: MAYUNONUSHI_SPRITE,

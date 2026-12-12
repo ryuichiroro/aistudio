@@ -43,7 +43,7 @@ export const BOARD_TEXT = Object.freeze({
 /** 開発用ページの比較表示（GD 27.2）: scale は 1 ドットの大きさ */
 export const COMPARE_SHEET = Object.freeze({
   scale: 3,
-  title: "見分けやすさの比較（景色の床 × 全アイテム）",
+  title: "見分けやすさの比較（景色の床と色違い × 全アイテム）",
   note: "上の段: 床に落ちたアイテム（影つき）／下の段: 同じ床の飾り",
   /** @param {string} name @param {readonly string[]} decos */
   theme: (name, decos) => `${name}（飾り: ${decos.join("・")}）`,

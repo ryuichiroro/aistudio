@@ -169,3 +169,6 @@
 - 2026-12-12 roguelike: 乗った直後の確認で拾うのは pickup の free: true（playTurn を通さない）。確認中かどうかは core の state に持たず、ui の view.foot.asked だけが知る
 - 2026-12-12 roguelike: levelUp の出来事は 1 レベルごとに能力の前後を載せ、まとめ（最初の前と最後の後）は ui/play-text.js がする。画面の順は レベルアップ → スキルの入れ替え → 仲間の申し出・階段 → アイテムの確認
 - 2026-12-12 roguelike: main.js が 300 行に近づいたので、シードと ?debug の読み取りを src/start.js に分けた
+- 2026-12-12 roguelike: monsters.js が 300 行を超えるので、中ボス・大ボスの種族を data/boss-species.js に分けた。一覧の SPECIES と speciesById は monsters.js のまま（使う側は変えない）
+- 2026-12-12 roguelike: 景色の見分けやすさは、色の差（OKLab）と形の重なりをテストで確かめる。基準は P22 で目で点検した 6 景色の範囲なので、景色や色違いを足しても同じ基準で落ちる
+- 2026-12-12 roguelike: 形態の変わる大ボスの図鑑は、どの姿の記録にも同じ値を付ける（formsOf）。食い違った古い記録は版を上げて捨てず、次の更新で多いほうの回数・短いほうのターン数に揃える

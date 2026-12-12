@@ -23,4 +23,5 @@ export const NUSHI_SKILLS = Object.freeze({
   kazekiri: "nKazekiri", nemuritake: "nNemuritake", tsutamaki: "nTsutamaki", potari: "nPotari", kaimoguri: "nKaimoguri",
   togemi: "nTogemi", kirabane: "nKirabane", kageboushi: "nKageboushi", yakeiwa: "nYakeiwa", hitodamari: "nHitodamari",
   hyougaeru: "nHyougaeru", yukifukuro: "nYukifukuro", shimonoke: "nShimonoke", karayoroi: "nKarayoroi", yorubasa: "nYorubasa",
+  nehori: "nNehori", neishi: "nNeishi", shidagakure: "nShidagakure", tsuyukurage: "nTsuyukurage", sunamori: "nSunamori", karehane: "nKarehane",
 });

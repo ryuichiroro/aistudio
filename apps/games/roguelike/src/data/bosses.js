@@ -53,6 +53,18 @@ export function bossInfo(species) {
   return BOSSES.find((b) => b.species === species) ?? null;
 }
 
+/**
+ * 同じ 1 体の大ボスの姿の並び（形態の変わるボスは最初の姿から順に全部、ほかの種族は自分だけ）。
+ * @param {string} species
+ * @returns {readonly string[]}
+ */
+export function formsOf(species) {
+  const forms = bossInfo(species)?.forms;
+  if (!forms) return [species];
+  const first = BOSS_CHOICES.find((id) => bossInfo(id)?.forms?.includes(species) || id === species);
+  return first ? [first, ...forms] : [species];
+}
+
 /** 大ボスのギミックのログと、関門の文字（name はボスの名前） */
 export const BOSS_TEXT = Object.freeze({
   /** @param {string} name */

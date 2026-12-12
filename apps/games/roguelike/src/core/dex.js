@@ -1,5 +1,6 @@
 // 図鑑の記録（GD 31 章）。冒険の state とは別のデータで、1 手ごとに前後の state とそのターンの出来事から更新する。純粋（保存は main.js が @kit/storage で行う）。
 import { SPECIES, speciesById } from "../data/monsters.js";
+import { formsOf } from "../data/bosses.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
 import { partyView } from "./vision.js";
@@ -75,6 +76,7 @@ function newEntry() {
  * 1 手の前後から図鑑を更新した新しい図鑑（dex は変えない。何も変わらなければ dex をそのまま返す）。
  * 見つけた: 主人公から見えている敵（化けている中ボスは正体を現してから）。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
  * ボス: metTurn が付いたら「出会った」、倒して同じ種族の中ボス・大ボスがいなくなったら「倒した」（ターン数 = 倒したターン − metTurn）。
+ * 形態の変わる大ボスは、どの姿で出会っても倒しても全部の姿に同じ回数とターン数を付ける（GD 36.3。食い違っている前の版の記録は、多いほうの回数・短いほうのターン数に揃える）。
  * @param {Dex} dex
  * @param {GameState} prev
  * @param {GameState} next
@@ -88,6 +90,13 @@ export function updateDex(dex, prev, next) {
   const entry = (id) => (edit().species[id] ??= newEntry());
   /** @param {string} id */
   const boss = (id) => (edit().bosses[id] ??= { met: 0, defeated: 0, bestTurns: null });
+  /** 同じ 1 体の全部の姿の記録に、回数を 1 足して（turns があれば最短も直して）揃える @param {string} id @param {"met" | "defeated"} key @param {number} [turns] */
+  const bossAll = (id, key, turns = Infinity) => {
+    const list = formsOf(id).map(boss);
+    const count = Math.max(...list.map((b) => b[key])) + 1;
+    const best = Math.min(turns, ...list.map((b) => b.bestTurns ?? Infinity));
+    for (const b of list) { b[key] = count; b.bestTurns = Number.isFinite(best) ? best : null; }
+  };
   const visible = new Set(partyView(next));
   for (const m of next.monsters) {
     if (m.disguised || !visible.has(m.y * next.map.width + m.x)) continue;
@@ -97,20 +106,20 @@ export function updateDex(dex, prev, next) {
   for (const m of next.monsters) {
     if (m.metTurn === undefined) continue;
     const before = prev.monsters.find((p) => p.id === m.id);
-    if (before?.metTurn !== undefined && before.species === m.species) continue;
+    if (before?.metTurn !== undefined) continue; // 姿が変わっただけでは増えない
     if (prev.monsters.some((p) => p.species === m.species && p.metTurn !== undefined)) continue; // 分かれた中ボスは 1 回と数える
-    boss(m.species).met += 1;
+    bossAll(m.species, "met");
   }
   for (const e of next.events) {
     if (e.kind === "defeat") {
       const m = prev.monsters.find((p) => p.id === e.id);
       if (!m) continue;
-      entry(m.species).defeated[formOf(m)] += 1;
+      const forms = formsOf(m.species);
+      const times = Math.max(...forms.map((id) => entry(id).defeated[formOf(m)])) + 1;
+      for (const id of forms) entry(id).defeated[formOf(m)] = times;
       if (!isBossLike(m) || next.monsters.some((o) => o.species === m.species && isBossLike(o))) continue;
-      const b = boss(m.species);
-      b.defeated += 1;
       const start = Math.min(...prev.monsters.filter((p) => p.species === m.species && p.metTurn !== undefined).map((p) => /** @type {number} */ (p.metTurn)));
-      if (Number.isFinite(start)) b.bestTurns = b.bestTurns === null ? next.turn - start : Math.min(b.bestTurns, next.turn - start);
+      bossAll(m.species, "defeated", next.turn - start);
     } else if (e.kind === "skill" && e.unit !== "player") {
       const u = [...next.monsters, ...next.allies, ...prev.monsters].find((x) => x.id === e.unit);
       if (u && !entry(u.species).skills.includes(e.skill)) entry(u.species).skills.push(e.skill);

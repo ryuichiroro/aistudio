@@ -19,14 +19,14 @@ export const THEME_LOOKS = Object.freeze({
   ]),
   frozenHollow: Object.freeze([
     Object.freeze({ name: "月影の氷穴", hue: 40, sat: 1.1, light: 0.8 }),
-    Object.freeze({ name: "白霧の氷穴", hue: 0, sat: 0.4, light: 1.1 }),
+    Object.freeze({ name: "白霧の氷穴", hue: 0, sat: 0.4, light: 1.0 }),
   ]),
   emberRift: Object.freeze([
     Object.freeze({ name: "青火の裂け目", hue: 190, sat: 1.0, light: 1.0 }),
-    Object.freeze({ name: "硫黄の裂け目", hue: 45, sat: 0.95, light: 1.0 }),
+    Object.freeze({ name: "硫黄の裂け目", hue: 40, sat: 0.8, light: 0.95 }),
   ]),
   rootHollow: Object.freeze([
-    Object.freeze({ name: "黒土の洞", hue: 0, sat: 0.6, light: 0.8 }),
+    Object.freeze({ name: "黒土の洞", hue: 0, sat: 0.5, light: 0.9 }),
     Object.freeze({ name: "赤土の洞", hue: -20, sat: 1.3, light: 1.0 }),
   ]),
   mushroomGrotto: Object.freeze([
