@@ -32,7 +32,9 @@ export function createChangelog() {
     element.append(line(day, THEME.muted), ...rows.map((r) => {
       const row = document.createElement("div");
       Object.assign(row.style, { display: "flex", gap: "0.7em" });
-      row.append(line(r.time, THEME.muted), line(r.text, THEME.text));
+      const time = line(r.time, THEME.muted);
+      Object.assign(time.style, { flex: "none", whiteSpace: "nowrap" }); // 長い文でも時刻を縮めない
+      row.append(time, line(r.text, THEME.text));
       return row;
     }));
   }
