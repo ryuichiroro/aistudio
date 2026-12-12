@@ -64,6 +64,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onNewGame タイトルで「はじめから」を選んだ
  * @property {(name: string | null) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
+ * @property {() => number | null} playTime 今の冒険のプレイ時間（秒。GD 65 章）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
@@ -83,7 +84,7 @@ export function createRenderer(root, handlers) {
   root.addEventListener("contextmenu", (e) => e.preventDefault());
   const showKeys = initKeyText(root);
   const main = document.createElement("div");
-  const status = createStatusBar(() => handlers.onUi({ type: "openSheet", target: "player" }));
+  const status = createStatusBar(() => handlers.onUi({ type: "openSheet", target: "player" }), handlers.playTime);
   /** @param {number} id */
   const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => redrawBoard());

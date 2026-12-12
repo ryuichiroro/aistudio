@@ -101,8 +101,11 @@ const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.flo
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
-  /** @param {{ floor: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
-  status: (s) => `${s.floor}F　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
+  /** 上の表示の 2 行目（項目ごと） @param {{ floor: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
+  status: (s) => [`${s.floor}F`, `満腹度 ${s.satiety}`, `EXP ${s.exp}/${s.nextExp ?? "—"}`, `ターン ${s.turn}`],
+  /** ターンの隣のダンジョン時間 @param {number} seconds */
+  playTime: (seconds) => clockText(seconds),
+  playTimeTip: "ダンジョン時間",
   close: "閉じる",
   settingsTitle: "設定",
   padSetting: "8 方向パッド",

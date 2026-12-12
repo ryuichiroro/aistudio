@@ -108,6 +108,7 @@ const screen = createRenderer(root, {
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
   onCloseDex: () => { view.dexOpen = false; redraw(); },
   onInput: handleInput,
+  playTime: () => clock.seconds() ?? view.runTime,
   onConfirm: () => handleInput({ type: "confirm" }),
   onNewGame: () => title.restart(),
   onName: (name) => title.name(name),

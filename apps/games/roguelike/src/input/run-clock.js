@@ -34,6 +34,8 @@ export function createRunClock({ persist, now = () => performance.now(), storage
       last = now();
     },
     tick,
+    /** 今までの秒数（表示用。席を外している間は RUN_CLOCK.idleMs で止まって見える）。測れていなければ null @returns {number | null} */
+    seconds: () => (run ? Math.floor((run.ms + Math.min(RUN_CLOCK.idleMs, Math.max(0, now() - last))) / 1000) : null),
     /** 冒険が終わった: 止めて、かかった秒数を返す（測れていなければ null） @returns {number | null} */
     finish() {
       tick();

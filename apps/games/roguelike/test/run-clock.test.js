@@ -80,3 +80,18 @@ test("倒れてもクリアしても記録に入り、終了画面とハイス�
   assert.ok(TEXT.endStats({ ...stats, time: 9 }).includes("ダンジョン時間 0:09"));
   assert.ok(!TEXT.endStats({ ...stats, time: null }).join().includes("ダンジョン時間"));
 });
+
+test("プレイ時間の表示: 操作がなくても進み、席を外すと 1 分で止まる。見るだけでは記録を変えない（GD 65 章）", () => {
+  const { t, make } = setup();
+  const c = make();
+  assert.equal(c.seconds(), null);
+  c.begin(7, false);
+  t.at += 12500;
+  assert.equal(c.seconds(), 12);
+  assert.equal(c.seconds(), 12);
+  t.at += 3600000;
+  assert.equal(c.seconds(), RUN_CLOCK.idleMs / 1000);
+  assert.equal(c.finish(), RUN_CLOCK.idleMs / 1000);
+  assert.equal(c.seconds(), null);
+  assert.equal(TEXT.playTime(754), "12:34");
+});
