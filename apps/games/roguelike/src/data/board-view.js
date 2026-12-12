@@ -1,6 +1,9 @@
 // 盤面の見やすさ（GD 27 章）: スキル一覧の文言、範囲の表示、アイテムの影ときらめき、マスのツールチップの文言。色は @kit/styles のトークンだけ。
 import { COLOR } from "@kit/styles";
 
+/** 一度見て今は見えていないマス（GD 64 章）: 見えているマスと同じ絵に、この色をこの濃さで重ねる（敵とアイテムが見えない範囲だと分かるだけの、うっすらした暗さ） */
+export const SEEN_SHADE = Object.freeze({ color: COLOR.void, alpha: 0.22 });
+
 /** スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ */
 export const SKILL_PREVIEW = Object.freeze({ color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55 });
 

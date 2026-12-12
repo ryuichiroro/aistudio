@@ -19,7 +19,7 @@ import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
 import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
-import { CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
+import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
 import { auraMotes, drawAuraGlow, drawMotes, hasAura, isMighty } from "./rank-aura.js";
@@ -84,14 +84,18 @@ export function createBoard(onResize) {
       const sealed = stairsSealed(state);
       const boss = state.bossRoom ? state.monsters.find((m) => speciesById(m.species).boss)?.species : undefined;
       const range = boardRange(state.player, width, height, Math.ceil(w / cell) + 2, Math.ceil(h / cell) + 2);
+      /** 見えていないが覚えているマス（ボス部屋は今までどおり暗い絵なので除く） @type {import("@kit/grid").Point[]} */
+      const shaded = [];
       for (let y = range.y0; y <= range.y1; y++) for (let x = range.x0; x <= range.x1; x++) {
         const i = y * width + x;
         const isVisible = visible.has(i);
         if (!isVisible && state.seen[i] !== 1) continue;
-        const layers = (state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs, boss)) || themeTileLayers(themeKey(state.theme, state.look), state.map.tiles[i], x, y, isVisible);
+        const bossLayers = state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs, boss);
+        const layers = bossLayers || themeTileLayers(themeKey(state.theme, state.look), state.map.tiles[i], x, y, true);
+        if (!isVisible && !bossLayers) shaded.push({ x, y });
         for (const l of layers) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell);
         if (sealed && state.map.tiles[i] === TILE.stairs) {
-          ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
+          ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible || !bossLayers ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
         }
       }
 
@@ -138,12 +142,15 @@ export function createBoard(onResize) {
       for (const w of state.waypoints ?? []) {
         const i = w.y * width + w.x;
         const look = WAYPOINT_SPRITE.palettes;
-        if (visible.has(i) || state.seen[i] === 1) ctx.drawImage(spriteCanvas(WAYPOINT_SPRITE.rows, w.lit ? look.lit : visible.has(i) ? look.dark : look.seen, scale), w.x * cell, w.y * cell);
+        if (visible.has(i) || state.seen[i] === 1) ctx.drawImage(spriteCanvas(WAYPOINT_SPRITE.rows, w.lit ? look.lit : look.dark, scale), w.x * cell, w.y * cell);
       }
       for (const g of state.graves ?? []) {
-        const isVisible = visible.has(g.y * width + g.x);
-        if (isVisible || state.seen[g.y * width + g.x] === 1) ctx.drawImage(spriteCanvas(GRAVE_SPRITE.rows, isVisible ? GRAVE_SPRITE.palettes.lit : GRAVE_SPRITE.palettes.seen, scale), g.x * cell, g.y * cell);
+        if (visible.has(g.y * width + g.x) || state.seen[g.y * width + g.x] === 1) ctx.drawImage(spriteCanvas(GRAVE_SPRITE.rows, GRAVE_SPRITE.palettes.lit, scale), g.x * cell, g.y * cell);
       }
+      ctx.globalAlpha = SEEN_SHADE.alpha;
+      ctx.fillStyle = SEEN_SHADE.color;
+      for (const p of shaded) ctx.fillRect(p.x * cell, p.y * cell, cell, cell);
+      ctx.globalAlpha = 1;
       drawFloorMarks(ctx, state, (x, y) => visible.has(y * width + x), cell, scale, timeMs);
       const disguises = state.monsters.flatMap((m) => (m.disguised ? [{ kind: uniqueMidBoss(m.species)?.disguise ?? "", x: m.x, y: m.y }] : [])); // 化けた中ボスはアイテムに見せる
       for (const it of [...state.items, ...disguises]) {
