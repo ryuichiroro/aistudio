@@ -16,6 +16,8 @@ import { createGameSound } from "./ui/sound.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpView } from "./ui/play-text.js";
 import { createControlSettingsStore, loadControlSettings } from "./ui/control-settings.js";
+import { watchKeyHints } from "./input/key-hints.js";
+import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
@@ -54,11 +56,14 @@ const saved = useSave ? saves.load() : null;
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
+const phone = matchMedia(PHONE_QUERY).matches;
+/** キーの表示（GD 37.1）: 最後の操作がキーボードか見張る */
+const keyHints = watchKeyHints({ target: window, phone, setting: () => settings.keyHints, onChange: () => redraw() });
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foot: null, facing: HERO_START_FACING,
+  helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -104,11 +109,12 @@ const clicks = createClicks({
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !view.foot && !view.levelUp,
 });
-const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); });
+const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone);
 
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
 
 function redraw() {
+  view.keys = keyHints.visible();
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);

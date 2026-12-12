@@ -4,6 +4,7 @@ import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
+import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -60,7 +61,7 @@ export function createLearnDialog(handlers) {
 /** @param {string} text @param {string} color @returns {HTMLElement} */
 function line(text, color) {
   const el = document.createElement("div");
-  el.textContent = text;
+  setKeyText(el, text);
   el.style.color = color;
   return el;
 }

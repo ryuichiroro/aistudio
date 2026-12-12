@@ -235,5 +235,5 @@ export const TACTIC_TEXT = Object.freeze({
   cardTip: (tactic) => `作戦: ${tactic}（押すと切り替え）`,
   /** @param {string} tactic */
   allButton: (tactic) => `全員: ${tactic}`,
-  allTip: "全員の作戦をまとめて切り替える（R キー。P のあと番号キーで 1 体ずつ）",
+  allTip: "全員の作戦をまとめて切り替える{（R キー。P のあと番号キーで 1 体ずつ）}",
 });

@@ -1,16 +1,18 @@
-// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき。押すと切り替える。描画と入力の受け取りのみ。
+// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・キーの表示（GD 37.1）。押すと切り替える。描画と入力の受け取りのみ。
 import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
-import { nextItemStep } from "./control-settings.js";
+import { PANEL_TEXT } from "../data/panel.js";
+import { nextItemStep, nextKeyHints } from "./control-settings.js";
 
 /** @typedef {import("./control-settings.js").ControlSettings} ControlSettings */
 
 /**
  * 設定の行を作る。
  * @param {(change: Partial<ControlSettings>) => void} onChange 変える項目だけを渡す
+ * @param {boolean} phone スマホか（キーの表示の行を出さない）
  * @returns {{ elements: HTMLElement[], update: (s: ControlSettings) => void }}
  */
-export function createSettingRows(onChange) {
+export function createSettingRows(onChange, phone) {
   /** @type {ControlSettings | null} */
   let now = null;
   /** @param {string} label @param {(s: ControlSettings) => string} text @param {(s: ControlSettings) => Partial<ControlSettings>} next */
@@ -22,6 +24,7 @@ export function createSettingRows(onChange) {
     row(TEXT.padSetting, (s) => TEXT.padState(s.showPad), (s) => ({ showPad: !s.showPad })),
     row(PLAY_TEXT.bumpSetting, (s) => TEXT.onOff(s.bumpAttack), (s) => ({ bumpAttack: !s.bumpAttack })),
     row(PLAY_TEXT.itemStepSetting, (s) => PLAY_TEXT.itemSteps[s.itemStep], (s) => ({ itemStep: nextItemStep(s.itemStep) })),
+    ...(phone ? [] : [row(PANEL_TEXT.keyHintsSetting, (s) => PANEL_TEXT.keyHints[s.keyHints], (s) => ({ keyHints: nextKeyHints(s.keyHints) }))]),
   ];
   return { elements: rows.map((r) => r.element), update(s) { now = s; for (const r of rows) r.update(s); } };
 }

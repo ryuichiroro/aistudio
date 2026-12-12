@@ -1,13 +1,15 @@
-// 仲間の表示（GD 10・11・17 章）: HP の行、仲間のカード（どちらも選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+// 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
+import { PANEL } from "../data/panel.js";
+import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
-import { THEME, TEXT, LAYOUT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
+import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { allyPower } from "../core/effective.js";
 import { makePixelated } from "./sprite-cache.js";
 import { RECRUIT } from "../data/rules.js";
-import { monsterName, monsterStats } from "../core/monster.js";
+import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { skillById } from "../data/skills.js";
 import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
@@ -15,45 +17,23 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 仲間の HP の 1 行（仲間がいなければ空）。名前をクリックするとその仲間を onSelect に渡す。
- * @param {HTMLElement} el
- * @param {GameState} state
- * @param {(id: number) => void} onSelect
- */
-export function drawAllyBar(el, state, onSelect) {
-  if (state.allies.length === 0) { el.replaceChildren(); return; }
-  const label = document.createElement("span");
-  label.textContent = TEXT.allyBarLabel;
-  const items = state.allies.map((a) => {
-    const item = document.createElement("span");
-    item.textContent = TEXT.allyBarItem({ name: monsterName(a), hp: a.hp, maxHp: monsterStats(a).hp });
-    Object.assign(item.style, { cursor: "pointer", marginLeft: "1em", textDecoration: "underline dotted" });
-    item.dataset.allyId = String(a.id);
-    item.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
-    return item;
-  });
-  el.replaceChildren(label, ...items);
-}
-
-/**
  * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー。常に出す。selected（P キー）なら見出しを強調する。
  * カードをクリックするとその仲間を onSelect に渡す。カードの作戦のボタンと見出しの「全員」のボタンは onTactic に渡す（GD 26.6）。中身が変わったときだけ作り直す。
  * レベルが上がった仲間のカードには、上がった能力を ALLY_NEWS_MS の間だけ短く出す（GD 35.1。消えるときに自分で描き直す）。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
- * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
  */
 export function createAllyCards(onSelect, onTactic) {
   const element = document.createElement("div");
   const head = document.createElement("div");
-  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px" });
+  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background });
   const title = document.createElement("div");
   title.style.flex = "1";
   const all = smallButton("", () => onTactic(null));
-  all.title = TACTIC_TEXT.allTip;
   head.append(title, all);
   const list = document.createElement("div");
-  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px" });
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${PANEL.allyMinWidth}px), 1fr))`, gap: "4px", marginTop: "2px", outlineOffset: "-1px" });
   element.append(head, list);
   let shown = "";
   /** 仲間の id → レベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number }>} */
@@ -61,21 +41,25 @@ export function createAllyCards(onSelect, onTactic) {
   /** @type {GameState | null} */
   let last = null;
   let lastSelected = false;
+  let lastTitled = true;
   const self = {
     element,
-    /** @param {GameState} state @param {boolean} selected */
-    update(state, selected) {
+    /** @param {GameState} state @param {boolean} selected @param {boolean} titled */
+    update(state, selected, titled) {
       const now = performance.now();
       if (last && state !== last) { // 最初の描画（途中セーブの再開）では出さない
         for (const a of state.allies) {
           const text = allyNews(state.events, a.id);
-          if (text) { news.set(a.id, { text, until: now + ALLY_NEWS_MS }); setTimeout(() => { if (last) self.update(last, lastSelected); }, ALLY_NEWS_MS + 50); }
+          if (text) { news.set(a.id, { text, until: now + ALLY_NEWS_MS }); setTimeout(() => { if (last) self.update(last, lastSelected, lastTitled); }, ALLY_NEWS_MS + 50); }
         }
       }
       last = state;
       lastSelected = selected;
+      lastTitled = titled;
       for (const [id, n] of news) if (n.until <= now) news.delete(id);
-      title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
+      setKeyText(title, TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies));
+      title.style.visibility = titled ? "visible" : "hidden";
+      all.title = plainText(TACTIC_TEXT.allTip, keysShown(element));
       title.style.color = selected ? THEME.accent : THEME.muted;
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
@@ -90,7 +74,7 @@ export function createAllyCards(onSelect, onTactic) {
         list.replaceChildren(empty);
         return;
       }
-      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `${i + 1}. ${name}` : name, maxHp, news.get(a.id)?.text ?? "", onSelect, onTactic)));
+      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", onSelect, onTactic)));
     },
   };
   return self;
@@ -120,15 +104,18 @@ function card(a, name, maxHp, note, onSelect, onTactic) {
   const body = document.createElement("div");
   Object.assign(body.style, { flex: "1", minWidth: "0" });
   const text = document.createElement("div");
-  Object.assign(text.style, { whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis", fontSize: "0.9em" });
-  text.textContent = TEXT.allyCard({ name, level: a.level, hp: a.hp, maxHp });
+  Object.assign(text.style, { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: "0.9em" });
+  setKeyText(text, name);
+  const numbers = document.createElement("div"); // HP の数字は省略しない。入らなければ折り返す（GD 37.2）
+  Object.assign(numbers.style, { display: "flex", flexWrap: "wrap", columnGap: "0.8em", whiteSpace: "nowrap", fontSize: "0.9em" });
+  numbers.append(...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
   const bar = document.createElement("div");
   Object.assign(bar.style, { height: `${ALLY_CARD.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden", marginTop: "2px" });
   const fill = document.createElement("div");
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, a.hp / maxHp)) : 0;
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
-  body.append(text, bar);
+  body.append(text, numbers, bar);
   if (note) {
     const el = document.createElement("div");
     el.textContent = note;
@@ -165,7 +152,7 @@ export function createOfferDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
+    boxSizing: "border-box", width: "max-content", maxWidth: "92vw", flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "offer";
   const title = document.createElement("div");
@@ -189,7 +176,7 @@ export function createOfferDialog(handlers) {
       const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null, ail: { sleep: 0, poison: 0, bind: 0 }, buff: null };
       title.textContent = TEXT.offerTitle(monsterName(m));
       const full = state.allies.length >= RECRUIT.maxAllies;
-      accept.textContent = full ? TEXT.offerReplace : TEXT.offerAccept;
+      setKeyText(accept, full ? TEXT.offerReplace : TEXT.offerAccept);
       note.textContent = full ? TEXT.offerFullNote : "";
       const skills = m.skills.map((s) => skillById(s.id).name);
       info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
@@ -205,7 +192,7 @@ export function createOfferDialog(handlers) {
 function button(label, onClick) {
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = label;
+  setKeyText(b, label);
   Object.assign(b.style, { font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, padding: "2px 8px", cursor: "pointer" });
   b.addEventListener("click", onClick);
   return b;

@@ -1,6 +1,7 @@
 // 足元の画面（GD 26.2・26.3）と、アイテムに乗った直後の確認（GD 35.5）: 拾う / 交換する / そのまま と、交換で手放すものの一覧。選択肢は input/foot.js が作る。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
+import { setKeyText } from "./key-text.js";
 import { footDetail } from "./play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -39,13 +40,13 @@ export function createFootDialog(handlers) {
       const key = JSON.stringify([foot, options, state.turn]);
       if (key === shown) return;
       shown = key;
-      title.textContent = footTitle(state, foot);
+      setKeyText(title, footTitle(state, foot));
       detail.textContent = foot.step === "menu" ? footDetail(state).join("\n") : "";
       detail.style.display = foot.step === "menu" ? "block" : "none";
       buttons.replaceChildren(...options.map((o, i) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = TEXT.footOption(i, o.label);
+        setKeyText(b, TEXT.footOption(i, o.label));
         const current = i === foot.cursor;
         Object.assign(b.style, {
           font: "inherit", textAlign: "left", color: o.disabled ? THEME.muted : THEME.text, background: "transparent",

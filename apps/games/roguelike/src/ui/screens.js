@@ -1,6 +1,7 @@
 // タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。どちらもハイスコアを出す。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { DEX_TEXT } from "../data/dex.js";
+import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -25,7 +26,7 @@ export function createScreens(handlers) {
   const record = document.createElement("div");
   record.style.color = THEME.accent;
   const scores = document.createElement("div");
-  Object.assign(scores.style, { whiteSpace: "pre", marginTop: "0.6em", textAlign: "left" });
+  Object.assign(scores.style, { whiteSpace: "pre-wrap", marginTop: "0.6em", textAlign: "left" });
   const hint = document.createElement("div");
   hint.style.color = THEME.muted;
   hint.style.marginTop = "0.8em";
@@ -57,13 +58,13 @@ export function createScreens(handlers) {
         title.style.color = cleared ? THEME.accent : THEME.danger;
         body.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state) }).join("\n");
         record.textContent = view.lastRank >= 0 ? TEXT.newRecord(view.lastRank) : "";
-        hint.textContent = TEXT.endHint;
+        setKeyText(hint, TEXT.endHint);
       } else {
         title.textContent = TEXT.gameTitle;
         title.style.color = THEME.accent;
         body.textContent = TEXT.gameSubtitle;
         record.textContent = "";
-        hint.textContent = view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint;
+        setKeyText(hint, view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint);
       }
       fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
       dexButton.style.display = ended ? "none" : "inline-block";

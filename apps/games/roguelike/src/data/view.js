@@ -12,10 +12,10 @@ export const BOARD_VIEW = Object.freeze({ minCells: 11, maxCellPx: 64 });
 
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、
- * それ以外は盤面の下に並べる。縦並びでは盤面に高さの minBoardRatio 以上を残し、はみ出す情報パネルはスクロールする。
+ * それ以外は盤面の下に並べる。縦並びの高さの分け方は data/panel.js の PANEL。
  * 持ち物のマスの最小幅 slotMinWidth（px、列数はここから決まる）とマスに出す絵の拡大率 iconScale、すき間 gap と文字の大きさ fontSize（px）
  */
-export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRatio: 0.42, minBoardRatio: 0.45, slotMinWidth: 128, iconScale: 2, gap: 6, fontSize: 14 });
+export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRatio: 0.42, slotMinWidth: 128, iconScale: 2, gap: 6, fontSize: 14 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
@@ -48,8 +48,8 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 /** 仲間のカード: 絵の倍率と HP バーの高さ（px） */
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
 
-/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5） */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false }) });
+/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、キーの表示（GD 37.1） */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("auto") }) });
 
 /** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
@@ -101,16 +101,17 @@ export const TEXT = Object.freeze({
     "仲間のカード・上の Lv や HP: ステータス画面　カードの右のボタン: 作戦（戦う / ついて / 自由）　「全員」: まとめて切り替え",
     "投げる向き・スキルの向き: 盤面のマスか敵をクリック",
     "スキルのボタン: 使う（向きが要るものは向きを選ぶ。数字はクールタイムの残り）",
-    "",
+    "仲間のいるマスへ動くと入れ替わる",
+    "設定: 「ぶつかると攻撃」と「アイテムに乗ったとき」（確認する / 自動で拾う / 拾わない）を変えられる",
+  ].join("\n"),
+  /** PC だけに出すキーの一覧（GD 37.1） */
+  helpKeys: [
     "【キーボード】",
     "移動: 矢印 / テンキー / WASD　斜め: QEZC / テンキー 7913（敵のいる方へは向きを変えるだけ）",
     "攻撃: F（向いている方の隣へ）　向きだけ変える: X のあと移動キー",
     "足踏み: スペース　足元: G　階段を降りる: 階段の上で Enter",
     "持ち物: I（番号キーで使う）　仲間: P（続けて番号キーでその仲間の作戦）　作戦（全員）: R　ステータス: T　全体マップ: M",
     "スキル 1〜6: Y U J K L N　図鑑: B　設定: O　この説明: H か ?　確認: Enter / Esc",
-    "",
-    "仲間のいるマスへ動くと入れ替わる",
-    "設定: 「ぶつかると攻撃」と「アイテムに乗ったとき」（確認する / 自動で拾う / 拾わない）を変えられる",
   ].join("\n"),
   helpTitle: "操作の説明",
   close: "閉じる",
@@ -123,9 +124,9 @@ export const TEXT = Object.freeze({
   menuWait: "足踏み",
   menuFoot: "足元",
   /** @param {string} item */
-  footTitle: (item) => `足元: ${item}\n（番号キー / ↑↓ と Enter / Esc で閉じる）`,
+  footTitle: (item) => `足元: ${item}{\n（番号キー / ↑↓ と Enter / Esc で閉じる）}`,
   /** @param {string} item */
-  footSwapTitle: (item) => `${item}と交換するものを選ぶ\n（番号キー / ↑↓ と Enter / Esc で戻る）`,
+  footSwapTitle: (item) => `${item}と交換するものを選ぶ{\n（番号キー / ↑↓ と Enter / Esc で戻る）}`,
   footPickup: "拾う",
   footSwap: "交換する",
   footLeave: "そのまま",
@@ -135,27 +136,26 @@ export const TEXT = Object.freeze({
   /** @param {string} item */
   footGiveWorn: (item) => `${item}（装備中）を外して置く`,
   /** @param {number} i @param {string} label */
-  footOption: (i, label) => `${i + 1}. ${label}`,
+  footOption: (i, label) => `{${i + 1}. }${label}`,
   menuStatus: "ステータス",
   menuApproach: "近づく",
   itemUse: "使う",
   itemEquip: "装備する（相手を選ぶ）",
   itemThrow: "投げる（向きを選ぶ）",
   itemDrop: "置く",
-  /** @param {{ name: string, level: number, hp: number, maxHp: number }} a */
-  allyCard: (a) => `${a.name}\nLv ${a.level}　HP ${a.hp}/${a.maxHp}`,
+  /** @param {number} level */
+  allyCardLevel: (level) => `Lv ${level}`,
+  /** @param {number} hp @param {number} maxHp */
+  allyCardHp: (hp, maxHp) => `HP ${hp}/${maxHp}`,
   /** @param {number} count @param {number} max */
-  inventoryTitle: (count, max) => `持ち物 ${count}/${max}（I）`,
+  inventoryTitle: (count, max) => `持ち物 ${count}/${max}{（I）}`,
   inventoryEmpty: "何も持っていない",
   /** @param {string} key @param {string} name */
-  inventoryItem: (key, name) => `${key} ${name}`,
+  inventoryItem: (key, name) => `{${key} }${name}`,
   /** @param {string} name @param {string} description */
   itemTooltip: (name, description) => `${name}\n${description}`,
-  allyBarLabel: "仲間:",
-  /** @param {{ name: string, hp: number, maxHp: number }} a */
-  allyBarItem: (a) => `${a.name} ${a.hp}/${a.maxHp}`,
   /** @param {number} count @param {number} max */
-  alliesTitle: (count, max) => `仲間 ${count}/${max}（P）`,
+  alliesTitle: (count, max) => `仲間 ${count}/${max}{（P）}`,
   alliesEmpty: "仲間はいない",
   /** @param {{ name: string, level: number, hp: number, maxHp: number, rank: string }} a */
   allyRow: (a) => `${a.name}  Lv ${a.level}  HP ${a.hp}/${a.maxHp}  ランク ${a.rank}`,
@@ -163,12 +163,12 @@ export const TEXT = Object.freeze({
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
   stairsTitle: "下へ続く階段がある",
   stairsSealedTitle: "階段は封印されている\n（そばを守る者を倒すと開く）",
-  mapTitle: "全体マップ（M / Esc / タップで閉じる）",
-  stairsGo: "進む（Enter）",
-  stairsStay: "とどまる（Esc）",
-  offerAccept: "加える（Enter）",
-  offerDecline: "断る（Esc）",
-  offerReplace: "入れ替える（Enter）",
+  mapTitle: "全体マップ（{M / Esc / }タップで閉じる）",
+  stairsGo: "進む{（Enter）}",
+  stairsStay: "とどまる{（Esc）}",
+  offerAccept: "加える{（Enter）}",
+  offerDecline: "断る{（Esc）}",
+  offerReplace: "入れ替える{（Enter）}",
   offerFullNote: "仲間はいっぱいだ。入れ替えるか断る",
   sheetPlayerTitle: "あなた",
   /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
@@ -204,20 +204,19 @@ export const TEXT = Object.freeze({
   equipSelf: "自分",
   /** @param {string} item */
   aimTitle: (item) => `${item}を投げる向きを選ぶ`,
-  aimHint: "盤面のマスか敵をクリック / 移動キー / スワイプ",
+  aimHint: "盤面のマスか敵をクリック{ / 移動キー} / スワイプ",
   /** @param {string} skill */
   aimSkillTitle: (skill) => `${skill}を使う向きを選ぶ`,
   /** @param {number} cd */
   skillCooldown: (cd) => `あと ${cd}`,
-  skillEmpty: "—",
   /** @param {string} key @param {string} name @param {string} desc @param {number} cd */
-  skillButtonTip: (key, name, desc, cd) => `[${key}] ${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
+  skillButtonTip: (key, name, desc, cd) => `{[${key}] }${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
   skillEmptyTip: "まだスキルがない。レベルが上がると覚える",
   /** @param {string[]} effects */
   sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
   /** @param {{ kills: number, recruits: number, turn: number }} s */
   sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
-  sheetClose: "閉じる（Esc）",
+  sheetClose: "閉じる{（Esc）}",
   sheetFarewell: "お別れ",
   sheetSkillsTitle: "スキル",
   sheetNoSkills: "　なし",
@@ -237,14 +236,14 @@ export const TEXT = Object.freeze({
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */
   farewellConfirm: (name) => `本当に${name}と別れますか？\n別れた仲間は戻りません`,
-  farewellYes: "別れる（Enter）",
-  cancel: "やめる（Esc）",
+  farewellYes: "別れる{（Enter）}",
+  cancel: "やめる{（Esc）}",
   compareTitle: "お別れする仲間を選ぶ",
   compareNew: "新しい仲間",
   comparePick: "この仲間と別れる",
   /** @param {string} oldName @param {string} newName */
   replaceConfirm: (oldName, newName) => `${oldName}と別れて${newName}を迎えますか？`,
-  replaceYes: "迎える（Enter）",
+  replaceYes: "迎える{（Enter）}",
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",
@@ -255,12 +254,12 @@ export const TEXT = Object.freeze({
   clearTitle: "ダンジョン踏破！",
   /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number }} s */
   endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
-  endHint: "Enter / タップでタイトルへ",
+  endHint: "{Enter / }クリック・タップでタイトルへ",
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
-  titleHint: "Enter / タップで開始",
+  titleHint: "{Enter / }クリック・タップで開始",
   /** @param {{ floor: number, level: number, turn: number }} s */
-  continueHint: (s) => `Enter / タップで続きから（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
+  continueHint: (s) => `{Enter / }クリック・タップで続きから（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
   newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",

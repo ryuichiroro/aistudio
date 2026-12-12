@@ -13,7 +13,7 @@
 - `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
@@ -25,5 +25,6 @@
 - **ui は描画のみ。** 入力はアクション（例: `{ type: "move", dir }`）に変換して dispatch に渡す
 - **状態は JSON 化できるプレーンなオブジェクト。** クラス・関数・Map/Set を入れない（あとで保存を足すため）
 - 依存の向き: ui → core → data
+- **キーの案内を含む文言は `{…}` で囲み、`ui/key-text.js` の setKeyText で出す**（GD 37.1。キーボードで操作しているときだけ出る）
 - 名前・文言はオリジナル。既存作品の名称や決まり文句を使わない
 - 「あとで足す」機能（GD 12 章）は作らない。ただし種族・階層・アイテムは data の追加だけで増やせる形にする

@@ -1,5 +1,6 @@
 // 主人公のレベルアップの画面（GD 35.1）: 上がった能力と新しく覚えたスキル。中身は ui/play-text.js が作る。描画のみ。
 import { THEME } from "../data/view.js";
+import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 
 /** @typedef {import("./play-text.js").LevelUpView} LevelUpView */
@@ -26,7 +27,7 @@ export function createLevelUpDialog(handlers) {
   Object.assign(skills.style, { whiteSpace: "pre-wrap", fontSize: "0.92em", color: THEME.success });
   const close = document.createElement("button");
   close.type = "button";
-  close.textContent = T.ok;
+  setKeyText(close, T.ok);
   Object.assign(close.style, {
     font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
     padding: "0 14px", minHeight: "44px", cursor: "pointer", touchAction: "manipulation",

@@ -1,6 +1,6 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
 import { HERO_START_FACING } from "../data/sprites/index.js";
-import { THEME, TEXT, HP_DANGER_RATIO, LOG_LINES, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
+import { THEME, TEXT, HP_DANGER_RATIO, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
 import { FX_COLORS, AMBIENT } from "../data/fx.js";
@@ -20,7 +20,7 @@ import { expForNext } from "../core/progress.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
-import { drawAllyBar, createOfferDialog, createAllyCards } from "./allies.js";
+import { createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { createScreens } from "./screens.js";
 import { createDex } from "./dex.js";
@@ -28,14 +28,16 @@ import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
 import { createSkillBar } from "./skill-bar.js";
 import { createFootDialog } from "./foot.js";
-import { initLayout, applyLayout } from "./layout.js";
+import { createPanel } from "./panel.js";
+import { initKeyText } from "./key-text.js";
+import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -47,7 +49,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {() => void} onCloseHelp 操作の説明を閉じた
  * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
  * @property {() => void} onCloseDex 図鑑を閉じた
- * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間一覧のクリックで開く）
+ * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間のカードのクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
@@ -75,27 +77,25 @@ export function createRenderer(root, handlers) {
   root.style.setProperty("-webkit-user-select", "none");
   root.style.setProperty("-webkit-touch-callout", "none");
   root.addEventListener("contextmenu", (e) => e.preventDefault());
+  const showKeys = initKeyText(root);
   const main = document.createElement("div");
   const status = document.createElement("div");
   status.style.cursor = "pointer";
   status.addEventListener("click", (e) => { e.stopPropagation(); handlers.onUi({ type: "openSheet", target: "player" }); });
-  const allyBar = document.createElement("div");
-  allyBar.style.minHeight = "1.35em";
   /** @param {number} id */
   const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => redrawBoard());
   board.element.style.touchAction = "none";
-  main.append(status, allyBar, board.element);
-  const log = document.createElement("div");
-  Object.assign(log.style, { whiteSpace: "pre-wrap", minHeight: `${LOG_LINES * 1.35}em` });
+  main.append(status, board.element);
   const tooltip = createTooltip();
   const inventory = createInventory(tooltip, (index, x, y) => {
     const rect = root.getBoundingClientRect();
     handlers.onUse(index, x - rect.left, y - rect.top);
   });
   const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }));
-  const scroll = document.createElement("div");
-  scroll.append(log, inventory.element, allyCards.element);
+  const pad = createTouchPad(handlers.onInput);
+  const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
+  board.element.append(panel.latest);
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
@@ -127,19 +127,24 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const pad = createTouchPad(handlers.onInput);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex });
   const side = document.createElement("div");
-  side.append(toolbar.element, skillBar.element, scroll, pad.element);
+  side.append(toolbar.element, skillBar.element, panel.element);
   root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
-  const parts = { root, main, board: board.element, side, scroll, controls: pad.element };
+  const parts = { root, main, status, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
     swipedAt = performance.now();
     handlers.onInput({ type: "move", dir });
   });
-  const layout = () => applyLayout(parts);
-  layout();
+  let tabs = false;
+  const layout = () => { // 大きさは表示領域だけで決める（GD 37.3）
+    const plan = layoutPlan(root.clientWidth, root.clientHeight);
+    tabs = plan.tabs;
+    applyLayout(parts, plan);
+    panel.setTabs(tabs);
+    if (last && lastView) updateLists(last, lastView);
+  };
 
   /** @type {GameState | null} */
   let last = null;
@@ -182,7 +187,14 @@ export function createRenderer(root, handlers) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  addEventListener("resize", layout);
+  /** @param {GameState} state @param {ViewState} view */
+  const updateLists = (state, view) => {
+    panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen });
+    inventory.update(state, view.inventoryOpen, !tabs);
+    allyCards.update(state, view.alliesOpen, !tabs);
+  };
+  layout();
+  new ResizeObserver(layout).observe(root);
 
   return {
     menu,
@@ -196,19 +208,17 @@ export function createRenderer(root, handlers) {
       if (state !== last) tooltip.hide();
       last = state;
       lastView = view;
+      showKeys(view.keys);
       const p = state.player;
       const maxHp = playerPower(state).hp;
       const nextExp = p.level < LEVEL.maxLevel ? expForNext(p.level) : null;
       status.textContent = TEXT.status({ ...p, floor: state.floor, maxHp, nextExp, turn: state.turn });
       const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
       status.style.color = danger ? THEME.danger : THEME.text;
-      drawAllyBar(allyBar, state, openAlly);
       redrawBoard();
-      log.textContent = state.log.slice(-LOG_LINES).join("\n");
-      inventory.update(state, view.inventoryOpen);
-      allyCards.update(state, view.alliesOpen);
-      pad.element.style.display = view.showPad && view.started && state.status === "playing" ? "flex" : "none";
-      help.update(view.helpOpen);
+      updateLists(state, view);
+      pad.element.style.display = view.showPad ? "flex" : "none";
+      help.update(view.helpOpen, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
       levelUp.update(view.levelUp);

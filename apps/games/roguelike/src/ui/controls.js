@@ -64,7 +64,7 @@ export function createToolbar(onInput) {
  */
 export function createTouchPad(onInput) {
   const element = document.createElement("div");
-  Object.assign(element.style, { display: "none", justifyContent: "center", marginTop: "0.4em", flex: "none" });
+  Object.assign(element.style, { display: "none", justifyContent: "center", alignItems: "center", flex: "none" });
   element.dataset.controls = "pad";
   element.addEventListener("click", (e) => e.stopPropagation());
   const pad = createPad(TOUCH_PAD, {});

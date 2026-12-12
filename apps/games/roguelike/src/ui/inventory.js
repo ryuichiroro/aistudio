@@ -4,6 +4,7 @@ import { THEME, TEXT, SLOT_LABELS, LAYOUT } from "../data/view.js";
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
+import { setKeyText } from "./key-text.js";
 import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -13,23 +14,24 @@ import { makePixelated } from "./sprite-cache.js";
  * 持ち物欄を作る。中身が変わったときだけ作り直す（作り直すときは出ている説明を消す）。
  * @param {Tooltip} tooltip
  * @param {(index: number, clientX: number, clientY: number) => void} onUse マスをクリックした（クリックした画面上の位置）
- * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
  */
 export function createInventory(tooltip, onUse) {
   const element = document.createElement("div");
   const title = document.createElement("div");
-  title.style.color = THEME.muted;
+  Object.assign(title.style, { color: THEME.muted, position: "sticky", top: "0", background: THEME.background });
   const grid = document.createElement("div");
   Object.assign(grid.style, {
-    display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px",
+    display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px", outlineOffset: "-1px",
   });
   element.append(title, grid);
   let shown = "-";
 
   return {
     element,
-    update(state, selected) {
-      title.textContent = TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX);
+    update(state, selected, titled) {
+      title.style.display = titled ? "block" : "none";
+      setKeyText(title, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       title.style.color = selected ? THEME.accent : THEME.muted;
       grid.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
       const key = state.inventory.join(",");
@@ -69,7 +71,7 @@ function slot(kind, index, tooltip, onUse) {
   icon.style.flex = "none";
   const label = document.createElement("span");
   Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
-  label.textContent = TEXT.inventoryItem(SLOT_LABELS[index], item.name);
+  setKeyText(label, TEXT.inventoryItem(SLOT_LABELS[index], item.name));
   if (item.rarity === "rare") label.style.color = THEME.rare;
   el.append(icon, label);
   el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });

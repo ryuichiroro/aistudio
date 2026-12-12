@@ -4,6 +4,7 @@ import { allyFromOffer } from "../core/allies.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
 import { EQUIP_SLOTS } from "../data/rules.js";
+import { setKeyText } from "./key-text.js";
 import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -118,7 +119,7 @@ function unequipButtons(equipment, target) {
  */
 function lines(text) {
   const el = document.createElement("div");
-  el.style.whiteSpace = "pre";
+  el.style.whiteSpace = "pre-wrap";
   el.textContent = text.join("\n");
   return el;
 }
@@ -154,7 +155,7 @@ function card(sheet, badge, action) {
 function button(label, onClick) {
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = label;
+  setKeyText(b, label);
   Object.assign(b.style, {
     font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
     borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", cursor: "pointer",

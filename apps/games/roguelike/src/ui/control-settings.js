@@ -1,9 +1,10 @@
-// 操作の設定（GD 17.3・35.4・35.5）: 8 方向パッドを出すか、アイテムに乗ったときどうするか、ぶつかると攻撃するか。保存と読み込みだけ（DOM を使わない）。
+// 操作の設定（GD 17.3・35.4・35.5）: 8 方向パッドを出すか、アイテムに乗ったときどうするか、ぶつかると攻撃するか、キーの表示（GD 37.1）。保存と読み込みだけ（DOM を使わない）。
 import { createStore } from "@kit/storage";
+import { KEY_HINTS } from "../data/panel.js";
 import { CONTROL_SETTINGS } from "../data/view.js";
 
 /** @typedef {"ask" | "auto" | "leave"} ItemStep アイテムに乗ったとき: 確認する / 自動で拾う / 拾わない */
-/** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean }} ControlSettings */
+/** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean, keyHints: import("../data/panel.js").KeyHints }} ControlSettings */
 /** @typedef {Partial<ControlSettings> & { showPad: boolean, autoPickup?: boolean }} StoredSettings 保存されている形。autoPickup は前の版の「自動で拾う」 */
 
 /** 設定を切り替える順 @type {readonly ItemStep[]} */
@@ -18,7 +19,7 @@ export function isControlSettings(v) {
   if (v === null || typeof v !== "object") return false;
   const s = /** @type {any} */ (v);
   const flag = (/** @type {unknown} */ x) => x === undefined || typeof x === "boolean";
-  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep));
+  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep)) && (s.keyHints === undefined || KEY_HINTS.includes(s.keyHints));
 }
 
 /**
@@ -49,4 +50,13 @@ export function loadControlSettings(store) {
  */
 export function nextItemStep(step) {
   return ITEM_STEPS[(ITEM_STEPS.indexOf(step) + 1) % ITEM_STEPS.length];
+}
+
+/**
+ * 「キーの表示」の次の選択。
+ * @param {import("../data/panel.js").KeyHints} hints
+ * @returns {import("../data/panel.js").KeyHints}
+ */
+export function nextKeyHints(hints) {
+  return KEY_HINTS[(KEY_HINTS.indexOf(hints) + 1) % KEY_HINTS.length];
 }

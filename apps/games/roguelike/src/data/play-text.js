@@ -24,18 +24,18 @@ export const PLAY_TEXT = Object.freeze({
   noGain: "能力は変わらなかった",
   /** @param {string} name @param {string} desc */
   learned: (name, desc) => `新しいスキル「${name}」\n${desc}`,
-  ok: "閉じる（Enter / Esc）",
+  ok: "閉じる{（Enter / Esc）}",
   /** @param {number} level @param {string} gains */
   allyNews: (level, gains) => `Lv ${level}！${gains ? ` ${gains}` : ""}`,
 
   /** @param {string} name @param {string} skill */
   learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている`,
-  learnHint: "忘れるスキルを選ぶ（番号キー / Esc で覚えない）",
+  learnHint: "忘れるスキルを選ぶ{（番号キー / Esc で覚えない）}",
   learnNew: "新しいスキル",
   learnCurrent: "今のスキル",
   /** @param {number} i @param {string} skill */
-  learnForget: (i, skill) => `${i + 1}. ${skill}を忘れる`,
-  learnSkip: "覚えない（Esc）",
+  learnForget: (i, skill) => `{${i + 1}. }${skill}を忘れる`,
+  learnSkip: "覚えない{（Esc）}",
   ranges: RANGES,
   /** @param {string} text */
   range: (text) => `範囲: ${text}`,
@@ -68,7 +68,7 @@ export const PLAY_TEXT = Object.freeze({
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
 
   turnTitle: "向きを選ぶ",
-  turnHint: "盤面のマス / 移動キー / スワイプ（ターンは使わない）",
+  turnHint: "盤面のマス{ / 移動キー} / スワイプ（ターンは使わない）",
   bumpSetting: "ぶつかると攻撃",
   itemStepSetting: "アイテムに乗ったとき",
   itemSteps: Object.freeze({ ask: "確認する", auto: "自動で拾う", leave: "拾わない" }),

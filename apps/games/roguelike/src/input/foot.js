@@ -53,7 +53,7 @@ export function awaitsAnswer(state) {
 }
 
 /**
- * 画面の見出し（足元のアイテムの名前）。
+ * 画面の見出し（足元のアイテムの名前）。キーの案内は ui/key-text.js の印つき。
  * @param {GameState} state
  * @param {FootView} foot
  * @returns {string}
@@ -61,7 +61,7 @@ export function awaitsAnswer(state) {
 export function footTitle(state, foot) {
   const kind = itemAt(state, state.player);
   const name = kind ? itemById(kind).name : "";
-  if (foot.asked && foot.step === "menu") return `${PLAY_TEXT.askTitle(name)}\n（${PLAY_TEXT.askHint}）`;
+  if (foot.asked && foot.step === "menu") return `${PLAY_TEXT.askTitle(name)}{\n（${PLAY_TEXT.askHint}）}`;
   return foot.step === "menu" ? TEXT.footTitle(name) : TEXT.footSwapTitle(name);
 }
 

@@ -1,5 +1,6 @@
 // 投げる向き・スキルの向き・向きだけ変える選択中の表示（GD 9・21・35.4 章）: 何を投げる / 使うかと操作の案内、やめるボタン。向きの入力は main.js が受ける。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
@@ -23,7 +24,7 @@ export function createAimHint(handlers) {
   text.style.whiteSpace = "pre-wrap";
   const cancel = document.createElement("button");
   cancel.type = "button";
-  cancel.textContent = TEXT.cancel;
+  setKeyText(cancel, TEXT.cancel);
   Object.assign(cancel.style, {
     font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
     borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", flex: "none", cursor: "pointer",
@@ -37,9 +38,9 @@ export function createAimHint(handlers) {
       const kind = playing && aiming !== null ? state.inventory[aiming] : undefined;
       const skill = playing && skillAim !== null ? state.player.skills[skillAim] : undefined;
       element.style.display = kind || skill || (playing && turning) ? "flex" : "none";
-      if (kind) text.textContent = `${TEXT.aimTitle(itemById(kind).name)}\n${TEXT.aimHint}`;
-      else if (turning) text.textContent = `${PLAY_TEXT.turnTitle}\n${PLAY_TEXT.turnHint}`;
-      else if (skill) text.textContent = `${TEXT.aimSkillTitle(skillById(skill.id).name)}\n${TEXT.aimHint}`;
+      if (kind) setKeyText(text, `${TEXT.aimTitle(itemById(kind).name)}\n${TEXT.aimHint}`);
+      else if (turning) setKeyText(text, `${PLAY_TEXT.turnTitle}\n${PLAY_TEXT.turnHint}`);
+      else if (skill) setKeyText(text, `${TEXT.aimSkillTitle(skillById(skill.id).name)}\n${TEXT.aimHint}`);
     },
   };
 }

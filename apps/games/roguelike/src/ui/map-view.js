@@ -1,4 +1,5 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
@@ -81,7 +82,7 @@ export function createMapViews(board, handlers) {
   });
   fullBox.dataset.map = "full";
   const title = document.createElement("div");
-  title.textContent = TEXT.mapTitle;
+  setKeyText(title, TEXT.mapTitle);
   title.style.color = THEME.accent;
   const fullCanvas = document.createElement("canvas");
   fullCanvas.style.imageRendering = "pixelated";
