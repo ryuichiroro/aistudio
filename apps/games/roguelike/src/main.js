@@ -234,7 +234,7 @@ function handleInput(input) {
     if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
     else if (input.type === "slot") commands.chooseGive(input.index);
     else if (input.type === "confirm" && view.compare?.pick != null) commands.handleUi({ type: "replace" });
-    else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "farewell" });
+    else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
     return;
   }
   switch (input.type) {

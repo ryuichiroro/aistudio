@@ -41,7 +41,7 @@ export function createCommands(ctx) {
     ctx.closeMenus();
     switch (cmd.type) {
       case "openSheet":
-        if (!view.compare) view.sheet = { target: cmd.target, confirming: false };
+        if (!view.compare) view.sheet = { target: cmd.target, confirming: null };
         break;
       case "equipTo": {
         const index = view.equipPick;
@@ -65,15 +65,17 @@ export function createCommands(ctx) {
         if (view.givePick) view.givePick = null;
         else if (view.equipPick !== null) view.equipPick = null;
         else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
-        else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: false } : null;
+        else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: null } : null;
         break;
       case "askFarewell":
-        if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: true };
+      case "askEat":
+        if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: cmd.type === "askEat" ? "eat" : "farewell" };
         break;
-      case "farewell": {
-        const id = view.sheet?.confirming ? view.sheet.target : null;
+      case "confirmSheet": {
+        const type = view.sheet?.confirming;
+        const id = view.sheet?.target;
         view.sheet = null;
-        if (typeof id === "number") ctx.dispatch({ type: "farewell", id });
+        if (type && typeof id === "number") ctx.dispatch({ type, id });
         break;
       }
       case "pick":

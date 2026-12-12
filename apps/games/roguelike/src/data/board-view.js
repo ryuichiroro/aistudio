@@ -16,6 +16,16 @@ export const ITEM_MARK = Object.freeze({
 /** 仲間の足元の輪（GD 39.2）: 幅・高さ・中心の高さ y はマスに対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
 export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, y: 0.8, width: 1.5 });
 
+/**
+ * S ランクのオーラ（GD 48 章）: cardBlur カードの絵の光のぼかし（ドット）、glow 体を包む光（明滅の周期と濃さ、半径 radius + 明滅で swell、中心の濃い所 inner、高さ y。絵に対する割合）、
+ * motes 立ちのぼる粒（数、上がりきるまで、足元 bottom から rise だけ上がる、大きさはドット）
+ */
+export const RANK_AURA = Object.freeze({
+  rank: "S", color: COLOR.accent, cardBlur: 1.5,
+  glow: Object.freeze({ periodMs: 1800, minAlpha: 0.5, maxAlpha: 0.85, radius: 0.64, swell: 0.1, inner: 0.3, y: 0.55 }),
+  motes: Object.freeze({ count: 8, riseMs: 1500, bottom: 0.95, rise: 0.95, size: 2 }),
+});
+
 /** 敵のメニューとマスのツールチップの文言 */
 export const BOARD_TEXT = Object.freeze({
   menuSkill: "スキル",

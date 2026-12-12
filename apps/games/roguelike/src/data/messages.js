@@ -121,6 +121,11 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   farewell: (name) => `${name}と別れた。`,
   /** @param {string} name */
+  ateAlly: (name) => `あなたは${name}を食べた……。`,
+  ateBad: "体が受けつけない！　目の前が暗くなった。",
+  /** @param {number} hp @param {number} satiety */
+  ateWell: (hp, satiety) => `力がみなぎる。HP が ${hp}、満腹度が ${satiety} 回復した。`,
+  /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
   you: "あなた",
   stairsSealed: "階段は封印されている。そばを守る者を倒さなければ進めない。",

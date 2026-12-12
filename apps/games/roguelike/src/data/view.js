@@ -213,6 +213,7 @@ export const TEXT = Object.freeze({
   sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
   sheetClose: "閉じる{（Esc）}",
   sheetFarewell: "お別れ",
+  sheetEat: "食べる",
   sheetSkillsTitle: "スキル",
   sheetNoSkills: "　なし",
   /** @param {string} name @param {string} desc @param {number} cd */
@@ -231,6 +232,9 @@ export const TEXT = Object.freeze({
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */
   farewellConfirm: (name) => `本当に${name}と別れますか？\n別れた仲間は戻りません`,
+  /** @param {string} name @param {number} percent 倒れる確率 */
+  eatConfirm: (name, percent) => `本当に${name}を食べますか？\nHP と満腹度がすべて戻りますが、${percent}% の確率で倒れます\n食べた仲間は二度と戻りません（1 ターン使う）`,
+  eatYes: "食べる{（Enter）}",
   farewellYes: "別れる{（Enter）}",
   cancel: "やめる{（Esc）}",
   compareTitle: "お別れする仲間を選ぶ",

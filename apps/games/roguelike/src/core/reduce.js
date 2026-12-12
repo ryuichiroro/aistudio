@@ -10,6 +10,7 @@ import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
 import { answerOffer, canAnswer, farewell } from "./allies.js";
 import { canEquip, equip, unequip, wearerOf } from "./equipment.js";
+import { eatAlly } from "./eat.js";
 import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
@@ -103,7 +104,7 @@ export { createGame };
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
  *   | { type: "recruit", accept: boolean, replace?: number }
- *   | { type: "farewell", id: number }
+ *   | { type: "farewell", id: number } | { type: "eat", id: number }
  *   | { type: "stay" }
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
@@ -112,7 +113,7 @@ export { createGame };
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
- * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
+ * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。eat は id の仲間を食べる（1 ターン。GD 48 章）。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
@@ -121,7 +122,7 @@ export { createGame };
  */
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat"]);
 
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
@@ -251,6 +252,8 @@ export function reduce(state, action) {
       if (!state.allies.some((a) => a.id === action.id)) return state;
       return instant(state, (draft) => farewell(draft, action.id));
     }
+    case "eat":
+      return state.allies.some((a) => a.id === action.id) ? playTurn(state, (draft, rng) => eatAlly(draft, rng, action.id)) : state;
     case "descend": {
       if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;
       if (stairsSealed(state)) { // 中ボスが生きている: ログで知らせるだけ（ターンを使わない）

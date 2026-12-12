@@ -3,7 +3,7 @@ import { THEME, TEXT } from "../data/view.js";
 import { allyFromOffer } from "../core/allies.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
-import { EQUIP_SLOTS } from "../data/rules.js";
+import { EAT_ALLY, EQUIP_SLOTS } from "../data/rules.js";
 import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
@@ -12,23 +12,23 @@ import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
- * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming はお別れの確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
+ * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
  * equipPick は装備する相手を選んでいる持ち物の位置、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: boolean } | null, compare: { pick: number | null } | null, equipPick: number | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null } | null, equipPick: number | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
  * @typedef {{ type: "openSheet", target: "player" | number }
  *   | { type: "back" }
- *   | { type: "askFarewell" }
- *   | { type: "farewell" }
+ *   | { type: "askFarewell" } | { type: "askEat" }
+ *   | { type: "confirmSheet" }
  *   | { type: "pick", id: number }
  *   | { type: "replace" }
  *   | { type: "giveUp" }
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
- *   | { type: "toggleSkills" }} UiCommand toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
+ *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
 /**
@@ -129,13 +129,15 @@ export function createOverlay(onUi, tooltip) {
         const sheet = playerSheet(state);
         show(sheet.title, [lines(sheet.lines)], [...unequipButtons(state.player.equipment, "player"), [TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
-        show(TEXT.farewellConfirm(monsterName(ally)), [], [[TEXT.farewellYes, { type: "farewell" }], [TEXT.cancel, { type: "back" }]]);
+        const eat = view.sheet.confirming === "eat";
+        const question = eat ? TEXT.eatConfirm(monsterName(ally), Math.round(EAT_ALLY.deathRate * 100)) : TEXT.farewellConfirm(monsterName(ally));
+        show(question, [], [[eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
         const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(ally) });
         card.style.border = "none";
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
-        const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }]];
+        const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
         show("", [card], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
       } else {
