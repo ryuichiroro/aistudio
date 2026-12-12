@@ -71,7 +71,7 @@ test("中ボスと大ボスは 4 マスで現れ、壁にもほかの駒にも�
     const s = createGame(seed, { startFloor: floor });
     checkBodies(s, `シード ${seed} ${floor}F`);
     for (const m of s.monsters.filter((u) => u.home || u.shade || u.nushi || speciesById(u.species).boss)) {
-      assert.equal(sizeOf(m), m.disguised ? 1 : BIG_SIZE, `シード ${seed} ${floor}F: ${m.species}`);
+      assert.equal(sizeOf(m), m.disguised || (m.nushi && m.cramped) ? 1 : BIG_SIZE, `シード ${seed} ${floor}F: ${m.species}`);
     }
   }
 });

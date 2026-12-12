@@ -37,7 +37,7 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 export const DOUBLE_ACTION_RATIO = 1.5;
 
 /** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数、景色の出やすい種族（Species.themes）の重み（GD 28 章） */
-export const SPAWN = Object.freeze({ initial: 8, interval: 40, max: 12, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3 });
+export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3 });
 
 /**
  * 敵の行動の特徴（GD 28 章）: sleeper は相手が見えて wakeRange マス以内に来るか、傷を負うと起きる（起きたターンは動かない）。
@@ -61,7 +61,7 @@ export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, 
 export const EAT_ALLY = Object.freeze({ deathRate: 0.1, hp: 0.5, satiety: 0.5 });
 
 /** 自然回復（GD 8 章）: 0 から全回復するまでのターン数 */
-export const REGEN = Object.freeze({ fullTurns: 220 });
+export const REGEN = Object.freeze({ fullTurns: 260 });
 
 /** 持ち物の上限（GD 9 章） */
 export const INVENTORY_MAX = 12;
@@ -138,8 +138,11 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 /** 敵の中ボス・大ボス・ぬしの体の一辺（マス）。2 なら 2×2 の 4 マスを占める（GD 51 章） */
 export const BIG_SIZE = 2;
 
+/** 道しるべ（GD 53 章）: 1 階に置く数、灯したときに地図が開く半径（マス） */
+export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12 });
+
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 14 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 15 });

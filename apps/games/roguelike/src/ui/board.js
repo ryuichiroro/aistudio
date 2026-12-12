@@ -2,7 +2,7 @@
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -132,6 +132,11 @@ export function createBoard(onResize) {
         if (e.kind !== "fallen") continue;
         const down = MONSTER_SPRITES[e.species]?.down;
         if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * e.size), (e.at.x - (e.size - 1) / 2) * cell, (e.at.y - (e.size - 1) / 2) * cell);
+      }
+      for (const w of state.waypoints ?? []) {
+        const i = w.y * width + w.x;
+        const look = WAYPOINT_SPRITE.palettes;
+        if (visible.has(i) || state.seen[i] === 1) ctx.drawImage(spriteCanvas(WAYPOINT_SPRITE.rows, w.lit ? look.lit : visible.has(i) ? look.dark : look.seen, scale), w.x * cell, w.y * cell);
       }
       for (const g of state.graves ?? []) {
         const isVisible = visible.has(g.y * width + g.x);

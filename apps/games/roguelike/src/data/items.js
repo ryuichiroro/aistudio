@@ -1,5 +1,7 @@
 // アイテムと装備品（GD 9 章・9.1）。増やすときはここに 1 件足し、絵を data/sprites に足す。効果の種類ごとの処理は core/items.js・core/equipment.js。
 
+import { NUSHI_GEAR } from "./nushi-gear.js";
+
 /**
  * @typedef {"heal" | "healFull" | "healParty" | "food" | "throw" | "blast" | "sleep" | "boost" | "warp" | "recruit" | "reveal" | "equip"
  *   | "cure" | "guard" | "weaken" | "poisonFog" | "pierce" | "bomb" | "banish" | "exp" | "allyExp" | "refresh" | "lure"
@@ -32,7 +34,7 @@
  * @property {string} description 効果の説明（持ち物のツールチップに出す。数値を変えたらここも直す）
  * @property {ItemEffect} effect 効果の種類
  * @property {number} amount 効果の量（意味は effect ごと。使わないものは 0）
- * @property {number} weight 同じレア度の中での出現の重み
+ * @property {number} weight 同じレア度の中での出現の重み（0 なら床には出ない）
  * @property {number} [minFloor] この階から出る（既定 1）
  * @property {number} [turns] 続くターン数（sleep・boost・snare など）
  * @property {number} [strongTurns] 中ボス・大ボスに効くターン数（sleep・snare）
@@ -99,6 +101,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "kingblade", name: "王討ちの剣", description: "武器。攻撃 +6。通常の攻撃で中ボス・ボス・ぬしへのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), special: "slayer", amount: 1.3, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "swiftsocks", name: "疾風の足袋", description: "装飾。速さ +4（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）", effect: "equip", slot: "accessory", bonus: Object.freeze({ spd: 4 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "hourring", name: "時縮めの指輪", description: "装飾。着けた者のスキルのクールタイムが 1 短くなる（最低 1）", effect: "equip", slot: "accessory", special: "haste", amount: 1, weight: 3, minFloor: 3, rarity: "rare" }),
+  ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
 ]);
 
 /** レア度の低い順 */

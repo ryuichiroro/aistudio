@@ -149,6 +149,10 @@ export function createFx(options) {
             add({ kind: "banner", text: FX_TEXT.nushi, color: FX_COLORS.nushi }, FX.nushi.banner, after);
             break;
           }
+          case "waypoint": // 道しるべが灯った（GD 53 章）
+            add({ kind: "glow", at: e.at }, FX.levelUp.duration);
+            add({ kind: "popup", at: e.at, text: FX_TEXT.waypoint(e.index + 1), color: FX_COLORS.glow }, FX.popup.duration);
+            break;
           case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
             add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
             break;

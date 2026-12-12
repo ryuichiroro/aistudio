@@ -12,6 +12,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
 import { placeAlliesNearPlayer } from "./allies.js";
+import { placeWaypoints } from "./waypoints.js";
 import { planMidBoss } from "./midboss-place.js";
 import { pickTheme, placeBlockers } from "./scenery.js";
 import { pickMidBoss } from "./midboss-ai.js";
@@ -86,7 +87,9 @@ export function enterFloor(draft, rng, options = {}) {
     setupBossRoom(draft, room, boss);
     pushLog(draft, MESSAGES.bossArrive);
   }
-  const avoid = [draft.player, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
+  const goalAt = stairs ?? (draft.bossRoom ? roomCenter(draft.bossRoom) : null);
+  draft.waypoints = placeWaypoints(map, goalAt ? [pos, goalAt] : [pos], [start, draft.midRoom, draft.bossRoom], draft.items);
+  const avoid = [draft.player, ...draft.waypoints, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
   placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
   const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
   const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える

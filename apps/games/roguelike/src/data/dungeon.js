@@ -2,15 +2,16 @@
 
 /**
  * 階ごとのマップの大きさ（マス）・部屋数・アイテムの数（両端を含む）。深いほど広く多い。表より深い階は最後の行を使う。
+ * GD 53 章で、もう一度 面積を 1.5 倍にし、部屋の数も増やした（前: 59×34 / 69×39 / 78×47 / 88×51 / 98×59）。アイテムの数は変えない（増やすと易しくなりすぎた）。
  * P18 で面積を 1.5 倍（縦横 ×1.22）にし、部屋とアイテムの数も 1.5 倍にした（前: 48×28 / 56×32 / 64×38 / 72×42 / 80×48）
  * @type {readonly Readonly<{ width: number, height: number, roomsMin: number, roomsMax: number, itemsMin: number, itemsMax: number }>[]}
  */
 export const FLOOR_LAYOUT = Object.freeze([
-  Object.freeze({ width: 59, height: 34, roomsMin: 6, roomsMax: 12, itemsMin: 5, itemsMax: 7 }),
-  Object.freeze({ width: 69, height: 39, roomsMin: 8, roomsMax: 15, itemsMin: 6, itemsMax: 8 }),
-  Object.freeze({ width: 78, height: 47, roomsMin: 9, roomsMax: 18, itemsMin: 7, itemsMax: 9 }),
-  Object.freeze({ width: 88, height: 51, roomsMin: 12, roomsMax: 21, itemsMin: 8, itemsMax: 10 }),
-  Object.freeze({ width: 98, height: 59, roomsMin: 12, roomsMax: 21, itemsMin: 7, itemsMax: 9 }),
+  Object.freeze({ width: 72, height: 42, roomsMin: 9, roomsMax: 18, itemsMin: 5, itemsMax: 7 }),
+  Object.freeze({ width: 85, height: 48, roomsMin: 12, roomsMax: 22, itemsMin: 6, itemsMax: 8 }),
+  Object.freeze({ width: 96, height: 57, roomsMin: 14, roomsMax: 27, itemsMin: 7, itemsMax: 9 }),
+  Object.freeze({ width: 108, height: 62, roomsMin: 18, roomsMax: 31, itemsMin: 8, itemsMax: 10 }),
+  Object.freeze({ width: 120, height: 72, roomsMin: 18, roomsMax: 31, itemsMin: 7, itemsMax: 9 }),
 ]);
 
 /**
@@ -30,6 +31,12 @@ export const ROOMS = Object.freeze({
   placeAttempts: 600,
   gap: 1,
 });
+
+/**
+ * 部屋のつなぎ方（GD 53 章）: jitter つなぐ相手を選ぶときの距離のゆらぎ、loopRate 回り道の数（部屋の数に対する割合）、loopNeighbors 回り道は近い何番目の部屋までか、
+ * crooked 途中で 2 回折れる通路の割合、nookRate 奥に宝のある行き止まりの数（部屋の数に対する割合）、nookReach その長さの上限、nookAttempts 掘る場所を探す回数
+ */
+export const CORRIDORS = Object.freeze({ jitter: 0.6, loopRate: 0.3, loopNeighbors: 4, crooked: 0.5, nookRate: 0.2, nookReach: 22, nookAttempts: 200 });
 
 /** 部屋が最小数に届かないときの作り直し回数の上限 */
 export const MAX_REGENERATE = 50;

@@ -58,7 +58,7 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
 });
 
 test("中ボスがいる間は降りられず（ターンを使わずログ）、倒すと落とし物を残して降りられる", () => {
-  const s0 = createGame(13);
+  const s0 = createGame(1); // 中ボスが階段の隣にいるシード
   const s = { ...s0, player: { ...s0.player, ...stairsOf(s0) } };
   const sealed = reduce(s, { type: "descend" });
   assert.equal(sealed.floor, 1);

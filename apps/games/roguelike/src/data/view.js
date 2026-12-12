@@ -82,9 +82,9 @@ function bonusMark(n) {
  */
 export const MAP_VIEW = Object.freeze({
   miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
-  markSize: Object.freeze({ big: 1.6, small: 0.8 }),
+  markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2 }), numberPx: 14,
   colors: Object.freeze({
-    background: COLOR.void, stairs: COLOR.accent,
+    background: COLOR.void, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
     item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
   }),
 });
@@ -143,6 +143,8 @@ export const TEXT = Object.freeze({
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
   stairsTitle: "下へ続く階段がある",
   stairsSealedTitle: "階段は封印されている\n（そばを守る者を倒すと開く）",
+  /** @param {number} n */
+  mapWarp: (n) => `道しるべ ${n} へ飛ぶ{（${n}）}`,
   mapTitle: "全体マップ（{M / Esc / }タップで閉じる）",
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",

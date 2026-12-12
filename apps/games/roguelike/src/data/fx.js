@@ -77,6 +77,8 @@ export const FX_TEXT = Object.freeze({
   bind: "足止め",
   notice: "！",
   nushi: "ただならぬ気配……",
+  /** @param {number} n */
+  waypoint: (n) => `道しるべ ${n}`,
   /** @param {number} floor @param {string} name 景色の名前 */
   floor: (floor, name) => `${floor}F ${name}`,
   /** @param {string} name スキルの名前 */

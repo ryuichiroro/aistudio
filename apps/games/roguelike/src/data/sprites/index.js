@@ -65,6 +65,8 @@ import { NAOSHIGANI_SPRITE } from "./naoshigani.js";
 import { MIHARIME_SPRITE } from "./miharime.js";
 import { TETSUMORI_SPRITE } from "./tetsumori.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
+import { NUSHI_GEAR_SPRITES, NUSHI_GEAR_WORN } from "./nushi-gear.js";
+import { WAYPOINT, WAYPOINT_LIT_PALETTE, WAYPOINT_DARK_PALETTE, WAYPOINT_SEEN_PALETTE } from "./waypoint.js";
 import * as G from "./gear.js";
 import * as G2 from "./gear2.js";
 import * as G3 from "./gear3.js";
@@ -110,6 +112,9 @@ export const BOSS_TILES = Object.freeze({
 /** 仲間の墓（GD 43 章） */
 export const GRAVE_SPRITE = Object.freeze({ rows: GRAVE, palettes: Object.freeze({ lit: GRAVE_PALETTE, seen: GRAVE_SEEN_PALETTE }) });
 
+/** 道しるべ（GD 53 章。灯した・まだ・見たことがあるだけ） */
+export const WAYPOINT_SPRITE = Object.freeze({ rows: WAYPOINT, palettes: Object.freeze({ lit: WAYPOINT_LIT_PALETTE, dark: WAYPOINT_DARK_PALETTE, seen: WAYPOINT_SEEN_PALETTE }) });
+
 /** 封印された階段に重ねる絵（中ボスがいる間） */
 export const SEAL_SPRITE = Object.freeze({ rows: SEAL, palettes: Object.freeze({ lit: SEAL_PALETTE, seen: SEAL_SEEN_PALETTE }) });
 
@@ -135,7 +140,7 @@ export const HERO_START_FACING = "s";
 export const HERO_TIMING = Object.freeze({ walkFrameMs: 140, walkHoldMs: 280 });
 
 /** 装備 id → 主人公に重ねる絵（GD 18 章） @type {Readonly<Record<string, WornArt>>} */
-export const WORN_GEAR = WORN;
+export const WORN_GEAR = Object.freeze({ ...WORN, ...NUSHI_GEAR_WORN });
 
 /** 種族 id → 絵 @type {Readonly<Record<string, MonsterSprite>>} */
 export const MONSTER_SPRITES = Object.freeze({
@@ -252,4 +257,5 @@ export const ITEM_SPRITES = Object.freeze({
   earring: G2.EARRING_SPRITE,
   talisman: G2.TALISMAN_SPRITE,
   nushilure: G2.NUSHILURE_SPRITE,
+  ...NUSHI_GEAR_SPRITES,
 });

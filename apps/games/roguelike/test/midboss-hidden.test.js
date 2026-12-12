@@ -18,6 +18,7 @@ function drawn(state, full) {
   const ctx = {
     fillStyle: "", strokeStyle: "", lineWidth: 0, clearRect() {},
     fillRect(/** @type {number[]} */ ...a) { calls.push(`${this.fillStyle} ${a.join(",")}`); },
+    strokeText() {}, fillText() {},
     strokeRect(/** @type {number[]} */ ...a) { calls.push(`枠 ${this.strokeStyle} ${a.join(",")}`); },
   };
   drawMap(/** @type {any} */ ({ width: 0, height: 0, getContext: () => ctx }), state, 3, full);

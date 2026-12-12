@@ -4,7 +4,7 @@ import { checkSprite, spriteSize } from "@kit/pixel";
 import { SPECIES } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import {
-  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES, SEAL_SPRITE, GRAVE_SPRITE,
+  SPRITE_SIZE, TILE_PALETTES, TILE_ART, TILE_SPRITES, PLAYER, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES, SEAL_SPRITE, GRAVE_SPRITE, WAYPOINT_SPRITE,
 } from "../src/data/sprites/index.js";
 
 /**
@@ -71,6 +71,7 @@ test("ボス部屋の絵は 16×16 で、明るい版・暗い版のパレット
 test("封印の絵は 16×16 で、明るい版・暗い版のパレットに記号がそろう", () => {
   assertSprite("grave lit", GRAVE_SPRITE.rows, GRAVE_SPRITE.palettes.lit);
   assertSprite("grave seen", GRAVE_SPRITE.rows, GRAVE_SPRITE.palettes.seen);
+  for (const [name, palette] of Object.entries(WAYPOINT_SPRITE.palettes)) assertSprite(`waypoint ${name}`, WAYPOINT_SPRITE.rows, palette);
   assertSprite("seal lit", SEAL_SPRITE.rows, SEAL_SPRITE.palettes.lit);
   assertSprite("seal seen", SEAL_SPRITE.rows, SEAL_SPRITE.palettes.seen);
 });

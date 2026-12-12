@@ -14,6 +14,7 @@ import { gateHit } from "./boss-gate.js";
 import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
+import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { EXP_SHARE } from "../data/rules.js";
 import { reviveHero } from "./revive.js";
 import { afterStrike, defFactor, strikeRate, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
@@ -159,6 +160,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   }
   if (target.home) midBossDown(draft, target);
   if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
+  if (target.nushi) dropAt(draft, target, NUSHI_GEAR[/** @type {keyof typeof NUSHI_GEAR} */ (species.lineage)].id); // ぬしの装備（GD 53 章）
   if (killer === draft.player) harvest(draft);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
@@ -208,8 +210,13 @@ function dropTreasure(draft, rng, m) {
   const total = table.reduce((sum, d) => sum + d.weight, 0);
   let r = rng.float() * total;
   const drop = table.find((d) => (r -= d.weight) < 0) ?? table[table.length - 1];
+  dropAt(draft, m, drop.id);
+}
+
+/** 倒れた m の場所か、近くの空いた床にアイテムを落とす @param {GameState} draft @param {Monster} m @param {string} kind */
+function dropAt(draft, m, kind) {
   const at = dropCellNear(draft, m);
   if (!at) return;
-  draft.items.push({ kind: drop.id, x: at.x, y: at.y });
-  pushLog(draft, MESSAGES.treasure(monsterName(m), itemById(drop.id).name));
+  draft.items.push({ kind, x: at.x, y: at.y });
+  pushLog(draft, MESSAGES.treasure(monsterName(m), itemById(kind).name));
 }

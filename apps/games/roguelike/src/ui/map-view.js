@@ -5,6 +5,7 @@ import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
 import { centerOf, sizeOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
+import { warpBlocked } from "../core/waypoints.js";
 import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -61,6 +62,15 @@ export function drawMap(canvas, state, cellPx, full) {
   }
   for (const m of metMidBosses(state)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
   for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
+  (state.waypoints ?? []).forEach((w, i) => { // 道しるべは見ていなくても印。全体マップでは番号も（GD 53 章）
+    mark(w, w.lit ? colors.waypoint : colors.waypointDark, MAP_VIEW.markSize.waypoint);
+    if (!full) return;
+    ctx.font = `bold ${Math.round(MAP_VIEW.numberPx * (globalThis.devicePixelRatio || 1))}px ${THEME.font}`;
+    Object.assign(ctx, { textAlign: "center", textBaseline: "bottom", lineWidth: 3, strokeStyle: colors.outline, fillStyle: w.lit ? colors.waypoint : colors.player });
+    const [x, y] = [(w.x + 0.5) * cellPx, (w.y - 0.6) * cellPx];
+    ctx.strokeText(String(i + 1), x, y);
+    ctx.fillText(String(i + 1), x, y);
+  });
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
   mark(state.player, colors.player, MAP_VIEW.markSize.big);
 }
@@ -68,7 +78,7 @@ export function drawMap(canvas, state, cellPx, full) {
 /**
  * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
- * @param {{ onClose: () => void }} handlers 全体マップをクリックした
+ * @param {{ onClose: () => void, onWarp: (index: number) => void }} handlers 全体マップをクリックした・道しるべへ飛ぶボタンを押した
  * @returns {{ update: (state: GameState, open: boolean) => void }} open は全体マップを出すか
  */
 export function createMapViews(board, handlers) {
@@ -88,7 +98,34 @@ export function createMapViews(board, handlers) {
   title.style.color = THEME.accent;
   const fullCanvas = document.createElement("canvas");
   fullCanvas.style.imageRendering = "pixelated";
-  fullBox.append(title, fullCanvas);
+  const warps = document.createElement("div");
+  Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
+  fullBox.append(title, fullCanvas, warps);
+  let shown = "";
+  /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
+  const showWarps = (state) => {
+    const reasons = (state.waypoints ?? []).map((_, i) => warpBlocked(state, i));
+    const key = JSON.stringify(reasons);
+    if (key === shown) return; // 描き直しのたびに作り替えると、押している途中のボタンが消える
+    shown = key;
+    warps.replaceChildren(...reasons.map((why, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-disabled", String(why !== null)); // disabled にすると、押したときに地図のほうが閉じる
+      const label = document.createElement("div");
+      setKeyText(label, TEXT.mapWarp(i + 1));
+      const note = document.createElement("div");
+      note.textContent = why ?? "";
+      note.style.fontSize = "0.85em";
+      b.append(label, note);
+      Object.assign(b.style, {
+        font: "inherit", color: why ? THEME.muted : THEME.text, background: THEME.panel, border: `1px solid ${why ? THEME.border : THEME.accent}`,
+        borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "44px", cursor: why ? "not-allowed" : "pointer",
+      });
+      b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onWarp(i); });
+      return b;
+    }));
+  };
   fullBox.addEventListener("click", (e) => { e.stopPropagation(); handlers.onClose(); });
   board.append(mini, fullBox);
 
@@ -103,7 +140,8 @@ export function createMapViews(board, handlers) {
       mini.style.display = open ? "none" : "block";
       fullBox.style.display = open ? "flex" : "none";
       if (!open) return;
-      const fullCss = Math.max(1, Math.floor(Math.min((board.clientWidth * 0.95) / width, (board.clientHeight * 0.85) / height)));
+      showWarps(state);
+      const fullCss = Math.max(1, Math.floor(Math.min((board.clientWidth * 0.95) / width, (board.clientHeight * 0.75) / height)));
       drawMap(fullCanvas, state, Math.max(1, Math.round(fullCss * ratio)), true);
       fullCanvas.style.width = `${width * fullCss}px`;
       fullCanvas.style.height = `${height * fullCss}px`;

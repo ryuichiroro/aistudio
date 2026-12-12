@@ -28,7 +28,7 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
 export function rollItemKind(rng, floor = 1) {
   const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
   const rarity = RARITIES[rollIndex(rng, rates)];
-  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && (i.rarity ?? "common") === rarity);
+  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
   return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
 }
 
@@ -45,7 +45,7 @@ function rollIndex(rng, weights) {
 }
 
 /**
- * 1 階分のアイテムを部屋の床に置く（数は階ごとの表、階段・avoid・ほかのアイテムとは重ねない）。
+ * 1 階分のアイテムを置く。行き止まりの奥（map.nooks）に 1 つずつ置き、残りは部屋の床に（数は階ごとの表、階段・avoid・ほかのアイテムとは重ねない）。
  * @param {Rng} rng
  * @param {import("./dungeon.js").DungeonMap} map
  * @param {Point} avoid プレイヤーの位置
@@ -57,7 +57,8 @@ export function placeItems(rng, map, avoid, floor = 1) {
   const items = [];
   const layout = layoutFor(floor);
   const count = rng.int(layout.itemsMin, layout.itemsMax);
-  for (let n = 0; n < count; n++) {
+  for (const p of (map.nooks ?? []).slice(0, count)) items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
+  for (let n = items.length; n < count; n++) {
     for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
       const p = randomPointInRoom(rng, rng.pick(map.rooms));
       const taken = (p.x === avoid.x && p.y === avoid.y) || tileAt(map, p) !== TILE.floor || items.some((it) => it.x === p.x && it.y === p.y);

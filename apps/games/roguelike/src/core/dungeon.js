@@ -1,10 +1,11 @@
-// ダンジョン生成（GD 4 章）。部屋を重ならないように置き、隣どうしを L 字の通路でつなぐ。
+// ダンジョン生成（GD 4 章）。部屋を重ならないように置き、通路でつなぐ（つなぎ方は corridors.js）。
 import { ROOMS, MAX_REGENERATE, TILE } from "../data/dungeon.js";
+import { digCorridor, digNooks, planLinks } from "./corridors.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Room 内側の床の左上と寸法 */
-/** @typedef {{ width: number, height: number, tiles: number[], rooms: Room[] }} DungeonMap tiles は行優先 */
+/** @typedef {{ width: number, height: number, tiles: number[], rooms: Room[], nooks?: Point[] }} DungeonMap tiles は行優先。nooks は宝のある行き止まりの奥 */
 /** @typedef {{ width: number, height: number, roomsMin: number, roomsMax: number }} Layout 大きさと部屋数（data/dungeon.js の FLOOR_LAYOUT の行） */
 
 /**
@@ -80,21 +81,13 @@ function carve(rng, layout, placed) {
   const { width, height } = layout;
   const tiles = new Array(width * height).fill(TILE.wall);
   const rooms = placed.slice().sort((a, b) => a.x - b.x || a.y - b.y);
-  /** @param {number} x @param {number} y */
-  const dig = (x, y) => { tiles[y * width + x] = TILE.floor; };
 
   for (const r of rooms) {
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) dig(x, y);
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) tiles[y * width + x] = TILE.floor;
   }
-  for (let i = 1; i < rooms.length; i++) {
-    const a = roomCenter(rooms[i - 1]);
-    const b = roomCenter(rooms[i]);
-    const corner = rng.pick([{ x: b.x, y: a.y }, { x: a.x, y: b.y }]);
-    for (const [from, to] of [[a, corner], [corner, b]]) {
-      for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) {
-        for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++) dig(x, y);
-      }
-    }
-  }
-  return { width, height, tiles, rooms };
+  const map = { width, height, tiles, rooms };
+  const centers = rooms.map(roomCenter);
+  const { tree, loops } = planLinks(rng, centers);
+  for (const e of [...tree, ...loops]) digCorridor(rng, map, centers[e.a], centers[e.b]);
+  return { ...map, nooks: digNooks(rng, map, centers) };
 }

@@ -40,7 +40,7 @@ test("アイテム 10 個・装備 10 個を足し、装備は武器・防具・
 });
 
 test("足したアイテムの効果の種類は、今あるものと重ならない", () => {
-  const old = new Set(ITEMS.filter((i) => !NEW_ITEMS.includes(i.id) && !NEW_GEAR.includes(i.id)).map((i) => i.effect === "equip" ? i.special : i.effect));
+  const old = new Set(ITEMS.filter((i) => i.weight > 0 && !NEW_ITEMS.includes(i.id) && !NEW_GEAR.includes(i.id)).map((i) => i.effect === "equip" ? i.special : i.effect));
   for (const id of [...NEW_ITEMS, ...NEW_GEAR]) {
     const item = itemById(id);
     const key = item.effect === "equip" ? item.special : item.effect;

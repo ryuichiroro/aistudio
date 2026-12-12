@@ -19,7 +19,7 @@ const CROWD = 3;
 /** 追い詰められたとみなす HP の割合（跳び札・払い札で逃げる） */
 const ESCAPE_AT = 0.25;
 /** 装飾の好み（大きいほど優先） @type {Readonly<Record<string, number>>} */
-const ACCESSORY = Object.freeze({ talisman: 6, anklet: 5, swiftsocks: 4.5, hourring: 3.5, bangle: 4, earring: 3, pendant: 2, sash: 1 });
+const ACCESSORY = Object.freeze({ nushicrown: 9, nushipearl: 8, nushicore: 7, talisman: 6, anklet: 5, swiftsocks: 4.5, hourring: 3.5, bangle: 4, earring: 3, pendant: 2, sash: 1 });
 
 /** @param {GameState} s @param {Monster} m 狙える敵か（影・変装・土の中・空中は除く） */
 const open = (s, m) => !m.shade && !m.disguised && !m.under && !m.aloft && !m.locked && canSee(s.map, s.player, m);

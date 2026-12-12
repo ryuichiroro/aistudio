@@ -5,7 +5,7 @@
  * statScale: 能力値の倍率（階層の倍率にさらに掛ける）。recruitRate: 倒したときに仲間になりたがる確率（ふつうの仲間率の代わり）。
  * debugScale: ?debug=nushi のときに出現率に掛ける倍率
  */
-export const NUSHI = Object.freeze({ rate: 1 / 512, perFloor: 0.15, statScale: 1.5, recruitRate: 0.85, debugScale: 64 });
+export const NUSHI = Object.freeze({ rate: 1 / 512, perFloor: 0.15, statScale: 1.7, recruitRate: 0.85, debugScale: 64 });
 
 /** ぬしがその階にいる間に流す緊急の曲（data/music/boss.js の BOSS_SONGS の名前） */
 export const NUSHI_SONG = "nushiAlarm";

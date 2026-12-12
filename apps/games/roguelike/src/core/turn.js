@@ -1,7 +1,7 @@
 // 1 ターンの流れ（GD 3 章）: プレイヤーの行動 → 仲間 → 敵 → ターンの終わりの処理。reduce.js から呼ぶ。
 import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
-import { ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
+import { ALLY, ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom, sightLimit } from "./vision.js";
@@ -11,6 +11,7 @@ import { tickStuck } from "./ally-fight.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
 import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
+import { lightWaypoints } from "./waypoints.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
 import { allyPower, playerPower, unitPower } from "./effective.js";
@@ -39,8 +40,10 @@ export function playTurn(state, playerAction) {
   const foes = foesInSight(draft);
   playerAction(draft, rng);
   stepOnMarks(draft);
-  if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
+  if (chebyshev(start, draft.player) > ALLY.warpDistance) draft.trail = []; // 遠くへ飛んだ: 仲間が元の場所へ戻ろうとしないように
+  else if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
+  lightWaypoints(draft);
   lightCandles(draft);
   checkOmen(draft);
   updateRetreat(draft, start, foes);

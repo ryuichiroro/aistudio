@@ -7,6 +7,7 @@ import { randomSeed, readStart } from "./start.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
+import { warpBlocked } from "./core/waypoints.js";
 import { isSavedGame } from "./core/save.js";
 import { HIGH_SCORES, SAVE } from "./data/rules.js";
 import { GUIDE_STORE } from "./data/guide.js";
@@ -96,6 +97,7 @@ const screen = createRenderer(root, {
   onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
   onCloseLevelUp: () => { view.levelUp = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
+  onWarp: warp,
   onGuide: openGuide,
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
   onCloseDex: () => { view.dexOpen = false; redraw(); },
@@ -169,6 +171,13 @@ function dispatch(action) {
   redraw();
 }
 
+/** 全体マップから index 番目の道しるべへ飛ぶ。飛べなければ地図を開いたまま（理由は地図に出ている） @param {number} index */
+function warp(index) {
+  if (warpBlocked(state, index)) return;
+  view.mapOpen = false;
+  dispatch({ type: "warp", index });
+}
+
 /** 遊び方の章を開く。null なら閉じて、見たことを覚える（GD 49 章） @param {number | null} page */
 function openGuide(page) {
   if (page === null) guideStore.save({ seen: true });
@@ -208,8 +217,9 @@ function handleInput(input) {
   if (input.type === "help") { closeMenus(); openGuide(0); return; }
   if (input.type === "sound") { closeMenus(); view.soundOpen = true; redraw(); return; }
   if (!view.started) return;
-  if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）
+  if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
     if (input.type === "map" || input.type === "close") { view.mapOpen = false; redraw(); }
+    else if (input.type === "slot") warp(input.index);
     return;
   }
   if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
@@ -239,14 +249,8 @@ function handleInput(input) {
     return;
   }
   switch (input.type) {
-    case "status":
-      commands.handleUi({ type: "openSheet", target: "player" });
-      return;
-    case "map":
-      closeMenus();
-      view.mapOpen = true;
-      redraw();
-      return;
+    case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
+    case "map": closeMenus(); view.mapOpen = true; redraw(); return;
     case "inventory":
     case "allies": {
       const key = input.type === "inventory" ? "inventoryOpen" : "alliesOpen";
@@ -258,21 +262,13 @@ function handleInput(input) {
       if (view.inventoryOpen) commands.chooseItem(input.index);
       else if (view.alliesOpen && state.allies[input.index]) commands.cycleTactic(state.allies[input.index].id); // P のあと番号キー: その仲間の作戦
       return;
-    case "tactic":
-      commands.cycleTactic(input.id);
-      return;
+    case "tactic": commands.cycleTactic(input.id); return;
     case "attack": // 向いている方の隣を攻撃（GD 35.4）
       closeMenus();
       dispatch({ type: "attack", dir: view.facing });
       return;
-    case "turn":
-      closeMenus();
-      commands.toggleTurn();
-      return;
-    case "foot":
-      closeMenus();
-      commands.openFoot();
-      return;
+    case "turn": closeMenus(); commands.toggleTurn(); return;
+    case "foot": closeMenus(); commands.openFoot(); return;
     case "skill":
       closeMenus();
       commands.chooseSkill(input.slot);

@@ -37,6 +37,8 @@ export function cellNames(state, cell) {
   }
   const grave = graveAt(state, cell);
   if (grave) names.push(BOARD_TEXT.grave(grave.name));
+  const n = (state.waypoints ?? []).findIndex(at);
+  if (n >= 0) names.push(BOARD_TEXT.waypoint(n + 1, state.waypoints?.[n].lit === true));
   const tile = map.tiles[i];
   if (tile === TILE.stairs) names.push(stairsSealed(state) ? BOARD_TEXT.stairsSealed : BOARD_TEXT.stairs);
   const deco = inBossRoom(state, cell) ? null : decoAt(state.theme, tile, cell.x, cell.y);

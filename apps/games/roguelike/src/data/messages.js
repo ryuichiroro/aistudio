@@ -128,6 +128,14 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
   you: "あなた",
+  /** @param {number} n */
+  waypointLit: (n) => `道しるべ ${n} に灯がともり、周りの地図が開いた。地図からいつでも飛べる。`,
+  /** @param {number} n */
+  waypointWarp: (n) => `道しるべ ${n} へ飛んだ。`,
+  waypointUnlit: "まだ灯していない",
+  waypointHere: "今いる場所",
+  waypointBound: "足止めされていて飛べない",
+  waypointFoe: "敵が見えている間は飛べない",
   stairsSealed: "階段は封印されている。そばを守る者を倒さなければ進めない。",
   /** @param {string} name @param {string} item */
   treasure: (name, item) => `${name}は${item}を落とした。`,

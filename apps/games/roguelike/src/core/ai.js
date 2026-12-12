@@ -6,7 +6,8 @@ import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
 import { canSee, roomAt } from "./vision.js";
-import { canStand, enlarge, isBlocked, isOccupied } from "./units.js";
+import { enlarge, isBlocked, isOccupied } from "./units.js";
+import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
 import { allyMode, retreatSpot } from "./tactics.js";
@@ -14,7 +15,6 @@ import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { aimable } from "./midboss-guard.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
-import { doorways } from "./midboss-place.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -26,7 +26,7 @@ import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。最初から眠っている敵は起きるまで動かない。HP が減ると逃げる敵は逃げる。使えるスキルがあれば使う。離れて撃つ敵は狙える間は寄らない（GD 28 章）。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。
+ * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。最初から眠っている敵は起きるまで動かない。HP が減ると逃げる敵は逃げる。使えるスキルがあれば使う。離れて撃つ敵は狙える間は寄らない（GD 28 章）。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。ぬしは、主人公が部屋の外にいる間は入口をあける（doors.js）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -41,6 +41,8 @@ export function enemyTurn(draft, rng, m) {
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
   if (draft.bossRoom && m.locked && yieldDoor(draft, m, draft.bossRoom)) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
+  const open = m.nushi ? roomToOpen(draft, m) : null;
+  if (open && leaveDoor(draft, m, open, stepToward) === "moved") return;
   if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
@@ -53,7 +55,7 @@ export function enemyTurn(draft, rng, m) {
   } else if (!m.goal || distance(m, m.goal) === 0) {
     m.goal = randomPointInRoom(rng, (sizeOf(m) > 1 ? roomAt(draft.map, m) : null) ?? rng.pick(draft.map.rooms)); // 大物は通路を通れないので、今の部屋の中を歩く
   }
-  if (!stepToward(draft, m, m.goal)) m.goal = null;
+  if (!stepToward(draft, m, m.goal, keepOpen(draft, m, open))) m.goal = null;
 }
 
 /**
@@ -242,17 +244,7 @@ export function stepToward(draft, unit, goal, allow = () => true) {
  * @returns {boolean} 待つのに番を使ったか
  */
 function yieldDoor(draft, m, room) {
-  if (m.aloft || roomAt({ ...draft.map, rooms: [room] }, draft.player)) return false;
-  const doors = doorways(draft.map, room);
-  /** @param {Point} p */
-  const clear = (p) => doors.every((d) => distance(d, { x: p.x, y: p.y, size: m.size }) > 1);
-  if (clear(m)) return true;
-  /** @type {Point[]} */
-  const spots = [];
-  for (let y = room.y; y <= room.y + room.h - sizeOf(m); y++) for (let x = room.x; x <= room.x + room.w - sizeOf(m); x++) if (clear({ x, y }) && canStand(draft, m, { x, y })) spots.push({ x, y });
-  const at = { x: m.x, y: m.y };
-  const goal = spots.sort((a, b) => distance(a, at) - distance(b, at))[0];
-  return goal !== undefined && stepToward(draft, m, goal);
+  return !m.aloft && !roomAt({ ...draft.map, rooms: [room] }, draft.player) && leaveDoor(draft, m, room, stepToward) !== "stuck";
 }
 
 /**

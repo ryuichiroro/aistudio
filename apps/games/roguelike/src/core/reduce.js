@@ -25,6 +25,7 @@ import { canSwap, canWear, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
+import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 
 export { createGame };
 
@@ -69,6 +70,7 @@ export { createGame };
  * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
  * @property {import("./midboss-guard.js").Mark[]} [marks] 中ボスが床に出した糸と花の芽（GD 34 章。階に入ると消える）
  * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
+ * @property {import("./waypoints.js").Waypoint[]} [waypoints] この階の道しるべ（GD 53 章）
  * @property {import("./graves.js").Grave[]} [graves] この階の仲間の墓（GD 43 章。階に入ると消える）
  * @property {import("./monster.js").Ally | null} [fallen] いちばん最後に倒れた仲間（帰り鈴で呼び戻す。GD 40 章）
  * @property {boolean} [charm] なつき団子が効いているか（次に倒した普通の敵が必ず仲間になりたがる）
@@ -109,12 +111,14 @@ export { createGame };
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
+ *   | { type: "warp", index: number }
  *   | { type: "restart", seed: number }} Action
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。eat は id の仲間を食べる（1 ターン。GD 48 章）。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
+ * warp は灯した index 番目の道しるべへ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。GD 53 章）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
@@ -122,7 +126,7 @@ export { createGame };
  */
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat", "warp"]);
 
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
@@ -254,6 +258,10 @@ export function reduce(state, action) {
     }
     case "eat":
       return state.allies.some((a) => a.id === action.id) ? playTurn(state, (draft, rng) => eatAlly(draft, rng, action.id)) : state;
+    case "warp": {
+      const why = warpBlocked(state, action.index);
+      return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft) => warpToWaypoint(draft, action.index));
+    }
     case "descend": {
       if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;
       if (stairsSealed(state)) { // 中ボスが生きている: ログで知らせるだけ（ターンを使わない）
