@@ -6,6 +6,7 @@ import { FX_COLORS } from "../data/fx.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { cardModel } from "./card-model.js";
 import { makePixelated } from "./sprite-cache.js";
+import { withSparkle } from "./sparkle.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
 
@@ -51,7 +52,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, heading, 
 }
 
 /**
- * 絵（色違いはその色、ぬしは光をまとう）。
+ * 絵（色違いはその色でキラキラし、ぬしは光をまとう）。
  * @param {Ally} ally
  * @param {number} scale
  * @returns {HTMLElement}
@@ -62,7 +63,7 @@ function picture(ally, scale) {
   makePixelated(canvas);
   canvas.style.flex = "none";
   if (ally.nushi) canvas.style.filter = `drop-shadow(0 0 ${scale}px ${FX_COLORS.nushi})`;
-  return canvas;
+  return withSparkle(canvas, ally.shiny ? "shiny" : null);
 }
 
 /** @param {string} rank @param {boolean} big @returns {HTMLElement} 色付きの大きなランクの印 */

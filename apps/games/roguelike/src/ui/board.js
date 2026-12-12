@@ -20,6 +20,9 @@ import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./boar
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { MIDBOSS_MARKS } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
+import { itemById } from "../data/items.js";
+import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
+import { cellHash } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -31,7 +34,7 @@ import { uniqueMidBoss } from "../data/midbosses.js";
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
  * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
- * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきも止める）。
+ * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）。
  * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
@@ -102,6 +105,12 @@ export function createBoard(onResize) {
         const py = Math.round((y + o.y - (big - 1)) * cell);
         ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale * big), px, py);
       };
+      /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {number} [big] */
+      const drawShiny = (m, big = 1) => {
+        if (!m.shiny || !visible.has(m.y * width + m.x)) return;
+        const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
+        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x - (big - 1) / 2) * cell, (m.y + o.y - (big - 1)) * cell, cell * big, scale);
+      };
       if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
         const e = fallen.effect;
@@ -117,7 +126,9 @@ export function createBoard(onResize) {
         if (!sprite) continue;
         drawItemShadow(ctx, it.x * cell, it.y * cell, cell);
         ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
-        if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
+        const rare = itemSparkle(itemById(it.kind).rarity);
+        if (rare) drawStars(ctx, sparkleStars(rare, cellHash(it.x, it.y), timeMs, reduced), it.x * cell, it.y * cell, cell, scale);
+        else if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
       }
       for (const m of state.monsters) {
         if (m.disguised) continue;
@@ -130,8 +141,10 @@ export function createBoard(onResize) {
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), isBoss || m.home || m.shade || m.nushi ? FX.bossScale : 1); // ぬしも大きく（GD 32 章）
+        const big = isBoss || m.home || m.shade || m.nushi ? FX.bossScale : 1; // ぬしも大きく（GD 32 章）
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), big);
         ctx.globalAlpha = 1;
+        drawShiny(m, big);
         if (seen && m.facing) drawMirror(ctx, m, cell, scale);
       }
       for (const a of state.allies) {
@@ -142,6 +155,7 @@ export function createBoard(onResize) {
         ring(false);
         drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y, String(a.id));
         ring(true);
+        drawShiny(a);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const lunge = fx?.offsets.player;

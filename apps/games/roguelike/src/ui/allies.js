@@ -8,6 +8,7 @@ import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { allyPower } from "../core/effective.js";
 import { makePixelated } from "./sprite-cache.js";
+import { withSparkle } from "./sparkle.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
@@ -125,7 +126,7 @@ function card(a, name, maxHp, note, onSelect, onTactic) {
   const tactic = smallButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
   tactic.title = TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name);
   tactic.style.flex = "none";
-  el.append(icon, body, tactic);
+  el.append(withSparkle(icon, a.shiny ? "shiny" : null), body, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;
 }

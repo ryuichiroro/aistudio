@@ -33,7 +33,7 @@ export const UNIQUE_MIDBOSSES = Object.freeze([
     line: "ぺたり。ちぎっても　ちぎっても　もちはもち……", drops: drops(["tonic", 3], ["scale", 2], ["fruit", 1]) }),
   Object.freeze({ species: "itomakigumo", style: "web", floors: on(1), weight: 1, interval: 3, count: 2, radius: 2, max: 8,
     line: "しゅるしゅる……　ここは　わたしの　巣", drops: drops(["anklet", 3], ["sash", 2], ["thorncloak", 1]) }),
-  Object.freeze({ species: "tsuzurabake", style: "mimic", floors: on(1), weight: 1, disguise: "fruit",
+  Object.freeze({ species: "tsuzurabake", style: "mimic", floors: on(1), weight: 1, disguise: "herb",
     line: "がばっ！　ひろいに　きたのが　うんのつき", drops: drops(["tonic", 3], ["bangle", 2], ["fruit", 1]) }),
   // 2 階
   Object.freeze({ species: "yobigane", style: "summon", floors: on(2), weight: 1, interval: 5, minions: 3,

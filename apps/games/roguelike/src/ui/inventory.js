@@ -6,6 +6,7 @@ import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
 import { setKeyText } from "./key-text.js";
 import { makePixelated } from "./sprite-cache.js";
+import { itemSparkle, withSparkle } from "./sparkle.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/tooltip").Tooltip} Tooltip */
@@ -73,7 +74,7 @@ function slot(kind, index, tooltip, onUse) {
   Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
   setKeyText(label, TEXT.inventoryItem(SLOT_LABELS[index], item.name));
   if (item.rarity) label.style.color = RARITY_COLORS[item.rarity];
-  el.append(icon, label);
+  el.append(withSparkle(icon, itemSparkle(item.rarity)), label);
   el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });
   tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description));
   return el;
