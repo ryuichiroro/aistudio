@@ -76,6 +76,15 @@ export const DEX_TEXT = Object.freeze({
   close: "閉じる",
   back: "一覧へ",
   all: "すべて",
+  /** 上の切り替え（GD 69 章） */
+  tabs: Object.freeze({ monster: "モンスター", weapon: "武器", armor: "防具", accessory: "装飾", item: "アイテム" }),
+  /** @param {number} got @param {number} total */
+  itemProgress: (got, total) => `手に入れた ${got} / ${total}（${total > 0 ? Math.floor((got / total) * 100) : 0}%）`,
+  /** @param {string | null} name ふつうなら null */
+  rarity: (name) => `レア度: ${name ?? "ふつう"}`,
+  /** @param {number} floor */
+  fromFloor: (floor) => `見つかる所: ${floor}F から`,
+  fromNushi: "見つかる所: ぬしを倒すと落とす",
   unknown: "？？？",
   noDesc: "説明はまだない。",
   /** @param {number} seen @param {number} total */

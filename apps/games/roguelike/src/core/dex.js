@@ -4,6 +4,7 @@ import { formsOf } from "../data/bosses.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
 import { inCells } from "./body.js";
+import { markItems } from "./dex-items.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 
@@ -16,7 +17,7 @@ import { rankOf } from "./stats.js";
  * @typedef {{ seen: FormCounts, defeated: FormCounts, recruited: FormCounts, skills: string[], bestRank: string | null }} DexEntry
  */
 /** @typedef {{ met: number, defeated: number, bestTurns: number | null }} BossRecord 中ボス・大ボスの記録（出会った回数・倒した回数・いちばん短い撃破ターン数） */
-/** @typedef {{ species: Record<string, DexEntry>, bosses: Record<string, BossRecord> }} Dex */
+/** @typedef {{ species: Record<string, DexEntry>, bosses: Record<string, BossRecord>, items?: string[] }} Dex items は手に入れたことのあるアイテム・装備の id（GD 69 章。前の版の記録にはない） */
 
 const FORMS = /** @type {const} */ (["normal", "shiny", "nushi"]);
 
@@ -35,6 +36,7 @@ export function isDex(v) {
   const d = /** @type {Dex} */ (v);
   const counts = (/** @type {unknown} */ c) => !!c && typeof c === "object" && FORMS.every((f) => typeof (/** @type {any} */ (c))[f] === "number");
   if (!d.species || typeof d.species !== "object" || !d.bosses || typeof d.bosses !== "object") return false;
+  if (d.items !== undefined && !(Array.isArray(d.items) && d.items.every((id) => typeof id === "string"))) return false;
   return Object.values(d.species).every((e) => counts(e?.seen) && counts(e?.defeated) && counts(e?.recruited) && Array.isArray(e.skills) && (e.bestRank === null || typeof e.bestRank === "string"))
     && Object.values(d.bosses).every((b) => typeof b?.met === "number" && typeof b?.defeated === "number" && (b.bestTurns === null || typeof b.bestTurns === "number"));
 }
@@ -77,6 +79,7 @@ function newEntry() {
  * 1 手の前後から図鑑を更新した新しい図鑑（dex は変えない。何も変わらなければ dex をそのまま返す）。
  * 見つけた: 主人公から見えている敵（化けている中ボスは正体を現してから）。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
  * ボス: metTurn が付いたら「出会った」、倒して同じ種族の中ボス・大ボスがいなくなったら「倒した」（ターン数 = 倒したターン − metTurn）。
+ * 手に入れた: 持っている・着けているアイテム（core/dex-items.js）。
  * 形態の変わる大ボスは、どの姿で出会っても倒しても全部の姿に同じ回数とターン数を付ける（GD 36.3。食い違っている前の版の記録は、多いほうの回数・短いほうのターン数に揃える）。
  * @param {Dex} dex
  * @param {GameState} prev
@@ -134,7 +137,7 @@ export function updateDex(dex, prev, next) {
     const rank = rankOf(a.ivs);
     if (en.bestRank === null || rankIndex(rank) < rankIndex(en.bestRank)) en.bestRank = rank;
   }
-  return box.out ? trimUnchanged(dex, box.out) : dex;
+  return markItems(box.out ? trimUnchanged(dex, box.out) : dex, prev, next);
 }
 
 /**

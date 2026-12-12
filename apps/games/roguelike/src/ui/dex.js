@@ -8,33 +8,15 @@ import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, hasSeen, themesOf } from "../core/dex.js";
-import { dotScale, makePixelated, spriteCanvas } from "./sprite-cache.js";
+import { itemDetail, itemList } from "./dex-items.js";
+import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, dexPicture, LIST_SCALE } from "./dex-parts.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
 /** @typedef {import("../core/dex.js").DexForm} DexForm */
 
 const FORMS = /** @type {const} */ (["normal", "shiny", "nushi"]);
-/** 一覧の絵の倍率と、詳しいページの絵の倍率 */
-const LIST_SCALE = 3;
-const DETAIL_SCALE = 6;
-
-/**
- * ボタンを作る。
- * @param {string} label
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
- */
-function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "0 12px", minHeight: "40px", cursor: "pointer",
-  });
-  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
-  return b;
-}
+/** 上の切り替えの並び */
+const TABS = /** @type {const} */ (["monster", "weapon", "armor", "accessory", "item"]);
 
 /**
  * 種族の絵（姿の色・見つけていなければシルエット）。
@@ -47,18 +29,11 @@ function button(label, onClick) {
 function picture(id, form, silhouette, scale) {
   const sprite = MONSTER_SPRITES[id];
   const base = form === "shiny" ? sprite.shinyPalette : sprite.palette;
-  const palette = silhouette ? Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v === null ? null : THEME.border])) : base;
-  const src = spriteCanvas(sprite.frames[0], palette, dotScale(sprite.frames[0], scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = src.width;
-  canvas.height = src.height;
-  /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).drawImage(src, 0, 0);
-  makePixelated(canvas);
-  return canvas;
+  return dexPicture(sprite.frames[0], base, silhouette, scale);
 }
 
 /**
- * 図鑑の画面を作る。中で持つのは「絞り込みの系統」「開いている種族」「見ている姿」だけ。
+ * 図鑑の画面を作る。中で持つのは「上の切り替え」「絞り込みの系統」「開いている種族かアイテム」「見ている姿」だけ。
  * @param {{ onClose: () => void }} handlers
  * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex) => void }}
  */
@@ -71,6 +46,8 @@ export function createDex(handlers) {
   });
   element.dataset.dialog = "dex";
   element.addEventListener("click", (e) => e.stopPropagation());
+  /** @type {(typeof TABS)[number]} */
+  let tab = "monster";
   /** @type {string | null} */
   let lineage = null;
   /** @type {string | null} */
@@ -90,7 +67,25 @@ export function createDex(handlers) {
     title.style.color = THEME.accent;
     title.textContent = DEX_TEXT.title;
     head.append(title, button(DEX_TEXT.close, handlers.onClose));
-    element.replaceChildren(head, ...(selected ? detail(dex, selected) : list(dex)));
+    element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
+  }
+
+  /** 開いているページの中身 @param {Dex} dex @returns {HTMLElement[]} */
+  function page(dex) {
+    if (tab === "monster") return selected ? detail(dex, selected) : list(dex);
+    return selected ? itemDetail(selected, () => { selected = null; rerender(); }) : itemList(dex, tab, (id) => { selected = id; rerender(); });
+  }
+
+  /** モンスター・武器・防具・装飾・アイテムの切り替え @returns {HTMLElement} */
+  function tabs() {
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
+    for (const t of TABS) {
+      const b = button(DEX_TEXT.tabs[t], () => { tab = t; rerender(); });
+      if (t === tab) Object.assign(b.style, { borderColor: THEME.accent, color: THEME.accent });
+      row.append(b);
+    }
+    return row;
   }
 
   /** @param {Dex} dex @returns {HTMLElement[]} */
@@ -105,21 +100,11 @@ export function createDex(handlers) {
       if (l === lineage) b.style.borderColor = THEME.accent;
       filters.append(b);
     }
-    const grid = document.createElement("div");
-    Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: "8px" });
+    const grid = dexGrid();
     for (const s of SPECIES.filter((x) => lineage === null || x.lineage === lineage)) {
       const seen = hasSeen(dex, s.id);
-      const card = document.createElement("div");
-      Object.assign(card.style, {
-        display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", padding: "6px 2px", fontSize: "0.85em",
-        border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: seen ? "pointer" : "default",
-      });
+      const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
       card.dataset.species = s.id;
-      const name = document.createElement("div");
-      name.textContent = DEX_TEXT.itemName(s.name, seen);
-      if (!seen) name.style.color = THEME.muted;
-      card.append(picture(s.id, "normal", !seen, LIST_SCALE), name);
-      if (seen) card.addEventListener("click", () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
       grid.append(card);
     }
     return [progress, filters, grid];
@@ -141,6 +126,7 @@ export function createDex(handlers) {
     name.style.fontSize = "1.2em";
     name.textContent = s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
     const pic = picture(id, form === "nushi" ? "normal" : form, false, DETAIL_SCALE);
+    pic.style.alignSelf = "flex-start"; // 縦並びの枠の幅いっぱいに引き伸ばされないように
     if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
     const themes = themesOf(id).map((t) => themeById(t).name);
     const skills = (e?.skills ?? []).map((k) => skillById(k).name);
@@ -154,10 +140,7 @@ export function createDex(handlers) {
     ];
     const boss = dex.bosses[id];
     if (boss || s.boss || s.unique) lines.push(DEX_TEXT.bossRow(boss?.met ?? 0, boss?.defeated ?? 0, boss?.bestTurns ?? null));
-    const body = document.createElement("div");
-    Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.92em" });
-    body.textContent = lines.join("\n");
-    return [top, name, pic, body];
+    return [top, name, pic, dexBody(lines)];
   }
 
   return {
