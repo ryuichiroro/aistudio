@@ -1,6 +1,7 @@
 // 演出を canvas に描く（GD 13 章）: 斬撃・衝撃・パーティクル・光・数字・ボスのオーラ・フラッシュ。描画のみ。
 import { easeOut, particles, glowState, popupState } from "@kit/fx";
 import { FX, FX_COLORS } from "../data/fx.js";
+import { drawSkillEffect } from "./fx-skill-draw.js";
 import { THEME } from "../data/view.js";
 
 /** @typedef {import("./fx.js").Overlay} Overlay */
@@ -21,6 +22,12 @@ export function drawOverlays(ctx, overlays, cell) {
         if (e.slash) drawSlash(ctx, cx, cy, cell, t);
         else drawImpact(ctx, cx, cy, cell, t);
         break;
+      case "shot":
+      case "wave":
+      case "burst":
+      case "blood":
+        drawSkillEffect(ctx, e, t, cell);
+        break;
       case "particles":
         ctx.fillStyle = FX_COLORS.particle;
         for (const p of particles(e.seed, FX.defeat.count, t, FX.defeat.distance * cell)) {
@@ -32,13 +39,13 @@ export function drawOverlays(ctx, overlays, cell) {
       case "glow": {
         const g = glowState(t);
         ctx.globalAlpha = g.alpha * 0.8;
-        ctx.strokeStyle = FX_COLORS.glow;
+        ctx.strokeStyle = e.color ?? FX_COLORS.glow;
         ctx.lineWidth = Math.max(1, cell / 10);
         ctx.beginPath();
         ctx.arc(cx, cy, cell * (0.3 + 0.5 * g.radius), 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = g.alpha * 0.35;
-        ctx.fillStyle = FX_COLORS.glow;
+        ctx.fillStyle = e.color ?? FX_COLORS.glow;
         ctx.fillRect(cx - cell * 0.15, cy - cell * (0.5 + g.radius), cell * 0.3, cell * (0.5 + g.radius));
         break;
       }

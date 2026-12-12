@@ -100,8 +100,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       pushLog(draft, MESSAGES.refreshed(item.name));
       break;
     case "snare": {
-      pushLog(draft, MESSAGES.thrown(item.name));
-      const target = lineTargets(draft, item, /** @type {Dir} */ (dir))[0];
+      const target = launch(draft, item, /** @type {Dir} */ (dir))[0];
       if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
       target.ail.bind = Math.max(target.ail.bind, turnsOn(item, target));
       pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "bind" });
@@ -146,8 +145,7 @@ export function turnsOn(item, m) {
  * @param {Dir} dir
  */
 export function throwItem(draft, rng, item, dir) {
-  pushLog(draft, MESSAGES.thrown(item.name));
-  const target = lineTargets(draft, item, dir)[0];
+  const target = launch(draft, item, dir)[0];
   if (target) itemDamage(draft, rng, target, item.amount);
   else pushLog(draft, MESSAGES.thrownMiss(item.name));
 }
@@ -160,8 +158,7 @@ export function throwItem(draft, rng, item, dir) {
  * @param {Dir} dir
  */
 function pierceLine(draft, rng, item, dir) {
-  pushLog(draft, MESSAGES.thrown(item.name));
-  const targets = lineTargets(draft, item, dir, true);
+  const targets = launch(draft, item, dir, true);
   for (const m of targets) if (draft.monsters.includes(m) && draft.status === "playing") itemDamage(draft, rng, m, item.amount);
   if (targets.length === 0) pushLog(draft, MESSAGES.thrownMiss(item.name));
 }
@@ -174,8 +171,7 @@ function pierceLine(draft, rng, item, dir) {
  * @param {Dir} dir
  */
 function throwBomb(draft, rng, item, dir) {
-  pushLog(draft, MESSAGES.thrown(item.name));
-  const first = lineTargets(draft, item, dir)[0];
+  const first = launch(draft, item, dir)[0];
   if (!first) { pushLog(draft, MESSAGES.thrownMiss(item.name)); return; }
   const r = item.radius ?? 0;
   const hit = draft.monsters.filter((m) => Math.max(Math.abs(m.x - first.x), Math.abs(m.y - first.y)) <= r);
@@ -184,14 +180,14 @@ function throwBomb(draft, rng, item, dir) {
 }
 
 /**
- * プレイヤーから dir へ range マスまで（壁で止まる）にいる敵。all でなければ最初の 1 体まで。
+ * プレイヤーから dir へ投げる: range マスまで（壁で止まる）にいる敵を返す。all でなければ最初の 1 体まで。投げたことのログと事実（throw）も残す。
  * @param {GameState} draft
  * @param {Item} item
  * @param {Dir} dir
  * @param {boolean} [all]
  * @returns {Monster[]}
  */
-function lineTargets(draft, item, dir, all = false) {
+function launch(draft, item, dir, all = false) {
   /** @type {Monster[]} */
   const out = [];
   let at = { x: draft.player.x, y: draft.player.y };
@@ -204,6 +200,8 @@ function lineTargets(draft, item, dir, all = false) {
     out.push(target);
     if (!all) break;
   }
+  pushLog(draft, MESSAGES.thrown(item.name));
+  pushEvent(draft, { kind: "throw", from: { x: draft.player.x, y: draft.player.y }, to: at, item: item.id });
   return out;
 }
 

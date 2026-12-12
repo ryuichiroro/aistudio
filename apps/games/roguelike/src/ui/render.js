@@ -203,7 +203,7 @@ export function createRenderer(root, handlers) {
       const now = performance.now();
       if (last && state !== last) {
         if (state.seed !== last.seed || state.turn < last.turn) fx.clear(); // 新しい冒険
-        else fx.play(state, now, view.fxSpeed);
+        else fx.play(state, now, view.fxSpeed, last);
       }
       if (state !== last) tooltip.hide();
       last = state;

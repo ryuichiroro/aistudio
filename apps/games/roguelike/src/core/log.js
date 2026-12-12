@@ -15,7 +15,7 @@ export function pushLog(draft, text) {
 /** @typedef {"player" | number} UnitRef プレイヤーか、仲間・敵の id */
 /**
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
- * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number }
+ * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string }
  *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string }
  *   | { kind: "allyDown", at: Point, id: number }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
@@ -26,10 +26,12 @@ export function pushLog(draft, text) {
  *   | { kind: "floor", floor: number, name: string }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string }
  *   | { kind: "damage", at: Point, target: number, amount: number }
- *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" }
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind", from?: Point, skill?: string }
+ *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章）。floor は階に入った（景色の名前を出す）。
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき覚えたスキルの id。GD 35.1）。
  * allyDown は仲間が倒れた（GD 43 章）。
+ * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

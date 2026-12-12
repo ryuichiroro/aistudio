@@ -9,6 +9,7 @@
   - `lungeOffset(t, dx, dy, distance): { x, y }` … 踏み込んで戻るずれ（半分で最大）
   - `popupState(t, rise, fadeFrom = 0.6): { dy, alpha }` … 数字のポップアップ（上へ浮かんで消える）
   - `particles(seed, count, t, distance): { x, y, alpha, size }[]` … 飛び散る粒（seed が同じなら同じ）
+  - `spray(seed, count, t, dx, dy, distance): { x, y, alpha, size }[]` … 向き (dx, dy) へ吹き出して落ちるしぶき（向きが 0 なら全方向）
   - `glowState(t): { radius, alpha }` … 光るエフェクト（広がる半径の割合と明るさ）
 - `createTimeline<T>()` … 演出の並び
   - `add(data, duration, now, { delay?, speed? }?)` … speed は早送りの倍率（長さと遅れを 1/speed）

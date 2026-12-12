@@ -4,6 +4,7 @@ import { createStore } from "@kit/storage";
 import { isSoundSettings } from "@kit/sound";
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
+import { eventTimes } from "./fx-timing.js";
 import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
@@ -18,7 +19,7 @@ import { floorSong, themeById } from "../data/themes/index.js";
 /** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
 
 /**
- * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、そのターンの事実は FX.stagger ずつずらし、命中は踏み込みの半分で鳴らす。speed は早送りの倍率。
+ * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、時刻は fx-timing.js で決める（命中は踏み込みの半分か、飛んで着いたとき）。speed は早送りの倍率。
  * @param {GameState} prev
  * @param {GameState} next
  * @param {Action} action
@@ -30,16 +31,17 @@ export function soundCues(prev, next, action, speed) {
   const cues = [];
   /** @type {(name: SfxName, delay?: number) => void} */
   const cue = (name, delay = 0) => cues.push({ name, delay: delay / speed });
-  const hitAt = FX.lunge.duration / 2;
+  const times = eventTimes(next.events);
   next.events.forEach((e, i) => {
-    const base = i * FX.stagger;
+    const { start: base, hit } = times[i];
     switch (e.kind) {
       case "attack":
         cue("swing", base);
-        cue(!e.hit ? "miss" : e.target === "player" ? "hurt" : "hit", base + hitAt);
+        cue(!e.hit ? "miss" : e.target === "player" ? "hurt" : "hit", hit);
         break;
-      case "defeat": cue("defeat", base + hitAt); break;
-      case "allyDown": cue("allyDown", base + hitAt); break;
+      case "throw": cue("swing", base); break;
+      case "defeat": cue("defeat", hit); break;
+      case "allyDown": cue("allyDown", hit); break;
       case "levelUp": cue("levelUp", base + FX.lunge.duration); break;
       case "damage": cue("hit", base); break;
       case "effect": cue(e.effect === "blast" ? "blast" : "use", base); break;
@@ -54,7 +56,7 @@ export function soundCues(prev, next, action, speed) {
   if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
   if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
   if ((action.type === "equip" || action.type === "wear" || action.type === "unequip") && gearKey(next) !== gearKey(prev)) cue("equip");
-  if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage")) cue("use");
+  if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use");
   if (sameFloor && action.type !== "use" && action.type !== "unequip" && next.inventory.length > prev.inventory.length) cue("pickup");
   if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
   if (prev.status === "playing" && next.status === "dead") cue("gameOver", FX.lunge.duration);

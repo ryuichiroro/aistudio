@@ -2,10 +2,14 @@
 import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
 import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
+import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
+import { speciesById } from "../data/monsters.js";
+import { eventTimes, isShot } from "./fx-timing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
 /** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("../data/skill-fx.js").Look} Look */
 /**
  * タイムラインに入れる演出 1 つ。位置はマス。
  * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
@@ -13,14 +17,18 @@ import { skillById } from "../data/skills.js";
  *   | { kind: "blink", unit: UnitRef, times: number }
  *   | { kind: "popup", at: Point, text: string, color: string }
  *   | { kind: "particles", at: Point, seed: number }
- *   | { kind: "glow", at: Point }
+ *   | { kind: "glow", at: Point, color?: string }
  *   | { kind: "fallen", at: Point, species: string }
+ *   | { kind: "shot", at: Point, to: Point, look?: Look, item?: string }
+ *   | { kind: "wave", at: Point, look: Look, radius: number }
+ *   | { kind: "burst", at: Point, look: Look, seed: number }
+ *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number }
  *   | { kind: "shake", amplitude: number }
  *   | { kind: "flash", peak: number }
  *   | { kind: "banner", text: string, color: string }
- *   | { kind: "hold" }} Effect hold はクリア / ゲームオーバー画面を出すのを待つ間
+ *   | { kind: "hold" }} Effect shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
-/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" }>} Overlay 盤面の上に重ねて描くもの */
+/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**
  * ある時刻の描き方。
  * @typedef {object} FxFrame
@@ -52,24 +60,40 @@ export function createFx(options) {
      * @param {GameState} next
      * @param {number} now
      * @param {number} speed
+     * @param {GameState} [prev] 前の state（このターンに倒れた者の種族を知るため）
      */
-    play(next, now, speed) {
+    play(next, now, speed, prev = next) {
+      const times = eventTimes(next.events);
       next.events.forEach((e, i) => {
+        const { start, hit } = times[i];
         /** @type {(effect: Effect, duration: number, delay?: number) => void} */
-        const add = (effect, duration, delay = 0) => timeline.add(effect, duration, now, { delay: i * FX.stagger + delay, speed });
+        const add = (effect, duration, delay = 0) => timeline.add(effect, duration, now, { delay: start + delay, speed });
+        /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point) => void} */
+        const bleed = (target, at, damage, from = at) => {
+          const b = SKILL_FX.blood;
+          const count = Math.ceil(Math.min(b.max, b.base + damage * b.perDamage) * (options.reduced() ? b.reduced : 1));
+          add({ kind: "blood", at, dx: at.x - from.x, dy: at.y - from.y, color: bloodOf(next, prev, target), count, seed: at.x * 31 + at.y * 17 + next.turn * 7 + i }, b.duration, e.kind === "attack" ? hit - start : 0);
+        };
         switch (e.kind) {
           case "attack": {
             const lunge = tune(FX.lunge);
             add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
-            const hitAt = lunge.duration / 2;
+            const hitAt = isShot(e) ? hit - start : lunge.duration / 2;
+            const look = e.skill ? lookOf(e.skill) : null;
+            if (look && isShot(e)) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const blink = tune(FX.blink);
-            add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
+            if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
+            else add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
+            if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);
             const color = e.target === "player" ? FX_COLORS.playerDamage : FX_COLORS.damage;
             add({ kind: "popup", at: e.to, text: FX_TEXT.damage(e.damage), color }, FX.popup.duration, hitAt);
             break;
           }
+          case "throw":
+            add({ kind: "shot", at: e.from, to: e.to, item: e.item }, hit - start);
+            break;
           case "allyDown": add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2); break;
           case "defeat":
             add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2);
@@ -91,15 +115,23 @@ export function createFx(options) {
           case "damage": {
             const blink = tune(FX.blink);
             add({ kind: "strike", at: e.at, slash: false }, FX.strike.duration);
+            if (e.amount > 0) bleed(e.target, e.at, e.amount);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration);
             add({ kind: "popup", at: e.at, text: FX_TEXT.damage(e.amount), color: FX_COLORS.damage }, FX.popup.duration);
             break;
           }
           case "effect":
-            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind") add({ kind: "popup", at: e.at, text: FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration);
+            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind") {
+              const wait = isShot(e) ? hit - start : 0;
+              if (isShot(e)) add({ kind: "shot", at: e.from, to: e.at, look: lookOf(e.skill) }, wait);
+              if (e.skill) add({ kind: "burst", at: e.at, look: lookOf(e.skill), seed: e.at.x * 31 + e.at.y + i }, SKILL_FX.hit.duration, wait);
+              add({ kind: "popup", at: e.at, text: FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration, wait);
+            }
             else if (e.effect === "boost") add({ kind: "glow", at: e.at }, FX.levelUp.duration);
             else if (e.effect === "warp") add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             else {
+              const near = next.events.some((x) => x.kind === "throw"); // はぜ玉は当たった所だけ、轟きの札は広く
+              add({ kind: "wave", at: e.at, look: near ? ELEMENTS.fire : ELEMENTS.light, radius: near ? SKILL_FX.wave.radius : SKILL_FX.wave.blast }, SKILL_FX.wave.duration);
               const shake = tune(FX.blast.shake);
               const flash = tune(FX.blast.flash);
               add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
@@ -121,7 +153,8 @@ export function createFx(options) {
             break;
           case "skill": // スキルの名前を使った者の上に出し、光らせる（効果は続く attack・heal・effect の演出）
             add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);
-            add({ kind: "glow", at: e.at }, FX.skill.glow);
+            add({ kind: "glow", at: e.at, color: lookOf(e.skill).colors[0] }, FX.skill.glow);
+            if (["area", "daunt"].includes(skillById(e.skill).kind)) add({ kind: "wave", at: e.at, look: lookOf(e.skill), radius: SKILL_FX.wave.radius }, SKILL_FX.wave.duration);
             break;
           case "blast": { // 大ボスの予告した範囲攻撃（GD 25 章）
             const shake = tune(FX.blast.shake);
@@ -187,4 +220,16 @@ export function createFx(options) {
 function unitAt(state, unit) {
   if (unit === "player") return state.player;
   return state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit) ?? null;
+}
+
+/**
+ * 血しぶきの色（系統ごと）。このターンに倒れた者は前の state から探す。
+ * @param {GameState} next
+ * @param {GameState} prev
+ * @param {UnitRef} unit
+ * @returns {string}
+ */
+function bloodOf(next, prev, unit) {
+  const found = [...next.monsters, ...next.allies, ...prev.monsters, ...prev.allies].find((u) => u.id === unit);
+  return BLOOD_COLORS[unit === "player" || !found ? "player" : speciesById(found.species).lineage];
 }

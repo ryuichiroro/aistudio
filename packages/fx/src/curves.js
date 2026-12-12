@@ -83,6 +83,21 @@ export function popupState(t, rise, fadeFrom = 0.6) {
 }
 
 /**
+ * 見た目のための小さな乱数（0 以上 1 未満）。seed が同じなら同じ並び。
+ * @param {number} seed
+ * @returns {() => number}
+ */
+function noise(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(s ^ (s >>> 15), 1 | s);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
  * 飛び散るパーティクル。seed が同じなら同じ散り方。中心からの位置（distance まで）・不透明度・大きさの割合。
  * @param {number} seed 整数
  * @param {number} count
@@ -92,13 +107,7 @@ export function popupState(t, rise, fadeFrom = 0.6) {
  */
 export function particles(seed, count, t, distance) {
   const out = [];
-  let s = seed >>> 0;
-  const next = () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let r = Math.imul(s ^ (s >>> 15), 1 | s);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
+  const next = noise(seed);
   const e = easeOut(t);
   for (let i = 0; i < count; i++) {
     const angle = ((i + next() * 0.8) / count) * 2 * Math.PI;
@@ -106,6 +115,29 @@ export function particles(seed, count, t, distance) {
     out.push({ x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, alpha: t >= 1 ? 0 : 1 - t, size: 1 - t * 0.6 });
   }
   return out;
+}
+
+/**
+ * 向きのあるしぶき。(dx, dy) の向きを中心に左右約 50 度へ吹き出し、下へ落ちながら後半で消える。向きが 0 なら全方向。seed が同じなら同じ散り方。
+ * @param {number} seed 整数
+ * @param {number} count
+ * @param {number} t
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} distance いちばん遠くまで飛ぶ長さ
+ * @returns {{ x: number, y: number, alpha: number, size: number }[]}
+ */
+export function spray(seed, count, t, dx, dy, distance) {
+  const next = noise(seed);
+  const aimed = dx !== 0 || dy !== 0;
+  const center = Math.atan2(dy, dx);
+  const e = easeOut(Math.min(1, t * 1.6));
+  return Array.from({ length: count }, () => {
+    const angle = center + (next() - 0.5) * (aimed ? 1.8 : Math.PI * 2);
+    const reach = distance * (0.25 + next() * 0.75);
+    const size = 0.6 + next() * 0.8;
+    return { x: Math.cos(angle) * reach * e, y: Math.sin(angle) * reach * e + distance * 0.35 * t * t, alpha: t >= 1 ? 0 : Math.min(1, (1 - t) * 2), size };
+  });
 }
 
 /**

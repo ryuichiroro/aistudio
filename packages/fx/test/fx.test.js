@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { progress, shakeOffset, flashAlpha, blinkOn, lungeOffset, popupState, particles, glowState, createTimeline, reduceMotion } from "@kit/fx";
+import { progress, shakeOffset, flashAlpha, blinkOn, lungeOffset, popupState, particles, spray, glowState, createTimeline, reduceMotion } from "@kit/fx";
 
 const close = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -87,4 +87,14 @@ test("動きを減らす: 揺れ・フラッシュを弱く短く、点滅は 1 
   assert.ok(close(r.peak ?? 0, 0.24));
   assert.equal(r.times, 1);
   assert.equal(spec.times, 3, "元は変えない");
+});
+
+test("しぶき: 向きのある方へ飛び、seed が同じなら同じ。終わりで消える", () => {
+  const right = spray(3, 12, 0.5, 1, 0, 10);
+  assert.equal(right.length, 12);
+  assert.ok(right.every((p) => p.x > 0 && p.alpha > 0));
+  assert.deepEqual(spray(3, 12, 0.5, 1, 0, 10), right);
+  const all = spray(3, 30, 0.5, 0, 0, 10);
+  assert.ok(all.some((p) => p.x > 0) && all.some((p) => p.x < 0));
+  assert.ok(spray(3, 12, 1, 1, 0, 10).every((p) => p.alpha === 0));
 });

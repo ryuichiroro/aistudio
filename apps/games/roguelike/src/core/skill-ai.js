@@ -151,7 +151,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
         if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); continue; }
         t.ail[ail] = skill.turns ?? 1;
-        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: ail });
+        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: ail, from: { x: user.x, y: user.y }, skill: skill.id });
         pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
         break;
       }
@@ -159,7 +159,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
         const atk = unitPower(draft, user).atk * (skill.power ?? 1);
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
-        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: refOf(draft, user), target: refOf(draft, t), hit, damage });
+        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
         pushLog(draft, MESSAGES.skillHit(name, damage));
         if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);

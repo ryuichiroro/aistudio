@@ -1,6 +1,6 @@
 # @kit/styles
 
-- `COLOR` … 色のトークン（CSS の色文字列）: `background` `surface` `border` `text` `muted` `accent` `danger` `success` `rare` `overlay` `void`
+- `COLOR` … 色のトークン（CSS の色文字列）: `background` `surface` `border` `text` `muted` `accent` `danger` `success` `rare` `hot` `cold` `earth` `blood` `overlay` `void`
 - `FONT` … `mono`（CSS の font-family）
 - `RADIUS` … 角丸 px: `small` `large`
 

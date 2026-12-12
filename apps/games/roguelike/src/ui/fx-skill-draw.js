@@ -1,0 +1,176 @@
+// スキル・飛び道具・血しぶきを canvas に描く（GD 46 章）。fx-draw.js から呼ぶ。描画のみ。
+import { easeOut, particles, spray } from "@kit/fx";
+import { FX_COLORS } from "../data/fx.js";
+import { ELEMENTS, SKILL_FX } from "../data/skill-fx.js";
+import { ITEM_SPRITES } from "../data/sprites/index.js";
+import { itemById } from "../data/items.js";
+import { spriteCanvas } from "./sprite-cache.js";
+
+/** @typedef {import("../data/skill-fx.js").Look} Look */
+/** @typedef {Extract<import("./fx.js").Effect, { kind: "shot" | "wave" | "burst" | "blood" }>} SkillEffect */
+
+/** 絵の 1 辺のドット数 */
+const SPRITE = 16;
+
+/**
+ * @param {CanvasRenderingContext2D} ctx マップの座標に合わせたもの（呼ぶ側で save / restore する）
+ * @param {SkillEffect} e
+ * @param {number} t
+ * @param {number} cell
+ */
+export function drawSkillEffect(ctx, e, t, cell) {
+  const cx = (e.at.x + 0.5) * cell;
+  const cy = (e.at.y + 0.5) * cell;
+  switch (e.kind) {
+    case "shot": drawShot(ctx, e, t, cell); break;
+    case "wave": drawWave(ctx, e.look, cx, cy, e.radius * cell, t, cell); break;
+    case "burst": drawBurst(ctx, e.look, e.seed, cx, cy, t, cell); break;
+    case "blood": {
+      const b = SKILL_FX.blood;
+      ctx.fillStyle = e.color;
+      for (const p of spray(e.seed, e.count, t, e.dx, e.dy, b.distance * cell)) dot(ctx, cx + p.x, cy + p.y, b.size * cell * p.size, p.alpha);
+      break;
+    }
+  }
+}
+
+/** 中心が (x, y) の四角い粒 @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} size @param {number} alpha */
+function dot(ctx, x, y, size, alpha) {
+  const s = Math.max(1, Math.round(size));
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+}
+
+/**
+ * 飛ぶもの: 投げたアイテムはその絵が回りながら、貫く矢とスキルは属性の色の針か玉が尾を引いて飛ぶ。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Extract<SkillEffect, { kind: "shot" }>} e
+ * @param {number} t
+ * @param {number} cell
+ */
+function drawShot(ctx, e, t, cell) {
+  const dx = (e.to.x - e.at.x) * cell;
+  const dy = (e.to.y - e.at.y) * cell;
+  const cx = (e.at.x + 0.5) * cell;
+  const cy = (e.at.y + 0.5) * cell;
+  ctx.translate(cx + dx * t, cy + dy * t);
+  if (e.item && itemById(e.item).effect !== "pierce") {
+    const sprite = ITEM_SPRITES[e.item];
+    const image = spriteCanvas(sprite.rows, sprite.palette, Math.max(1, Math.round(cell / SPRITE)));
+    ctx.rotate(t * Math.PI * 4);
+    ctx.drawImage(image, -cell * 0.35, -cell * 0.35, cell * 0.7, cell * 0.7);
+    return;
+  }
+  const look = e.look ?? ELEMENTS.blade;
+  const size = SKILL_FX.shot.size * cell;
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = look.colors[1];
+  const room = Math.hypot(dx, dy) * t; // 尾は出た所より後ろへ伸ばさない
+  for (let i = 1; i <= SKILL_FX.shot.trail; i++) {
+    const back = i * size * 1.1;
+    if (back < room) dot(ctx, -back, 0, size * (1 - i / (SKILL_FX.shot.trail + 1)), 0.8 - i * 0.12);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = look.colors[0];
+  if (look.shot === "needle") {
+    ctx.beginPath();
+    ctx.moveTo(size * 2, 0);
+    ctx.lineTo(-size, -size * 0.6);
+    ctx.lineTo(-size, size * 0.6);
+    ctx.fill();
+  } else {
+    dot(ctx, 0, 0, size * 1.9, 1);
+    ctx.fillStyle = look.colors[1];
+    dot(ctx, 0, 0, size * 0.8, 1);
+  }
+}
+
+/**
+ * 周りに広がる波: 2 重の輪と、渦を巻いて外へ出る粒。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Look} look
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} radius px
+ * @param {number} t
+ * @param {number} cell
+ */
+function drawWave(ctx, look, cx, cy, radius, t, cell) {
+  const r = radius * easeOut(t);
+  look.colors.forEach((color, i) => {
+    ctx.globalAlpha = (1 - t) * (i ? 0.5 : 0.9);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, cell * (i ? 0.06 : 0.14) * (1 - t * 0.5));
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (i ? 0.72 : 1), 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.fillStyle = look.colors[0];
+  const n = SKILL_FX.wave.specks;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + t * 2.4;
+    dot(ctx, cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86, cell * SKILL_FX.hit.size, 1 - t);
+  }
+}
+
+/**
+ * 属性の当たり（Look.hit の形）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Look} look
+ * @param {number} seed
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} t
+ * @param {number} cell
+ */
+function drawBurst(ctx, look, seed, cx, cy, t, cell) {
+  const { count, distance, size } = SKILL_FX.hit;
+  const specks = particles(seed, count, t, distance * cell);
+  const color = (/** @type {number} */ i) => look.colors[i % 2];
+  if (look.hit === "slash") {
+    ctx.lineCap = "round";
+    const reach = easeOut(Math.min(1, t * 2));
+    for (let i = -1; i <= 1; i++) { // 平行に走る 3 本の斬撃
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = color(i + 1);
+      ctx.lineWidth = Math.max(1, cell * (i ? 0.06 : 0.12));
+      const ox = i * cell * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + ox + cell * 0.45, cy - cell * 0.45);
+      ctx.lineTo(cx + ox + cell * (0.45 - 0.9 * reach), cy + cell * (-0.45 + 0.9 * reach));
+      ctx.stroke();
+    }
+    return;
+  }
+  if (look.hit === "smash") { // 割れ目が走り、破片が落ちる
+    ctx.globalAlpha = 1 - t;
+    ctx.strokeStyle = look.colors[0];
+    ctx.lineWidth = Math.max(1, cell * 0.09);
+    for (const p of particles(seed, 6, Math.min(0.99, t * 2), cell * 0.6)) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + p.x * 0.5 - p.y * 0.2, cy + p.y * 0.5 + p.x * 0.2);
+      ctx.lineTo(cx + p.x, cy + p.y);
+      ctx.stroke();
+    }
+  }
+  specks.forEach((p, i) => {
+    ctx.fillStyle = color(i);
+    if (look.hit === "rise") dot(ctx, cx + p.x * 0.7, cy + p.y * 0.4 + cell * (0.25 - 0.8 * t), cell * size * 1.3 * p.size, p.alpha); // 立ちのぼる
+    else if (look.hit === "smash") dot(ctx, cx + p.x, cy + p.y + cell * 0.5 * t * t, cell * size * 1.2, p.alpha);
+    else { // 外を向いた欠片
+      const a = Math.atan2(p.y, p.x);
+      const s = cell * size * 1.6 * p.size;
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.moveTo(cx + p.x + Math.cos(a) * s, cy + p.y + Math.sin(a) * s);
+      ctx.lineTo(cx + p.x + Math.cos(a + 2.4) * s * 0.5, cy + p.y + Math.sin(a + 2.4) * s * 0.5);
+      ctx.lineTo(cx + p.x + Math.cos(a - 2.4) * s * 0.5, cy + p.y + Math.sin(a - 2.4) * s * 0.5);
+      ctx.fill();
+    }
+  });
+  if (look.hit !== "smash") return;
+  ctx.globalAlpha = (1 - t) * 0.6;
+  ctx.fillStyle = FX_COLORS.flash;
+  dot(ctx, cx, cy, cell * 0.3 * (1 - t), (1 - t) * 0.6);
+}
