@@ -2,6 +2,7 @@
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
+import { PLAY_TEXT } from "../data/play-text.js";
 import { TILE } from "../data/dungeon.js";
 import { centerOf, sizeOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
@@ -122,9 +123,16 @@ export function createMapViews(board, handlers) {
   Object.assign(close.style, {
     font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "36px", cursor: "pointer",
   });
+  const back = document.createElement("button"); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
+  back.type = "button";
+  back.textContent = PLAY_TEXT.mapBack;
+  Object.assign(back.style, {
+    position: "absolute", right: "4px", top: "4px", zIndex: "1", font: "inherit", color: THEME.text, background: THEME.panel,
+    border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "44px", cursor: "pointer",
+  });
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
-  fullBox.append(title, frame, warps, close);
+  fullBox.append(title, frame, warps, close, back);
   let shown = "";
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {

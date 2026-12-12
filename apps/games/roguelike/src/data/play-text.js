@@ -102,6 +102,8 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} name @param {number} n */
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
 
+  /** 全体マップの右上のボタン（GD 84 章） */
+  mapBack: "× 戻る",
   // 別れる前に食べる（GD 82 章）
   partOrEat: "食べると HP と満腹度が戻ります（まれに倒れます）",
   replacePart: "別れて迎える{（Enter）}",
