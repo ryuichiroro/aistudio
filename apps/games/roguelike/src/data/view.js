@@ -227,7 +227,7 @@ export const TEXT = Object.freeze({
   sheetUseSkills: (on) => `スキルを使う: ${on ? "使う" : "使わない"}`,
   /** @param {boolean} on */
   skillToggle: (on) => (on ? "スキルを使わせない" : "スキルを使わせる"),
-  ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め" }),
+  ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め", enchant: "魅了", haze: "かすみ" }),
   /** @param {string[]} names */
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */

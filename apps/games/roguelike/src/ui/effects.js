@@ -33,6 +33,7 @@ export function unitEffects(state, unit) {
   if (sleep > 0) add("sleep", sleep);
   if (unit.ail.poison > 0) add("poison", unit.ail.poison);
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
+  for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
   if (hero) {
     if (state.charm) add("charm", null);
     if (state.recruitBonus > 0) add("recruit", null, state.recruitBonus);

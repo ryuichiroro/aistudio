@@ -7,7 +7,7 @@ import { pushLog } from "./log.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {{ id: string, cd: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える） */
-/** @typedef {{ sleep: number, poison: number, bind: number }} Ailments 状態異常の残りターン（0 なら無し） */
+/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number }} Ailments 状態異常の残りターン（0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
 
@@ -110,7 +110,7 @@ export function answerLearn(draft, forget) {
 }
 
 /**
- * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、毒の減り（HP 1 で止まる）と残りターン −1、足止めの残りターン −1。
+ * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、毒の減り（HP 1 で止まる）と残りターン −1、足止め・魅了・かすみの残りターン −1。
  * 眠りは本人の手番で減らす。
  * @param {GameState} draft
  * @param {(unit: import("./reduce.js").Player | import("./monster.js").Ally | import("./monster.js").Monster) => number} maxHpOf 最大 HP
@@ -125,5 +125,10 @@ export function tickStatus(draft, maxHpOf) {
       u.ail.poison -= 1;
     }
     if (u.ail.bind > 0) u.ail.bind -= 1;
+    for (const k of /** @type {const} */ (["enchant", "haze"])) {
+      const left = (u.ail[k] ?? 0) - 1;
+      if (left > 0) u.ail[k] = left;
+      else delete u.ail[k];
+    }
   }
 }

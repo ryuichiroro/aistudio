@@ -2,6 +2,7 @@
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
 import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { itemById } from "../data/items.js";
+import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
 import { passiveAmount, specialAmount, unitPower } from "./effective.js";
@@ -107,7 +108,7 @@ export function evadeChance(state, unit) {
  * @returns {number} 0〜1 + LUCK.hitMax
  */
 export function hitChance(state, unit) {
-  return COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit);
+  return COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit) - (unit.ail.haze ? SKILL_RULES.hazeHit : 0); // かすみ（GD 83 章）
 }
 
 /**
@@ -199,6 +200,15 @@ export function endures(equipment, hp, maxHp, damage) {
  */
 export function wardsAilments(unit) {
   return "equipment" in unit && specialAmount(/** @type {Equipment} */ (unit.equipment), "ailWard") > 0;
+}
+
+/**
+ * 魅了が効かない相手か（中ボス・大ボス・ぬし。GD 83 章）。
+ * @param {object} unit
+ * @returns {boolean}
+ */
+export function resistsEnchant(unit) {
+  return "species" in unit && !("equipment" in unit) && (isStrongFoe(/** @type {Monster} */ (unit)) || /** @type {Monster} */ (unit).nushi === true);
 }
 
 /**

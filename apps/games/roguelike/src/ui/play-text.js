@@ -90,7 +90,7 @@ function powerText(s) {
   if (s.kind === "heal" || s.kind === "partyHeal") return T.powerHeal(s.power ?? 0);
   if (s.kind === "daunt") return T.powerDaunt(s.turns ?? 0);
   if (s.buff) return T.powerBuff(s.buff, s.turns ?? 0);
-  if (s.ail) return T.powerAil(TEXT.ailNames[s.ail], s.turns ?? 0);
+  if (s.ail && s.kind === "status") return T.powerAil(TEXT.ailNames[s.ail], s.turns ?? 0);
   return s.power ? T.powerAttack(s.power) : T.powerNone;
 }
 

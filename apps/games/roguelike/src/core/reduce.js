@@ -5,7 +5,7 @@ import { isDir, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
 import { FLOORS } from "../data/rules.js";
 import { canMove, tileAt } from "./map.js";
-import { playerAttack } from "./actions.js";
+import { heroStrike } from "./enchant.js";
 import { setTactic } from "./tactics.js";
 import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
@@ -201,7 +201,7 @@ export function reduce(state, action) {
         if (!state.monsters[index].disguised) return state;
         return playTurn(state, (draft) => reveal(draft, draft.monsters[index])); // アイテムだと思って踏み込んだ（GD 35.3）
       }
-      if (index >= 0) return playTurn(state, (draft, rng) => playerAttack(draft, rng, index));
+      if (index >= 0) return playTurn(state, (draft, rng) => heroStrike(draft, rng, index));
       if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(heroName(draft))));
       return playTurn(state, (draft) => {
         if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
@@ -216,7 +216,7 @@ export function reduce(state, action) {
       const dir = "id" in action ? attackDir(state, action.id) : isDir(action.dir) ? action.dir : null;
       if (!dir) return state;
       const index = canMove(state.map, state.player, dir) ? monsterIndexAt(state, step(state.player, dir)) : -1;
-      if (index >= 0) return playTurn(state, (draft, rng) => playerAttack(draft, rng, index));
+      if (index >= 0) return playTurn(state, (draft, rng) => heroStrike(draft, rng, index));
       const draft = copyState(state);
       pushLog(draft, MESSAGES.attackNobody);
       return draft;

@@ -168,7 +168,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
     const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
     for (const m of targets) {
       if (wardsAilments(m)) continue;
-      m.ail[ail] = Math.max(m.ail[ail], skill.turns ?? 1);
+      m.ail[ail] = Math.max(m.ail[ail] ?? 0, skill.turns ?? 1);
       pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));

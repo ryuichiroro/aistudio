@@ -1,7 +1,7 @@
 // モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/monsters3.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
 import { BOSS_SPECIES } from "./boss-species.js";
 import { MORE_SPECIES } from "./monsters2.js";
-import { NEW_SPECIES } from "./monsters3.js";
+import { ENCHANTER_SPECIES, NEW_SPECIES } from "./monsters3.js";
 
 /** @typedef {"hp" | "atk" | "def" | "spd" | "luk"} StatKey */
 /** @typedef {Readonly<Record<StatKey, number>>} StatBlock */
@@ -203,6 +203,7 @@ export const SPECIES = Object.freeze([
   }),
   ...MORE_SPECIES,
   ...NEW_SPECIES,
+  ...ENCHANTER_SPECIES,
   ...BOSS_SPECIES,
 ]);
 

@@ -81,6 +81,28 @@ const BIND = [
   "..ccccc..",
   ".ccccccc.",
 ];
+const ENCHANT = [
+  "..ccccc..",
+  ".c.....c.",
+  "c..ccc..c",
+  "c.c...c.c",
+  "c.c.w.c.c",
+  "c.c..cc.c",
+  "c..c....c",
+  ".c..cccc.",
+  "..c......",
+];
+const HAZE = [
+  ".........",
+  "..ccc....",
+  ".ccwcccc.",
+  "ccwwccccc",
+  "ccccccccc",
+  ".........",
+  ".ccccccc.",
+  ".........",
+  "...ccccc.",
+];
 const CHARM = [
   ".cc...cc.",
   "cwcc.cccc",
@@ -120,7 +142,7 @@ const beside = (art, arrow) => art.map((row, i) => `${row}.${arrow[i]}`);
 /** @type {Readonly<Record<keyof typeof EFFECTS, Pixmap>>} */
 const ROWS = Object.freeze({
   boost: FLAME, atkUp: beside(SWORD, UP), atkDown: beside(SWORD, DOWN), defUp: beside(SHIELD, UP), defDown: beside(SHIELD, DOWN),
-  sleep: SLEEP, poison: POISON, bind: BIND, charm: CHARM, recruit: WHISTLE, lure: LURE,
+  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, charm: CHARM, recruit: WHISTLE, lure: LURE,
 });
 
 /** 効果 → 絵とパレット（c は効果の色） @type {Readonly<Record<keyof typeof EFFECTS, { rows: Pixmap, palette: import("@kit/pixel").Palette }>>} */

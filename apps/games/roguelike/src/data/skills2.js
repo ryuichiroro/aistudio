@@ -9,7 +9,19 @@ export const NEW_SKILLS = [
   { id: "cursemark", name: "呪いの印", kind: "status", ail: "poison", range: 3, turns: 5, cooldown: 7, desc: "3 マス以内の敵に印を刻み、5 ターン毒にする（HP 1 で止まる）" },
   { id: "soulbite", name: "魂かじり", kind: "strike", power: 1.4, drain: 0.4, cooldown: 4, desc: "隣の敵の魂をかじり、与えたダメージの 4 割だけ回復（攻撃 ×1.4）" },
   { id: "demonroar", name: "魔の雄たけび", kind: "buff", buff: { atk: 1.4, def: 1 }, range: 2, turns: 4, cooldown: 9, desc: "自分と 2 マス以内の味方の攻撃を 4 ターン 1.4 倍" },
+  // 惑わす者たちのスキル（GD 83 章）
+  { id: "lullsong", name: "深海の子守歌", kind: "status", ail: "sleep", range: 3, turns: 2, cooldown: 7, desc: "3 マス以内の敵を歌で 2 ターン眠らせる（攻撃を受けると起きる）" },
+  { id: "perfume", name: "香りの霧", kind: "status", ail: "haze", range: 3, turns: 5, cooldown: 6, desc: "3 マス以内の敵の目を 5 ターンかすませる（通常の攻撃の命中率が 30% 下がる）" },
+  { id: "nightdance", name: "宵の舞", kind: "buff", buff: { atk: 1.25, def: 1.25 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の攻撃と防御を 5 ターン 1.25 倍" },
+  { id: "moonfire", name: "幻の炎", kind: "ranged", power: 1.0, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵へ青白い炎を飛ばす（攻撃 ×1.0）。味方越しにも届く" },
+  { id: "beguile", name: "惑わしのまなざし", kind: "status", ail: "enchant", range: 3, turns: 3, cooldown: 8, desc: "3 マス以内の敵を 3 ターン魅了する（敵と味方を間違える）。中ボス・ボス・ぬしには効かない" },
+  { id: "cursekiss", name: "口づけの呪い", kind: "strike", power: 1.2, drain: 0.4, ail: "poison", turns: 4, cooldown: 5, desc: "隣の敵の生気を吸い、与えたダメージの 4 割だけ回復して 4 ターン毒にする（攻撃 ×1.2）" },
   // ぬし専用の特技（GD 32 章）
+  { id: "nYomiuta", name: "月のない海の歌", kind: "status", ail: "sleep", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵を歌で 4 ターン眠らせる。ぬし専用" },
+  { id: "nKurobara", name: "千夜の香り", kind: "status", ail: "haze", range: 3, turns: 7, cooldown: 6, desc: "3 マス以内の敵の目を香りで 7 ターンかすませる（通常の攻撃の命中率が下がる）。ぬし専用" },
+  { id: "nYoiageha", name: "宵闇の大舞踏", kind: "buff", buff: { atk: 1.5, def: 1.3 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.5 倍、防御を 1.3 倍。ぬし専用" },
+  { id: "nGekkouko", name: "九尾の幻月", kind: "ranged", power: 1.7, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を九つの幻の炎で焼く（攻撃 ×1.7）。ぬし専用" },
+  { id: "nMadowashi", name: "仮面の舞踏会", kind: "status", ail: "enchant", range: 4, turns: 5, cooldown: 7, desc: "4 マス以内の敵を 5 ターン魅了する（敵と味方を間違える）。中ボス・ボス・ぬしには効かない。ぬし専用" },
   { id: "nHarikoro", name: "千本針の大玉", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてに針を逆立てて転がる（攻撃 ×1.3）。ぬし専用" },
   { id: "nIwaguma", name: "山くずしの爪", kind: "strike", power: 2.3, cooldown: 4, desc: "隣の敵に岩ごと砕く爪を振り下ろす（攻撃 ×2.3）。ぬし専用" },
   { id: "nYorugitsune", name: "月夜の狐火", kind: "ranged", power: 1.6, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ青い狐火を飛ばす（攻撃 ×1.6）。ぬし専用" },
@@ -43,6 +55,11 @@ export const NEW_SKILLS = [
 
 /** 種族ごとの習得候補（覚えられる Lv） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
 export const NEW_LEARNSETS = {
+  yomiuta: { learn: [{ id: "lullsong", level: 1 }, { id: "dewshot", level: 4 }, { id: "soothe", level: 7 }] },
+  kurobara: { learn: [{ id: "perfume", level: 1 }, { id: "thornshot", level: 4 }, { id: "leechfang", level: 7 }] },
+  yoiageha: { learn: [{ id: "nightdance", level: 1 }, { id: "glintshot", level: 4 }, { id: "drowse", level: 7 }] },
+  gekkouko: { learn: [{ id: "moonfire", level: 1 }, { id: "perfume", level: 6 }, { id: "pounce", level: 7 }] },
+  madowashi: { learn: [{ id: "beguile", level: 1 }, { id: "cursekiss", level: 3 }, { id: "darkflame", level: 7 }] },
   harikoro: { learn: [{ id: "needle", level: 1 }, { id: "shell", level: 4 }, { id: "tailwhip", level: 7 }] },
   iwaguma: { learn: [{ id: "pounce", level: 1 }, { id: "rockbreak", level: 5 }, { id: "rally", level: 8 }] },
   yorugitsune: { learn: [{ id: "pounce", level: 1 }, { id: "sparks", level: 5 }, { id: "drowse", level: 8 }] },
@@ -76,6 +93,12 @@ export const NEW_LEARNSETS = {
 
 /** スキルの id → 属性（演出の見た目） @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */
 export const NEW_ELEMENTS = Object.freeze({
+  lullsong: "sound", perfume: "spore", nightdance: "light", moonfire: "dark", beguile: "dark", cursekiss: "dark",
+  nYomiuta: "sound",
+  nKurobara: "spore",
+  nYoiageha: "light",
+  nGekkouko: "dark",
+  nMadowashi: "dark",
   pounce: "blade", tailwhip: "wind", cannon: "fire", darkflame: "dark", cursemark: "dark", soulbite: "dark", demonroar: "sound",
   nHarikoro: "blade",
   nIwaguma: "earth",
@@ -110,6 +133,11 @@ export const NEW_ELEMENTS = Object.freeze({
 
 /** 種族 id → ぬしの特技 @type {Readonly<Record<string, string>>} */
 export const NEW_NUSHI_SKILLS = Object.freeze({
+  yomiuta: "nYomiuta",
+  kurobara: "nKurobara",
+  yoiageha: "nYoiageha",
+  gekkouko: "nGekkouko",
+  madowashi: "nMadowashi",
   harikoro: "nHarikoro",
   iwaguma: "nIwaguma",
   yorugitsune: "nYorugitsune",

@@ -17,6 +17,7 @@ import { aimable } from "./midboss-guard.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
+import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -24,6 +25,9 @@ import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
+
+/** 魅了された者の動き方（GD 83 章） */
+const MOVES = Object.freeze({ nearest: nearestVisible, stepToward: (/** @type {GameState} */ draft, /** @type {any} */ unit, /** @type {Point} */ goal) => stepToward(draft, unit, goal) });
 
 /**
  * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。最初から眠っている敵は起きるまで動かない。HP が減ると逃げる敵は逃げる。使えるスキルがあれば使う。離れて撃つ敵は狙える間は寄らない（GD 28 章）。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。ぬしは、主人公が部屋の外にいる間は入口をあける（doors.js）。
@@ -36,6 +40,7 @@ export function enemyTurn(draft, rng, m) {
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (dormantTurn(draft, m)) return;
+  if (enchantedFoeTurn(draft, rng, m, MOVES)) return;
   if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
@@ -127,7 +132,7 @@ function bossTurn(draft, rng, m, room) {
  */
 export function allyTurn(draft, rng, a, index) {
   if (a.ail.sleep > 0) { a.ail.sleep -= 1; return "idle"; }
-  if (puppetTurn(draft, rng, a, stepToward)) return "idle";
+  if (puppetTurn(draft, rng, a, stepToward) || enchantedAllyTurn(draft, rng, a, MOVES)) return "idle";
   const mode = allyMode(draft, a);
   const adjacent = () => draft.monsters.find((m) => aimable(m) && canHitFrom(draft, a, [m]));
   if (mode !== "fight") {

@@ -124,3 +124,27 @@ export const NEW_SPECIES = Object.freeze([
     recruitRate: 0.06, exp: 10, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
   }),
 ]);
+
+/** 惑わす者たち 5 種（GD 83 章） @type {readonly Readonly<Species>[]} */
+export const ENCHANTER_SPECIES = Object.freeze([
+  species({
+    id: "yomiuta", name: "ヨミウタ", lineage: "water", base: { hp: 14, atk: 6, def: 4, spd: 5, luk: 7 }, growth: { hp: 2.8, atk: 1.2, def: 0.8, spd: 0.5, luk: 0.8 },
+    recruitRate: 0.11, exp: 6, floors: { min: 3, max: 4 }, themes: ["sunkenRuins", "frozenHollow"],
+  }),
+  species({
+    id: "kurobara", name: "クロバラ", lineage: "plant", base: { hp: 17, atk: 7, def: 5, spd: 3, luk: 5 }, growth: { hp: 3.1, atk: 1.4, def: 1, spd: 0.3, luk: 0.6 },
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+  }),
+  species({
+    id: "yoiageha", name: "ヨイアゲハ", lineage: "insect", base: { hp: 11, atk: 5, def: 3, spd: 9, luk: 6 }, growth: { hp: 2.4, atk: 1.1, def: 0.6, spd: 0.9, luk: 0.7 },
+    recruitRate: 0.14, exp: 4, floors: { min: 2, max: 3 }, themes: ["mushroomGrotto"], trait: "coward",
+  }),
+  species({
+    id: "gekkouko", name: "ゲッコウコ", lineage: "beast", base: { hp: 13, atk: 7, def: 3, spd: 8, luk: 7 }, growth: { hp: 2.6, atk: 1.4, def: 0.6, spd: 0.8, luk: 0.8 },
+    recruitRate: 0.1, exp: 6, floors: { min: 3, max: 4 }, themes: ["frozenHollow", "boneVale"], trait: "shooter",
+  }),
+  species({
+    id: "madowashi", name: "マドワシ", lineage: "demon", base: { hp: 18, atk: 8, def: 5, spd: 6, luk: 7 }, growth: { hp: 3.1, atk: 1.5, def: 1, spd: 0.6, luk: 0.8 },
+    recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"],
+  }),
+]);

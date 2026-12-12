@@ -92,7 +92,11 @@ export const MESSAGES = Object.freeze({
   skillBuff: (target) => `${target}の力がみなぎる。`,
   /** @param {string} target @param {string} ail */
   skillAil: (target, ail) => `${target}は${ail}。`,
-  ailText: Object.freeze({ sleep: "眠ってしまった", poison: "毒におかされた", bind: "足を止められた" }),
+  ailText: Object.freeze({ sleep: "眠ってしまった", poison: "毒におかされた", bind: "足を止められた", enchant: "魅了された", haze: "目がかすんだ" }),
+  /** @param {string} name */
+  enchanted: (name) => `${name}は見とれて手が出せない。`,
+  /** @param {string} from @param {string} to @param {number} damage */
+  enchantHit: (from, to, damage) => `魅了された${from}は${to}を攻撃した。${damage} のダメージ。`,
   /** @param {string} name */
   asleep: (name) => `${name}は眠っていて動けない。`,
   /** @param {string} name */

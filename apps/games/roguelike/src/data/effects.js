@@ -6,7 +6,7 @@ const rate = (/** @type {number} */ n) => `${Math.round(n * 1000) / 10}%`;
 
 /**
  * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色。tip の引数は量（倍率・割合）。
- * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "charm" | "recruit" | "lure", Readonly<{ name: string, good: boolean, color: string, tip: (amount: number) => string }>>>}
+ * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "charm" | "recruit" | "lure", Readonly<{ name: string, good: boolean, color: string, tip: (amount: number) => string }>>>}
  */
 export const EFFECTS = Object.freeze({
   boost: { name: "奮い立ち", good: true, color: COLOR.hot, tip: (n) => `攻撃が ${n} 倍（自分と仲間）` },
@@ -17,6 +17,8 @@ export const EFFECTS = Object.freeze({
   sleep: { name: "眠り", good: false, color: COLOR.cold, tip: () => "動けない。攻撃を受けると起きる" },
   poison: { name: "毒", good: false, color: COLOR.rare, tip: () => `毎ターン、最大 HP の ${rate(SKILL_RULES.poison.ratio)} ずつ減る（HP 1 で止まる）` },
   bind: { name: "足止め", good: false, color: COLOR.earth, tip: () => "移動できない。攻撃はできる" },
+  enchant: { name: "魅了", good: false, color: COLOR.rare, tip: () => "敵と味方を間違えて攻撃する（通常の攻撃だけ）" },
+  haze: { name: "かすみ", good: false, color: COLOR.muted, tip: () => `通常の攻撃の命中率が ${rate(SKILL_RULES.hazeHit)} 下がる` },
   charm: { name: "なつき", good: true, color: COLOR.accent, tip: () => "次に倒した普通の敵が、必ず仲間になりたがる" },
   recruit: { name: "招き笛", good: true, color: COLOR.accent, tip: (n) => `この階にいる間、仲間になる確率 +${rate(n)}` },
   lure: { name: "ぬし寄せ", good: true, color: COLOR.rare, tip: (n) => `この階にいる間、ぬしの出現率が ${n} 倍` },

@@ -5,7 +5,7 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
  * partyHeal・summon・daunt・dash は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
- * @typedef {"sleep" | "poison" | "bind"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）
+ * @typedef {"sleep" | "poison" | "bind" | "enchant" | "haze"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）・魅了（敵と味方を間違える）・かすみ（通常の攻撃が当たりにくい。GD 83 章）
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
@@ -16,7 +16,7 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
  * @property {number} [power] 攻撃は攻撃力の倍率、回復は最大 HP に対する割合
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
- * @property {Ailment} [ail] 状態異常の種類
+ * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
  * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged。主人公だけ）
@@ -189,9 +189,9 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
 
 /**
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
- * poison 毒の 1 ターンの減り（最大 HP × ratio、最低 min。HP 1 で止まる）
+ * poison 毒の 1 ターンの減り（最大 HP × ratio、最低 min。HP 1 で止まる）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }), enchantRate: 0.5, hazeHit: 0.3 });
 
 /**
  * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップの選択肢に出る候補（覚えられる Lv）。

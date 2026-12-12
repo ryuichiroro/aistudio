@@ -6,7 +6,7 @@ import { MESSAGES } from "../data/messages.js";
 import { bearing, canReach, canStepBody, cellsOf, centerOf, contact, covers, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
-import { cooldownOf, wardsAilments } from "./gear-effects.js";
+import { cooldownOf, resistsEnchant, wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { isBlocked } from "./units.js";
@@ -79,7 +79,7 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
         targets = adjacent.length >= 2 ? adjacent : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
-        targets = seen.filter((f) => distance(user, f) <= range && f.ail[ail] === 0).slice(0, 1);
+        targets = seen.filter((f) => distance(user, f) <= range && !f.ail[ail] && !(ail === "enchant" && resistsEnchant(f))).slice(0, 1);
       } else if (kind === "buff") {
         const near = seen.some((f) => distance(user, f) <= BUFF_WHEN_FOE_WITHIN);
         targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];
@@ -166,10 +166,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         break;
       case "status": {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
-        if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); continue; }
-        t.ail[ail] = Math.max(t.ail[ail], skill.turns ?? 1); // 短いもので縮めない
-        pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
-        pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
+        afflict(draft, user, t, ail, skill);
         break;
       }
       default: {
@@ -185,10 +182,20 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
         if (draft.status !== "playing") return;
         if (skill.drain) drainHp(draft, user, Math.floor(damage * skill.drain));
+        if (skill.ail && alive(draft, t) && t.hp > 0) afflict(draft, user, t, skill.ail, skill);
         if (skill.push && alive(draft, t)) pushAway(draft, user, t, skill.push);
       }
     }
   }
+}
+
+/** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
+function afflict(draft, user, t, ail, skill) {
+  const name = nameOf(draft, t);
+  if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
+  t.ail[ail] = Math.max(t.ail[ail] ?? 0, skill.turns ?? 1);
+  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
+  pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
 }
 
 /** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */
