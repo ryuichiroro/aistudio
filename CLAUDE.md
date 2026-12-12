@@ -8,7 +8,7 @@
 - `apps/games/roguelike/` … 最初のプロジェクト（固有のルールはその CLAUDE.md）
 - `packages/<名前>/` … 共有パッケージ `@kit/<名前>`。入口は `src/index.js`、README 冒頭に API 要約
 - `scripts/` … dev-server.js, sync.js, test.js, check.js（共通処理は lib/workspace.js）
-- `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ
+- `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ ／ `docs/BALANCE.md` … ローグライクのバランスの計測と提案
 
 ## ルール
 1. **作る前に packages を探す。** 各 README 冒頭の API 要約を見てから書く
@@ -24,6 +24,7 @@
 - `npm test [-- <名前>]` … テスト。成功時 1 行、失敗時は失敗箇所のみ
 - `npm run check` … tsc(checkJs)。出力方針は test と同じ
 - `npm run sync` … import map を生成
+- `npm run balance` … ローグライクの自動プレイで `docs/BALANCE.md` の計測の部分を作り直す
 
 ## 規約
 - コミットは Conventional Commits。スコープはパッケージ名かアプリ名（例: `feat(rng): ...`, `fix(roguelike): ...`）
