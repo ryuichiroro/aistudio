@@ -6,6 +6,7 @@ import { TEXT } from "../data/view.js";
 import { skillById } from "../data/skills.js";
 import { itemById } from "../data/items.js";
 import { itemAt } from "../core/items.js";
+import { monsterName } from "../core/monster.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
@@ -35,6 +36,26 @@ export function levelUpView(events) {
     from: first.level - 1, to: last.level,
     rows: STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => T.statRow(STAT_NAMES[k], first.before[k], last.after[k])),
   };
+}
+
+/** @typedef {{ id: number, name: string, from: number, to: number, stats: { label: string, before: number, after: number }[], learned: string[] }} AllyLevelView 仲間 1 体のレベルアップ。stats は全部の能力（上がらなかったものも）、learned は覚えたスキルの名前 */
+
+/**
+ * このターンにレベルが上がった仲間の、能力の前と後（GD 81 章。2 つ以上上がったら 1 つにまとめる）。仲間の並び順。
+ * @param {Pick<GameState, "events" | "allies">} state
+ * @returns {AllyLevelView[]}
+ */
+export function allyLevelViews(state) {
+  return state.allies.flatMap((a) => {
+    const ups = levelUps(state.events, a.id);
+    if (ups.length === 0) return [];
+    const last = ups[ups.length - 1];
+    return [{
+      id: a.id, name: monsterName(a), from: ups[0].level - 1, to: last.level,
+      stats: STAT_KEYS.map((k) => ({ label: STAT_NAMES[k], before: ups[0].before[k], after: last.after[k] })),
+      learned: ups.flatMap((u) => (u.learned ? [skillById(u.learned).name] : [])),
+    }];
+  });
 }
 
 /**

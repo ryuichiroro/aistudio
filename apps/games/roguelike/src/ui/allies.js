@@ -2,7 +2,8 @@
 import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
-import { PANEL } from "../data/panel.js";
+import { CARD_TEXT } from "../data/monster-card.js";
+import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
@@ -20,12 +21,12 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー。常に出す。selected（P キー）なら見出しを強調する。
+ * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー・スキル。常に出す。selected（P キー）なら見出しを強調する。
  * カードをクリックするとその仲間を onSelect に渡す。カードの作戦のボタンと見出しの「全員」のボタンは onTactic に渡す（GD 26.6）。中身が変わったときだけ作り直す。
  * レベルが上がった仲間のカードには、上がった能力を ALLY_NEWS_MS の間だけ短く出す（GD 35.1。消えるときに自分で描き直す）。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
- * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果の説明
+ * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果とスキルの説明
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
  */
 export function createAllyCards(onSelect, onTactic, tooltip) {
@@ -68,7 +69,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
       const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
-      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, news.get(r.a.id)?.text, r.effects])]);
+      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, news.get(r.a.id)?.text, r.effects])]);
       if (key === shown) return;
       shown = key;
       list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
@@ -84,7 +85,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
           tooltip.attach(chip, () => effectTip(e));
           return chip;
         });
-        return card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", chips, onSelect, onTactic);
+        return card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", chips, skillChips(a, tooltip), onSelect, onTactic);
       }));
     },
   };
@@ -98,11 +99,12 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
  * @param {number} maxHp
  * @param {string} note レベルアップの短い文（なければ空）
  * @param {HTMLElement[]} chips 一時的な効果の札
+ * @param {HTMLElement} skills スキルの札の列
  * @param {(id: number) => void} onSelect
  * @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, name, maxHp, note, chips, onSelect, onTactic) {
+function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   Object.assign(el.style, {
@@ -127,7 +129,7 @@ function card(a, name, maxHp, note, chips, onSelect, onTactic) {
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, a.hp / maxHp)) : 0;
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
-  body.append(text, numbers, bar);
+  body.append(text, numbers, bar, skills);
   if (chips.length > 0) {
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "3px", marginTop: "3px" });
@@ -147,6 +149,26 @@ function card(a, name, maxHp, note, chips, onSelect, onTactic) {
   el.append(withSparkle(icon, a.shiny ? "shiny" : null), body, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;
+}
+
+/**
+ * 覚えているスキルの札（GD 81 章）。クールタイム中は残りのターンを付けて暗くし、スキルを使わない仲間は全体を薄くする。乗せる・長押しで説明。
+ * @param {import("../core/monster.js").Ally} a
+ * @param {import("@kit/tooltip").Tooltip} tooltip
+ * @returns {HTMLElement}
+ */
+function skillChips(a, tooltip) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "2px 4px", marginTop: "3px", fontSize: ALLY_SKILLS.fontSize, opacity: a.useSkills ? "1" : ALLY_SKILLS.offOpacity });
+  row.append(...a.skills.map((s) => {
+    const skill = skillById(s.id);
+    const chip = document.createElement("span");
+    chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
+    Object.assign(chip.style, { padding: "0 4px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
+    tooltip.attach(chip, () => CARD_TEXT.skillTip(skill.name, skill.desc, s.cd));
+    return chip;
+  }));
+  return row;
 }
 
 /**

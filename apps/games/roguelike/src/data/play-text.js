@@ -3,6 +3,9 @@
 /** 仲間のレベルアップをカードに出しておく時間（ms） */
 export const ALLY_NEWS_MS = 4000;
 
+/** 仲間のレベルアップの札（GD 81 章）: 出しておく時間（ms）と、盤面の上からの位置（px。自分の効果の札の下） */
+export const ALLY_GROWTH = Object.freeze({ ms: 6000, top: 40 });
+
 /** スキルの種類 → 範囲の文（n は届くマス数。主人公の状態異常はまっすぐ届く: GD 21.1） @type {Readonly<Record<import("./skills.js").SkillKind, (n: number, hero: boolean) => string>>} */
 const RANGES = Object.freeze({
   strike: () => "隣の敵 1 体",
@@ -37,6 +40,10 @@ export const PLAY_TEXT = Object.freeze({
   statRow: (name, before, after) => `${name} ${before} → ${after}（+${after - before}）`,
   noGain: "能力は変わらなかった",
   ok: "閉じる{（Enter / Esc）}",
+  /** @param {string} name @param {number} from @param {number} to */
+  allyLevelTitle: (name, from, to) => `${name}　Lv ${from} → ${to}`,
+  /** @param {string} skill */
+  allyLearned: (skill) => `新しいスキル「${skill}」`,
   /** @param {number} level @param {string} gains */
   allyNews: (level, gains) => `Lv ${level}！${gains ? ` ${gains}` : ""}`,
 

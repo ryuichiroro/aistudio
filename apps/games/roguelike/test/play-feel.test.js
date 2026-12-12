@@ -9,7 +9,7 @@ import { INVENTORY_MAX } from "../src/data/rules.js";
 import { HERO_SKILLS, SKILLS } from "../src/data/skills.js";
 import { KEY_BINDINGS } from "../src/data/keys.js";
 import { asksFoot, awaitsAnswer, footOptions } from "../src/input/foot.js";
-import { allyNews, footDetail, levelUpView, skillFacts } from "../src/ui/play-text.js";
+import { allyLevelViews, allyNews, footDetail, levelUpView, skillFacts } from "../src/ui/play-text.js";
 import { facingAfter } from "../src/ui/facing.js";
 import { fromAscii } from "./helpers.js";
 
@@ -179,6 +179,22 @@ test("仲間のレベルアップ: 上がった能力をログに 1 行、カー
   assert.equal(next.log.filter((l) => l.includes("は Lv 2 になった（") && l.includes(`最大 HP +${gain}`)).length, 1);
   assert.match(allyNews(next.events, a.id) ?? "", new RegExp(`^Lv 2！ 最大 HP \\+${gain}`));
   assert.equal(allyNews(next.events, 999), null);
+});
+
+test("仲間のレベルアップの札: 全部の能力の前と後を出し、2 つ以上上がったらまとめ、覚えたスキルの名前も出す（GD 81 章）", () => {
+  const { s, next } = kill(expForNext(1) - 1, 1);
+  const [view] = allyLevelViews(next);
+  assert.deepEqual([view.id, view.from, view.to, view.stats.length], [next.allies[0].id, 1, next.allies[0].level, 5]);
+  assert.deepEqual([view.stats[0].before, view.stats[0].after], [monsterStats(s.allies[0]).hp, monsterStats(next.allies[0]).hp]);
+  const flat = { hp: 10, atk: 5, def: 3, spd: 5, luk: 3 };
+  const id = next.allies[0].id;
+  const events = /** @type {import("../src/core/log.js").GameEvent[]} */ ([
+    { kind: "levelUp", unit: id, level: 2, before: flat, after: { ...flat, hp: 12 }, learned: "whirl" },
+    { kind: "levelUp", unit: id, level: 3, before: { ...flat, hp: 12 }, after: { ...flat, hp: 15 }, learned: null },
+  ]);
+  const [both] = allyLevelViews({ ...next, events });
+  assert.deepEqual([both.from, both.to, both.stats[0].before, both.stats[0].after, both.learned], [1, 3, 10, 15, ["つむじ払い"]]);
+  assert.deepEqual(allyLevelViews({ ...next, events: [] }), []);
 });
 
 test("スキルの入れ替え画面: どのスキルにも効果・範囲・威力・クールタイムの行がある", () => {

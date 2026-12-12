@@ -28,6 +28,7 @@ import { createDex } from "./dex.js";
 import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
 import { createSkillBar } from "./skill-bar.js";
+import { createAllyGrowth } from "./ally-growth.js";
 import { createFootDialog } from "./foot.js";
 import { createPanel } from "./panel.js";
 import { initKeyText } from "./key-text.js";
@@ -99,7 +100,8 @@ export function createRenderer(root, handlers) {
   const pad = createTouchPad(handlers.onInput);
   const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
-  board.element.append(panel.latest, effects.element);
+  const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
+  board.element.append(panel.latest, effects.element, growth.element);
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
@@ -225,6 +227,7 @@ export function createRenderer(root, handlers) {
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
       levelUp.update(view.levelUp);
+      growth.update(state, held || Boolean(state.levelChoice));
       offer.update(state, held || view.compare !== null);
       overlay.update(state, view);
       stairs.update(held ? { ...state, stairsPrompt: false } : state);
