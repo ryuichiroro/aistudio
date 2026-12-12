@@ -1,6 +1,9 @@
 // 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 効果の一覧（DOM を使わない）と、札・盤面の印。描画のみ。
-import { EFFECTS, EFFECT_MARK, EFFECT_TEXT } from "../data/effects.js";
+import { createSpriteCanvas } from "@kit/pixel";
+import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT } from "../data/effects.js";
+import { EFFECT_ICONS } from "../data/sprites/index.js";
 import { THEME } from "../data/view.js";
+import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/skill-ai.js").Unit} Unit 主人公・仲間・敵 */
@@ -33,7 +36,7 @@ export function unitEffects(state, unit) {
   return out.sort((a, b) => Number(EFFECTS[b.id].good) - Number(EFFECTS[a.id].good));
 }
 
-/** 短い札の文 @param {Effect} e @returns {string} */
+/** マスの説明に出す短い文（名前と残りターン） @param {Effect} e @returns {string} */
 export function effectChip(e) {
   return EFFECT_TEXT.chip(EFFECTS[e.id].name, e.turns);
 }
@@ -55,16 +58,21 @@ export function effectLines(state, unit) {
 }
 
 /**
- * 効果の札。枠と文字は、良い効果なら緑、悪い効果なら赤。
+ * 効果の札: アイコンと残りターンの数字（ターンで切れないものはアイコンだけ）。枠と数字は、良い効果なら緑、悪い効果なら赤。
  * @param {Effect} e
  * @returns {HTMLElement}
  */
 export function createEffectChip(e) {
   const el = document.createElement("span");
   const color = EFFECTS[e.id].good ? THEME.success : THEME.danger;
-  el.textContent = effectChip(e);
+  const { rows, palette } = EFFECT_ICONS[e.id];
+  const icon = createSpriteCanvas(rows, palette, EFFECT_ICON_SCALE);
+  makePixelated(icon);
+  icon.style.flex = "none";
+  el.append(icon, ...(e.turns === null ? [] : [String(e.turns)]));
+  el.setAttribute("aria-label", effectChip(e));
   el.dataset.effect = e.id;
-  Object.assign(el.style, { padding: "0 5px", fontSize: "0.85em", lineHeight: "1.4", whiteSpace: "nowrap", color, background: THEME.overlay, border: `1px solid ${color}`, borderRadius: `${THEME.radius}px` });
+  Object.assign(el.style, { display: "inline-flex", alignItems: "center", gap: "4px", padding: "2px 4px", fontSize: "0.9em", lineHeight: "1", whiteSpace: "nowrap", color, background: THEME.overlay, border: `1px solid ${color}`, borderRadius: `${THEME.radius}px` });
   return el;
 }
 

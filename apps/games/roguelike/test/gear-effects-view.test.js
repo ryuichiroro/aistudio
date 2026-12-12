@@ -10,6 +10,9 @@ import { backToMenu, footOptions } from "../src/input/foot.js";
 import { createCommands } from "../src/input/commands.js";
 import { cellNames } from "../src/ui/cell-names.js";
 import { effectChip, effectLines, effectTip, unitEffects } from "../src/ui/effects.js";
+import { checkSprite, spriteSize } from "@kit/pixel";
+import { EFFECTS } from "../src/data/effects.js";
+import { EFFECT_ICONS } from "../src/data/sprites/index.js";
 import { fromAscii } from "./helpers.js";
 
 /** 足元に kind、隣に仲間 M、離れて敵 m @param {string} kind @param {string[]} [inventory] */
@@ -112,4 +115,14 @@ test("マスの説明: 敵の効果は名前の次の行。隠れている敵に
   assert.deepEqual(cellNames(s, m), [monsterName(m), "　攻撃↓ 5・眠り 3"]);
   m.disguised = true;
   assert.equal(cellNames(s, m).length, 1);
+});
+
+test("どの効果にもアイコンがあり、高さがそろい、見分けがつく", () => {
+  const ids = /** @type {(keyof typeof EFFECTS)[]} */ (Object.keys(EFFECTS));
+  for (const id of ids) {
+    const { rows, palette } = EFFECT_ICONS[id];
+    assert.deepEqual(checkSprite(rows, palette), [], id);
+    assert.equal(spriteSize(rows).height, 9, id);
+  }
+  assert.equal(new Set(ids.map((id) => EFFECT_ICONS[id].rows.join())).size, ids.length);
 });

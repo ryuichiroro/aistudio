@@ -25,13 +25,16 @@ export const EFFECTS = Object.freeze({
 export const EFFECT_TEXT = Object.freeze({
   title: "一時的な効果",
   none: "なし",
-  /** 短い札 @param {string} name @param {number | null} turns 残りターン（ターンで切れないものは null） */
+  /** マスの説明に出す短い文 @param {string} name @param {number | null} turns 残りターン（ターンで切れないものは null） */
   chip: (name, turns) => (turns === null ? name : `${name} ${turns}`),
   /** 乗せたときの説明 @param {string} name @param {number | null} turns @param {string} tip */
   tip: (name, turns, tip) => `${name}${turns === null ? "" : `（残り ${turns} ターン）`}\n${tip}`,
   /** ステータス画面の 1 行 @param {string} name @param {number | null} turns @param {string} tip */
   row: (name, turns, tip) => `　${name}${turns === null ? "" : `（残り ${turns} ターン）`}— ${tip}`,
 });
+
+/** 札のアイコンの拡大率 */
+export const EFFECT_ICON_SCALE = 2;
 
 /** 盤面のキャラの左上に出す印（ドット）: 三角の大きさと間隔、縁の色 */
 export const EFFECT_MARK = Object.freeze({ size: 4, gap: 1, rim: COLOR.void });
