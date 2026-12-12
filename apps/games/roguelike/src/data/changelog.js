@@ -2,6 +2,7 @@
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-13 07:36", text: "設定から、セーブしてタイトルに戻れるように変更" },
   { at: "2026-12-13 07:29", text: "タイトル画面に調整ログを追加" },
   { at: "2026-12-13 07:26", text: "ぬしの見た目を変更（どす黒い色・古傷・角）" },
   { at: "2026-12-13 07:16", text: "ダメージの数字を、30 を超えたら黄色、50 を超えたら赤に変更" },

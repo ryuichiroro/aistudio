@@ -1,4 +1,4 @@
-// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・キーの表示（GD 37.1）・主人公の名前（GD 58 章）。押すと切り替える。描画と入力の受け取りのみ。
+// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・キーの表示（GD 37.1）・主人公の名前（GD 58 章）・セーブしてタイトルへ（GD 90 章）。押すと切り替える。描画と入力の受け取りのみ。
 import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { PANEL_TEXT } from "../data/panel.js";
@@ -13,9 +13,10 @@ import { nextItemStep, nextKeyHints } from "./control-settings.js";
  * @param {(change: Partial<ControlSettings>) => void} onChange 変える項目だけを渡す
  * @param {boolean} phone スマホか（キーの表示の行を出さない）
  * @param {() => void} onRename 主人公の名前を変える
- * @returns {{ elements: HTMLElement[], update: (s: ControlSettings, heroName: string | null) => void }}
+ * @param {() => void} onLeave セーブしてタイトルに戻る
+ * @returns {{ elements: HTMLElement[], update: (s: ControlSettings, heroName: string | null, playing: boolean) => void }} playing は冒険中か（冒険中だけ「セーブしてタイトルへ」を出す）
  */
-export function createSettingRows(onChange, phone, onRename) {
+export function createSettingRows(onChange, phone, onRename, onLeave) {
   /** @type {ControlSettings | null} */
   let now = null;
   /** @param {string} label @param {(s: ControlSettings) => string} text @param {(s: ControlSettings) => Partial<ControlSettings>} next */
@@ -30,7 +31,18 @@ export function createSettingRows(onChange, phone, onRename) {
     ...(phone ? [] : [row(PANEL_TEXT.keyHintsSetting, (s) => PANEL_TEXT.keyHints[s.keyHints], (s) => ({ keyHints: nextKeyHints(s.keyHints) }))]),
   ];
   const name = createRow(NAME_TEXT.setting, onRename);
-  return { elements: [name.element, ...rows.map((r) => r.element)], update(s, heroName) { now = s; name.button.textContent = heroName || MESSAGES.you; for (const r of rows) r.update(s); } };
+  const leave = createRow(PLAY_TEXT.leaveSetting, onLeave);
+  leave.button.textContent = PLAY_TEXT.leave;
+  leave.button.style.borderColor = THEME.accent;
+  return {
+    elements: [name.element, ...rows.map((r) => r.element), leave.element],
+    update(s, heroName, playing) {
+      now = s;
+      name.button.textContent = heroName || MESSAGES.you;
+      leave.element.style.display = playing ? "flex" : "none";
+      for (const r of rows) r.update(s);
+    },
+  };
 }
 
 /**

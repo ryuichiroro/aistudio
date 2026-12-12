@@ -125,7 +125,7 @@ const clicks = createClicks({
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !state.skillOffer && !state.levelChoice && !view.foot && !view.levelUp,
 });
-const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone, () => title.rename());
+const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone, () => title.rename(), () => { closePanels(); view.soundOpen = false; clock.pause(); title.leave(); });
 
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
 
@@ -134,7 +134,7 @@ function redraw() {
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
-  settingRows.update(settings, view.heroName);
+  settingRows.update(settings, view.heroName, view.started && state.status === "playing");
 }
 
 /**
@@ -169,14 +169,17 @@ function dispatch(action) {
       view.highScores = result.list;
       view.lastRank = result.rank;
     }
-    view.inventoryOpen = view.alliesOpen = false;
-    view.sheet = view.compare = null;
-    view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
-    view.turning = view.mapOpen = false;
-    closeMenus();
-    clicks.stop();
+    closePanels();
   }
   redraw();
+}
+
+/** 冒険が終わった・タイトルに戻る: 開いている画面と自動移動をすべてやめる */
+function closePanels() {
+  view.inventoryOpen = view.alliesOpen = view.turning = view.mapOpen = false;
+  view.sheet = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
+  closeMenus();
+  clicks.stop();
 }
 
 /** 全体マップから index 番目の道しるべへ飛ぶ。飛べなければ地図を開いたまま（理由は地図に出ている） @param {number} index */

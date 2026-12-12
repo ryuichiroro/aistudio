@@ -127,3 +127,19 @@ test("EXP のメーター: 今の Lv になったところが 0、次の Lv で�
   assert.ok(expPercent(3, expForNext(3) - 1) < 100);
   assert.equal(expPercent(LEVEL.maxLevel, expForNext(LEVEL.maxLevel)), 100);
 });
+
+test("セーブしてタイトルへ: 保存して戻り、そのまま続きから始められる。終わった冒険では何もしない（GD 90 章）", () => {
+  const g = setup(true);
+  g.title.leave();
+  assert.deepEqual(g.calls, [], "タイトルでは何もしない");
+  g.title.confirm();
+  const before = g.state();
+  g.title.leave();
+  assert.deepEqual([g.view.started, g.view.resumable, g.state()], [false, true, { ...before, events: [] }]);
+  g.title.confirm();
+  assert.deepEqual([g.view.started, g.state().seed, g.state().turn], [true, before.seed, before.turn]);
+  assert.deepEqual(g.calls, ["begin true", "keep", "begin true"]);
+  g.state().status = "dead";
+  g.title.leave();
+  assert.equal(g.view.started, true);
+});

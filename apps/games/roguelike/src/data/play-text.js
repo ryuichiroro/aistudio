@@ -102,6 +102,9 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} name @param {number} n */
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
 
+  /** 設定のセーブの行（GD 90 章） */
+  leaveSetting: "冒険を中断する",
+  leave: "セーブしてタイトルへ",
   /** 全体マップの右上のボタン（GD 84 章） */
   mapBack: "× 戻る",
   // 別れる前に食べる（GD 82 章）

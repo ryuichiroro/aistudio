@@ -23,7 +23,7 @@ export function createHeroNameStore(storage) {
  * @param {(state: GameState) => void} ctx.setState
  * @param {() => GameState} ctx.fresh 新しいシードの冒険を作る
  * @param {() => void} ctx.discard 保存した続きを捨てる
- * @param {() => void} ctx.keep 名前を変えた冒険を保存し直す
+ * @param {() => void} ctx.keep 今の冒険を保存する（名前を変えた・タイトルに戻る）
  * @param {(resumed: boolean) => void} ctx.onBegin 冒険が始まった
  * @param {{ load: () => string | null, save: (name: string) => unknown }} ctx.names
  * @param {() => void} ctx.redraw
@@ -52,6 +52,14 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
     },
     /** 「はじめから」 */
     restart() { beginNew(); redraw(); },
+    /** 設定の「セーブしてタイトルへ」: 冒険を保存してタイトルに戻る。そのまま続きから始められる（GD 90 章） */
+    leave() {
+      if (!view.started || state().status !== "playing") return;
+      setState({ ...state(), events: [] }); // 続きを始めたときに、直前のターンの演出を繰り返さない
+      keep();
+      Object.assign(view, { started: false, resumable: true });
+      redraw();
+    },
     /** 設定の「主人公の名前」: 名前の画面を開く */
     rename() { view.naming = "rename"; redraw(); },
     /** 名前の画面の答え。null は戻る @param {string | null} text */

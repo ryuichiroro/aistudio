@@ -16,6 +16,8 @@ export function createRunClock({ persist, now = () => performance.now(), storage
   /** 数えている冒険。null は止まっている @type {RunTime | null} */
   let run = null;
   let last = 0;
+  /** タイトルに戻っている間の、止めた冒険 @type {RunTime | null} */
+  let held = null;
   const tick = () => {
     if (!run) return;
     const at = now();
@@ -29,11 +31,14 @@ export function createRunClock({ persist, now = () => performance.now(), storage
      * @param {number} seed @param {boolean} resumed
      */
     begin(seed, resumed) {
-      const saved = resumed ? store.load() : null;
+      const saved = resumed ? (held?.seed === seed ? held : store.load()) : null;
+      held = null;
       run = !resumed ? { seed, ms: 0 } : saved?.seed === seed ? saved : null;
       last = now();
     },
     tick,
+    /** タイトルに戻った: ここまでの時間を残して止める。続きは begin(seed, true)（GD 90 章） */
+    pause() { tick(); held = run; run = null; },
     /** 今までの秒数（表示用。席を外している間は RUN_CLOCK.idleMs で止まって見える）。測れていなければ null @returns {number | null} */
     seconds: () => (run ? Math.floor((run.ms + Math.min(RUN_CLOCK.idleMs, Math.max(0, now() - last))) / 1000) : null),
     /** 冒険が終わった: 止めて、かかった秒数を返す（測れていなければ null） @returns {number | null} */

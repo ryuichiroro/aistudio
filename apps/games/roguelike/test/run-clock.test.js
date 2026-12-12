@@ -95,3 +95,21 @@ test("プレイ時間の表示: 操作がなくても進み、席を外すと 1 
   assert.equal(c.seconds(), null);
   assert.equal(TEXT.playTime(754), "12:34");
 });
+
+test("タイトルに戻っている間は時間を数えず、続きからで足していく（保存しないときも。GD 90 章）", () => {
+  for (const persist of [true, false]) {
+    let at = 0;
+    /** @type {Map<string, string>} */
+    const kept = new Map();
+    const c = createRunClock({ persist, now: () => at, storage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } } });
+    c.begin(5, false);
+    at = 3000;
+    c.pause();
+    assert.equal(c.seconds(), null);
+    at = 9000;
+    c.tick();
+    c.begin(5, true);
+    at = 11000;
+    assert.equal(c.finish(), 5, String(persist));
+  }
+});
