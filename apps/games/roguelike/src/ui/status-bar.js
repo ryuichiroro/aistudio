@@ -1,10 +1,10 @@
-// 盤面の上の表示（GD 58 章）: 1 行目に主人公の名前・Lv・HP の数字とバー、2 行目に階・満腹度・EXP・ターン・プレイ時間（GD 65 章）。描画のみ。
+// 盤面の上の表示（GD 58 章）: 1 行目に主人公の名前・Lv・HP の数字とバー、2 行目に階・満腹度と EXP のメーター・ターン・プレイ時間（GD 65 章）。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLOCK_ICON } from "../data/sprites/index.js";
 import { makePixelated } from "./sprite-cache.js";
 import { STATUS_DETAIL, THEME, TEXT, HERO_BAR, HP_DANGER_RATIO, LAYOUT, SATIETY_DANGER } from "../data/view.js";
 import { PANEL } from "../data/panel.js";
-import { LEVEL } from "../data/rules.js";
+import { LEVEL, SATIETY } from "../data/rules.js";
 import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { heroName } from "../core/hero-name.js";
@@ -19,6 +19,44 @@ import { heroName } from "../core/hero-name.js";
 export function hpBar(hp, maxHp) {
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
   return { percent: hp > 0 ? Math.max(1, Math.round(ratio * 100)) : 0, danger: ratio <= HP_DANGER_RATIO };
+}
+
+/**
+ * EXP のメーターの長さ（%）: 今の Lv になってから次の Lv までの、どこまで来たか。最大 Lv なら 100。
+ * @param {number} level @param {number} exp 累計の経験値
+ * @returns {number}
+ */
+export function expPercent(level, exp) {
+  if (level >= LEVEL.maxLevel) return 100;
+  const from = level > 1 ? expForNext(level - 1) : 0;
+  return Math.max(0, Math.min(100, Math.floor(((exp - from) / (expForNext(level) - from)) * 100)));
+}
+
+/**
+ * 枠と中身だけのバー。
+ * @param {string} id data-bar の名前
+ * @param {{ height: number, minWidth: number, maxWidth: number }} size
+ * @returns {{ bar: HTMLElement, fill: HTMLElement }}
+ */
+function createBar(id, size) {
+  const bar = document.createElement("div");
+  bar.dataset.bar = id;
+  Object.assign(bar.style, {
+    flex: "1 1 0", minWidth: `${size.minWidth}px`, maxWidth: `${size.maxWidth}px`, height: `${size.height}px`, boxSizing: "border-box",
+    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, overflow: "hidden",
+  });
+  const fill = document.createElement("div");
+  Object.assign(fill.style, { height: "100%", transition: `width ${HERO_BAR.moveMs}ms ease-out` });
+  bar.append(fill);
+  return { bar, fill };
+}
+
+/** @param {string} [content] @returns {HTMLElement} 縮まない文字 */
+function label(content = "") {
+  const el = document.createElement("span");
+  el.textContent = content;
+  el.style.flex = "none";
+  return el;
 }
 
 /**
@@ -39,22 +77,14 @@ export function createStatusBar(onOpen, playTime) {
   level.style.flex = "none";
   const hp = document.createElement("span");
   hp.style.flex = "none";
-  const bar = document.createElement("div");
-  bar.dataset.bar = "hp";
-  Object.assign(bar.style, {
-    flex: "1 1 0", minWidth: `${HERO_BAR.minWidth}px`, maxWidth: `${HERO_BAR.maxWidth}px`, height: `${HERO_BAR.height}px`, boxSizing: "border-box",
-    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, overflow: "hidden",
-  });
-  const fill = document.createElement("div");
-  Object.assign(fill.style, { height: "100%", transition: `width ${HERO_BAR.moveMs}ms ease-out` });
-  bar.append(fill);
+  const { bar, fill } = createBar("hp", HERO_BAR);
   hero.append(name, level, hp, bar);
   const detail = document.createElement("div");
-  Object.assign(detail.style, { display: "flex", gap: "0.6em", height: `${PANEL.statusLine}px`, whiteSpace: "nowrap", overflow: "hidden" });
+  Object.assign(detail.style, { display: "flex", alignItems: "center", gap: "0.5em", height: `${PANEL.statusLine}px`, whiteSpace: "nowrap", overflow: "hidden" });
   const time = document.createElement("span");
   time.dataset.status = "time";
   time.title = TEXT.playTimeTip;
-  Object.assign(time.style, { display: "inline-flex", alignItems: "center", gap: "4px", marginLeft: STATUS_DETAIL.timeGap, paddingLeft: STATUS_DETAIL.timeGap, borderLeft: `1px solid ${THEME.border}`, color: STATUS_DETAIL.timeColor });
+  Object.assign(time.style, { display: "inline-flex", flex: "none", alignItems: "center", gap: "4px", marginLeft: STATUS_DETAIL.timeGap, paddingLeft: STATUS_DETAIL.timeGap, borderLeft: `1px solid ${THEME.border}`, color: STATUS_DETAIL.timeColor });
   const clock = createSpriteCanvas(CLOCK_ICON, { ".": null, c: STATUS_DETAIL.timeColor }, STATUS_DETAIL.clockScale);
   makePixelated(clock);
   clock.style.flex = "none";
@@ -67,6 +97,13 @@ export function createStatusBar(onOpen, playTime) {
     time.style.visibility = text ? "visible" : "hidden";
   };
   setInterval(showTime, 1000);
+  const floor = label();
+  const turn = label();
+  const satietyName = label(TEXT.statusSatiety);
+  const satiety = createBar("satiety", STATUS_DETAIL.meter);
+  const exp = createBar("exp", STATUS_DETAIL.meter);
+  exp.fill.style.background = STATUS_DETAIL.expColor;
+  detail.append(floor, satietyName, satiety.bar, label(TEXT.statusExp), exp.bar, turn, time);
   element.append(hero, detail);
   return {
     element,
@@ -80,14 +117,20 @@ export function createStatusBar(onOpen, playTime) {
       hp.style.color = danger ? THEME.danger : THEME.text;
       fill.style.width = `${percent}%`;
       fill.style.background = danger ? THEME.danger : THEME.success;
-      const parts = TEXT.status({ floor: state.floor, satiety: p.satiety, exp: p.exp, nextExp: p.level < LEVEL.maxLevel ? expForNext(p.level) : null, turn: state.turn });
-      detail.replaceChildren(...parts.map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }), time);
+      const hungry = p.satiety <= SATIETY_DANGER;
+      floor.textContent = TEXT.statusFloor(state.floor);
+      turn.textContent = TEXT.statusTurn(state.turn);
+      satietyName.style.color = hungry ? THEME.danger : THEME.text;
+      satiety.fill.style.background = hungry ? THEME.danger : STATUS_DETAIL.satietyColor;
+      satiety.fill.style.width = `${hpBar(p.satiety, SATIETY.max).percent}%`;
+      satiety.bar.title = TEXT.sheetSatiety(p.satiety, SATIETY.max);
+      exp.fill.style.width = `${expPercent(p.level, p.exp)}%`;
+      exp.bar.title = TEXT.statusExpTip(p.exp, p.level < LEVEL.maxLevel ? expForNext(p.level) : null);
       showTime();
       for (const size of STATUS_DETAIL.sizes) { // 狭い画面で時間が切れないように、入る大きさまで縮める
         detail.style.fontSize = size;
         if (detail.scrollWidth <= detail.clientWidth) break;
       }
-      detail.style.color = p.satiety <= SATIETY_DANGER ? THEME.danger : THEME.text;
     },
   };
 }

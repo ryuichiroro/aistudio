@@ -7,7 +7,9 @@ import { hurtParty } from "../src/core/actions.js";
 import { isSavedGame } from "../src/core/save.js";
 import { isHighScoreList, scoreEntry } from "../src/core/highscores.js";
 import { createHeroNameStore, createTitle } from "../src/input/title.js";
-import { hpBar } from "../src/ui/status-bar.js";
+import { expForNext } from "../src/core/progress.js";
+import { LEVEL } from "../src/data/rules.js";
+import { expPercent, hpBar } from "../src/ui/status-bar.js";
 import { playerSheet } from "../src/ui/sheet-text.js";
 import { HERO_NAME } from "../src/data/hero-name.js";
 import { HP_DANGER_RATIO, TEXT } from "../src/data/view.js";
@@ -116,4 +118,12 @@ test("HP バーは割合に合わせて縮み、生きている間は 0 にな�
   assert.equal(hpBar(1, 999).percent, 1);
   assert.deepEqual(hpBar(0, 30), { percent: 0, danger: true });
   assert.equal(hpBar(HP_DANGER_RATIO * 100, 100).danger, true);
+});
+
+test("EXP のメーター: 今の Lv になったところが 0、次の Lv で満タン。最大 Lv はいつも満タン", () => {
+  assert.equal(expPercent(1, 0), 0);
+  assert.equal(expPercent(3, expForNext(2)), 0);
+  assert.equal(expPercent(3, (expForNext(2) + expForNext(3)) / 2), 50);
+  assert.ok(expPercent(3, expForNext(3) - 1) < 100);
+  assert.equal(expPercent(LEVEL.maxLevel, expForNext(LEVEL.maxLevel)), 100);
 });

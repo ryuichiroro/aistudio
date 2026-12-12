@@ -99,13 +99,19 @@ const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
 /** 秒数を 12:34 か 1:02:03 の形にする @param {number} s */
 const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.floor(s / 60) % 60, s % 60].map((n, i) => (i === 0 ? String(n) : String(n).padStart(2, "0"))).join(":");
 
-/** 上の表示の 2 行目: ダンジョン時間の色（ターン数と見分ける）と区切り線の左右の間隔、時計の拡大率、入りきらないときに試す文字の大きさ（大きい順） */
-export const STATUS_DETAIL = Object.freeze({ timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
+/** 上の表示の 2 行目: meter 満腹度と EXP のメーターの高さと幅の範囲（px）、満腹度・EXP の色、ダンジョン時間の色（ターン数と見分ける）と区切り線の左右の間隔、時計の拡大率、入りきらないときに試す文字の大きさ（大きい順） */
+export const STATUS_DETAIL = Object.freeze({ meter: Object.freeze({ height: 9, minWidth: 34, maxWidth: 130 }), satietyColor: COLOR.hot, expColor: COLOR.accent, timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
-  /** 上の表示の 2 行目（項目ごと） @param {{ floor: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
-  status: (s) => [`${s.floor}F`, `満腹度 ${s.satiety}`, `EXP ${s.exp}/${s.nextExp ?? "—"}`, `ターン ${s.turn}`],
+  /** 上の表示の 2 行目 @param {number} floor */
+  statusFloor: (floor) => `${floor}F`,
+  /** @param {number} turn */
+  statusTurn: (turn) => `ターン ${turn}`,
+  statusSatiety: "満腹度",
+  statusExp: "EXP",
+  /** メーターに乗せたときの数字 @param {number} exp @param {number | null} next 次の Lv に要る累計（最大 Lv なら null） */
+  statusExpTip: (exp, next) => `EXP ${exp}/${next ?? "—"}`,
   /** ターンの隣のダンジョン時間 @param {number} seconds */
   playTime: (seconds) => clockText(seconds),
   playTimeTip: "ダンジョン時間",
