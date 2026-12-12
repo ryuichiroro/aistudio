@@ -54,6 +54,9 @@ export const FLOOR_BANNER = Object.freeze({ duration: 1800 });
 /** 満腹度の警告の大きな文字（GD 67 章）: 出ている時間（ms） */
 export const HUNGER_BANNER = Object.freeze({ duration: 2000 });
 
+/** 与えたダメージの数字の色（GD 87 章）: over を超えたらその色。大きい順 */
+export const DAMAGE_COLORS = Object.freeze([Object.freeze({ over: 50, color: COLOR.danger }), Object.freeze({ over: 30, color: COLOR.accent })]);
+
 export const FX_COLORS = Object.freeze({
   floorBanner: COLOR.text,
   flash: COLOR.text,

@@ -1,6 +1,6 @@
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
 import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
-import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
+import { FX, DAMAGE_COLORS, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
 import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { centerOf } from "../core/body.js";
@@ -102,7 +102,7 @@ export function createFx(options) {
             else add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);
-            const color = e.target === "player" ? FX_COLORS.playerDamage : FX_COLORS.damage;
+            const color = e.target === "player" ? FX_COLORS.playerDamage : damageColor(e.damage);
             add({ kind: "popup", at: e.to, text: FX_TEXT.damage(e.damage), color }, FX.popup.duration, hitAt);
             break;
           }
@@ -138,7 +138,7 @@ export function createFx(options) {
             add({ kind: "strike", at: again?.to ?? e.at, slash: again !== undefined, flip: again !== undefined }, FX.strike.duration, wait);
             if (e.amount > 0) bleed(e.target, e.at, e.amount);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, wait);
-            add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: FX_TEXT.damage(e.amount), color: FX_COLORS.damage }, FX.popup.duration, wait);
+            add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: FX_TEXT.damage(e.amount), color: damageColor(e.amount) }, FX.popup.duration, wait);
             break;
           }
           case "effect":
@@ -263,4 +263,9 @@ function unitAt(state, unit) {
 function bloodOf(next, prev, unit) {
   const found = [...next.monsters, ...next.allies, ...prev.monsters, ...prev.allies].find((u) => u.id === unit);
   return BLOOD_COLORS[unit === "player" || !found ? "player" : speciesById(found.species).lineage];
+}
+
+/** ダメージの数字の色: 30 を超えたら黄色、50 を超えたら赤（主人公が受けたものはいつも赤なので使わない。GD 87 章） @param {number} damage @returns {string} */
+export function damageColor(damage) {
+  return DAMAGE_COLORS.find((c) => damage > c.over)?.color ?? FX_COLORS.damage;
 }
