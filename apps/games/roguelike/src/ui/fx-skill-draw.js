@@ -24,7 +24,7 @@ export function drawSkillEffect(ctx, e, t, cell) {
   switch (e.kind) {
     case "shot": drawShot(ctx, e, t, cell); break;
     case "wave": drawWave(ctx, e.look, cx, cy, e.radius * cell, t, cell); break;
-    case "burst": drawBurst(ctx, e.look, e.seed, cx, cy, t, cell); break;
+    case "burst": drawBurst(ctx, e.look, e.seed, cx, cy, t, cell * (e.size ?? 1)); break;
     case "blood": {
       const b = SKILL_FX.blood;
       ctx.fillStyle = e.color;

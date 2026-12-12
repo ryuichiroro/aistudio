@@ -77,7 +77,7 @@ export function onOpenStairs(s) {
 /** その階で item が出る割合（レア度の確率 × 同じレア度の中の重み） @param {typeof ITEMS[number]} item @param {number} floor */
 export function oddsOf(item, floor) {
   const tier = (/** @type {typeof ITEMS[number]} */ i) => i.rarity ?? "common";
-  const same = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && tier(i) === tier(item));
+  const same = ITEMS.filter((i) => tier(i) === tier(item));
   return same.includes(item) ? (RARITY_RATES[floor - 1][RARITIES.indexOf(tier(item))] / 100) * (item.weight / same.reduce((n, i) => n + i.weight, 0)) : 0;
 }
 

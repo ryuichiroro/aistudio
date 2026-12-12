@@ -1,11 +1,11 @@
 // 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
-import { COMBAT, EQUIP_SLOTS, LUCK } from "../data/rules.js";
+import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
 import { passiveAmount, specialAmount, unitPower } from "./effective.js";
-import { isStrongFoe } from "./monster.js";
+import { isStrongFoe, monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -25,13 +25,44 @@ export function defFactor(equipment) {
 
 /**
  * 狩人の鉈・王討ちの剣: 通常の攻撃のダメージに掛ける倍率（相手が普通の敵か、中ボス・ボス・ぬしか。着けていなければ 1）。
+ * 背水の刀（HP が半分以下）と一番槍の羽根飾り（相手の HP が満タン）も掛ける。
  * @param {Equipment} equipment
  * @param {Monster} target
+ * @param {number} [hpRate] 攻める側の HP の割合
  * @returns {number}
  */
-export function strikeRate(equipment, target) {
+export function strikeRate(equipment, target, hpRate = 1) {
   const strong = isStrongFoe(target) || target.nushi === true;
-  return specialAmount(equipment, strong ? "slayer" : "hunter") || 1;
+  const desperate = hpRate <= GEAR_RULES.lowHp ? specialAmount(equipment, "desperate") || 1 : 1;
+  const first = target.hp >= monsterStats(target).hp ? specialAmount(equipment, "firstStrike") || 1 : 1;
+  return (specialAmount(equipment, strong ? "slayer" : "hunter") || 1) * desperate * first;
+}
+
+/**
+ * 受ける側の装備で、敵の通常の攻撃のダメージに掛ける倍率（綿雲の羽織は HP が満タン、不動の胴丸は半分以下のとき）。
+ * @param {Equipment} equipment
+ * @param {number} hpRate 受ける側の HP の割合
+ * @returns {number}
+ */
+export function guardRate(equipment, hpRate) {
+  return (1 - (hpRate >= 1 ? specialAmount(equipment, "shell") : 0)) * (1 - (hpRate <= GEAR_RULES.lowHp ? specialAmount(equipment, "resolve") : 0));
+}
+
+/**
+ * 装備の効果で相手に眠り・足止めを付ける（special の確率で。相手がまだ倒れていなければ）。中ボス・大ボスには短い。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Equipment} equipment
+ * @param {"sleepHit" | "bindHit" | "bindBack"} special
+ * @param {Monster} target
+ */
+export function inflict(draft, rng, equipment, special, target) {
+  const item = specialItem(equipment, special);
+  if (!item || !draft.monsters.includes(target) || !rng.chance(item.amount)) return;
+  const ail = special === "sleepHit" ? "sleep" : "bind";
+  target.ail[ail] = Math.max(target.ail[ail], (isStrongFoe(target) ? item.strongTurns : undefined) ?? item.turns ?? 1);
+  pushEvent(draft, { kind: "effect", at: centerOf(target), effect: ail });
+  pushLog(draft, MESSAGES.skillAil(monsterName(target), MESSAGES.ailText[ail]));
 }
 
 /**
@@ -96,7 +127,7 @@ export function rollCritical(draft, rng, unit, damage, name) {
 }
 
 /**
- * 当てたあと: 吸収（与えたダメージの割合を回復）と、毒（確率。相手がまだ倒れていなければ）。
+ * 当てたあと: 吸収（与えたダメージの割合を回復）と、毒・眠り・足止め（確率。相手がまだ倒れていなければ）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {PartyUnit} unit 攻撃した者
@@ -120,6 +151,8 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
     target.ail.poison = Math.max(target.ail.poison, poison.turns ?? 1);
     pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "poison" });
   }
+  inflict(draft, rng, unit.equipment, "sleepHit", target);
+  inflict(draft, rng, unit.equipment, "bindHit", target);
 }
 
 /**

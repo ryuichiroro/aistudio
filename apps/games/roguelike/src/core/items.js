@@ -9,7 +9,7 @@ import { centerOf } from "./body.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyPower, playerPower, unitPower } from "./effective.js";
+import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
 import { wearerOf } from "./equipment.js";
 import { monsterName } from "./monster.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
@@ -21,7 +21,7 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
 /** @typedef {{ kind: string, x: number, y: number }} FloorItem 床に落ちているアイテム（kind はアイテム id） */
 
 /**
- * アイテムの種類を選ぶ（その階で出るもの: minFloor ≤ floor）: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
+ * アイテムの種類を選ぶ: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
  * @param {Rng} rng
  * @param {number} [floor]
  * @returns {string} アイテム id
@@ -29,7 +29,7 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
 export function rollItemKind(rng, floor = 1) {
   const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
   const rarity = RARITIES[rollIndex(rng, rates)];
-  const pool = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
+  const pool = ITEMS.filter((i) => (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
   return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
 }
 
@@ -165,6 +165,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
   const item = itemById(kind);
   const p = draft.player;
   const maxHp = playerPower(draft).hp;
+  const dose = Math.floor(item.amount * Math.max(1, partySpecial(draft, "potionUp"))); // 薬師の指輪で増えた回復量（GD 70 章）
   switch (item.effect) {
     case "heal":
     case "healFull": {
@@ -172,7 +173,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       const unit = ally ?? p;
       const before = unit.hp;
       const max = unitPower(draft, unit).hp;
-      unit.hp = item.effect === "heal" ? Math.min(max, before + item.amount) : max;
+      unit.hp = item.effect === "heal" ? Math.min(max, before + dose) : max;
       const amount = unit.hp - before;
       if (ally) pushLog(draft, MESSAGES.healedAlly(item.name, monsterName(ally), amount));
       else pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, amount) : MESSAGES.healedFull(item.name));
@@ -181,14 +182,14 @@ export function useItem(draft, rng, index, dir, target = "player") {
     }
     case "healParty": {
       const before = p.hp;
-      p.hp = Math.min(maxHp, p.hp + item.amount);
+      p.hp = Math.min(maxHp, p.hp + dose);
       pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
       for (const a of draft.allies) {
         const was = a.hp;
-        a.hp = Math.min(allyPower(a).hp, a.hp + item.amount);
+        a.hp = Math.min(allyPower(a).hp, a.hp + dose);
         pushEvent(draft, { kind: "heal", unit: a.id, amount: a.hp - was });
       }
-      pushLog(draft, MESSAGES.healedParty(item.name, item.amount));
+      pushLog(draft, MESSAGES.healedParty(item.name, dose));
       break;
     }
     case "food": {

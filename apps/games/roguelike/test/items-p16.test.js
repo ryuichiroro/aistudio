@@ -48,18 +48,14 @@ test("足したアイテムの効果の種類は、今あるものと重なら�
   }
 });
 
-test("出現する階: minFloor より浅い階には出ず、深い階ほど強い装備が出る", () => {
-  for (let floor = 1; floor <= 5; floor++) {
-    const rng = createRng(floor * 7);
-    for (let i = 0; i < 2000; i++) {
-      const item = itemById(rollItemKind(rng, floor));
-      assert.ok((item.minFloor ?? 1) <= floor, `${item.id} が ${floor}F に出た`);
-    }
+test("どの階でも、ぬしの装備のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
+  for (const floor of [1, 5]) {
+    const rng = createRng(floor);
+    const seen = new Set(Array.from({ length: 60000 }, () => rollItemKind(rng, floor)));
+    assert.deepEqual([...seen].sort(), ITEMS.filter((i) => i.weight > 0).map((i) => i.id).sort());
   }
-  /** @param {number} floor @param {"atk" | "def"} key */
-  const best = (floor, key) => Math.max(...ITEMS.filter((i) => (i.minFloor ?? 1) <= floor).map((i) => i.bonus?.[key] ?? 0));
-  assert.ok(best(3, "atk") > best(2, "atk") && best(2, "atk") > best(1, "atk"));
-  assert.ok(best(3, "def") > best(2, "def") && best(2, "def") > best(1, "def"));
+  for (const r of RARITY_RATES) for (let t = 1; t < r.length; t++) assert.ok(r[t] > 0 && r[t] < r[t - 1], "高いレア度ほど出にくい");
+  for (let f = 1; f < RARITY_RATES.length; f++) for (const t of [1, 2, 3]) assert.ok(RARITY_RATES[f][t] > RARITY_RATES[f - 1][t], `${f + 1}F`);
 });
 
 test("重みどおりに出る: 4F で足したアイテムがおおむねレア度の確率と重みの割合で出る", () => {
@@ -74,18 +70,11 @@ test("重みどおりに出る: 4F で足したアイテムがおおむねレア
   }
 });
 
-test("レア度: 1F はめずらしいまで、レアは 2F から、とてもレアは 4F から。どの枠にもふつうかめずらしいと、レア以上がある", () => {
+test("レア度: 合計は 100%。どの枠にもコモンかレアと、レジェンダリー以上がある", () => {
   for (const r of RARITY_RATES) assert.ok(Math.abs(r.reduce((n, x) => n + x, 0) - 100) < 1e-9, "合計 100%");
-  for (const i of ITEMS) {
-    if (i.rarity === "rare") assert.ok((i.minFloor ?? 1) >= 2, i.id);
-    if (i.rarity === "epic") assert.ok((i.minFloor ?? 1) >= 4, i.id);
-  }
-  RARITY_RATES.forEach((rates, f) => rates.forEach((rate, t) => {
-    if (rate > 0) assert.ok(ITEMS.some((i) => (i.rarity ?? "common") === RARITIES[t] && (i.minFloor ?? 1) <= f + 1), `${f + 1}F に ${RARITIES[t]} がない`);
-  }));
   for (const slot of ["weapon", "armor", "accessory"]) {
     const gear = ITEMS.filter((i) => i.slot === slot);
-    assert.ok(gear.some((i) => i.rarity === "rare" || i.rarity === "epic") && gear.some((i) => !i.rarity || i.rarity === "uncommon"), slot);
+    assert.ok(gear.some((i) => i.rarity === "legendary" || i.rarity === "epic") && gear.some((i) => !i.rarity || i.rarity === "rare"), slot);
   }
 });
 

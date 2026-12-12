@@ -1,7 +1,7 @@
 // ぬしの装備の絵（GD 53 章。16×16、1 コマ）。大爪・羽衣・花冠・宝珠・炉心は描き下ろし、ほかは形を借りたパレット違い。重ね絵は近い形のものを使う。
 import { ARMOR } from "./gear.js";
 import { VENOMSICKLE_SPRITE, THUNDERSPEAR_SPRITE } from "./gear2.js";
-import { WORN_GEAR } from "./gear-worn.js";
+import { WORN_GEAR, recolor } from "./gear-worn.js";
 
 /** @param {readonly string[]} rows @param {Record<string, string | null>} palette */
 const sprite = (rows, palette) => Object.freeze({ palette: Object.freeze({ ".": null, ...palette }), rows: Object.freeze([...rows]) });
@@ -102,17 +102,6 @@ export const NUSHI_GEAR_SPRITES = Object.freeze({
     "................",
   ], { k: "#1a1c24", M: "#9aa0b4", m: "#5b6075", r: "#8a1e1a", R: "#ff6a2a", Y: "#ffd75e", h: "#ffffff" }),
 });
-
-/**
- * ある装備の重ね絵の記号を置き換えたもの（パレットは共通なので、記号を変えると色が変わる）。
- * @param {import("./index.js").WornArt} base
- * @param {Readonly<Record<string, string>>} swap
- * @returns {import("./index.js").WornArt}
- */
-function recolor(base, swap) {
-  const poses = Object.entries(base.art.poses).map(([name, p]) => [name, Object.freeze({ ...p, rows: Object.freeze(p.rows.map((r) => [...r].map((c) => swap[c] ?? c).join(""))) })]);
-  return Object.freeze({ ...base, art: Object.freeze({ ...base.art, poses: Object.freeze(Object.fromEntries(poses)) }) });
-}
 
 /** 装備 id → 主人公に重ねる絵 @type {Readonly<Record<string, import("./index.js").WornArt>>} */
 export const NUSHI_GEAR_WORN = Object.freeze({

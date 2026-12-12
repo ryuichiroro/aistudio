@@ -171,3 +171,14 @@ export const WORN_GEAR = Object.freeze({
     back: pose(["B..B"], -1, 1),
   }),
 });
+
+/**
+ * ある装備の重ね絵の記号を置き換えたもの（パレットは共通なので、記号を変えると色が変わる）。
+ * @param {import("./index.js").WornArt} base
+ * @param {Readonly<Record<string, string>>} swap
+ * @returns {import("./index.js").WornArt}
+ */
+export function recolor(base, swap) {
+  const poses = Object.entries(base.art.poses).map(([name, p]) => [name, Object.freeze({ ...p, rows: Object.freeze(p.rows.map((r) => [...r].map((c) => swap[c] ?? c).join(""))) })]);
+  return Object.freeze({ ...base, art: Object.freeze({ ...base.art, poses: Object.freeze(Object.fromEntries(poses)) }) });
+}

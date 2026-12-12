@@ -5,6 +5,7 @@ import { isSoundSettings, parseTrack, songLength, stepSeconds } from "@kit/sound
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
 import { eventTimes } from "./fx-timing.js";
+import { epicWeaponOf } from "./epic.js";
 import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
@@ -42,6 +43,7 @@ export function soundCues(prev, next, action, speed) {
       case "attack":
         cue("swing", base);
         cue(!e.hit ? "miss" : e.target === "player" ? "hurt" : "hit", hit);
+        if (epicWeaponOf(e, next, prev)) cue("epicHit", hit);
         break;
       case "throw": cue("swing", base); break;
       case "defeat": cue("defeat", hit); break;

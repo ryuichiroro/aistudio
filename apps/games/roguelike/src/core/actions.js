@@ -2,15 +2,15 @@
 import { heroName } from "./hero-name.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
-import { centerOf, contact } from "./body.js";
+import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { monsterName } from "./monster.js";
-import { allyPower, boosted, monsterPower, playerPower, passiveAmount } from "./effective.js";
+import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
-import { absorbHit, midBossDown, parryAttack } from "./midboss-guard.js";
+import { absorbHit, aimable, midBossDown, parryAttack } from "./midboss-guard.js";
 import { gateHit } from "./boss-gate.js";
 import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
@@ -18,7 +18,7 @@ import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { lostAllies, reviveHero } from "./revive.js";
-import { afterStrike, defFactor, strikeRate, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
+import { afterStrike, defFactor, guardRate, inflict, strikeRate, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -41,12 +41,49 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), heroName(draft)) : 0;
+  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target, draft.player.hp / playerPower(draft).hp)), heroName(draft)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   damageEnemy(draft, rng, target, damage, draft.player);
   if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, heroName(draft), target, damage);
+  extraStrikes(draft, rng, draft.player, target, damage);
+}
+
+/**
+ * 当てたあとの追い打ち（GD 70 章）: 追い風の双剣は同じ相手にもう一度、旋風の戟は隣のほかの敵すべてに。どちらも与えたダメージの割合で、必ず当たる。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Player | Ally} unit 攻撃した者
+ * @param {Monster} target 攻撃した相手
+ * @param {number} damage 与えたダメージ
+ */
+function extraStrikes(draft, rng, unit, target, damage) {
+  const again = specialAmount(unit.equipment, "doubleHit");
+  const sweep = specialAmount(unit.equipment, "cleave");
+  /** @type {[Monster, number, (enemy: string, n: number) => string][]} */
+  const hits = [
+    ...(again > 0 ? [/** @type {[Monster, number, typeof MESSAGES.doubleHit]} */ ([target, again, MESSAGES.doubleHit])] : []),
+    ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && aimable(m) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
+  ];
+  for (const [m, rate, text] of hits) sideDamage(draft, rng, unit, m, damage * rate, text);
+}
+
+/**
+ * 装備の追い打ち・反撃のダメージ（切り捨て、最低 1）。相手がもういなければ何もしない。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Player | Ally} unit 与える者
+ * @param {Monster} m
+ * @param {number} amount
+ * @param {(enemy: string, damage: number) => string} text ログの文
+ */
+function sideDamage(draft, rng, unit, m, amount, text) {
+  if (draft.status !== "playing" || !draft.monsters.includes(m)) return;
+  const damage = Math.max(1, Math.floor(amount));
+  pushLog(draft, text(monsterName(m), damage));
+  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage });
+  damageEnemy(draft, rng, m, damage, unit);
 }
 
 /**
@@ -64,12 +101,13 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
+  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target, ally.hp / allyPower(ally).hp))), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   damageEnemy(draft, rng, target, damage, ally);
   if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
+  extraStrikes(draft, rng, ally, target, damage);
 }
 
 /**
@@ -86,17 +124,18 @@ export function enemyAttack(draft, rng, m, target) {
   const roll = rollAttack(rng, monsterPower(m).atk, def, hitChance(draft, m));
   const evaded = roll.hit && rollEvade(draft, rng, target, m);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, m, roll.damage, name) : 0;
+  const guard = guardRate(target.equipment, target.hp / unitPower(draft, target).hp);
+  const damage = hit ? rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard)), name) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
-  if (isPlayer) {
-    if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMiss(name)); return; }
-    pushLog(draft, MESSAGES.enemyHit(name, damage));
-  } else {
-    const allyName = monsterName(/** @type {Ally} */ (target));
-    if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMissAlly(name, allyName)); return; }
-    pushLog(draft, MESSAGES.enemyHitAlly(name, allyName, damage));
+  const allyName = isPlayer ? "" : monsterName(/** @type {Ally} */ (target));
+  if (!hit) {
+    if (!evaded) pushLog(draft, isPlayer ? MESSAGES.enemyMiss(name) : MESSAGES.enemyMissAlly(name, allyName));
+    const counter = specialAmount(target.equipment, "counter"); // 軽業師の装束（GD 70 章）
+    if (counter > 0) sideDamage(draft, rng, target, m, unitPower(draft, target).atk * counter, MESSAGES.counter);
+    return;
   }
+  pushLog(draft, isPlayer ? MESSAGES.enemyHit(name, damage) : MESSAGES.enemyHitAlly(name, allyName, damage));
   hurtParty(draft, target, damage);
   const back = thornsDamage(target.equipment, damage);
   if (back > 0 && draft.status === "playing" && draft.monsters.includes(m)) {
@@ -104,6 +143,7 @@ export function enemyAttack(draft, rng, m, target) {
     pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: back });
     damageEnemy(draft, rng, m, back, target);
   }
+  if (draft.status === "playing") inflict(draft, rng, target.equipment, "bindBack", m);
 }
 
 /**
@@ -165,31 +205,31 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   if (target.home) midBossDown(draft, target);
   if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
   if (target.nushi) dropAt(draft, target, NUSHI_GEAR[/** @type {keyof typeof NUSHI_GEAR} */ (species.lineage)].id); // ぬしの装備（GD 53 章）
-  if (killer === draft.player) harvest(draft);
+  harvest(draft, killer);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
 }
 
-/** 勝ちどき（パッシブ）: 自分で倒すと HP を少し回復する @param {GameState} draft */
-function harvest(draft) {
-  const p = draft.player;
-  const max = playerPower(draft).hp;
-  const rate = passiveAmount(p, "harvest");
+/** 倒した者の HP を少し回復する: 主人公の勝ちどき（パッシブ）と、暁の聖鎧 @param {GameState} draft @param {Player | Ally} killer */
+function harvest(draft, killer) {
+  const p = killer;
+  const max = unitPower(draft, p).hp;
+  const rate = passiveAmount(p, "harvest") + specialAmount(p.equipment, "killHeal");
   const amount = rate > 0 && p.hp > 0 ? Math.min(max - p.hp, Math.max(1, Math.floor(max * rate))) : 0;
   if (amount <= 0) return;
   p.hp += amount;
-  pushEvent(draft, { kind: "heal", unit: "player", amount });
+  pushEvent(draft, { kind: "heal", unit: p === draft.player ? "player" : /** @type {Ally} */ (p).id, amount });
 }
 
 /**
- * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手。なければ 1）。
+ * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手と、誰かが着けた軍師の扇。なければ 1）。
  * @param {GameState} state
  * @returns {number}
  */
 export function leadRate(state) {
-  return 1 + passiveAmount(state.player, "lead");
+  return 1 + passiveAmount(state.player, "lead") + partySpecial(state, "leadUp");
 }
 
 /**

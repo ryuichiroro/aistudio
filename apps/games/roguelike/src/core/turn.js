@@ -16,6 +16,7 @@ import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
 import { allyPower, playerPower, unitPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
+import { restockItems } from "./restock.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
 
@@ -24,7 +25,7 @@ import { stepOnMarks } from "./midboss-guard.js";
 
 /**
  * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
- * → はぐれた仲間のワープ → 満腹度と自然回復 → 追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
+ * → はぐれた仲間のワープ → 満腹度と自然回復 → 敵とアイテムの追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
  * プレイヤーが動いたら、動く前のマスを通った跡 trail の先頭に足す（仲間の一列の追従に使う）。プレイヤーの行動のあと、中ボスの予兆と撤退モードを更新する（GD 26.5・26.6）。
  * @param {GameState} state
  * @param {(draft: GameState, rng: Rng) => void} playerAction
@@ -77,6 +78,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
     addMonster(draft, rng);
   }
+  if (draft.status === "playing") restockItems(draft, rng);
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
   draft.rngState = rng.getState();

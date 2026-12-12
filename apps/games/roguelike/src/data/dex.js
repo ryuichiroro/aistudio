@@ -80,10 +80,9 @@ export const DEX_TEXT = Object.freeze({
   tabs: Object.freeze({ monster: "モンスター", weapon: "武器", armor: "防具", accessory: "装飾", item: "アイテム" }),
   /** @param {number} got @param {number} total */
   itemProgress: (got, total) => `手に入れた ${got} / ${total}（${total > 0 ? Math.floor((got / total) * 100) : 0}%）`,
-  /** @param {string | null} name ふつうなら null */
-  rarity: (name) => `レア度: ${name ?? "ふつう"}`,
-  /** @param {number} floor */
-  fromFloor: (floor) => `見つかる所: ${floor}F から`,
+  /** @param {string | null} name コモンなら null */
+  rarity: (name) => `レア度: ${name ?? "コモン"}`,
+  fromFloor: "見つかる所: どの階の床にも落ちている",
   fromNushi: "見つかる所: ぬしを倒すと落とす",
   unknown: "？？？",
   noDesc: "説明はまだない。",

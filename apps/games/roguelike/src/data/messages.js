@@ -29,6 +29,7 @@ export const MESSAGES = Object.freeze({
   enemyMiss: (name) => `${name}の攻撃をかわした。`,
   /** @param {string} who */
   playerDown: (who) => `${who}は力尽きた……`,
+  restock: "どこかで、何かが落ちる音がした。",
   nushiOmen: "ただならぬ気配がする……",
   /** @param {string} item */
   nushiLure: (item) => `${item}を焚いた。この階に大物が引き寄せられる……`,
@@ -217,6 +218,12 @@ export const MESSAGES = Object.freeze({
   critical: (name) => `${name}の会心の一撃！`,
   /** @param {string} name */
   evaded: (name) => `${name}はひらりと身をかわした。`,
+  /** @param {string} enemy @param {number} damage */
+  doubleHit: (enemy, damage) => `続けざまに${enemy}をもう一度。${damage} のダメージ。`,
+  /** @param {string} enemy @param {number} damage */
+  cleave: (enemy, damage) => `旋風が${enemy}を巻き込んだ。${damage} のダメージ。`,
+  /** @param {string} enemy @param {number} damage */
+  counter: (enemy, damage) => `すきをついて${enemy}に反撃。${damage} のダメージ。`,
   /** @param {string} enemy @param {number} damage */
   thorns: (enemy, damage) => `茨が${enemy}を刺した。${damage} のダメージ。`,
   /** @param {string} name */

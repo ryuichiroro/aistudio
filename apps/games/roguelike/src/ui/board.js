@@ -23,6 +23,8 @@ import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
 import { auraMotes, drawAuraGlow, drawMotes, hasAura, isMighty } from "./rank-aura.js";
+import { EPIC_GEAR } from "../data/epic-gear.js";
+import { wearsEpic } from "./epic.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
 import { cellHash } from "./scenery.js";
 
@@ -132,6 +134,11 @@ export function createBoard(onResize) {
         if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, body, dot, style);
         if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, body, dot);
       };
+      /** エピックの赤いオーラ（GD 71 章。床のアイテムと、着けている者） @param {number} x @param {number} y @param {number} seed @param {boolean} back @param {import("./rank-aura.js").AuraStyle} style */
+      const drawEpic = (x, y, seed, back, style) => {
+        if (back) drawAuraGlow(ctx, x * cell, y * cell, cell, timeMs, reduced, style);
+        else drawMotes(ctx, auraMotes(seed, timeMs, reduced, style), x * cell, y * cell, cell, scale, style);
+      };
       if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
         const e = fallen.effect;
@@ -157,11 +164,14 @@ export function createBoard(onResize) {
         if (!visible.has(it.y * width + it.x)) continue;
         const sprite = ITEM_SPRITES[it.kind];
         if (!sprite) continue;
+        const epic = itemById(it.kind).rarity === "epic";
+        if (epic) drawEpic(it.x, it.y, cellHash(it.x, it.y), true, EPIC_GEAR.floorAura);
         drawItemShadow(ctx, it.x * cell, it.y * cell, cell);
         ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
         const rare = itemSparkle(itemById(it.kind).rarity);
         if (rare) drawStars(ctx, sparkleStars(rare, cellHash(it.x, it.y), timeMs, reduced), it.x * cell, it.y * cell, cell, scale);
         else if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
+        if (epic) drawEpic(it.x, it.y, cellHash(it.x, it.y), false, EPIC_GEAR.floorAura);
       }
       for (const m of state.monsters) {
         if (m.disguised) continue;
@@ -185,11 +195,14 @@ export function createBoard(onResize) {
         if (!visible.has(a.y * width + a.x)) continue;
         const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 }; // 輪は踏み込みにも付いていく
         const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, Math.round((a.x + o.x) * cell), Math.round((a.y + o.y) * cell), cell, scale, front);
+        const epic = wearsEpic(a.equipment) && !isMighty(a) && !hasAura(a); // もうオーラのある仲間には重ねない
+        if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
         drawRank(a, true);
         ring(false);
         drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y, String(a.id));
         ring(true);
         drawRank(a, false);
+        if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
         drawShiny(a);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
@@ -197,7 +210,11 @@ export function createBoard(onResize) {
       motion = nextMotion(motion, state.player, timeMs);
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
       const hero = heroImage(state.player.equipment, facing, pose, index);
+      const heroEpic = wearsEpic(state.player.equipment);
+      const step = lunge ?? { x: 0, y: 0 };
+      if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
+      if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       for (const u of [...state.monsters.filter((m) => !m.disguised && !m.under && inCells(visible, m, width)), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }

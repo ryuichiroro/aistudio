@@ -33,6 +33,9 @@ export const RANKS = Object.freeze([
 /** 戦闘（GD 7 章）: 命中率、ダメージ = max(min, round((攻 × atkScale − 防) × 乱数[varianceMin, varianceMax))) */
 export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin: 0.875, varianceMax: 1.125, minDamage: 1 });
 
+/** 装備の特殊効果（GD 70 章）: 背水の刀・不動の胴丸が効き始める HP の割合 */
+export const GEAR_RULES = Object.freeze({ lowHp: 0.5 });
+
 /**
  * 運（GD 54・60 章）: 1 につき上がる会心率（通常の攻撃が 2 倍。敵はぬしだけ）・回避率（通常の攻撃をかわす）・命中率（通常の攻撃。100% を超えた分は相手の回避率を減らす）と、運で上がる分の上限。
  * growth は主人公と仲間のレベルが 1 上がるたびに、決まった伸びのほかに運が上がる量と、その出やすさ（合計 1）
@@ -44,6 +47,12 @@ export const DOUBLE_ACTION_RATIO = 1.5;
 
 /** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数、景色の出やすい種族（Species.themes）の重み（GD 28 章） */
 export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3 });
+
+/**
+ * アイテムの追加出現（GD 72 章）: interval ターンごとに chance の確率で 1 つ。床のアイテムがその階の最初の最大数（data/dungeon.js の itemsMax）以上なら出さない。
+ * 平均 200 ターンに 1 つ。食べ物が出る割合は 2 割ほどなので、待ち続けても満腹度のほうが先に減る
+ */
+export const RESTOCK = Object.freeze({ interval: 100, chance: 0.5 });
 
 /**
  * 敵の行動の特徴（GD 28 章）: sleeper は相手が見えて wakeRange マス以内に来るか、傷を負うと起きる（起きたターンは動かない）。
@@ -123,7 +132,7 @@ export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor
 export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
 
 /** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
-export const FLOOR_SCALE = Object.freeze([1, 1.38, 1.56, 1.74, 2.04]);
+export const FLOOR_SCALE = Object.freeze([1, 1.45, 1.64, 1.83, 2.14]);
 
 /** 敵の HP の倍率（GD 52 章）: 雑魚・ぬし・中ボス・大ボスのすべて。階層などの倍率のあとに掛けて四捨五入。仲間になったら外れる */
 export const ENEMY_HP_RATE = 1.2;

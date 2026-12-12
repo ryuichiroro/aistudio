@@ -1,5 +1,6 @@
-// キラキラ（GD 41 章）: 色違いのモンスターと、レア・とてもレアのアイテム。盤面（canvas）の光と、カードや持ち物の絵（DOM）に重ねる光。描画のみ。
+// キラキラ（GD 41 章）: 色違いのモンスターと、レジェンダリー・エピックのアイテム。盤面（canvas）の光と、カードや持ち物の絵（DOM）に重ねる光。描画のみ。
 import { SPARKLE } from "../data/sparkle.js";
+import { EPIC_GEAR } from "../data/epic-gear.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {import("../data/sparkle.js").SparkleKind} SparkleKind */
@@ -51,12 +52,12 @@ export function drawStars(ctx, stars, left, top, size, scale) {
 }
 
 /**
- * アイテムのキラキラの種類（ふつう・めずらしいは付けない）。
+ * アイテムのキラキラの種類（コモン・レアは付けない）。
  * @param {string | undefined} rarity
  * @returns {SparkleKind | null}
  */
 export function itemSparkle(rarity) {
-  return rarity === "rare" || rarity === "epic" ? rarity : null;
+  return rarity === "legendary" || rarity === "epic" ? rarity : null;
 }
 
 /**
@@ -67,6 +68,7 @@ export function itemSparkle(rarity) {
  */
 export function withSparkle(picture, kind) {
   if (!kind) return picture;
+  if (kind === "epic") picture.style.filter = EPIC_GEAR.iconGlow; // 赤いオーラ（GD 71 章）
   const { count, colors } = SPARKLE.kinds[kind];
   const wrap = document.createElement("span");
   Object.assign(wrap.style, { position: "relative", display: "inline-flex", flex: "none" });

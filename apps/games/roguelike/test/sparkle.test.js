@@ -7,7 +7,7 @@ import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { itemSparkle, sparkleStars } from "../src/ui/sparkle.js";
 
 test("キラキラ: どの時刻も絵の中に収まり、瞬いて、同じ時刻なら同じ。個体ごとにずれる", () => {
-  for (const kind of /** @type {const} */ (["shiny", "rare", "epic"])) {
+  for (const kind of /** @type {const} */ (["shiny", "legendary", "epic"])) {
     const counts = new Set();
     for (let t = 0; t < SPARKLE.cycleMs * 3; t += 40) {
       const stars = sparkleStars(kind, 7, t, false);
@@ -27,11 +27,11 @@ test("キラキラ: 動きを減らすときは瞬かず、数はそろってい
   assert.equal(at(0).length, SPARKLE.kinds.shiny.count);
 });
 
-test("キラキラするアイテムはレアととてもレアだけ。化けた中ボスは、その階に出るふつうのアイテムに見える", () => {
-  for (const it of ITEMS) assert.equal(itemSparkle(it.rarity) !== null, it.rarity === "rare" || it.rarity === "epic", it.id);
+test("キラキラするアイテムはレジェンダリーとエピックだけ。化けた中ボスは、その階に出るコモンのアイテムに見える", () => {
+  for (const it of ITEMS) assert.equal(itemSparkle(it.rarity) !== null, it.rarity === "legendary" || it.rarity === "epic", it.id);
   for (const u of UNIQUE_MIDBOSSES) {
     if (!u.disguise) continue;
     const item = itemById(u.disguise);
-    assert.ok((item.minFloor ?? 1) <= u.floors.min && itemSparkle(item.rarity) === null && RARITY_RATES[u.floors.min - 1][0] > 0, u.species);
+    assert.ok(itemSparkle(item.rarity) === null && RARITY_RATES[u.floors.min - 1][0] > 0, u.species);
   }
 });

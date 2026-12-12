@@ -5,7 +5,7 @@ import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { bearing, canReach, canStepBody, cellsOf, centerOf, contact, covers, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
-import { boosted, unitPower } from "./effective.js";
+import { boosted, specialAmount, unitPower } from "./effective.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
@@ -175,7 +175,8 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       default: {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
         const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
-        const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead;
+        const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
+        const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear;
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
         pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }

@@ -1,0 +1,28 @@
+// 個性のある装備 15 個（GD 70 章）: 武器・防具・装飾を 5 つずつ。どれもほかの装備にない特殊効果を持つ。items.js の ITEMS に入る。
+
+/** @typedef {import("./items.js").ItemKind} ItemKind */
+
+/** @param {Omit<ItemKind, "effect">} item @returns {Readonly<ItemKind>} */
+const gear = (item) => Object.freeze({ ...item, ...(item.bonus ? { bonus: Object.freeze({ ...item.bonus }) } : {}), effect: "equip" });
+
+/** @type {readonly Readonly<ItemKind>[]} */
+export const MORE_GEAR = Object.freeze([
+  // 武器
+  gear({ id: "dreammallet", name: "夢見の木槌", description: "武器。攻撃 +4。通常の攻撃が当たると 15% で相手を 3 ターン眠らせる（中ボス・ボスは 1 ターン）", slot: "weapon", bonus: { atk: 4 }, special: "sleepHit", amount: 0.15, turns: 3, strongTurns: 1, weight: 3, rarity: "rare" }),
+  gear({ id: "frostwhip", name: "凍て糸の鞭", description: "武器。攻撃 +5。通常の攻撃が当たると 25% で相手を 3 ターン足止めする（中ボス・ボスは 1 ターン）", slot: "weapon", bonus: { atk: 5 }, special: "bindHit", amount: 0.25, turns: 3, strongTurns: 1, weight: 3, rarity: "rare" }),
+  gear({ id: "twinblades", name: "追い風の双剣", description: "武器。攻撃 +5。通常の攻撃が当たるたびに、35% の威力でもう一度斬る", slot: "weapon", bonus: { atk: 5 }, special: "doubleHit", amount: 0.35, weight: 2, rarity: "legendary" }),
+  gear({ id: "lastblade", name: "背水の刀", description: "武器。攻撃 +7。HP が半分以下の間、通常の攻撃のダメージが 1.5 倍になる", slot: "weapon", bonus: { atk: 7 }, special: "desperate", amount: 1.5, weight: 2, rarity: "legendary" }),
+  gear({ id: "galehalberd", name: "旋風の戟", description: "武器。攻撃 +16。通常の攻撃が当たると、隣にいるほかの敵すべてにも 60% のダメージを与える", slot: "weapon", bonus: { atk: 16 }, special: "cleave", amount: 0.6, weight: 1, rarity: "epic" }),
+  // 防具
+  gear({ id: "cloudcoat", name: "綿雲の羽織", description: "防具。防御 +3。HP が満タンのとき、敵の通常の攻撃のダメージを 50% 減らす", slot: "armor", bonus: { def: 3 }, special: "shell", amount: 0.5, weight: 3, rarity: "rare" }),
+  gear({ id: "frostmail", name: "霜降りの鎧", description: "防具。防御 +4。敵の通常の攻撃を受けると 30% で相手を 2 ターン足止めする（中ボス・ボスは 1 ターン）", slot: "armor", bonus: { def: 4 }, special: "bindBack", amount: 0.3, turns: 2, strongTurns: 1, weight: 3, rarity: "rare" }),
+  gear({ id: "steadfast", name: "不動の胴丸", description: "防具。防御 +6。HP が半分以下の間、敵の通常の攻撃のダメージを 30% 減らす", slot: "armor", bonus: { def: 6 }, special: "resolve", amount: 0.3, weight: 2, rarity: "legendary" }),
+  gear({ id: "tumblersuit", name: "軽業師の装束", description: "防具。防御 +4、運 +12（会心 +12%、命中と回避 +6%）。敵の通常の攻撃が外れるたびに、攻撃の 100% のダメージで反撃する", slot: "armor", bonus: { def: 4, luk: 12 }, special: "counter", amount: 1, weight: 2, rarity: "legendary" }),
+  gear({ id: "dawnmail", name: "暁の聖鎧", description: "防具。防御 +15、最大 HP +20。着けた者が敵を倒すたびに、最大 HP の 25% を回復する", slot: "armor", bonus: { def: 15, hp: 20 }, special: "killHeal", amount: 0.25, weight: 1, rarity: "epic" }),
+  // 装飾
+  gear({ id: "healring", name: "薬師の指輪", description: "装飾。パーティの誰かが着けていれば、HP を決まった量だけ回復するアイテムの効き目が 1.5 倍になる", slot: "accessory", special: "potionUp", amount: 1.5, weight: 2, rarity: "rare" }),
+  gear({ id: "vanfeather", name: "一番槍の羽根飾り", description: "装飾。HP が減っていない敵への通常の攻撃のダメージが 1.5 倍になる", slot: "accessory", special: "firstStrike", amount: 1.5, weight: 2, rarity: "rare" }),
+  gear({ id: "ogremask", name: "荒鬼の面", description: "装飾。攻撃 +8、防御 −4。守りを捨てて攻める者の面", slot: "accessory", bonus: { atk: 8, def: -4 }, amount: 0, weight: 2, rarity: "legendary" }),
+  gear({ id: "warfan", name: "軍師の扇", description: "装飾。パーティの誰かが着けていれば、仲間全員の攻撃とスキルの威力が 15% 上がる", slot: "accessory", special: "leadUp", amount: 0.15, weight: 2, rarity: "legendary" }),
+  gear({ id: "twinstar", name: "双星の首飾り", description: "装飾。攻撃 +6。着けた者の攻撃するスキルの威力が 50% 上がる", slot: "accessory", bonus: { atk: 6 }, special: "skillUp", amount: 0.5, weight: 1, rarity: "epic" }),
+]);

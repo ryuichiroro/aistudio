@@ -81,13 +81,13 @@ test("実際の攻撃: ぬしの会心、敵がかわす、ふつうの敵は会
 test("どの種族も運を持つ（大ボスは 0）。運の装飾の説明は計算と合う", () => {
   for (const s of SPECIES) assert.ok(s.boss ? s.base.luk === 0 && s.growth.luk === 0 : s.base.luk > 0 && s.growth.luk > 0, s.id);
   const gear = ITEMS.filter((i) => i.bonus?.luk);
-  assert.equal(gear.length, 2);
+  assert.ok(gear.length >= 3);
   for (const i of gear) {
     const luk = i.bonus?.luk ?? 0;
     assert.ok(i.description.includes(`会心 +${luk * LUCK.crit * 100}%、命中と回避 +${luk * LUCK.evade * 100}%`), i.id);
     const s = room();
     const before = allyPower(s.allies[0]).luk;
-    s.allies[0].equipment.accessory = i.id;
+    s.allies[0].equipment[/** @type {"weapon" | "armor" | "accessory"} */ (i.slot)] = i.id;
     assert.equal(allyPower(s.allies[0]).luk, before + luk);
   }
 });

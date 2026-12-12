@@ -51,6 +51,6 @@ export function itemDetail(id, onBack) {
   return [top, name, picture, dexBody([
     item.description,
     DEX_TEXT.rarity(item.rarity ? RARITY_NAMES[item.rarity] : null),
-    item.weight > 0 ? DEX_TEXT.fromFloor(item.minFloor ?? 1) : DEX_TEXT.fromNushi,
+    item.weight > 0 ? DEX_TEXT.fromFloor : DEX_TEXT.fromNushi,
   ])];
 }

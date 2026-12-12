@@ -5,6 +5,8 @@ import { skillById } from "../data/skills.js";
 import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { centerOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
+import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
+import { epicWeaponOf } from "./epic.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -22,12 +24,12 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "fallen", at: Point, species: string, size: number }
  *   | { kind: "shot", at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", at: Point, look: Look, radius: number }
- *   | { kind: "burst", at: Point, look: Look, seed: number }
+ *   | { kind: "burst", at: Point, look: Look, seed: number, size?: number }
  *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number }
  *   | { kind: "shake", amplitude: number }
  *   | { kind: "flash", peak: number }
  *   | { kind: "banner", text: string, color: string }
- *   | { kind: "hold" }} Effect shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
+ *   | { kind: "hold" }} Effect shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
 /** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**
@@ -81,10 +83,22 @@ export function createFx(options) {
             add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
             const hitAt = isShot(e) ? hit - start : lunge.duration / 2;
             const look = e.skill ? lookOf(e.skill) : null;
+            const epic = epicWeaponOf(e, next, prev);
             if (look && isShot(e)) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const blink = tune(FX.blink);
             if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
+            else if (epic) { // エピックの武器: 大きな赤い当たりが 2 つ重なり、輪が広がって画面が揺れる（GD 71 章）
+              const red = epicLook(epic);
+              const seed = e.to.x * 31 + e.to.y + i;
+              const shake = tune(EPIC_STRIKE.shake);
+              const flash = tune(EPIC_STRIKE.flash);
+              add({ kind: "burst", at: e.to, look: red, seed, size: EPIC_STRIKE.size }, EPIC_STRIKE.duration, hitAt);
+              add({ kind: "burst", at: e.to, look: { ...red, hit: "shards" }, seed: seed + 1, size: EPIC_STRIKE.echo.size }, EPIC_STRIKE.duration, hitAt + EPIC_STRIKE.echo.delay);
+              add({ kind: "wave", at: e.to, look: red, radius: EPIC_STRIKE.wave }, EPIC_STRIKE.duration, hitAt);
+              add({ kind: "shake", amplitude: shake.amplitude }, shake.duration, hitAt);
+              add({ kind: "flash", peak: flash.peak }, flash.duration, hitAt);
+            }
             else add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);

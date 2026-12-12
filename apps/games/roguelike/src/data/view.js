@@ -24,10 +24,10 @@ export const THEME = Object.freeze({
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
 });
 
-/** アイテムのレア度ごとの名前の色と呼び名（ふつうは付けない。GD 40 章） @type {Readonly<Record<"uncommon" | "rare" | "epic", string>>} */
-export const RARITY_COLORS = Object.freeze({ uncommon: COLOR.success, rare: COLOR.rare, epic: COLOR.accent });
-/** @type {Readonly<Record<"uncommon" | "rare" | "epic", string>>} */
-export const RARITY_NAMES = Object.freeze({ uncommon: "めずらしい", rare: "レア", epic: "とてもレア" });
+/** アイテムのレア度ごとの名前の色と呼び名（コモンは色を付けない。GD 71 章） @type {Readonly<Record<"rare" | "legendary" | "epic", string>>} */
+export const RARITY_COLORS = Object.freeze({ rare: COLOR.cold, legendary: COLOR.accent, epic: COLOR.danger });
+/** @type {Readonly<Record<"rare" | "legendary" | "epic", string>>} */
+export const RARITY_NAMES = Object.freeze({ rare: "レア", legendary: "レジェンダリー", epic: "エピック" });
 
 /** HP がこの割合以下なら危険色 */
 export const HP_DANGER_RATIO = 0.3;
@@ -71,13 +71,16 @@ export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: 
 /** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、出てから消え始めるまでの割合 */
 export const BANNER = Object.freeze({ widthRatio: 0.09, fadeFrom: 0.7 });
 
+/** 符号を付けた数（例: +3・−4） @param {number} n @returns {string} */
+const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
+
 /**
  * 補正の印（例: " (+3)"）。0 なら空。
  * @param {number} n
  * @returns {string}
  */
 function bonusMark(n) {
-  return n > 0 ? ` (+${n})` : "";
+  return n === 0 ? "" : ` (${signed(n)})`;
 }
 
 /**
@@ -195,7 +198,7 @@ export const TEXT = Object.freeze({
   /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
   sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
   /** @param {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} bonus */
-  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
+  bonusText: (bonus) => [bonus.atk ? `攻撃 ${signed(bonus.atk)}` : "", bonus.def ? `防御 ${signed(bonus.def)}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
   /** @param {string} slot @param {string} name */
   unequipButton: (slot, name) => `外す: ${slot} ${name}`,
   /** @param {string} item */
