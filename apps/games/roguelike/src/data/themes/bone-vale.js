@@ -7,7 +7,7 @@ export const BONE_VALE_THEME = Object.freeze({
   name: "骨の谷",
   floors: Object.freeze([4, 4]),
   boss: false,
-  song: "ember",
+  song: "marrow",
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

@@ -110,5 +110,7 @@ export const MUSIC_SHEET = Object.freeze({
   normal: (theme, song) => `${theme}（${song}）`,
   /** @param {string} boss ボスの名前 @param {string} song 曲の名前 */
   boss: (boss, song) => `${boss}（${song}）`,
+  midboss: "中ボス戦: gatekeeper",
+  nushi: "ぬし: nushiAlarm",
   darkMeal: "仲間を食べたとき（darkMeal）",
 });

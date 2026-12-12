@@ -7,7 +7,7 @@ export const MUSHROOM_GROTTO_THEME = Object.freeze({
   name: "茸の灯る窟",
   floors: Object.freeze([2, 3]),
   boss: false,
-  song: "grove",
+  song: "lantern",
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

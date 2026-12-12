@@ -5,6 +5,8 @@ import { createGame, reduce } from "../src/core/reduce.js";
 import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
 import { NUSHI_SONG } from "../src/data/nushi.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
+import { MORE_NORMAL_SONGS } from "../src/data/music/normal2.js";
+import { MIDBOSS_MUSIC } from "../src/data/midbosses.js";
 import { THEMES, floorSong, themeById } from "../src/data/themes/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
@@ -18,9 +20,9 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 9・ボス 5 + ぬしの緊急曲 1。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
-  assert.equal(Object.keys(NORMAL_SONGS).length, 9);
-  assert.equal(Object.keys(BOSS_SONGS).length, 6);
+test("曲は通常 14・ボス 5 + ぬしの緊急曲 1 + 中ボス戦 1。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+  assert.equal(Object.keys(NORMAL_SONGS).length, 14);
+  assert.equal(Object.keys(BOSS_SONGS).length, 7);
   for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
@@ -29,9 +31,9 @@ test("曲は通常 9・ボス 5 + ぬしの緊急曲 1。どれも解釈でき�
   }
 });
 
-test("景色ごとに通常曲が決まり（3 景色は 2 曲を階ごとに交互）、どの曲もどこかの景色で使う", () => {
+test("景色ごとに通常曲が決まり（4 景色は 2 曲を階ごとに交互）、どの曲もどこかの景色で使う", () => {
   const songs = THEMES.flatMap((t) => [t.song, ...(t.songs ?? [])]);
-  assert.equal(THEMES.filter((t) => t.songs?.length).length, 3);
+  assert.equal(THEMES.filter((t) => t.songs?.length).length, 4);
   const moss = themeById("mossCave");
   assert.deepEqual([1, 2].map((f) => floorSong(moss, f)), ["spring", "grove"], "階ごとに交互");
   for (const name of songs) assert.ok(NORMAL_SONGS[name], name);
@@ -45,7 +47,7 @@ test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同
   assert.equal(chooseMusic(s, { ...s, turn: s.turn + 1 }, true, first), null);
   const other = THEMES.find((t) => !t.boss && t.song !== themeById(s.theme).song);
   assert.deepEqual(chooseMusic(s, { ...s, floor: 2, theme: other?.id ?? "" }, true, first), { kind: "normal", song: other && floorSong(other, 2) });
-  const frozen = { ...s, theme: "frozenHollow", floor: 3 };
+  const frozen = { ...s, theme: "emberRift", floor: 3 };
   const cold = chooseMusic(s, frozen, true, first);
   assert.equal(chooseMusic(frozen, { ...frozen, floor: 4 }, true, cold), null, "1 曲の景色は次の階も曲を続ける");
   const moss = { ...s, theme: "mossCave", floor: 1 };
@@ -134,6 +136,35 @@ test("ぬしがいる階では緊急の曲、いなくなったら景色の曲�
   assert.ok(BOSS_SONGS[NUSHI_SONG]);
   assert.equal(chooseMusic(withNushi, { ...withNushi, turn: withNushi.turn + 1 }, true, alarm), null, "いる間はそのまま");
   assert.deepEqual(chooseMusic(withNushi, { ...s, turn: s.turn + 2 }, true, alarm), normal, "倒したら戻る");
+});
+
+test("足した曲は 1 周 20〜35 秒で、どの小節も 16 ステップ", () => {
+  for (const song of [...Object.values(MORE_NORMAL_SONGS), BOSS_SONGS[MIDBOSS_MUSIC.song]]) {
+    const ms = songMs(song);
+    assert.ok(ms >= 20000 && ms <= 35000, String(ms));
+    for (const t of song.tracks) for (const bar of t.notes.split("|")) assert.equal(16 % parseTrack(bar).length, 0, bar);
+  }
+  for (const t of THEMES.filter((x) => ["rootHollow", "mushroomGrotto", "sandTemple", "boneVale"].includes(x.id))) {
+    assert.equal(THEMES.filter((o) => o.song === t.song || o.songs?.includes(t.song)).length, 1, `${t.id} は専用の曲`);
+  }
+});
+
+test("中ボスに気づかれて近くにいる間は中ボス戦の曲。離れるか倒すと階の曲に戻る（ぬしより優先）", () => {
+  const s = fromAscii(["####################", "#@..m..............#", "####################"], { rooms: [{ x: 1, y: 1, w: 18, h: 1 }] });
+  const normal = chooseMusic(null, s, true, null);
+  const mid = { ...s.monsters[0], home: { x: 4, y: 1 } };
+  const at = (/** @type {number} */ x, /** @type {object} */ more = {}) => ({ ...s, monsters: [{ ...mid, alert: 0, x, ...more }] });
+  const fight = { kind: "boss", song: MIDBOSS_MUSIC.song };
+  assert.equal(chooseMusic(s, { ...s, monsters: [mid] }, true, normal), null, "気づかれる前は階の曲");
+  assert.deepEqual(chooseMusic(s, at(4), true, normal), fight);
+  assert.equal(chooseMusic(s, at(4, { shade: true }), true, normal), null, "影だけでは流さない");
+  assert.equal(chooseMusic(at(4), at(11), true, /** @type {any} */ (fight)), null, "少し離れただけでは変えない");
+  assert.equal(chooseMusic(s, at(11), true, normal), null, "遠ければ流し始めない");
+  assert.deepEqual(chooseMusic(at(4), at(18), true, /** @type {any} */ (fight)), normal);
+  assert.deepEqual(chooseMusic(at(4), { ...s, monsters: [] }, true, /** @type {any} */ (fight)), normal);
+  const both = { ...at(4), monsters: [...at(4).monsters, { ...s.monsters[0], id: 50, x: 8, nushi: true }] };
+  assert.deepEqual(chooseMusic(s, both, true, { kind: "boss", song: NUSHI_SONG }), fight);
+  assert.deepEqual(chooseMusic(both, { ...both, monsters: both.monsters.slice(1) }, true, /** @type {any} */ (fight)), { kind: "boss", song: NUSHI_SONG });
 });
 
 test("仲間を食べたとき: 噛む音だけで回復の音は鳴らさず、曲は 1 周 10〜20 秒。眠っていて食べられなければ鳴らない", () => {

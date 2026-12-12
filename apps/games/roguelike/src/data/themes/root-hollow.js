@@ -7,7 +7,7 @@ export const ROOT_HOLLOW_THEME = Object.freeze({
   name: "根の張る洞",
   floors: Object.freeze([1, 2]),
   boss: false,
-  song: "spring",
+  song: "rootbeat",
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

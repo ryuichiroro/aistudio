@@ -8,6 +8,7 @@ export const FROZEN_HOLLOW_THEME = Object.freeze({
   floors: Object.freeze([3, 4]),
   boss: false,
   song: "draft",
+  songs: Object.freeze(["frost"]),
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

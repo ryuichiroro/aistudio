@@ -9,6 +9,8 @@ import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 import { NUSHI_SONG } from "../data/nushi.js";
+import { MIDBOSS_MUSIC } from "../data/midbosses.js";
+import { distance } from "../core/body.js";
 import { floorSong, themeById } from "../data/themes/index.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -91,7 +93,7 @@ const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) =
 
 /**
  * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
- * ボス部屋に入ったらそのボスの曲（GD 25 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲で、いなくなったら景色の曲に戻す（GD 32 章）。state は読むだけ（ゲームの乱数を使わない）。
+ * ボス部屋に入ったらそのボスの曲（GD 25 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲で、いなくなったら景色の曲に戻す（GD 32 章）。中ボスと戦っている間は、ぬしがいても中ボスの曲（GD 55 章）。state は読むだけ（ゲームの乱数を使わない）。
  * @param {GameState | null} prev 前に見た state（初めてなら null）
  * @param {GameState} next
  * @param {boolean} playing 冒険の画面か（タイトル・終了画面なら false）
@@ -104,11 +106,23 @@ export function chooseMusic(prev, next, playing, current) {
   const boss = next.bossMet ? next.monsters.find((m) => speciesById(m.species).boss) : undefined;
   const bossSong = boss && bossInfo(boss.species)?.song;
   if (bossSong) return current?.kind === "boss" && current.song === bossSong ? null : { kind: "boss", song: bossSong };
-  if (next.monsters.some((m) => m.nushi)) return current?.kind === "boss" && current.song === NUSHI_SONG ? null : { kind: "boss", song: NUSHI_SONG };
-  const alarmEnded = current?.kind === "boss" && current.song === NUSHI_SONG;
-  if (!fresh && !alarmEnded && prev.floor === next.floor) return null;
+  const special = current?.kind === "boss" ? current.song : null;
+  const wanted = fightsMidBoss(next, special === MIDBOSS_MUSIC.song) ? MIDBOSS_MUSIC.song : next.monsters.some((m) => m.nushi) ? NUSHI_SONG : null;
+  if (wanted) return special === wanted ? null : { kind: "boss", song: wanted };
+  if (!fresh && special === null && prev.floor === next.floor) return null;
   const song = floorSong(themeById(next.theme), next.floor);
   return current?.kind === "normal" && current.song === song ? null : { kind: "normal", song };
+}
+
+/**
+ * 中ボスと戦っている間か: 気づいた中ボス（影は除く）がそばにいる。曲が細かく切り替わらないよう、流し始める距離より、やめる距離を遠くする。
+ * @param {GameState} state
+ * @param {boolean} already もう中ボスの曲を流しているか
+ * @returns {boolean}
+ */
+function fightsMidBoss(state, already) {
+  const reach = already ? MIDBOSS_MUSIC.far : MIDBOSS_MUSIC.near;
+  return state.monsters.some((m) => m.home !== null && !m.shade && m.alert !== undefined && distance(m, state.player) <= reach);
 }
 
 /**

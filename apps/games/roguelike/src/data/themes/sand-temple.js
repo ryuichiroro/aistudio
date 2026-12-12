@@ -7,7 +7,7 @@ export const SAND_TEMPLE_THEME = Object.freeze({
   name: "砂の神殿",
   floors: Object.freeze([3, 4]),
   boss: false,
-  song: "ruins",
+  song: "mirage",
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

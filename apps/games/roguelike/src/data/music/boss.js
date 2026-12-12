@@ -62,5 +62,15 @@ const nushiAlarm = {
   ],
 };
 
-/** 大ボスの曲（data/bosses.js の song から引く）と、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
-export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm });
+/** 門番の足音（ニ短調、速く詰め寄る。中ボスと戦っている間） @type {Song} */
+const gatekeeper = {
+  bpm: 160,
+  tracks: [
+    { wave: "square", volume: 0.48, notes: "D5:2 D5 F5 E5:2 D5:2 A5:4 F5:4 | D5:2 D5 F5 G5:2 F5:2 E5:2 C5:2 D5:4 | Bb4:2 D5:2 F5:4 G5:2 F5:2 D5:4 | C#5:4 E5:4 A5:4 r:4 | D5:2 D5 F5 A5:2 G5:2 F5:2 A5:2 D6:4 | C6:2 Bb5:2 A5:2 G5:2 F5:4 D5:4 | G5:2 r G5 Bb5:2 A5:2 G5:2 F5:2 D5:4 | E5:4 C#5:4 A4:4 r:4 | A5:4 C6:4 F5:4 A5:4 | G5:4 E5:4 C5:4 E5:4 | F5:2 G5:2 Bb5:4 D6:4 Bb5:4 | A5:4 C#6:4 E6:4 C#6:4 | D6:2 r D6 C6:2 A5:2 F5:2 A5:2 D5:4 | Bb5:2 r Bb5 A5:2 F5:2 D5:2 F5:2 Bb4:4 | A4 C#5 E5 A5 C#5 E5 A5 C#6 E6:4 C#6:4 | Bb5:2 A5:2 G5:2 E5:2 C#5:4 A4:4" },
+    { wave: "triangle", volume: 0.9, notes: "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | G1 G1 G2 G1 G1 G1 G2 G1 G1 G1 G2 G1 G1 G1 G2 G1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | F2 F2 F3 F2 F2 F2 F3 F2 F2 F2 F3 F2 F2 F2 F3 F2 | C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1" },
+    { wave: "noise", volume: 0.33, notes: "x r x r x x x r" },
+  ],
+};
+
+/** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
+export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm, gatekeeper });
