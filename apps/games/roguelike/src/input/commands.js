@@ -46,7 +46,8 @@ export function createCommands(ctx) {
       case "equipTo": {
         const index = view.equipPick;
         view.equipPick = null;
-        if (index !== null) ctx.dispatch({ type: "equip", index, target: cmd.target });
+        if (index === "foot") { view.foot = null; ctx.dispatch({ type: "wear", target: cmd.target }); }
+        else if (index !== null) ctx.dispatch({ type: "equip", index, target: cmd.target });
         break;
       }
       case "giveTo": {
@@ -176,7 +177,8 @@ export function createCommands(ctx) {
       const foot = view.foot;
       const option = foot && footOptions(ctx.state(), foot)[index];
       if (!option || option.disabled) return;
-      if (option.next) view.foot = { ...foot, step: option.next, cursor: 0 };
+      if (option.equip) view.equipPick = "foot"; // 足元の画面は残し、やめたら戻る（GD 78 章）
+      else if (option.next) view.foot = { ...foot, step: option.next, cursor: 0 };
       else if (option.back) view.foot = backToMenu(ctx.state(), foot);
       else { view.foot = null; if (option.action) ctx.dispatch(option.action); }
       ctx.redraw();
@@ -201,7 +203,7 @@ export function createCommands(ctx) {
       if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
       else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
       else if (input.type === "slot") { this.chooseFoot(input.index); return; }
-      else if (input.type === "close") view.foot = ["swap", "wear", "revive"].includes(foot.step) ? backToMenu(ctx.state(), foot) : null;
+      else if (input.type === "close") view.foot = ["swap", "revive"].includes(foot.step) ? backToMenu(ctx.state(), foot) : null;
       else if (input.type === "foot") view.foot = null;
       ctx.redraw();
     },

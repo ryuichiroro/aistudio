@@ -45,9 +45,9 @@ test("選択肢: 装備品のときだけ 2 番目に出る。いっぱいでも
   for (const foot of [ASKED, MENU]) {
     for (const bag of [[], full()]) {
       const option = footOptions(on("dagger", bag), foot)[1];
-      assert.deepEqual([option.action, option.disabled], [{ type: "wear" }, false]);
+      assert.deepEqual([option.equip, option.disabled], [true, false]);
     }
-    assert.ok(footOptions(on("bread", []), foot).every((o) => o.action?.type !== "wear"));
+    assert.ok(footOptions(on("bread", []), foot).every((o) => !o.equip));
     const s = on("dagger", full());
     assert.ok(footOptions(s, foot)[backToMenu(s, { ...foot, step: "swap" }).cursor].next);
   }

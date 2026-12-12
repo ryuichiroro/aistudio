@@ -233,7 +233,7 @@ export function createRenderer(root, handlers) {
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
-      foot.update(state, held ? null : view.foot);
+      foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));
       nameEntry.update(view);

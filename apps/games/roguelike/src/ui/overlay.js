@@ -1,6 +1,7 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { allyFromOffer } from "../core/allies.js";
+import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
 import { EAT_ALLY, EQUIP_SLOTS } from "../data/rules.js";
@@ -14,8 +15,8 @@ import { giveView } from "../input/give.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
- * equipPick は装備する相手を選んでいる持ち物の位置、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null } | null, equipPick: number | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
+ * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -123,8 +124,8 @@ export function createOverlay(onUi, tooltip) {
         return;
       }
       const pickIndex = playing ? view.equipPick : null;
-      const picked = pickIndex !== null ? state.inventory[pickIndex] : undefined;
-      if (picked !== undefined) {
+      const picked = pickIndex === "foot" ? itemAt(state, state.player) : pickIndex !== null ? state.inventory[pickIndex] : null;
+      if (picked) {
         const item = itemById(picked);
         const who = [{ target: /** @type {"player" | number} */ ("player"), label: TEXT.equipSelf }, ...state.allies.map((a) => ({ target: a.id, label: monsterName(a) }))]
           .map((w) => ({ ...w, disabled: false, extra: createGearCompare(state, picked, w.target) })); // 今の装備との比較（GD 62 章）

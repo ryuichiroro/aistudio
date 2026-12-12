@@ -239,7 +239,7 @@ function handleInput(input) {
     if (input.type === "move" || input.type === "close" || input.type === "turn") { view.turning = false; redraw(); }
     return;
   }
-  if (view.foot && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
+  if (view.foot && view.equipPick === null && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
   if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
     const slot = view.skillAim;
     if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }

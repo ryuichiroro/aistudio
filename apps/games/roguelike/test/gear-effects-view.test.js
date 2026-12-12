@@ -6,7 +6,7 @@ import { compareGear } from "../src/core/gear-compare.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
 import { monsterName } from "../src/core/monster.js";
 import { INVENTORY_MAX } from "../src/data/rules.js";
-import { backToMenu, footOptions } from "../src/input/foot.js";
+import { footOptions } from "../src/input/foot.js";
 import { createCommands } from "../src/input/commands.js";
 import { cellNames } from "../src/ui/cell-names.js";
 import { effectChip, effectLines, effectTip, unitEffects } from "../src/ui/effects.js";
@@ -37,18 +37,27 @@ test("拾うときに仲間へ装備: ターンを使わず、外した品は持
   assert.equal(reduce(s, { type: "wear", target: 999 }), s, "いない仲間");
 });
 
-test("足元の選択肢: 仲間がいれば「仲間に装備する」から一覧へ。戻ると同じ所に合う", () => {
-  for (const foot of [/** @type {const} */ ({ step: "menu", cursor: 0 }), /** @type {const} */ ({ step: "menu", cursor: 0, asked: true })]) {
-    const s = scene("dagger");
-    assert.equal(footOptions(s, foot)[2].next, "wear");
-    const list = /** @type {const} */ ({ ...foot, step: "wear" });
-    const options = footOptions(s, list);
-    assert.deepEqual([options[0].label, options[0].wearer, options[0].action], [monsterName(s.allies[0]), s.allies[0].id, { type: "wear", target: s.allies[0].id }]);
-    assert.ok(options.at(-1)?.back);
-    assert.equal(backToMenu(s, list).cursor, 2);
-    assert.ok(footOptions({ ...s, allies: [] }, foot).every((o) => o.next !== "wear"));
-    assert.ok(footOptions(scene("bread"), foot).every((o) => o.next !== "wear"));
+test("足元の装備品: 「装備する」は 1 つだけで、持ち物からと同じ画面で自分か仲間を選ぶ。やめると足元の画面へ戻る（GD 78 章）", () => {
+  const s = scene("dagger");
+  /** @type {import("../src/core/reduce.js").Action[]} */
+  const sent = [];
+  const view = /** @type {any} */ ({ started: true, sheet: null, compare: null, equipPick: null, givePick: null, foot: { step: "menu", cursor: 0, asked: true } });
+  const commands = createCommands({ state: () => s, view, dispatch: (x) => { sent.push(x); }, redraw() {}, closeMenus() {} });
+  const options = footOptions(s, view.foot);
+  assert.equal(options.filter((o) => o.equip).length, 1);
+  const index = options.findIndex((o) => o.equip);
+  commands.chooseFoot(index);
+  assert.equal(view.equipPick, "foot");
+  assert.ok(commands.overlayOpen());
+  commands.handleUi({ type: "back" });
+  assert.deepEqual([view.equipPick, view.foot?.step, sent.length], [null, "menu", 0]);
+  for (const [n, target] of [[0, "player"], [1, s.allies[0].id]]) {
+    view.foot = { step: "menu", cursor: 0 };
+    commands.chooseFoot(index);
+    commands.chooseGive(Number(n));
+    assert.deepEqual([view.equipPick, view.foot, sent.at(-1)], [null, null, { type: "wear", target }]);
   }
+  assert.ok(footOptions(scene("bread"), { step: "menu", cursor: 0 }).every((o) => !o.equip));
 });
 
 test("比較: 実際に着けたあとの能力と同じ。変わる能力だけ出し、state は変えない", () => {
