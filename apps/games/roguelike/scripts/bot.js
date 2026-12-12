@@ -16,7 +16,7 @@ import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";
 import { isFrontal } from "../src/core/midboss-guard.js";
-import { answerOffer, battleItem, quietItem } from "./bot-items.js";
+import { answerOffer, battleItem, quietItem, restAction, restSpot } from "./bot-items.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
@@ -52,6 +52,8 @@ export function decide(s, style = STYLES.basic) {
   if (p.satiety < style.eatAt && food >= 0) return { type: "use", index: food };
   const dodge = dodgeOmen(s);
   if (dodge) return dodge;
+  const blessing = style.items ? restAction(s) : null;
+  if (blessing) return blessing;
   const item = style.items ? battleItem(s, style.danger) ?? quietItem(s) : null;
   if (item) return item;
   const skill = heroSkill(s, style);
@@ -64,8 +66,8 @@ export function decide(s, style = STYLES.basic) {
     if (dir) return { type: "attack", dir };
   }
   const near = s.monsters.filter((m) => hittable(m) && distance(m, p) <= style.engage && canSee(s.map, p, m)).sort((a, b) => distance(a, p) - distance(b, p))[0];
-  if (!near && style.restBelow > 0 && shouldRest(s, style)) return { type: "wait" };
-  const target = gimmick(s) ?? near ?? loot(s, style) ?? objective(s, style);
+  if (!near && style.restBelow > 0 && shouldRest(s, style) && !(style.items && restSpot(s))) return { type: "wait" };
+  const target = gimmick(s) ?? near ?? (style.items ? restSpot(s) : null) ?? loot(s, style) ?? objective(s, style);
   const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return { type: "descend" };

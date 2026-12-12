@@ -105,7 +105,8 @@ export function createMapViews(board, handlers) {
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {
     const reasons = (state.waypoints ?? []).map((_, i) => warpBlocked(state, i));
-    const key = JSON.stringify(reasons);
+    const used = (state.waypoints ?? []).map((w) => w.used === true);
+    const key = JSON.stringify([reasons, used]);
     if (key === shown) return; // 描き直しのたびに作り替えると、押している途中のボタンが消える
     shown = key;
     warps.replaceChildren(...reasons.map((why, i) => {
@@ -113,7 +114,7 @@ export function createMapViews(board, handlers) {
       b.type = "button";
       b.setAttribute("aria-disabled", String(why !== null)); // disabled にすると、押したときに地図のほうが閉じる
       const label = document.createElement("div");
-      setKeyText(label, TEXT.mapWarp(i + 1));
+      setKeyText(label, TEXT.mapWarp(i + 1, used[i]));
       const note = document.createElement("div");
       note.textContent = why ?? "";
       note.style.fontSize = "0.85em";

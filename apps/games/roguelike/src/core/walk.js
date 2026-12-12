@@ -1,4 +1,5 @@
 // クリックでの自動移動（GD 17.2）: 次の 1 歩の向きと、止まる理由。1 歩ずつ普通の move として進める（ui がくり返す）。
+import { canRest } from "./rest.js";
 import { DIRECTIONS, delta, toIndex } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { TILE } from "../data/dungeon.js";
@@ -14,7 +15,7 @@ import { itemAt } from "./items.js";
  * 自動移動の行き先。target はモンスターに近づくときのその id（行き先はそのモンスターの今の場所。隣に着いたら止まる）
  * @typedef {{ goal: Point, target: number | null }} Walk
  */
-/** @typedef {"arrived" | "enemy" | "item" | "stairs" | "damage" | "blocked" | "prompt"} WalkStop 止まる理由 */
+/** @typedef {"arrived" | "enemy" | "item" | "stairs" | "waypoint" | "damage" | "blocked" | "prompt"} WalkStop 止まる理由 */
 
 /**
  * 行き先の今の座標（モンスターに近づくときはその場所。いなくなっていれば null）。
@@ -52,7 +53,7 @@ export function walkStep(state, walk) {
 
 /**
  * 1 歩進んだあと、止まるか。止まるならその理由、続けるなら null。
- * 確認が出た・ダメージを受けた・進めなかった・階段に着いた・アイテムに乗った・新しく敵が見えた（近づいている相手は除く）・着いた、の順に調べる。
+ * 確認が出た・ダメージを受けた・進めなかった・階段に着いた・加護の残った道しるべに乗った・アイテムに乗った・新しく敵が見えた（近づいている相手は除く）・着いた、の順に調べる。
  * @param {GameState} prev 1 歩の前
  * @param {GameState} next 1 歩の後
  * @param {Walk} walk
@@ -64,6 +65,7 @@ export function walkStop(prev, next, walk) {
   const p = next.player;
   if (p.x === prev.player.x && p.y === prev.player.y) return "blocked";
   if (tileAt(next.map, p) === TILE.stairs) return "stairs";
+  if (canRest(next)) return "waypoint";
   if (next.inventory.length > prev.inventory.length || itemAt(next, p) !== null) return "item";
   const before = new Set(visibleEnemies(prev));
   if (visibleEnemies(next).some((id) => id !== walk.target && !before.has(id))) return "enemy";

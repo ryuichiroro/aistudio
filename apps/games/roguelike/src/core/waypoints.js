@@ -14,7 +14,7 @@ import { visibleEnemies } from "./walk.js";
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
 /** @typedef {import("./dungeon.js").Room} Room */
 /** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {{ x: number, y: number, lit: boolean }} Waypoint */
+/** @typedef {{ x: number, y: number, lit: boolean, used?: boolean }} Waypoint used は加護を使ったか（GD 59 章） */
 
 /**
  * 道しるべを置く部屋を選ぶ: 始めの場所・階段（か大ボスの部屋）・先に置いた道しるべの、どれからも道のりで遠い部屋から順に。乱数は使わない。

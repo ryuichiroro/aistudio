@@ -1,6 +1,8 @@
 // 自動プレイのアイテム・装備・仲間の選び方（bot.js の careful が使う）。
 import { DIRECTIONS, delta } from "@kit/grid";
 import { covers, distance } from "../src/core/body.js";
+import { canRest, restAllowed } from "../src/core/rest.js";
+import { lostAllies } from "../src/core/revive.js";
 import { EQUIP_SLOTS, RECRUIT } from "../src/data/rules.js";
 import { itemById } from "../src/data/items.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -124,4 +126,31 @@ export function answerOffer(s) {
   const total = (/** @type {Parameters<typeof monsterStats>[0]} */ m) => { const v = monsterStats(m); return v.hp / 2 + v.atk + v.def + v.spd / 2 + v.luk / 2; };
   const weak = s.allies.reduce((a, b) => (total(a) <= total(b) ? a : b));
   return s.offer && total({ ...s.offer, scale: 1 }) > total(weak) ? { type: "recruit", accept: true, replace: weak.id } : { type: "recruit", accept: false };
+}
+
+/** 道しるべの加護で回復したくなる HP の割合 */
+const REST_AT = 0.5;
+
+/** @param {GameState} s 加護を使いたいか: HP が少ないか、空きがあって倒れた仲間がいる */
+const wantsRest = (s) => s.player.hp < playerPower(s).hp * REST_AT || (lostAllies(s).length > 0 && s.allies.length < RECRUIT.maxAllies);
+
+/**
+ * 加護の残った道しるべの上で、使いたければ使う（HP が少なければ回復、そうでなければいちばん Lv の高い仲間をよみがえらせる）。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+export function restAction(s) {
+  if (!canRest(s) || !wantsRest(s)) return null;
+  if (s.player.hp < playerPower(s).hp * REST_AT) return { type: "rest" };
+  const best = lostAllies(s).toSorted((a, b) => b.level - a.level)[0];
+  return restAllowed(s, best.id) ? { type: "rest", ally: best.id } : null;
+}
+
+/**
+ * 加護を使いたいときに向かう、いちばん近い道しるべ（なければ null。大ボスの部屋に入ったあとは向かわない）。場所は最初から地図に出ている。
+ * @param {GameState} s
+ */
+export function restSpot(s) {
+  if (!wantsRest(s) || (s.bossRoom && s.bossMet)) return null;
+  return (s.waypoints ?? []).filter((w) => !w.used && distance(w, s.player) > 0).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0] ?? null;
 }

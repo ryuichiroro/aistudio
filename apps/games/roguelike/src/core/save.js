@@ -40,8 +40,9 @@ export function isSavedGame(v) {
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
   if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;
   if (!(v.fallen === undefined || v.fallen === null || obj(v.fallen)) || !(v.charm === undefined || typeof v.charm === "boolean")) return false;
+  if (!(v.lost === undefined || (Array.isArray(v.lost) && v.lost.every((a) => obj(a) && int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills))))) return false;
   if (!(v.graves === undefined || (Array.isArray(v.graves) && v.graves.every((g) => obj(g) && int(g.x) && int(g.y) && int(g.id) && typeof g.name === "string")))) return false;
-  if (!(v.waypoints === undefined || (Array.isArray(v.waypoints) && v.waypoints.every((w) => obj(w) && int(w.x) && int(w.y) && typeof w.lit === "boolean")))) return false;
+  if (!(v.waypoints === undefined || (Array.isArray(v.waypoints) && v.waypoints.every((w) => obj(w) && int(w.x) && int(w.y) && typeof w.lit === "boolean" && (w.used === undefined || typeof w.used === "boolean"))))) return false;
   if (!Array.isArray(v.trail) || !v.trail.every((p) => obj(p) && int(p.x) && int(p.y))) return false;
   return typeof v.recruitBonus === "number" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
 }

@@ -2,7 +2,7 @@
 import { createPad } from "@kit/input";
 import { TOUCH_PAD, TOOLBAR } from "../data/keys.js";
 import { THEME, TOUCH } from "../data/view.js";
-import { footNeedsAttention, hasFootItem } from "../input/foot.js";
+import { footNeedsAttention, hasFoot } from "../input/foot.js";
 
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -46,7 +46,7 @@ export function createToolbar(onInput) {
     element,
     update(state, turning) {
       if (turnButton) turnButton.style.borderColor = turning ? THEME.accent : THEME.border;
-      const show = hasFootItem(state);
+      const show = hasFoot(state);
       const loud = footNeedsAttention(state);
       for (const b of footButtons) {
         b.style.display = show ? "flex" : "none";

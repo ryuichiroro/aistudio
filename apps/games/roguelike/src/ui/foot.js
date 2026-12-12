@@ -1,5 +1,6 @@
-// 足元の画面（GD 26.2・26.3）と、アイテムに乗った直後の確認（GD 35.5）: 拾う / 交換する / そのまま と、交換で手放すものの一覧。選択肢は input/foot.js が作る。描画のみ。
+// 足元の画面（GD 26.2・26.3）と、アイテムに乗った直後の確認（GD 35.5）: 拾う / 交換する / そのまま と、交換で手放すものの一覧。道しるべの加護（GD 59 章）も同じ画面で選ぶ。選択肢は input/foot.js が作る。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { PLAY_TEXT } from "../data/play-text.js";
 import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
 import { setKeyText } from "./key-text.js";
 import { footDetail } from "./play-text.js";
@@ -41,8 +42,9 @@ export function createFootDialog(handlers) {
       if (key === shown) return;
       shown = key;
       setKeyText(title, footTitle(state, foot));
-      detail.textContent = foot.step === "menu" ? footDetail(state).join("\n") : "";
-      detail.style.display = foot.step === "menu" ? "block" : "none";
+      const text = foot.step === "menu" ? footDetail(state).join("\n") : foot.step === "rest" ? PLAY_TEXT.restNote : "";
+      detail.textContent = text;
+      detail.style.display = text ? "block" : "none";
       buttons.replaceChildren(...options.map((o, i) => {
         const b = document.createElement("button");
         b.type = "button";

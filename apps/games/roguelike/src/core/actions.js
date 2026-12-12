@@ -16,8 +16,8 @@ import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
-import { EXP_SHARE } from "../data/rules.js";
-import { reviveHero } from "./revive.js";
+import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
+import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, strikeRate, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -132,6 +132,7 @@ export function hurtParty(draft, target, damage) {
   const ally = /** @type {Ally} */ (target);
   draft.allies.splice(draft.allies.indexOf(ally), 1);
   buryAlly(draft, ally);
+  draft.lost = [...lostAllies(draft), ally].slice(-WAYPOINTS.lostMax);
   draft.fallen = ally;
 }
 

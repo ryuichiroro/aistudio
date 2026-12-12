@@ -18,6 +18,19 @@ const RANGES = Object.freeze({
 });
 
 export const PLAY_TEXT = Object.freeze({
+  // 道しるべの加護（GD 59 章）
+  restTitle: "道しるべの加護",
+  restNote: "どちらか 1 つだけ。使えるのは道しるべ 1 つにつき 1 回（1 ターン使う）",
+  restHeal: "自分と仲間の HP を全回復する",
+  restHealFull: "自分と仲間の HP を全回復する（減っていない）",
+  restRevive: "倒れた仲間を 1 体よみがえらせる",
+  restReviveNobody: "倒れた仲間を 1 体よみがえらせる（倒れた仲間がいない）",
+  restReviveFull: "倒れた仲間を 1 体よみがえらせる（仲間がいっぱい）",
+  restItem: "足元のアイテム",
+  restLater: "あとにする",
+  reviveTitle: "だれをよみがえらせる？",
+  /** @param {string} name @param {number} level @param {string} rank */
+  reviveOption: (name, level, rank) => `${name}　Lv ${level}　ランク ${rank}`,
   /** @param {number} from @param {number} to */
   levelTitle: (from, to) => `レベルアップ！　Lv ${from} → ${to}`,
   /** @param {string} name @param {number} before @param {number} after */

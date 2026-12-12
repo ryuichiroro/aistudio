@@ -46,20 +46,41 @@ export function useBlocked(state, index) {
 }
 
 /**
- * いちばん最後に倒れた仲間を、主人公のそばへ HP が最大の amount 倍で呼び戻す（Lv・経験値・スキル・作戦はそのまま、装備なし）。
+ * 戦いで倒れて、まだ戻っていない仲間（倒れた順、最大 WAYPOINTS.lostMax 体）。前の版の保存には最後の 1 体しかない。
+ * @param {GameState} state
+ * @returns {readonly import("./monster.js").Ally[]}
+ */
+export function lostAllies(state) {
+  return state.lost ?? (state.fallen ? [state.fallen] : []);
+}
+
+/**
+ * 倒れた仲間 old を、主人公のそばへ HP が最大の rate 倍で戻す（Lv・経験値・スキル・作戦はそのまま、装備なし）。墓は消える。
+ * @param {GameState} draft
+ * @param {import("./monster.js").Ally} old
+ * @param {number} rate
+ * @returns {import("./monster.js").Ally | null} 戻った仲間。そばに空きがなければ null
+ */
+export function bringBack(draft, old, rate) {
+  const at = freeCellNear(draft, draft.player);
+  if (!at) return null;
+  const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
+  Object.assign(ally, { exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * rate)) });
+  draft.nextId += 1;
+  draft.lost = lostAllies(draft).filter((a) => a.id !== old.id);
+  if (draft.fallen?.id === old.id) draft.fallen = null;
+  if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id);
+  draft.allies.push(ally);
+  pushEvent(draft, { kind: "effect", at, effect: "warp" });
+  return ally;
+}
+
+/**
+ * いちばん最後に倒れた仲間を、主人公のそばへ HP が最大の amount 倍で呼び戻す。
  * @param {GameState} draft
  * @param {Readonly<import("../data/items.js").ItemKind>} item
  */
 export function callBack(draft, item) {
-  const old = draft.fallen;
-  const at = freeCellNear(draft, draft.player);
-  if (!old || !at) return;
-  const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
-  Object.assign(ally, { exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * item.amount)) });
-  draft.nextId += 1;
-  draft.fallen = null;
-  if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id); // 戻ってきたので墓は消える
-  draft.allies.push(ally);
-  pushLog(draft, MESSAGES.calledBack(item.name, monsterName(ally)));
-  pushEvent(draft, { kind: "effect", at, effect: "warp" });
+  const ally = draft.fallen && bringBack(draft, draft.fallen, item.amount);
+  if (ally) pushLog(draft, MESSAGES.calledBack(item.name, monsterName(ally)));
 }

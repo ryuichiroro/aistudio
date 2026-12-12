@@ -25,7 +25,7 @@ import { guideStep, isGuideSeen } from "./input/guide.js";
 import { createHeroNameStore, createTitle } from "./input/title.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
-import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
+import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
 
@@ -156,9 +156,9 @@ function dispatch(action) {
   if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); }
   if (next.status === "playing") {
     view.levelUp = levelUpView(next.events) ?? view.levelUp;
-    if (settings.itemStep === "ask" && asksFoot(state, next, action)) view.foot = { step: "menu", cursor: 0, asked: true };
+    if (asksRest(state, next) || (settings.itemStep === "ask" && asksFoot(state, next, action))) view.foot = openingFoot(next, true);
   }
-  if (view.foot && !hasFootItem(next)) view.foot = null; // 階を移った・なくなった
+  if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
   state = next;
   clock.tick();
   if (useSave) saves.save(state.status === "playing" ? state : null);

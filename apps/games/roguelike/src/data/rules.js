@@ -141,8 +141,8 @@ export const MIDBOSS_PLACE = Object.freeze({ doorDistance: 4, wallMargin: 1, gro
 /** 敵の中ボス・大ボス・ぬしの体の一辺（マス）。2 なら 2×2 の 4 マスを占める（GD 51 章） */
 export const BIG_SIZE = 2;
 
-/** 道しるべ（GD 53 章）: 1 階に置く数、灯したときに地図が開く半径（マス） */
-export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12 });
+/** 道しるべ（GD 53 章）: 1 階に置く数、灯したときに地図が開く半径（マス）。加護（GD 59 章）: 回復する量と、よみがえった仲間の HP（最大 HP に対する割合）、よみがえらせる候補として覚えておく数 */
+export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12, healRate: 1, reviveHp: 0.5, lostMax: 6 });
 
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });

@@ -152,8 +152,8 @@ export const TEXT = Object.freeze({
   offerTitle: (name) => `${name}が仲間に加わりたそうだ`,
   stairsTitle: "下へ続く階段がある",
   stairsSealedTitle: "階段は封印されている\n（そばを守る者を倒すと開く）",
-  /** @param {number} n */
-  mapWarp: (n) => `道しるべ ${n} へ飛ぶ{（${n}）}`,
+  /** @param {number} n @param {boolean} used 加護を使ったか（GD 59 章） */
+  mapWarp: (n, used) => `道しるべ ${n} へ飛ぶ{（${n}）}${used ? "" : "　加護あり"}`,
   mapTitle: "全体マップ（{M / Esc / }タップで閉じる）",
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
