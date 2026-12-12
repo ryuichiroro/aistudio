@@ -8,6 +8,7 @@ import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
+import { createGearCompare } from "./gear-compare.js";
 import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -83,6 +84,25 @@ export function createOverlay(onUi, tooltip) {
     return cards;
   };
 
+  /**
+   * 相手を選ぶボタンを縦に並べる（番号キーの案内つき）。extra はボタンの中に足す行。
+   * @param {{ target: "player" | number, label: string, disabled: boolean, extra?: HTMLElement }[]} options
+   * @param {"equipTo" | "giveTo"} type
+   * @returns {HTMLElement}
+   */
+  const whoColumn = (options, type) => {
+    const column = document.createElement("div");
+    Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    column.append(...options.map((o, i) => {
+      const b = button(`{${i + 1}. }${o.label}`, () => onUi({ type, target: o.target }));
+      b.disabled = o.disabled;
+      Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.muted, cursor: "default" } : {}) });
+      if (o.extra) b.append(o.extra);
+      return b;
+    }));
+    return column;
+  };
+
   /** @type {GameState | null} */
   let lastState = null;
   let lastView = "";
@@ -105,22 +125,15 @@ export function createOverlay(onUi, tooltip) {
       const pickIndex = playing ? view.equipPick : null;
       const picked = pickIndex !== null ? state.inventory[pickIndex] : undefined;
       if (picked !== undefined) {
-        /** @type {[string, UiCommand][]} */
-        const who = [[TEXT.equipSelf, { type: "equipTo", target: "player" }], ...state.allies.map((a) => /** @type {[string, UiCommand]} */ ([monsterName(a), { type: "equipTo", target: a.id }]))];
-        show(TEXT.equipWho(itemById(picked).name), [], [...who, [TEXT.cancel, { type: "back" }]]);
+        const item = itemById(picked);
+        const who = [{ target: /** @type {"player" | number} */ ("player"), label: TEXT.equipSelf }, ...state.allies.map((a) => ({ target: a.id, label: monsterName(a) }))]
+          .map((w) => ({ ...w, disabled: false, extra: createGearCompare(state, picked, w.target) })); // 今の装備との比較（GD 62 章）
+        show(TEXT.equipWho(item.name), [lines([item.description]), whoColumn(who, "equipTo")], [[TEXT.cancel, { type: "back" }]]);
         return;
       }
       const give = playing && view.givePick ? giveView(state, view.givePick) : null;
       if (give) {
-        const column = document.createElement("div");
-        Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px" });
-        column.append(...give.options.map((o, i) => {
-          const b = button(`{${i + 1}. }${o.label}`, () => onUi({ type: "giveTo", target: o.target }));
-          b.disabled = o.disabled;
-          Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.muted, cursor: "default" } : {}) });
-          return b;
-        }));
-        show(give.title, [column], [[TEXT.cancel, { type: "back" }]]);
+        show(give.title, [whoColumn(give.options, "giveTo")], [[TEXT.cancel, { type: "back" }]]);
         return;
       }
       const target = playing ? view.sheet?.target : undefined;
@@ -133,7 +146,7 @@ export function createOverlay(onUi, tooltip) {
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
         show(question, [], [[eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
-        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(ally) });
+        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(state, ally) });
         card.style.border = "none";
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */

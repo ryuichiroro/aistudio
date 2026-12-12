@@ -8,13 +8,14 @@ import { itemById } from "../data/items.js";
 import { TILE } from "../data/dungeon.js";
 import { BOARD_TEXT } from "../data/board-view.js";
 import { graveAt } from "../core/graves.js";
+import { effectChip, unitEffects } from "./effects.js";
 import { decoAt } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * cell にあるものの名前（上から 敵・仲間・アイテム・墓・階段・飾り）。見たことのないマス・何もないマスは空。主人公は出さない。
+ * cell にあるものの名前（上から 敵・仲間・アイテム・墓・階段・飾り）。見たことのないマス・何もないマスは空。敵と仲間の一時的な効果（GD 62 章）は名前の次の行。主人公は出さない。
  * ボス部屋の中は景色の飾りを描かないので、飾りの名前も出さない。
  * @param {GameState} state
  * @param {Point} cell
@@ -29,10 +30,14 @@ export function cellNames(state, cell) {
   const at = (/** @type {import("../core/body.js").Body} */ u) => covers(u, cell);
   /** @type {string[]} */
   const names = [];
+  const effects = (/** @type {import("../core/monster.js").Monster} */ u) => { const list = unitEffects(state, u); if (list.length > 0) names.push(`　${list.map(effectChip).join("・")}`); };
   if (visible) {
-    for (const m of state.monsters) if (at(m)) names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : monsterName(m));
+    for (const m of state.monsters) if (at(m)) {
+      names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : monsterName(m));
+      if (!m.disguised && !m.under) effects(m);
+    }
     for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);
-    for (const a of state.allies) if (at(a)) names.push(BOARD_TEXT.ally(monsterName(a)));
+    for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); }
     for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
   }
   const grave = graveAt(state, cell);

@@ -1,0 +1,37 @@
+// 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 名前・説明・色と、盤面の印の大きさ。
+import { COLOR } from "@kit/styles";
+import { SKILL_RULES } from "./skills.js";
+
+const rate = (/** @type {number} */ n) => `${Math.round(n * 1000) / 10}%`;
+
+/**
+ * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色。tip の引数は量（倍率・割合）。
+ * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "charm" | "recruit" | "lure", Readonly<{ name: string, good: boolean, color: string, tip: (amount: number) => string }>>>}
+ */
+export const EFFECTS = Object.freeze({
+  boost: { name: "奮い立ち", good: true, color: COLOR.hot, tip: (n) => `攻撃が ${n} 倍（自分と仲間）` },
+  atkUp: { name: "攻撃↑", good: true, color: COLOR.success, tip: (n) => `攻撃が ${n} 倍` },
+  defUp: { name: "防御↑", good: true, color: COLOR.cold, tip: (n) => `防御が ${n} 倍` },
+  atkDown: { name: "攻撃↓", good: false, color: COLOR.danger, tip: (n) => `攻撃が ${n} 倍に下がっている` },
+  defDown: { name: "防御↓", good: false, color: COLOR.danger, tip: (n) => `防御が ${n} 倍に下がっている` },
+  sleep: { name: "眠り", good: false, color: COLOR.cold, tip: () => "動けない。攻撃を受けると起きる" },
+  poison: { name: "毒", good: false, color: COLOR.rare, tip: () => `毎ターン、最大 HP の ${rate(SKILL_RULES.poison.ratio)} ずつ減る（HP 1 で止まる）` },
+  bind: { name: "足止め", good: false, color: COLOR.earth, tip: () => "移動できない。攻撃はできる" },
+  charm: { name: "なつき", good: true, color: COLOR.accent, tip: () => "次に倒した普通の敵が、必ず仲間になりたがる" },
+  recruit: { name: "招き笛", good: true, color: COLOR.accent, tip: (n) => `この階にいる間、仲間になる確率 +${rate(n)}` },
+  lure: { name: "ぬし寄せ", good: true, color: COLOR.rare, tip: (n) => `この階にいる間、ぬしの出現率が ${n} 倍` },
+});
+
+export const EFFECT_TEXT = Object.freeze({
+  title: "一時的な効果",
+  none: "なし",
+  /** 短い札 @param {string} name @param {number | null} turns 残りターン（ターンで切れないものは null） */
+  chip: (name, turns) => (turns === null ? name : `${name} ${turns}`),
+  /** 乗せたときの説明 @param {string} name @param {number | null} turns @param {string} tip */
+  tip: (name, turns, tip) => `${name}${turns === null ? "" : `（残り ${turns} ターン）`}\n${tip}`,
+  /** ステータス画面の 1 行 @param {string} name @param {number | null} turns @param {string} tip */
+  row: (name, turns, tip) => `　${name}${turns === null ? "" : `（残り ${turns} ターン）`}— ${tip}`,
+});
+
+/** 盤面のキャラの左上に出す印（ドット）: 三角の大きさと間隔、縁の色 */
+export const EFFECT_MARK = Object.freeze({ size: 4, gap: 1, rim: COLOR.void });

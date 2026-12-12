@@ -183,8 +183,6 @@ export const TEXT = Object.freeze({
   sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
   /** @param {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} bonus */
   bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
-  /** @param {number} turns */
-  effectBoost: (turns) => `奮い立ち（残り ${turns}）`,
   /** @param {string} slot @param {string} name */
   unequipButton: (slot, name) => `外す: ${slot} ${name}`,
   /** @param {string} item */
@@ -200,8 +198,6 @@ export const TEXT = Object.freeze({
   /** @param {string} key @param {string} name @param {string} desc @param {number} cd */
   skillButtonTip: (key, name, desc, cd) => `{[${key}] }${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
   skillEmptyTip: "まだスキルがない。レベルが上がると覚える",
-  /** @param {string[]} effects */
-  sheetEffects: (effects) => `一時的な効果 ${effects.length > 0 ? effects.join("・") : "なし"}`,
   /** @param {{ kills: number, recruits: number, turn: number }} s */
   sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
   sheetClose: "閉じる{（Esc）}",
@@ -215,11 +211,7 @@ export const TEXT = Object.freeze({
   sheetUseSkills: (on) => `スキルを使う: ${on ? "使う" : "使わない"}`,
   /** @param {boolean} on */
   skillToggle: (on) => (on ? "スキルを使わせない" : "スキルを使わせる"),
-  /** @param {number} atk @param {number} def @param {number} turns */
-  effectBuff: (atk, def, turns) => `能力アップ（${atk !== 1 ? `攻撃 ×${atk}` : `防御 ×${def}`}、残り ${turns}）`,
   ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め" }),
-  /** @param {string} name @param {number} turns */
-  effectAil: (name, turns) => `${name}（残り ${turns}）`,
   /** @param {string[]} names */
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */

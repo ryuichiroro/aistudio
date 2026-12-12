@@ -1,4 +1,5 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
+import { drawEffectMarks, unitEffects } from "./effects.js";
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
@@ -190,6 +191,9 @@ export function createBoard(onResize) {
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
       const hero = heroImage(state.player.equipment, facing, pose, index);
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
+      for (const u of [...state.monsters.filter((m) => !m.disguised && !m.under && inCells(visible, m, width)), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
+        drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
+      }
       if (preview) drawPreview(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const p of ambientParticles(themeKey(state.theme, state.look), w, h, cell, timeMs, reduced)) {

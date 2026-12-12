@@ -1,6 +1,7 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
+import { createEffectChip, effectTip, unitEffects } from "./effects.js";
 import { PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
@@ -24,9 +25,10 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
  * レベルが上がった仲間のカードには、上がった能力を ALLY_NEWS_MS の間だけ短く出す（GD 35.1。消えるときに自分で描き直す）。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
+ * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果の説明
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
  */
-export function createAllyCards(onSelect, onTactic) {
+export function createAllyCards(onSelect, onTactic, tooltip) {
   const element = document.createElement("div");
   const head = document.createElement("div");
   Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background });
@@ -65,8 +67,8 @@ export function createAllyCards(onSelect, onTactic) {
       title.style.color = selected ? THEME.accent : THEME.muted;
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
-      const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp }));
-      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, news.get(r.a.id)?.text])]);
+      const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
+      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, news.get(r.a.id)?.text, r.effects])]);
       if (key === shown) return;
       shown = key;
       list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
@@ -76,7 +78,14 @@ export function createAllyCards(onSelect, onTactic) {
         list.replaceChildren(empty);
         return;
       }
-      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", onSelect, onTactic)));
+      list.replaceChildren(...rows.map(({ a, name, maxHp, effects }, i) => {
+        const chips = effects.map((e) => { // 一時的な効果の札（GD 62 章）
+          const chip = createEffectChip(e);
+          tooltip.attach(chip, () => effectTip(e));
+          return chip;
+        });
+        return card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", chips, onSelect, onTactic);
+      }));
     },
   };
   return self;
@@ -88,11 +97,12 @@ export function createAllyCards(onSelect, onTactic) {
  * @param {string} name
  * @param {number} maxHp
  * @param {string} note レベルアップの短い文（なければ空）
+ * @param {HTMLElement[]} chips 一時的な効果の札
  * @param {(id: number) => void} onSelect
  * @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, name, maxHp, note, onSelect, onTactic) {
+function card(a, name, maxHp, note, chips, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   Object.assign(el.style, {
@@ -118,6 +128,12 @@ function card(a, name, maxHp, note, onSelect, onTactic) {
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
   body.append(text, numbers, bar);
+  if (chips.length > 0) {
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "3px", marginTop: "3px" });
+    row.append(...chips);
+    body.append(row);
+  }
   if (note) {
     const el = document.createElement("div");
     el.textContent = note;

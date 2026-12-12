@@ -90,6 +90,9 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} diff */
   askDiff: (diff) => `付け替えると: ${diff}`,
   askSame: "能力の差はない",
+  wearAlly: "仲間に装備する",
+  /** @param {string} name @param {number} before @param {number} after */
+  compareStat: (name, before, after) => `${name} ${before} → ${after}`,
   /** @param {string} name @param {number} n */
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
 

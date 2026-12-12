@@ -12,10 +12,10 @@ import { canSwap, canWear } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
-/** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5） */
+/** @typedef {{ step: "menu" | "swap" | "wear" | "rest" | "revive", cursor: number, asked?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、wear: 装備する仲間を選ぶ（GD 62 章）、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5） */
 /**
- * 1 つの選択肢。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。
- * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true }} FootOption
+ * 1 つの選択肢。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。wearer は足元の装備品を着ける仲間（比較を出す）。
+ * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, wearer?: number }} FootOption
  */
 
 /**
@@ -98,13 +98,14 @@ export function footTitle(state, foot) {
   const kind = itemAt(state, state.player);
   const name = kind ? itemById(kind).name : "";
   if (foot.asked && foot.step === "menu") return `${PLAY_TEXT.askTitle(name)}{\n（${PLAY_TEXT.askHint}）}`;
+  if (foot.step === "wear") return TEXT.equipWho(name);
   return foot.step === "menu" ? TEXT.footTitle(name) : TEXT.footSwapTitle(name);
 }
 
 /**
  * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
  * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない。
- * 足元が装備品なら、どちらも 2 番目に 装備する（持ち物がいっぱいでも選べる）が入る。
+ * 足元が装備品なら、どちらも 2 番目に 装備する（持ち物がいっぱいでも選べる）が入り、仲間がいれば 3 番目に 仲間に装備する（wear の一覧へ）も入る。
  * rest は みんなの HP を回復 / 仲間をよみがえらせる / （アイテムもあれば）足元のアイテム / あとで。revive は倒れた仲間（新しい順）→ 戻る。
  * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。
  * @param {GameState} state
@@ -122,9 +123,18 @@ export function footOptions(state, foot) {
       action: /** @type {Action} */ ({ type: "swap", give: { slot } }),
     })),
   ];
+  if (foot.step === "wear") {
+    return [
+      ...state.allies.map((a) => /** @type {FootOption} */ ({ label: monsterName(a), disabled: !canWear(state, a.id), action: { type: "wear", target: a.id }, wearer: a.id })),
+      { label: TEXT.footBack, disabled: false, back: true },
+    ];
+  }
   if (foot.step === "swap") return [...swaps, { label: TEXT.footBack, disabled: false, back: true }];
   /** @type {FootOption[]} 装備品だけに出す（GD 42 章） */
-  const wear = canWear(state) ? [{ label: TEXT.footWear, disabled: false, action: { type: "wear" } }] : [];
+  const wear = canWear(state) ? [
+    { label: TEXT.footWear, disabled: false, action: { type: "wear" } },
+    ...(state.allies.length > 0 ? [/** @type {FootOption} */ ({ label: PLAY_TEXT.wearAlly, disabled: false, next: "wear" })] : []),
+  ] : [];
   if (foot.asked) {
     const full = state.inventory.length >= INVENTORY_MAX;
     return [

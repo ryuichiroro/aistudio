@@ -15,6 +15,7 @@ import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { createSwipe } from "@kit/input";
 import { createTooltip } from "@kit/tooltip";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
+import { createEffectBar } from "./effects.js";
 import { createStatusBar } from "./status-bar.js";
 import { createNameEntry } from "./name-entry.js";
 import { createBoard } from "./board.js";
@@ -93,16 +94,19 @@ export function createRenderer(root, handlers) {
     const rect = root.getBoundingClientRect();
     handlers.onUse(index, x - rect.left, y - rect.top);
   });
-  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }));
+  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), tooltip);
   const pad = createTouchPad(handlers.onInput);
   const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
-  board.element.append(panel.latest);
+  const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
+  board.element.append(panel.latest, effects.element);
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
   });
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
     if (!last || last.status !== "playing" || !lastView?.started) return null;
+    const effect = effects.tipAt(x, y);
+    if (effect) return effect;
     const cell = board.cellAt(x, y);
     const names = cellNames(last, cell);
     return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
@@ -208,7 +212,7 @@ export function createRenderer(root, handlers) {
         if (state.seed !== last.seed || state.turn < last.turn) fx.clear(); // 新しい冒険
         else fx.play(state, now, view.fxSpeed, last);
       }
-      if (state !== last) tooltip.hide();
+      if (state !== last) { tooltip.hide(); effects.update(state); }
       last = state;
       lastView = view;
       showKeys(view.keys);

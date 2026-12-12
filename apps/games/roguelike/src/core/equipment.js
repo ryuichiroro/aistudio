@@ -42,7 +42,7 @@ export function wearerOf(state, who) {
  * @param {Wearer} who
  * @returns {string}
  */
-function wearerName(state, who) {
+export function wearerName(state, who) {
   const ally = who === "player" ? null : state.allies.find((a) => a.id === who);
   return ally ? monsterName(ally) : heroName(state);
 }

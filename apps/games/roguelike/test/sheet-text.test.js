@@ -22,7 +22,7 @@ test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個
   const card = cardModel(s.allies[0]);
   assert.deepEqual([card.name, card.species, card.badges, card.equipment], ["モコリ", null, [], []]);
   assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(5).fill("★★★☆☆9"));
-  assert.match(allyNotes(s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
+  assert.match(allyNotes(s, s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
 });
 
 test("モンスターのカード: 種族名は名前と違うときだけ、印は色違い・ぬしのときだけ、スキルは名前と説明、装備は補正込み", () => {

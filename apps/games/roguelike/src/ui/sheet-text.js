@@ -10,6 +10,7 @@ import { critChance, evadeChance, hitChance } from "../core/gear-effects.js";
 import { expForNext } from "../core/progress.js";
 import { countOf } from "../core/level-choice.js";
 import { passiveById } from "../data/passives.js";
+import { effectLines } from "./effects.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -34,8 +35,6 @@ export function ivStars(iv) {
 export function playerSheet(state) {
   const p = state.player;
   const stats = playerPower(state);
-  /** @type {string[]} */
-  const effects = [...(state.boost ? [TEXT.effectBoost(state.boost.turns)] : []), ...statusTexts(p)];
   return {
     title: heroName(state),
     lines: [
@@ -46,7 +45,7 @@ export function playerSheet(state) {
       ...equipmentLines(p.equipment),
       ...skillLines(p),
       ...passiveLines(p.passives),
-      TEXT.sheetEffects(effects),
+      ...effectLines(state, p),
       TEXT.sheetRecord(state),
     ],
   };
@@ -54,11 +53,12 @@ export function playerSheet(state) {
 
 /**
  * 仲間のステータス画面で、カードの下に足す行: EXP（次まで）・スキルを使うか・一時的な効果。
+ * @param {GameState} state
  * @param {Ally} ally
  * @returns {string[]}
  */
-export function allyNotes(ally) {
-  return [CARD_TEXT.exp(ally.exp, expToNext(ally)), TEXT.sheetUseSkills(ally.useSkills), TEXT.sheetEffects(statusTexts(ally))];
+export function allyNotes(state, ally) {
+  return [CARD_TEXT.exp(ally.exp, expToNext(ally)), TEXT.sheetUseSkills(ally.useSkills), ...effectLines(state, ally)];
 }
 
 /**
@@ -79,16 +79,6 @@ export function skillLines(unit) {
 export function passiveLines(passives = []) {
   const rows = [...new Set(passives)].map((id) => { const p = passiveById(id); return PLAY_TEXT.passiveRow(p.name, countOf(passives, id), p.max, p.desc); });
   return [PLAY_TEXT.passiveTitle, ...(rows.length > 0 ? rows : [PLAY_TEXT.passiveNone])];
-}
-
-/**
- * 能力アップと状態異常の表示。
- * @param {{ ail: import("../core/skills.js").Ailments, buff: import("../core/skills.js").Buff | null }} unit
- * @returns {string[]}
- */
-export function statusTexts(unit) {
-  const ails = /** @type {(keyof typeof TEXT.ailNames)[]} */ (["sleep", "poison", "bind"]).filter((k) => unit.ail[k] > 0).map((k) => TEXT.effectAil(TEXT.ailNames[k], unit.ail[k]));
-  return [...(unit.buff ? [TEXT.effectBuff(unit.buff.atk, unit.buff.def, unit.buff.turns)] : []), ...ails];
 }
 
 /**

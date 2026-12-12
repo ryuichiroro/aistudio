@@ -1,14 +1,14 @@
 // 足元のアイテムの交換（GD 26.3）: 手放すもの（持ち物か、主人公が装備しているもの）を足元に置き、足元のアイテムを持ち物に入れる。draft を書き換える。
-import { heroName } from "./hero-name.js";
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
 import { itemAt, pickUp } from "./items.js";
-import { clampHp, equip } from "./equipment.js";
+import { clampHp, equip, wearerName, wearerOf } from "./equipment.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./equipment.js").EquipSlot} EquipSlot */
+/** @typedef {import("./equipment.js").Wearer} Wearer */
 /** @typedef {{ index: number } | { slot: EquipSlot }} SwapGive 手放すもの: 持ち物の index 番目か、主人公の slot の装備 */
 
 /**
@@ -51,31 +51,38 @@ export function swapItem(draft, give) {
 }
 
 /**
- * 足元のアイテムを主人公がその場で装備できるか（足元が装備品なら、持ち物がいっぱいでもできる）。
+ * 足元のアイテムを who がその場で装備できるか（足元が装備品なら、持ち物がいっぱいでもできる）。
  * @param {GameState} state
+ * @param {Wearer} [who] 主人公か仲間の id
  * @returns {boolean}
  */
-export function canWear(state) {
+export function canWear(state, who = "player") {
   const foot = itemAt(state, state.player);
-  return foot !== null && itemById(foot).effect === "equip";
+  return foot !== null && itemById(foot).effect === "equip" && wearerOf(state, who) !== null;
 }
 
 /**
- * 足元の装備品を主人公が装備する（canWear のときだけ呼ぶ）。外した品は持ち物に入れ、いっぱいなら足元に置く。
+ * 足元の装備品を who が装備する（canWear のときだけ呼ぶ）。外した品は持ち物に入れ、いっぱいなら足元に置く。
  * @param {GameState} draft
+ * @param {Wearer} [who]
  */
-export function wearItem(draft) {
+export function wearItem(draft, who = "player") {
   const p = draft.player;
   if (draft.inventory.length < INVENTORY_MAX) {
     pickUp(draft);
-    equip(draft, draft.inventory.length - 1, "player");
+    equip(draft, draft.inventory.length - 1, who);
     return;
   }
   const at = draft.items.findIndex((it) => it.x === p.x && it.y === p.y);
   const item = itemById(draft.items[at].kind);
   const slot = /** @type {EquipSlot} */ (item.slot);
-  const old = p.equipment[slot];
-  if (old) { swapItem(draft, { slot }); } // いっぱいなので、外した品が足元に残り、足元の品を着ける
-  else { draft.items.splice(at, 1); p.equipment[slot] = item.id; clampHp(draft, "player"); }
-  pushLog(draft, MESSAGES.equipped(heroName(draft), item.name));
+  const { equipment } = /** @type {{ equipment: import("./equipment.js").Equipment }} */ (wearerOf(draft, who));
+  const old = equipment[slot];
+  equipment[slot] = item.id;
+  if (old) { // いっぱいなので、外した品が足元に残る
+    draft.items[at] = { kind: old, x: p.x, y: p.y };
+    pushLog(draft, MESSAGES.swapped(itemById(old).name, item.name));
+  } else draft.items.splice(at, 1);
+  clampHp(draft, who);
+  pushLog(draft, MESSAGES.equipped(wearerName(draft, who), item.name));
 }

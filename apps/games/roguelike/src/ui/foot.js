@@ -3,6 +3,8 @@ import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
 import { setKeyText } from "./key-text.js";
+import { itemAt } from "../core/items.js";
+import { createGearCompare } from "./gear-compare.js";
 import { footDetail } from "./play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -42,13 +44,15 @@ export function createFootDialog(handlers) {
       if (key === shown) return;
       shown = key;
       setKeyText(title, footTitle(state, foot));
-      const text = foot.step === "menu" ? footDetail(state).join("\n") : foot.step === "rest" ? PLAY_TEXT.restNote : "";
+      const text = foot.step === "menu" ? footDetail(state).join("\n") : foot.step === "wear" ? footDetail(state)[0] : foot.step === "rest" ? PLAY_TEXT.restNote : "";
+      const kind = itemAt(state, state.player);
       detail.textContent = text;
       detail.style.display = text ? "block" : "none";
       buttons.replaceChildren(...options.map((o, i) => {
         const b = document.createElement("button");
         b.type = "button";
         setKeyText(b, TEXT.footOption(i, o.label));
+        if (o.wearer !== undefined && kind) b.append(createGearCompare(state, kind, o.wearer)); // 今の装備との比較（GD 62 章）
         const current = i === foot.cursor;
         Object.assign(b.style, {
           font: "inherit", textAlign: "left", color: o.disabled ? THEME.muted : THEME.text, background: "transparent",

@@ -131,10 +131,15 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "skill", slot });
     },
     /**
-     * 使う相手を番号で選ぶ（相手選びの画面が開いているときだけ）。届かない仲間は選べない。
+     * 使う相手・装備する相手を番号で選ぶ（相手選びの画面が開いているときだけ）。届かない仲間は選べない。
      * @param {number} index 0 は自分、1 からは仲間の並び順
      */
     chooseGive(index) {
+      if (view.equipPick !== null && !view.givePick) {
+        const target = index === 0 ? "player" : ctx.state().allies[index - 1]?.id;
+        if (target !== undefined) handleUi({ type: "equipTo", target });
+        return;
+      }
       const option = view.givePick && giveView(ctx.state(), view.givePick)?.options[index];
       if (option && !option.disabled) handleUi({ type: "giveTo", target: option.target });
     },
@@ -196,7 +201,7 @@ export function createCommands(ctx) {
       if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
       else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
       else if (input.type === "slot") { this.chooseFoot(input.index); return; }
-      else if (input.type === "close") view.foot = foot.step === "swap" || foot.step === "revive" ? backToMenu(ctx.state(), foot) : null;
+      else if (input.type === "close") view.foot = ["swap", "wear", "revive"].includes(foot.step) ? backToMenu(ctx.state(), foot) : null;
       else if (input.type === "foot") view.foot = null;
       ctx.redraw();
     },

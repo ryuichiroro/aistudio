@@ -106,7 +106,7 @@ export { createGame };
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir, target?: "player" | number }
- *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear" }
+ *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear", target?: "player" | number }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
@@ -240,7 +240,7 @@ export function reduce(state, action) {
     case "swap":
       return canSwap(state, action.give) ? playTurn(state, (draft) => swapItem(draft, action.give)) : state;
     case "wear":
-      return canWear(state) ? instant(state, wearItem) : state;
+      return canWear(state, action.target) ? instant(state, (draft) => wearItem(draft, action.target)) : state;
     case "drop":
       return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
     case "equip":
