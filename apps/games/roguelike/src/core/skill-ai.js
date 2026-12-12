@@ -1,4 +1,5 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
+import { addBuff, wantsBuff } from "./buffs.js";
 import { heroName } from "./hero-name.js";
 import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
@@ -81,7 +82,7 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
         targets = seen.filter((f) => distance(user, f) <= range && f.ail[ail] === 0).slice(0, 1);
       } else if (kind === "buff") {
         const near = seen.some((f) => distance(user, f) <= BUFF_WHEN_FOE_WITHIN);
-        targets = near && !user.buff ? friends.filter((f) => f === user || (distance(user, f) <= range && !f.buff)) : [];
+        targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];
       } else if (kind === "strike") {
         targets = adjacent.slice(0, 1);
       } else if (adjacent.length === 0) {
@@ -159,14 +160,14 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         break;
       }
       case "buff":
-        t.buff = { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: skill.turns ?? 1 };
+        addBuff(t, { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: skill.turns ?? 1 });
         pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "boost" });
         pushLog(draft, MESSAGES.skillBuff(name));
         break;
       case "status": {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
         if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); continue; }
-        t.ail[ail] = skill.turns ?? 1;
+        t.ail[ail] = Math.max(t.ail[ail], skill.turns ?? 1); // 短いもので縮めない
         pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
         pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
         break;

@@ -1,4 +1,5 @@
 // アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
+import { addBoost } from "./buffs.js";
 import { inBounds, isDir, toIndex } from "@kit/grid";
 import { ITEMS, RARITIES, RARITY_RATES, isAimed, isGiven, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
@@ -217,7 +218,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
     }
     case "boost": {
       const turns = item.turns ?? 0;
-      draft.boost = { turns, rate: item.amount };
+      draft.boost = addBoost(draft.boost, { turns, rate: item.amount });
       for (const u of [p, ...draft.allies]) pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "boost" });
       pushLog(draft, MESSAGES.boosted(item.name, turns));
       break;

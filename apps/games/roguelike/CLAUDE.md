@@ -13,6 +13,7 @@
 - `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
 - `src/core/body.js` … 体の大きさ（大物は 2×2）。駒どうしの距離・隣接・重なりは chebyshev や x・y の比較ではなく、ここの distance・canReach・covers を使う
 - `src/core/corridors.js`・`waypoints.js`・`doors.js` … 通路のつなぎ方、道しるべ（チェックポイント）、大物が入口をあける処理（GD 53 章）
+- `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/card-model.js`・`ui/rank-aura.js`・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文）のテスト

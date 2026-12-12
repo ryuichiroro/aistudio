@@ -155,3 +155,6 @@ export const RUN_CLOCK = Object.freeze({ key: "aistudio.roguelike.run-time", ver
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
 export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 16 });
+
+/** 能力アップ・ダウンの重ねがけ（GD 63 章）: 合わせた倍率の上限 max（攻撃・防御それぞれ）と下限 min、奮い立ちの上限 boostMax */
+export const BUFF_STACK = Object.freeze({ max: 2.5, min: 0.3, boostMax: 2 });

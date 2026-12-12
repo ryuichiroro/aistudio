@@ -91,7 +91,7 @@ export { createGame };
  * @property {import("./tactics.js").Retreat} retreat 主人公が敵から遠ざかった連続の数と撤退モードの残り（GD 26.6）
  * @property {number} [stuck] 仲間が誰も敵に近づけないターンが続いた数（GD 39 章）
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
- * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
+ * @property {import("./buffs.js").Boost | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
  * @property {import("./level-choice.js").LevelChoice | null} [levelChoice] レベルアップで選ぶのを待っている選択肢（GD 47 章）
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）

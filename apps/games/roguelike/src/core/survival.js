@@ -1,4 +1,5 @@
 // 満腹度と自然回復（GD 8・10 章）。1 ターンの終わりに 1 回呼ぶ。仲間は満腹度を持たず常に回復する。
+import { tickBoost } from "./buffs.js";
 import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
@@ -19,8 +20,8 @@ import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } fr
 export function tickSurvival(draft) {
   for (const a of draft.allies) regenerateTimes(a, allyPower(a).hp, specialAmount(a.equipment, "regen"));
   if (draft.boost && draft.boost.turns > 0) {
-    draft.boost = { ...draft.boost, turns: draft.boost.turns - 1 };
-    if (draft.boost.turns === 0) { draft.boost = null; pushLog(draft, MESSAGES.boostEnd); }
+    draft.boost = tickBoost(draft.boost);
+    if (!draft.boost) pushLog(draft, MESSAGES.boostEnd);
   }
   const p = draft.player;
   const interval = SATIETY.decayInterval * Math.max(1, partySpecial(draft, "slowHunger"));

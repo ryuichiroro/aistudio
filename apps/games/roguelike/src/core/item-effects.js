@@ -1,4 +1,5 @@
 // アイテムの効果のうち、敵に向けるものと P16 で足したもの（GD 9 章・19 章）。使う流れ（持ち物から取り除く・ターン）は items.js。
+import { addBuff } from "./buffs.js";
 import { step } from "@kit/grid";
 import { FLOORS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
@@ -42,7 +43,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
     case "guard": {
       const turns = item.turns ?? 0;
       for (const u of party) {
-        u.buff = { atk: u.buff?.atk ?? 1, def: item.amount, turns };
+        addBuff(u, { atk: 1, def: item.amount, turns });
         pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "boost" });
       }
       pushLog(draft, MESSAGES.guarded(item.name, turns));
@@ -53,7 +54,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       const foes = visibleFoes(draft);
       const turns = item.turns ?? 0;
       for (const m of foes) {
-        if (item.effect === "weaken") m.buff = { atk: item.amount, def: m.buff?.def ?? 1, turns };
+        if (item.effect === "weaken") addBuff(m, { atk: item.amount, def: 1, turns });
         else m.ail.poison = Math.max(m.ail.poison, turns);
         pushEvent(draft, { kind: "effect", at: centerOf(m), effect: item.effect === "weaken" ? "bind" : "poison" });
       }

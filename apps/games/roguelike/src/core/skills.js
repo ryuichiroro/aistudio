@@ -1,13 +1,14 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
+import { tickBuff } from "./buffs.js";
 import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {{ id: string, cd: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える） */
 /** @typedef {{ sleep: number, poison: number, bind: number }} Ailments 状態異常の残りターン（0 なら無し） */
-/** @typedef {{ atk: number, def: number, turns: number }} Buff 能力アップ（倍率と残りターン） */
+/** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
 
 /** @returns {Ailments} 状態異常なし */
@@ -117,7 +118,7 @@ export function answerLearn(draft, forget) {
 export function tickStatus(draft, maxHpOf) {
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
-    if (u.buff) u.buff = u.buff.turns > 1 ? { ...u.buff, turns: u.buff.turns - 1 } : null;
+    if (u.buff) u.buff = tickBuff(u.buff);
     if (u.ail.poison > 0) {
       const loss = Math.max(SKILL_RULES.poison.min, Math.floor(maxHpOf(u) * SKILL_RULES.poison.ratio));
       u.hp = Math.max(1, u.hp - loss);

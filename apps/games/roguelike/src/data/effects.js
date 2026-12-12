@@ -25,6 +25,8 @@ export const EFFECTS = Object.freeze({
 export const EFFECT_TEXT = Object.freeze({
   title: "一時的な効果",
   none: "なし",
+  /** 重なっているときの合わせた倍率 @param {number} total */
+  total: (total) => `。重ねて合計 ${total} 倍`,
   /** マスの説明に出す短い文 @param {string} name @param {number | null} turns 残りターン（ターンで切れないものは null） */
   chip: (name, turns) => (turns === null ? name : `${name} ${turns}`),
   /** 乗せたときの説明 @param {string} name @param {number | null} turns @param {string} tip */

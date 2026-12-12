@@ -2,15 +2,16 @@
 import { createSpriteCanvas } from "@kit/pixel";
 import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT } from "../data/effects.js";
 import { EFFECT_ICONS } from "../data/sprites/index.js";
+import { boostParts, buffParts } from "../core/buffs.js";
 import { THEME } from "../data/view.js";
 import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/skill-ai.js").Unit} Unit 主人公・仲間・敵 */
-/** 効果 1 つ。turns は残りターン（ターンで切れなければ null） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number }} Effect */
+/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number }} Effect */
 
 /**
- * unit にかかっている効果（良いもの → 悪いものの順）。主人公だけ、この階の間の効果なども入る。奮い立ちは主人公と仲間。
+ * unit にかかっている効果（良いもの → 悪いものの順。能力アップは重ねた分を 1 つずつ）。主人公だけ、この階の間の効果なども入る。奮い立ちは主人公と仲間。
  * @param {GameState} state
  * @param {Unit} unit
  * @returns {Effect[]}
@@ -18,12 +19,16 @@ import { makePixelated } from "./sprite-cache.js";
 export function unitEffects(state, unit) {
   /** @type {Effect[]} */
   const out = [];
-  const add = (/** @type {Effect["id"]} */ id, /** @type {number | null} */ turns, amount = 0) => { out.push({ id, turns, amount }); };
+  const add = (/** @type {Effect["id"]} */ id, /** @type {number | null} */ turns, amount = 0, /** @type {number | undefined} */ total = undefined) => { out.push({ id, turns, amount, ...(total === undefined ? {} : { total }) }); };
   const hero = !("species" in unit);
-  if (state.boost && state.boost.turns > 0 && (hero || state.allies.some((a) => a === unit))) add("boost", state.boost.turns, state.boost.rate);
-  const buff = unit.buff;
-  if (buff && buff.atk !== 1) add(buff.atk > 1 ? "atkUp" : "atkDown", buff.turns, buff.atk);
-  if (buff && buff.def !== 1) add(buff.def > 1 ? "defUp" : "defDown", buff.turns, buff.def);
+  if (state.boost && state.boost.turns > 0 && (hero || state.allies.some((a) => a === unit))) {
+    const parts = boostParts(state.boost);
+    for (const p of parts) add("boost", p.turns, p.rate, parts.length > 1 ? state.boost.rate : undefined);
+  }
+  for (const [key, up, down] of /** @type {const} */ ([["atk", "atkUp", "atkDown"], ["def", "defUp", "defDown"]])) {
+    const parts = buffParts(unit.buff).filter((p) => p[key] !== 1);
+    for (const p of parts) add(p[key] > 1 ? up : down, p.turns, p[key], parts.length > 1 ? unit.buff?.[key] : undefined);
+  }
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
   if (unit.ail.poison > 0) add("poison", unit.ail.poison);
@@ -41,9 +46,14 @@ export function effectChip(e) {
   return EFFECT_TEXT.chip(EFFECTS[e.id].name, e.turns);
 }
 
+/** 効果の説明。重なっていれば合わせた倍率も @param {Effect} e @returns {string} */
+function describe(e) {
+  return EFFECTS[e.id].tip(e.amount) + (e.total === undefined ? "" : EFFECT_TEXT.total(e.total));
+}
+
 /** 乗せたときの説明 @param {Effect} e @returns {string} */
 export function effectTip(e) {
-  return EFFECT_TEXT.tip(EFFECTS[e.id].name, e.turns, EFFECTS[e.id].tip(e.amount));
+  return EFFECT_TEXT.tip(EFFECTS[e.id].name, e.turns, describe(e));
 }
 
 /**
@@ -53,7 +63,7 @@ export function effectTip(e) {
  * @returns {string[]}
  */
 export function effectLines(state, unit) {
-  const rows = unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, EFFECTS[e.id].tip(e.amount)));
+  const rows = unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, describe(e)));
   return rows.length > 0 ? [EFFECT_TEXT.title, ...rows] : [`${EFFECT_TEXT.title} ${EFFECT_TEXT.none}`];
 }
 
@@ -103,7 +113,7 @@ export function createEffectBar() {
 }
 
 /**
- * 盤面のキャラの左上に、効果ごとの小さな三角（良い効果は上向き、悪い効果は下向き）を並べる。
+ * 盤面のキャラの左上に、効果ごとの小さな三角（良い効果は上向き、悪い効果は下向き）を並べる。同じ効果が重なっていても印は 1 つ。
  * @param {CanvasRenderingContext2D} ctx
  * @param {readonly Effect[]} effects
  * @param {number} left キャラの左上（デバイスピクセル）
@@ -112,7 +122,7 @@ export function createEffectBar() {
  */
 export function drawEffectMarks(ctx, effects, left, top, scale) {
   const size = EFFECT_MARK.size * scale;
-  effects.forEach((e, i) => {
+  effects.filter((e, i) => effects.findIndex((x) => x.id === e.id) === i).forEach((e, i) => {
     const x = left + i * (size + EFFECT_MARK.gap * scale);
     const [base, tip] = EFFECTS[e.id].good ? [top + size, top] : [top, top + size];
     ctx.beginPath();
