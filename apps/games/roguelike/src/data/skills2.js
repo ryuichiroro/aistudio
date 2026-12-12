@@ -16,7 +16,16 @@ export const NEW_SKILLS = [
   { id: "moonfire", name: "幻の炎", kind: "ranged", power: 1.0, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵へ青白い炎を飛ばす（攻撃 ×1.0）。味方越しにも届く" },
   { id: "beguile", name: "惑わしのまなざし", kind: "status", ail: "enchant", range: 3, turns: 3, cooldown: 8, desc: "3 マス以内の敵を 3 ターン魅了する（敵と味方を間違える）。中ボス・ボス・ぬしには効かない" },
   { id: "cursekiss", name: "口づけの呪い", kind: "strike", power: 1.2, drain: 0.4, ail: "poison", turns: 4, cooldown: 5, desc: "隣の敵の生気を吸い、与えたダメージの 4 割だけ回復して 4 ターン毒にする（攻撃 ×1.2）" },
+  // 特性を持つ者たちのスキル（GD 86 章）
+  { id: "dawnwing", name: "暁の羽ばたき", kind: "ranged", power: 1.1, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ燃える羽を飛ばす（攻撃 ×1.1）。味方越しにも届く" },
+  { id: "silverward", name: "銀の守り", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 2, turns: 5, cooldown: 8, desc: "自分と 2 マス以内の味方の防御を 5 ターン 1.4 倍" },
+  { id: "gemfang", name: "宝玉の牙", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵に宝玉の牙で食らいつく（攻撃 ×1.6）" },
+  { id: "batflight", name: "夜群れの舞", kind: "ranged", power: 0.9, range: 4, drain: 0.5, cooldown: 4, desc: "まっすぐ 4 マス先までの敵へ翼の群れを放つ（攻撃 ×0.9）。与えたダメージの半分だけ回復する" },
   // ぬし専用の特技（GD 32 章）
+  { id: "nAkenotori", name: "暁天の大翼", kind: "ranged", power: 1.8, range: 5, cooldown: 4, desc: "まっすぐ 5 マス先までの敵を夜明けの炎で焼く（攻撃 ×1.8）。ぬし専用" },
+  { id: "nGinkagami", name: "万華の鏡光", kind: "ranged", power: 1.7, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を幾重にも重なる光で貫く（攻撃 ×1.7）。ぬし専用" },
+  { id: "nHouryuu", name: "宝竜の激昂", kind: "strike", power: 2.3, push: 2, cooldown: 4, desc: "隣の敵に宝玉の体ごとぶつかり、2 マス吹き飛ばす（攻撃 ×2.3）。ぬし専用" },
+  { id: "nYorukou", name: "真夜中の晩餐", kind: "strike", power: 2, drain: 0.7, cooldown: 4, desc: "隣の敵の生気を飲み干す（攻撃 ×2.0）。与えたダメージの 7 割だけ回復する。ぬし専用" },
   { id: "nYomiuta", name: "月のない海の歌", kind: "status", ail: "sleep", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵を歌で 4 ターン眠らせる。ぬし専用" },
   { id: "nKurobara", name: "千夜の香り", kind: "status", ail: "haze", range: 3, turns: 7, cooldown: 6, desc: "3 マス以内の敵の目を香りで 7 ターンかすませる（通常の攻撃の命中率が下がる）。ぬし専用" },
   { id: "nYoiageha", name: "宵闇の大舞踏", kind: "buff", buff: { atk: 1.5, def: 1.3 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.5 倍、防御を 1.3 倍。ぬし専用" },
@@ -55,6 +64,10 @@ export const NEW_SKILLS = [
 
 /** 種族ごとの習得候補（覚えられる Lv） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
 export const NEW_LEARNSETS = {
+  akenotori: { learn: [{ id: "dawnwing", level: 1 }, { id: "glintshot", level: 4 }, { id: "soothe", level: 7 }] },
+  ginkagami: { learn: [{ id: "mirrorbeam", level: 1 }, { id: "silverward", level: 4 }, { id: "soothe", level: 7 }] },
+  houryuu: { learn: [{ id: "gemfang", level: 1 }, { id: "rockbreak", level: 4 }, { id: "shell", level: 7 }] },
+  yorukou: { learn: [{ id: "batflight", level: 1 }, { id: "drowse", level: 4 }, { id: "cursekiss", level: 7 }] },
   yomiuta: { learn: [{ id: "lullsong", level: 1 }, { id: "dewshot", level: 4 }, { id: "soothe", level: 7 }] },
   kurobara: { learn: [{ id: "perfume", level: 1 }, { id: "thornshot", level: 4 }, { id: "leechfang", level: 7 }] },
   yoiageha: { learn: [{ id: "nightdance", level: 1 }, { id: "glintshot", level: 4 }, { id: "drowse", level: 7 }] },
@@ -93,6 +106,11 @@ export const NEW_LEARNSETS = {
 
 /** スキルの id → 属性（演出の見た目） @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */
 export const NEW_ELEMENTS = Object.freeze({
+  dawnwing: "fire", silverward: "light", gemfang: "earth", batflight: "dark",
+  nAkenotori: "fire",
+  nGinkagami: "light",
+  nHouryuu: "light",
+  nYorukou: "dark",
   lullsong: "sound", perfume: "spore", nightdance: "light", moonfire: "dark", beguile: "dark", cursekiss: "dark",
   nYomiuta: "sound",
   nKurobara: "spore",
@@ -133,6 +151,10 @@ export const NEW_ELEMENTS = Object.freeze({
 
 /** 種族 id → ぬしの特技 @type {Readonly<Record<string, string>>} */
 export const NEW_NUSHI_SKILLS = Object.freeze({
+  akenotori: "nAkenotori",
+  ginkagami: "nGinkagami",
+  houryuu: "nHouryuu",
+  yorukou: "nYorukou",
   yomiuta: "nYomiuta",
   kurobara: "nKurobara",
   yoiageha: "nYoiageha",

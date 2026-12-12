@@ -1,4 +1,6 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+import { speciesById } from "../data/monsters.js";
+import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
@@ -160,6 +162,15 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
 function skillChips(a, tooltip) {
   const row = document.createElement("div");
   Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "2px 4px", marginTop: "3px", fontSize: ALLY_SKILLS.fontSize, opacity: a.useSkills ? "1" : ALLY_SKILLS.offOpacity });
+  const { talent } = speciesById(a.species);
+  if (talent) { // 特性はスキルの前に、色を変えて出す（GD 86 章）
+    const { name, desc } = TALENTS[talent];
+    const chip = document.createElement("span");
+    chip.textContent = TALENT_TEXT.chip(name);
+    Object.assign(chip.style, { padding: "0 4px", whiteSpace: "nowrap", border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, color: THEME.accent });
+    tooltip.attach(chip, () => TALENT_TEXT.tip(name, desc));
+    row.append(chip);
+  }
   row.append(...a.skills.map((s) => {
     const skill = skillById(s.id);
     const chip = document.createElement("span");

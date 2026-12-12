@@ -1,7 +1,7 @@
 // モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/monsters3.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
 import { BOSS_SPECIES } from "./boss-species.js";
 import { MORE_SPECIES } from "./monsters2.js";
-import { ENCHANTER_SPECIES, NEW_SPECIES } from "./monsters3.js";
+import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js";
 
 /** @typedef {"hp" | "atk" | "def" | "spd" | "luk"} StatKey */
 /** @typedef {Readonly<Record<StatKey, number>>} StatBlock */
@@ -20,6 +20,7 @@ import { ENCHANTER_SPECIES, NEW_SPECIES } from "./monsters3.js";
  * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
  * @property {readonly string[]} [themes] 出やすい景色の id（あればその景色にだけ出て、重みは SPAWN.nativeWeight。なければどの景色にも重み 1。GD 28 章）
  * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）
+ * @property {import("./talents.js").TalentId} [talent] 特性（いつも働く力。GD 86 章）
  * @property {boolean} [unique] 専用の中ボスなら true（通常の出現の対象外。中ボスとしてだけ出る。GD 24 章。戦い方は data/midbosses.js）
  */
 
@@ -204,6 +205,7 @@ export const SPECIES = Object.freeze([
   ...MORE_SPECIES,
   ...NEW_SPECIES,
   ...ENCHANTER_SPECIES,
+  ...TALENTED_SPECIES,
   ...BOSS_SPECIES,
 ]);
 

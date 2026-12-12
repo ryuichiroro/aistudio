@@ -94,3 +94,79 @@ export const ENCHANTER_SPRITES = Object.freeze({
     .kkkkkkk
   `, 12),
 });
+
+/** 特性を持つ 4 種の絵（GD 86 章） @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
+export const TALENTED_SPRITES = Object.freeze({
+  akenotori: mirrored({ r: "#f06030", R: "#a02838", o: "#ffb040", y: "#ffe890" }, { r: "#6a70f0", R: "#3a2a98", o: "#70d0ff", y: "#e0f8ff" }, `
+    ......ky
+    k....kyo
+    kk...kro
+    krk.krrr
+    kRrkkrrr
+    kRrrkrkr
+    kRorkrro
+    kRorrkro
+    kRoorrkr
+    .kRorrro
+    .kRRrroy
+    ..kRRroy
+    ...kkrro
+    ..kyokro
+    .kyok.ko
+    .kkk...k
+  `, 10),
+  ginkagami: mirrored({ s: "#d0dcec", S: "#8090a8", g: "#e8c050", b: "#80d0ff", w: "#f4fcff" }, { s: "#e8c0d8", S: "#a06888", g: "#c8d0e0", b: "#ff98c0" }, `
+    .....kkg
+    ...kkggg
+    ..kgkbbb
+    .kgkbbbw
+    .kgbbbww
+    kggbkbwb
+    kggbkbbb
+    .kgbbbbb
+    .kgkbbbk
+    ..kgkkbb
+    ...kkggg
+    ..ksskgg
+    .ksSkssS
+    ksSkssSs
+    kskkSsSs
+    .k.kkkkk
+  `, 9),
+  houryuu: mirrored({ g: "#40c890", G: "#1f7a68", c: "#a0fff0", y: "#ffe060", w: "#f0f0e0", p: "#c8f0c0" }, { g: "#c84878", G: "#7a2050", c: "#ffc0e0", y: "#80f0ff", p: "#f8d0d8" }, `
+    k.......
+    wk..k...
+    kwk.kck.
+    .kwkkgkk
+    ..kwkggg
+    ..kkgggc
+    .kgkyggg
+    .kggkggg
+    ..kggggg
+    kkkgkggk
+    kcGkggww
+    kGckkkpp
+    kcGckgpp
+    kGcGkggp
+    .kGkgkgg
+    ..kkkkkk
+  `, 13),
+  yorukou: mirrored({ h: "#4a4468", f: "#e8e0f0", e: "#ff4050", c: "#2a2440", r: "#a02040", g: "#e8c050", W: "#5a4a80", w: "#ffffff" }, { h: "#c8b070", c: "#203848", r: "#2070a0", W: "#48808a", g: "#f0f0f0" }, `
+    ...k....
+    ...kkkkk
+    k..khhhh
+    kk.khhhf
+    kWkkhfff
+    kWWkfkef
+    kWWkffff
+    kWrkkfwk
+    kWrrkkff
+    kWrrrkkg
+    kWWrrcgc
+    .kWWrccg
+    .kkWWccc
+    ..k.kccg
+    ...kkccc
+    ..kkkkkk
+  `, 11),
+});

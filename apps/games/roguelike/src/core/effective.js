@@ -3,6 +3,7 @@ import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { playerStats } from "./stats.js";
 import { monsterStats } from "./monster.js";
+import { withWrath } from "./talents.js";
 import { passiveById } from "../data/passives.js";
 import { bossInfo } from "../data/bosses.js";
 
@@ -83,21 +84,21 @@ export function playerPower(state) {
 }
 
 /**
- * 仲間の能力値（装備とスキルの能力アップの補正込み。奮い立ちは含めない）。
+ * 仲間の能力値（装備・特性の逆鱗・スキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {Ally} ally
  * @returns {Stats}
  */
 export function allyPower(ally) {
-  return withBuff(withBonus(monsterStats(ally), ally.equipment), ally.buff);
+  return withBuff(withWrath(withBonus(monsterStats(ally), ally.equipment), ally), ally.buff);
 }
 
 /**
- * 敵の能力値（スキルの能力アップと、燭台のボスの守りの補正込み）。
+ * 敵の能力値（特性の逆鱗とスキルの能力アップと、燭台のボスの守りの補正込み）。
  * @param {import("./monster.js").Monster} m
  * @returns {Stats}
  */
 export function monsterPower(m) {
-  const stats = withBuff(monsterStats(m), m.buff);
+  const stats = withBuff(withWrath(monsterStats(m), m), m.buff);
   const ward = m.ward ? (bossInfo(m.species)?.ward ?? 0) * m.ward : 0; // 燭台のボスは消えている燭台ごとに守りが上がる（GD 25 章）
   return ward > 0 ? { ...stats, def: Math.round(stats.def * (1 + ward)) } : stats;
 }

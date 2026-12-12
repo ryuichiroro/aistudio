@@ -42,6 +42,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {number} [by] 手下なら呼んだ中ボスの id
  * @property {boolean} [dormant] 眠っている（最初は眠っている種族。近づかれるか傷を負うと起きる。GD 28 章）
  * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
+ * @property {boolean} [reborn] 特性の暁のよみがえりをもう使ったか（仲間は階が変わると戻る。GD 86 章）
  * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
  * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）

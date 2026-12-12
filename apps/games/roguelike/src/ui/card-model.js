@@ -3,6 +3,7 @@ import { EQUIP_SLOTS, STAT_KEYS } from "../data/rules.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { TEXT } from "../data/view.js";
 import { speciesById } from "../data/monsters.js";
+import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
 import { ivTotal, rankOf } from "../core/stats.js";
@@ -14,7 +15,7 @@ import { ivStars } from "./sheet-text.js";
 /** 比べる相手より高い / 低い / 同じか比べない @typedef {"up" | "down" | null} Diff */
 /** @typedef {{ key: import("../data/monsters.js").StatKey, label: string, stars: string, iv: number, ivDiff: Diff, value: string, bonus: string, valueDiff: Diff }} StatRow */
 /**
- * カードの中身。species は名前と違うときだけ（同じなら null）、badges は色違い・ぬしの印、skills の tip は乗せる・長押しの説明、equipment は着けているものだけ
+ * カードの中身。species は名前と違うときだけ（同じなら null）、badges は色違い・ぬしの印、skills は特性（あれば先頭。GD 86 章）とスキルで、tip は乗せる・長押しの説明、equipment は着けているものだけ
  * @typedef {object} CardModel
  * @property {string} name
  * @property {string | null} species
@@ -48,7 +49,7 @@ export function cardModel(ally, rival) {
   const other = rival && allyPower(rival);
   const bonus = /** @type {Partial<Record<string, number>>} */ (equipBonus(ally.equipment));
   const name = monsterName({ ...ally, shiny: false, home: null }); // 色違いは印で見せるので、名前の横の印は付けない
-  const species = speciesById(ally.species).name;
+  const { name: species, talent } = speciesById(ally.species);
   return {
     name,
     species: species === name ? null : species,
@@ -60,7 +61,7 @@ export function cardModel(ally, rival) {
       key, label: CARD_TEXT.statLabels[key], stars: ivStars(ally.ivs[key]), iv: ally.ivs[key], ivDiff: diff(ally.ivs[key], rival?.ivs[key]),
       value: key === "hp" ? `${ally.hp}/${power.hp}` : String(power[key]), bonus: CARD_TEXT.bonus(bonus[key] ?? 0), valueDiff: diff(power[key], other?.[key]),
     })),
-    skills: ally.skills.map((s) => { const k = skillById(s.id); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd) }; }),
+    skills: [...(talent ? [{ name: TALENT_TEXT.chip(TALENTS[talent].name), tip: TALENT_TEXT.tip(TALENTS[talent].name, TALENTS[talent].desc) }] : []), ...ally.skills.map((s) => { const k = skillById(s.id); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd) }; })],
     equipment: EQUIP_SLOTS.flatMap((slot) => {
       const kind = ally.equipment[slot];
       if (!kind) return [];

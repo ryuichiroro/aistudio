@@ -17,6 +17,8 @@ import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
+import { leech, riseAgain, talentAmount } from "./talents.js";
+import { TALENT_TEXT } from "../data/talents.js";
 import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, guardRate, inflict, strikeRate, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
@@ -48,6 +50,7 @@ export function playerAttack(draft, rng, index) {
   damageEnemy(draft, rng, target, damage, draft.player);
   if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, heroName(draft), target, damage);
   extraStrikes(draft, rng, draft.player, target, damage);
+  mirrorBack(draft, target, draft.player, damage);
 }
 
 /**
@@ -88,6 +91,24 @@ function sideDamage(draft, rng, unit, m, amount, text, again = false) {
 }
 
 /**
+ * 敵の特性「鏡の肌」: 攻撃した者へダメージの一部をはね返す（HP 1 で止まり、これでは倒れない）。持っていない・もう倒れた敵なら何もしない。
+ * @param {GameState} draft
+ * @param {Monster} m 攻撃された敵
+ * @param {Player | Ally} unit 攻撃した者
+ * @param {number} damage 与えたダメージ
+ */
+function mirrorBack(draft, m, unit, damage) {
+  const rate = talentAmount(m, "mirror");
+  if (rate === 0 || draft.status !== "playing" || !draft.monsters.includes(m)) return;
+  const back = Math.min(unit.hp - 1, Math.max(1, Math.floor(damage * rate)));
+  if (back <= 0) return;
+  const isPlayer = unit === draft.player;
+  pushLog(draft, TALENT_TEXT.mirror(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (unit)), back));
+  pushEvent(draft, { kind: "attack", ...contact(m, unit), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (unit).id, hit: true, damage: back });
+  hurtParty(draft, unit, back);
+}
+
+/**
  * 仲間 ally が monsters[index] を攻撃する。rate は威力の倍率（後ろからの援護は ALLY_MOVE.supportRate。命中すれば最低 1）。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -109,6 +130,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   damageEnemy(draft, rng, target, damage, ally);
   if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
   extraStrikes(draft, rng, ally, target, damage);
+  mirrorBack(draft, target, ally, damage);
 }
 
 /**
@@ -144,6 +166,9 @@ export function enemyAttack(draft, rng, m, target) {
     pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: back });
     damageEnemy(draft, rng, m, back, target);
   }
+  const mirror = talentAmount(target, "mirror"); // 特性（GD 86 章）
+  if (mirror > 0) sideDamage(draft, rng, target, m, damage * mirror, TALENT_TEXT.mirror);
+  if (draft.monsters.includes(m)) leech(draft, m, damage, monsterPower(m).hp, name);
   if (draft.status === "playing") inflict(draft, rng, target.equipment, "bindBack", m);
 }
 
@@ -171,6 +196,7 @@ export function hurtParty(draft, target, damage) {
     return;
   }
   const ally = /** @type {Ally} */ (target);
+  if (riseAgain(draft, ally, maxHp, monsterName(ally))) return;
   draft.allies.splice(draft.allies.indexOf(ally), 1);
   buryAlly(draft, ally);
   draft.lost = [...lostAllies(draft), ally].slice(-WAYPOINTS.lostMax);
@@ -193,6 +219,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   target.ail.sleep = 0;
   if (target.hp > 0) return;
   const name = monsterName(target);
+  if (riseAgain(draft, target, monsterPower(target).hp, name)) return;
   draft.monsters.splice(draft.monsters.indexOf(target), 1);
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));

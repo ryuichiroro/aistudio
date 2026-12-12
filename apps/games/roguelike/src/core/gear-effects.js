@@ -2,6 +2,7 @@
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
 import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { itemById } from "../data/items.js";
+import { talentAmount } from "./talents.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
@@ -138,7 +139,7 @@ export function rollCritical(draft, rng, unit, damage, name) {
  * @param {number} damage
  */
 export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
-  const drain = specialAmount(unit.equipment, "drain");
+  const drain = specialAmount(unit.equipment, "drain") + talentAmount(unit, "leech"); // 特性の夜の渇き（GD 86 章）
   if (drain > 0 && unit.hp > 0) {
     const amount = Math.min(maxHp - unit.hp, Math.max(1, Math.floor(damage * drain)));
     if (amount > 0) {

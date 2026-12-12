@@ -3,6 +3,7 @@ import { THEME } from "../data/view.js";
 import { DEX_DESC, DEX_TEXT } from "../data/dex.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
+import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { skillById } from "../data/skills.js";
@@ -133,6 +134,7 @@ export function createDex(handlers) {
     const lines = [
       DEX_DESC[id] ?? DEX_TEXT.noDesc,
       DEX_TEXT.lineage(lineageById(s.lineage).name),
+      ...(s.talent ? [TALENT_TEXT.dex(TALENTS[s.talent].name, TALENTS[s.talent].desc)] : []),
       themes.length > 0 ? DEX_TEXT.themes(themes.join("・")) : DEX_TEXT.themesNone,
       ...FORMS.map((f) => DEX_TEXT.formRow(DEX_TEXT.forms[f], e?.seen[f] ?? 0, e?.defeated[f] ?? 0, e?.recruited[f] ?? 0)),
       skills.length > 0 ? DEX_TEXT.skills(skills.join("・")) : DEX_TEXT.skillsNone,

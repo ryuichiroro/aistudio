@@ -148,3 +148,23 @@ export const ENCHANTER_SPECIES = Object.freeze([
     recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"],
   }),
 ]);
+
+/** 特性を持つ 4 種（GD 86 章） @type {readonly Readonly<Species>[]} */
+export const TALENTED_SPECIES = Object.freeze([
+  species({
+    id: "akenotori", name: "アケノトリ", lineage: "bird", base: { hp: 14, atk: 8, def: 4, spd: 7, luk: 7 }, growth: { hp: 2.7, atk: 1.4, def: 0.7, spd: 0.7, luk: 0.8 },
+    recruitRate: 0.07, exp: 9, floors: { min: 3, max: 4 }, themes: ["emberRift", "boneVale"], talent: "rebirth",
+  }),
+  species({
+    id: "ginkagami", name: "ギンカガミ", lineage: "machine", base: { hp: 16, atk: 6, def: 7, spd: 4, luk: 4 }, growth: { hp: 3, atk: 1.2, def: 1.3, spd: 0.4, luk: 0.5 },
+    recruitRate: 0.09, exp: 7, floors: { min: 3, max: 4 }, themes: ["crystalMine", "sandTemple"], trait: "shooter", talent: "mirror",
+  }),
+  species({
+    id: "houryuu", name: "ホウリュウ", lineage: "stone", base: { hp: 20, atk: 9, def: 7, spd: 4, luk: 4 }, growth: { hp: 3.5, atk: 1.6, def: 1.3, spd: 0.4, luk: 0.5 },
+    recruitRate: 0.05, exp: 10, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"], trait: "sleeper", talent: "wrath",
+  }),
+  species({
+    id: "yorukou", name: "ヨルコウ", lineage: "demon", base: { hp: 16, atk: 9, def: 4, spd: 8, luk: 6 }, growth: { hp: 2.8, atk: 1.5, def: 0.8, spd: 0.8, luk: 0.7 },
+    recruitRate: 0.06, exp: 9, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"], talent: "leech",
+  }),
+]);
