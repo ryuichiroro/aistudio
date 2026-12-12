@@ -1,5 +1,6 @@
 // スキルとアイテムの演出の見た目（GD 46 章）: 属性ごとの色と形、スキル → 属性、系統ごとの血しぶきの色。スキルを足したら SKILL_ELEMENTS に 1 行足す。
 import { COLOR } from "@kit/styles";
+import { NEW_ELEMENTS } from "./skills2.js";
 
 /**
  * 属性の見た目。colors は主な色と差し色、hit は当たったときの形（slash 色つきの斬撃 / smash 割れ目と破片 / rise 立ちのぼる粒 / shards 飛び散る欠片）、
@@ -38,13 +39,14 @@ export const SKILL_ELEMENTS = Object.freeze({
   nKokehiyo: "sound", nTomoshimushi: "light", nDorome: "earth", nHarisui: "light", nSunabasami: "dark",
   nHomurao: "fire", nUzuhebi: "water", nHonekatari: "earth", nKuchibana: "leaf", nRouzuka: "fire",
   nNejimaru: "sound", nHorikarakuri: "blade", nNaoshigani: "light", nMiharime: "fire", nTetsumori: "fire",
+  ...NEW_ELEMENTS,
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 
-/** 攻撃が当たったときに飛ぶしぶきの色（系統ごと。生き物は血、石は破片、霊は靄、機械は火花） @type {Readonly<Record<string, string>>} */
+/** 攻撃が当たったときに飛ぶしぶきの色（系統ごと。生き物は血、石は破片、霊は靄、機械と悪魔は火花） @type {Readonly<Record<string, string>>} */
 export const BLOOD_COLORS = Object.freeze({
-  player: COLOR.blood, beast: COLOR.blood, bird: COLOR.blood, insect: COLOR.success, plant: COLOR.success, water: COLOR.cold, stone: COLOR.earth, spirit: COLOR.rare, machine: COLOR.accent,
+  player: COLOR.blood, beast: COLOR.blood, bird: COLOR.blood, insect: COLOR.success, plant: COLOR.success, water: COLOR.cold, stone: COLOR.earth, spirit: COLOR.rare, machine: COLOR.accent, demon: COLOR.hot,
 });
 
 /**

@@ -12,6 +12,7 @@ export const LINEAGES = Object.freeze([
   Object.freeze({ id: "water", name: "水" }),
   Object.freeze({ id: "spirit", name: "霊" }),
   Object.freeze({ id: "machine", name: "機械" }),
+  Object.freeze({ id: "demon", name: "悪魔" }),
 ]);
 
 /**

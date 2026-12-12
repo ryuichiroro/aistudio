@@ -70,6 +70,8 @@ import { NAOSHIGANI_SPRITE } from "./naoshigani.js";
 import { MIHARIME_SPRITE } from "./miharime.js";
 import { TETSUMORI_SPRITE } from "./tetsumori.js";
 import { HERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
+import { MORE_MONSTER_SPRITES } from "./more-monsters.js";
+import { MORE_MONSTER_SPRITES2 } from "./more-monsters2.js";
 import { MORE_GEAR_SPRITES, MORE_GEAR_WORN } from "./gear4.js";
 import { NUSHI_GEAR_SPRITES, NUSHI_GEAR_WORN } from "./nushi-gear.js";
 import { WAYPOINT, WAYPOINT_LIT_PALETTE, WAYPOINT_DARK_PALETTE, WAYPOINT_SEEN_PALETTE } from "./waypoint.js";
@@ -150,6 +152,8 @@ export const WORN_GEAR = Object.freeze({ ...WORN, ...MORE_GEAR_WORN, ...NUSHI_GE
 
 /** 種族 id → 絵 @type {Readonly<Record<string, MonsterSprite>>} */
 export const MONSTER_SPRITES = Object.freeze({
+  ...MORE_MONSTER_SPRITES,
+  ...MORE_MONSTER_SPRITES2,
   mokori: MOKORI_SPRITE,
   wakaremochi: WAKAREMOCHI_SPRITE,
   itomakigumo: ITOMAKIGUMO_SPRITE,

@@ -17,5 +17,6 @@ export const NUSHI_GEAR = Object.freeze({
   stone: gear({ id: "nushirock", name: "主岩の大鎧", description: "ぬしの防具。防御 +18、最大 HP +30。敵の通常の攻撃で受けたダメージの 60% を返す", slot: "armor", bonus: { def: 18, hp: 30 }, special: "thorns", amount: 0.6 }),
   plant: gear({ id: "nushicrown", name: "主樹の花冠", description: "ぬしの装飾。最大 HP +50。着けた者の自然回復が 4 倍になる", slot: "accessory", bonus: { hp: 50 }, special: "regen", amount: 4 }),
   water: gear({ id: "nushipearl", name: "主水の宝珠", description: "ぬしの装飾。防御 +8、最大 HP +40。毒・眠り・足止めにならない", slot: "accessory", bonus: { def: 8, hp: 40 }, special: "ailWard", amount: 1 }),
+  demon: gear({ id: "nushicloak", name: "主魔の黒衣", description: "ぬしの防具。防御 +15、攻撃 +6。通常の攻撃で与えたダメージの 25% を回復する", slot: "armor", bonus: { def: 15, atk: 6 }, special: "drain", amount: 0.25 }),
   machine: gear({ id: "nushicore", name: "主機の炉心", description: "ぬしの装飾。攻撃 +10、速さ +5（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）。着けた者のスキルのクールタイムが 2 短くなる（最低 1）", slot: "accessory", bonus: { atk: 10, spd: 5 }, special: "haste", amount: 2 }),
 });

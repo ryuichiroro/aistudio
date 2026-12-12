@@ -1,5 +1,7 @@
 // スキル（GD 16 章）: 名前・効果・数値・種族ごとの習得候補。スキルを足すときは SKILLS に 1 件、覚えさせる種族の LEARNSETS に 1 行足す。
 
+import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
+
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
  * partyHeal・summon・daunt・dash は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
@@ -100,6 +102,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nNaoshigani", name: "総点検", kind: "heal", power: 0.7, range: 2, cooldown: 7, desc: "自分か 2 マス以内の味方の HP を最大の 70% 回復。ぬし専用" },
   { id: "nMiharime", name: "殲滅の眼光", kind: "ranged", power: 1.7, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を太い熱線で焼く（攻撃 ×1.7）。ぬし専用" },
   { id: "nTetsumori", name: "炉心解放", kind: "area", power: 1.6, cooldown: 5, desc: "周りの敵すべてを胸の炉の熱で焼く（攻撃 ×1.6）。ぬし専用" },
+  ...NEW_SKILLS, // GD 75 章
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
@@ -160,6 +163,7 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   naoshigani: { learn: [{ id: "repair", level: 1 }, { id: "zap", level: 4 }, { id: "bulwark", level: 6 }] },
   miharime: { learn: [{ id: "heatray", level: 1 }, { id: "zap", level: 7 }, { id: "glintshot", level: 8 }] },
   tetsumori: { learn: [{ id: "steam", level: 1 }, { id: "drill", level: 6 }, { id: "shell", level: 8 }] },
+  ...NEW_LEARNSETS,
   ooguro: { learn: [], fixed: ["rockbreak", "whirl", "shell"] },
   ooguro2: { learn: [], fixed: ["rockbreak", "whirl", "sparks"] },
   nagihara: { learn: [], fixed: ["whirl", "rally"] },
