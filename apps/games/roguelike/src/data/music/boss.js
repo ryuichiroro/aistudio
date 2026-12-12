@@ -62,13 +62,15 @@ const nushiAlarm = {
   ],
 };
 
-/** 門番の足音（ニ短調、速く詰め寄る。中ボスと戦っている間） @type {Song} */
+/** 門番の足音（中ボスと戦っている間。ホ短調。突き刺す出だし、刻み続ける低音、3・3・2 の太鼓、途中で明るく開ける決戦の曲） @type {Song} */
 const gatekeeper = {
-  bpm: 160,
+  bpm: 168,
   tracks: [
-    { wave: "square", volume: 0.48, notes: "D5:2 D5 F5 E5:2 D5:2 A5:4 F5:4 | D5:2 D5 F5 G5:2 F5:2 E5:2 C5:2 D5:4 | Bb4:2 D5:2 F5:4 G5:2 F5:2 D5:4 | C#5:4 E5:4 A5:4 r:4 | D5:2 D5 F5 A5:2 G5:2 F5:2 A5:2 D6:4 | C6:2 Bb5:2 A5:2 G5:2 F5:4 D5:4 | G5:2 r G5 Bb5:2 A5:2 G5:2 F5:2 D5:4 | E5:4 C#5:4 A4:4 r:4 | A5:4 C6:4 F5:4 A5:4 | G5:4 E5:4 C5:4 E5:4 | F5:2 G5:2 Bb5:4 D6:4 Bb5:4 | A5:4 C#6:4 E6:4 C#6:4 | D6:2 r D6 C6:2 A5:2 F5:2 A5:2 D5:4 | Bb5:2 r Bb5 A5:2 F5:2 D5:2 F5:2 Bb4:4 | A4 C#5 E5 A5 C#5 E5 A5 C#6 E6:4 C#6:4 | Bb5:2 A5:2 G5:2 E5:2 C#5:4 A4:4" },
-    { wave: "triangle", volume: 0.9, notes: "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | G1 G1 G2 G1 G1 G1 G2 G1 G1 G1 G2 G1 G1 G1 G2 G1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | F2 F2 F3 F2 F2 F2 F3 F2 F2 F2 F3 F2 F2 F2 F3 F2 | C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 | Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 | A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1" },
-    { wave: "noise", volume: 0.33, notes: "x r x r x x x r" },
+    { wave: "square", volume: 0.42, notes: "E5:3 E5:3 E5:2 G5:3 E5:3 D5:2 | E5:3 E5:3 E5:2 B5:4 r:4 | E5:2 G5:2 B5:6 A5:2 G5:2 F#5:2 | G5:6 E5:2 C5:4 E5:4 | F#5:2 A5:2 D6:6 C6:2 B5:2 A5:2 | B5:8 G5:4 E5:4 | E5:2 G5:2 B5:6 C6:2 B5:2 A5:2 | G5:4 C6:4 E6:6 D6:2 | C6:4 A5:4 E5:2 A5:2 C6:4 | B5:6 A5:2 F#5:4 D#5:4 | D5:4 G5:4 B5:8 | A5:6 G5:2 F#5:4 D5:4 | E5:4 G5:4 C6:6 B5:2 | B5:4 A5:2 G5:2 D5:8 | C6:6 B5:2 A5:4 E5:4 | B5:6 A5:2 G5:4 E5:4 | G5:2 A5:2 B5:2 C6:2 D6:2 C6:2 B5:2 A5:2 | F#5:4 A5:4 D6:8 | D#5 F#5 B5 F#5 D#5 F#5 B5 F#5 A5:3 B5:3 C6:2 | B5:3 A5:3 F#5:2 D#5:4 B4:4" },
+    { wave: "sawtooth", volume: 0.17, notes: "G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | C5:3 C5:3 C5:2 r:4 C5:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4 | B4:3 B4:3 B4:2 r:4 B4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | B4:3 B4:3 B4:2 r:4 B4:4 | C5:3 C5:3 C5:2 r:4 C5:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4" },
+    { wave: "triangle", volume: 0.85, notes: "E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | C2:2 C2 C3 C2:2 C3:2 C2:2 C2 C3 C2:2 C3:2 | D2:2 D2 D3 D2:2 D3:2 D2:2 D2 D3 D2:2 D3:2 | E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | C2:2 C2 C3 C2:2 C3:2 C2:2 C2 C3 C2:2 C3:2 | A1:2 A1 A2 A1:2 A2:2 A1:2 A1 A2 A1:2 A2:2 | B1:2 B1 B2 B1:2 B2:2 B1:2 B1 B2 B1:2 B2:2 | G1:2 G1 G2 G1:2 G2:2 G1:2 G1 G2 G1:2 G2:2 | D2:2 D2 D3 D2:2 D3:2 D2:2 D2 D3 D2:2 D3:2 | C2:2 C2 C3 C2:2 C3:2 C2:2 C2 C3 C2:2 C3:2 | G1:2 G1 G2 G1:2 G2:2 G1:2 G1 G2 G1:2 G2:2 | A1:2 A1 A2 A1:2 A2:2 A1:2 A1 A2 A1:2 A2:2 | E2:2 E2 E3 E2:2 E3:2 E2:2 E2 E3 E2:2 E3:2 | C2:2 C2 C3 C2:2 C3:2 C2:2 C2 C3 C2:2 C3:2 | D2:2 D2 D3 D2:2 D3:2 D2:2 D2 D3 D2:2 D3:2 | B1:2 B1 B2 B1:2 B2:2 B1:2 B1 B2 B1:2 B2:2 | B1:2 B1 B2 B1:2 B2:2 B1:2 B1 B2 B1:2 B2:2" },
+    { wave: "sine", volume: 0.4, notes: "E2 r r E2 r r E2 r" },
+    { wave: "noise", volume: 0.3, notes: "x r x r x x x r" },
   ],
 };
 
