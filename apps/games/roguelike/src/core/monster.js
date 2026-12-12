@@ -29,6 +29,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {number} level
  * @property {number} hp 現在の HP
  * @property {Stats} ivs 個体値（以後変わらない）
+ * @property {number} [luckUp] 仲間になってから、レベルアップで運が余分に伸びた分（GD 60 章）
  * @property {boolean} shiny 色違いか
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
@@ -140,7 +141,7 @@ export function monsterName(m) {
 
 /**
  * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に掛けて切り捨て、敵の HP にはさらに hpRate を掛けて四捨五入する。
- * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number, hpRate?: number }} m
+ * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number, hpRate?: number, luckUp?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
@@ -148,6 +149,7 @@ export function monsterStats(m) {
   const scale = m.scale ?? 1;
   if (scale !== 1) for (const k of STAT_KEYS) stats[k] = Math.floor(stats[k] * scale);
   stats.hp = Math.round(stats.hp * (m.hpRate ?? 1));
+  stats.luk += m.luckUp ?? 0;
   return stats;
 }
 

@@ -79,7 +79,7 @@ export function withPassives(stats, passives) {
  */
 export function playerPower(state) {
   const p = state.player;
-  return withBuff(withPassives(withBonus(playerStats(p.level), p.equipment), p.passives), p.buff);
+  return withBuff(withPassives(withBonus(playerStats(p.level, p.luckUp), p.equipment), p.passives), p.buff);
 }
 
 /**

@@ -32,6 +32,7 @@ export function isSavedGame(v) {
   if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
   if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string")) return false;
   if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || typeof v.theme !== "string" || !(v.look === undefined || int(v.look)) || !(v.pastThemes === undefined || (Array.isArray(v.pastThemes) && v.pastThemes.every((t) => typeof t === "string"))) || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
+  if (![p, .../** @type {{ luckUp?: unknown }[]} */ (v.allies)].every((u) => u.luckUp === undefined || int(u.luckUp))) return false;
   if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
   if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => PASSIVES.some((q) => q.id === id))))) return false;
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;

@@ -33,8 +33,11 @@ export const RANKS = Object.freeze([
 /** 戦闘（GD 7 章）: 命中率、ダメージ = max(min, round((攻 × atkScale − 防) × 乱数[varianceMin, varianceMax))) */
 export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin: 0.875, varianceMax: 1.125, minDamage: 1 });
 
-/** 運（GD 54 章）: 1 につき上がる会心率（通常の攻撃が 2 倍。敵はぬしだけ）・回避率（通常の攻撃をかわす）と、運で上がる分の上限 */
-export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evadeMax: 0.2 });
+/**
+ * 運（GD 54・60 章）: 1 につき上がる会心率（通常の攻撃が 2 倍。敵はぬしだけ）・回避率（通常の攻撃をかわす）・命中率（通常の攻撃。100% を超えた分は相手の回避率を減らす）と、運で上がる分の上限。
+ * growth は主人公と仲間のレベルが 1 上がるたびに、決まった伸びのほかに運が上がる量と、その出やすさ（合計 1）
+ */
+export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evadeMax: 0.2, hit: 0.005, hitMax: 0.2, growth: Object.freeze([Object.freeze({ up: 0, rate: 0.5 }), Object.freeze({ up: 1, rate: 0.35 }), Object.freeze({ up: 2, rate: 0.15 })]) });
 
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;

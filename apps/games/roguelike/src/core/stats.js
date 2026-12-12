@@ -1,5 +1,5 @@
 // 能力値・個体値・ランク・色違い（GD 5 章, 6.2, 6.3）。
-import { IV_BONUS, IV_RANGE, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
+import { IV_BONUS, IV_RANGE, LUCK, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("../data/monsters.js").StatKey} StatKey */
@@ -33,10 +33,23 @@ export function computeStats(kind, ivs, level) {
 /**
  * プレイヤーの能力値（個体値は固定）。
  * @param {number} level
+ * @param {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
  * @returns {Stats}
  */
-export function playerStats(level) {
-  return computeStats(PLAYER, uniformIvs(PLAYER.iv), level);
+export function playerStats(level, luckUp = 0) {
+  const stats = computeStats(PLAYER, uniformIvs(PLAYER.iv), level);
+  return { ...stats, luk: stats.luk + luckUp };
+}
+
+/**
+ * レベルが 1 上がったときに、決まった伸びのほかに運が上がる量（LUCK.growth）。rng は 1 回進む。
+ * @param {Rng} rng
+ * @returns {number}
+ */
+export function rollLuckUp(rng) {
+  let r = rng.float();
+  for (const g of LUCK.growth) { r -= g.rate; if (r < 0) return g.up; }
+  return 0;
 }
 
 /**

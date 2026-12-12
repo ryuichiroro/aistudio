@@ -18,7 +18,7 @@ import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { lostAllies, reviveHero } from "./revive.js";
-import { afterStrike, defFactor, strikeRate, endures, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
+import { afterStrike, defFactor, strikeRate, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -38,8 +38,8 @@ export function playerAttack(draft, rng, index) {
   const gear = draft.player.equipment;
   const back = parryAttack(draft, rng, target, draft.player, boosted(draft, playerPower(draft).atk), playerPower(draft).def);
   if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
-  const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
-  const evaded = roll.hit && rollEvade(draft, rng, target);
+  const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear), hitChance(draft, draft.player));
+  const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), heroName(draft)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
@@ -61,8 +61,8 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
   const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
   if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
-  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
-  const evaded = roll.hit && rollEvade(draft, rng, target);
+  const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
+  const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage });
@@ -83,8 +83,8 @@ export function enemyAttack(draft, rng, m, target) {
   const name = monsterName(m);
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (target)).def;
-  const roll = rollAttack(rng, monsterPower(m).atk, def);
-  const evaded = roll.hit && rollEvade(draft, rng, target);
+  const roll = rollAttack(rng, monsterPower(m).atk, def, hitChance(draft, m));
+  const evaded = roll.hit && rollEvade(draft, rng, target, m);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, m, roll.damage, name) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));

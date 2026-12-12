@@ -102,8 +102,8 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "swiftsocks", name: "疾風の足袋", description: "装飾。速さ +4（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）", effect: "equip", slot: "accessory", bonus: Object.freeze({ spd: 4 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "hourring", name: "時縮めの指輪", description: "装飾。着けた者のスキルのクールタイムが 1 短くなる（最低 1）", effect: "equip", slot: "accessory", special: "haste", amount: 1, weight: 3, minFloor: 3, rarity: "rare" }),
   // 運が上がる装飾（GD 54 章。説明の % は LUCK から）
-  Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心 +6%、回避 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, minFloor: 2, rarity: "uncommon" }),
-  Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
+  Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心 +6%、命中と回避 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, minFloor: 2, rarity: "uncommon" }),
+  Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、命中と回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
 ]);
 

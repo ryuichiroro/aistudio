@@ -65,7 +65,7 @@ export function bringBack(draft, old, rate) {
   const at = freeCellNear(draft, draft.player);
   if (!at) return null;
   const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
-  Object.assign(ally, { exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * rate)) });
+  Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * rate)) });
   draft.nextId += 1;
   draft.lost = lostAllies(draft).filter((a) => a.id !== old.id);
   if (draft.fallen?.id === old.id) draft.fallen = null;

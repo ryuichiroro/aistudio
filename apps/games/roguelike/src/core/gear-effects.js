@@ -1,6 +1,6 @@
 // 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
-import { EQUIP_SLOTS, LUCK } from "../data/rules.js";
+import { COMBAT, EQUIP_SLOTS, LUCK } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
@@ -70,6 +70,16 @@ export function evadeChance(state, unit) {
 }
 
 /**
+ * 通常の攻撃の命中率: 基本 ＋ 運（上限つき）。1 を超えた分は相手の回避率を減らす（rollEvade）。
+ * @param {GameState} state
+ * @param {PartyUnit | Monster} unit 攻撃する者
+ * @returns {number} 0〜1 + LUCK.hitMax
+ */
+export function hitChance(state, unit) {
+  return COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit);
+}
+
+/**
  * 会心: critChance の確率でダメージ 2 倍（ログを出す）。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -113,14 +123,15 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
 }
 
 /**
- * 回避: evadeChance の確率で、通常の攻撃をかわす。
+ * 回避: evadeChance の確率で、通常の攻撃をかわす。攻撃した者の命中率が 1 を超えていれば、その分だけかわしにくい。
  * @param {GameState} state
  * @param {Rng} rng
  * @param {PartyUnit | Monster} unit 守る側
+ * @param {PartyUnit | Monster} [attacker] 攻撃した者
  * @returns {boolean} かわしたか
  */
-export function rollEvade(state, rng, unit) {
-  const chance = evadeChance(state, unit);
+export function rollEvade(state, rng, unit, attacker) {
+  const chance = evadeChance(state, unit) - (attacker ? Math.max(0, hitChance(state, attacker) - 1) : 0);
   return chance > 0 && rng.chance(chance);
 }
 

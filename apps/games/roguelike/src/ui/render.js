@@ -58,7 +58,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {(index: number) => void} onFootChoose 足元の画面で選んだ（選択肢の番目）
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
- * @property {() => void} onCloseMap 全体マップをタップした
+ * @property {() => void} onCloseMap 全体マップの「閉じる」か地図の外を押した
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
  * @property {() => void} onNewGame タイトルで「はじめから」を選んだ
  * @property {(name: string | null) => void} onName 名前を決めた（null は戻る。GD 58 章）
@@ -126,7 +126,7 @@ export function createRenderer(root, handlers) {
     color: FX_COLORS.banner, fontWeight: "bold", textShadow: `0 0 6px ${THEME.background}, 0 0 2px ${THEME.background}`,
   });
   board.element.append(banner);
-  const maps = createMapViews(board.element, { onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
+  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0) });

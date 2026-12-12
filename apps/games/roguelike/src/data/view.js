@@ -81,10 +81,11 @@ function bonusMark(n) {
 }
 
 /**
- * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色
+ * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色。
+ * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ
  */
 export const MAP_VIEW = Object.freeze({
-  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
+  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5,
   markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2 }), numberPx: 14,
   colors: Object.freeze({
     background: COLOR.void, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
@@ -154,7 +155,10 @@ export const TEXT = Object.freeze({
   stairsSealedTitle: "階段は封印されている\n（そばを守る者を倒すと開く）",
   /** @param {number} n @param {boolean} used 加護を使ったか（GD 59 章） */
   mapWarp: (n, used) => `道しるべ ${n} へ飛ぶ{（${n}）}${used ? "" : "　加護あり"}`,
-  mapTitle: "全体マップ（{M / Esc / }タップで閉じる）",
+  mapTitle: "全体マップ（地図を押すと拡大）",
+  mapTitleZoomed: "全体マップ（動かして見る・押すと戻る）",
+  mapOpen: "地図を大きく見る",
+  mapClose: "閉じる{（M / Esc）}",
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
   offerAccept: "加える{（Enter）}",
@@ -169,8 +173,8 @@ export const TEXT = Object.freeze({
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
   /** @param {Record<"hp" | "atk" | "def" | "spd" | "luk", number>} s 補正込み @param {{ atk: number, def: number, spd: number, luk: number }} bonus 装備の補正 */
   sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}${bonusMark(bonus.spd)}　運 ${s.luk}${bonusMark(bonus.luk)}`,
-  /** 通常の攻撃の会心率と、敵の通常の攻撃の回避率（0〜1。運・装備・パッシブの合計） @param {number} crit @param {number} evade */
-  sheetLuck: (crit, evade) => `会心 ${percent(crit)}　回避 ${percent(evade)}`,
+  /** 通常の攻撃の会心率・命中率（100% を超えた分は相手の回避を減らす）と、敵の通常の攻撃の回避率（運・装備・パッシブの合計） @param {number} crit @param {number} hit @param {number} evade */
+  sheetLuck: (crit, hit, evade) => `会心 ${percent(crit)}　命中 ${percent(hit)}　回避 ${percent(evade)}`,
   sheetEquipTitle: "装備",
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),

@@ -2,13 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
-import { critChance, evadeChance } from "../src/core/gear-effects.js";
+import { critChance, evadeChance, hitChance, rollEvade } from "../src/core/gear-effects.js";
 import { enemyAttack, playerAttack } from "../src/core/actions.js";
+import { createGame } from "../src/core/reduce.js";
 import { copyState } from "../src/core/copy.js";
 import { monsterStats } from "../src/core/monster.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
 import { playerSheet } from "../src/ui/sheet-text.js";
-import { LUCK } from "../src/data/rules.js";
+import { gainExp, allyGainExp } from "../src/core/progress.js";
+import { isSavedGame } from "../src/core/save.js";
+import { playerStats, rollLuckUp } from "../src/core/stats.js";
+import { COMBAT, LUCK } from "../src/data/rules.js";
 import { ITEMS } from "../src/data/items.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { fromAscii } from "./helpers.js";
@@ -27,7 +31,7 @@ test("主人公: Lv 1 は運 3、Lv 10 は運 8。1 につき会心 1%・回避 
   assert.equal(playerPower(s).luk, 8);
   near(critChance(s, s.player), 0.08);
   near(evadeChance(s, s.player), 0.04);
-  assert.match(playerSheet(s).lines.join("\n"), /運 8[\s\S]*会心 8%　回避 4%/);
+  assert.match(playerSheet(s).lines.join("\n"), /運 8[\s\S]*会心 8%　命中 99%　回避 4%/);
 });
 
 test("運で上がる分には上限がある。装備とパッシブの効果はその上に足す", () => {
@@ -80,10 +84,71 @@ test("どの種族も運を持つ（大ボスは 0）。運の装飾の説明は
   assert.equal(gear.length, 2);
   for (const i of gear) {
     const luk = i.bonus?.luk ?? 0;
-    assert.ok(i.description.includes(`会心 +${luk * LUCK.crit * 100}%、回避 +${luk * LUCK.evade * 100}%`), i.id);
+    assert.ok(i.description.includes(`会心 +${luk * LUCK.crit * 100}%、命中と回避 +${luk * LUCK.evade * 100}%`), i.id);
     const s = room();
     const before = allyPower(s.allies[0]).luk;
     s.allies[0].equipment.accessory = i.id;
     assert.equal(allyPower(s.allies[0]).luk, before + luk);
   }
+});
+
+test("命中率は運で上がり、100% を超えた分は相手の回避を減らす（GD 60 章）", () => {
+  assert.equal(LUCK.hit, LUCK.evade, "装飾の説明は命中と回避をまとめて書いている");
+  const s = room();
+  near(hitChance(s, s.player), COMBAT.hitRate + 3 * LUCK.hit);
+  s.player.luckUp = 999;
+  near(hitChance(s, s.player), COMBAT.hitRate + LUCK.hitMax);
+  const rng = createRng(1);
+  const m = s.monsters[0];
+  assert.ok(evadeChance(s, m) > 0);
+  for (let i = 0; i < 500; i++) assert.equal(rollEvade(s, rng, m, s.player), false, "運がとても高ければかわされない");
+  const misses = (/** @type {number} */ luckUp) => {
+    let n = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const d = copyState({ ...s, player: { ...s.player, luckUp } });
+      playerAttack(d, createRng(seed), 0);
+      if (d.events.some((e) => e.kind === "attack" && !e.hit)) n += 1;
+    }
+    return n;
+  };
+  assert.ok(misses(0) > 5);
+  assert.equal(misses(999), 0);
+});
+
+test("レベルアップの運の伸びは毎回ちがい、0〜3 の幅になる。HP などの伸びは変わらない（GD 60 章）", () => {
+  near(LUCK.growth.reduce((sum, g) => sum + g.rate, 0), 1);
+  const rng = createRng(5);
+  const n = 4000;
+  const rolls = Array.from({ length: n }, () => rollLuckUp(rng));
+  for (const g of LUCK.growth) assert.ok(Math.abs(rolls.filter((r) => r === g.up).length / n - g.rate) < 0.03, String(g.up));
+  const gains = new Set();
+  const finals = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = room();
+    gainExp(s, createRng(seed), 800);
+    const { hp, atk, def, spd } = playerPower(s);
+    const base = playerStats(s.player.level);
+    assert.deepEqual([hp, atk, def, spd], [base.hp, base.atk, base.def, base.spd]);
+    assert.equal(playerPower(s).luk, base.luk + (s.player.luckUp ?? 0));
+    for (const e of s.events) if (e.kind === "levelUp") gains.add(e.after.luk - e.before.luk);
+    finals.add(playerPower(s).luk);
+  }
+  assert.deepEqual([...gains].sort(), [0, 1, 2, 3]);
+  assert.ok(finals.size > 5, "冒険ごとにちがう");
+});
+
+test("仲間も運が伸び、途中セーブに残る。敵は伸びない", () => {
+  const ups = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = room();
+    const ally = s.allies[0];
+    const before = monsterStats(ally);
+    allyGainExp(s, createRng(seed), ally, 8);
+    ups.add(monsterStats(ally).luk - before.luk);
+    assert.equal(s.monsters[0].luckUp, undefined);
+  }
+  assert.ok(ups.size >= 3, [...ups].join());
+  const game = createGame(3);
+  assert.ok(isSavedGame({ ...game, player: { ...game.player, luckUp: 4 } }));
+  assert.equal(isSavedGame({ ...game, player: { ...game.player, luckUp: "x" } }), false);
 });

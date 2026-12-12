@@ -49,6 +49,7 @@ export { createGame };
  * @property {import("./skills.js").Ailments} ail 敵のスキルによる状態異常（GD 16 章）
  * @property {import("./skills.js").Buff | null} buff 仲間のスキルによる能力アップ
  * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
+ * @property {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */

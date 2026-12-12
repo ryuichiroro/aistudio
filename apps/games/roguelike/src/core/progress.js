@@ -1,7 +1,7 @@
 // 経験値とレベル（GD 5 章）、スコア（GD 11 章）。プレイヤーと仲間は同じ式でレベルが上がる。
 import { LEVEL, SCORE } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { playerStats } from "./stats.js";
+import { playerStats, rollLuckUp } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { withBonus, withPassives } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -50,11 +50,14 @@ export function applyExp(unit, amount, maxHpAt) {
  */
 export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
-  const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l), draft.player.equipment), draft.player.passives);
+  const p = draft.player;
+  const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l, p.luckUp), draft.player.equipment), draft.player.passives);
   for (const level of applyExp(draft.player, gained, (l) => at(l).hp)) {
+    const before = at(level - 1);
+    p.luckUp = (p.luckUp ?? 0) + rollLuckUp(rng);
     pushLog(draft, MESSAGES.levelUp(level));
     startChoice(draft, rng, level);
-    pushEvent(draft, { kind: "levelUp", unit: "player", level, before: at(level - 1), after: at(level), learned: null });
+    pushEvent(draft, { kind: "levelUp", unit: "player", level, before, after: at(level), learned: null });
   }
 }
 
@@ -70,7 +73,9 @@ export function allyGainExp(draft, rng, ally, amount) {
   for (const level of applyExp(ally, gained, (l) => monsterStats({ ...ally, level: l }).hp)) {
     const name = monsterName(ally);
     const at = (/** @type {number} */ l) => withBonus(monsterStats({ ...ally, level: l }), ally.equipment);
-    const [before, after] = [at(level - 1), at(level)];
+    const before = at(level - 1);
+    ally.luckUp = (ally.luckUp ?? 0) + rollLuckUp(rng);
+    const after = at(level);
     pushLog(draft, MESSAGES.allyLevelUp(name, level, MESSAGES.statGains(before, after)));
     const learned = allyLearn(draft, rng, ally, level, name);
     pushEvent(draft, { kind: "levelUp", unit: ally.id, level, before, after, learned });
