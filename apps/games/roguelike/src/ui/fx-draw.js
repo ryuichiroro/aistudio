@@ -19,6 +19,7 @@ export function drawOverlays(ctx, overlays, cell) {
     ctx.save();
     switch (e.kind) {
       case "strike":
+        if (e.flip) ctx.transform(-1, 0, 0, 1, 2 * cx, 0); // 左右を裏返す
         if (e.slash) drawSlash(ctx, cx, cy, cell, t);
         else drawImpact(ctx, cx, cy, cell, t);
         break;

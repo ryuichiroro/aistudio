@@ -16,7 +16,7 @@ import { eventTimes, isShot } from "./fx-timing.js";
 /**
  * タイムラインに入れる演出 1 つ。位置はマス。
  * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
- *   | { kind: "strike", at: Point, slash: boolean }
+ *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean }
  *   | { kind: "blink", unit: UnitRef, times: number }
  *   | { kind: "popup", at: Point, text: string, color: string }
  *   | { kind: "particles", at: Point, seed: number }
@@ -29,7 +29,7 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "shake", amplitude: number }
  *   | { kind: "flash", peak: number }
  *   | { kind: "banner", text: string, color: string }
- *   | { kind: "hold" }} Effect shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
+ *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
 /** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**
@@ -75,7 +75,7 @@ export function createFx(options) {
         const bleed = (target, at, damage, from = at) => {
           const b = SKILL_FX.blood;
           const count = Math.ceil(Math.min(b.max, b.base + damage * b.perDamage) * (options.reduced() ? b.reduced : 1));
-          add({ kind: "blood", at, dx: at.x - from.x, dy: at.y - from.y, color: bloodOf(next, prev, target), count, seed: at.x * 31 + at.y * 17 + next.turn * 7 + i }, b.duration, e.kind === "attack" ? hit - start : 0);
+          add({ kind: "blood", at, dx: at.x - from.x, dy: at.y - from.y, color: bloodOf(next, prev, target), count, seed: at.x * 31 + at.y * 17 + next.turn * 7 + i }, b.duration, e.kind === "attack" || (e.kind === "damage" && e.again) ? hit - start : 0);
         };
         switch (e.kind) {
           case "attack": {
@@ -129,10 +129,16 @@ export function createFx(options) {
             break;
           case "damage": {
             const blink = tune(FX.blink);
-            add({ kind: "strike", at: e.at, slash: false }, FX.strike.duration);
+            const { again } = e;
+            const wait = again ? hit - start : 0;
+            if (again) { // 同じ相手への 2 発目: もう一度踏み込んで、逆向きに斬る（GD 80 章）
+              const lunge = tune(FX.lunge);
+              add({ kind: "lunge", unit: again.unit, dx: again.to.x - again.from.x, dy: again.to.y - again.from.y, amplitude: lunge.amplitude }, lunge.duration);
+            }
+            add({ kind: "strike", at: again?.to ?? e.at, slash: again !== undefined, flip: again !== undefined }, FX.strike.duration, wait);
             if (e.amount > 0) bleed(e.target, e.at, e.amount);
-            add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration);
-            add({ kind: "popup", at: e.at, text: FX_TEXT.damage(e.amount), color: FX_COLORS.damage }, FX.popup.duration);
+            add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, wait);
+            add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: FX_TEXT.damage(e.amount), color: FX_COLORS.damage }, FX.popup.duration, wait);
             break;
           }
           case "effect":

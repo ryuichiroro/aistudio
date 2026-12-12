@@ -6,6 +6,8 @@ export const FX = Object.freeze({
   lunge: Object.freeze({ duration: 140, amplitude: 0.3 }),
   /** 斬撃（プレイヤー・仲間の命中）と衝撃（敵の命中） */
   strike: Object.freeze({ duration: 180 }),
+  /** 同じ相手への 2 発目（追い風の双剣。GD 80 章）: 1 発目から待つ時間と、数字を横へずらす幅（マス） */
+  again: Object.freeze({ delay: 170, shift: 0.4 }),
   /** 受けた側の白い点滅 */
   blink: Object.freeze({ duration: 200, times: 2 }),
   /** 数字のポップアップ（浮かぶ高さはマス） */

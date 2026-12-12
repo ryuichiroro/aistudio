@@ -27,7 +27,7 @@ export function pushLog(draft, text) {
  *   | { kind: "floor", floor: number, name: string }
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
- *   | { kind: "damage", at: Point, target: number, amount: number }
+ *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind", from?: Point, skill?: string }
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章）。floor は階に入った（景色の名前を出す）。

@@ -1,6 +1,8 @@
 // 個性のある装備 15 個（GD 70 章）、中ボスの落とし物、レア度とエピックの見た目（GD 71 章）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FX, FX_COLORS } from "../src/data/fx.js";
+import { eventTimes } from "../src/ui/fx-timing.js";
 import { createRng } from "@kit/rng";
 import { reduce } from "../src/core/reduce.js";
 import { damageEnemy, enemyAttack, leadRate, playerAttack } from "../src/core/actions.js";
@@ -155,4 +157,22 @@ test("エピックの武器で当てたときだけ、赤い当たり・輪・�
     assert.equal(soundCues(s, s, { type: "wait" }, 1).some((c) => c.name === "epicHit"), epic);
   }
   assert.ok(SFX.epicHit.length > 0);
+});
+
+test("追い風の双剣の演出: 2 発目は 1 発目のあとに、もう一度踏み込んで逆向きに斬り、数字をずらして出す（GD 80 章）", () => {
+  const { s } = strike(() => wearing("twinblades"));
+  const i = s.events.findIndex((e) => e.kind === "damage" && e.again);
+  const first = s.events.findIndex((e) => e.kind === "attack" && e.attacker === "player");
+  assert.ok(i > first);
+  const times = eventTimes(s.events);
+  assert.ok(times[i].hit - times[first].hit >= FX.again.delay);
+  const fx = createFx({ reduced: () => false });
+  fx.play(s, 0, 1);
+  assert.ok(fx.frame(times[i].hit).offsets.player, "2 回目の踏み込み");
+  const overlays = fx.frame(times[i].hit + 1).overlays.map((o) => o.effect);
+  assert.ok(overlays.some((e) => e.kind === "strike" && e.slash && e.flip));
+  const xs = overlays.flatMap((e) => (e.kind === "popup" && e.color === FX_COLORS.damage ? [e.at.x] : []));
+  assert.equal(new Set(xs).size, 2, "数字が重ならない");
+  const gale = strike(() => wearing("galehalberd")).s;
+  assert.ok(gale.events.every((e) => e.kind !== "damage" || !e.again));
 });

@@ -66,7 +66,7 @@ function extraStrikes(draft, rng, unit, target, damage) {
     ...(again > 0 ? [/** @type {[Monster, number, typeof MESSAGES.doubleHit]} */ ([target, again, MESSAGES.doubleHit])] : []),
     ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && aimable(m) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
   ];
-  for (const [m, rate, text] of hits) sideDamage(draft, rng, unit, m, damage * rate, text);
+  for (const [m, rate, text] of hits) sideDamage(draft, rng, unit, m, damage * rate, text, text === MESSAGES.doubleHit);
 }
 
 /**
@@ -77,12 +77,13 @@ function extraStrikes(draft, rng, unit, target, damage) {
  * @param {Monster} m
  * @param {number} amount
  * @param {(enemy: string, damage: number) => string} text ログの文
+ * @param {boolean} [again] 同じ相手への 2 発目か（演出でもう一度踏み込んで斬る。GD 80 章）
  */
-function sideDamage(draft, rng, unit, m, amount, text) {
+function sideDamage(draft, rng, unit, m, amount, text, again = false) {
   if (draft.status !== "playing" || !draft.monsters.includes(m)) return;
   const damage = Math.max(1, Math.floor(amount));
   pushLog(draft, text(monsterName(m), damage));
-  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage });
+  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage, ...(again ? { again: { unit: unit === draft.player ? "player" : /** @type {Ally} */ (unit).id, ...contact(unit, m) } } : {}) });
   damageEnemy(draft, rng, m, damage, unit);
 }
 

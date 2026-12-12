@@ -49,7 +49,10 @@ export function soundCues(prev, next, action, speed) {
       case "defeat": cue("defeat", hit); break;
       case "allyDown": cue("allyDown", hit); break;
       case "levelUp": cue("levelUp", base + FX.lunge.duration); break;
-      case "damage": cue("hit", base); break;
+      case "damage":
+        if (e.again) cue("swing", base);
+        cue("hit", e.again ? hit : base);
+        break;
       case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", base); break;
       case "bossRoom": cue("bossAppear", base); break;
       case "phase": if (e.evolve) cue("evolve", base); break;

@@ -32,6 +32,7 @@ export function eventTimes(events) {
   let thrown = null;
   return events.map((e, i) => {
     if (thrown && (e.kind === "attack" || e.kind === "skill")) { lag += thrown.full; thrown = null; } // ここからは次の者の行動
+    if (e.kind === "damage" && e.again) lag += FX.again.delay; // 2 発目は 1 発目と見分けられるまで待つ（GD 80 章）
     const start = i * FX.stagger + lag + (thrown ? Math.min(thrown.full, "at" in e ? flightMs(thrown.from, e.at) : thrown.full) : 0);
     if (e.kind === "throw") {
       thrown = { from: e.from, full: flightMs(e.from, e.to) };
