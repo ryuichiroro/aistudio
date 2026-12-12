@@ -1,6 +1,6 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
 import { HERO_START_FACING } from "../data/sprites/index.js";
-import { THEME, TEXT, HP_DANGER_RATIO, SATIETY_DANGER, TOUCH, BANNER } from "../data/view.js";
+import { THEME, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
 import { FX_COLORS, AMBIENT } from "../data/fx.js";
@@ -14,10 +14,9 @@ import { createMapViews } from "./map-view.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { createSwipe } from "@kit/input";
 import { createTooltip } from "@kit/tooltip";
-import { LEVEL } from "../data/rules.js";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
-import { playerPower } from "../core/effective.js";
-import { expForNext } from "../core/progress.js";
+import { createStatusBar } from "./status-bar.js";
+import { createNameEntry } from "./name-entry.js";
 import { createBoard } from "./board.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
@@ -37,8 +36,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前を決めるところか（heroName は最初に入れておく名前。GD 58 章）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, naming: boolean, heroName: string, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -61,7 +60,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
- * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（保存した続きを捨てる）
+ * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（名前の画面へ）
+ * @property {(name: string | null) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
@@ -82,14 +82,12 @@ export function createRenderer(root, handlers) {
   root.addEventListener("contextmenu", (e) => e.preventDefault());
   const showKeys = initKeyText(root);
   const main = document.createElement("div");
-  const status = document.createElement("div");
-  status.style.cursor = "pointer";
-  status.addEventListener("click", (e) => { e.stopPropagation(); handlers.onUi({ type: "openSheet", target: "player" }); });
+  const status = createStatusBar(() => handlers.onUi({ type: "openSheet", target: "player" }));
   /** @param {number} id */
   const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => redrawBoard());
   board.element.style.touchAction = "none";
-  main.append(status, board.element);
+  main.append(status.element, board.element);
   const tooltip = createTooltip();
   const inventory = createInventory(tooltip, (index, x, y) => {
     const rect = root.getBoundingClientRect();
@@ -132,10 +130,11 @@ export function createRenderer(root, handlers) {
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0) });
+  const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
-  const parts = { root, main, status, board: board.element, side };
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element, nameEntry.element);
+  const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
     swipedAt = performance.now();
@@ -213,12 +212,7 @@ export function createRenderer(root, handlers) {
       last = state;
       lastView = view;
       showKeys(view.keys);
-      const p = state.player;
-      const maxHp = playerPower(state).hp;
-      const nextExp = p.level < LEVEL.maxLevel ? expForNext(p.level) : null;
-      status.textContent = TEXT.status({ ...p, floor: state.floor, maxHp, nextExp, turn: state.turn });
-      const danger = p.hp <= maxHp * HP_DANGER_RATIO || p.satiety <= SATIETY_DANGER;
-      status.style.color = danger ? THEME.danger : THEME.text;
+      status.update(state);
       redrawBoard();
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
@@ -237,6 +231,7 @@ export function createRenderer(root, handlers) {
       foot.update(state, held ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));
+      nameEntry.update(view);
     },
   };
 }

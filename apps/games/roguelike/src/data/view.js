@@ -53,6 +53,9 @@ export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
 /** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、キーの表示（GD 37.1） */
 export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("auto") }) });
 
+/** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
+export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });
+
 /** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
 
@@ -97,8 +100,8 @@ const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.flo
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
-  /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
-  status: (s) => `${s.floor}F　Lv ${s.level}　HP ${s.hp}/${s.maxHp}　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
+  /** @param {{ floor: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
+  status: (s) => `${s.floor}F　満腹度 ${s.satiety}　EXP ${s.exp}/${s.nextExp ?? "—"}　ターン ${s.turn}`,
   close: "閉じる",
   settingsTitle: "設定",
   padSetting: "8 方向パッド",
@@ -158,7 +161,6 @@ export const TEXT = Object.freeze({
   offerDecline: "断る{（Esc）}",
   offerReplace: "入れ替える{（Enter）}",
   offerFullNote: "仲間はいっぱいだ。入れ替えるか断る",
-  sheetPlayerTitle: "あなた",
   /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
   sheetLevel: (level, exp, toNext) => `Lv ${level}　EXP ${exp}（${toNext === null ? "最大レベル" : `次まで ${toNext}`}）`,
   /** @param {number} hp @param {number} max */
@@ -214,7 +216,6 @@ export const TEXT = Object.freeze({
   ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め" }),
   /** @param {string} name @param {number} turns */
   effectAil: (name, turns) => `${name}（残り ${turns}）`,
-  you: "あなた",
   /** @param {string[]} names */
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */
@@ -247,8 +248,8 @@ export const TEXT = Object.freeze({
   newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",
-  /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean, time?: number }} e */
-  highScoreRow: (rank, e) => `${rank + 1}. ${String(e.score).padStart(5)}  ${e.floor}F Lv${e.level}${e.time === undefined ? "" : `  ${clockText(e.time)}`}${e.cleared ? " 踏破" : ""}`,
+  /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean, time?: number, name?: string }} e */
+  highScoreRow: (rank, e) => `${rank + 1}. ${String(e.score).padStart(5)}  ${e.floor}F Lv${e.level}${e.time === undefined ? "" : `  ${clockText(e.time)}`}${e.cleared ? " 踏破" : ""}${e.name === undefined ? "" : `  ${e.name}`}`,
   /** @param {number} rank 0 始まり */
   newRecord: (rank) => `ハイスコア ${rank + 1} 位！`,
 });

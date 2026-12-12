@@ -10,10 +10,10 @@ export const KEY_HINTS = Object.freeze(["auto", "always", "never"]);
 export const PHONE_QUERY = "(hover: none) and (pointer: coarse)";
 
 /**
- * 並べ方の寸法（px）: 横長でも高さが tabsBelow 未満ならタブにする。mainNarrow は上の行を 2 行にする盤面の列の幅、statusLine は上の行の 1 行の高さ。
+ * 並べ方の寸法（px）: 横長でも高さが tabsBelow 未満ならタブにする。heroLine は上の表示の 1 行目（名前と HP バー）、statusLine は 2 行目とログの 1 行の高さ。
  * 縦長の情報欄（タブと中身）の高さは panelMin〜panelMax（panelMin は 8 方向パッドが入る高さ）。tabHeight はタブのボタン、allyMinWidth は仲間のカードの最小の幅、overlayLines は盤面に重ねるログの行数
  */
-export const PANEL = Object.freeze({ tabsBelow: 560, mainNarrow: 600, statusLine: 19, panelMin: 156, panelMax: 240, tabHeight: 34, allyMinWidth: 190, overlayLines: 2 });
+export const PANEL = Object.freeze({ tabsBelow: 560, heroLine: 22, statusLine: 19, panelMin: 156, panelMax: 240, tabHeight: 34, allyMinWidth: 190, overlayLines: 2 });
 
 export const PANEL_TEXT = Object.freeze({
   keyHintsSetting: "キーの表示",

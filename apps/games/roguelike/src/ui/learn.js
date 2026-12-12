@@ -1,7 +1,8 @@
 // スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
-import { THEME, TEXT } from "../data/view.js";
+import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
+import { heroName } from "../core/hero-name.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
@@ -36,7 +37,7 @@ export function createLearnDialog(handlers) {
       if (key === shown) return;
       shown = key;
       const hero = offer.who === "player";
-      const name = hero ? TEXT.you : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
+      const name = hero ? heroName(state) : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
       const grid = document.createElement("div");
       Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "6px" });
       grid.append(...unit.skills.map((s, i) => {

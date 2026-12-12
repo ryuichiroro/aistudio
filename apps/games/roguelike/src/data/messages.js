@@ -27,7 +27,8 @@ export const MESSAGES = Object.freeze({
   enemyHit: (name, damage) => `${name}の攻撃。${damage} のダメージを受けた。`,
   /** @param {string} name */
   enemyMiss: (name) => `${name}の攻撃をかわした。`,
-  playerDown: "あなたは力尽きた……",
+  /** @param {string} who */
+  playerDown: (who) => `${who}は力尽きた……`,
   nushiOmen: "ただならぬ気配がする……",
   /** @param {string} item */
   nushiLure: (item) => `${item}を焚いた。この階に大物が引き寄せられる……`,
@@ -120,13 +121,14 @@ export const MESSAGES = Object.freeze({
   recruitOfferFull: (name) => `${name}が仲間に加わりたそうだ。仲間はいっぱいだ。`,
   /** @param {string} name */
   farewell: (name) => `${name}と別れた。`,
-  /** @param {string} name */
-  ateAlly: (name) => `あなたは${name}を食べた……。`,
+  /** @param {string} who @param {string} name */
+  ateAlly: (who, name) => `${who}は${name}を食べた……。`,
   ateBad: "体が受けつけない！　目の前が暗くなった。",
   /** @param {number} hp @param {number} satiety */
   ateWell: (hp, satiety) => `力がみなぎる。HP が ${hp}、満腹度が ${satiety} 回復した。`,
   /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
+  /** 名前を決めていない主人公の呼び名（GD 58 章） */
   you: "あなた",
   /** @param {number} n */
   waypointLit: (n) => `道しるべ ${n} に灯がともり、周りの地図が開いた。地図からいつでも飛べる。`,
@@ -215,8 +217,8 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   warded: (name) => `${name}には効かなかった。`,
   // P33b のアイテム（GD 40 章）
-  /** @param {string} item */
-  revived: (item) => `${item}が燃え上がり、あなたは立ち上がった！ 灯は消えた。`,
+  /** @param {string} who @param {string} item */
+  revived: (who, item) => `${item}が燃え上がり、${who}は立ち上がった！ 灯は消えた。`,
   /** @param {string} item */
   reviveHeld: (item) => `${item}は、持っているだけで倒れたときに助けてくれる。`,
   callbackNobody: "呼び戻せる仲間がいない。",

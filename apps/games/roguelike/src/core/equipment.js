@@ -1,4 +1,5 @@
 // 装備（GD 9.1）: 装備する・外す・付け替え、お別れ・入れ替え・離脱のときに持ち物へ戻す。draft を書き換える。
+import { heroName } from "./hero-name.js";
 import { EQUIP_SLOTS, INVENTORY_MAX, ALLY } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
@@ -43,7 +44,7 @@ export function wearerOf(state, who) {
  */
 function wearerName(state, who) {
   const ally = who === "player" ? null : state.allies.find((a) => a.id === who);
-  return ally ? monsterName(ally) : MESSAGES.you;
+  return ally ? monsterName(ally) : heroName(state);
 }
 
 /**

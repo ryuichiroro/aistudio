@@ -1,4 +1,5 @@
 // 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
+import { heroName } from "./hero-name.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf, contact } from "./body.js";
@@ -40,12 +41,12 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
   const evaded = roll.hit && rollEvade(draft, rng, target);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
+  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), heroName(draft)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   damageEnemy(draft, rng, target, damage, draft.player);
-  if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, MESSAGES.you, target, damage);
+  if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, heroName(draft), target, damage);
 }
 
 /**
@@ -86,7 +87,7 @@ export function enemyAttack(draft, rng, m, target) {
   const evaded = roll.hit && rollEvade(draft, rng, target);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, m, roll.damage, name) : 0;
-  if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
+  if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {
     if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMiss(name)); return; }
@@ -116,7 +117,7 @@ export function hurtParty(draft, target, damage) {
   if (endures(target.equipment, target.hp, maxHp, damage)) {
     target.hp = 1;
     target.ail.sleep = 0;
-    pushLog(draft, MESSAGES.endured(target === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
+    pushLog(draft, MESSAGES.endured(target === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
     return;
   }
   target.hp = Math.max(0, target.hp - damage);
@@ -125,7 +126,7 @@ export function hurtParty(draft, target, damage) {
   if (target === draft.player) {
     if (reviveHero(draft)) return;
     draft.status = "dead";
-    pushLog(draft, MESSAGES.playerDown);
+    pushLog(draft, MESSAGES.playerDown(heroName(draft)));
     return;
   }
   const ally = /** @type {Ally} */ (target);

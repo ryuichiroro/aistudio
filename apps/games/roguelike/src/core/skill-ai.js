@@ -1,4 +1,5 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
+import { heroName } from "./hero-name.js";
 import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { bearing, canReach, canStepBody, cellsOf, centerOf, contact, covers, distance } from "./body.js";
@@ -222,7 +223,7 @@ function alive(draft, u) {
 
 /** @param {GameState} draft @param {Unit} u @returns {string} */
 function nameOf(draft, u) {
-  return u === draft.player ? MESSAGES.you : monsterName(/** @type {Monster} */ (u));
+  return u === draft.player ? heroName(draft) : monsterName(/** @type {Monster} */ (u));
 }
 
 /** @param {GameState} draft @param {Unit} u @returns {import("./log.js").UnitRef} */

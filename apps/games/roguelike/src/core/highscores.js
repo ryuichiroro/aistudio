@@ -15,6 +15,7 @@ import { scoreOf } from "./progress.js";
  * @property {boolean} cleared
  * @property {number} seed
  * @property {number} [time] ダンジョン時間（秒。GD 56 章。測る前の記録にはない）
+ * @property {string} [name] 主人公の名前（決めていなければない。GD 58 章）
  */
 
 /**
@@ -26,7 +27,7 @@ import { scoreOf } from "./progress.js";
 export function scoreEntry(state, time = null) {
   return {
     score: scoreOf(state), floor: state.floor, level: state.player.level, kills: state.kills,
-    recruits: state.recruits, cleared: state.status === "cleared", seed: state.seed, ...(time === null ? {} : { time }),
+    recruits: state.recruits, cleared: state.status === "cleared", seed: state.seed, ...(time === null ? {} : { time }), ...(state.player.name === undefined ? {} : { name: state.player.name }),
   };
 }
 
@@ -52,5 +53,5 @@ export function addHighScore(list, entry, limit = HIGH_SCORES.limit) {
 export function isHighScoreList(value) {
   const nums = ["score", "floor", "level", "kills", "recruits", "seed"];
   return Array.isArray(value) && value.every((e) => e !== null && typeof e === "object"
-    && nums.every((k) => Number.isFinite(e[k])) && typeof e.cleared === "boolean" && (e.time === undefined || Number.isFinite(e.time)));
+    && nums.every((k) => Number.isFinite(e[k])) && typeof e.cleared === "boolean" && (e.time === undefined || Number.isFinite(e.time)) && (e.name === undefined || typeof e.name === "string"));
 }

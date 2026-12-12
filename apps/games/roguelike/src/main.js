@@ -22,6 +22,7 @@ import { watchKeyHints } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
+import { createHeroNameStore, createTitle } from "./input/title.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
@@ -74,7 +75,7 @@ let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
+  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, naming: false, heroName: "", foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -108,16 +109,18 @@ const screen = createRenderer(root, {
   onCloseDex: () => { view.dexOpen = false; redraw(); },
   onInput: handleInput,
   onConfirm: () => handleInput({ type: "confirm" }),
-  onNewGame() { // 保存した続きを捨てて新しい冒険を始める
-    saves.save(null);
-    state = newGame(randomSeed());
-    view.facing = HERO_START_FACING;
-    view.resumable = false;
-    handleInput({ type: "confirm" });
-  },
+  onNewGame: () => title.restart(),
+  onName: (name) => title.name(name),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
+const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
+  view, redraw, names: createHeroNameStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null),
+  onBegin(resumed) {
+    clock.begin(state.seed, resumed);
+    if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
+  },
+});
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
@@ -201,14 +204,9 @@ function handleInput(input) {
   const now = performance.now();
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
+  if (view.naming) { if (input.type === "close") title.name(null); return; } // 名前の画面（文字の入力は画面の中で受け取る）
   if (input.type === "confirm" && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
-    if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
-    else { // タイトル → 冒険（続きからも同じ）
-      clock.begin(state.seed, view.resumable);
-      view.started = true; view.lastRank = -1; view.resumable = false;
-      if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
-    }
-    redraw();
+    title.confirm();
     return;
   }
   if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）

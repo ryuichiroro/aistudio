@@ -6,8 +6,8 @@ import { PANEL } from "../data/panel.js";
 /**
  * @typedef {object} LayoutParts
  * @property {HTMLElement} root 全体（表示領域いっぱい）
- * @property {HTMLElement} main 盤面の列（上の行・盤面）
- * @property {HTMLElement} status 上の行（Lv・HP など）
+ * @property {HTMLElement} main 盤面の列（上の表示・盤面）
+ * @property {HTMLElement} status 上の表示（名前・HP バーなど）
  * @property {HTMLElement} board 盤面の枠
  * @property {HTMLElement} side 情報パネル
  */
@@ -30,7 +30,7 @@ export function layoutPlan(width, height) {
   const h = Math.max(1, height - gap * 2);
   const sideWidth = wide ? Math.min(LAYOUT.sideWidth, Math.floor(width * LAYOUT.sideMaxRatio)) : w;
   const boardWidth = wide ? Math.max(1, w - gap - sideWidth) : w;
-  const statusHeight = PANEL.statusLine * (boardWidth < PANEL.mainNarrow ? 2 : 1);
+  const statusHeight = PANEL.heroLine + PANEL.statusLine;
   if (wide) {
     return { wide, tabs: height < PANEL.tabsBelow, statusHeight, board: { width: boardWidth, height: Math.max(1, h - statusHeight) }, side: { width: sideWidth, height: h } };
   }

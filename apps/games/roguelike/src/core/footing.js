@@ -1,4 +1,5 @@
 // 足元のアイテムの交換（GD 26.3）: 手放すもの（持ち物か、主人公が装備しているもの）を足元に置き、足元のアイテムを持ち物に入れる。draft を書き換える。
+import { heroName } from "./hero-name.js";
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
@@ -76,5 +77,5 @@ export function wearItem(draft) {
   const old = p.equipment[slot];
   if (old) { swapItem(draft, { slot }); } // いっぱいなので、外した品が足元に残り、足元の品を着ける
   else { draft.items.splice(at, 1); p.equipment[slot] = item.id; clampHp(draft, "player"); }
-  pushLog(draft, MESSAGES.equipped(MESSAGES.you, item.name));
+  pushLog(draft, MESSAGES.equipped(heroName(draft), item.name));
 }

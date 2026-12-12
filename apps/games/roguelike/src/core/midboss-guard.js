@@ -1,11 +1,11 @@
 // 中ボスのギミックのうち、攻撃を受けたとき・倒れたとき・床を踏んだときの処理（GD 34 章）。actions.js と turn.js から使う。
+import { heroName } from "./hero-name.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { around, bearing, centerOf, distance, sizeOf } from "./body.js";
 import { rollDamage } from "./combat.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { canStand, enlarge } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
-import { MESSAGES } from "../data/messages.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
 import { BOSS_TEXT } from "../data/bosses.js";
 
@@ -69,7 +69,7 @@ export function parryAttack(draft, rng, target, attacker, atk, def) {
   }
   if (target.disguised || !isFrontal(target, attacker)) return null;
   const damage = rollDamage(rng, atk, def);
-  const who = attacker === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (attacker));
+  const who = attacker === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (attacker));
   pushLog(draft, MIDBOSS_TEXT.reflect(monsterName(target), who, damage));
   pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "boost" });
   return damage;
@@ -173,7 +173,7 @@ export function stepOnMarks(draft) {
     if (i < 0) continue;
     const mark = draft.marks[i];
     draft.marks.splice(i, 1);
-    const who = u === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (u));
+    const who = u === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (u));
     if (mark.kind === "web") {
       u.ail.bind = Math.max(u.ail.bind, 2); // このターンの終わりに 1 減るので、次のターンだけ動けない
       pushLog(draft, MIDBOSS_TEXT.webbed(who));

@@ -1,4 +1,5 @@
 // 倒れた者を立ち上がらせるアイテム（GD 40 章）: 命つなぎの灯（主人公。持っているだけで効く）と帰り鈴（仲間）。draft を書き換える。
+import { heroName } from "./hero-name.js";
 import { itemById } from "../data/items.js";
 import { RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
@@ -21,7 +22,7 @@ export function reviveHero(draft) {
   const item = itemById(kind);
   const p = draft.player;
   p.hp = Math.max(1, Math.floor(playerPower(draft).hp * item.amount));
-  pushLog(draft, MESSAGES.revived(item.name));
+  pushLog(draft, MESSAGES.revived(heroName(draft), item.name));
   pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp });
   pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "boost" });
   return true;

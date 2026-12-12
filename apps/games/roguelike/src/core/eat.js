@@ -1,4 +1,5 @@
 // 仲間を食べる（GD 48 章）: 攻略の最終手段。HP と満腹度が戻るが、低い確率で倒れる。draft を書き換える。
+import { heroName } from "./hero-name.js";
 import { EAT_ALLY, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { returnEquipment } from "./equipment.js";
@@ -20,7 +21,7 @@ export function eatAlly(draft, rng, id) {
   const index = draft.allies.findIndex((a) => a.id === id);
   if (index < 0) return;
   const [ally] = draft.allies.splice(index, 1);
-  pushLog(draft, MESSAGES.ateAlly(monsterName(ally)));
+  pushLog(draft, MESSAGES.ateAlly(heroName(draft), monsterName(ally)));
   pushEvent(draft, { kind: "effect", at: { x: ally.x, y: ally.y }, effect: "warp" });
   returnEquipment(draft, ally);
   const p = draft.player;
@@ -29,7 +30,7 @@ export function eatAlly(draft, rng, id) {
     pushLog(draft, MESSAGES.ateBad);
     if (reviveHero(draft)) return;
     draft.status = "dead";
-    pushLog(draft, MESSAGES.playerDown);
+    pushLog(draft, MESSAGES.playerDown(heroName(draft)));
     return;
   }
   const max = playerPower(draft).hp;

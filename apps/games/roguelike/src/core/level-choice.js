@@ -1,4 +1,5 @@
 // 主人公のレベルアップの選択（GD 47 章）: スキル 2 つとパッシブ 1 つから 1 つを選ぶ。選ぶまでほかの行動はできない（ターンは使わない）。
+import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { LEVEL_CHOICE, PASSIVES, passiveById } from "../data/passives.js";
@@ -64,10 +65,10 @@ export function chooseLevel(draft, index) {
     pushLog(draft, MESSAGES.passiveGained(passiveById(option.id).name));
   } else if (p.skills.length < HERO_SKILLS.max) {
     p.skills.push({ id: option.id, cd: 0 });
-    pushLog(draft, MESSAGES.learned(MESSAGES.you, skillById(option.id).name));
+    pushLog(draft, MESSAGES.learned(heroName(draft), skillById(option.id).name));
   } else {
     draft.skillOffer = { who: "player", skill: option.id };
-    pushLog(draft, MESSAGES.learnFull(MESSAGES.you, skillById(option.id).name));
+    pushLog(draft, MESSAGES.learnFull(heroName(draft), skillById(option.id).name));
   }
   if (choice.pending.length === 0) return;
   const rng = createRng(draft.rngState);

@@ -1,4 +1,5 @@
 // ゲームの状態遷移。純粋関数: 入力 state を変えず、同じ state と action からは同じ結果を返す。
+import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
 import { isDir, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
@@ -47,6 +48,7 @@ export { createGame };
  * @property {import("./skills.js").Ailments} ail 敵のスキルによる状態異常（GD 16 章）
  * @property {import("./skills.js").Buff | null} buff 仲間のスキルによる能力アップ
  * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
+ * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 
@@ -174,7 +176,7 @@ export function reduce(state, action) {
     return canPickUp(state) ? instant(state, pickUp) : state;
   }
   if (state.player.ail.sleep > 0 && TURN_ACTIONS.includes(action.type)) {
-    return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(MESSAGES.you)); });
+    return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); });
   }
   switch (action.type) {
     case "move": {
@@ -187,7 +189,7 @@ export function reduce(state, action) {
         return playTurn(state, (draft) => reveal(draft, draft.monsters[index])); // アイテムだと思って踏み込んだ（GD 35.3）
       }
       if (index >= 0) return playTurn(state, (draft, rng) => playerAttack(draft, rng, index));
-      if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(MESSAGES.you)));
+      if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(heroName(draft))));
       return playTurn(state, (draft) => {
         if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
         draft.player.x = to.x;

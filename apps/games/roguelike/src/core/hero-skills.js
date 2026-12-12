@@ -1,4 +1,5 @@
 // 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt・dash）。ほかの種類の効果は skill-ai.js の useSkill と共通。
+import { heroName } from "./hero-name.js";
 import { isDir, step } from "@kit/grid";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
@@ -132,7 +133,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
   }
   s.cd = cooldownOf(draft.player, skill.cooldown);
   const p = draft.player;
-  pushLog(draft, MESSAGES.skillUsed(MESSAGES.you, skill.name));
+  pushLog(draft, MESSAGES.skillUsed(heroName(draft), skill.name));
   pushEvent(draft, { kind: "skill", at: { x: p.x, y: p.y }, unit: "player", skill: skill.id });
   if (skill.kind === "partyHeal") {
     for (const u of /** @type {(import("./reduce.js").Player | Ally)[]} */ (targets)) {

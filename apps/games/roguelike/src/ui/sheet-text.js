@@ -1,4 +1,5 @@
 // ステータス画面の文字の中身（GD 11 章）: 自分の { title, lines } と、仲間のカードに足す行。カードの中身は ui/card-model.js。DOM を使わない。
+import { heroName } from "../core/hero-name.js";
 import { TEXT, IV_STARS } from "../data/view.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { EQUIP_SLOTS, LEVEL, SATIETY } from "../data/rules.js";
@@ -36,7 +37,7 @@ export function playerSheet(state) {
   /** @type {string[]} */
   const effects = [...(state.boost ? [TEXT.effectBoost(state.boost.turns)] : []), ...statusTexts(p)];
   return {
-    title: TEXT.sheetPlayerTitle,
+    title: heroName(state),
     lines: [
       levelLine(p),
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,

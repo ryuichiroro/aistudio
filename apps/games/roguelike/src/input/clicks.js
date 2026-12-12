@@ -1,4 +1,5 @@
 // クリック・タップの操作（GD 17.2）: 盤面のマス・持ち物・自分のクリックを、メニューか入力に変える。床のクリックで自動移動する。
+import { heroName } from "../core/hero-name.js";
 import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
 import { visibleMonsterAt } from "../core/command.js";
 import { canDrop } from "../core/items.js";
@@ -74,7 +75,7 @@ export function createClicks(ctx) {
       }
       ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
-        ctx.screen.popup.open(TEXT.sheetPlayerTitle, [
+        ctx.screen.popup.open(heroName(state), [
           { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
           { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFootItem(state) },
           { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
