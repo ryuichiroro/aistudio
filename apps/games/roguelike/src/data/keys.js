@@ -121,5 +121,5 @@ export const TOOLBAR = Object.freeze([
   { icon: "✋", label: "足元", input: { type: "foot" }, footOnly: true },
   { icon: "📖", label: "図鑑", input: { type: "dex" } },
   { icon: "⚙", label: "設定", input: { type: "sound" } },
-  { icon: "?", label: "ヘルプ", input: { type: "help" } },
+  { icon: "?", label: "遊び方", input: { type: "help" } },
 ]);

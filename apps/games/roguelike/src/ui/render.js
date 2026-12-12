@@ -37,8 +37,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -47,7 +47,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ
  * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
  * @property {(index: number, left: number, top: number) => void} onUse 持ち物をクリックした（root 内の位置）
- * @property {() => void} onCloseHelp 操作の説明を閉じた
+ * @property {(page: number | null) => void} onGuide 遊び方の章を開いた（null は閉じた。GD 49 章）
  * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
  * @property {() => void} onCloseDex 図鑑を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間のカードのクリックで開く）
@@ -109,7 +109,7 @@ export function createRenderer(root, handlers) {
     return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
   });
   const popup = createPopupMenu();
-  const help = createHelp({ onClose: handlers.onCloseHelp });
+  const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi, tooltip);
@@ -130,7 +130,7 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onClose: handlers.onCloseMap });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0) });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
   root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
@@ -221,7 +221,7 @@ export function createRenderer(root, handlers) {
       redrawBoard();
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
-      help.update(view.helpOpen, view.phone);
+      help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
       levelUp.update(view.levelUp);

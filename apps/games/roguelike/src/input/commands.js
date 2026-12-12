@@ -177,6 +177,15 @@ export function createCommands(ctx) {
       ctx.redraw();
     },
     /**
+     * 身につけるものの返事待ちの入力: 番号キーで忘れるスキル（Esc で覚えない）か、レベルアップの選択肢（GD 47 章）を選ぶ。
+     * @param {KeyAction} input
+     */
+    learnInput(input) {
+      if (!ctx.state().skillOffer) { if (input.type === "slot") ctx.dispatch({ type: "choose", index: input.index }); return; }
+      if (input.type === "slot") ctx.dispatch({ type: "learn", forget: input.index });
+      else if (input.type === "close") ctx.dispatch({ type: "learn", forget: null });
+    },
+    /**
      * 足元の画面が開いている間の入力: 上下でカーソル、Enter で選ぶ、番号キーで直接選ぶ、Esc で戻る / 閉じる、G で閉じる。
      * @param {KeyAction} input
      */

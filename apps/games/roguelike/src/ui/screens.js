@@ -1,6 +1,7 @@
 // タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。どちらもハイスコアを出す。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { DEX_TEXT } from "../data/dex.js";
+import { GUIDE_TEXT } from "../data/guide.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 
@@ -9,8 +10,8 @@ import { scoreOf } from "../core/progress.js";
 /** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, resumable: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。resumable はタイトルの state が保存した続きか */
 
 /**
- * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）。
- * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void }} handlers
+ * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。
+ * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void }} handlers
  * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
 export function createScreens(handlers) {
@@ -41,7 +42,10 @@ export function createScreens(handlers) {
   const dexButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   dexButton.textContent = DEX_TEXT.open;
   dexButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpenDex(); });
-  element.append(title, body, record, scores, hint, fresh, dexButton);
+  const guideButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
+  guideButton.textContent = GUIDE_TEXT.open;
+  guideButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpenGuide(); });
+  element.append(title, body, record, scores, hint, fresh, guideButton, dexButton);
   element.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
 
   return {
@@ -67,7 +71,7 @@ export function createScreens(handlers) {
         setKeyText(hint, view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint);
       }
       fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
-      dexButton.style.display = ended ? "none" : "inline-block";
+      dexButton.style.display = guideButton.style.display = ended ? "none" : "inline-block";
       const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
       scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");
     },

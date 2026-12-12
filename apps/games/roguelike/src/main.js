@@ -9,6 +9,7 @@ import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
 import { isSavedGame } from "./core/save.js";
 import { HIGH_SCORES, SAVE } from "./data/rules.js";
+import { GUIDE_STORE } from "./data/guide.js";
 import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
@@ -19,6 +20,7 @@ import { createControlSettingsStore, loadControlSettings } from "./ui/control-se
 import { watchKeyHints } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
+import { guideStep, isGuideSeen } from "./input/guide.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
@@ -53,6 +55,9 @@ const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** 
 const useSave = !start.debug && !start.hasSeed;
 const saved = useSave ? saves.load() : null;
 
+/** 遊び方を見たか（GD 49 章） */
+const guideStore = createStore({ key: GUIDE_STORE.key, version: GUIDE_STORE.version, defaults: { seen: false }, validate: isGuideSeen });
+
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
@@ -63,7 +68,7 @@ let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
+  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -91,7 +96,7 @@ const screen = createRenderer(root, {
   onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
   onCloseLevelUp: () => { view.levelUp = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
-  onCloseHelp: () => { view.helpOpen = false; redraw(); },
+  onGuide: openGuide,
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
   onCloseDex: () => { view.dexOpen = false; redraw(); },
   onInput: handleInput,
@@ -109,7 +114,7 @@ const commands = createCommands({ state: () => state, view, dispatch, redraw, cl
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !state.levelChoice && !view.foot && !view.levelUp,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !state.skillOffer && !state.levelChoice && !view.foot && !view.levelUp,
 });
 const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone);
 
@@ -164,6 +169,13 @@ function dispatch(action) {
   redraw();
 }
 
+/** 遊び方の章を開く。null なら閉じて、見たことを覚える（GD 49 章） @param {number | null} page */
+function openGuide(page) {
+  if (page === null) guideStore.save({ seen: true });
+  view.help = page;
+  redraw();
+}
+
 /**
  * キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力。どれも自動移動を止める。
  * @param {KeyAction} input
@@ -174,9 +186,12 @@ function handleInput(input) {
   const now = performance.now();
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
-  if (input.type === "confirm" && !view.dexOpen && (!view.started || state.status !== "playing")) {
+  if (input.type === "confirm" && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
     if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
-    else { view.started = true; view.lastRank = -1; view.resumable = false; } // タイトル → 冒険（続きからも同じ）
+    else { // タイトル → 冒険（続きからも同じ）
+      view.started = true; view.lastRank = -1; view.resumable = false;
+      if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
+    }
     redraw();
     return;
   }
@@ -184,20 +199,14 @@ function handleInput(input) {
     if (input.type === "confirm" || input.type === "close") { view.levelUp = null; redraw(); }
     return;
   }
-  if (view.soundOpen) { // 音の設定画面: 閉じる操作だけ（ボタンは画面の中）
-    if (input.type === "sound" || input.type === "close") { view.soundOpen = false; redraw(); }
-    return;
-  }
-  if (view.helpOpen) { // 操作の説明: 閉じる操作だけ
-    if (input.type === "help" || input.type === "close") { view.helpOpen = false; redraw(); }
-    return;
-  }
-  if (view.dexOpen) { // 図鑑: 閉じる操作だけ（ボタンは画面の中）
-    if (input.type === "dex" || input.type === "close") { view.dexOpen = false; redraw(); }
+  if (view.help !== null) { openGuide(guideStep(view.help, input)); return; }
+  if (view.soundOpen || view.dexOpen) { // 設定画面と図鑑: 閉じる操作だけ（ボタンは画面の中）
+    if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { view.soundOpen = view.dexOpen = false; redraw(); }
     return;
   }
   if (input.type === "dex") { closeMenus(); view.dexOpen = true; redraw(); return; }
-  if (input.type === "sound" || input.type === "help") { closeMenus(); view[input.type === "sound" ? "soundOpen" : "helpOpen"] = true; redraw(); return; }
+  if (input.type === "help") { closeMenus(); openGuide(0); return; }
+  if (input.type === "sound") { closeMenus(); view.soundOpen = true; redraw(); return; }
   if (!view.started) return;
   if (view.mapOpen) { // 全体マップの表示中: 閉じる操作だけ（ターンは進まない）
     if (input.type === "map" || input.type === "close") { view.mapOpen = false; redraw(); }
@@ -221,15 +230,7 @@ function handleInput(input) {
     else if (input.type === "close") { view.skillAim = null; redraw(); }
     return;
   }
-  if (state.skillOffer) { // スキルを忘れる選択: 番号キーで忘れる、Esc で覚えない
-    if (input.type === "slot") dispatch({ type: "learn", forget: input.index });
-    else if (input.type === "close") dispatch({ type: "learn", forget: null });
-    return;
-  }
-  if (state.levelChoice) { // レベルアップの選択（GD 47 章）: 番号キーで選ぶ
-    if (input.type === "slot") dispatch({ type: "choose", index: input.index });
-    return;
-  }
+  if (state.skillOffer || state.levelChoice) { commands.learnInput(input); return; }
   if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
     if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
     else if (input.type === "slot") commands.chooseGive(input.index);
@@ -247,13 +248,12 @@ function handleInput(input) {
       redraw();
       return;
     case "inventory":
-      view.inventoryOpen = !view.inventoryOpen;
+    case "allies": {
+      const key = input.type === "inventory" ? "inventoryOpen" : "alliesOpen";
+      view[key] = !view[key];
       redraw();
       return;
-    case "allies":
-      view.alliesOpen = !view.alliesOpen;
-      redraw();
-      return;
+    }
     case "slot":
       if (view.inventoryOpen) commands.chooseItem(input.index);
       else if (view.alliesOpen && state.allies[input.index]) commands.cycleTactic(state.allies[input.index].id); // P のあと番号キー: その仲間の作戦
