@@ -232,8 +232,8 @@ export const TEXT = Object.freeze({
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */
   farewellConfirm: (name) => `本当に${name}と別れますか？\n別れた仲間は戻りません`,
-  /** @param {string} name @param {number} percent 倒れる確率 */
-  eatConfirm: (name, percent) => `本当に${name}を食べますか？\nHP と満腹度がすべて戻りますが、${percent}% の確率で倒れます\n食べた仲間は二度と戻りません（1 ターン使う）`,
+  /** @param {string} name @param {{ deathRate: number, hp: number, satiety: number }} r data/rules.js の EAT_ALLY */
+  eatConfirm: (name, r) => `本当に${name}を食べますか？\nHP が最大の ${Math.round(r.hp * 100)}%、満腹度が ${Math.round(r.satiety * 100)}% 回復しますが、${Math.round(r.deathRate * 100)}% の確率で倒れます\n食べた仲間は二度と戻りません（1 ターン使う）`,
   eatYes: "食べる{（Enter）}",
   farewellYes: "別れる{（Enter）}",
   cancel: "やめる{（Esc）}",

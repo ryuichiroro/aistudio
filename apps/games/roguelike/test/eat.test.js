@@ -30,7 +30,7 @@ function eat(dies, s = starving()) {
 test("食べると HP と満腹度が戻り、1 ターン使う。仲間は墓も残さずいなくなり、装備は持ち物へ", () => {
   const s = starving();
   const next = eat(false, s);
-  assert.deepEqual([next.player.hp, next.player.satiety], [playerPower(next).hp, SATIETY.max]);
+  assert.deepEqual([next.player.hp, next.player.satiety], [1 + Math.floor(playerPower(next).hp / 2), 3 + SATIETY.max / 2]);
   assert.deepEqual([next.allies.length, next.turn, next.inventory], [0, 1, ["club"]]);
   assert.equal(next.graves?.length ?? 0, 0);
   assert.ok(!next.fallen, "帰り鈴では戻らない");
@@ -47,12 +47,12 @@ test("倒れることがある。命つなぎの灯があれば立ち上がる",
   assert.ok(up.player.hp > 0 && !up.inventory.includes("lifelamp"));
 });
 
-test("倒れる確率は約 5%", () => {
-  assert.equal(EAT_ALLY.deathRate, 0.05);
+test("倒れる確率は約 10%", () => {
+  assert.equal(EAT_ALLY.deathRate, 0.1);
   const rng = createRng(7);
   let deaths = 0;
   for (let i = 0; i < 4000; i++) { const s = starving(); eatAlly(s, rng, s.allies[0].id); if (s.status === "dead") deaths++; }
-  assert.ok(deaths > 140 && deaths < 260, String(deaths));
+  assert.ok(deaths > 320 && deaths < 480, String(deaths));
 });
 
 test("いない仲間は食べられず、申し出への返事の間や眠っている間も食べられない", () => {

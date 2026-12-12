@@ -130,7 +130,7 @@ export function createOverlay(onUi, tooltip) {
         show(sheet.title, [lines(sheet.lines)], [...unequipButtons(state.player.equipment, "player"), [TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
-        const question = eat ? TEXT.eatConfirm(monsterName(ally), Math.round(EAT_ALLY.deathRate * 100)) : TEXT.farewellConfirm(monsterName(ally));
+        const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
         show(question, [], [[eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
         const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(ally) });

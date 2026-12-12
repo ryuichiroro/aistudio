@@ -58,7 +58,7 @@ export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
 export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze([20, 0]) });
 
 /** 仲間を食べる（GD 48 章）: 倒れる確率と、無事なら回復する HP・満腹度（最大に対する割合） */
-export const EAT_ALLY = Object.freeze({ deathRate: 0.05, hp: 1, satiety: 1 });
+export const EAT_ALLY = Object.freeze({ deathRate: 0.1, hp: 0.5, satiety: 0.5 });
 
 /** 自然回復（GD 8 章）: 0 から全回復するまでのターン数 */
 export const REGEN = Object.freeze({ fullTurns: 220 });
