@@ -102,6 +102,14 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} name @param {number} n */
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
 
+  // 別れる前に食べる（GD 82 章）
+  partOrEat: "食べると HP と満腹度が戻ります（まれに倒れます）",
+  replacePart: "別れて迎える{（Enter）}",
+  replaceEat: "食べて迎える",
+  replaceEatYes: "食べて迎える{（Enter）}",
+  /** @param {string} confirm 食べる確認の文 @param {string} fresh */
+  replaceEatConfirm: (confirm, fresh) => `${confirm}\n無事なら、${fresh}を迎えます`,
+
   /** @param {string} name アイテムかスキル */
   giveWho: (name) => `${name}をだれに使う？`,
   /** @param {string} name @param {string} note HP か、届かないこと */

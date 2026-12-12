@@ -1,5 +1,6 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { PLAY_TEXT } from "../data/play-text.js";
 import { allyFromOffer } from "../core/allies.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
@@ -15,9 +16,9 @@ import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
- * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
+ * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中、eat は別れる代わりに食べる確認中。GD 82 章）。
  * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -123,7 +124,14 @@ export function createOverlay(onUi, tooltip) {
       if (playing && view.compare && state.offer) {
         const fresh = allyFromOffer(state, state.offer);
         const pick = state.allies.find((a) => a.id === view.compare?.pick);
-        if (pick) { show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), [], [[TEXT.replaceYes, { type: "replace" }], [TEXT.cancel, { type: "back" }]]); return; }
+        if (pick && view.compare.eat) {
+          show(PLAY_TEXT.replaceEatConfirm(TEXT.eatConfirm(monsterName(pick), EAT_ALLY), monsterName(fresh)), [], [[PLAY_TEXT.replaceEatYes, { type: "replace" }], [TEXT.cancel, { type: "back" }]]);
+          return;
+        }
+        if (pick) {
+          show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), [note(PLAY_TEXT.partOrEat)], [[PLAY_TEXT.replacePart, { type: "replace" }], [PLAY_TEXT.replaceEat, { type: "askEat" }], [TEXT.cancel, { type: "back" }]]);
+          return;
+        }
         show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compareCards(fresh, state.allies)], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
         return;
       }
@@ -149,7 +157,11 @@ export function createOverlay(onUi, tooltip) {
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
-        show(question, [], [[eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }], [TEXT.cancel, { type: "back" }]]);
+        show(question, eat ? [] : [note(PLAY_TEXT.partOrEat)], [
+          [eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }],
+          .../** @type {[string, UiCommand][]} */ (eat ? [] : [[TEXT.sheetEat, { type: "askEat" }]]), // 別れる前に、食べるほうも選べる（GD 82 章）
+          [TEXT.cancel, { type: "back" }],
+        ]);
       } else if (ally) {
         const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(state, ally), gear: gearList(ally.equipment, ally.id) });
         card.style.border = "none";

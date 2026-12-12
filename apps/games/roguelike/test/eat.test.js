@@ -8,6 +8,7 @@ import { playerPower } from "../src/core/effective.js";
 import { EAT_ALLY, SATIETY } from "../src/data/rules.js";
 import { auraMotes, hasAura, cardGlow } from "../src/ui/rank-aura.js";
 import { createCommands } from "../src/input/commands.js";
+import { isMeal } from "../src/ui/sound-cues.js";
 import { fromAscii } from "./helpers.js";
 
 /** @returns {import("../src/core/reduce.js").GameState} 弱って腹の減った主人公と仲間 1 体 */
@@ -92,4 +93,58 @@ test("オーラは S ランクだけ。粒は足元から上がり、動きを�
   for (let t = 0; t < 4000; t += 130) for (const m of auraMotes(3, t, false)) assert.ok(m.x >= 0 && m.x < 1 && m.alpha > 0 && m.alpha <= 1 && m.size >= 1);
   assert.notDeepEqual(auraMotes(3, 0, false), auraMotes(3, 300, false));
   assert.deepEqual(auraMotes(3, 0, true), auraMotes(3, 300, true));
+});
+
+/** 満員（3 体）で、新しい仲間の申し出が来ている */
+function crowded() {
+  const s = fromAscii(["#######", "#@M...#", "#.....#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 2 }] });
+  const [a] = s.allies;
+  s.allies.push({ ...structuredClone(a), id: 51, x: 3, y: 1 }, { ...structuredClone(a), id: 52, x: 4, y: 1 });
+  s.nextId = 60;
+  s.player.hp = 1;
+  s.player.satiety = 3;
+  s.offer = { species: "tsunousa", level: 1, ivs: { ...a.ivs }, shiny: false, x: 5, y: 2, skills: [] };
+  return s;
+}
+
+test("入れ替えで食べる: 食べてから迎え、1 ターン使う。倒れたら迎えない（GD 82 章）", () => {
+  const s = crowded();
+  const action = /** @type {const} */ ({ type: "recruit", accept: true, replace: 51, eat: true });
+  let lived = 0;
+  let died = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const next = reduce({ ...s, rngState: seed }, action);
+    assert.ok(!next.allies.some((a) => a.id === 51));
+    assert.ok(isMeal(s, next, action));
+    if (next.status === "dead") { died++; assert.ok(next.allies.every((a) => a.species !== "tsunousa")); continue; }
+    lived++;
+    assert.deepEqual([next.allies.length, next.allies.at(-1)?.species, next.offer, next.turn], [3, "tsunousa", null, s.turn + 1]);
+    assert.ok(next.player.hp > 1 && next.player.satiety > 40);
+  }
+  assert.ok(lived > died && died > 0, `${lived} ${died}`);
+  s.player.ail.sleep = 2;
+  const asleep = reduce(s, action);
+  assert.deepEqual([asleep.allies.length, asleep.offer !== null, asleep.player.ail.sleep], [3, true, 1]);
+});
+
+test("別れる確認から食べるへ: ステータス画面でも入れ替えでも選べ、やめると 1 つ前へ戻る（GD 82 章）", () => {
+  const s = crowded();
+  /** @type {any} */
+  const view = { started: true, sheet: { target: 51, confirming: "farewell" }, compare: null, equipPick: null, givePick: null };
+  /** @type {any[]} */
+  const sent = [];
+  const c = createCommands(/** @type {any} */ ({ view, state: () => s, closeMenus() {}, dispatch: (/** @type {any} */ a) => sent.push(a), redraw() {} }));
+  c.handleUi({ type: "askEat" });
+  assert.equal(view.sheet.confirming, "eat");
+  view.sheet = null;
+  view.compare = { pick: 51 };
+  c.handleUi({ type: "askEat" });
+  assert.deepEqual(view.compare, { pick: 51, eat: true });
+  c.handleUi({ type: "back" });
+  assert.deepEqual(view.compare, { pick: 51 });
+  c.handleUi({ type: "askEat" });
+  c.handleUi({ type: "replace" });
+  view.compare = { pick: 52 };
+  c.handleUi({ type: "replace" });
+  assert.deepEqual(sent, [{ type: "recruit", accept: true, replace: 51, eat: true }, { type: "recruit", accept: true, replace: 52 }]);
 });

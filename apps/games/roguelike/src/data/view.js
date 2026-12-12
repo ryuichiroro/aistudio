@@ -240,7 +240,6 @@ export const TEXT = Object.freeze({
   compareTitle: "お別れする仲間を選ぶ",
   /** @param {string} oldName @param {string} newName */
   replaceConfirm: (oldName, newName) => `${oldName}と別れて${newName}を迎えますか？`,
-  replaceYes: "迎える{（Enter）}",
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",

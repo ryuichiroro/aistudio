@@ -182,7 +182,8 @@ export function toggleMute(s, channel) {
  * @returns {boolean}
  */
 export function isMeal(prev, next, action) {
-  return action.type === "eat" && prev.allies.some((a) => a.id === action.id) && !next.allies.some((a) => a.id === action.id) && prev.player.ail.sleep === 0;
+  const id = action.type === "eat" ? action.id : action.type === "recruit" && action.eat ? action.replace : undefined;
+  return id !== undefined && prev.allies.some((a) => a.id === id) && !next.allies.some((a) => a.id === id) && prev.player.ail.sleep === 0;
 }
 
 /**

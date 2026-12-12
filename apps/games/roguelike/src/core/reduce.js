@@ -110,7 +110,7 @@ export { createGame };
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
- *   | { type: "recruit", accept: boolean, replace?: number }
+ *   | { type: "recruit", accept: boolean, replace?: number, eat?: boolean }
  *   | { type: "farewell", id: number } | { type: "eat", id: number }
  *   | { type: "stay" }
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number }
@@ -122,7 +122,7 @@ export { createGame };
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
- * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。eat は id の仲間を食べる（1 ターン。GD 48 章）。
+ * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。eat: true なら別れる代わりに食べてから迎える（1 ターン。倒れたら迎えない。GD 82 章）。recruit と farewell（id の仲間と別れる）はターンを使わない。eat は id の仲間を食べる（1 ターン。GD 48 章）。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * warp は灯した index 番目の道しるべへ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。GD 53 章）。
  * rest は加護の残った道しるべの上で、みんなの HP を回復する。ally があれば、倒れたその id の仲間をよみがえらせる（1 ターン。GD 59 章）。
@@ -167,8 +167,16 @@ export function reduce(state, action) {
   }
   if (state.offer) {
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;
+    const { replace } = action;
+    if (action.eat && action.accept && replace !== undefined) {
+      return playTurn(state, (draft, rng) => {
+        if (draft.player.ail.sleep > 0) { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); return; }
+        eatAlly(draft, rng, replace);
+        if (draft.status === "playing") answerOffer(draft, true);
+      });
+    }
     const draft = copyState(state);
-    answerOffer(draft, action.accept === true, action.replace);
+    answerOffer(draft, action.accept === true, replace);
     return draft;
   }
   if (state.stairsPrompt && action.type !== "descend") {

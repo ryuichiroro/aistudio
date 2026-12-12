@@ -65,12 +65,13 @@ export function createCommands(ctx) {
       case "back":
         if (view.givePick) view.givePick = null;
         else if (view.equipPick !== null) view.equipPick = null;
-        else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
+        else if (view.compare) view.compare = view.compare.eat ? { pick: view.compare.pick } : view.compare.pick !== null ? { pick: null } : null; // 食べる確認 → 確認 → 比較 → 申し出
         else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: null } : null;
         break;
       case "askFarewell":
       case "askEat":
-        if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: cmd.type === "askEat" ? "eat" : "farewell" };
+        if (cmd.type === "askEat" && view.compare && view.compare.pick !== null) view.compare = { ...view.compare, eat: true }; // 入れ替えで食べる（GD 82 章）
+        else if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: cmd.type === "askEat" ? "eat" : "farewell" };
         break;
       case "confirmSheet": {
         const type = view.sheet?.confirming;
@@ -88,8 +89,9 @@ export function createCommands(ctx) {
         break;
       case "replace": {
         const id = view.compare?.pick ?? null;
+        const eat = view.compare?.eat === true;
         view.compare = null;
-        if (id !== null) ctx.dispatch({ type: "recruit", accept: true, replace: id });
+        if (id !== null) ctx.dispatch({ type: "recruit", accept: true, replace: id, ...(eat ? { eat } : {}) });
         break;
       }
     }
