@@ -5,6 +5,7 @@ import { EQUIP_SLOTS, LEVEL, SATIETY } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
 import { equipBonus, playerPower } from "../core/effective.js";
+import { critChance, evadeChance } from "../core/gear-effects.js";
 import { expForNext } from "../core/progress.js";
 import { countOf } from "../core/level-choice.js";
 import { passiveById } from "../data/passives.js";
@@ -40,6 +41,7 @@ export function playerSheet(state) {
       levelLine(p),
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
+      TEXT.sheetLuck(critChance(state, p), evadeChance(state, p)),
       ...equipmentLines(p.equipment),
       ...skillLines(p),
       ...passiveLines(p.passives),

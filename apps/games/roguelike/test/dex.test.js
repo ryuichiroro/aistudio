@@ -55,10 +55,10 @@ test("倒した: defeat の出来事で、倒した敵の種族と姿の回数�
 test("仲間にした: 増えた仲間を姿ごとに数え、最高ランクは良いほうを残す。見つけたにもなる", () => {
   const prev = fromAscii(["#####", "#@..#", "#####"]);
   const ally = { ...fromAscii(["#####", "#@M.#", "#####"]).allies[0] };
-  const low = { ...prev, allies: [{ ...ally, ivs: { hp: 0, atk: 0, def: 0, spd: 0 } }] };
+  const low = { ...prev, allies: [{ ...ally, ivs: { hp: 0, atk: 0, def: 0, spd: 0, luk: 0 } }] };
   let dex = updateDex(emptyDex(), prev, low);
   assert.deepEqual([dex.species.mokori.recruited.normal, dex.species.mokori.seen.normal, dex.species.mokori.bestRank], [1, 1, "D"]);
-  const high = { ...prev, allies: [{ ...ally, id: 200, ivs: { hp: 15, atk: 15, def: 15, spd: 15 } }] };
+  const high = { ...prev, allies: [{ ...ally, id: 200, ivs: { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 } }] };
   dex = updateDex(dex, prev, high);
   assert.equal(dex.species.mokori.bestRank, "S");
   dex = updateDex(dex, prev, { ...low, allies: [{ ...low.allies[0], id: 201 }] });

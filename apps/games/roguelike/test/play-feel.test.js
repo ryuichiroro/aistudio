@@ -167,7 +167,7 @@ test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つに
   assert.ok(view?.rows.includes(`攻撃 ${playerPower(s).atk} → ${playerPower(next).atk}（+${playerPower(next).atk - playerPower(s).atk}）`));
   assert.equal((next.levelChoice?.pending.length ?? 0) + 1, ups.length, "上がった回数だけ選ぶ");
   assert.equal(levelUpView([]), null);
-  const flat = { hp: 10, atk: 5, def: 3, spd: 5 };
+  const flat = { hp: 10, atk: 5, def: 3, spd: 5, luk: 3 };
   assert.deepEqual(levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }])?.rows, ["防御 3 → 4（+1）"]);
 });
 

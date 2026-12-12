@@ -246,6 +246,8 @@ export const ITEM_SPRITES = Object.freeze({
   kingblade: G3.KINGBLADE_SPRITE,
   swiftsocks: G3.SWIFTSOCKS_SPRITE,
   hourring: G3.HOURRING_SPRITE,
+  cloverclasp: G3.CLOVERCLASP_SPRITE,
+  starshard: G3.STARSHARD_SPRITE,
   fangknife: G2.FANGKNIFE_SPRITE,
   venomsickle: G2.VENOMSICKLE_SPRITE,
   thunderspear: G2.THUNDERSPEAR_SPRITE,

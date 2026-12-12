@@ -66,7 +66,7 @@ test("加えると倒した場所に HP 全快で加わり、個体値・色違�
   const joined = reduce(s, { type: "recruit", accept: true });
   assert.equal(joined.allies.length, 1);
   const a = joined.allies[0];
-  assert.deepEqual([a.species, a.level, a.shiny, a.ivs], ["mokori", 1, true, { hp: 9, atk: 9, def: 9, spd: 9 }]);
+  assert.deepEqual([a.species, a.level, a.shiny, a.ivs], ["mokori", 1, true, { hp: 9, atk: 9, def: 9, spd: 9, luk: 9 }]);
   assert.equal(a.hp, monsterStats(a).hp);
   assert.deepEqual({ x: a.x, y: a.y }, { x: s.offer?.x, y: s.offer?.y });
   assert.equal(joined.turn, s.turn);

@@ -48,7 +48,7 @@ test("予兆: 中ボスの部屋まで道のりで omenDistance 以内に入る�
   const rows = ["##################", "#@...............#", "##############.###", "#..............#.#", "#................#", "#..............#.#", "##################"];
   let s = fromAscii(rows, { rooms: [{ x: 1, y: 3, w: 14, h: 3 }] });
   s.midRoom = { ...s.map.rooms[0] };
-  s.monsters = [{ id: 90, species: "mokori", x: 3, y: 4, level: 1, hp: 999, ivs: { hp: 0, atk: 0, def: 0, spd: 0 }, shiny: false, goal: null, sleep: 0, scale: 1, home: { x: 3, y: 4 }, skills: [], ail: { sleep: 0, poison: 0, bind: 0 }, buff: null }];
+  s.monsters = [{ id: 90, species: "mokori", x: 3, y: 4, level: 1, hp: 999, ivs: { hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }, shiny: false, goal: null, sleep: 0, scale: 1, home: { x: 3, y: 4 }, skills: [], ail: { sleep: 0, poison: 0, bind: 0 }, buff: null }];
   const dist = (/** @type {import("../src/core/reduce.js").GameState} */ st) => roomDistance(walkDistances(st.map, st.player), st.map, /** @type {any} */ (st.midRoom));
   let count = 0;
   for (let i = 0; i < 16 && s.status === "playing"; i++) {
@@ -67,7 +67,7 @@ test("予兆: 中ボスの部屋まで道のりで omenDistance 以内に入る�
 test("猶予: 中ボスは相手に気づいた最初のターンは動かず「！」の事実を出し、次のターンから動く", () => {
   const room = { rooms: [{ x: 1, y: 1, w: 8, h: 1 }] };
   let s = fromAscii(["##########", "#@.......#", "##########"], room);
-  s.monsters = [{ id: 90, species: "mokori", x: 4, y: 1, level: 1, hp: 999, ivs: { hp: 0, atk: 0, def: 0, spd: 0 }, shiny: false, goal: null, sleep: 0, scale: 1, home: { x: 4, y: 1 }, skills: [], ail: { sleep: 0, poison: 0, bind: 0 }, buff: null }];
+  s.monsters = [{ id: 90, species: "mokori", x: 4, y: 1, level: 1, hp: 999, ivs: { hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }, shiny: false, goal: null, sleep: 0, scale: 1, home: { x: 4, y: 1 }, skills: [], ail: { sleep: 0, poison: 0, bind: 0 }, buff: null }];
   s = reduce(s, { type: "wait" });
   assert.equal(s.monsters[0].x, 4, "最初のターンは動かない");
   assert.ok(s.events.some((e) => e.kind === "notice" && e.id === 90));

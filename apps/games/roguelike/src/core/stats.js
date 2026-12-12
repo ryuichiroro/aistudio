@@ -18,7 +18,7 @@ export function statValue(base, growth, iv, level) {
 }
 
 /**
- * 4 能力をまとめて計算する。
+ * 全部の能力をまとめて計算する。
  * @param {{ base: Readonly<Stats>, growth: Readonly<Stats> }} kind 種族またはプレイヤーの定義
  * @param {Readonly<Stats>} ivs
  * @param {number} level
@@ -51,7 +51,7 @@ export function uniformIvs(value) {
 }
 
 /**
- * 出現時の個体値。通常は各能力 0〜15、色違いは 8〜15 の一様乱数。rng は 4 回進む。
+ * 出現時の個体値。通常は各能力 0〜15、色違いは 8〜15 の一様乱数。rng は能力の数だけ進む。
  * @param {Rng} rng
  * @param {boolean} shiny
  * @returns {Stats}

@@ -5,7 +5,7 @@ import { STAT_KEYS } from "./rules.js";
 /** @typedef {import("./monsters.js").StatKey} StatKey */
 
 /** 能力の名前（レベルアップの表示とログ） @type {Readonly<Record<StatKey, string>>} */
-export const STAT_NAMES = Object.freeze({ hp: "最大 HP", atk: "攻撃", def: "防御", spd: "速さ" });
+export const STAT_NAMES = Object.freeze({ hp: "最大 HP", atk: "攻撃", def: "防御", spd: "速さ", luk: "運" });
 
 /** 色違いの印（名前の横） */
 export const SHINY_MARK = "✦";

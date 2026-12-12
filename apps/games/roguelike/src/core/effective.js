@@ -13,12 +13,12 @@ import { bossInfo } from "../data/bosses.js";
 /** @typedef {import("../data/items.js").Special} Special */
 
 /**
- * 装備の補正の合計（攻撃・防御・最大 HP・速さ）。
+ * 装備の補正の合計（攻撃・防御・最大 HP・速さ・運）。
  * @param {Equipment} equipment
- * @returns {{ atk: number, def: number, hp: number, spd: number }}
+ * @returns {Stats}
  */
 export function equipBonus(equipment) {
-  const out = { atk: 0, def: 0, hp: 0, spd: 0 };
+  const out = { atk: 0, def: 0, hp: 0, spd: 0, luk: 0 };
   for (const slot of EQUIP_SLOTS) {
     const kind = equipment[slot];
     if (!kind) continue;
@@ -27,6 +27,7 @@ export function equipBonus(equipment) {
     out.def += bonus?.def ?? 0;
     out.hp += bonus?.hp ?? 0;
     out.spd += bonus?.spd ?? 0;
+    out.luk += bonus?.luk ?? 0;
   }
   return out;
 }
@@ -136,7 +137,7 @@ function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").B
  */
 export function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
-  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def, spd: stats.spd + bonus.spd };
+  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def, spd: stats.spd + bonus.spd, luk: stats.luk + bonus.luk };
 }
 
 /**

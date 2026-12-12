@@ -1,10 +1,10 @@
-// 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
-// 乱数は、その特殊効果の装備を着けているときだけ進む（着けていなければ今までと同じ結果）。
-import { EQUIP_SLOTS } from "../data/rules.js";
+// 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
+// 乱数は、その効果の確率が 0 より大きいときだけ進む。
+import { EQUIP_SLOTS, LUCK } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
-import { passiveAmount, specialAmount } from "./effective.js";
+import { passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { isStrongFoe } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 
@@ -46,16 +46,40 @@ export function cooldownOf(unit, cooldown) {
 }
 
 /**
- * 会心: 着けているか、主人公のパッシブがあれば、確率でダメージ 2 倍（ログを出す）。
+ * 通常の攻撃の会心率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。敵はぬしだけが会心を出す。
+ * @param {GameState} state
+ * @param {PartyUnit | Monster} unit 攻撃する者
+ * @returns {number} 0〜1
+ */
+export function critChance(state, unit) {
+  const inParty = "equipment" in unit;
+  if (!inParty && !unit.nushi) return 0;
+  return Math.min(LUCK.critMax, unitPower(state, unit).luk * LUCK.crit) + (inParty ? specialAmount(unit.equipment, "crit") : 0) + passiveAmount(unit, "crit");
+}
+
+/**
+ * 通常の攻撃の回避率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。眠っている者は運ではかわせない。
+ * @param {GameState} state
+ * @param {PartyUnit | Monster} unit 守る側
+ * @returns {number} 0〜1
+ */
+export function evadeChance(state, unit) {
+  const asleep = unit.ail.sleep > 0 || ("sleep" in unit && (unit.sleep > 0 || unit.dormant === true));
+  const luck = asleep ? 0 : Math.min(LUCK.evadeMax, unitPower(state, unit).luk * LUCK.evade);
+  return luck + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0) + passiveAmount(unit, "evade");
+}
+
+/**
+ * 会心: critChance の確率でダメージ 2 倍（ログを出す）。
  * @param {GameState} draft
  * @param {Rng} rng
- * @param {PartyUnit} unit 攻撃した者
+ * @param {PartyUnit | Monster} unit 攻撃した者
  * @param {number} damage
  * @param {string} name 攻撃した者の名前
  * @returns {number} 最終のダメージ
  */
 export function rollCritical(draft, rng, unit, damage, name) {
-  const chance = specialAmount(unit.equipment, "crit") + passiveAmount(unit, "crit");
+  const chance = critChance(draft, unit);
   if (chance <= 0 || !rng.chance(chance)) return damage;
   pushLog(draft, MESSAGES.critical(name));
   return damage * 2;
@@ -89,13 +113,14 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
 }
 
 /**
- * 回避: 守る側が着けているか、主人公のパッシブがあれば、確率で敵の通常の攻撃をかわす。
+ * 回避: evadeChance の確率で、通常の攻撃をかわす。
+ * @param {GameState} state
  * @param {Rng} rng
- * @param {PartyUnit} unit 守る側
+ * @param {PartyUnit | Monster} unit 守る側
  * @returns {boolean} かわしたか
  */
-export function rollEvade(rng, unit) {
-  const chance = specialAmount(unit.equipment, "evade") + passiveAmount(unit, "evade");
+export function rollEvade(state, rng, unit) {
+  const chance = evadeChance(state, unit);
   return chance > 0 && rng.chance(chance);
 }
 

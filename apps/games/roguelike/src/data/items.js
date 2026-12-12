@@ -42,7 +42,7 @@ import { NUSHI_GEAR } from "./nushi-gear.js";
  * @property {number} [radius] 巻き込む範囲（bomb）
  * @property {"uncommon" | "rare" | "epic"} [rarity] レア度: めずらしい / レア / とてもレア（省略はふつう。名前の色が変わる）
  * @property {"weapon" | "armor" | "accessory"} [slot] 装備の枠（equip）
- * @property {{ atk?: number, def?: number, hp?: number, spd?: number }} [bonus] 能力値の補正（equip）
+ * @property {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} [bonus] 能力値の補正（equip）
  * @property {Special} [special] 装備の特殊効果（equip。量は amount）
  */
 
@@ -101,6 +101,9 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "kingblade", name: "王討ちの剣", description: "武器。攻撃 +6。通常の攻撃で中ボス・ボス・ぬしへのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), special: "slayer", amount: 1.3, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "swiftsocks", name: "疾風の足袋", description: "装飾。速さ +4（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）", effect: "equip", slot: "accessory", bonus: Object.freeze({ spd: 4 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "hourring", name: "時縮めの指輪", description: "装飾。着けた者のスキルのクールタイムが 1 短くなる（最低 1）", effect: "equip", slot: "accessory", special: "haste", amount: 1, weight: 3, minFloor: 3, rarity: "rare" }),
+  // 運が上がる装飾（GD 54 章。説明の % は LUCK から）
+  Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心 +6%、回避 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, minFloor: 2, rarity: "uncommon" }),
+  Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, minFloor: 3, rarity: "rare" }),
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
 ]);
 

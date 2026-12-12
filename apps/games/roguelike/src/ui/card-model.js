@@ -22,7 +22,7 @@ import { ivStars } from "./sheet-text.js";
  * @property {string} rank
  * @property {number} level
  * @property {{ value: number, diff: Diff }} total 個体値の合計
- * @property {StatRow[]} stats HP・攻撃・防御・速さ
+ * @property {StatRow[]} stats HP・攻撃・防御・速さ・運
  * @property {{ name: string, tip: string }[]} skills
  * @property {string[]} equipment
  */

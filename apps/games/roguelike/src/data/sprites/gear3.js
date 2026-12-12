@@ -129,3 +129,43 @@ export const SWIFTSOCKS_SPRITE = sprite([
 
 /** 時縮めの指輪 */
 export const HOURRING_SPRITE = sprite(RING.map((row, y) => (y === 3 ? "......EeeE......" : y === 4 ? "......EhhE......" : row)), { j: "#7a7a90", J: "#d8d8f0", E: "#5a3ab0", e: "#a07aff", h: "#e8dcff" });
+
+/** 四つ葉の留め具: 金の輪に四つ葉 */
+export const CLOVERCLASP_SPRITE = sprite([
+  "................",
+  ".....kk..kk.....",
+  "....kGGkkGGk....",
+  "...kGhGGGGhGk...",
+  "...kGGGggGGGk...",
+  "....kGGggGGk....",
+  "...kkGgyygGkk...",
+  "..kGGggyyggGGk..",
+  "..kGhGGggGGhGk..",
+  "..kGGGkGGkGGGk..",
+  "...kkk.kgkkkk...",
+  ".......kgk......",
+  "...yyyyygyyyy...",
+  "..yYYYYYYYYYYy..",
+  "...yyyyyyyyyy...",
+  "................",
+], { k: "#1e3a1e", G: "#4fbf5a", g: "#2f7a3a", h: "#b0f0a0", y: "#b08a3a", Y: "#ffe070" });
+
+/** 流れ星のかけら: 尾を引く星 */
+export const STARSHARD_SPRITE = sprite([
+  "................",
+  ".........k......",
+  "........kYk.....",
+  "........kYk.....",
+  ".......kYhYk....",
+  "...kkkkkYhYkkkk.",
+  "...kYYYYhhYYYYk.",
+  "....kYYhhhhYYk..",
+  ".....kYhhhhYk...",
+  "...a.kYhYYhYk...",
+  "..a.kYYYkkYYYk..",
+  ".a..kYkk..kkYk..",
+  "a..a.k......k...",
+  "..a.............",
+  ".a..............",
+  "................",
+], { k: "#6a5320", Y: "#ffd75e", h: "#fffbe0", a: "#7ad0ff" });

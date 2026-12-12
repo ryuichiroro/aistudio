@@ -85,8 +85,8 @@ test("ステータス画面からは、確認してから食べる。やめれ�
 });
 
 test("オーラは S ランクだけ。粒は足元から上がり、動きを減らすと止まる", () => {
-  const s = { species: "mokori", ivs: { hp: 13, atk: 13, def: 13, spd: 13 } };
-  const a = { species: "mokori", ivs: { hp: 13, atk: 13, def: 13, spd: 12 } };
+  const s = { species: "mokori", ivs: { hp: 13, atk: 13, def: 13, spd: 13, luk: 13 } };
+  const a = { species: "mokori", ivs: { hp: 13, atk: 13, def: 12, spd: 12, luk: 11 } };
   assert.deepEqual([hasAura(s), hasAura(a), cardGlow(a, 2)], [true, false, ""]);
   assert.match(cardGlow(s, 2), /drop-shadow/);
   for (let t = 0; t < 4000; t += 130) for (const m of auraMotes(3, t, false)) assert.ok(m.x >= 0 && m.x < 1 && m.alpha > 0 && m.alpha <= 1 && m.size >= 1);

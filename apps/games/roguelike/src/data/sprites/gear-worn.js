@@ -159,4 +159,15 @@ export const WORN_GEAR = Object.freeze({
     down: pose(["E", "a", "."], 0, 2),
     overhead: pose([".", "a", "E"], 0, 0),
   }),
+  // GD 54 章: 運の装飾（胸に留める）
+  cloverclasp: worn("body", {
+    default: pose(["u", "U"], -2, 0),
+    front: pose(["u", "U"], -3, 0),
+    back: pose(["u..u"], -1, 1),
+  }),
+  starshard: worn("body", {
+    default: pose(["B", "j"], -2, 0),
+    front: pose(["B", "j"], -3, 0),
+    back: pose(["B..B"], -1, 1),
+  }),
 });

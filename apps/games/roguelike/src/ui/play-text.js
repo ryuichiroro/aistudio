@@ -86,7 +86,7 @@ export function footDetail(state) {
   if (item.effect !== "equip" || !slot) return [item.description];
   const wornId = state.player.equipment[slot];
   const worn = wornId ? itemById(wornId) : null;
-  const diffs = /** @type {const} */ (["hp", "atk", "def", "spd"]).flatMap((k) => {
+  const diffs = /** @type {const} */ (["hp", "atk", "def", "spd", "luk"]).flatMap((k) => {
     const n = (item.bonus?.[k] ?? 0) - (worn?.bonus?.[k] ?? 0);
     return n === 0 ? [] : [T.diff(STAT_NAMES[k], n)];
   });

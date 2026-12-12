@@ -1,13 +1,13 @@
 // 能力値・個体値・戦闘・出現の数値（GD 3, 5〜7 章）。調整はここだけで行う。
 
 /** 能力の並び @type {readonly import("./monsters.js").StatKey[]} */
-export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd"]));
+export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd", "luk"]));
 
 /** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた。速さ 6 は個体値の効きを弱めた分の埋め合わせ）。個体値は全能力この値で固定 */
 export const PLAYER = Object.freeze({
   name: "あなた",
-  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 6 }),
-  growth: Object.freeze({ hp: 5, atk: 1.4, def: 1.1, spd: 0.5 }),
+  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 6, luk: 2 }),
+  growth: Object.freeze({ hp: 5, atk: 1.4, def: 1.1, spd: 0.5, luk: 0.3 }),
   iv: 8,
   startLevel: 1,
 });
@@ -23,15 +23,18 @@ export const SHINY = Object.freeze({ rate: 1 / 64, ivMin: 8 });
 
 /** ランク（個体値の合計の下限、上から順に判定） */
 export const RANKS = Object.freeze([
-  Object.freeze({ rank: "S", min: 52 }),
-  Object.freeze({ rank: "A", min: 42 }),
-  Object.freeze({ rank: "B", min: 30 }),
-  Object.freeze({ rank: "C", min: 18 }),
+  Object.freeze({ rank: "S", min: 62 }),
+  Object.freeze({ rank: "A", min: 51 }),
+  Object.freeze({ rank: "B", min: 38 }),
+  Object.freeze({ rank: "C", min: 24 }),
   Object.freeze({ rank: "D", min: 0 }),
 ]);
 
 /** 戦闘（GD 7 章）: 命中率、ダメージ = max(min, round((攻 × atkScale − 防) × 乱数[varianceMin, varianceMax))) */
 export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin: 0.875, varianceMax: 1.125, minDamage: 1 });
+
+/** 運（GD 54 章）: 1 につき上がる会心率（通常の攻撃が 2 倍。敵はぬしだけ）・回避率（通常の攻撃をかわす）と、運で上がる分の上限 */
+export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evadeMax: 0.2 });
 
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;
@@ -145,4 +148,4 @@ export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12 });
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 15 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 16 });

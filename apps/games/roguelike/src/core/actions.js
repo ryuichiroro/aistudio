@@ -38,10 +38,11 @@ export function playerAttack(draft, rng, index) {
   const back = parryAttack(draft, rng, target, draft.player, boosted(draft, playerPower(draft).atk), playerPower(draft).def);
   if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
-  const hit = roll.hit;
+  const evaded = roll.hit && rollEvade(draft, rng, target);
+  const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
-  if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
+  if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   damageEnemy(draft, rng, target, damage, draft.player);
   if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, MESSAGES.you, target, damage);
@@ -60,10 +61,11 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
   if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
-  const hit = roll.hit;
+  const evaded = roll.hit && rollEvade(draft, rng, target);
+  const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage });
-  if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
+  if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   damageEnemy(draft, rng, target, damage, ally);
   if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
@@ -81,9 +83,9 @@ export function enemyAttack(draft, rng, m, target) {
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (target)).def;
   const roll = rollAttack(rng, monsterPower(m).atk, def);
-  const evaded = roll.hit && rollEvade(rng, target);
+  const evaded = roll.hit && rollEvade(draft, rng, target);
   const hit = roll.hit && !evaded;
-  const damage = hit ? roll.damage : 0;
+  const damage = hit ? rollCritical(draft, rng, m, roll.damage, name) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {

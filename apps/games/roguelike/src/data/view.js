@@ -89,6 +89,9 @@ export const MAP_VIEW = Object.freeze({
   }),
 });
 
+/** 割合を % にする（小数は 1 桁まで） @param {number} rate */
+const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -159,16 +162,18 @@ export const TEXT = Object.freeze({
   sheetHp: (hp, max) => `HP ${hp}/${max}`,
   /** @param {number} satiety @param {number} max */
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
-  /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s 補正込み @param {{ atk: number, def: number, spd: number }} bonus 装備の補正 */
-  sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}${bonusMark(bonus.spd)}`,
+  /** @param {Record<"hp" | "atk" | "def" | "spd" | "luk", number>} s 補正込み @param {{ atk: number, def: number, spd: number, luk: number }} bonus 装備の補正 */
+  sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}${bonusMark(bonus.spd)}　運 ${s.luk}${bonusMark(bonus.luk)}`,
+  /** 通常の攻撃の会心率と、敵の通常の攻撃の回避率（0〜1。運・装備・パッシブの合計） @param {number} crit @param {number} evade */
+  sheetLuck: (crit, evade) => `会心 ${percent(crit)}　回避 ${percent(evade)}`,
   sheetEquipTitle: "装備",
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
   equipNone: "なし",
   /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
   sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
-  /** @param {{ atk?: number, def?: number, hp?: number, spd?: number }} bonus */
-  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : ""].filter(Boolean).join(" "),
+  /** @param {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} bonus */
+  bonusText: (bonus) => [bonus.atk ? `攻撃 +${bonus.atk}` : "", bonus.def ? `防御 +${bonus.def}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
   /** @param {number} turns */
   effectBoost: (turns) => `奮い立ち（残り ${turns}）`,
   /** @param {string} slot @param {string} name */

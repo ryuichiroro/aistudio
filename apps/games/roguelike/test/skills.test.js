@@ -170,7 +170,7 @@ test("仲間ごとにスキルを使う / 使わないを切り替えられる�
 
 test("仲間にするとスキルを引き継ぐ", () => {
   const s = fromAscii(["####", "#@.#", "####"]);
-  const offer = { species: "tsunousa", level: 5, ivs: { hp: 1, atk: 1, def: 1, spd: 1 }, shiny: false, x: 2, y: 1, skills: slots(["needle"]) };
+  const offer = { species: "tsunousa", level: 5, ivs: { hp: 1, atk: 1, def: 1, spd: 1, luk: 1 }, shiny: false, x: 2, y: 1, skills: slots(["needle"]) };
   const after = reduce({ ...s, offer }, { type: "recruit", accept: true });
   assert.deepEqual(after.allies[0].skills, slots(["needle"]));
   assert.equal(after.allies[0].useSkills, true);

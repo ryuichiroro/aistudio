@@ -88,7 +88,7 @@ export function createMonster(rng, spec) {
 }
 
 /**
- * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、色違いにならない、持ち場はいるマス。rng は 4 回進む。
+ * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、色違いにならない、持ち場はいるマス。
  * @param {Rng} rng
  * @param {{ id: number, species: string, floor: number, x: number, y: number }} spec
  * @returns {Monster}

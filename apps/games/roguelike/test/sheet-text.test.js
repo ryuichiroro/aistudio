@@ -21,7 +21,7 @@ test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個
   assert.match(me, /武器 なし/);
   const card = cardModel(s.allies[0]);
   assert.deepEqual([card.name, card.species, card.badges, card.equipment], ["モコリ", null, [], []]);
-  assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(4).fill("★★★☆☆9"));
+  assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(5).fill("★★★☆☆9"));
   assert.match(allyNotes(s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
 });
 
@@ -39,13 +39,13 @@ test("モンスターのカード: 種族名は名前と違うときだけ、印
 
 test("入れ替えの印: 新しい仲間より高ければ up、低ければ down、同じなら付けない", () => {
   const [a] = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 }).allies;
-  const fresh = { ...a, ivs: { hp: 15, atk: 0, def: 9, spd: 9 } };
+  const fresh = { ...a, ivs: { hp: 15, atk: 0, def: 9, spd: 9, luk: 9 } };
   const card = cardModel(a, fresh);
-  assert.deepEqual(card.stats.map((r) => r.ivDiff), ["down", "up", null, null]);
-  assert.deepEqual(card.total, { value: 36, diff: "up" });
+  assert.deepEqual(card.stats.map((r) => r.ivDiff), ["down", "up", null, null, null]);
+  assert.deepEqual(card.total, { value: 45, diff: "up" });
   const strong = cardModel({ ...a, level: 20 }, a);
-  assert.deepEqual(strong.stats.map((r) => r.valueDiff), ["up", "up", "up", "up"]);
-  assert.deepEqual([strong.total.diff, ...strong.stats.map((r) => r.ivDiff)], Array(5).fill(null));
+  assert.deepEqual(strong.stats.map((r) => r.valueDiff), ["up", "up", "up", "up", "up"]);
+  assert.deepEqual([strong.total.diff, ...strong.stats.map((r) => r.ivDiff)], Array(6).fill(null));
   assert.ok(cardModel(fresh).stats.every((r) => r.ivDiff === null && r.valueDiff === null), "比べる相手がなければ印なし");
 });
 

@@ -36,6 +36,7 @@ function setup() {
   const s = fromAscii(ROWS, { ...ROOM, level: 5 });
   s.monsters[0].hp = 999;
   s.player.level = 10;
+  s.monsters[0].dormant = true; // 眠っている敵は運でかわさない（装備の効果だけを見る）
   s.player.hp = playerStats(10).hp;
   return structuredClone(s);
 }
