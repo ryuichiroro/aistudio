@@ -100,7 +100,7 @@ test("階層の倍率: 敵の能力値 × 表の値、切り捨て。深いほ�
   assert.ok(m);
   assert.ok(Math.abs(m.scale - floorScale(4)) < 1e-9);
   const plain = monsterStats({ ...m, scale: 1 });
-  assert.equal(monsterStats(m).hp, Math.floor(plain.hp * floorScale(4)));
+  assert.equal(monsterStats(m).def, Math.floor(plain.def * floorScale(4)));
   assert.equal(m.hp, monsterStats(m).hp);
 });
 

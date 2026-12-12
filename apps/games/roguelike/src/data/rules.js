@@ -75,8 +75,8 @@ export const BOSS = Object.freeze({ level: 8, iv: 0 });
 /** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + 仲間にした数 × perRecruit + クリアなら clearBonus */
 export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, clearBonus: 500 });
 
-/** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。仲間が 1 体もいなければ × aloneRate（GD 40 章）。連れて行ける数 maxAllies */
-export const RECRUIT = Object.freeze({ perLevel: 0.005, aloneRate: 1.5, max: 0.75, maxAllies: 3 });
+/** 仲間判定（GD 10 章）: 確率 = 種族の仲間率 + プレイヤー Lv × perLevel + 招き笛、上限 max。仲間が 1 体もいなければ × aloneRate（GD 40 章）。加わるときの Lv = 主人公の Lv − levelGap（最低 1。GD 52 章）。連れて行ける数 maxAllies */
+export const RECRUIT = Object.freeze({ perLevel: 0.005, aloneRate: 1.5, max: 0.75, maxAllies: 3, levelGap: 1 });
 
 /**
  * 仲間の合流（GD 10・15 章）: keepDistance この距離以内なら見えなくてもはぐれたと数えない、加わる・階を移る・ワープするときに置く場所を探す半径、
@@ -119,6 +119,9 @@ export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
 /** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
 export const FLOOR_SCALE = Object.freeze([1, 1.38, 1.56, 1.74, 2.04]);
 
+/** 敵の HP の倍率（GD 52 章）: 雑魚・ぬし・中ボス・大ボスのすべて。階層などの倍率のあとに掛けて四捨五入。仲間になったら外れる */
+export const ENEMY_HP_RATE = 1.2;
+
 /**
  * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。
  * 持ち場（置いたマス）から leash マスより離れない。recruitRate は倒したときに仲間になりたがる基本の確率（GD 51 章。仲間になると能力値の倍率は外れる）
@@ -139,4 +142,4 @@ export const BIG_SIZE = 2;
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 13 });
+export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 14 });

@@ -3,6 +3,7 @@ import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, RECRUIT } from "../data/rules.js";
 import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
+import { SKILL_RULES } from "../data/skills.js";
 import { distance } from "./body.js";
 import { isWalkable } from "./map.js";
 import { canSee } from "./vision.js";
@@ -11,7 +12,7 @@ import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
 import { emptyEquipment, returnEquipment } from "./equipment.js";
 import { partySpecial, passiveAmount } from "./effective.js";
-import { noAilments } from "./skills.js";
+import { noAilments, rollLearn } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -34,6 +35,15 @@ export function recruitChance(species, playerLevel, bonus) {
 }
 
 /**
+ * 仲間に加わるときの Lv: 主人公の Lv − levelGap（最低 1）。敵だったときの Lv は引き継がない（GD 52 章）。
+ * @param {number} playerLevel
+ * @returns {number}
+ */
+export function recruitLevel(playerLevel) {
+  return Math.max(1, playerLevel - RECRUIT.levelGap);
+}
+
+/**
  * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
  * 大ボス、まだ片割れが残っている中ボス、申し出が残っているときは判定しない（rng を進めない）。
  * @param {GameState} draft
@@ -48,7 +58,13 @@ export function rollRecruit(draft, rng, m) {
   if (charmed) draft.charm = false;
   if (!rng.chance(charmed ? 1 : chance)) return;
   const name = monsterName(m);
-  draft.offer = { species: m.species, level: m.level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills: m.skills.map((s) => ({ id: s.id, cd: 0 })), ...(m.nushi ? { nushi: true, title: m.title } : {}) };
+  const level = recruitLevel(draft.player.level);
+  const skills = m.skills.map((s) => ({ id: s.id, cd: 0 }));
+  for (let l = m.level + 1; l <= level && skills.length < SKILL_RULES.max; l++) { // Lv が上がって加わるときは、その間の習得判定もする
+    const id = rollLearn(rng, m.species, l, skills);
+    if (id) skills.push({ id, cd: 0 });
+  }
+  draft.offer = { species: m.species, level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills, ...(m.nushi ? { nushi: true, title: m.title } : {}) };
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 

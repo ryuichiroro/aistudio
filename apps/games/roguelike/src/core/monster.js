@@ -2,7 +2,7 @@
 import { DIRECTIONS, step, toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
-import { BEHAVIOR, BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
+import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
@@ -33,6 +33,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
+ * @property {number} [hpRate] HP だけに掛ける倍率（敵は ENEMY_HP_RATE。仲間には無い。GD 52 章）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
  * @property {number} [alert] 中ボスが相手に気づいてから動かない残りターン（まだ気づいていなければ無い。GD 26.5）
  * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
@@ -81,7 +82,7 @@ export function createMonster(rng, spec) {
   const ivs = rollIvs(rng, shiny);
   const skills = initialSkills(rng, spec.species, spec.level);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, home: null, skills, ail: noAilments(), buff: null };
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, hpRate: ENEMY_HP_RATE, home: null, skills, ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
 }
@@ -98,7 +99,7 @@ export function createMidBoss(rng, spec) {
   /** @type {Monster} */
   const m = {
     id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs, shiny: false,
-    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, home: { x: spec.x, y: spec.y },
+    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: ENEMY_HP_RATE, home: { x: spec.x, y: spec.y },
     skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
   m.hp = monsterStats(m).hp;
@@ -121,9 +122,11 @@ export function floorScale(floor) {
  */
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
-  const hp = computeStats(speciesById(spec.species), ivs, BOSS.level).hp;
-  return { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp, ivs, shiny: false, goal: null, sleep: 0, scale: 1, home: null,
+  /** @type {Monster} */
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: ENEMY_HP_RATE, home: null,
     skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
+  m.hp = monsterStats(m).hp;
+  return m;
 }
 
 /**
@@ -136,15 +139,15 @@ export function monsterName(m) {
 }
 
 /**
- * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に掛けて切り捨てる。
- * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number }} m
+ * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に掛けて切り捨て、敵の HP にはさらに hpRate を掛けて四捨五入する。
+ * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number, hpRate?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
   const stats = computeStats(speciesById(m.species), m.ivs, m.level);
   const scale = m.scale ?? 1;
-  if (scale === 1) return stats;
-  for (const k of STAT_KEYS) stats[k] = Math.floor(stats[k] * scale);
+  if (scale !== 1) for (const k of STAT_KEYS) stats[k] = Math.floor(stats[k] * scale);
+  stats.hp = Math.round(stats.hp * (m.hpRate ?? 1));
   return stats;
 }
 

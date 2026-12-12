@@ -1,0 +1,50 @@
+// 敵の HP の倍率と、加わる仲間の Lv（GD 52 章）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { allyFromOffer, recruitLevel, rollRecruit } from "../src/core/allies.js";
+import { createBoss, createMidBoss, createMonster, monsterStats } from "../src/core/monster.js";
+import { makeNushi } from "../src/core/nushi.js";
+import { BOSS_CHOICES } from "../src/data/bosses.js";
+import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
+import { ENEMY_HP_RATE } from "../src/data/rules.js";
+import { SKILL_RULES } from "../src/data/skills.js";
+import { fromAscii } from "./helpers.js";
+
+const at = { id: 1, x: 2, y: 1 };
+
+test("雑魚・ぬし・中ボス・大ボスの HP は 1.2 倍。ほかの能力は変わらない", () => {
+  assert.equal(ENEMY_HP_RATE, 1.2);
+  const nushi = createMonster(createRng(2), { ...at, species: "mokori", level: 3 });
+  makeNushi(nushi, 0);
+  const foes = [
+    createMonster(createRng(1), { ...at, species: "mokori", level: 3, scale: 1.38 }), nushi,
+    createMidBoss(createRng(1), { ...at, species: UNIQUE_MIDBOSSES[0].species, floor: 2 }),
+    ...BOSS_CHOICES.map((species) => createBoss({ ...at, species })),
+  ];
+  for (const m of foes) {
+    const plain = monsterStats({ ...m, hpRate: undefined });
+    const now = monsterStats(m);
+    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE), m.species);
+    assert.equal(m.hp, now.hp, "満タンで現れる");
+    assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
+  }
+});
+
+test("仲間は主人公の Lv − 1 で加わる（最低 1）。HP の倍率は外れる", () => {
+  assert.deepEqual([1, 2, 7].map(recruitLevel), [1, 1, 6]);
+  for (const [player, foe] of [[1, 3], [2, 1], [4, 9], [9, 1]]) {
+    const s = fromAscii(["#####", "#@..#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
+    s.player.level = player;
+    const m = createMonster(createRng(foe), { ...at, species: "mokori", level: foe });
+    for (let seed = 1; !s.offer && seed < 200; seed++) rollRecruit(s, createRng(seed), m);
+    assert.ok(s.offer);
+    assert.equal(s.offer.level, Math.max(1, player - 1));
+    assert.ok(m.skills.every((k) => s.offer?.skills.some((o) => o.id === k.id)), "敵のときのスキルは残る");
+    assert.ok(s.offer.skills.length <= SKILL_RULES.max);
+    const ally = allyFromOffer(s, s.offer);
+    assert.equal(ally.level, Math.max(1, player - 1));
+    assert.equal(ally.hpRate, undefined);
+    assert.equal(ally.hp, monsterStats(ally).hp);
+  }
+});
