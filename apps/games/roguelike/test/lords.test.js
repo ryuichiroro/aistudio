@@ -50,7 +50,7 @@ test("5 体とも、絵（32×32・攻撃のコマ）・専用の装備・必ず
 
 test("まれに住みつき、住みかを通らずに階段へ行ける。広い部屋に 4 マスで休んでいる。1・最後の階には出ない", () => {
   let found = 0;
-  for (let seed = 1; seed <= 150; seed++) {
+  for (let seed = 1; seed <= 900; seed++) {
     const s = createGame(seed, { startFloor: 2 + (seed % 3) });
     const m = s.monsters.find((x) => x.lair);
     if (!m?.lair) continue;
@@ -63,7 +63,7 @@ test("まれに住みつき、住みかを通らずに階段へ行ける。広�
     assert.ok(sizeOf(m) === 2 && m.still && inside(m));
     assert.ok(s.events.some((e) => e.kind === "nushi" && e.name === monsterName(m)));
   }
-  assert.ok(found > 4 && found < 45, `${found}/150`);
+  assert.ok(found > 10 && found < 50, `${found}/900`);
   for (const floor of [1, 5]) for (let seed = 1; seed <= 20; seed++) assert.ok(!createGame(seed, { startFloor: floor }).monsters.some((m) => m.lair));
 });
 
@@ -154,5 +154,5 @@ test("確率の設定: ほかの出来事の乱数は変えない", () => {
   const a = createGame(3, { startFloor: 3 });
   const b = createGame(3, { startFloor: 3, lord: "diazeal" });
   assert.equal(a.rngState, b.rngState);
-  assert.ok(LORD.rate > 0 && LORD.rate < 0.3);
+  assert.ok(LORD.rate > 0 && LORD.rate < 0.1);
 });

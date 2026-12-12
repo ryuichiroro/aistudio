@@ -20,7 +20,7 @@
  * warnDistance 住みかまで道のりでこのマス数以内に近づくと警告、vortex 引き寄せるマス数と当たる半径、meteor 部屋のマスのうち星が落ちる割合、safe 安全な場所の数、debug 開発用の始め方の階と Lv
  */
 export const LORD = Object.freeze({
-  rate: 0.15, floors: Object.freeze({ min: 2, max: 4 }), levelBonus: 2, statScale: 0.95, hpRate: 2,
+  rate: 0.03, floors: Object.freeze({ min: 2, max: 4 }), levelBonus: 2, statScale: 0.95, hpRate: 2,
   room: Object.freeze({ w: 7, h: 6 }), rage: 0.5, ragePower: 1.2, allyRate: 0.5, heal: 0.1, warnDistance: 8,
   vortex: Object.freeze({ pull: 2, radius: 2 }), meteor: 0.3, safe: 2,
   debug: Object.freeze({ floor: 3, level: 12 }),
