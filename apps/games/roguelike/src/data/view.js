@@ -279,6 +279,7 @@ export const SPRITE_SHEET = Object.freeze({
   monsters: "モンスター",
   /** @param {string} name */
   lineage: (name) => `［${name}］`,
+  nushi: "ぬし",
   normal: "通常",
   shiny: "色違い",
   /** @param {number} n */

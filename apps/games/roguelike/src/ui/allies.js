@@ -9,7 +9,7 @@ import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
-import { MONSTER_SPRITES } from "../data/sprites/index.js";
+import { monsterLook } from "./nushi-look.js";
 import { allyPower } from "../core/effective.js";
 import { makePixelated } from "./sprite-cache.js";
 import { cardGlow } from "./rank-aura.js";
@@ -113,8 +113,8 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
     display: "flex", alignItems: "center", gap: "6px", padding: "3px 5px", minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
   });
-  const sprite = MONSTER_SPRITES[a.species];
-  const icon = createSpriteCanvas(sprite.frames[0], a.shiny ? sprite.shinyPalette : sprite.palette, ALLY_CARD.spriteScale);
+  const look = monsterLook(a);
+  const icon = createSpriteCanvas(look.frames[0], look.palette, ALLY_CARD.spriteScale);
   makePixelated(icon);
   icon.style.flex = "none";
   const body = document.createElement("div");

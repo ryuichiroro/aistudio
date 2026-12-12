@@ -5,7 +5,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
-import { MONSTER_SPRITES } from "../data/sprites/index.js";
+import { monsterLook } from "./nushi-look.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, hasSeen, themesOf } from "../core/dex.js";
@@ -28,9 +28,8 @@ const TABS = /** @type {const} */ (["monster", "weapon", "armor", "accessory", "
  * @returns {HTMLCanvasElement}
  */
 function picture(id, form, silhouette, scale) {
-  const sprite = MONSTER_SPRITES[id];
-  const base = form === "shiny" ? sprite.shinyPalette : sprite.palette;
-  return dexPicture(sprite.frames[0], base, silhouette, scale);
+  const look = monsterLook({ species: id, shiny: form === "shiny", nushi: form === "nushi" });
+  return dexPicture(look.frames[0], look.palette, silhouette, scale);
 }
 
 /**
@@ -126,7 +125,7 @@ export function createDex(handlers) {
     const name = document.createElement("div");
     name.style.fontSize = "1.2em";
     name.textContent = s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
-    const pic = picture(id, form === "nushi" ? "normal" : form, false, DETAIL_SCALE);
+    const pic = picture(id, form, false, DETAIL_SCALE);
     pic.style.alignSelf = "flex-start"; // 縦並びの枠の幅いっぱいに引き伸ばされないように
     if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
     const themes = themesOf(id).map((t) => themeById(t).name);

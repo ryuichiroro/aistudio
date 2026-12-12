@@ -1,4 +1,6 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
+import { monsterLook } from "./nushi-look.js";
+import { NUSHI_PAD } from "../data/nushi-look.js";
 import { drawEffectMarks, unitEffects } from "./effects.js";
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
@@ -111,6 +113,10 @@ export function createBoard(onResize) {
         const px = Math.round((x + o.x) * cell);
         const py = Math.round((y + o.y) * cell);
         const rows = pickFrame(frames, timeMs, IDLE_FRAME_MS);
+        if (rows.length === SPRITE_SIZE + NUSHI_PAD.top) { // ぬしの絵は、角の分だけ体のマスの外へはみ出す（GD 88 章）
+          ctx.drawImage(spriteCanvas(rows, pal, scale * size), px - NUSHI_PAD.side * scale * size, py - NUSHI_PAD.top * scale * size);
+          return;
+        }
         ctx.drawImage(spriteCanvas(rows, pal, dotScale(rows, scale * size)), px, py, cell * size, cell * size);
       };
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
@@ -177,26 +183,27 @@ export function createBoard(onResize) {
         const seen = inCells(visible, m, width);
         if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
         const sprite = MONSTER_SPRITES[m.species];
+        const look = monsterLook(m);
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
         const aura = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
-        const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
+        const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : look.frames; // 踏み込み中は攻撃のコマ
         if (seen) drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
-        if (seen) drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), sizeOf(m));
+        if (seen) drawActor(frames, look.palette, m.x, m.y, String(m.id), sizeOf(m));
         ctx.globalAlpha = 1;
         if (seen) { drawRank(m, false, aura); drawShiny(m); }
         if (seen && m.facing) drawMirror(ctx, m, cell, scale);
       }
       for (const a of state.allies) { // 仲間は離れていても、いつも見える（GD 76 章）
-        const sprite = MONSTER_SPRITES[a.species];
+        const look = monsterLook(a);
         const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 }; // 輪は踏み込みにも付いていく
         const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, Math.round((a.x + o.x) * cell), Math.round((a.y + o.y) * cell), cell, scale, front);
         const epic = wearsEpic(a.equipment) && !isMighty(a) && !hasAura(a); // もうオーラのある仲間には重ねない
         if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
         drawRank(a, true);
         ring(false);
-        drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y, String(a.id));
+        drawActor(look.frames, look.palette, a.x, a.y, String(a.id));
         ring(true);
         drawRank(a, false);
         if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);

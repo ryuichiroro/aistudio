@@ -2,7 +2,7 @@
 import { createSpriteCanvas } from "@kit/pixel";
 import { THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
-import { MONSTER_SPRITES } from "../data/sprites/index.js";
+import { monsterLook } from "./nushi-look.js";
 import { cardModel } from "./card-model.js";
 import { makePixelated } from "./sprite-cache.js";
 import { cardGlow } from "./rank-aura.js";
@@ -60,8 +60,8 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, heading, 
  * @returns {HTMLElement}
  */
 function picture(ally, scale) {
-  const sprite = MONSTER_SPRITES[ally.species];
-  const canvas = createSpriteCanvas(sprite.frames[0], ally.shiny ? sprite.shinyPalette : sprite.palette, scale);
+  const look = monsterLook(ally);
+  const canvas = createSpriteCanvas(look.frames[0], look.palette, scale);
   makePixelated(canvas);
   canvas.style.flex = "none";
   canvas.style.filter = cardGlow(ally, scale);
