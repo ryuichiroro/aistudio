@@ -5,7 +5,7 @@ import { chebyshev } from "@kit/grid";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { roomAt } from "../src/core/vision.js";
 import { FLOORS } from "../src/data/rules.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, settle } from "./helpers.js";
 
 const ROOM = { rooms: [{ x: 1, y: 1, w: 7, h: 3 }] };
 
@@ -45,7 +45,8 @@ test("攻撃・撃破・レベルアップ・回復が events に残り、次の
   const atk = after.events[0];
   assert.ok(atk.kind === "attack" && atk.attacker === "player" && atk.hit && atk.damage > 0);
   assert.deepEqual(atk.kind === "attack" && [atk.from, atk.to], [{ x: 3, y: 2 }, { x: 4, y: 2 }]);
-  const hurt = { ...after, player: { ...after.player, hp: 1 } };
+  const calm = { ...settle(after), offer: null };
+  const hurt = { ...calm, player: { ...calm.player, hp: 1 } };
   const healed = reduce(hurt, { type: "use", index: 0 });
   assert.ok(healed.events.some((e) => e.kind === "heal" && e.amount > 0));
   assert.ok(!healed.events.some((e) => e.kind === "defeat"));

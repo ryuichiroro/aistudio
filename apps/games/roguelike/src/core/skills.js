@@ -1,5 +1,5 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
-import { HERO_SKILLS, LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
+import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
 
@@ -78,30 +78,6 @@ export function allyLearn(draft, rng, ally, level, name) {
   if (draft.skillOffer) return null;
   draft.skillOffer = { who: ally.id, skill: id };
   pushLog(draft, MESSAGES.learnFull(name, skillById(id).name));
-  return null;
-}
-
-/**
- * 主人公が level に上がったときの習得（GD 21.1）: 候補のうち level 以下でまだ覚えていないものから 1 つ（rng は 1 回進む。候補がなければ進まない）。
- * 空きがあれば覚え、6 つ埋まっていれば忘れるものを選ぶ返事待ち（skillOffer）にする。返事待ちがすでにあれば、この回は覚えない。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {number} level
- * @returns {string | null} その場で覚えたスキルの id（覚えなかった・返事待ちなら null）
- */
-export function heroLearn(draft, rng, level) {
-  const p = draft.player;
-  const candidates = HERO_SKILLS.learn.filter((c) => c.level <= level && !p.skills.some((k) => k.id === c.id));
-  if (candidates.length === 0) return null;
-  const id = rng.pick(candidates).id;
-  if (p.skills.length < HERO_SKILLS.max) {
-    p.skills.push({ id, cd: 0 });
-    pushLog(draft, MESSAGES.learned(MESSAGES.you, skillById(id).name));
-    return id;
-  }
-  if (draft.skillOffer) return null;
-  draft.skillOffer = { who: "player", skill: id };
-  pushLog(draft, MESSAGES.learnFull(MESSAGES.you, skillById(id).name));
   return null;
 }
 

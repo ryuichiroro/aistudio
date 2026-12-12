@@ -7,12 +7,13 @@ export const ALLY_NEWS_MS = 4000;
 const RANGES = Object.freeze({
   strike: () => "隣の敵 1 体",
   ranged: (n) => `まっすぐ ${n} マス先まで`,
-  area: () => "周り 8 マスの敵すべて",
+  area: (n) => (n > 1 ? `${n} マス以内の敵すべて` : "周り 8 マスの敵すべて"),
   heal: (n) => `自分か ${n} マス以内の味方`,
   buff: (n) => (n > 0 ? `自分と ${n} マス以内の味方` : "自分"),
   status: (n, hero) => (hero ? `まっすぐ ${n} マス先まで` : `${n} マス以内の敵 1 体`),
   partyHeal: () => "自分と仲間全員",
   summon: (n) => `${n} マスより離れた仲間`,
+  dash: (n) => `まっすぐ ${n} マスまで跳ぶ`,
   daunt: (n) => `${n} マス以内の敵すべて`,
 });
 
@@ -22,8 +23,6 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} name @param {number} before @param {number} after */
   statRow: (name, before, after) => `${name} ${before} → ${after}（+${after - before}）`,
   noGain: "能力は変わらなかった",
-  /** @param {string} name @param {string} desc */
-  learned: (name, desc) => `新しいスキル「${name}」\n${desc}`,
   ok: "閉じる{（Enter / Esc）}",
   /** @param {number} level @param {string} gains */
   allyNews: (level, gains) => `Lv ${level}！${gains ? ` ${gains}` : ""}`,
@@ -31,6 +30,20 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} name @param {string} skill */
   learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている`,
   learnHint: "忘れるスキルを選ぶ{（番号キー / Esc で覚えない）}",
+  /** @param {number} level */
+  choiceTitle: (level) => `Lv ${level}: 身につけるものを 1 つ選ぶ`,
+  /** @param {number} left 続けて選ぶ残りの回数 @param {boolean} full スキルの枠が埋まっているか */
+  choiceHint: (left, full) => `選ぶまでターンは進まない{（番号キー）}${left > 0 ? `　このあと ${left} 回` : ""}${full ? "　スキルを選ぶと、忘れるものを選ぶ" : ""}`,
+  /** @param {number} i @param {string} name */
+  choiceSkill: (i, name) => `{${i + 1}. }スキル「${name}」`,
+  /** @param {number} i @param {string} name */
+  choicePassive: (i, name) => `{${i + 1}. }パッシブ「${name}」`,
+  /** @param {number} n 今の数 @param {number} max */
+  choiceRank: (n, max) => `ずっと効く　今 ${n} / 最大 ${max} 回`,
+  passiveTitle: "パッシブ",
+  passiveNone: "　なし",
+  /** @param {string} name @param {number} n @param {number} max @param {string} desc */
+  passiveRow: (name, n, max, desc) => `　${name}（${n}/${max}）— ${desc}`,
   learnNew: "新しいスキル",
   learnCurrent: "今のスキル",
   /** @param {number} i @param {string} skill */

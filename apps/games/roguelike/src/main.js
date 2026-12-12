@@ -84,6 +84,7 @@ const screen = createRenderer(root, {
   onUi: (cmd) => commands.handleUi(cmd),
   onAnswer: (accept) => commands.answer(accept),
   onDescend: () => dispatch({ type: "descend" }),
+  onChoose: (index) => dispatch({ type: "choose", index }),
   onLearn: (forget) => dispatch({ type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
@@ -108,7 +109,7 @@ const commands = createCommands({ state: () => state, view, dispatch, redraw, cl
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !view.foot && !view.levelUp,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !state.levelChoice && !view.foot && !view.levelUp,
 });
 const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone);
 
@@ -223,6 +224,10 @@ function handleInput(input) {
   if (state.skillOffer) { // スキルを忘れる選択: 番号キーで忘れる、Esc で覚えない
     if (input.type === "slot") dispatch({ type: "learn", forget: input.index });
     else if (input.type === "close") dispatch({ type: "learn", forget: null });
+    return;
+  }
+  if (state.levelChoice) { // レベルアップの選択（GD 47 章）: 番号キーで選ぶ
+    if (input.type === "slot") dispatch({ type: "choose", index: input.index });
     return;
   }
   if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける

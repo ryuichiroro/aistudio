@@ -3,7 +3,7 @@
 import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
-import { specialAmount } from "./effective.js";
+import { passiveAmount, specialAmount } from "./effective.js";
 import { isStrongFoe } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 
@@ -34,27 +34,27 @@ export function strikeRate(equipment, target) {
 }
 
 /**
- * スキルを使ったあとのクールタイム（時縮めの指輪を着けていれば短い。最低 1）。敵は装備を持たない。
+ * スキルを使ったあとのクールタイム（時縮めの指輪とパッシブの集中で短くなる。最低 1）。敵は装備を持たない。
  * @param {object} unit
  * @param {number} cooldown
  * @returns {number}
  */
 export function cooldownOf(unit, cooldown) {
-  const cut = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") : 0;
+  const cut = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") + passiveAmount(unit, "haste") : 0;
   return cut > 0 ? Math.min(cooldown, Math.max(1, cooldown - cut)) : cooldown;
 }
 
 /**
- * 会心: 着けていれば確率でダメージ 2 倍（ログを出す）。
+ * 会心: 着けているか、主人公のパッシブがあれば、確率でダメージ 2 倍（ログを出す）。
  * @param {GameState} draft
  * @param {Rng} rng
- * @param {Equipment} equipment
+ * @param {PartyUnit} unit 攻撃した者
  * @param {number} damage
  * @param {string} name 攻撃した者の名前
  * @returns {number} 最終のダメージ
  */
-export function rollCritical(draft, rng, equipment, damage, name) {
-  const chance = specialAmount(equipment, "crit");
+export function rollCritical(draft, rng, unit, damage, name) {
+  const chance = specialAmount(unit.equipment, "crit") + passiveAmount(unit, "crit");
   if (chance <= 0 || !rng.chance(chance)) return damage;
   pushLog(draft, MESSAGES.critical(name));
   return damage * 2;
@@ -88,13 +88,13 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
 }
 
 /**
- * 回避: 守る側が着けていれば確率で敵の通常の攻撃をかわす。
+ * 回避: 守る側が着けているか、主人公のパッシブがあれば、確率で敵の通常の攻撃をかわす。
  * @param {Rng} rng
- * @param {Equipment} equipment
+ * @param {PartyUnit} unit 守る側
  * @returns {boolean} かわしたか
  */
-export function rollEvade(rng, equipment) {
-  const chance = specialAmount(equipment, "evade");
+export function rollEvade(rng, unit) {
+  const chance = specialAmount(unit.equipment, "evade") + passiveAmount(unit, "evade");
   return chance > 0 && rng.chance(chance);
 }
 

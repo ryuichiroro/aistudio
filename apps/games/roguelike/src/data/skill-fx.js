@@ -33,6 +33,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   nTsutamaki: "leaf", nPotari: "water", nKaimoguri: "water", nTogemi: "leaf", nKirabane: "light", nKageboushi: "dark", nYakeiwa: "fire",
   nHitodamari: "fire", nHyougaeru: "ice", nYukifukuro: "ice", nShimonoke: "ice", nKarayoroi: "blade", nYorubasa: "dark", nNehori: "earth",
   nNeishi: "light", nShidagakure: "spore", nTsuyukurage: "water", nSunamori: "earth", nKarehane: "leaf",
+  shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 
@@ -47,7 +48,7 @@ export const BLOOD_COLORS = Object.freeze({
  */
 export const SKILL_FX = Object.freeze({
   shot: Object.freeze({ perCell: 38, trail: 5, size: 0.16 }),
-  wave: Object.freeze({ duration: 320, radius: 1.5, blast: 5, specks: 14 }),
+  wave: Object.freeze({ duration: 320, radius: 1.5, margin: 0.5, blast: 5, specks: 14 }),
   hit: Object.freeze({ duration: 300, count: 9, distance: 0.6, size: 0.13 }),
   blood: Object.freeze({ duration: 560, base: 4, perDamage: 0.35, max: 16, distance: 0.85, size: 0.11, reduced: 0.4 }),
 });

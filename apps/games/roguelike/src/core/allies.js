@@ -10,7 +10,7 @@ import { monsterName, monsterStats } from "./monster.js";
 import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
 import { emptyEquipment, returnEquipment } from "./equipment.js";
-import { partySpecial } from "./effective.js";
+import { partySpecial, passiveAmount } from "./effective.js";
 import { noAilments } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -41,7 +41,7 @@ export function recruitChance(species, playerLevel, bonus) {
  * @param {Monster} m
  */
 export function rollRecruit(draft, rng, m) {
-  const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partySpecial(draft, "recruit"));
+  const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partySpecial(draft, "recruit") + passiveAmount(draft.player, "recruit"));
   const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : draft.allies.length === 0 ? Math.min(RECRUIT.max, normal * RECRUIT.aloneRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
   if (chance <= 0 || m.home || draft.offer) return;
   const charmed = draft.charm === true && !m.nushi; // なつき団子: 次に倒した普通の敵（GD 40 章）

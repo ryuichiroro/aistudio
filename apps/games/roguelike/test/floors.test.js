@@ -11,7 +11,7 @@ import { roomAt } from "../src/core/vision.js";
 import { FLOOR_LAYOUT, layoutFor, TILE } from "../src/data/dungeon.js";
 import { FLOORS, FLOOR_SCALE, MIDBOSS } from "../src/data/rules.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, settle } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -79,7 +79,7 @@ test("中ボスがいる間は降りられず（ターンを使わずログ）�
   const drops = after.items.filter((it) => UNIQUE_MIDBOSSES.some((u) => u.drops.some((d) => d.id === it.kind)) && !s.items.some((o) => o.x === it.x && o.y === it.y));
   assert.ok(drops.length >= 1, "落とし物");
   assert.match(after.log.join(""), /落とした/);
-  const down = reduce({ ...after, offer: null, stairsPrompt: false }, { type: "descend" });
+  const down = reduce({ ...settle(after), offer: null, stairsPrompt: false }, { type: "descend" });
   assert.equal(down.floor, 2);
 });
 

@@ -7,9 +7,10 @@ import { boosted, unitPower } from "./effective.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
-import { monsterName } from "./monster.js";
+import { isOccupied } from "./units.js";
+import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
-import { damageEnemy, hurtParty } from "./actions.js";
+import { damageEnemy, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -157,7 +158,8 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
       default: {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
-        const atk = unitPower(draft, user).atk * (skill.power ?? 1);
+        const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
+        const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead;
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
         pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
@@ -165,8 +167,37 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
         else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
         if (draft.status !== "playing") return;
+        if (skill.drain) drainHp(draft, user, Math.floor(damage * skill.drain));
+        if (skill.push && alive(draft, t)) pushAway(draft, user, t, skill.push);
       }
     }
+  }
+}
+
+/** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */
+function drainHp(draft, user, gain) {
+  const amount = Math.min(unitPower(draft, user).hp - user.hp, gain);
+  if (amount <= 0 || user.hp <= 0) return;
+  user.hp += amount;
+  pushLog(draft, MESSAGES.drained(nameOf(draft, user), amount));
+  pushEvent(draft, { kind: "heal", unit: refOf(draft, user), amount });
+}
+
+/**
+ * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。中ボス・大ボスと、潜っている敵は動かない。
+ * @param {GameState} draft
+ * @param {Unit} user
+ * @param {Unit} t
+ * @param {number} cells
+ */
+function pushAway(draft, user, t, cells) {
+  if (draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)))) return;
+  const v = { x: Math.sign(t.x - user.x), y: Math.sign(t.y - user.y) };
+  for (let i = 0; i < cells; i++) {
+    const to = { x: t.x + v.x, y: t.y + v.y };
+    if (!canStep(draft.map, t, to) || isOccupied(draft, to)) return;
+    t.x = to.x;
+    t.y = to.y;
   }
 }
 

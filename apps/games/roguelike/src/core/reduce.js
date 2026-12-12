@@ -2,20 +2,20 @@
 import { createRng } from "@kit/rng";
 import { isDir, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
-import { FLOORS, PLAYER, SATIETY } from "../data/rules.js";
+import { FLOORS } from "../data/rules.js";
 import { canMove, tileAt } from "./map.js";
-import { playerStats } from "./stats.js";
-import { revealFrom } from "./vision.js";
 import { playerAttack } from "./actions.js";
 import { setTactic } from "./tactics.js";
 import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
 import { answerOffer, canAnswer, farewell } from "./allies.js";
-import { canEquip, emptyEquipment, equip, unequip, wearerOf } from "./equipment.js";
-import { doorwayOf, enterFloor } from "./floor.js";
+import { canEquip, equip, unequip, wearerOf } from "./equipment.js";
+import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
-import { answerLearn, heroLearn, noAilments } from "./skills.js";
+import { answerLearn } from "./skills.js";
+import { chooseLevel } from "./level-choice.js";
+import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } from "./items.js";
@@ -24,6 +24,8 @@ import { canSwap, canWear, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
+
+export { createGame };
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -43,6 +45,7 @@ import { reveal } from "./midboss-guard.js";
  * @property {import("./skills.js").Ailments} ail 敵のスキルによる状態異常（GD 16 章）
  * @property {import("./skills.js").Buff | null} buff 仲間のスキルによる能力アップ
  * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
+ * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 
 /**
@@ -82,6 +85,7 @@ import { reveal } from "./midboss-guard.js";
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
+ * @property {import("./level-choice.js").LevelChoice | null} [levelChoice] レベルアップで選ぶのを待っている選択肢（GD 47 章）
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）
  * @property {number} [look] この階の景色の見た目違い（0 はもとの色。data/themes の themeKey）
  * @property {string[]} [pastThemes] この冒険で出た景色の id（同じ景色を二度出さない）
@@ -101,7 +105,7 @@ import { reveal } from "./midboss-guard.js";
  *   | { type: "recruit", accept: boolean, replace?: number }
  *   | { type: "farewell", id: number }
  *   | { type: "stay" }
- *   | { type: "learn", forget: number | null }
+ *   | { type: "learn", forget: number | null } | { type: "choose", index: number }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
  *   | { type: "restart", seed: number }} Action
@@ -118,39 +122,6 @@ import { reveal } from "./midboss-guard.js";
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
 const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap"]);
-
-/**
- * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。
- * @param {number} seed
- * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number }} [options]
- * @returns {GameState}
- */
-export function createGame(seed, options = {}) {
-  const rng = createRng(seed);
-  const level = options.startLevel ?? PLAYER.startLevel;
-  /** @type {GameState} */
-  const state = {
-    seed: seed >>> 0, rngState: 0, floor: options.startFloor ?? 1, turn: 0, status: "playing",
-    map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
-    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment(), ail: noAilments(), buff: null, skills: [] },
-    monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
-    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [], skillOffer: null,
-    midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
-    ...(options.nushiScale ? { nushiScale: options.nushiScale } : {}),
-  };
-  enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss });
-  for (let l = PLAYER.startLevel + 1; l <= level; l++) heroLearn(state, rng, l); // 開発用に高い Lv で始めるとき（6 つを超える分は覚えない）
-  state.skillOffer = null;
-  const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : null;
-  const door = near ? doorwayOf(state.map, near) : null;
-  if (door) {
-    state.player.x = door.x;
-    state.player.y = door.y;
-    state.seen = revealFrom(state.seen, state.map, door);
-  }
-  state.rngState = rng.getState();
-  return state;
-}
 
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
@@ -177,6 +148,10 @@ export function reduce(state, action) {
   if (state.skillOffer) {
     if (action.type !== "learn") return state;
     return instant(state, (draft) => answerLearn(draft, action.forget));
+  }
+  if (state.levelChoice) { // レベルアップの選択肢を選ぶまで、ほかの行動は無効（GD 47 章）
+    if (action.type !== "choose" || !state.levelChoice.options[action.index]) return state;
+    return instant(state, (draft) => chooseLevel(draft, action.index));
   }
   if (state.offer) {
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;

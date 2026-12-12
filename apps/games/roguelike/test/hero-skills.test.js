@@ -17,29 +17,27 @@ const slots = (ids) => ids.map((id) => ({ id, cd: 0 }));
 /** @returns {GameState} Lv1 の主人公（経験値 8 で Lv2、32 で Lv3…） */
 const fresh = () => fromAscii(["#####", "#@..#", "#####"]);
 
-test("レベルが上がるたびに主人公用の候補から 1 つ覚え、同じシードなら同じ結果", () => {
-  for (let seed = 1; seed <= 30; seed++) {
+test("レベルアップの選択肢は、同じシードなら同じ結果で、シードが違えば変わる", () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
     const a = fresh();
     const b = fresh();
-    gainExp(a, createRng(seed), 72); // 累計 72 で Lv4
-    gainExp(b, createRng(seed), 72);
-    assert.equal(a.player.level, 4);
-    assert.equal(a.player.skills.length, 3, "Lv2・3・4 で 1 つずつ");
-    assert.deepEqual(a.player.skills, b.player.skills);
-    for (const s of a.player.skills) assert.ok(HERO_SKILLS.learn.some((c) => c.id === s.id && c.level <= 4), s.id);
-    assert.equal(new Set(a.player.skills.map((s) => s.id)).size, a.player.skills.length, "同じスキルは覚えない");
+    gainExp(a, createRng(seed), 8);
+    gainExp(b, createRng(seed), 8);
+    assert.equal(a.player.level, 2);
+    assert.deepEqual(a.levelChoice, b.levelChoice);
+    seen.add(a.levelChoice?.options[0].id);
   }
-  const seen = new Set();
-  for (let seed = 1; seed <= 60; seed++) { const s = fresh(); gainExp(s, createRng(seed), 8); seen.add(s.player.skills[0].id); }
-  assert.ok(seen.size >= 2, "候補からランダムに選ぶ");
+  assert.ok(seen.size >= 2);
 });
 
 test("6 つ埋まっていると返事待ちになり、選んだものを忘れて覚えるか、覚えない。その間はほかの行動をしない", () => {
-  const s = fresh();
+  let s = fresh();
   s.player.level = 9;
   s.player.exp = 8 * 81 - 1;
   s.player.skills = slots(["rockbreak", "needle", "shell", "whirl", "glare", "kinship"]);
   gainExp(s, createRng(2), 1);
+  s = reduce(s, { type: "choose", index: 0 });
   assert.equal(s.player.level, 10);
   assert.equal(s.player.skills.length, HERO_SKILLS.max);
   const offer = /** @type {import("../src/core/skills.js").SkillOffer} */ (s.skillOffer);

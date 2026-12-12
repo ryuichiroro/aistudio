@@ -44,12 +44,12 @@ export function asksFoot(prev, next, action) {
 }
 
 /**
- * ほかの確認（スキルの入れ替え・仲間の申し出・階段）に答えるのを待っているか。その間は足元の画面を出さない。
+ * ほかの確認（レベルアップの選択・スキルの入れ替え・仲間の申し出・階段）に答えるのを待っているか。その間は足元の画面を出さない。
  * @param {GameState} state
  * @returns {boolean}
  */
 export function awaitsAnswer(state) {
-  return state.skillOffer !== null || state.offer !== null || state.stairsPrompt;
+  return state.skillOffer !== null || Boolean(state.levelChoice) || state.offer !== null || state.stairsPrompt;
 }
 
 /**

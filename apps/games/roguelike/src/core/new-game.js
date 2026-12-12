@@ -1,0 +1,50 @@
+// 新しい冒険の最初の state を作る（reduce.js から出す）。
+import { createRng } from "@kit/rng";
+import { PLAYER, SATIETY } from "../data/rules.js";
+import { HERO_SKILLS } from "../data/skills.js";
+import { playerStats } from "./stats.js";
+import { revealFrom } from "./vision.js";
+import { emptyEquipment } from "./equipment.js";
+import { doorwayOf, enterFloor } from "./floor.js";
+import { noAilments } from "./skills.js";
+import { chooseLevel, startChoice } from "./level-choice.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+
+/**
+ * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。
+ * @param {number} seed
+ * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number }} [options]
+ * @returns {GameState}
+ */
+export function createGame(seed, options = {}) {
+  const rng = createRng(seed);
+  const level = options.startLevel ?? PLAYER.startLevel;
+  /** @type {GameState} */
+  const state = {
+    seed: seed >>> 0, rngState: 0, floor: options.startFloor ?? 1, turn: 0, status: "playing",
+    map: { width: 0, height: 0, tiles: [], rooms: [] }, seen: [],
+    player: { x: 0, y: 0, level, hp: playerStats(level).hp, exp: 0, satiety: SATIETY.start, regen: 0, equipment: emptyEquipment(), ail: noAilments(), buff: null, skills: [] },
+    monsters: [], allies: [], offer: null, items: [], inventory: [], recruitBonus: 0, nextId: 1, kills: 0, recruits: 0, log: [],
+    events: [], bossRoom: null, bossMet: false, stairsPrompt: false, boost: null, trail: [], skillOffer: null,
+    midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
+    ...(options.nushiScale ? { nushiScale: options.nushiScale } : {}),
+  };
+  enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss });
+  for (let l = PLAYER.startLevel + 1; l <= level; l++) { // 開発用に高い Lv で始めるとき: 枠が空いていれば先頭のスキル、埋まったらパッシブを選んでいく
+    startChoice(state, rng, l);
+    const options = state.levelChoice?.options ?? [];
+    chooseLevel(state, state.player.skills.length < HERO_SKILLS.max ? 0 : options.findIndex((o) => o.kind === "passive"));
+    state.levelChoice = null;
+  }
+  state.skillOffer = null;
+  const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : null;
+  const door = near ? doorwayOf(state.map, near) : null;
+  if (door) {
+    state.player.x = door.x;
+    state.player.y = door.y;
+    state.seen = revealFrom(state.seen, state.map, door);
+  }
+  state.rngState = rng.getState();
+  return state;
+}

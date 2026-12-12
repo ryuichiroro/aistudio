@@ -154,7 +154,7 @@ export function createFx(options) {
           case "skill": // スキルの名前を使った者の上に出し、光らせる（効果は続く attack・heal・effect の演出）
             add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);
             add({ kind: "glow", at: e.at, color: lookOf(e.skill).colors[0] }, FX.skill.glow);
-            if (["area", "daunt"].includes(skillById(e.skill).kind)) add({ kind: "wave", at: e.at, look: lookOf(e.skill), radius: SKILL_FX.wave.radius }, SKILL_FX.wave.duration);
+            if (["area", "daunt"].includes(skillById(e.skill).kind)) add({ kind: "wave", at: e.at, look: lookOf(e.skill), radius: (skillById(e.skill).range ?? 1) + SKILL_FX.wave.margin }, SKILL_FX.wave.duration);
             break;
           case "blast": { // 大ボスの予告した範囲攻撃（GD 25 章）
             const shake = tune(FX.blast.shake);

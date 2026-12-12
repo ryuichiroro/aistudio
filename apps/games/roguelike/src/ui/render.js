@@ -7,6 +7,7 @@ import { FX_COLORS, AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
 import { createLearnDialog } from "./learn.js";
+import { createChoiceDialog } from "./level-choice.js";
 import { createLevelUpDialog } from "./level-up.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
@@ -52,6 +53,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間のカードのクリックで開く）
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
+ * @property {(index: number) => void} onChoose レベルアップの選択肢を選ぶ（GD 47 章）
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
  * @property {() => void} onCloseLevelUp レベルアップの画面を閉じた
  * @property {() => void} onStay 階段の確認でとどまる
@@ -113,6 +115,7 @@ export function createRenderer(root, handlers) {
   const overlay = createOverlay(handlers.onUi, tooltip);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn });
+  const choice = createChoiceDialog({ onChoose: handlers.onChoose });
   const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
@@ -130,7 +133,7 @@ export function createRenderer(root, handlers) {
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
   const parts = { root, main, status, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -226,6 +229,7 @@ export function createRenderer(root, handlers) {
       overlay.update(state, view);
       stairs.update(held ? { ...state, stairsPrompt: false } : state);
       learn.update(state, held);
+      choice.update(state, held);
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state, view.turning);

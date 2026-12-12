@@ -3,7 +3,7 @@ import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { rollAttack } from "./combat.js";
 import { monsterName } from "./monster.js";
-import { allyPower, boosted, monsterPower, playerPower } from "./effective.js";
+import { allyPower, boosted, monsterPower, playerPower, passiveAmount } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
@@ -37,7 +37,7 @@ export function playerAttack(draft, rng, index) {
   if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
   const hit = roll.hit;
-  const damage = hit ? rollCritical(draft, rng, gear, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
+  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
   pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
@@ -59,7 +59,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
   const hit = roll.hit;
-  const damage = hit ? rollCritical(draft, rng, ally.equipment, Math.max(1, Math.floor(roll.damage * rate * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
+  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
   pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
@@ -79,7 +79,7 @@ export function enemyAttack(draft, rng, m, target) {
   const isPlayer = target === draft.player;
   const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (target)).def;
   const roll = rollAttack(rng, monsterPower(m).atk, def);
-  const evaded = roll.hit && rollEvade(rng, target.equipment);
+  const evaded = roll.hit && rollEvade(rng, target);
   const hit = roll.hit && !evaded;
   const damage = hit ? roll.damage : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
@@ -158,10 +158,31 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   }
   if (target.home) midBossDown(draft, target);
   if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
+  if (killer === draft.player) harvest(draft);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
+}
+
+/** 勝ちどき（パッシブ）: 自分で倒すと HP を少し回復する @param {GameState} draft */
+function harvest(draft) {
+  const p = draft.player;
+  const max = playerPower(draft).hp;
+  const rate = passiveAmount(p, "harvest");
+  const amount = rate > 0 && p.hp > 0 ? Math.min(max - p.hp, Math.max(1, Math.floor(max * rate))) : 0;
+  if (amount <= 0) return;
+  p.hp += amount;
+  pushEvent(draft, { kind: "heal", unit: "player", amount });
+}
+
+/**
+ * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手。なければ 1）。
+ * @param {GameState} state
+ * @returns {number}
+ */
+export function leadRate(state) {
+  return 1 + passiveAmount(state.player, "lead");
 }
 
 /**

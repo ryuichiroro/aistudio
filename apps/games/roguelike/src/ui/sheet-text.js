@@ -6,6 +6,9 @@ import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
 import { equipBonus, playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
+import { countOf } from "../core/level-choice.js";
+import { passiveById } from "../data/passives.js";
+import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Ally} Ally */
@@ -39,6 +42,7 @@ export function playerSheet(state) {
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
       ...equipmentLines(p.equipment),
       ...skillLines(p),
+      ...passiveLines(p.passives),
       TEXT.sheetEffects(effects),
       TEXT.sheetRecord(state),
     ],
@@ -62,6 +66,16 @@ export function allyNotes(ally) {
 export function skillLines(unit) {
   const rows = unit.skills.map((s) => { const k = skillById(s.id); return TEXT.sheetSkill(k.name, k.desc, s.cd); });
   return [TEXT.sheetSkillsTitle, ...(rows.length > 0 ? rows : [TEXT.sheetNoSkills])];
+}
+
+/**
+ * 主人公のパッシブの一覧（名前・重ねた数・1 つ分の効果）。
+ * @param {readonly string[]} [passives]
+ * @returns {string[]}
+ */
+export function passiveLines(passives = []) {
+  const rows = [...new Set(passives)].map((id) => { const p = passiveById(id); return PLAY_TEXT.passiveRow(p.name, countOf(passives, id), p.max, p.desc); });
+  return [PLAY_TEXT.passiveTitle, ...(rows.length > 0 ? rows : [PLAY_TEXT.passiveNone])];
 }
 
 /**

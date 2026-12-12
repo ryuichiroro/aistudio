@@ -114,7 +114,7 @@ export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor
 export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
 
 /** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
-export const FLOOR_SCALE = Object.freeze([1, 1.38, 1.56, 1.67, 1.9]);
+export const FLOOR_SCALE = Object.freeze([1, 1.38, 1.56, 1.74, 2.04]);
 
 /**
  * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。

@@ -16,7 +16,7 @@ import { attackDir } from "../core/command.js";
  * @returns {Dir}
  */
 export function facingAfter(facing, action, state) {
-  if (state.status !== "playing" || state.offer || state.skillOffer || state.player.ail.sleep > 0) return facing;
+  if (state.status !== "playing" || state.offer || state.skillOffer || state.levelChoice || state.player.ail.sleep > 0) return facing;
   if (action.type === "move") return isDir(action.dir) ? action.dir : facing;
   if (action.type === "attack" && "dir" in action) return action.dir;
   if (action.type === "attack") return attackDir(state, action.id) ?? facing;

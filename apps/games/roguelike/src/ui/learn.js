@@ -58,8 +58,8 @@ export function createLearnDialog(handlers) {
   };
 }
 
-/** @param {string} text @param {string} color @returns {HTMLElement} */
-function line(text, color) {
+/** 色つきの 1 行（`{…}` はキーの案内） @param {string} text @param {string} color @returns {HTMLElement} */
+export function line(text, color) {
   const el = document.createElement("div");
   setKeyText(el, text);
   el.style.color = color;
@@ -67,13 +67,13 @@ function line(text, color) {
 }
 
 /**
- * スキル 1 つの枠: 見出しと中身の行。
+ * スキルかパッシブ 1 つの枠: 見出しと中身の行。
  * @param {string} title
  * @param {readonly string[]} lines
  * @param {"button" | "div"} tag
  * @returns {HTMLElement}
  */
-function card(title, lines, tag) {
+export function card(title, lines, tag) {
   const el = document.createElement(tag);
   if (el instanceof HTMLButtonElement) el.type = "button";
   Object.assign(el.style, {

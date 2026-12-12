@@ -1,4 +1,4 @@
-// 主人公のレベルアップの画面（GD 35.1）: 上がった能力と新しく覚えたスキル。中身は ui/play-text.js が作る。描画のみ。
+// 主人公のレベルアップの画面（GD 35.1）: 上がった能力。閉じると身につけるものの選択（ui/level-choice.js）に進む。中身は ui/play-text.js が作る。描画のみ。
 import { THEME } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
@@ -23,8 +23,6 @@ export function createLevelUpDialog(handlers) {
   title.style.color = THEME.accent;
   const stats = document.createElement("div");
   stats.style.whiteSpace = "pre-wrap";
-  const skills = document.createElement("div");
-  Object.assign(skills.style, { whiteSpace: "pre-wrap", fontSize: "0.92em", color: THEME.success });
   const close = document.createElement("button");
   close.type = "button";
   setKeyText(close, T.ok);
@@ -33,7 +31,7 @@ export function createLevelUpDialog(handlers) {
     padding: "0 14px", minHeight: "44px", cursor: "pointer", touchAction: "manipulation",
   });
   close.addEventListener("click", handlers.onClose);
-  element.append(title, stats, skills, close);
+  element.append(title, stats, close);
   return {
     element,
     update(view) {
@@ -41,8 +39,6 @@ export function createLevelUpDialog(handlers) {
       if (!view) return;
       title.textContent = T.levelTitle(view.from, view.to);
       stats.textContent = view.rows.length > 0 ? view.rows.join("\n") : T.noGain;
-      skills.textContent = view.learned.map((s) => T.learned(s.name, s.desc)).join("\n");
-      skills.style.display = view.learned.length > 0 ? "block" : "none";
     },
   };
 }

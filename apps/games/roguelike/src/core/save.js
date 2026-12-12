@@ -1,4 +1,5 @@
 // 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
+import { PASSIVES } from "../data/passives.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -30,6 +31,8 @@ export function isSavedGame(v) {
   if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
   if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string")) return false;
   if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || typeof v.theme !== "string" || !(v.look === undefined || int(v.look)) || !(v.pastThemes === undefined || (Array.isArray(v.pastThemes) && v.pastThemes.every((t) => typeof t === "string"))) || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
+  if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => PASSIVES.some((q) => q.id === id))))) return false;
+  if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
   if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.candles) || !v.candles.every((c) => obj(c) && int(c.x) && int(c.y) && typeof c.lit === "boolean")) return false;
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;

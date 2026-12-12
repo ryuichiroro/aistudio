@@ -5,6 +5,7 @@ import { monsterStats } from "../src/core/monster.js";
 import { playerStats } from "../src/core/stats.js";
 import { ITEMS, RARITIES, RARITY_RATES } from "../src/data/items.js";
 import { emptyEquipment } from "../src/core/equipment.js";
+import { reduce } from "../src/core/reduce.js";
 
 /** 図の文字 → 種族 id */
 const LEGEND = /** @type {Record<string, string>} */ ({ m: "mokori", u: "tsunousa", k: "karatoge", h: "hibachi", B: "ooguro" });
@@ -78,4 +79,13 @@ export function oddsOf(item, floor) {
   const tier = (/** @type {typeof ITEMS[number]} */ i) => i.rarity ?? "common";
   const same = ITEMS.filter((i) => (i.minFloor ?? 1) <= floor && tier(i) === tier(item));
   return same.includes(item) ? (RARITY_RATES[floor - 1][RARITIES.indexOf(tier(item))] / 100) * (item.weight / same.reduce((n, i) => n + i.weight, 0)) : 0;
+}
+
+/**
+ * レベルアップの選択（GD 47 章）が残っていれば、先頭を選んで終わらせる（スキルの枠は空いている前提）。
+ * @param {import("../src/core/reduce.js").GameState} state
+ * @returns {import("../src/core/reduce.js").GameState}
+ */
+export function settle(state) {
+  return state.levelChoice ? settle(reduce(state, { type: "choose", index: 0 })) : state;
 }

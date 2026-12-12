@@ -3,9 +3,10 @@ import { LEVEL, SCORE } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
-import { withBonus } from "./effective.js";
+import { withBonus, withPassives } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyLearn, heroLearn } from "./skills.js";
+import { allyLearn } from "./skills.js";
+import { startChoice } from "./level-choice.js";
 import { expRate } from "./gear-effects.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 
@@ -42,18 +43,18 @@ export function applyExp(unit, amount, maxHpAt) {
 }
 
 /**
- * プレイヤーが経験値を得る（レベルアップはログに出し、上がるたびに主人公のスキルを 1 つ覚える。GD 21.1）。
+ * プレイヤーが経験値を得る（レベルアップはログに出し、上がるたびに、覚えるスキルかパッシブを選ぶ。GD 47 章）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {number} amount
  */
 export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
-  for (const level of applyExp(draft.player, gained, (l) => playerStats(l).hp)) {
-    const at = (/** @type {number} */ l) => withBonus(playerStats(l), draft.player.equipment);
+  const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l), draft.player.equipment), draft.player.passives);
+  for (const level of applyExp(draft.player, gained, (l) => at(l).hp)) {
     pushLog(draft, MESSAGES.levelUp(level));
-    const learned = heroLearn(draft, rng, level);
-    pushEvent(draft, { kind: "levelUp", unit: "player", level, before: at(level - 1), after: at(level), learned });
+    startChoice(draft, rng, level);
+    pushEvent(draft, { kind: "levelUp", unit: "player", level, before: at(level - 1), after: at(level), learned: null });
   }
 }
 

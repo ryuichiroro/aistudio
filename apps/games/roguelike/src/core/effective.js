@@ -3,6 +3,7 @@ import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { playerStats } from "./stats.js";
 import { monsterStats } from "./monster.js";
+import { passiveById } from "../data/passives.js";
 import { bossInfo } from "../data/bosses.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -48,12 +49,36 @@ export function specialAmount(equipment, special) {
 }
 
 /**
- * プレイヤーの能力値（装備とスキルの能力アップの補正込み。奮い立ちは含めない）。
+ * 主人公のパッシブの効果の量の合計（なければ 0。仲間と敵は持たない）。
+ * @param {object} unit
+ * @param {import("../data/passives.js").PassiveEffect} effect
+ * @returns {number}
+ */
+export function passiveAmount(unit, effect) {
+  const ids = "passives" in unit ? /** @type {string[] | undefined} */ (unit.passives) ?? [] : [];
+  return ids.map(passiveById).reduce((sum, p) => sum + (p.effect === effect ? p.amount : 0), 0);
+}
+
+/**
+ * パッシブの補正（攻撃・防御・最大 HP の割合）を掛けた能力値（切り捨て）。
+ * @param {Stats} stats
+ * @param {string[]} [passives]
+ * @returns {Stats}
+ */
+export function withPassives(stats, passives) {
+  if (!passives || passives.length === 0) return stats;
+  const up = (/** @type {"atk" | "def" | "hp"} */ k) => Math.floor(stats[k] * (1 + passiveAmount({ passives }, k)) + 1e-9);
+  return { ...stats, hp: up("hp"), atk: up("atk"), def: up("def") };
+}
+
+/**
+ * プレイヤーの能力値（装備・パッシブとスキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {GameState} state
  * @returns {Stats}
  */
 export function playerPower(state) {
-  return withBuff(withBonus(playerStats(state.player.level), state.player.equipment), state.player.buff);
+  const p = state.player;
+  return withBuff(withPassives(withBonus(playerStats(p.level), p.equipment), p.passives), p.buff);
 }
 
 /**

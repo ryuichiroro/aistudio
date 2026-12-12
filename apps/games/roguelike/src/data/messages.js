@@ -160,6 +160,9 @@ export const MESSAGES = Object.freeze({
   // P17 主人公のスキル
   /** @param {string} skill */
   skillNoTarget: (skill) => `${skill}が届く相手がいない。`,
+  partyCleansed: "澄んだ風が吹き抜け、みんなの体が軽くなった。",
+  /** @param {string} name */
+  passiveGained: (name) => `パッシブ「${name}」を身につけた。`,
   partyHealed: "温かな灯がみんなを包み、傷が癒えた。",
   /** @param {number} count */
   summoned: (count) => count > 0 ? `${count} 体の仲間がそばに駆けつけた。` : "呼んだが、駆けつける場所がなかった。",

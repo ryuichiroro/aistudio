@@ -1,8 +1,8 @@
 // スキル（GD 16 章）: 名前・効果・数値・種族ごとの習得候補。スキルを足すときは SKILLS に 1 件、覚えさせる種族の LEARNSETS に 1 行足す。
 
 /**
- * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt"} SkillKind
- * partyHeal・summon・daunt は主人公専用（GD 21 章。使い方は core/hero-skills.js）
+ * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
+ * partyHeal・summon・daunt・dash は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
  * @typedef {"sleep" | "poison" | "bind"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）
  * @typedef {object} Skill
  * @property {string} id
@@ -15,6 +15,10 @@
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類
+ * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
+ * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
+ * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged。主人公だけ）
+ * @property {boolean} [cure] 状態異常も治す（partyHeal）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
  */
 
@@ -78,6 +82,17 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
   { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, cooldown: 7, desc: "周りの敵すべてを 2 ターンひるませる（動けない。攻撃を受けると我に返る）" },
+  // GD 47 章で足した主人公用のスキル
+  { id: "shadowstep", name: "影渡り", kind: "dash", range: 3, cooldown: 6, desc: "選んだ向きへ 3 マスまで跳ぶ。敵も仲間も飛び越え、足止め中でも使える" },
+  { id: "shove", name: "突き飛ばし", kind: "strike", power: 1.0, push: 3, cooldown: 4, desc: "隣の敵を打って 3 マスまで押し飛ばす（攻撃 ×1.0）。中ボス・ボスは動かない" },
+  { id: "venomdrop", name: "毒しずく", kind: "status", ail: "poison", range: 4, turns: 6, cooldown: 5, desc: "まっすぐ 4 マス先までの敵を 6 ターン毒にする（HP 1 で止まる）" },
+  { id: "leechfang", name: "命すすり", kind: "strike", power: 1.2, drain: 0.5, cooldown: 5, desc: "隣の敵を打ち、与えたダメージの半分だけ自分の HP を回復（攻撃 ×1.2）" },
+  { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
+  { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）" },
+  { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
+  { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.3, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.3）" },
+  { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
+  { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.0, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.0）" },
 ]).map((s) => Object.freeze(s)));
 
 /** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス） */
@@ -135,8 +150,8 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
 export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }) });
 
 /**
- * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップのたびに 1 つ選ぶ候補（覚えられる Lv）。
- * 方向が要るのは strike・ranged・status（盤面のクリックか移動キーで向きを決める）
+ * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップの選択肢に出る候補（覚えられる Lv）。
+ * 方向が要るのは strike・ranged・status・dash（盤面のクリックか移動キーで向きを決める）
  */
 export const HERO_SKILLS = Object.freeze({
   max: 6,
@@ -144,8 +159,10 @@ export const HERO_SKILLS = Object.freeze({
     { id: "rockbreak", level: 2 }, { id: "needle", level: 2 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
     { id: "glare", level: 4 }, { id: "kinship", level: 4 }, { id: "rally", level: 5 }, { id: "sparks", level: 5 },
     { id: "beckon", level: 6 }, { id: "soothe", level: 6 }, { id: "vines", level: 7 },
+    { id: "shadowstep", level: 2 }, { id: "shove", level: 2 }, { id: "venomdrop", level: 3 }, { id: "leechfang", level: 4 }, { id: "windblade", level: 4 },
+    { id: "firering", level: 5 }, { id: "bulwark", level: 5 }, { id: "allout", level: 6 }, { id: "purebreeze", level: 6 }, { id: "lancelight", level: 7 },
   ].map((c) => Object.freeze(c))),
-  aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status"])),
+  aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status", "dash"])),
 });
 
 /**

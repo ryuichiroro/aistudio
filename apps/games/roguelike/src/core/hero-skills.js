@@ -1,8 +1,13 @@
-// 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt）。ほかの種類の効果は skill-ai.js の useSkill と共通。
+// 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt・dash）。ほかの種類の効果は skill-ai.js の useSkill と共通。
 import { chebyshev, isDir, step } from "@kit/grid";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
-import { canStep } from "./map.js";
+import { FLOORS } from "../data/rules.js";
+import { TILE } from "../data/dungeon.js";
+import { canStep, tileAt } from "./map.js";
+import { isOccupied } from "./units.js";
+import { noAilments } from "./skills.js";
+import { noticeFoot } from "./items.js";
 import { canSee, sightLimit } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -17,7 +22,7 @@ import { useSkill } from "./skill-ai.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * スキルを使うときに向きを選ぶか（strike・ranged・status）。
+ * スキルを使うときに向きを選ぶか（strike・ranged・status・dash）。
  * @param {string} id スキルの id
  * @returns {boolean}
  */
@@ -60,15 +65,20 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
     case "ranged":
     case "status": {
       let at = { x: p.x, y: p.y };
+      /** @type {Unit[]} */
+      const hit = [];
       for (let i = 0; i < range; i++) {
         const next = step(at, /** @type {Dir} */ (dir));
         if (!canStep(state.map, at, next)) break;
         at = next;
         const m = seen.find((u) => u.x === at.x && u.y === at.y);
-        if (m) return [m];
+        if (m) hit.push(m);
+        if (m && !skill.pierce) break;
       }
-      return [];
+      return hit;
     }
+    case "dash":
+      return dashCell(state, range, /** @type {Dir} */ (dir)) ? [p] : [];
     case "area":
     case "daunt":
       return seen.filter((m) => chebyshev(p, m) <= range && (range > 1 || canStep(state.map, p, m)));
@@ -85,6 +95,25 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
 }
 
 /**
+ * 影渡りで着くマス: dir へ range マスまで（壁で止まる。駒は飛び越える）のうち、いちばん遠い空いたマス。なければ null。
+ * @param {GameState} state
+ * @param {number} range
+ * @param {Dir} dir
+ * @returns {import("@kit/grid").Point | null}
+ */
+export function dashCell(state, range, dir) {
+  let at = { x: state.player.x, y: state.player.y };
+  let best = null;
+  for (let i = 0; i < range; i++) {
+    const next = step(at, dir);
+    if (!canStep(state.map, at, next)) break;
+    at = next;
+    if (!isOccupied(state, at)) best = at;
+  }
+  return best;
+}
+
+/**
  * 主人公が slot 番目のスキルを使う（heroSkillTargets が空でない配列のときだけ呼ぶ）。クールタイムを入れ、効果を出す。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -96,7 +125,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
   const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir, friend));
   const s = draft.player.skills[slot];
   const skill = skillById(s.id);
-  if (!["partyHeal", "summon", "daunt"].includes(skill.kind)) {
+  if (!["partyHeal", "summon", "daunt", "dash"].includes(skill.kind)) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
     return;
   }
@@ -109,9 +138,19 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
       const max = u === p ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (u)).hp;
       const amount = Math.max(0, Math.min(max - u.hp, Math.floor(max * (skill.power ?? 0))));
       u.hp += amount;
+      if (skill.cure) u.ail = noAilments();
       pushEvent(draft, { kind: "heal", unit: u === p ? "player" : /** @type {Ally} */ (u).id, amount });
     }
-    pushLog(draft, MESSAGES.partyHealed);
+    pushLog(draft, skill.cure ? MESSAGES.partyCleansed : MESSAGES.partyHealed);
+  } else if (skill.kind === "dash") {
+    const to = dashCell(draft, skill.range ?? 1, /** @type {Dir} */ (dir));
+    if (!to) return;
+    pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "warp" });
+    p.x = to.x;
+    p.y = to.y;
+    pushEvent(draft, { kind: "effect", at: to, effect: "warp" });
+    noticeFoot(draft);
+    draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
   } else if (skill.kind === "summon") {
     for (const a of /** @type {Ally[]} */ (targets)) {
       const to = freeCellNear(draft, p);

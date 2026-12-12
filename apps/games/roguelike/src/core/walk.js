@@ -58,7 +58,7 @@ export function walkStep(state, walk) {
  * @returns {WalkStop | null}
  */
 export function walkStop(prev, next, walk) {
-  if (next.status !== "playing" || next.offer || next.skillOffer || next.stairsPrompt) return "prompt";
+  if (next.status !== "playing" || next.offer || next.skillOffer || next.levelChoice || next.stairsPrompt) return "prompt";
   if (next.player.hp < prev.player.hp) return "damage";
   const p = next.player;
   if (p.x === prev.player.x && p.y === prev.player.y) return "blocked";

@@ -40,6 +40,7 @@ export const STYLES = Object.freeze({
  */
 export function decide(s, style = STYLES.basic) {
   if (s.skillOffer) return { type: "learn", forget: 0 }; // 4 つ埋まっていたら最初のスキルを忘れる
+  if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   if (s.stairsPrompt) return stairsSealed(s) ? { type: "stay" } : { type: "descend" };
   const p = s.player;
@@ -68,6 +69,21 @@ export function decide(s, style = STYLES.basic) {
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return { type: "descend" };
   return stepTo(s, goal);
+}
+
+/** 自動プレイが持つスキルの数（これだけ持つまではスキル、あとはパッシブを選ぶ） */
+const BOT_SKILLS = 4;
+
+/**
+ * レベルアップで選ぶもの: 使えるスキルを BOT_SKILLS 個まで、そのあとはパッシブ。
+ * @param {GameState} s
+ * @param {readonly import("../src/core/level-choice.js").LevelOption[]} options
+ * @returns {number}
+ */
+function levelPick(s, options) {
+  const skill = options.findIndex((o) => o.kind === "skill" && !["dash", "summon"].includes(skillById(o.id).kind));
+  const passive = options.findIndex((o) => o.kind === "passive");
+  return Math.max(0, s.player.skills.length < BOT_SKILLS && skill >= 0 ? skill : passive);
 }
 
 /**

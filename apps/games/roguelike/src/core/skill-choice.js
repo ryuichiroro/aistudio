@@ -3,7 +3,7 @@ import { chebyshev, isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { canStep, isWalkable } from "./map.js";
 import { canSee, sightLimit } from "./vision.js";
-import { heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
+import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
 import { directionToward } from "./command.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -50,7 +50,7 @@ export function skillChoices(state, monsterId) {
 export function hasArea(id) {
   const skill = skillById(id);
   if (skill.kind === "buff") return (skill.range ?? 0) > 0;
-  return ["ranged", "status", "area", "daunt"].includes(skill.kind);
+  return ["ranged", "status", "area", "daunt", "dash"].includes(skill.kind);
 }
 
 /**
@@ -85,7 +85,7 @@ export function skillArea(state, slot, dir) {
         if (!canStep(state.map, cur, next)) break;
         cur = next;
         cells.push(cur);
-        if (state.monsters.some((m) => m.x === cur.x && m.y === cur.y && canSee(state.map, p, m, sightLimit(state)))) break;
+        if (!skill.pierce && state.monsters.some((m) => m.x === cur.x && m.y === cur.y && canSee(state.map, p, m, sightLimit(state)))) break;
       }
       return cells;
     }
@@ -101,6 +101,10 @@ export function skillArea(state, slot, dir) {
         if (range > 1 ? canSee(state.map, p, c, sightLimit(state)) : canStep(state.map, p, c)) cells.push(c);
       }
       return cells;
+    }
+    case "dash": {
+      const to = dashCell(state, range, /** @type {Dir} */ (dir));
+      return to ? [to] : [];
     }
     case "heal":
       return [at(p)];

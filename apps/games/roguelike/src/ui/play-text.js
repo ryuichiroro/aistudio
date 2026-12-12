@@ -10,7 +10,7 @@ import { itemAt } from "../core/items.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
 /** @typedef {Extract<GameEvent, { kind: "levelUp" }>} LevelUpEvent */
-/** @typedef {{ from: number, to: number, rows: string[], learned: { name: string, desc: string }[] }} LevelUpView 上がる前と後の Lv、上がった能力の行、新しく覚えたスキル */
+/** @typedef {{ from: number, to: number, rows: string[] }} LevelUpView 上がる前と後の Lv、上がった能力の行 */
 
 /**
  * @param {readonly GameEvent[]} events
@@ -34,7 +34,6 @@ export function levelUpView(events) {
   return {
     from: first.level - 1, to: last.level,
     rows: STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => T.statRow(STAT_NAMES[k], first.before[k], last.after[k])),
-    learned: ups.flatMap((e) => (e.learned ? [skillById(e.learned)] : [])).map((s) => ({ name: s.name, desc: s.desc })),
   };
 }
 

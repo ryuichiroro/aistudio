@@ -145,18 +145,17 @@ function kill(exp, monsterLevel) {
   throw new Error("倒せなかった");
 }
 
-test("レベルアップの出来事: 1 レベルごとに能力の前と後（装備込み）と覚えたスキルが載る", () => {
+test("レベルアップの出来事: 1 レベルごとに能力の前と後（装備込み）が載り、身につけるものを選ぶ", () => {
   const { s, next } = kill(expForNext(1) - 1, 1);
   const up = next.events.find((e) => e.kind === "levelUp" && e.unit === "player");
   assert.ok(up?.kind === "levelUp");
   assert.equal(up.level, 2);
   assert.deepEqual(up.before, playerPower(s));
   assert.deepEqual(up.after, playerPower(next));
-  assert.equal(up.learned, next.player.skills[0].id);
+  assert.equal(next.levelChoice?.level, 2);
   const view = levelUpView(next.events);
   assert.deepEqual([view?.from, view?.to], [1, 2]);
   assert.ok(view?.rows.includes(`攻撃 ${up.before.atk} → ${up.after.atk}（+${up.after.atk - up.before.atk}）`));
-  assert.equal(view?.learned.length, 1);
 });
 
 test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つにまとめ、上がらなかった能力は出さない", () => {
@@ -166,7 +165,7 @@ test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つに
   const view = levelUpView(next.events);
   assert.deepEqual([view?.from, view?.to], [1, next.player.level]);
   assert.ok(view?.rows.includes(`攻撃 ${playerPower(s).atk} → ${playerPower(next).atk}（+${playerPower(next).atk - playerPower(s).atk}）`));
-  assert.equal(view?.learned.length, next.player.skills.length);
+  assert.equal((next.levelChoice?.pending.length ?? 0) + 1, ups.length, "上がった回数だけ選ぶ");
   assert.equal(levelUpView([]), null);
   const flat = { hp: 10, atk: 5, def: 3, spd: 5 };
   assert.deepEqual(levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }])?.rows, ["防御 3 → 4（+1）"]);

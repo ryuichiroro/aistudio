@@ -3,7 +3,7 @@ import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
 import { reviveHero } from "./revive.js";
-import { allyPower, partySpecial, playerPower, specialAmount } from "./effective.js";
+import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -36,7 +36,7 @@ export function tickSurvival(draft) {
     }
     return;
   }
-  regenerateTimes(p, playerPower(draft).hp, specialAmount(p.equipment, "regen"));
+  regenerateTimes(p, playerPower(draft).hp, specialAmount(p.equipment, "regen"), 1 + passiveAmount(p, "regen"));
 }
 
 /**
@@ -44,9 +44,10 @@ export function tickSurvival(draft) {
  * @param {{ hp: number, regen: number }} unit
  * @param {number} maxHp
  * @param {number} times
+ * @param {number} [rate] 1 回の速さの倍率（パッシブの早い治り）
  */
-function regenerateTimes(unit, maxHp, times) {
-  for (let i = 0; i < Math.max(1, times); i++) regenerate(unit, maxHp);
+function regenerateTimes(unit, maxHp, times, rate = 1) {
+  for (let i = 0; i < Math.max(1, times); i++) regenerate(unit, maxHp, rate);
 }
 
 /**
@@ -54,10 +55,11 @@ function regenerateTimes(unit, maxHp, times) {
  * 最大 HP によらず約 fullTurns ターンで 0 から全回復する。unit を書き換える。
  * @param {{ hp: number, regen: number }} unit
  * @param {number} maxHp
+ * @param {number} [rate] 速さの倍率
  */
-export function regenerate(unit, maxHp) {
+export function regenerate(unit, maxHp, rate = 1) {
   if (unit.hp >= maxHp) { unit.regen = 0; return; }
-  unit.regen += maxHp;
+  unit.regen += Math.floor(maxHp * rate);
   const gain = Math.floor(unit.regen / REGEN.fullTurns);
   unit.regen -= gain * REGEN.fullTurns;
   unit.hp = Math.min(maxHp, unit.hp + gain);
