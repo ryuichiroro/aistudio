@@ -105,6 +105,9 @@ const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.flo
 /** 上の表示の 2 行目: meter 満腹度と EXP のメーターの高さと幅の範囲（px）、満腹度・EXP の色、ダンジョン時間の色（ターン数と見分ける）と区切り線の左右の間隔、時計の拡大率、入りきらないときに試す文字の大きさ（大きい順） */
 export const STATUS_DETAIL = Object.freeze({ meter: Object.freeze({ height: 9, minWidth: 34, maxWidth: 130 }), satietyColor: COLOR.hot, expColor: COLOR.accent, timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
 
+/** ステータス画面の装備欄（GD 79 章）: 絵の倍率と幅の最大（px） */
+export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560 });
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** 上の表示の 2 行目 @param {number} floor */
@@ -195,12 +198,9 @@ export const TEXT = Object.freeze({
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
   equipNone: "なし",
-  /** @param {string} slot @param {string} name @param {string} detail 補正など（なければ空） */
-  sheetEquip: (slot, name, detail) => `  ${slot} ${name}${detail ? `（${detail}）` : ""}`,
   /** @param {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} bonus */
   bonusText: (bonus) => [bonus.atk ? `攻撃 ${signed(bonus.atk)}` : "", bonus.def ? `防御 ${signed(bonus.def)}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
-  /** @param {string} slot @param {string} name */
-  unequipButton: (slot, name) => `外す: ${slot} ${name}`,
+  unequipButton: "外す",
   /** @param {string} item */
   equipWho: (item) => `${item}をだれに装備する？`,
   equipSelf: "自分",

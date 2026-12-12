@@ -4,12 +4,13 @@ import { allyFromOffer } from "../core/allies.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
-import { EAT_ALLY, EQUIP_SLOTS } from "../data/rules.js";
+import { EAT_ALLY } from "../data/rules.js";
 import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
+import { createGearList } from "./gear-list.js";
 import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -104,6 +105,9 @@ export function createOverlay(onUi, tooltip) {
     return column;
   };
 
+  /** 外せる装備欄 @param {import("../core/equipment.js").Equipment} equipment @param {"player" | number} target */
+  const gearList = (equipment, target) => createGearList(equipment, (slot) => onUi({ type: "unequip", target, slot }));
+
   /** @type {GameState | null} */
   let lastState = null;
   let lastView = "";
@@ -141,37 +145,24 @@ export function createOverlay(onUi, tooltip) {
       const ally = typeof target === "number" ? state.allies.find((a) => a.id === target) : undefined;
       if (target === "player") {
         const sheet = playerSheet(state);
-        show(sheet.title, [lines(sheet.lines)], [...unequipButtons(state.player.equipment, "player"), [TEXT.sheetClose, { type: "back" }]]);
+        show(sheet.title, [lines(sheet.lines), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
         show(question, [], [[eat ? TEXT.eatYes : TEXT.farewellYes, { type: "confirmSheet" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
-        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(state, ally) });
+        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(state, ally), gear: gearList(ally.equipment, ally.id) });
         card.style.border = "none";
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [card], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
+        show("", [card], [...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
       } else {
         element.style.display = "none";
       }
     },
   };
-}
-
-/**
- * 着けている装備ごとの「外す」ボタン。
- * @param {import("../core/equipment.js").Equipment} equipment
- * @param {"player" | number} target
- * @returns {[string, UiCommand][]}
- */
-function unequipButtons(equipment, target) {
-  return EQUIP_SLOTS.flatMap((slot) => {
-    const kind = equipment[slot];
-    return kind ? [/** @type {[string, UiCommand]} */ ([TEXT.unequipButton(TEXT.equipSlots[slot], itemById(kind).name), { type: "unequip", target, slot }])] : [];
-  });
 }
 
 /**

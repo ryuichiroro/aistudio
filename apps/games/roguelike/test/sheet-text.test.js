@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ivStars, playerSheet, allyNotes } from "../src/ui/sheet-text.js";
+import { gearRows } from "../src/ui/gear-list.js";
+import { itemById } from "../src/data/items.js";
 import { cardModel } from "../src/ui/card-model.js";
 import { NUSHI_TITLES } from "../src/data/nushi.js";
 import { RANK_COLORS } from "../src/data/monster-card.js";
@@ -15,10 +17,11 @@ test("個体値の ★ は floor(個体値 / 3) 個、全部で 5 個", () => {
 
 test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個体値、どちらも装備欄（なし）", () => {
   const s = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 });
-  const me = playerSheet(s).lines.join("\n");
+  const sheet = playerSheet(s);
+  const me = [...sheet.lines, ...sheet.details].join("\n");
   assert.match(me, /満腹度/);
   assert.match(me, /倒した数 0/);
-  assert.match(me, /武器 なし/);
+  assert.deepEqual(gearRows(s.player.equipment).map((r) => `${r.label} ${r.name}`), ["武器 なし", "防具 なし", "装飾 なし"]);
   const card = cardModel(s.allies[0]);
   assert.deepEqual([card.name, card.species, card.badges, card.equipment], ["モコリ", null, [], []]);
   assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(5).fill("★★★☆☆9"));
@@ -56,4 +59,12 @@ test("「この子をあきらめる」: 比較画面を閉じて申し出を断
   const sent = [];
   createCommands({ state: () => state, view, dispatch: (a) => { sent.push(a); }, redraw() {}, closeMenus() {} }).handleUi({ type: "giveUp" });
   assert.deepEqual([view.compare, sent], [null, [{ type: "recruit", accept: false }]]);
+});
+
+test("装備欄: 枠ごとに名前・レア度・効果の説明が出る（GD 79 章）", () => {
+  const rows = gearRows({ weapon: "greatsword", armor: null, accessory: "nushicore" });
+  assert.deepEqual(rows.map((r) => r.kind), ["greatsword", null, "nushicore"]);
+  assert.equal(rows[0].detail, itemById("greatsword").description);
+  assert.match(rows[2].name, /（エピック）$/);
+  assert.notEqual(rows[2].color, rows[1].color);
 });

@@ -14,11 +14,11 @@ import { withSparkle } from "./sparkle.js";
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, heading?: string, notes?: string[], action?: HTMLElement }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）
+ * @param {{ rival?: Ally, big?: boolean, heading?: string, notes?: string[], gear?: HTMLElement, action?: HTMLElement }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gear は装備の名前の代わりに能力の下へ出す装備欄（GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, heading, notes = [], action } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, heading, notes = [], gear, action } = {}) {
   const m = cardModel(ally, rival);
   const el = box({
     display: "flex", flexDirection: "column", gap: "6px", padding: "8px 10px", boxSizing: "border-box", minWidth: "0",
@@ -42,9 +42,11 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, heading, 
 
   const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px", fontSize: "0.92em" });
   const info = box({ flex: `1 1 ${MONSTER_CARD.infoMin}px`, minWidth: "0" });
-  info.append(skillList(m.skills, tooltip), equipmentList(m.equipment));
+  info.append(skillList(m.skills, tooltip));
+  if (!gear) info.append(equipmentList(m.equipment));
   body.append(statTable(m.stats), info);
   el.append(head, body);
+  if (gear) el.append(gear);
   for (const n of notes) el.append(text(n, { fontSize: "0.92em" }));
   if (action && big) { action.style.marginTop = "auto"; el.append(action); }
   else if (action) { action.style.marginLeft = "auto"; head.append(action); }

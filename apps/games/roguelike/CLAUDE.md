@@ -16,7 +16,7 @@
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/card-model.js`・`ui/rank-aura.js`・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/card-model.js`・`ui/rank-aura.js`・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `scripts/balance.js` … バランスの計測（`npm run balance`、約 3 分）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`

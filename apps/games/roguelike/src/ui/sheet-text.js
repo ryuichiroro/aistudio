@@ -1,9 +1,8 @@
-// ステータス画面の文字の中身（GD 11 章）: 自分の { title, lines } と、仲間のカードに足す行。カードの中身は ui/card-model.js。DOM を使わない。
+// ステータス画面の文字の中身（GD 11 章）: 自分の { title, lines, details } と、仲間のカードに足す行。カードの中身は ui/card-model.js。DOM を使わない。
 import { heroName } from "../core/hero-name.js";
 import { TEXT, IV_STARS } from "../data/view.js";
 import { CARD_TEXT } from "../data/monster-card.js";
-import { EQUIP_SLOTS, LEVEL, SATIETY } from "../data/rules.js";
-import { itemById } from "../data/items.js";
+import { LEVEL, SATIETY } from "../data/rules.js";
 import { skillById } from "../data/skills.js";
 import { equipBonus, playerPower } from "../core/effective.js";
 import { critChance, evadeChance, hitChance } from "../core/gear-effects.js";
@@ -15,7 +14,7 @@ import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Ally} Ally */
-/** @typedef {{ title: string, lines: string[] }} Sheet 見出しと本文の行 */
+/** @typedef {{ title: string, lines: string[], details: string[] }} Sheet 見出しと、装備欄（ui/gear-list.js）の上・下に出す行 */
 
 /**
  * 個体値の ★ 表示: floor(個体値 / 3) 個の ★ と残りの ☆（全部で 5 個）。
@@ -28,7 +27,7 @@ export function ivStars(iv) {
 }
 
 /**
- * 自分のステータス: レベル・EXP（次まで）・HP・満腹度・能力値・装備・一時的な効果・冒険の記録。
+ * 自分のステータス: レベル・EXP（次まで）・HP・満腹度・能力値と、スキル・パッシブ・一時的な効果・冒険の記録。
  * @param {GameState} state
  * @returns {Sheet}
  */
@@ -42,7 +41,8 @@ export function playerSheet(state) {
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
       TEXT.sheetLuck(critChance(state, p), hitChance(state, p), evadeChance(state, p)),
-      ...equipmentLines(p.equipment),
+    ],
+    details: [
       ...skillLines(p),
       ...passiveLines(p.passives),
       ...effectLines(state, p),
@@ -96,20 +96,4 @@ function levelLine(unit) {
  */
 function expToNext(unit) {
   return unit.level < LEVEL.maxLevel ? expForNext(unit.level) - unit.exp : null;
-}
-
-/**
- * @param {import("../core/equipment.js").Equipment} equipment
- * @returns {string[]}
- */
-function equipmentLines(equipment) {
-  return [
-    TEXT.sheetEquipTitle,
-    ...EQUIP_SLOTS.map((slot) => {
-      const kind = equipment[slot];
-      if (!kind) return TEXT.sheetEquip(TEXT.equipSlots[slot], TEXT.equipNone, "");
-      const item = itemById(kind);
-      return TEXT.sheetEquip(TEXT.equipSlots[slot], item.name, item.bonus ? TEXT.bonusText(item.bonus) : "");
-    }),
-  ];
 }
