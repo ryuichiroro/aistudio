@@ -1,4 +1,4 @@
-// 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
+// 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
@@ -11,17 +11,16 @@ import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
 import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
 import { bossTileLayers, drawBossMarks } from "./boss-room.js";
-import { drawAura, drawFlash, drawOverlays } from "./fx-draw.js";
+import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
-import { FX, FX_COLORS } from "../data/fx.js";
 import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
 import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
-import { MIDBOSS_MARKS } from "../data/board-view.js";
+import { CHARGE_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
-import { auraMotes, drawAuraGlow, drawMotes, hasAura } from "./rank-aura.js";
+import { auraMotes, drawAuraGlow, drawMotes, hasAura, isMighty } from "./rank-aura.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
 import { cellHash } from "./scenery.js";
 
@@ -95,38 +94,41 @@ export function createBoard(onResize) {
       }
 
       /**
-       * 駒を描く。演出の踏み込みでずらし、点滅中は白く描く。big 倍の大きさなら足元をマスにそろえる。
-       * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key @param {number} [big]
+       * 駒を描く。演出の踏み込みでずらし、点滅中は白く描く。
+       * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key
        */
-      const drawActor = (frames, palette, x, y, key, big = 1) => {
+      const drawActor = (frames, palette, x, y, key) => {
         if (!visible.has(y * width + x)) return;
         const o = fx?.offsets[key] ?? { x: 0, y: 0 };
         const pal = fx?.blinks[key] ? whitePalette(palette) : palette;
-        const px = Math.round((x + o.x - (big - 1) / 2) * cell);
-        const py = Math.round((y + o.y - (big - 1)) * cell);
-        ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale * big), px, py);
+        const px = Math.round((x + o.x) * cell);
+        const py = Math.round((y + o.y) * cell);
+        ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale), px, py);
       };
-      /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {number} [big] */
-      const drawShiny = (m, big = 1) => {
+      /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
+      const drawShiny = (m) => {
         if (!m.shiny || !visible.has(m.y * width + m.x)) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x - (big - 1) / 2) * cell, (m.y + o.y - (big - 1)) * cell, cell * big, scale);
+        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x) * cell, (m.y + o.y) * cell, cell, scale);
       };
-      /** S ランクのオーラ（GD 48 章）。back は体を包む光、そうでなければ前に重ねる粒 @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {boolean} back @param {number} [big] */
-      const drawRank = (m, back, big = 1) => {
-        if (!hasAura(m) || !visible.has(m.y * width + m.x)) return;
+      /** S ランクの金色のオーラ（GD 48 章）と、中ボス・大ボス・ぬしの赤いオーラ（GD 51 章。両方なら赤い光に金の粒も）。back は体を包む光、そうでなければ前に重ねる粒 @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {boolean} back @param {import("./rank-aura.js").AuraStyle} [style] 赤いオーラの代わり */
+      const drawRank = (m, back, style = MIGHTY_AURA) => {
+        const mighty = isMighty(m);
+        const ranked = hasAura(m);
+        if ((!mighty && !ranked) || !visible.has(m.y * width + m.x)) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-        const left = (m.x + o.x - (big - 1) / 2) * cell;
-        const top = (m.y + o.y - (big - 1)) * cell;
-        if (back) drawAuraGlow(ctx, left, top, cell * big, timeMs, reduced);
-        else drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, cell * big, scale);
+        const left = (m.x + o.x) * cell;
+        const top = (m.y + o.y) * cell;
+        if (back) { drawAuraGlow(ctx, left, top, cell, timeMs, reduced, mighty ? style : undefined); return; }
+        if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, cell, scale, style);
+        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, cell, scale);
       };
       if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
         const e = fallen.effect;
         if (e.kind !== "fallen") continue;
         const down = MONSTER_SPRITES[e.species]?.down;
-        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * FX.bossScale), Math.round((e.at.x - (FX.bossScale - 1) / 2) * cell), Math.round((e.at.y - (FX.bossScale - 1)) * cell));
+        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale), e.at.x * cell, e.at.y * cell);
       }
       for (const g of state.graves ?? []) {
         const isVisible = visible.has(g.y * width + g.x);
@@ -149,18 +151,16 @@ export function createBoard(onResize) {
         const seen = visible.has(m.y * width + m.x);
         if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
         const sprite = MONSTER_SPRITES[m.species];
-        const isBoss = speciesById(m.species).boss === true;
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
-        if ((isBoss || m.nushi || charging) && seen) drawAura(ctx, m, cell, timeMs, charging ? MIDBOSS_MARKS.charge : m.nushi ? FX_COLORS.nushi : undefined);
+        const aura = charging ? CHARGE_AURA : MIGHTY_AURA;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
-        const big = isBoss || m.home || m.shade || m.nushi ? FX.bossScale : 1; // ぬしも大きく（GD 32 章）
-        drawRank(m, true, big);
+        drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), big);
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id));
         ctx.globalAlpha = 1;
-        drawRank(m, false, big);
-        drawShiny(m, big);
+        drawRank(m, false, aura);
+        drawShiny(m);
         if (seen && m.facing) drawMirror(ctx, m, cell, scale);
       }
       for (const a of state.allies) {

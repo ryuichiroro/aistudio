@@ -6,7 +6,7 @@ import { reduce } from "../src/core/reduce.js";
 import { eatAlly } from "../src/core/eat.js";
 import { playerPower } from "../src/core/effective.js";
 import { EAT_ALLY, SATIETY } from "../src/data/rules.js";
-import { auraMotes, hasAura, rankGlow } from "../src/ui/rank-aura.js";
+import { auraMotes, hasAura, cardGlow } from "../src/ui/rank-aura.js";
 import { createCommands } from "../src/input/commands.js";
 import { fromAscii } from "./helpers.js";
 
@@ -85,10 +85,10 @@ test("ステータス画面からは、確認してから食べる。やめれ�
 });
 
 test("オーラは S ランクだけ。粒は足元から上がり、動きを減らすと止まる", () => {
-  const s = { ivs: { hp: 13, atk: 13, def: 13, spd: 13 } };
-  const a = { ivs: { hp: 13, atk: 13, def: 13, spd: 12 } };
-  assert.deepEqual([hasAura(s), hasAura(a), rankGlow(a, 2)], [true, false, ""]);
-  assert.match(rankGlow(s, 2), /drop-shadow/);
+  const s = { species: "mokori", ivs: { hp: 13, atk: 13, def: 13, spd: 13 } };
+  const a = { species: "mokori", ivs: { hp: 13, atk: 13, def: 13, spd: 12 } };
+  assert.deepEqual([hasAura(s), hasAura(a), cardGlow(a, 2)], [true, false, ""]);
+  assert.match(cardGlow(s, 2), /drop-shadow/);
   for (let t = 0; t < 4000; t += 130) for (const m of auraMotes(3, t, false)) assert.ok(m.x >= 0 && m.x < 1 && m.alpha > 0 && m.alpha <= 1 && m.size >= 1);
   assert.notDeepEqual(auraMotes(3, 0, false), auraMotes(3, 300, false));
   assert.deepEqual(auraMotes(3, 0, true), auraMotes(3, 300, true));

@@ -24,9 +24,6 @@ export const FX = Object.freeze({
   bossEnter: Object.freeze({ shake: Object.freeze({ duration: 420, amplitude: 0.18 }), banner: 1800 }),
   /** ボスを倒したときのフラッシュと、クリア画面を出すまでの間 */
   bossDefeat: Object.freeze({ flash: Object.freeze({ duration: 320, peak: 0.85 }), endDelay: 900 }),
-  /** ボスのオーラ（明滅の周期と濃さ）。ボスは通常の bossScale 倍で描く */
-  aura: Object.freeze({ periodMs: 1400, minAlpha: 0.12, maxAlpha: 0.32, radius: 1.1 }),
-  bossScale: 2,
   /** ぬしが現れたときのフラッシュと文字の表示（GD 32 章） */
   nushi: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.5 }), banner: 2000 }),
   /** 大ボスが予告したマスの赤い明滅（GD 25 章） */
@@ -67,7 +64,6 @@ export const FX_COLORS = Object.freeze({
   impact: COLOR.danger,
   particle: COLOR.text,
   glow: COLOR.accent,
-  aura: COLOR.danger,
   nushi: COLOR.rare,
   omen: COLOR.danger,
   banner: COLOR.danger,

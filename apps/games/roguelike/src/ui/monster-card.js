@@ -2,11 +2,10 @@
 import { createSpriteCanvas } from "@kit/pixel";
 import { THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
-import { FX_COLORS } from "../data/fx.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { cardModel } from "./card-model.js";
 import { makePixelated } from "./sprite-cache.js";
-import { rankGlow } from "./rank-aura.js";
+import { cardGlow } from "./rank-aura.js";
 import { withSparkle } from "./sparkle.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
@@ -53,7 +52,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, heading, 
 }
 
 /**
- * 絵（色違いはその色でキラキラし、ぬしと S ランクは光をまとう）。
+ * 絵（色違いはその色でキラキラし、中ボス・ぬしと S ランクは光をまとう）。
  * @param {Ally} ally
  * @param {number} scale
  * @returns {HTMLElement}
@@ -63,7 +62,7 @@ function picture(ally, scale) {
   const canvas = createSpriteCanvas(sprite.frames[0], ally.shiny ? sprite.shinyPalette : sprite.palette, scale);
   makePixelated(canvas);
   canvas.style.flex = "none";
-  canvas.style.filter = [ally.nushi ? `drop-shadow(0 0 ${scale}px ${FX_COLORS.nushi})` : "", rankGlow(ally, scale)].filter(Boolean).join(" ");
+  canvas.style.filter = cardGlow(ally, scale);
   return withSparkle(canvas, ally.shiny ? "shiny" : null);
 }
 

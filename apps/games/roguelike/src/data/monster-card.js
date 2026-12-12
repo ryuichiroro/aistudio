@@ -4,8 +4,8 @@ import { COLOR } from "@kit/styles";
 /** ランクの印の色（S〜D） @type {Readonly<Record<string, string>>} */
 export const RANK_COLORS = Object.freeze({ S: COLOR.accent, A: COLOR.rare, B: COLOR.success, C: COLOR.text, D: COLOR.muted });
 
-/** 個体の印（色違い・ぬし）の色 */
-export const BADGE_COLORS = Object.freeze({ shiny: COLOR.accent, nushi: COLOR.rare });
+/** 個体の印（色違い・ぬし・中ボス）の色 */
+export const BADGE_COLORS = Object.freeze({ shiny: COLOR.accent, nushi: COLOR.rare, boss: COLOR.danger });
 
 /** 新しい仲間と比べた印（高い / 低い）の形と色 */
 export const DIFF_MARKS = Object.freeze({
@@ -23,7 +23,7 @@ export const MONSTER_CARD = Object.freeze({ spriteScale: 3, bigScale: 6, compare
 export const CARD_TEXT = Object.freeze({
   /** 種族名（二つ名などで名前と違うときだけ） @param {string} species */
   species: (species) => `（${species}）`,
-  badges: Object.freeze({ shiny: "色違い", nushi: "ぬし" }),
+  badges: Object.freeze({ shiny: "色違い", nushi: "ぬし", boss: "中ボス" }),
   /** @param {number} level */
   level: (level) => `Lv ${level}`,
   /** @param {number} total */

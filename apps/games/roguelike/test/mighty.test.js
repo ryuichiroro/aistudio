@@ -1,0 +1,108 @@
+// 中ボスを仲間にする・赤いオーラ・レベルアップの選択の音（GD 51 章）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { reduce } from "../src/core/reduce.js";
+import { copyState } from "../src/core/copy.js";
+import { damageEnemy } from "../src/core/actions.js";
+import { allyFromOffer, recruitChance, rollRecruit } from "../src/core/allies.js";
+import { createMidBoss, createMonster, monsterName, monsterStats } from "../src/core/monster.js";
+import { MIDBOSS } from "../src/data/rules.js";
+import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
+import { LEARNSETS, SKILL_RULES, skillById } from "../src/data/skills.js";
+import { SFX } from "../src/data/sound.js";
+import { cardGlow, isMighty } from "../src/ui/rank-aura.js";
+import { cardModel } from "../src/ui/card-model.js";
+import { soundCues } from "../src/ui/sound-cues.js";
+import { fromAscii } from "./helpers.js";
+
+const ROOM = ["#######", "#@....#", "#.....#", "#######"];
+/** 中ボスが 1 体いる部屋 @param {string} species */
+function lair(species) {
+  const s = fromAscii(ROOM, { rooms: [{ x: 1, y: 1, w: 5, h: 2 }] });
+  s.monsters = [createMidBoss(createRng(3), { id: 50, species, floor: 2, x: 4, y: 1 })];
+  s.nextId = 60;
+  return s;
+}
+
+test("どの中ボスも、倒すと仲間になりたがることがあり、仲間にすると倍率と持ち場が外れ、スキルは残り、あとから覚えるスキルもある", () => {
+  for (const { species } of UNIQUE_MIDBOSSES) {
+    const s = lair(species);
+    let offers = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const d = copyState(s);
+      d.monsters = [];
+      rollRecruit(d, createRng(seed), s.monsters[0]);
+      if (d.offer) offers += 1;
+    }
+    const rate = recruitChance(species, 1, 0);
+    assert.ok(rate >= MIDBOSS.recruitRate && offers > 0 && offers < 300, `${species} ${offers}`);
+    const d = copyState(s);
+    d.monsters = [];
+    for (let seed = 1; !d.offer; seed++) rollRecruit(d, createRng(seed), s.monsters[0]);
+    const ally = allyFromOffer(d, d.offer);
+    assert.deepEqual([ally.home, ally.scale], [null, 1], species);
+    assert.ok(monsterStats(ally).hp < monsterStats(s.monsters[0]).hp, species);
+    assert.deepEqual(ally.skills.map((k) => k.id), LEARNSETS[species].fixed, species);
+    assert.ok(LEARNSETS[species].learn.length > 0 && LEARNSETS[species].learn.length + ally.skills.length <= SKILL_RULES.max && LEARNSETS[species].learn.every((l) => skillById(l.id)), species);
+    assert.ok(!monsterName(ally).includes("◆"));
+    assert.deepEqual(cardModel(ally).badges, ["boss"]);
+    assert.ok(isMighty(ally) && cardGlow(ally, 2) !== "", species);
+  }
+});
+
+test("分かれた中ボスは、最後の 1 体を倒すまで仲間にならない。大ボスは仲間にならない", () => {
+  const s = lair("wakaremochi");
+  s.monsters.push({ ...structuredClone(s.monsters[0]), id: 51, x: 5 });
+  for (let seed = 1; seed <= 50; seed++) {
+    const d = copyState(s);
+    damageEnemy(d, createRng(seed), d.monsters[0], 9999, d.player);
+    assert.equal(d.offer, null);
+  }
+  assert.equal(recruitChance("ooguro", 30, 1), 0);
+});
+
+test("仲間にした中ボスは、ターンを進めても仕掛けを起こさず、ふつうの仲間として戦う", () => {
+  for (const { species } of UNIQUE_MIDBOSSES) {
+    let s = lair(species);
+    const boss = s.monsters[0];
+    s.allies = [{ ...allyFromOffer(s, { ...boss }), x: 2, y: 1 }];
+    s.monsters = [createMonster(createRng(1), { id: 70, species: "mokori", level: 1, x: 5, y: 1, scale: 1 })];
+    s.monsters[0].hp = 999;
+    s.player.hp = 999;
+    let acted = false;
+    for (let i = 0; i < 12; i++) {
+      s = reduce(s, { type: "wait" });
+      acted ||= s.events.some((e) => (e.kind === "attack" && e.attacker === s.allies[0]?.id) || (e.kind === "skill" && e.unit === s.allies[0]?.id));
+      assert.equal(s.allies.length, 1, species);
+      assert.ok(!s.marks?.length && s.monsters.length === 1, species);
+    }
+    assert.ok(acted, `${species} が戦う`);
+  }
+});
+
+test("赤いオーラは中ボス・大ボス・ぬしだけ", () => {
+  const m = createMonster(createRng(1), { id: 1, species: "mokori", level: 1, x: 0, y: 0 });
+  assert.equal(isMighty(m), false);
+  assert.equal(isMighty({ ...m, nushi: true }), true);
+  assert.equal(isMighty({ ...m, species: "nagihara" }), true);
+});
+
+test("レベルアップの選択: スキルとパッシブで違う音。枠が埋まっていれば、忘れるスキルを選んだときに覚えた音", () => {
+  const s = fromAscii(ROOM);
+  s.levelChoice = { level: 2, options: [{ kind: "skill", id: "needle" }, { kind: "passive", id: "harvest" }], pending: [] };
+  const heard = (/** @type {typeof s} */ from, /** @type {import("../src/core/reduce.js").Action} */ action) => {
+    const next = reduce(from, action);
+    return { next, names: soundCues(from, next, action, 1).map((c) => c.name) };
+  };
+  assert.deepEqual(heard(s, { type: "choose", index: 0 }).names, ["learn"]);
+  assert.deepEqual(heard(s, { type: "choose", index: 1 }).names, ["passive"]);
+  assert.deepEqual(heard(s, { type: "choose", index: 9 }).names, []);
+  const full = copyState(s);
+  full.player.skills = ["rockbreak", "shell", "whirl", "glare", "kinship", "rally"].map((id) => ({ id, cd: 0 }));
+  const waiting = heard(full, { type: "choose", index: 0 });
+  assert.deepEqual(waiting.names, ["menu"]);
+  assert.deepEqual(heard(waiting.next, { type: "learn", forget: 0 }).names, ["learn"]);
+  assert.deepEqual(heard(waiting.next, { type: "learn", forget: null }).names, ["menu"]);
+  assert.ok(SFX.learn.length > 0 && SFX.passive.length > 0);
+});

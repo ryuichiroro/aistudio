@@ -18,7 +18,7 @@ import { ivStars } from "./sheet-text.js";
  * @typedef {object} CardModel
  * @property {string} name
  * @property {string | null} species
- * @property {("shiny" | "nushi")[]} badges
+ * @property {("shiny" | "nushi" | "boss")[]} badges
  * @property {string} rank
  * @property {number} level
  * @property {{ value: number, diff: Diff }} total 個体値の合計
@@ -52,7 +52,7 @@ export function cardModel(ally, rival) {
   return {
     name,
     species: species === name ? null : species,
-    badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : [])],
+    badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique ? [/** @type {const} */ ("boss")] : [])],
     rank: rankOf(ally.ivs),
     level: ally.level,
     total: { value: ivTotal(ally.ivs), diff: diff(ivTotal(ally.ivs), rival && ivTotal(rival.ivs)) },

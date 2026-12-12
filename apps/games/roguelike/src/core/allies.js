@@ -1,6 +1,6 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
 import { speciesById } from "../data/monsters.js";
-import { ALLY, ALLY_TACTICS, RECRUIT } from "../data/rules.js";
+import { ALLY, ALLY_TACTICS, MIDBOSS, RECRUIT } from "../data/rules.js";
 import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
 import { chebyshev } from "@kit/grid";
@@ -21,7 +21,7 @@ import { noAilments } from "./skills.js";
 /** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title">} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
 
 /**
- * 仲間になる確率 = 種族の仲間率 + プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。ボスは 0。
+ * 仲間になる確率 = 種族の仲間率（専用の中ボスは MIDBOSS.recruitRate）+ プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。大ボスは 0。
  * @param {string} species
  * @param {number} playerLevel
  * @param {number} bonus 招き笛の補正
@@ -30,12 +30,12 @@ import { noAilments } from "./skills.js";
 export function recruitChance(species, playerLevel, bonus) {
   const s = speciesById(species);
   if (s.boss) return 0;
-  return Math.min(RECRUIT.max, s.recruitRate + playerLevel * RECRUIT.perLevel + bonus);
+  return Math.min(RECRUIT.max, (s.unique ? MIDBOSS.recruitRate : s.recruitRate) + playerLevel * RECRUIT.perLevel + bonus);
 }
 
 /**
  * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
- * ボス・中ボスと、申し出が残っているときは判定しない（rng を進めない）。
+ * 大ボス、まだ片割れが残っている中ボス、申し出が残っているときは判定しない（rng を進めない）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -43,8 +43,8 @@ export function recruitChance(species, playerLevel, bonus) {
 export function rollRecruit(draft, rng, m) {
   const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partySpecial(draft, "recruit") + passiveAmount(draft.player, "recruit"));
   const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : draft.allies.length === 0 ? Math.min(RECRUIT.max, normal * RECRUIT.aloneRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
-  if (chance <= 0 || m.home || draft.offer) return;
-  const charmed = draft.charm === true && !m.nushi; // なつき団子: 次に倒した普通の敵（GD 40 章）
+  if (chance <= 0 || draft.offer || (m.home && draft.monsters.some((o) => o !== m && o.home))) return;
+  const charmed = draft.charm === true && !m.nushi && !m.home; // なつき団子: 次に倒した普通の敵（GD 40 章）
   if (charmed) draft.charm = false;
   if (!rng.chance(charmed ? 1 : chance)) return;
   const name = monsterName(m);

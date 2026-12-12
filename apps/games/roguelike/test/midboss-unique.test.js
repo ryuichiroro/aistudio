@@ -31,7 +31,7 @@ function withBoss(species, at, rows = ["############", "#@.........#", "#.......
 }
 const heal = (/** @type {GameState} */ s) => ({ ...s, player: { ...s.player, hp: 999 } });
 
-test("専用の中ボスは 12 体（1〜4 階に 3 体ずつ）: 通常の出現には出ず、仲間・色違いにならず、専用スキルを持つ", () => {
+test("専用の中ボスは 12 体（1〜4 階に 3 体ずつ）: 通常の出現には出ず、色違いにならず、専用スキルを持つ", () => {
   assert.equal(UNIQUE_MIDBOSSES.length, 12);
   assert.equal(new Set(UNIQUE_MIDBOSSES.map((u) => u.style)).size, 12, "戦い方はみな違う");
   for (let f = 1; f <= 4; f++) assert.equal(UNIQUE_MIDBOSSES.filter((u) => u.floors.min === f && u.floors.max === f).length, 3, `${f}F に 3 体`);

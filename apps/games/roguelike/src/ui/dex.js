@@ -2,6 +2,7 @@
 import { THEME } from "../data/view.js";
 import { DEX_DESC, DEX_TEXT } from "../data/dex.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
+import { MIGHTY_AURA } from "../data/board-view.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { skillById } from "../data/skills.js";
@@ -140,7 +141,7 @@ export function createDex(handlers) {
     name.style.fontSize = "1.2em";
     name.textContent = s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
     const pic = picture(id, form === "nushi" ? "normal" : form, false, DETAIL_SCALE);
-    if (form === "nushi") pic.style.filter = "drop-shadow(0 0 6px currentColor)";
+    if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
     const themes = themesOf(id).map((t) => themeById(t).name);
     const skills = (e?.skills ?? []).map((k) => skillById(k).name);
     const lines = [

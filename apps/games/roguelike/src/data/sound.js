@@ -43,6 +43,15 @@ export const SFX = Object.freeze({
     { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },
   ]),
   skill: sfx([{ wave: "square", freq: 660, freqEnd: 1320, duration: 120, volume: 0.4 }, { wave: "triangle", freq: 990, at: 90, duration: 120, volume: 0.4 }]),
+  learn: sfx([ // スキルを覚えた: 駆け上がって光る
+    { wave: "square", freq: 587, duration: 60, volume: 0.4 }, { wave: "square", freq: 880, at: 60, duration: 60, volume: 0.4 },
+    { wave: "square", freq: 1175, at: 120, duration: 60, volume: 0.4 }, { wave: "square", freq: 1760, freqEnd: 1780, at: 180, duration: 240, volume: 0.35 },
+    { wave: "noise", freq: 7000, freqEnd: 3000, at: 180, duration: 160, volume: 0.15 },
+  ]),
+  passive: sfx([ // パッシブが身についた: 低く力がこもり、和音が残る
+    { wave: "triangle", freq: 131, freqEnd: 262, duration: 220, volume: 0.7 }, { wave: "square", freq: 392, at: 180, duration: 320, volume: 0.28 },
+    { wave: "square", freq: 494, at: 220, duration: 280, volume: 0.28 }, { wave: "square", freq: 587, at: 260, duration: 300, volume: 0.28 },
+  ]),
   menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
   bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
   unseal: sfx([

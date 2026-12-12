@@ -58,6 +58,8 @@ export function soundCues(prev, next, action, speed) {
   if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
   if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
   if ((action.type === "equip" || action.type === "wear" || action.type === "unequip") && gearKey(next) !== gearKey(prev)) cue("equip");
+  const picked = choiceSound(prev, next, action);
+  if (picked) cue(picked);
   if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use");
   if (sameFloor && action.type !== "use" && action.type !== "unequip" && next.inventory.length > prev.inventory.length) cue("pickup");
   if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
@@ -66,6 +68,21 @@ export function soundCues(prev, next, action, speed) {
   /** @type {Record<string, number>} */
   const seen = {};
   return cues.filter((c) => (seen[c.name] = (seen[c.name] ?? 0) + 1) <= SFX_LIMIT.maxSame);
+}
+
+/**
+ * レベルアップの選択と、スキルの入れ替えに答えたときの音: 覚えた・身についた・まだ忘れるものを選ぶ / 覚えるのをやめた。
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @param {Action} action
+ * @returns {SfxName | null}
+ */
+function choiceSound(prev, next, action) {
+  if (next === prev) return null;
+  if (action.type === "learn" && prev.skillOffer) return action.forget === null ? "menu" : "learn";
+  const option = action.type === "choose" ? prev.levelChoice?.options[action.index] : undefined;
+  if (!option) return null;
+  return option.kind === "passive" ? "passive" : next.skillOffer ? "menu" : "learn";
 }
 
 /** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */

@@ -117,7 +117,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.0, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.0）" },
 ]).map((s) => Object.freeze(s)));
 
-/** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス） */
+/** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス）。中ボスの learn は、仲間になってから覚えるもの */
 export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */ ({
   mokori: { learn: [{ id: "whirl", level: 3 }, { id: "soothe", level: 5 }, { id: "rally", level: 8 }] },
   tsunousa: { learn: [{ id: "needle", level: 2 }, { id: "rockbreak", level: 4 }, { id: "rally", level: 7 }] },
@@ -166,18 +166,18 @@ export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readon
   mayunonushi2: { learn: [], fixed: ["rockbreak", "sparks", "whirl"] },
   mayuqueen: { learn: [], fixed: ["sparks", "drowse", "whirl"] },
   sumikui: { learn: [], fixed: ["venom", "rockbreak"] },
-  wakaremochi: { learn: [], fixed: ["mochislam"] },
-  yobigane: { learn: [], fixed: ["toll"] },
-  yuragi: { learn: [], fixed: ["shadebolt"] },
-  itomakigumo: { learn: [], fixed: ["silkbind"] },
-  tsuzurabake: { learn: [], fixed: ["lidbite"] },
-  utsushimi: { learn: [], fixed: ["mirrorbeam"] },
-  marunomigame: { learn: [], fixed: ["shellpress"] },
-  hanamori: { learn: [], fixed: ["pollen"] },
-  ashimoguri: { learn: [], fixed: ["dustup"] },
-  futatsukage: { learn: [], fixed: ["shadowpin"] },
-  tamezuchi: { learn: [], fixed: ["hammer"] },
-  ayatsuriko: { learn: [], fixed: ["stringpull"] },
+  wakaremochi: { learn: [{ id: "soothe", level: 4 }, { id: "shell", level: 6 }], fixed: ["mochislam"] },
+  yobigane: { learn: [{ id: "shell", level: 4 }, { id: "rally", level: 6 }], fixed: ["toll"] },
+  yuragi: { learn: [{ id: "drowse", level: 5 }, { id: "venom", level: 7 }], fixed: ["shadebolt"] },
+  itomakigumo: { learn: [{ id: "venom", level: 3 }, { id: "leechfang", level: 6 }], fixed: ["silkbind"] },
+  tsuzurabake: { learn: [{ id: "leechfang", level: 4 }, { id: "drowse", level: 6 }], fixed: ["lidbite"] },
+  utsushimi: { learn: [{ id: "shell", level: 4 }, { id: "bulwark", level: 6 }], fixed: ["mirrorbeam"] },
+  marunomigame: { learn: [{ id: "shell", level: 4 }, { id: "torrent", level: 6 }], fixed: ["shellpress"] },
+  hanamori: { learn: [{ id: "soothe", level: 5 }, { id: "vines", level: 7 }], fixed: ["pollen"] },
+  ashimoguri: { learn: [{ id: "rockbreak", level: 5 }, { id: "whirl", level: 7 }], fixed: ["dustup"] },
+  futatsukage: { learn: [{ id: "rockbreak", level: 6 }, { id: "drowse", level: 8 }], fixed: ["shadowpin"] },
+  tamezuchi: { learn: [{ id: "shell", level: 6 }, { id: "allout", level: 8 }], fixed: ["hammer"] },
+  ayatsuriko: { learn: [{ id: "drowse", level: 6 }, { id: "zap", level: 8 }], fixed: ["stringpull"] },
 }));
 
 /**

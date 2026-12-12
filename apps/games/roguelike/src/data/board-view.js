@@ -21,10 +21,20 @@ export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, 
  * motes 立ちのぼる粒（数、上がりきるまで、足元 bottom から rise だけ上がる、大きさはドット）
  */
 export const RANK_AURA = Object.freeze({
-  rank: "S", color: COLOR.accent, cardBlur: 1.5,
+  rank: "S", color: COLOR.accent, moteColor: COLOR.accent, cardBlur: 1.5,
   glow: Object.freeze({ periodMs: 1800, minAlpha: 0.5, maxAlpha: 0.85, radius: 0.64, swell: 0.1, inner: 0.3, y: 0.55 }),
   motes: Object.freeze({ count: 8, riseMs: 1500, bottom: 0.95, rise: 0.95, size: 2 }),
 });
+
+/** 中ボス・大ボス・ぬし（仲間になっても）の赤いオーラ（GD 51 章）。形は RANK_AURA と同じで、ひとまわり大きく濃い。cardBlur はカードの絵の光のぼかし（ドット） */
+export const MIGHTY_AURA = Object.freeze({
+  color: COLOR.danger, moteColor: COLOR.hot, cardBlur: 1.5,
+  glow: Object.freeze({ periodMs: 1100, minAlpha: 0.75, maxAlpha: 1, radius: 0.74, swell: 0.14, inner: 0.34, y: 0.55 }),
+  motes: Object.freeze({ count: 14, riseMs: 900, bottom: 1, rise: 1.15, size: 2 }),
+});
+
+/** 力をためている中ボスのオーラ: 黄色く、速く明滅する */
+export const CHARGE_AURA = Object.freeze({ ...MIGHTY_AURA, color: COLOR.accent, moteColor: COLOR.accent, glow: Object.freeze({ ...MIGHTY_AURA.glow, periodMs: 380 }) });
 
 /** 敵のメニューとマスのツールチップの文言 */
 export const BOARD_TEXT = Object.freeze({
@@ -67,7 +77,7 @@ export const COMPARE_SHEET = Object.freeze({
 /**
  * 中ボスのギミックの見た目（GD 34 章）。web 糸（放射の本数と太さ・濃さ）、bud 花の芽（半径はマスに対する割合。咲く間近ほど明るい）、
  * mound 潜っている土の盛り上がり、rise 浮かび上がるマスの予告、shadeAlpha 影の濃さ（本体を見分ける手がかり）、
- * mirror 鏡の向きの印（太さはドット、長さはマスに対する割合）、charge 力をためている間のオーラの色。
+ * mirror 鏡の向きの印（太さはドット、長さはマスに対する割合）。
  * 大ボス（GD 33 章）: feather 落ちてきた羽根（斜めの線）、egg 卵（かえる間近は ripe の縁）、aloftAlpha 舞い上がっている大ボスの濃さ
  */
 export const MIDBOSS_MARKS = Object.freeze({
@@ -77,7 +87,6 @@ export const MIDBOSS_MARKS = Object.freeze({
   rise: Object.freeze({ color: COLOR.danger, alpha: 0.35, blinkMs: 400 }),
   shadeAlpha: 0.72,
   mirror: Object.freeze({ color: COLOR.accent, width: 2, length: 0.8 }),
-  charge: COLOR.danger,
   feather: Object.freeze({ color: COLOR.accent, alpha: 0.9, length: 0.36, width: 2 }),
   egg: Object.freeze({ color: COLOR.text, rim: COLOR.muted, ripe: COLOR.danger, width: 0.22, height: 0.28 }),
   aloftAlpha: 0.4,

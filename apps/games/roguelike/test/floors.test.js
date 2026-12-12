@@ -75,7 +75,6 @@ test("中ボスがいる間は降りられず（ターンを使わずログ）�
     after = reduce(t, { type: "move", dir });
   }
   assert.equal(stairsSealed(after), false);
-  assert.equal(after.offer, null, "中ボスは仲間にならない");
   const drops = after.items.filter((it) => UNIQUE_MIDBOSSES.some((u) => u.drops.some((d) => d.id === it.kind)) && !s.items.some((o) => o.x === it.x && o.y === it.y));
   assert.ok(drops.length >= 1, "落とし物");
   assert.match(after.log.join(""), /落とした/);
