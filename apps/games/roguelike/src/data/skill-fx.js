@@ -5,7 +5,7 @@ import { COLOR } from "@kit/styles";
  * 属性の見た目。colors は主な色と差し色、hit は当たったときの形（slash 色つきの斬撃 / smash 割れ目と破片 / rise 立ちのぼる粒 / shards 飛び散る欠片）、
  * shot は飛ぶものの形（needle 細い針 / orb 尾を引く玉）
  * @typedef {{ colors: readonly [string, string], hit: "slash" | "smash" | "rise" | "shards", shot: "needle" | "orb" }} Look
- * @typedef {"blade" | "fire" | "ice" | "water" | "wind" | "earth" | "leaf" | "spore" | "light" | "dark" | "sound"} Element
+ * @typedef {"blade" | "fire" | "ice" | "water" | "wind" | "earth" | "leaf" | "spore" | "light" | "dark" | "sound" | "thunder"} Element
  */
 
 /** @type {Readonly<Record<Element, Look>>} */
@@ -21,6 +21,7 @@ export const ELEMENTS = Object.freeze({
   light: { colors: [COLOR.accent, COLOR.text], hit: "shards", shot: "orb" },
   dark: { colors: [COLOR.rare, COLOR.muted], hit: "slash", shot: "orb" },
   sound: { colors: [COLOR.accent, COLOR.muted], hit: "smash", shot: "orb" },
+  thunder: { colors: [COLOR.accent, COLOR.cold], hit: "shards", shot: "needle" },
 });
 
 /** スキルの id → 属性 @type {Readonly<Record<string, Element>>} */
@@ -33,13 +34,17 @@ export const SKILL_ELEMENTS = Object.freeze({
   nTsutamaki: "leaf", nPotari: "water", nKaimoguri: "water", nTogemi: "leaf", nKirabane: "light", nKageboushi: "dark", nYakeiwa: "fire",
   nHitodamari: "fire", nHyougaeru: "ice", nYukifukuro: "ice", nShimonoke: "ice", nKarayoroi: "blade", nYorubasa: "dark", nNehori: "earth",
   nNeishi: "light", nShidagakure: "spore", nTsuyukurage: "water", nSunamori: "earth", nKarehane: "leaf",
+  bonethrow: "earth", torrent: "water", drill: "blade", heatray: "fire", repair: "light", steam: "fire", zap: "thunder",
+  nKokehiyo: "sound", nTomoshimushi: "light", nDorome: "earth", nHarisui: "light", nSunabasami: "dark",
+  nHomurao: "fire", nUzuhebi: "water", nHonekatari: "earth", nKuchibana: "leaf", nRouzuka: "fire",
+  nNejimaru: "sound", nHorikarakuri: "blade", nNaoshigani: "light", nMiharime: "fire", nTetsumori: "fire",
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 
-/** 攻撃が当たったときに飛ぶしぶきの色（系統ごと。生き物は血、石は破片、霊は靄） @type {Readonly<Record<string, string>>} */
+/** 攻撃が当たったときに飛ぶしぶきの色（系統ごと。生き物は血、石は破片、霊は靄、機械は火花） @type {Readonly<Record<string, string>>} */
 export const BLOOD_COLORS = Object.freeze({
-  player: COLOR.blood, beast: COLOR.blood, bird: COLOR.blood, insect: COLOR.success, plant: COLOR.success, water: COLOR.cold, stone: COLOR.earth, spirit: COLOR.rare,
+  player: COLOR.blood, beast: COLOR.blood, bird: COLOR.blood, insect: COLOR.success, plant: COLOR.success, water: COLOR.cold, stone: COLOR.earth, spirit: COLOR.rare, machine: COLOR.accent,
 });
 
 /**
