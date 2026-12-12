@@ -1,13 +1,13 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
-import { chebyshev } from "@kit/grid";
 import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
+import { bearing, canReach, canStepBody, cellsOf, centerOf, contact, covers, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { boosted, unitPower } from "./effective.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
-import { isOccupied } from "./units.js";
+import { isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy, hurtParty, leadRate } from "./actions.js";
@@ -62,7 +62,7 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
   const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0);
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
-  const adjacent = seen.filter((f) => chebyshev(user, f) === 1 && canStep(state.map, user, f));
+  const adjacent = seen.filter((f) => canReach(state.map, user, f));
   /** @param {Unit} u */
   const maxHp = (u) => unitPower(state, u).hp;
   for (const kind of KIND_ORDER.filter((k) => kinds.includes(k))) {
@@ -71,16 +71,16 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
       /** @type {Unit[]} */
       let targets = [];
       if (kind === "heal") {
-        const hurt = friends.filter((f) => chebyshev(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * SKILL_RULES.healBelow);
+        const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * SKILL_RULES.healBelow);
         targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
       } else if (kind === "area") {
         targets = adjacent.length >= 2 ? adjacent : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
-        targets = seen.filter((f) => chebyshev(user, f) <= range && f.ail[ail] === 0).slice(0, 1);
+        targets = seen.filter((f) => distance(user, f) <= range && f.ail[ail] === 0).slice(0, 1);
       } else if (kind === "buff") {
-        const near = seen.some((f) => chebyshev(user, f) <= BUFF_WHEN_FOE_WITHIN);
-        targets = near && !user.buff ? friends.filter((f) => f === user || (chebyshev(user, f) <= range && !f.buff)) : [];
+        const near = seen.some((f) => distance(user, f) <= BUFF_WHEN_FOE_WITHIN);
+        targets = near && !user.buff ? friends.filter((f) => f === user || (distance(user, f) <= range && !f.buff)) : [];
       } else if (kind === "strike") {
         targets = adjacent.slice(0, 1);
       } else if (adjacent.length === 0) {
@@ -102,6 +102,20 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
  * @returns {boolean}
  */
 export function inLine(state, from, to, range, foes) {
+  if (distance(from, to) < 2) return false;
+  return cellsOf(from).some((a) => cellsOf(to).some((b) => clearLine(state, a, b, range, foes.filter((f) => f !== to))));
+}
+
+/**
+ * マス from から to まで、縦・横・斜めにまっすぐ range マス以内で、間に壁も foes もないか。
+ * @param {GameState} state
+ * @param {import("@kit/grid").Point} from
+ * @param {import("@kit/grid").Point} to
+ * @param {number} range
+ * @param {readonly import("./body.js").Body[]} foes
+ * @returns {boolean}
+ */
+function clearLine(state, from, to, range, foes) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dist = Math.max(Math.abs(dx), Math.abs(dy));
@@ -112,7 +126,7 @@ export function inLine(state, from, to, range, foes) {
   for (let i = 1; i <= dist; i++) {
     const p = { x: from.x + sx * i, y: from.y + sy * i };
     if (!canStep(state.map, prev, p)) return false;
-    if (i < dist && foes.some((f) => f.x === p.x && f.y === p.y)) return false;
+    if (i < dist && foes.some((f) => covers(f, p))) return false;
     prev = p;
   }
   return true;
@@ -131,7 +145,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   const skill = skillById(slot.id);
   slot.cd = cooldownOf(user, skill.cooldown);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
-  pushEvent(draft, { kind: "skill", at: { x: user.x, y: user.y }, unit: refOf(draft, user), skill: skill.id });
+  pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {
     const name = nameOf(draft, t);
     switch (skill.kind) {
@@ -145,14 +159,14 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
       case "buff":
         t.buff = { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: skill.turns ?? 1 };
-        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: "boost" });
+        pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "boost" });
         pushLog(draft, MESSAGES.skillBuff(name));
         break;
       case "status": {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
         if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); continue; }
         t.ail[ail] = skill.turns ?? 1;
-        pushEvent(draft, { kind: "effect", at: { x: t.x, y: t.y }, effect: ail, from: { x: user.x, y: user.y }, skill: skill.id });
+        pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
         pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
         break;
       }
@@ -161,7 +175,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
         const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead;
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
-        pushEvent(draft, { kind: "attack", from: { x: user.x, y: user.y }, to: { x: t.x, y: t.y }, attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
+        pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
         pushLog(draft, MESSAGES.skillHit(name, damage));
         if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
@@ -192,10 +206,10 @@ function drainHp(draft, user, gain) {
  */
 function pushAway(draft, user, t, cells) {
   if (draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)))) return;
-  const v = { x: Math.sign(t.x - user.x), y: Math.sign(t.y - user.y) };
+  const v = bearing(user, t);
   for (let i = 0; i < cells; i++) {
     const to = { x: t.x + v.x, y: t.y + v.y };
-    if (!canStep(draft.map, t, to) || isOccupied(draft, to)) return;
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
     t.x = to.x;
     t.y = to.y;
   }

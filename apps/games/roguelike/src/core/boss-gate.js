@@ -2,10 +2,12 @@
 import { DIRECTIONS } from "@kit/grid";
 import { BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { speciesById } from "../data/monsters.js";
+import { cellsOf, centerOf, distance } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
-import { isOccupied } from "./units.js";
+import { doorways } from "./midboss-place.js";
+import { canStand, isOccupied } from "./units.js";
 import { initialSkills } from "./skills.js";
 import { pushEvent, pushLog } from "./log.js";
 
@@ -70,28 +72,29 @@ function reachGate(draft, rng, m, info, gate) {
     m.gust = 0;
     m.gate = gate + 1;
     pushLog(draft, BOSS_TEXT.form(before, speciesById(into).name));
-    pushEvent(draft, { kind: "phase", at: { x: m.x, y: m.y }, name: speciesById(into).name });
+    pushEvent(draft, { kind: "phase", at: centerOf(m), name: speciesById(into).name });
     return;
   }
   m.locked = true;
   pushLog(draft, BOSS_TEXT.gateLock(monsterName(m)));
-  pushEvent(draft, { kind: "phase", at: { x: m.x, y: m.y }, name: BOSS_TEXT.gateBanner });
+  pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.gateBanner });
   if (info.style !== "gale" || !draft.bossRoom) return;
   m.aloft = true;
   m.omen = undefined;
   const room = draft.bossRoom;
-  /** @type {Point[]} */
-  const cells = [];
-  for (let y = room.y; y < room.y + room.h; y++) {
-    for (let x = room.x; x < room.x + room.w; x++) {
-      const p = { x, y };
-      if (tileAt(draft.map, p) === TILE.floor && !isOccupied(draft, p) && !draft.candles.some((c) => c.x === x && c.y === y)) cells.push(p);
-    }
-  }
   const center = { x: room.x + Math.floor(room.w / 2), y: room.y + Math.floor(room.h / 2) };
-  const perch = cells.slice().sort((a, b) => Math.max(Math.abs(a.x - center.x), Math.abs(a.y - center.y)) - Math.max(Math.abs(b.x - center.x), Math.abs(b.y - center.y)))[0];
+  /** @type {Point[]} */
+  const inside = [];
+  for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) inside.push({ x, y });
+  /** @param {Point} p */
+  const open = (p) => inside.some((c) => c.x === p.x && c.y === p.y) && tileAt(draft.map, p) === TILE.floor && !draft.candles.some((c) => c.x === p.x && c.y === p.y);
+  const doors = doorways(draft.map, room);
+  /** @param {Point} p */
+  const atDoor = (p) => doors.some((d) => distance(d, { ...p, size: m.size }) <= 1);
+  const perch = inside.filter((p) => cellsOf({ ...p, size: m.size }).every(open) && canStand(draft, m, p)).sort((a, b) => Number(atDoor(a)) - Number(atDoor(b)) || distance(a, center) - distance(b, center))[0];
   if (perch) { m.x = perch.x; m.y = perch.y; } // 部屋の中ほどの天井へ（入口をふさがない）
-  draft.marks = [...(draft.marks ?? []), ...rng.shuffle(cells.filter((p) => p !== perch)).slice(0, info.feathers ?? 0).map((p) => ({ kind: /** @type {const} */ ("feather"), x: p.x, y: p.y, t: 0 }))];
+  const cells = inside.filter((p) => open(p) && !isOccupied(draft, p));
+  draft.marks = [...(draft.marks ?? []), ...rng.shuffle(cells).slice(0, info.feathers ?? 0).map((p) => ({ kind: /** @type {const} */ ("feather"), x: p.x, y: p.y, t: 0 }))];
   pushLog(draft, BOSS_TEXT.rise(monsterName(m)));
 }
 
@@ -105,7 +108,7 @@ export function unlockGate(draft, m) {
   delete m.locked;
   m.gate = (m.gate ?? 0) + 1;
   pushLog(draft, BOSS_TEXT.gateOpen(monsterName(m)));
-  pushEvent(draft, { kind: "phase", at: { x: m.x, y: m.y }, name: BOSS_TEXT.openBanner });
+  pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.openBanner });
 }
 
 /** 押し流す風の向き（縦横だけ） */

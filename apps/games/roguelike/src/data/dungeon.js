@@ -23,10 +23,10 @@ export function layoutFor(floor) {
 
 /** 部屋の大きさ（内側の床の寸法）・配置の試行回数・部屋どうしの最小の壁の厚さ */
 export const ROOMS = Object.freeze({
-  minWidth: 4,
-  maxWidth: 10,
-  minHeight: 3,
-  maxHeight: 6,
+  minWidth: 5,
+  maxWidth: 12,
+  minHeight: 4,
+  maxHeight: 8,
   placeAttempts: 600,
   gap: 1,
 });

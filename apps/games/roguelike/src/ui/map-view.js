@@ -3,6 +3,7 @@ import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
+import { centerOf, sizeOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { mapColors } from "./scenery.js";
 
@@ -41,9 +42,10 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
     ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
-  /** @param {{ x: number, y: number }} p @param {string} color @param {number} size マスに対する大きさ */
-  const mark = (p, color, size) => {
-    const s = Math.max(1, Math.round(cellPx * size));
+  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ */
+  const mark = (b, color, size) => {
+    const p = centerOf(b);
+    const s = Math.max(1, Math.round(cellPx * size * sizeOf(b)));
     ctx.fillStyle = color;
     ctx.fillRect(Math.round((p.x + 0.5) * cellPx - s / 2), Math.round((p.y + 0.5) * cellPx - s / 2), s, s);
   };

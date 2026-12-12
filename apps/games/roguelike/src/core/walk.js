@@ -1,7 +1,8 @@
 // クリックでの自動移動（GD 17.2）: 次の 1 歩の向きと、止まる理由。1 歩ずつ普通の move として進める（ui がくり返す）。
-import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
+import { DIRECTIONS, delta, toIndex } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { TILE } from "../data/dungeon.js";
+import { contact, covers, distance, inCells } from "./body.js";
 import { canStep, tileAt } from "./map.js";
 import { partyView } from "./vision.js";
 import { itemAt } from "./items.js";
@@ -24,7 +25,7 @@ import { itemAt } from "./items.js";
 export function walkGoal(state, walk) {
   if (walk.target === null) return walk.goal;
   const m = state.monsters.find((x) => x.id === walk.target);
-  return m ? { x: m.x, y: m.y } : null;
+  return m ? contact(state.player, m).to : null;
 }
 
 /**
@@ -38,14 +39,14 @@ export function walkStep(state, walk) {
   const goal = walkGoal(state, walk);
   const p = state.player;
   if (!goal || (goal.x === p.x && goal.y === p.y)) return null;
-  if (walk.target !== null && chebyshev(p, goal) <= 1) return null;
+  if (walk.target !== null && distance(p, goal) <= 1) return null;
   const { map } = state;
   const path = findPath(p, goal, {
     canPass: (from, to) => canStep(map, from, to) && state.seen[toIndex(to, map.width)] === 1
-      && ((to.x === goal.x && to.y === goal.y) || !state.monsters.some((m) => m.x === to.x && m.y === to.y)),
+      && ((to.x === goal.x && to.y === goal.y) || !state.monsters.some((m) => covers(m, to))),
   });
   const next = path?.[0];
-  if (!next || state.monsters.some((m) => m.x === next.x && m.y === next.y)) return null;
+  if (!next || state.monsters.some((m) => covers(m, next))) return null;
   return DIRECTIONS.find((d) => { const v = delta(d); return p.x + v.x === next.x && p.y + v.y === next.y; }) ?? null;
 }
 
@@ -76,5 +77,5 @@ export function walkStop(prev, next, walk) {
  */
 export function visibleEnemies(state) {
   const seen = new Set(partyView(state));
-  return state.monsters.filter((m) => !m.disguised && seen.has(toIndex(m, state.map.width))).map((m) => m.id);
+  return state.monsters.filter((m) => !m.disguised && inCells(seen, m, state.map.width)).map((m) => m.id);
 }

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chebyshev } from "@kit/grid";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { doorways, findSpot, roomDistance, walkDistances } from "../src/core/midboss-place.js";
-import { MIDBOSS_PLACE } from "../src/data/rules.js";
+import { cellsOf, distance } from "../src/core/body.js";
+import { BIG_SIZE, MIDBOSS_PLACE } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
 import { fromAscii } from "./helpers.js";
 
@@ -17,16 +17,17 @@ test("中ボスは階段の部屋に置き、入口から doorDistance 以上・
       const room = s.midRoom;
       assert.ok(boss && room, `シード ${seed} ${floor}F: 中ボスと部屋`);
       const m = MIDBOSS_PLACE.wallMargin;
-      assert.ok(boss.x >= room.x + m && boss.x <= room.x + room.w - 1 - m && boss.y >= room.y + m && boss.y <= room.y + room.h - 1 - m, `シード ${seed}: 壁から離れる`);
+      const body = { x: boss.x, y: boss.y, size: BIG_SIZE }; // 化けているものも、4 マスになれる場所に置く
+      assert.ok(cellsOf(body).every((c) => c.x >= room.x + m && c.x <= room.x + room.w - 1 - m && c.y >= room.y + m && c.y <= room.y + room.h - 1 - m), `シード ${seed}: 壁から離れる`);
       const doors = doorways(s.map, room);
       assert.ok(doors.length > 0);
-      assert.ok(doors.every((d) => chebyshev(d, boss) >= MIDBOSS_PLACE.doorDistance), `シード ${seed}: 入口から離れる`);
+      assert.ok(doors.every((d) => distance(d, body) >= MIDBOSS_PLACE.doorDistance), `シード ${seed}: 入口から離れる`);
       const stairs = s.map.tiles.indexOf(TILE.stairs);
       const sp = { x: stairs % s.map.width, y: Math.floor(stairs / s.map.width) };
-      assert.equal(chebyshev(sp, boss), 1, "中ボスは階段の隣（手前）");
+      assert.equal(distance(sp, body), 1, "中ボスは階段の隣（手前）");
       assert.ok(sp.x >= room.x && sp.x < room.x + room.w && sp.y >= room.y && sp.y < room.y + room.h, "階段は同じ部屋");
-      const nearestDoor = (/** @type {{x:number,y:number}} */ p) => Math.min(...doors.map((d) => chebyshev(d, p)));
-      assert.ok(nearestDoor(sp) >= nearestDoor(boss), "階段は中ボスより奥");
+      const nearestDoor = (/** @type {import("../src/core/body.js").Body} */ p) => Math.min(...doors.map((d) => distance(d, p)));
+      assert.ok(nearestDoor(sp) >= nearestDoor(body), "階段は中ボスより奥");
       const dist = walkDistances(s.map, s.player);
       const others = s.map.rooms.map((r) => roomDistance(dist, s.map, r));
       const mine = roomDistance(dist, s.map, room);

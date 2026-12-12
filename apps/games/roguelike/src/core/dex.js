@@ -3,6 +3,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { formsOf } from "../data/bosses.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
+import { inCells } from "./body.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 
@@ -63,7 +64,7 @@ export function isBossLike(m) {
 export function markMet(draft) {
   const visible = new Set(partyView(draft));
   for (const m of draft.monsters) {
-    if (m.metTurn === undefined && !m.disguised && isBossLike(m) && visible.has(m.y * draft.map.width + m.x)) m.metTurn = draft.turn;
+    if (m.metTurn === undefined && !m.disguised && isBossLike(m) && inCells(visible, m, draft.map.width)) m.metTurn = draft.turn;
   }
 }
 
@@ -99,7 +100,7 @@ export function updateDex(dex, prev, next) {
   };
   const visible = new Set(partyView(next));
   for (const m of next.monsters) {
-    if (m.disguised || !visible.has(m.y * next.map.width + m.x)) continue;
+    if (m.disguised || !inCells(visible, m, next.map.width)) continue;
     const f = formOf(m);
     if (!(current().species[m.species]?.seen[f] > 0)) entry(m.species).seen[f] = 1;
   }

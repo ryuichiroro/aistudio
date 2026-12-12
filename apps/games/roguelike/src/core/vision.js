@@ -3,6 +3,7 @@ import { computeFov } from "@kit/fov";
 import { inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
 import { chebyshev } from "@kit/grid";
+import { cellsOf, inCells } from "./body.js";
 import { isSeeThrough } from "./map.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
@@ -22,6 +23,19 @@ export function roomAt(map, p) {
 }
 
 /**
+ * 見える範囲の外枠（部屋なら壁を含む矩形、通路なら周囲 radius マス）。
+ * @param {DungeonMap} map
+ * @param {Point} origin
+ */
+function sightBox(map, origin) {
+  const room = roomAt(map, origin);
+  const r = VISION.corridorRadius;
+  return room
+    ? { x0: room.x - 1, y0: room.y - 1, x1: room.x + room.w, y1: room.y + room.h }
+    : { x0: origin.x - r, y0: origin.y - r, x1: origin.x + r, y1: origin.y + r };
+}
+
+/**
  * origin から見えるマスの添字（行優先）。limit があれば origin からその歩数（チェビシェフ）までに限る（暗い部屋・鱗粉。GD 33 章）。
  * @param {DungeonMap} map
  * @param {Point} origin
@@ -29,11 +43,7 @@ export function roomAt(map, p) {
  * @returns {number[]}
  */
 export function visibleIndices(map, origin, limit) {
-  const room = roomAt(map, origin);
-  /** 見える範囲の外枠（部屋なら壁を含む矩形、通路なら周囲 radius マス） */
-  const box = room
-    ? { x0: room.x - 1, y0: room.y - 1, x1: room.x + room.w, y1: room.y + room.h }
-    : { x0: origin.x - VISION.corridorRadius, y0: origin.y - VISION.corridorRadius, x1: origin.x + VISION.corridorRadius, y1: origin.y + VISION.corridorRadius };
+  const box = sightBox(map, origin);
   /** @param {Point} p */
   const inBox = (p) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1;
   const radius = Math.max(box.x1 - box.x0, box.y1 - box.y0) * 1.5;
@@ -43,15 +53,20 @@ export function visibleIndices(map, origin, limit) {
 }
 
 /**
- * from から to が見えるか。
+ * from から to が見えるか（大物は、体のどこかのマスどうしが見えればよい）。
  * @param {DungeonMap} map
- * @param {Point} from
- * @param {Point} to
+ * @param {import("./body.js").Body} from
+ * @param {import("./body.js").Body} to
  * @param {number} [limit] 見える歩数の上限（visibleIndices と同じ）
  * @returns {boolean}
  */
 export function canSee(map, from, to, limit) {
-  return visibleIndices(map, from, limit).includes(toIndex(to, map.width));
+  const targets = cellsOf(to);
+  return cellsOf(from).some((p) => {
+    const b = sightBox(map, p);
+    return targets.some((q) => q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) // 外枠の外なら、視線を調べるまでもない
+      && inCells(new Set(visibleIndices(map, p, limit)), to, map.width);
+  });
 }
 
 /**

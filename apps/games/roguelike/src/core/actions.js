@@ -1,6 +1,7 @@
 // 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
+import { centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { monsterName } from "./monster.js";
 import { allyPower, boosted, monsterPower, playerPower, passiveAmount } from "./effective.js";
@@ -38,7 +39,7 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear));
   const hit = roll.hit;
   const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target)), MESSAGES.you) : 0;
-  pushEvent(draft, { kind: "attack", from: at(draft.player), to: at(target), attacker: "player", target: target.id, hit, damage });
+  pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, damage));
   damageEnemy(draft, rng, target, damage, draft.player);
@@ -60,7 +61,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment));
   const hit = roll.hit;
   const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target))), monsterName(ally)) : 0;
-  pushEvent(draft, { kind: "attack", from: at(ally), to: at(target), attacker: ally.id, target: target.id, hit, damage });
+  pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage });
   if (!hit) { pushLog(draft, MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
   damageEnemy(draft, rng, target, damage, ally);
@@ -83,7 +84,7 @@ export function enemyAttack(draft, rng, m, target) {
   const hit = roll.hit && !evaded;
   const damage = hit ? roll.damage : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? MESSAGES.you : monsterName(/** @type {Ally} */ (target))));
-  pushEvent(draft, { kind: "attack", from: at(m), to: at(target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
+  pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   if (isPlayer) {
     if (!hit) { if (!evaded) pushLog(draft, MESSAGES.enemyMiss(name)); return; }
     pushLog(draft, MESSAGES.enemyHit(name, damage));
@@ -96,7 +97,7 @@ export function enemyAttack(draft, rng, m, target) {
   const back = thornsDamage(target.equipment, damage);
   if (back > 0 && draft.status === "playing" && draft.monsters.includes(m)) {
     pushLog(draft, MESSAGES.thorns(name, back));
-    pushEvent(draft, { kind: "damage", at: at(m), target: m.id, amount: back });
+    pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: back });
     damageEnemy(draft, rng, m, back, target);
   }
 }
@@ -150,7 +151,7 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
   const species = speciesById(target.species);
-  pushEvent(draft, { kind: "defeat", at: at(target), id: target.id, boss: species.boss === true, ...(species.boss ? { species: target.species } : {}) });
+  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss: species.boss === true, ...(species.boss ? { species: target.species, size: target.size ?? 1 } : {}) });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));
@@ -193,15 +194,6 @@ export function leadRate(state) {
  */
 export function expShare(base, isKiller) {
   return Math.max(EXP_SHARE.min, Math.floor(base * (isKiller ? EXP_SHARE.killer : EXP_SHARE.others)));
-}
-
-/**
- * 位置だけの複製（事実の記録用）。
- * @param {{ x: number, y: number }} p
- * @returns {{ x: number, y: number }}
- */
-function at(p) {
-  return { x: p.x, y: p.y };
 }
 
 /**

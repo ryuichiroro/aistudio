@@ -1,5 +1,6 @@
 // 自動プレイのアイテム・装備・仲間の選び方（bot.js の careful が使う）。
-import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
+import { DIRECTIONS, delta } from "@kit/grid";
+import { covers, distance } from "../src/core/body.js";
 import { EQUIP_SLOTS, RECRUIT } from "../src/data/rules.js";
 import { itemById } from "../src/data/items.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -32,7 +33,7 @@ const open = (s, m) => !m.shade && !m.disguised && !m.under && !m.aloft && !m.lo
 export function battleItem(s, danger) {
   const p = s.player;
   const foes = s.monsters.filter((m) => open(s, m));
-  const near = foes.filter((m) => chebyshev(m, p) <= STRONG_WITHIN);
+  const near = foes.filter((m) => distance(m, p) <= STRONG_WITHIN);
   if (near.length === 0) return null;
   const ratio = p.hp / playerPower(s).hp;
   const strong = near.some((m) => m.home || m.nushi || speciesById(m.species).boss);
@@ -76,7 +77,7 @@ function aims(s, dir, range, foes) {
   for (let i = 0; i < range; i++) {
     const next = { x: at.x + v.x, y: at.y + v.y };
     if (!canStep(s.map, at, next)) return false;
-    if (foes.some((m) => m.x === next.x && m.y === next.y)) return true;
+    if (foes.some((m) => covers(m, next))) return true;
     at = next;
   }
   return false;

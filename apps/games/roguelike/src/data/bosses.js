@@ -35,7 +35,7 @@ export const BOSSES = Object.freeze([
   Object.freeze({ species: "mayunonushi2", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 0, hatch: 6, eggs: 3, blink: 3, sight: 0, line: "", carpet: GREEN_CARPET }),
   Object.freeze({ species: "mayuqueen", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 6, hatch: 6, eggs: 2, blink: 0, sight: 3, line: "", carpet: GREEN_CARPET }),
   Object.freeze({
-    species: "sumikui", style: "dark", song: "sootDance", interval: 7, sight: 2, dimRate: 0.35, flinch: 5, exposedRate: 1.5,
+    species: "sumikui", style: "dark", song: "sootDance", interval: 11, sight: 2, dimRate: 0.35, flinch: 6, exposedRate: 1.5,
     line: "灯りはうまい。おまえの灯りも、いただこう",
     carpet: Object.freeze({ lit: Object.freeze({ r: "#3a2a44", R: "#281c30", q: "#4a3656", m: "#1c1224" }), seen: Object.freeze({ r: "#18121c", R: "#110c14", q: "#1d1622", m: "#0c080f" }) }),
   }),

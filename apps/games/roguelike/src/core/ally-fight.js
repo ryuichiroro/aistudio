@@ -1,9 +1,9 @@
 // 戦闘中の仲間の立ち位置（GD 39 章）: 攻撃できるマスへの回り込み、入口で止まらない、後ろの仲間に道をあける。乱数は使わない。
-import { chebyshev } from "@kit/grid";
 import { distanceField, findPath } from "@kit/pathfinding";
 import { ALLY_MOVE, ALLY_TACTICS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { skillById } from "../data/skills.js";
+import { canReach, cellsOf, covers, distance, sizeOf } from "./body.js";
 import { canStep, isWalkable } from "./map.js";
 import { canSee, roomAt } from "./vision.js";
 import { isOccupied } from "./units.js";
@@ -26,7 +26,7 @@ import { pushLog } from "./log.js";
  */
 export function foesFor(state, a) {
   const center = a.tactic === "free" ? a : state.player;
-  return state.monsters.filter((m) => aimable(m) && chebyshev(m, center) <= ALLY_MOVE.engageRange
+  return state.monsters.filter((m) => aimable(m) && distance(m, center) <= ALLY_MOVE.engageRange
     && (canSee(state.map, a, m) || canSee(state.map, state.player, m)));
 }
 
@@ -38,7 +38,7 @@ export function foesFor(state, a) {
  * @returns {boolean}
  */
 export function canHitFrom(state, p, foes) {
-  return foes.some((m) => chebyshev(p, m) === 1 && canStep(state.map, p, m));
+  return foes.some((m) => canReach(state.map, p, m));
 }
 
 /**
@@ -49,13 +49,13 @@ export function canHitFrom(state, p, foes) {
  * @returns {Monster | null}
  */
 export function supportTarget(state, a, except) {
-  for (const m of state.monsters.filter(aimable)) {
-    const dx = m.x - a.x;
-    const dy = m.y - a.y;
+  for (const m of state.monsters.filter(aimable)) for (const c of cellsOf(m)) {
+    const dx = c.x - a.x;
+    const dy = c.y - a.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;
     const mid = { x: a.x + dx / 2, y: a.y + dy / 2 };
     const friend = (mid.x === state.player.x && mid.y === state.player.y) || state.allies.some((o) => o !== except && o.x === mid.x && o.y === mid.y);
-    if (friend && canStep(state.map, a, mid) && canStep(state.map, mid, m)) return m;
+    if (friend && canStep(state.map, a, mid) && canStep(state.map, mid, c)) return m;
   }
   return null;
 }
@@ -89,7 +89,8 @@ function besides(p) {
 function around(p, r) {
   /** @type {Point[]} */
   const out = [];
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx !== 0 || dy !== 0) out.push({ x: p.x + dx, y: p.y + dy });
+  const far = r + sizeOf(p) - 1;
+  for (let dy = -r; dy <= far; dy++) for (let dx = -r; dx <= far; dx++) if (!covers(p, { x: p.x + dx, y: p.y + dy })) out.push({ x: p.x + dx, y: p.y + dy });
   return out;
 }
 
@@ -148,7 +149,7 @@ function stepTo(state, a, cells, ok, ignore) {
 
 /** @param {GameState} state @param {Ally} a @param {Point} p @returns {boolean} 主人公から離れすぎないマスか（farDistance まで離れると追従に切り替わって行き来するので、その手前まで） */
 function allowed(state, a, p) {
-  return a.tactic === "free" || chebyshev(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
+  return a.tactic === "free" || distance(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
 }
 
 /**

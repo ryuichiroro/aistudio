@@ -1,11 +1,11 @@
 // 専用の中ボス（GD 24・34 章）: 候補からの選び方と、個性のある戦い方（分裂・手下を呼ぶ・ワープ）。ほかの戦い方は midboss-styles.js。4.1 の決まり（封印・持ち場）は守る。
-import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { MIDBOSS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../data/midbosses.js";
+import { centerOf, distance, sizeOf } from "./body.js";
 import { createMonster, floorScale, monsterName, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
-import { isWalkable } from "./map.js";
-import { isOccupied } from "./units.js";
+import { fitBeside } from "./midboss-guard.js";
+import { canStand } from "./units.js";
 import { noAilments } from "./skills.js";
 import { pushEvent, pushLog } from "./log.js";
 
@@ -58,19 +58,19 @@ export function uniqueTurn(draft, rng, m) {
   if (u.style === "split") {
     if (m.split || m.hp > monsterStats(m).hp * (u.splitAt ?? 0)) return false;
     m.split = true;
-    const cell = freeNeighbor(draft, m);
+    const cell = fitBeside(draft, m, sizeOf(m));
     if (!cell) return false;
     draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, goal: null, skills: m.skills.map((s) => ({ ...s })), ail: noAilments(), buff: null, home: { ...m.home } });
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSplit(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: { x: cell.x, y: cell.y }, effect: "warp" });
+    pushEvent(draft, { kind: "effect", at: centerOf({ ...cell, size: m.size }), effect: "warp" });
     return true;
   }
   if (u.style === "summon") {
     m.charge = (m.charge ?? 0) + 1;
     if (m.charge % (u.interval ?? 1) !== 0) return false;
     if (draft.monsters.filter((x) => x.by === m.id).length >= (u.minions ?? 0)) return false;
-    const cell = freeNeighbor(draft, m);
+    const cell = fitBeside(draft, m);
     if (!cell) return false;
     const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor) });
     draft.monsters.push({ ...minion, by: m.id });
@@ -81,25 +81,25 @@ export function uniqueTurn(draft, rng, m) {
   }
   if (u.style !== "blink") return false; // ほかの戦い方は midboss-styles.js
   if (m.charge && m.charge > 0) m.charge -= 1;
-  if ((m.charge ?? 0) > 0 || !foes.some((f) => chebyshev(f, m) === 1)) return false;
+  if ((m.charge ?? 0) > 0 || !foes.some((f) => distance(f, m) === 1)) return false;
   const home = m.home;
   /** @type {{ p: Point, d: number } | null} */
   let best = null;
   for (let y = home.y - MIDBOSS.leash; y <= home.y + MIDBOSS.leash; y++) {
     for (let x = home.x - MIDBOSS.leash; x <= home.x + MIDBOSS.leash; x++) {
       const p = { x, y };
-      if (!isWalkable(draft.map, p) || isOccupied(draft, p)) continue;
-      const d = Math.min(...foes.map((f) => chebyshev(f, p)));
+      if (!canStand(draft, m, p)) continue;
+      const d = Math.min(...foes.map((f) => distance(f, { ...p, size: m.size })));
       if (d > 1 && (!best || d > best.d)) best = { p, d };
     }
   }
   if (!best) return false;
-  pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
   m.x = best.p.x;
   m.y = best.p.y;
   m.charge = u.cooldown ?? 0;
   pushLog(draft, MESSAGES.midbossBlink(monsterName(m)));
-  pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
   return true;
 }
 
@@ -119,18 +119,4 @@ export function keepsDistance(m) {
  */
 export function uniqueDrops(m) {
   return uniqueMidBoss(m.species)?.drops ?? null;
-}
-
-/**
- * 隣の空いた床（北から時計回りで最初）。なければ null。
- * @param {GameState} draft
- * @param {Point} p
- * @returns {Point | null}
- */
-function freeNeighbor(draft, p) {
-  for (const d of DIRECTIONS) {
-    const q = step(p, d);
-    if (isWalkable(draft.map, q) && !isOccupied(draft, q)) return q;
-  }
-  return null;
 }

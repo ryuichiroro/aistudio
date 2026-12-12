@@ -6,6 +6,7 @@ import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE,
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
+import { inCells, sizeOf } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
@@ -95,40 +96,42 @@ export function createBoard(onResize) {
 
       /**
        * 駒を描く。演出の踏み込みでずらし、点滅中は白く描く。
-       * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key
+       * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key @param {number} [size] 体の一辺のマス数（大物は 2 倍で描き、占める 4 マスとぴったり重なる）
        */
-      const drawActor = (frames, palette, x, y, key) => {
-        if (!visible.has(y * width + x)) return;
+      const drawActor = (frames, palette, x, y, key, size = 1) => {
+        if (!inCells(visible, { x, y, size }, width)) return;
         const o = fx?.offsets[key] ?? { x: 0, y: 0 };
         const pal = fx?.blinks[key] ? whitePalette(palette) : palette;
         const px = Math.round((x + o.x) * cell);
         const py = Math.round((y + o.y) * cell);
-        ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale), px, py);
+        ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale * size), px, py);
       };
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
       const drawShiny = (m) => {
-        if (!m.shiny || !visible.has(m.y * width + m.x)) return;
+        if (!m.shiny || !inCells(visible, m, width)) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x) * cell, (m.y + o.y) * cell, cell, scale);
+        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x) * cell, (m.y + o.y) * cell, cell * sizeOf(m), scale * sizeOf(m));
       };
       /** S ランクの金色のオーラ（GD 48 章）と、中ボス・大ボス・ぬしの赤いオーラ（GD 51 章。両方なら赤い光に金の粒も）。back は体を包む光、そうでなければ前に重ねる粒 @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {boolean} back @param {import("./rank-aura.js").AuraStyle} [style] 赤いオーラの代わり */
       const drawRank = (m, back, style = MIGHTY_AURA) => {
         const mighty = isMighty(m);
         const ranked = hasAura(m);
-        if ((!mighty && !ranked) || !visible.has(m.y * width + m.x)) return;
+        if ((!mighty && !ranked) || !inCells(visible, m, width)) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
         const left = (m.x + o.x) * cell;
         const top = (m.y + o.y) * cell;
-        if (back) { drawAuraGlow(ctx, left, top, cell, timeMs, reduced, mighty ? style : undefined); return; }
-        if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, cell, scale, style);
-        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, cell, scale);
+        const body = cell * sizeOf(m);
+        const dot = scale * sizeOf(m);
+        if (back) { drawAuraGlow(ctx, left, top, body, timeMs, reduced, mighty ? style : undefined); return; }
+        if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, body, dot, style);
+        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, body, dot);
       };
       if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
         const e = fallen.effect;
         if (e.kind !== "fallen") continue;
         const down = MONSTER_SPRITES[e.species]?.down;
-        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale), e.at.x * cell, e.at.y * cell);
+        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * e.size), (e.at.x - (e.size - 1) / 2) * cell, (e.at.y - (e.size - 1) / 2) * cell);
       }
       for (const g of state.graves ?? []) {
         const isVisible = visible.has(g.y * width + g.x);
@@ -148,7 +151,7 @@ export function createBoard(onResize) {
       }
       for (const m of state.monsters) {
         if (m.disguised) continue;
-        const seen = visible.has(m.y * width + m.x);
+        const seen = inCells(visible, m, width);
         if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
         const sprite = MONSTER_SPRITES[m.species];
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
@@ -157,7 +160,7 @@ export function createBoard(onResize) {
         drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id));
+        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), sizeOf(m));
         ctx.globalAlpha = 1;
         drawRank(m, false, aura);
         drawShiny(m);

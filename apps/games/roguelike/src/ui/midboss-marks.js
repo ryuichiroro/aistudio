@@ -1,5 +1,6 @@
 // 中ボス・大ボスのギミックの印（GD 33・34 章）: 床の糸・花の芽・羽根・卵、潜っている土の盛り上がりと浮かぶマスの予告、鏡の向き。canvas に描くだけ。
 import { delta } from "@kit/grid";
+import { sizeOf } from "../core/body.js";
 import { MIDBOSS_MARKS } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 
@@ -73,7 +74,7 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
       if (!m.rise || !isVisible(m.rise.x, m.rise.y)) continue;
       ctx.globalAlpha = r.alpha;
       ctx.fillStyle = r.color;
-      ctx.fillRect(m.rise.x * cell, m.rise.y * cell, cell, cell);
+      ctx.fillRect(m.rise.x * cell, m.rise.y * cell, cell * sizeOf(m), cell * sizeOf(m));
     }
   }
   ctx.globalAlpha = 1;
@@ -90,7 +91,8 @@ export function drawMound(ctx, m, cell) {
   ctx.globalAlpha = d.alpha;
   ctx.fillStyle = d.color;
   ctx.beginPath();
-  ctx.ellipse(m.x * cell + cell / 2, m.y * cell + cell * d.y, (cell * d.width) / 2, (cell * d.height) / 2, 0, Math.PI, 0);
+  const body = cell * sizeOf(m);
+  ctx.ellipse(m.x * cell + body / 2, m.y * cell + body * d.y, (body * d.width) / 2, (body * d.height) / 2, 0, Math.PI, 0);
   ctx.fill();
   ctx.globalAlpha = 1;
 }
@@ -106,9 +108,10 @@ export function drawMirror(ctx, m, cell, scale) {
   if (!m.facing) return;
   const f = delta(m.facing);
   const s = MIDBOSS_MARKS.mirror;
-  const cx = m.x * cell + cell / 2 + (f.x * cell) / 2;
-  const cy = m.y * cell + cell / 2 + (f.y * cell) / 2;
-  const half = (cell * s.length) / 2;
+  const body = cell * sizeOf(m);
+  const cx = m.x * cell + body / 2 + (f.x * body) / 2;
+  const cy = m.y * cell + body / 2 + (f.y * body) / 2;
+  const half = (body * s.length) / 2;
   ctx.strokeStyle = s.color;
   ctx.lineWidth = s.width * scale;
   ctx.beginPath();

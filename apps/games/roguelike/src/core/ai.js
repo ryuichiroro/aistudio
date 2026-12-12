@@ -1,12 +1,12 @@
 // 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
-import { chebyshev } from "@kit/grid";
-import { findPath } from "@kit/pathfinding";
+import { distanceField, findPath } from "@kit/pathfinding";
 import { ALLY_MOVE, MIDBOSS, MIDBOSS_PLACE } from "../data/rules.js";
+import { canReach, canStepBody, cellsOf, centerOf, distance, sizeOf } from "./body.js";
 import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
-import { canSee } from "./vision.js";
-import { isOccupied } from "./units.js";
+import { canSee, roomAt } from "./vision.js";
+import { canStand, enlarge, isBlocked, isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
 import { allyMode, retreatSpot } from "./tactics.js";
@@ -14,6 +14,7 @@ import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { aimable } from "./midboss-guard.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
+import { doorways } from "./midboss-place.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -31,12 +32,14 @@ import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
  * @param {Monster} m
  */
 export function enemyTurn(draft, rng, m) {
+  if (m.cramped) enlarge(draft, m); // 狭くて 1 マスのままだった大物（GD 51 章）
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (dormantTurn(draft, m)) return;
   if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
+  if (draft.bossRoom && m.locked && yieldDoor(draft, m, draft.bossRoom)) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
   if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
@@ -47,8 +50,8 @@ export function enemyTurn(draft, rng, m) {
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
     m.goal = { x: target.x, y: target.y };
-  } else if (!m.goal || (m.goal.x === m.x && m.goal.y === m.y)) {
-    m.goal = randomPointInRoom(rng, rng.pick(draft.map.rooms));
+  } else if (!m.goal || distance(m, m.goal) === 0) {
+    m.goal = randomPointInRoom(rng, (sizeOf(m) > 1 ? roomAt(draft.map, m) : null) ?? rng.pick(draft.map.rooms)); // 大物は通路を通れないので、今の部屋の中を歩く
   }
   if (!stepToward(draft, m, m.goal)) m.goal = null;
 }
@@ -63,7 +66,7 @@ function holdOnNotice(draft, m) {
   if (m.alert === undefined) {
     if (!nearestVisible(draft, m, [draft.player, ...draft.allies])) return false;
     m.alert = MIDBOSS_PLACE.noticeTurns;
-    pushEvent(draft, { kind: "notice", at: { x: m.x, y: m.y }, id: m.id });
+    pushEvent(draft, { kind: "notice", at: centerOf(m), id: m.id });
     midBossLine(draft, m);
   }
   if (m.alert <= 0) return false;
@@ -82,7 +85,7 @@ function guardTurn(draft, rng, m, home) {
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
   /** @param {Point} p */
-  const nearHome = (p) => chebyshev(p, home) <= MIDBOSS.leash;
+  const nearHome = (p) => distance(p, home) <= MIDBOSS.leash;
   if (target && keepsDistance(m)) return; // ワープする中ボスは自分から寄らず、相手が見えている間は持ち場へも戻らない
   if (target && stepToward(draft, m, target, nearHome)) return;
   if (m.x !== home.x || m.y !== home.y) stepToward(draft, m, home);
@@ -97,7 +100,7 @@ function guardTurn(draft, rng, m, home) {
  */
 function bossTurn(draft, rng, m, room) {
   /** @param {Point} p */
-  const inRoom = (p) => p.x >= room.x && p.x < room.x + room.w && p.y >= room.y && p.y < room.y + room.h;
+  const inRoom = (p) => cellsOf({ x: p.x, y: p.y, size: m.size }).every((c) => c.x >= room.x && c.x < room.x + room.w && c.y >= room.y && c.y < room.y + room.h);
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
   if (target && stepToward(draft, m, target, inRoom)) return;
@@ -176,7 +179,7 @@ function follow(draft, a, index) {
   const spot = draft.trail[index] ?? draft.player;
   if (spot.x === a.x && spot.y === a.y) return;
   if (stepToward(draft, a, spot)) return;
-  if (chebyshev(a, draft.player) > 1) stepToward(draft, a, draft.player);
+  if (distance(a, draft.player) > 1) stepToward(draft, a, draft.player);
 }
 
 /**
@@ -191,7 +194,7 @@ export function nearestVisible(draft, from, candidates) {
   /** @type {T | null} */
   let best = null;
   for (const c of candidates) {
-    if (best && chebyshev(from, c) >= chebyshev(from, best)) continue;
+    if (best && distance(from, c) >= distance(from, best)) continue;
     if (canSee(draft.map, from, c)) best = c;
   }
   return best;
@@ -206,7 +209,7 @@ export function nearestVisible(draft, from, candidates) {
  * @returns {boolean}
  */
 function approach(draft, unit, target, attack) {
-  if (chebyshev(unit, target) !== 1 || !canStep(draft.map, unit, target)) return false;
+  if (!canReach(draft.map, unit, target)) return false;
   attack();
   return true;
 }
@@ -221,11 +224,64 @@ function approach(draft, unit, target, attack) {
  */
 export function stepToward(draft, unit, goal, allow = () => true) {
   if ((/** @type {{ ail?: { bind: number } }} */ (unit)).ail?.bind) return false; // 足止め中は動けない
+  if (sizeOf(unit) > 1) return bigStep(draft, unit, goal, allow);
   const path = findPath(unit, goal, {
     canPass: (from, to) => canStep(draft.map, from, to) && ((to.x === goal.x && to.y === goal.y) || !isOccupied(draft, to)),
   });
   if (!path || path.length === 0 || isOccupied(draft, path[0]) || !allow(path[0])) return false;
   unit.x = path[0].x;
   unit.y = path[0].y;
+  return true;
+}
+
+/**
+ * 関門で固まった大ボスは、主人公が部屋の外にいる間、入口から離れて待つ（ふさぐと中へ入れず、ギミックを解けないため。GD 33・51 章）。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @param {import("./dungeon.js").Room} room ボス部屋
+ * @returns {boolean} 待つのに番を使ったか
+ */
+function yieldDoor(draft, m, room) {
+  if (m.aloft || roomAt({ ...draft.map, rooms: [room] }, draft.player)) return false;
+  const doors = doorways(draft.map, room);
+  /** @param {Point} p */
+  const clear = (p) => doors.every((d) => distance(d, { x: p.x, y: p.y, size: m.size }) > 1);
+  if (clear(m)) return true;
+  /** @type {Point[]} */
+  const spots = [];
+  for (let y = room.y; y <= room.y + room.h - sizeOf(m); y++) for (let x = room.x; x <= room.x + room.w - sizeOf(m); x++) if (clear({ x, y }) && canStand(draft, m, { x, y })) spots.push({ x, y });
+  const at = { x: m.x, y: m.y };
+  const goal = spots.sort((a, b) => distance(a, at) - distance(b, at))[0];
+  return goal !== undefined && stepToward(draft, m, goal);
+}
+
+/**
+ * 4 マスの大物が goal へ 1 歩近づく。体ごと通れる道だけを進み、goal に体を置けなければ（相手が立っている・通路の中など）、届く所のうちいちばん近い所を目指す。
+ * @param {GameState} draft
+ * @param {import("./body.js").Body} unit
+ * @param {import("./body.js").Body} goal
+ * @param {(p: Point) => boolean} allow 進んでよいか（左上のマスで調べる）
+ * @returns {boolean} 進んだか
+ */
+function bigStep(draft, unit, goal, allow) {
+  const { width, height } = draft.map;
+  const size = sizeOf(unit);
+  /** @param {Point} from @param {Point} to */
+  const canPass = (from, to) => canStepBody(draft.map, { x: from.x, y: from.y, size }, to) && !isBlocked(draft, unit, to) && allow(to);
+  const dist = distanceField(unit, { width, height, canPass });
+  /** @type {Point} */
+  let best = unit;
+  let bestRank = Infinity;
+  dist.forEach((d, i) => {
+    if (d < 0) return;
+    const body = { x: i % width, y: Math.floor(i / width), size };
+    const exact = body.x === goal.x && body.y === goal.y;
+    const rank = exact ? -1 : (canReach(draft.map, body, goal) ? 0 : distance(body, goal)) * width * height + d;
+    if (rank < bestRank) { best = body; bestRank = rank; }
+  });
+  const next = findPath({ x: unit.x, y: unit.y }, { x: best.x, y: best.y }, { canPass })?.[0];
+  if (!next) return false;
+  unit.x = next.x;
+  unit.y = next.y;
   return true;
 }

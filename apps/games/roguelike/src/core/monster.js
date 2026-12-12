@@ -6,7 +6,9 @@ import { BEHAVIOR, BOSS, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
+import { covers } from "./body.js";
 import { isWalkable } from "./map.js";
+import { enlarge } from "./units.js";
 import { initialSkills, noAilments } from "./skills.js";
 import { rollNushi } from "./nushi.js";
 import { NUSHI_TITLES } from "../data/nushi.js";
@@ -22,6 +24,8 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {string} species 種族 id
  * @property {number} x
  * @property {number} y
+ * @property {number} [size] 体の一辺のマス数（大物の敵は 2。なければ 1。x・y は左上のマス。GD 51 章）
+ * @property {boolean} [cramped] 大物だが、狭くてまだ 1 マスのままか
  * @property {number} level
  * @property {number} hp 現在の HP
  * @property {Stats} ivs 個体値（以後変わらない）
@@ -39,7 +43,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
  * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
- * @property {{ cells: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）
+ * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。path は突進で体の左上が通るマス
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
  * @property {boolean} [disguised] アイテムに化けて隠れている（GD 34 章: ツヅラバケ）
  * @property {import("@kit/grid").Dir} [facing] 鏡の向き（ウツシミ）
@@ -201,7 +205,7 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
   /** @type {Monster[]} */
   const group = [];
   /** @param {Point} p */
-  const taken = (p) => !isWalkable(map, p) || (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies, ...group].some((m) => m.x === p.x && m.y === p.y);
+  const taken = (p) => !isWalkable(map, p) || (p.x === player.x && p.y === player.y) || [...monsters, ...state.allies, ...group].some((m) => covers(m, p));
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
     if (taken(p) || visible.has(toIndex(p, map.width))) continue;
@@ -210,7 +214,7 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
     const make = (at) => {
       const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor) });
       if (speciesById(species).trait === "sleeper") m.dormant = true;
-      rollNushi(rng, state, m);
+      if (rollNushi(rng, state, m)) enlarge({ map, player, allies: state.allies, monsters: [...monsters, ...group] }, m);
       group.push(m);
     };
     make(p);

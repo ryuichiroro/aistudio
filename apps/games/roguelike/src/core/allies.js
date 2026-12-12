@@ -3,7 +3,7 @@ import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, RECRUIT } from "../data/rules.js";
 import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
-import { chebyshev } from "@kit/grid";
+import { distance } from "./body.js";
 import { isWalkable } from "./map.js";
 import { canSee } from "./vision.js";
 import { monsterName, monsterStats } from "./monster.js";
@@ -136,7 +136,7 @@ export function farewell(draft, id) {
 export function warpStrayAllies(draft) {
   const player = draft.player;
   for (const a of draft.allies) {
-    const dist = chebyshev(a, player);
+    const dist = distance(a, player);
     a.hidden = dist > ALLY.keepDistance && !canSee(draft.map, player, a) ? a.hidden + 1 : 0;
     if (dist < ALLY.warpDistance && a.hidden < ALLY.warpHiddenTurns) continue;
     const pos = freeCellNear(draft, player);

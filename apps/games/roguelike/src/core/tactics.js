@@ -1,7 +1,7 @@
 // 仲間の作戦と撤退（GD 26.6）、中ボスの予兆（GD 26.5）。ターンの流れの中で reduce.js の playTurn から呼ぶ。
-import { chebyshev } from "@kit/grid";
 import { ALLY_MOVE, ALLY_TACTICS, MIDBOSS_PLACE } from "../data/rules.js";
 import { MESSAGES, TACTIC_NAMES } from "../data/messages.js";
+import { distance } from "./body.js";
 import { canSee, sightLimit } from "./vision.js";
 import { canStep } from "./map.js";
 import { isOccupied } from "./units.js";
@@ -53,7 +53,7 @@ export function setTactic(state, id, tactic) {
  * @returns {number | null}
  */
 function nearestFoe(from, foes) {
-  return foes.reduce((/** @type {number | null} */ best, m) => (best === null || chebyshev(from, m) < best ? chebyshev(from, m) : best), null);
+  return foes.reduce((/** @type {number | null} */ best, m) => (best === null || distance(from, m) < best ? distance(from, m) : best), null);
 }
 
 /**
@@ -63,8 +63,8 @@ function nearestFoe(from, foes) {
  */
 export function foesInSight(state) {
   const p = state.player;
-  return state.monsters.filter((m) => aimable(m) && chebyshev(p, m) <= ALLY_MOVE.engageRange
-    && (canSee(state.map, p, m, sightLimit(state)) || state.allies.some((a) => canSee(state.map, a, m)))).map((m) => ({ x: m.x, y: m.y }));
+  return state.monsters.filter((m) => aimable(m) && distance(p, m) <= ALLY_MOVE.engageRange
+    && (canSee(state.map, p, m, sightLimit(state)) || state.allies.some((a) => canSee(state.map, a, m)))).map((m) => ({ x: m.x, y: m.y, size: m.size }));
 }
 
 /**
@@ -107,7 +107,7 @@ export function tickRetreat(draft) {
 export function retreatSpot(state, a) {
   const p = state.player;
   /** @param {Point} c */
-  const beside = (c) => chebyshev(c, p) <= ALLY_TACTICS.retreatGap && canSee(state.map, c, p);
+  const beside = (c) => distance(c, p) <= ALLY_TACTICS.retreatGap && canSee(state.map, c, p);
   if (state.retreat.turns === 0 || !beside(a)) return null;
   const foes = state.monsters.filter((m) => aimable(m) && canSee(state.map, a, m));
   if (foes.length === 0) return null;
@@ -121,7 +121,7 @@ export function retreatSpot(state, a) {
     if (!canStep(state.map, a, c) || isOccupied(state, c) || !beside(c)) continue;
     const gain = safety(c) - safety(best);
     const still = best.x === a.x && best.y === a.y;
-    if (gain > 0 || (gain === 0 && !still && chebyshev(c, p) < chebyshev(best, p))) best = c;
+    if (gain > 0 || (gain === 0 && !still && distance(c, p) < distance(best, p))) best = c;
   }
   return best;
 }
@@ -137,7 +137,7 @@ export function allyMode(state, a) {
   if (a.hp < allyPower(a).hp * ALLY_TACTICS.lowHpRatio) return "fallBack";
   if (a.tactic === "follow") return "stay";
   if (a.tactic === "free") return "fight";
-  if (state.retreat.turns > 0 || chebyshev(a, state.player) >= ALLY_TACTICS.farDistance) return "follow";
+  if (state.retreat.turns > 0 || distance(a, state.player) >= ALLY_TACTICS.farDistance) return "follow";
   return "fight";
 }
 

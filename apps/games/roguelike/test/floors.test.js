@@ -6,10 +6,12 @@ import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { generateDungeon, roomCenter } from "../src/core/dungeon.js";
 import { floorScale, monsterStats } from "../src/core/monster.js";
+import { attackDir } from "../src/core/command.js";
+import { distance } from "../src/core/body.js";
 import { stairsSealed } from "../src/core/units.js";
 import { roomAt } from "../src/core/vision.js";
 import { FLOOR_LAYOUT, layoutFor, TILE } from "../src/data/dungeon.js";
-import { FLOORS, FLOOR_SCALE, MIDBOSS } from "../src/data/rules.js";
+import { BIG_SIZE, FLOORS, FLOOR_SCALE, MIDBOSS } from "../src/data/rules.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { fromAscii, settle } from "./helpers.js";
 
@@ -43,7 +45,7 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
       const mids = s.monsters.filter((m) => m.home !== null);
       assert.equal(mids.length, 1, `${floor}F seed ${seed}`);
       const m = mids[0];
-      assert.equal(chebyshev(m, stairsOf(s)), 1);
+      assert.equal(distance({ ...m, size: BIG_SIZE }, stairsOf(s)), 1); // 化けているものも、4 マスになれば隣
       assert.equal(m.level, floor + MIDBOSS.levelBonus);
       assert.equal(m.shiny, false);
       const plain = monsterStats({ ...m, scale: 1 });
@@ -64,10 +66,7 @@ test("中ボスがいる間は降りられず（ターンを使わずログ）�
   assert.match(sealed.log.at(-1) ?? "", /封印/);
 
   const mid = /** @type {import("../src/core/monster.js").Monster} */ (s.monsters.find((m) => m.home));
-  const dir = /** @type {const} */ (["n", "ne", "e", "se", "s", "sw", "w", "nw"]).find((d) => {
-    const v = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] }[d];
-    return s.player.x + v[0] === mid.x && s.player.y + v[1] === mid.y;
-  });
+  const dir = attackDir(s, mid.id);
   assert.ok(dir);
   let after = s;
   for (let r = 1; stairsSealed(after) && r < 300; r++) {

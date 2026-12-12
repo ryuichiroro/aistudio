@@ -1,7 +1,8 @@
 // 自動プレイの頭脳（GD 4・6 章の調整の目安）。simulate.js と balance.js から使う。core だけを使い、地図は知っている前提。
 // 近い敵を倒しながら、育ったら中ボス・階段・ボスへ向かう。燭台があれば先に灯し、大ボスの予告したマスからはよける。
 // 主人公のスキル（GD 21 章）は、HP が減ったら回復系、隣に敵がいれば攻撃系・ひるませるもの・能力アップを使う。6 つ埋まったら最初のスキルを忘れる。
-import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
+import { DIRECTIONS, delta } from "@kit/grid";
+import { around, canReach, contact, covers, distance } from "../src/core/body.js";
 import { distanceField, findPath } from "@kit/pathfinding";
 import { attackDir } from "../src/core/command.js";
 import { canStep } from "../src/core/map.js";
@@ -62,7 +63,7 @@ export function decide(s, style = STYLES.basic) {
     const dir = hittable(m) ? attackDir(s, m.id) : null;
     if (dir) return { type: "attack", dir };
   }
-  const near = s.monsters.filter((m) => hittable(m) && chebyshev(m, p) <= style.engage && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
+  const near = s.monsters.filter((m) => hittable(m) && distance(m, p) <= style.engage && canSee(s.map, p, m)).sort((a, b) => distance(a, p) - distance(b, p))[0];
   if (!near && style.restBelow > 0 && shouldRest(s, style)) return { type: "wait" };
   const target = gimmick(s) ?? near ?? loot(s, style) ?? objective(s, style);
   const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
@@ -138,7 +139,7 @@ function heroSkill(s, style) {
 function gimmick(s) {
   const boss = s.monsters.find((m) => speciesById(m.species).boss);
   if (!boss || !s.bossMet) return null;
-  const dist = (/** @type {{ x: number, y: number }} */ q) => chebyshev(q, s.player);
+  const dist = (/** @type {{ x: number, y: number }} */ q) => distance(q, s.player);
   const marks = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && dist(k) <= 3)).sort((a, b) => dist(a) - dist(b));
   if (marks.length > 0) return marks[0];
   if (boss.locked && boss.armor !== undefined && !boss.omen && s.bossRoom) { // 鎧のボスが固まったら、離れて突進を誘う
@@ -146,7 +147,7 @@ function gimmick(s) {
     /** @type {{ x: number, y: number }[]} */
     const cells = [];
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!isOccupied(s, { x, y })) cells.push({ x, y });
-    return cells.sort((a, b) => chebyshev(b, boss) - chebyshev(a, boss))[0] ?? null;
+    return cells.sort((a, b) => distance(b, boss) - distance(a, boss))[0] ?? null;
   }
   return s.candles.filter((c) => !c.lit).sort((a, b) => dist(a) - dist(b))[0] ?? null;
 }
@@ -157,15 +158,15 @@ function gimmick(s) {
  * @param {Style} style
  */
 function objective(s, style) {
-  const candle = s.candles.filter((c) => !c.lit).sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0];
+  const candle = s.candles.filter((c) => !c.lit).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0];
   if (candle) return candle; // 燭台のボスは先に燭台を灯す
-  const mark = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && chebyshev(k, s.player) <= 3)).sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0];
+  const mark = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && distance(k, s.player) <= 3)).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0];
   if (mark) return mark; // 大ボスの羽根は砕き、近くの卵はつぶす
   if (s.floor >= FLOORS.last) return s.monsters.find((m) => speciesById(m.species).boss) ?? null;
   const guard = s.monsters.find((m) => m.home);
   const others = s.monsters.filter((m) => !m.home && !m.shade); // 影は倒せないので狙わない
   if (guard && s.player.level < guard.level + style.margin && others.length > 0) { // 育つまでは周りの敵を倒す
-    return others.reduce((a, b) => (chebyshev(a, s.player) <= chebyshev(b, s.player) ? a : b));
+    return others.reduce((a, b) => (distance(a, s.player) <= distance(b, s.player) ? a : b));
   }
   if (guard) return guard;
   const i = s.map.tiles.indexOf(TILE.stairs);
@@ -178,8 +179,8 @@ function objective(s, style) {
  * @param {GameState["monsters"][number]} m
  */
 function flank(s, m) {
-  const cells = DIRECTIONS.map((d) => ({ x: m.x + delta(d).x, y: m.y + delta(d).y })).filter((q) => !isFrontal(m, q) && canStep(s.map, m, q) && (!isOccupied(s, q) || (q.x === s.player.x && q.y === s.player.y)));
-  return cells.sort((a, b) => chebyshev(a, s.player) - chebyshev(b, s.player))[0] ?? m;
+  const cells = around(m).filter((q) => !isFrontal(m, q) && canReach(s.map, m, q) && (!isOccupied(s, q) || (q.x === s.player.x && q.y === s.player.y)));
+  return cells.sort((a, b) => distance(a, s.player) - distance(b, s.player))[0] ?? m;
 }
 
 /**
@@ -198,16 +199,17 @@ function dodgeOmen(s) {
 /**
  * goal へ 1 歩（駒のいるマスは避ける。goal は通れる）。駒を避けた経路がなければ駒を無視した経路、それもなければ足踏み。
  * @param {GameState} s
- * @param {{ x: number, y: number }} goal
+ * @param {import("../src/core/body.js").Body} target
  * @returns {Action}
  */
-function stepTo(s, goal) {
+function stepTo(s, target) {
+  const goal = contact(s.player, target).to; // 大物はいちばん近いマスを目指す
   const path = findPath(s.player, goal, {
     canPass: (from, to) => canStep(s.map, from, to) && ((to.x === goal.x && to.y === goal.y) || !isOccupied(s, to) || s.allies.some((a) => a.x === to.x && a.y === to.y)),
   }) ?? findPath(s.player, goal, { canPass: (from, to) => canStep(s.map, from, to) }); // 通路を敵にふさがれていたら、駒を無視した道で進む（敵のマスへは攻撃になる）
   if (!path || path.length === 0) return { type: "wait" };
   const d = DIRECTIONS.find((dir) => { const v = delta(dir); return v.x === path[0].x - s.player.x && v.y === path[0].y - s.player.y; });
   if (!d) return { type: "wait" };
-  const foe = s.monsters.some((m) => m.x === path[0].x && m.y === path[0].y && !m.disguised);
+  const foe = s.monsters.some((m) => covers(m, path[0]) && !m.disguised);
   return foe ? { type: "attack", dir: d } : { type: "move", dir: d, bump: false }; // 標準の設定と同じく、移動では攻撃しない（GD 35.4）
 }

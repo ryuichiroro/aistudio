@@ -1,16 +1,17 @@
 // アイテムの効果のうち、敵に向けるものと P16 で足したもの（GD 9 章・19 章）。使う流れ（持ち物から取り除く・ターン）は items.js。
-import { step, toIndex } from "@kit/grid";
+import { step } from "@kit/grid";
 import { FLOORS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE } from "../data/dungeon.js";
 import { speciesById } from "../data/monsters.js";
+import { cellsOf, centerOf, covers, distance, inCells } from "./body.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { canStep, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { partyView } from "./vision.js";
-import { isOccupied } from "./units.js";
+import { isBlocked } from "./units.js";
 import { allyGainExp, expForNext, gainExp } from "./progress.js";
 import { noAilments } from "./skills.js";
 import { callBack } from "./revive.js";
@@ -54,7 +55,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       for (const m of foes) {
         if (item.effect === "weaken") m.buff = { atk: item.amount, def: m.buff?.def ?? 1, turns };
         else m.ail.poison = Math.max(m.ail.poison, turns);
-        pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: item.effect === "weaken" ? "bind" : "poison" });
+        pushEvent(draft, { kind: "effect", at: centerOf(m), effect: item.effect === "weaken" ? "bind" : "poison" });
       }
       if (foes.length === 0) pushLog(draft, MESSAGES.nothingSeen(item.name));
       else pushLog(draft, item.effect === "weaken" ? MESSAGES.weakened(item.name, foes.length) : MESSAGES.poisonedAll(item.name, foes.length));
@@ -69,9 +70,9 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
     case "banish": {
       const foes = visibleFoes(draft).filter((m) => m.home === null && !speciesById(m.species).boss);
       for (const m of foes) {
-        const to = randomFreeFloor(draft, rng);
+        const to = randomFreeFloor(draft, rng, m);
         if (!to) continue;
-        pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+        pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
         m.x = to.x;
         m.y = to.y;
         m.goal = null;
@@ -103,7 +104,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       const target = launch(draft, item, /** @type {Dir} */ (dir))[0];
       if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
       target.ail.bind = Math.max(target.ail.bind, turnsOn(item, target));
-      pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "bind" });
+      pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "bind" });
       pushLog(draft, MESSAGES.snared(monsterName(target)));
       break;
     }
@@ -174,8 +175,8 @@ function throwBomb(draft, rng, item, dir) {
   const first = launch(draft, item, dir)[0];
   if (!first) { pushLog(draft, MESSAGES.thrownMiss(item.name)); return; }
   const r = item.radius ?? 0;
-  const hit = draft.monsters.filter((m) => Math.max(Math.abs(m.x - first.x), Math.abs(m.y - first.y)) <= r);
-  pushEvent(draft, { kind: "effect", at: { x: first.x, y: first.y }, effect: "blast" });
+  const hit = draft.monsters.filter((m) => distance(m, first) <= r);
+  pushEvent(draft, { kind: "effect", at: centerOf(first), effect: "blast" });
   for (const m of hit) if (draft.monsters.includes(m) && draft.status === "playing") itemDamage(draft, rng, m, item.amount);
 }
 
@@ -195,7 +196,7 @@ function launch(draft, item, dir, all = false) {
     const next = step(at, dir);
     if (!canStep(draft.map, at, next)) break;
     at = next;
-    const target = draft.monsters.find((m) => m.x === at.x && m.y === at.y);
+    const target = draft.monsters.find((m) => covers(m, at) && !out.includes(m));
     if (!target) continue;
     out.push(target);
     if (!all) break;
@@ -214,7 +215,7 @@ function launch(draft, item, dir, all = false) {
  */
 export function itemDamage(draft, rng, target, amount) {
   pushLog(draft, MESSAGES.itemHit(monsterName(target), amount));
-  pushEvent(draft, { kind: "damage", at: { x: target.x, y: target.y }, target: target.id, amount });
+  pushEvent(draft, { kind: "damage", at: centerOf(target), target: target.id, amount });
   damageEnemy(draft, rng, target, amount, draft.player);
 }
 
@@ -225,19 +226,20 @@ export function itemDamage(draft, rng, target, amount) {
  */
 export function visibleFoes(draft) {
   const seen = new Set(partyView(draft));
-  return draft.monsters.filter((m) => seen.has(toIndex(m, draft.map.width)));
+  return draft.monsters.filter((m) => inCells(seen, m, draft.map.width));
 }
 
 /**
  * 同じ階の空いた床（階段を除く）をランダムに 1 つ。見つからなければ null。
  * @param {GameState} draft
  * @param {Rng} rng
+ * @param {import("./body.js").Body} [unit] 移す駒（既定は主人公。大物は体ごと収まる場所の左上のマス）
  * @returns {Point | null}
  */
-export function randomFreeFloor(draft, rng) {
+export function randomFreeFloor(draft, rng, unit = draft.player) {
   for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(draft.map.rooms));
-    if (tileAt(draft.map, p) === TILE.floor && !isOccupied(draft, p) && (p.x !== draft.player.x || p.y !== draft.player.y)) return p;
+    if (cellsOf({ ...p, size: unit.size }).every((c) => tileAt(draft.map, c) === TILE.floor) && !isBlocked(draft, unit, p) && (p.x !== draft.player.x || p.y !== draft.player.y)) return p;
   }
   return null;
 }

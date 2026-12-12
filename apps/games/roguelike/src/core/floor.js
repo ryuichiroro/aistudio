@@ -1,10 +1,10 @@
 // 階の作り直し（GD 4 章）: マップ・プレイヤーの位置・階段と中ボス・アイテム・敵。HP・満腹度・持ち物・仲間は引き継ぐ（仲間はプレイヤーの近くへ）。
 import { TILE, layoutFor } from "../data/dungeon.js";
-import { FLOORS, SPAWN } from "../data/rules.js";
+import { BIG_SIZE, FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
+import { around, cellsOf, centerOf, distance } from "./body.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
 import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
-import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { placeItems } from "./items.js";
 import { revealFrom } from "./vision.js";
 import { markMet } from "./dex.js";
@@ -18,7 +18,9 @@ import { pickMidBoss } from "./midboss-ai.js";
 import { setupMidBoss } from "./midboss-guard.js";
 import { pickBoss, setupBossRoom } from "./boss-ai.js";
 import { bossInfo } from "../data/bosses.js";
+import { uniqueMidBoss } from "../data/midbosses.js";
 import { lookCount, themeById, themeKey } from "../data/themes/index.js";
+import { enlarge } from "./units.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -79,6 +81,7 @@ export function enterFloor(draft, rng, options = {}) {
     draft.bossRoom = { ...room };
     const boss = createBoss({ id: draft.nextId, species: pickBoss(rng, options.boss), x: p.x, y: p.y });
     draft.monsters.push(boss);
+    enlarge(draft, boss);
     draft.nextId += 1;
     setupBossRoom(draft, room, boss);
     pushLog(draft, MESSAGES.bossArrive);
@@ -104,13 +107,15 @@ export function enterFloor(draft, rng, options = {}) {
 function placeMidBoss(draft, rng, stairs, plan, forced) {
   /** @param {import("@kit/grid").Point} p */
   const free = (p) => tileAt(draft.map, p) === TILE.floor && (p.x !== draft.player.x || p.y !== draft.player.y) && !draft.allies.some((a) => a.x === p.x && a.y === p.y);
-  const cells = plan && free(plan.boss) ? [plan.boss] : DIRECTIONS.map((d) => step(stairs, d)).filter(free);
+  const big = around(stairs, BIG_SIZE).filter((p) => cellsOf({ ...p, size: BIG_SIZE }).every(free)); // 4 マスで置ける場所を先に、なければ 1 マス
+  const cells = plan && free(plan.boss) ? [plan.boss] : big.length > 0 ? big : around(stairs).filter(free);
   if (cells.length === 0) return;
   const p = rng.pick(cells);
   if (plan) draft.midRoom = { ...plan.room };
   const boss = createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y });
   draft.monsters.push(boss);
   draft.nextId += 1;
+  if (uniqueMidBoss(boss.species)?.style !== "mimic") enlarge(draft, boss); // 化けるものは正体を現すまで 1 マス
   setupMidBoss(draft, boss);
 }
 
@@ -122,7 +127,7 @@ function placeMidBoss(draft, rng, stairs, plan, forced) {
  */
 export function farthestRoom(rooms, from) {
   const c = roomCenter(from);
-  return rooms.reduce((best, r) => (chebyshev(roomCenter(r), c) > chebyshev(roomCenter(best), c) ? r : best));
+  return rooms.reduce((best, r) => (distance(roomCenter(r), c) > distance(roomCenter(best), c) ? r : best));
 }
 
 /**
@@ -137,7 +142,7 @@ export function addMonster(draft, rng, limit) {
   draft.nextId += group.length;
   for (const m of group.filter((g) => g.nushi)) { // ぬしが現れた（GD 32 章）: ログと画面の知らせ
     pushLog(draft, MESSAGES.nushiOmen);
-    pushEvent(draft, { kind: "nushi", at: { x: m.x, y: m.y }, id: m.id });
+    pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id });
   }
 }
 
@@ -166,7 +171,7 @@ export function meetBoss(draft) {
   if (!draft.bossRoom || draft.bossMet) return;
   const boss = draft.monsters.find((m) => speciesById(m.species).boss);
   const inRoom = roomAt({ ...draft.map, rooms: [draft.bossRoom] }, draft.player) !== null;
-  if (!inRoom && !(boss && chebyshev(boss, draft.player) <= 1)) return;
+  if (!inRoom && !(boss && distance(boss, draft.player) <= 1)) return;
   draft.bossMet = true;
   if (!boss) return;
   const name = speciesById(boss.species).name;

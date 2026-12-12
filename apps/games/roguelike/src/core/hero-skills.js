@@ -1,9 +1,10 @@
 // 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt・dash）。ほかの種類の効果は skill-ai.js の useSkill と共通。
-import { chebyshev, isDir, step } from "@kit/grid";
+import { isDir, step } from "@kit/grid";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { FLOORS } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
+import { canReach, centerOf, covers, distance } from "./body.js";
 import { canStep, tileAt } from "./map.js";
 import { isOccupied } from "./units.js";
 import { noAilments } from "./skills.js";
@@ -60,7 +61,7 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
   switch (skill.kind) {
     case "strike": {
       const to = step(p, /** @type {Dir} */ (dir));
-      return canStep(state.map, p, to) ? seen.filter((m) => m.x === to.x && m.y === to.y) : [];
+      return canStep(state.map, p, to) ? seen.filter((m) => covers(m, to)) : [];
     }
     case "ranged":
     case "status": {
@@ -71,8 +72,8 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
         const next = step(at, /** @type {Dir} */ (dir));
         if (!canStep(state.map, at, next)) break;
         at = next;
-        const m = seen.find((u) => u.x === at.x && u.y === at.y);
-        if (m) hit.push(m);
+        const m = seen.find((u) => covers(u, at));
+        if (m && !hit.includes(m)) hit.push(m);
         if (m && !skill.pierce) break;
       }
       return hit;
@@ -81,15 +82,15 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
       return dashCell(state, range, /** @type {Dir} */ (dir)) ? [p] : [];
     case "area":
     case "daunt":
-      return seen.filter((m) => chebyshev(p, m) <= range && (range > 1 || canStep(state.map, p, m)));
+      return seen.filter((m) => distance(p, m) <= range && (range > 1 || canReach(state.map, p, m)));
     case "heal":
-      return friend === "player" ? [p] : state.allies.filter((a) => a.id === friend && chebyshev(p, a) <= range);
+      return friend === "player" ? [p] : state.allies.filter((a) => a.id === friend && distance(p, a) <= range);
     case "buff":
-      return [p, ...state.allies.filter((a) => chebyshev(p, a) <= range)];
+      return [p, ...state.allies.filter((a) => distance(p, a) <= range)];
     case "partyHeal":
       return [p, ...state.allies];
     case "summon":
-      return state.allies.filter((a) => chebyshev(p, a) > range);
+      return state.allies.filter((a) => distance(p, a) > range);
   }
   return [];
 }
@@ -167,7 +168,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
     for (const m of targets) {
       if (wardsAilments(m)) continue;
       m.ail[ail] = Math.max(m.ail[ail], skill.turns ?? 1);
-      pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: ail });
+      pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));
   }

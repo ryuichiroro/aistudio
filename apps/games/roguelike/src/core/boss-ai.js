@@ -1,7 +1,7 @@
 // 大ボス（GD 25・33 章）: 冒険ごとの選び方、ボス部屋の支度、燭台、予告つきの範囲攻撃。ほかのギミックは boss-gimmicks.js、HP の関門は boss-gate.js。
-import { chebyshev } from "@kit/grid";
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
+import { contact, covers, distance } from "./body.js";
 import { monsterName } from "./monster.js";
 import { isWalkable } from "./map.js";
 import { rollDamage } from "./combat.js";
@@ -53,8 +53,8 @@ export function lightCandles(draft) {
   const party = [draft.player, ...draft.allies];
   let changed = false;
   draft.candles = draft.candles.map((c) => {
-    const blocked = draft.monsters.some((m) => m.x === c.x && m.y === c.y); // ボスなどが乗っている燭台は、隣に立てば灯る
-    if (c.lit || !party.some((u) => (u.x === c.x && u.y === c.y) || (blocked && chebyshev(u, c) <= 1))) return c;
+    const blocked = draft.monsters.some((m) => covers(m, c)); // ボスなどが乗っている燭台は、隣に立てば灯る
+    if (c.lit || !party.some((u) => (u.x === c.x && u.y === c.y) || (blocked && distance(u, c) <= 1))) return c;
     changed = true;
     pushLog(draft, MESSAGES.candleLit);
     pushEvent(draft, { kind: "effect", at: { x: c.x, y: c.y }, effect: "boost" });
@@ -107,16 +107,16 @@ export function omenTurn(draft, rng, m, info) {
       const isPlayer = u === draft.player;
       const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
       const damage = rollDamage(rng, atk, def);
-      pushEvent(draft, { kind: "attack", from: { x: m.x, y: m.y }, to: { x: u.x, y: u.y }, attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
+      pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
       pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
       hurtParty(draft, u, damage);
     }
     return true;
   }
   if ((m.charge ?? 0) > 0) { m.charge = (m.charge ?? 0) - 1; return false; }
-  const foes = [draft.player, ...draft.allies].filter((u) => chebyshev(u, m) <= (info.range ?? 0));
+  const foes = [draft.player, ...draft.allies].filter((u) => distance(u, m) <= (info.range ?? 0));
   if (foes.length === 0) return false;
-  const target = foes.reduce((a, u) => (chebyshev(u, m) < chebyshev(a, m) ? u : a));
+  const target = foes.reduce((a, u) => (distance(u, m) < distance(a, m) ? u : a));
   const r = info.radius ?? 0;
   /** @type {Point[]} */
   const cells = [];

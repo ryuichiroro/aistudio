@@ -3,6 +3,7 @@
 import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
+import { centerOf } from "./body.js";
 import { passiveAmount, specialAmount } from "./effective.js";
 import { isStrongFoe } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -83,7 +84,7 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
   const poison = specialItem(unit.equipment, "poisonHit");
   if (poison && draft.monsters.includes(target) && rng.chance(poison.amount)) {
     target.ail.poison = Math.max(target.ail.poison, poison.turns ?? 1);
-    pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "poison" });
+    pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "poison" });
   }
 }
 

@@ -1,7 +1,7 @@
 // 景色（GD 22.2）: 階の景色を選び、景色の通れない飾りを部屋に置く（全部屋の連結を壊さない）。絵は描画が data/themes から引く。
-import { chebyshev } from "@kit/grid";
 import { TILE, BLOCKER_DOOR_GAP } from "../data/dungeon.js";
 import { THEMES, themeById, themesForFloor } from "../data/themes/index.js";
+import { distance } from "./body.js";
 import { walkDistances, doorways } from "./midboss-place.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -48,7 +48,7 @@ export function placeBlockers(map, rng, themeId, avoid, skip) {
     for (let n = 0, tries = 0; n < want && tries < want * 6; tries++) {
       const p = { x: rng.int(room.x, room.x + room.w - 1), y: rng.int(room.y, room.y + room.h - 1) };
       const i = p.y * map.width + p.x;
-      if (map.tiles[i] !== TILE.floor || doors.some((d) => chebyshev(d, p) <= BLOCKER_DOOR_GAP) || avoid.some((a) => chebyshev(a, p) <= 1)) continue;
+      if (map.tiles[i] !== TILE.floor || doors.some((d) => distance(d, p) <= BLOCKER_DOOR_GAP) || avoid.some((a) => distance(a, p) <= 1)) continue;
       map.tiles[i] = TILE.block;
       if (!connected(map, avoid[0] ?? p, total - 1)) { map.tiles[i] = TILE.floor; continue; }
       total -= 1;

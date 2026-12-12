@@ -1,9 +1,9 @@
 // 中ボスの部屋と置き場所（GD 26.5）: スタートから道のりでいちばん遠い部屋を階段の部屋にし、奥に階段、その手前に中ボスを置く。
 // 中ボスは入口から doorDistance マス以上、壁から wallMargin マス以上離す。置けなければ部屋を広げる。map を書き換えることがある。
 import { distanceField } from "@kit/pathfinding";
-import { DIRECTIONS, chebyshev, step } from "@kit/grid";
-import { MIDBOSS_PLACE } from "../data/rules.js";
+import { BIG_SIZE, MIDBOSS_PLACE } from "../data/rules.js";
 import { ROOMS, TILE } from "../data/dungeon.js";
+import { around, canReach, cellsOf, distance } from "./body.js";
 import { canStep, isWalkable } from "./map.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
@@ -89,15 +89,17 @@ export function planMidBoss(map, startRoom, start) {
 export function findSpot(map, room) {
   const doors = doorways(map, room);
   /** @param {Point} p */
-  const depth = (p) => doors.reduce((best, d) => Math.min(best, chebyshev(p, d)), Infinity);
+  const depth = (p) => doors.reduce((best, d) => Math.min(best, distance(p, d)), Infinity);
+  /** 中ボスの体（4 マス。p は左上） @param {Point} p */
+  const body = (p) => ({ x: p.x, y: p.y, size: BIG_SIZE });
   const m = MIDBOSS_PLACE.wallMargin;
   /** @param {Point} p */
   const inner = (p) => p.x >= room.x + m && p.x <= room.x + room.w - 1 - m && p.y >= room.y + m && p.y <= room.y + room.h - 1 - m;
   const cells = roomCells(room).sort((a, b) => depth(b) - depth(a) || a.y - b.y || a.x - b.x);
   for (const stairs of cells) {
-    const boss = DIRECTIONS.map((d) => step(stairs, d))
-      .filter((p) => inner(p) && depth(p) >= MIDBOSS_PLACE.doorDistance && depth(p) <= depth(stairs) && canStep(map, stairs, p))
-      .sort((a, b) => depth(a) - depth(b) || a.y - b.y || a.x - b.x)[0];
+    const boss = around(stairs, BIG_SIZE)
+      .filter((p) => cellsOf(body(p)).every((c) => inner(c) && isWalkable(map, c)) && depth(body(p)) >= MIDBOSS_PLACE.doorDistance && depth(body(p)) <= depth(stairs) && canReach(map, stairs, body(p)))
+      .sort((a, b) => depth(body(a)) - depth(body(b)) || a.y - b.y || a.x - b.x)[0];
     if (boss) return { stairs, boss };
   }
   return null;

@@ -1,9 +1,9 @@
 // 中ボスのギミックのうち、攻撃を受けたとき・倒れたとき・床を踏んだときの処理（GD 34 章）。actions.js と turn.js から使う。
-import { DIRECTIONS, chebyshev, delta, step } from "@kit/grid";
+import { DIRECTIONS, delta } from "@kit/grid";
+import { around, bearing, centerOf, distance, sizeOf } from "./body.js";
 import { rollDamage } from "./combat.js";
 import { monsterName, monsterStats } from "./monster.js";
-import { isWalkable } from "./map.js";
-import { isOccupied } from "./units.js";
+import { canStand, enlarge } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
@@ -34,9 +34,8 @@ export function aimable(m) {
  * @returns {Dir | null}
  */
 export function dirToward(from, to) {
-  const sx = Math.sign(to.x - from.x);
-  const sy = Math.sign(to.y - from.y);
-  return DIRECTIONS.find((d) => delta(d).x === sx && delta(d).y === sy) ?? null;
+  const v = bearing(from, to);
+  return DIRECTIONS.find((d) => delta(d).x === v.x && delta(d).y === v.y) ?? null;
 }
 
 /**
@@ -48,7 +47,8 @@ export function dirToward(from, to) {
 export function isFrontal(m, from) {
   if (!m.facing) return false;
   const f = delta(m.facing);
-  return Math.sign(from.x - m.x) * f.x + Math.sign(from.y - m.y) * f.y >= 1;
+  const v = bearing(m, from);
+  return v.x * f.x + v.y * f.y >= 1;
 }
 
 /**
@@ -71,7 +71,7 @@ export function parryAttack(draft, rng, target, attacker, atk, def) {
   const damage = rollDamage(rng, atk, def);
   const who = attacker === draft.player ? MESSAGES.you : monsterName(/** @type {Ally} */ (attacker));
   pushLog(draft, MIDBOSS_TEXT.reflect(monsterName(target), who, damage));
-  pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "boost" });
+  pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "boost" });
   return damage;
 }
 
@@ -88,7 +88,7 @@ export function absorbHit(draft, target, damage) {
   if (target.shade) { // 影は散って、しばらくすると本体の隣に戻る（midboss-styles.js）
     pushLog(draft, MIDBOSS_TEXT.hollow(monsterName(target)));
     draft.monsters.splice(draft.monsters.indexOf(target), 1);
-    pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "warp" });
+    pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "warp" });
     return 0;
   }
   if (target.under) return 0;
@@ -115,8 +115,9 @@ export function absorbHit(draft, target, damage) {
  */
 export function reveal(draft, m) {
   delete m.disguised;
+  enlarge(draft, m); // 化けている間は 1 マス、正体を現すと 4 マス
   pushLog(draft, MIDBOSS_TEXT.reveal(monsterName(m)));
-  pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
 }
 
 /**
@@ -127,7 +128,7 @@ export function reveal(draft, m) {
 export function midBossDown(draft, m) {
   for (const s of draft.monsters.filter((x) => x.shade && x.by === m.id)) {
     draft.monsters.splice(draft.monsters.indexOf(s), 1);
-    pushEvent(draft, { kind: "effect", at: { x: s.x, y: s.y }, effect: "warp" });
+    pushEvent(draft, { kind: "effect", at: centerOf(s), effect: "warp" });
   }
   if (m.swallowed) spitOut(draft, m);
   if (uniqueMidBoss(m.species)?.style === "puppet") freePuppets(draft);
@@ -143,7 +144,7 @@ export function spitOut(draft, m) {
   if (!m.swallowed) return;
   const ally = m.swallowed.ally;
   delete m.swallowed;
-  const cell = DIRECTIONS.map((d) => step(m, d)).find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p)) ?? { x: m.x, y: m.y };
+  const cell = fitBeside(draft, m) ?? { x: m.x, y: m.y };
   draft.allies.push({ ...ally, x: cell.x, y: cell.y, goal: null });
   pushLog(draft, MIDBOSS_TEXT.spit(monsterName(ally)));
   pushEvent(draft, { kind: "effect", at: cell, effect: "warp" });
@@ -202,10 +203,22 @@ export function setupMidBoss(draft, m) {
  */
 export function spawnShade(draft, m) {
   const u = uniqueMidBoss(m.species);
-  const cell = DIRECTIONS.map((d) => step(m, d)).find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p) && chebyshev(p, draft.player) > 1);
+  const cell = fitBeside(draft, m, sizeOf(m), (p) => distance({ ...p, size: m.size }, draft.player) > 1);
   if (!cell || !u) return false;
   draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, home: null, shade: true, by: m.id, scale: m.scale * (u.power ?? 1),
     skills: m.skills.map((s) => ({ ...s })), ail: { ...m.ail }, alert: 0 });
   draft.nextId += 1;
   return true;
+}
+
+/**
+ * m のすぐ隣で、一辺 size の体が収まる空いた場所（左上のマス）。なければ null。
+ * @param {GameState} state
+ * @param {import("./body.js").Body} m
+ * @param {number} [size]
+ * @param {(p: import("@kit/grid").Point) => boolean} [ok] ほかの条件
+ * @returns {import("@kit/grid").Point | null}
+ */
+export function fitBeside(state, m, size = 1, ok = () => true) {
+  return around(m, size).find((p) => canStand(state, { ...p, size }, p) && ok(p)) ?? null;
 }

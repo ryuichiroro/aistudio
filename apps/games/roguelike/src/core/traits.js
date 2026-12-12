@@ -1,12 +1,12 @@
 // 敵の行動の特徴（GD 28 章）: 最初は眠っている / 離れて撃つ / HP が減ると逃げる。群れで出るのは出現（monster.js）で決める。数値は data/rules.js の BEHAVIOR。
-import { DIRECTIONS, chebyshev, step } from "@kit/grid";
+import { DIRECTIONS, step } from "@kit/grid";
 import { speciesById } from "../data/monsters.js";
 import { skillById } from "../data/skills.js";
 import { BEHAVIOR } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
+import { canStepBody, centerOf, distance } from "./body.js";
 import { canSee } from "./vision.js";
-import { canStep } from "./map.js";
-import { isOccupied } from "./units.js";
+import { isBlocked } from "./units.js";
 import { inLine } from "./skill-ai.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -34,11 +34,11 @@ function seenFoes(draft, m) {
  */
 export function dormantTurn(draft, m) {
   if (!m.dormant) return false;
-  const near = seenFoes(draft, m).some((f) => chebyshev(m, f) <= BEHAVIOR.wakeRange);
+  const near = seenFoes(draft, m).some((f) => distance(m, f) <= BEHAVIOR.wakeRange);
   if (near || m.hp < monsterStats(m).hp) {
     m.dormant = false;
     pushLog(draft, MESSAGES.wake(monsterName(m)));
-    pushEvent(draft, { kind: "notice", at: { x: m.x, y: m.y }, id: m.id });
+    pushEvent(draft, { kind: "notice", at: centerOf(m), id: m.id });
   }
   return true;
 }
@@ -56,7 +56,7 @@ export function holdsAim(draft, m) {
   const range = Math.max(...ranges);
   const foes = [draft.player, ...draft.allies];
   const seen = seenFoes(draft, m);
-  if (seen.some((f) => chebyshev(m, f) === 1)) return false;
+  if (seen.some((f) => distance(m, f) === 1)) return false;
   return seen.some((f) => inLine(draft, m, /** @type {any} */ (f), range, /** @type {any} */ (foes)));
 }
 
@@ -72,12 +72,12 @@ export function fleeTurn(draft, m) {
   const seen = seenFoes(draft, m);
   if (seen.length === 0) return false;
   /** @param {Point} p */
-  const gap = (p) => Math.min(...seen.map((f) => chebyshev(p, f)));
+  const gap = (p) => Math.min(...seen.map((f) => distance({ x: p.x, y: p.y, size: m.size }, f)));
   let best = null;
   let bestGap = gap(m);
   for (const d of DIRECTIONS) {
     const q = step(m, d);
-    if (!canStep(draft.map, m, q) || isOccupied(draft, q)) continue;
+    if (!canStepBody(draft.map, m, q) || isBlocked(draft, m, q)) continue;
     const g = gap(q);
     if (g > bestGap) { best = q; bestGap = g; }
   }

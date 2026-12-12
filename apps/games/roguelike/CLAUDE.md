@@ -11,6 +11,7 @@
 - `src/data/themes/` … 景色（床・壁・飾りの絵とパレット、舞う粒、出てくる階）。1 景色 1 ファイル、一覧は `index.js`
 - `src/data/sprites/` … ドット絵（16×16 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
 - `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
+- `src/core/body.js` … 体の大きさ（大物は 2×2）。駒どうしの距離・隣接・重なりは chebyshev や x・y の比較ではなく、ここの distance・canReach・covers を使う
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/card-model.js`・`ui/rank-aura.js`）のテスト

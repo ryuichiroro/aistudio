@@ -1,5 +1,6 @@
 // クリックのコマンド（GD 3 章）: 見えているモンスターを選び、攻撃・調べる。
-import { DIRECTIONS, chebyshev, delta, toIndex, inBounds } from "@kit/grid";
+import { DIRECTIONS, delta, toIndex, inBounds } from "@kit/grid";
+import { canReach, cellsOf, contact, covers, inCells } from "./body.js";
 import { canStep } from "./map.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
@@ -20,7 +21,7 @@ import { skillById } from "../data/skills.js";
 export function visibleMonsterAt(state, p) {
   if (!inBounds(p, state.map.width, state.map.height)) return null;
   if (!partyView(state).includes(toIndex(p, state.map.width))) return null;
-  return state.monsters.find((m) => m.x === p.x && m.y === p.y && !m.disguised) ?? null;
+  return state.monsters.find((m) => covers(m, p) && !m.disguised) ?? null;
 }
 
 /**
@@ -32,10 +33,11 @@ export function visibleMonsterAt(state, p) {
  */
 export function attackDir(state, id) {
   const m = state.monsters.find((x) => x.id === id);
-  if (!m || !visibleMonsterAt(state, m)) return null;
+  if (!m || m.disguised || !inCells(new Set(partyView(state)), m, state.map.width)) return null;
   const p = state.player;
-  if (chebyshev(p, m) !== 1 || !canStep(state.map, p, m)) return null;
-  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === m.x - p.x && v.y === m.y - p.y; }) ?? null;
+  if (!canReach(state.map, p, m)) return null;
+  const near = [contact(p, m).to, ...cellsOf(m)].find((c) => canStep(state.map, p, c)); // 大物は正面のマスを先に
+  return near ? directionToward(p, near) : null;
 }
 
 /**
@@ -49,14 +51,30 @@ export function examine(m) {
 }
 
 /**
- * from から to へまっすぐ（縦・横・斜めの線の上）の向き。線の上になければ・同じマスなら null。
+ * from から見て to が縦・横・斜めにまっすぐ並んでいれば、その方向。並んでいなければ null。
  * @param {Point} from
- * @param {Point} to
+ * @param {import("./body.js").Body} to
  * @returns {Dir | null}
  */
 export function directionToward(from, to) {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  if ((dx === 0 && dy === 0) || (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy))) return null;
-  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === Math.sign(dx) && v.y === Math.sign(dy); }) ?? null;
+  return directionsToward(from, to)[0] ?? null;
+}
+
+/**
+ * from から見て、to の体のどこかのマスがまっすぐ並ぶ方向の全部（近いマスが先。大物は複数ありうる）。
+ * @param {Point} from
+ * @param {import("./body.js").Body} to
+ * @returns {Dir[]}
+ */
+export function directionsToward(from, to) {
+  /** @type {Dir[]} */
+  const out = [];
+  for (const c of [contact(from, to).to, ...cellsOf(to)]) {
+    const dx = c.x - from.x;
+    const dy = c.y - from.y;
+    if ((dx === 0 && dy === 0) || (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy))) continue;
+    const dir = DIRECTIONS.find((d) => { const v = delta(d); return v.x === Math.sign(dx) && v.y === Math.sign(dy); });
+    if (dir && !out.includes(dir)) out.push(dir);
+  }
+  return out;
 }

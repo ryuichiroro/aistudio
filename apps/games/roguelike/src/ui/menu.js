@@ -4,6 +4,7 @@ import { DIRECTIONS, delta } from "@kit/grid";
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
 import { BOARD_TEXT } from "../data/board-view.js";
 import { skillById } from "../data/skills.js";
+import { bearing } from "../core/body.js";
 import { attackDir, examine } from "../core/command.js";
 import { monsterName } from "../core/monster.js";
 import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
@@ -133,13 +134,12 @@ export function createMonsterMenu(handlers) {
 
 /**
  * まっすぐに並んでいない相手でも、だいたいの向き（範囲の表示に使う）。
- * @param {Point} from @param {Point} to
+ * @param {Point} from @param {import("../core/body.js").Body} to
  * @returns {Dir}
  */
 function roughDir(from, to) {
-  const dx = Math.sign(to.x - from.x);
-  const dy = Math.sign(to.y - from.y);
-  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === dx && v.y === dy; }) ?? DIRECTIONS[0];
+  const b = bearing(from, to);
+  return DIRECTIONS.find((d) => { const v = delta(d); return v.x === b.x && v.y === b.y; }) ?? DIRECTIONS[0];
 }
 
 /** @param {string} text @returns {HTMLElement} */

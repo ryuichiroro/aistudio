@@ -1,10 +1,11 @@
 // 敵をクリックしたときのスキル一覧（GD 27.1）: スキルごとに、その敵に対して今使えるか・使えない理由・使う向き・効果の範囲のマス。
-import { chebyshev, isDir, step } from "@kit/grid";
+import { isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
+import { covers, distance } from "./body.js";
 import { canStep, isWalkable } from "./map.js";
 import { canSee, sightLimit } from "./vision.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
-import { directionToward } from "./command.js";
+import { directionsToward } from "./command.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -30,9 +31,8 @@ export function skillChoices(state, monsterId) {
     if (s.cd > 0) return { ...base, ready: false, reason: "cooldown" };
     const kind = skillById(s.id).kind;
     if (skillNeedsDir(s.id)) {
-      const dir = m ? directionToward(state.player, m) : null;
-      const hit = dir !== null && (heroSkillTargets(state, slot, dir) ?? []).includes(/** @type {any} */ (m));
-      return hit ? { ...base, ready: true, reason: null, dir: /** @type {Dir} */ (dir) } : { ...base, ready: false, reason: "range" };
+      const dir = (m ? directionsToward(state.player, m) : []).find((d) => (heroSkillTargets(state, slot, d) ?? []).includes(/** @type {any} */ (m)));
+      return dir ? { ...base, ready: true, reason: null, dir } : { ...base, ready: false, reason: "range" };
     }
     const targets = heroSkillTargets(state, slot) ?? [];
     if (kind === "area" || kind === "daunt") {
@@ -85,7 +85,7 @@ export function skillArea(state, slot, dir) {
         if (!canStep(state.map, cur, next)) break;
         cur = next;
         cells.push(cur);
-        if (!skill.pierce && state.monsters.some((m) => m.x === cur.x && m.y === cur.y && canSee(state.map, p, m, sightLimit(state)))) break;
+        if (!skill.pierce && state.monsters.some((m) => covers(m, cur) && canSee(state.map, p, m, sightLimit(state)))) break;
       }
       return cells;
     }
@@ -96,7 +96,7 @@ export function skillArea(state, slot, dir) {
       const cells = [];
       for (let y = p.y - range; y <= p.y + range; y++) for (let x = p.x - range; x <= p.x + range; x++) {
         const c = { x, y };
-        if (chebyshev(p, c) === 0) { if (skill.kind === "buff") cells.push(c); continue; }
+        if (distance(p, c) === 0) { if (skill.kind === "buff") cells.push(c); continue; }
         if (!isWalkable(state.map, c)) continue;
         if (range > 1 ? canSee(state.map, p, c, sightLimit(state)) : canStep(state.map, p, c)) cells.push(c);
       }
@@ -111,7 +111,7 @@ export function skillArea(state, slot, dir) {
     case "partyHeal":
       return [at(p), ...state.allies.map(at)];
     case "summon":
-      return state.allies.filter((a) => chebyshev(p, a) > range).map(at);
+      return state.allies.filter((a) => distance(p, a) > range).map(at);
   }
   return [];
 }

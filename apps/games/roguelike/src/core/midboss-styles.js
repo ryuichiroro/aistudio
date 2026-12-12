@@ -1,12 +1,12 @@
 // P29 の中ボスの戦い方（GD 34 章）: 糸・化ける・鏡・食べる・花の芽・潜る・力をためる・操る。気づいたあとの各ターンに ai.js から呼ぶ。
 // 影（フタツカゲ）と化ける中ボスの支度・攻撃を受けたときの処理は midboss-guard.js。
-import { DIRECTIONS, chebyshev, step } from "@kit/grid";
 import { MIDBOSS } from "../data/rules.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
+import { around, cellsOf, centerOf, distance, sizeOf } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
-import { isOccupied } from "./units.js";
+import { canStand, isOccupied } from "./units.js";
 import { enemyAttack, hurtParty } from "./actions.js";
 import { allyPower, playerPower } from "./effective.js";
 import { rollAttack } from "./combat.js";
@@ -30,7 +30,7 @@ import { dirToward, reveal, spawnShade, spitOut } from "./midboss-guard.js";
  */
 export function lurkTurn(draft, m) {
   if (!m.disguised) return false;
-  if ([draft.player, ...draft.allies].some((f) => chebyshev(f, m) <= 1)) reveal(draft, m);
+  if ([draft.player, ...draft.allies].some((f) => distance(f, m) <= 1)) reveal(draft, m);
   return true;
 }
 
@@ -45,7 +45,7 @@ export function styleTurn(draft, rng, m) {
   const u = uniqueMidBoss(m.species);
   if (!u || m.alert === undefined || !m.home) return false;
   const foes = [draft.player, ...draft.allies];
-  const near = foes.reduce((/** @type {Player | Ally | null} */ best, f) => (!best || chebyshev(f, m) < chebyshev(best, m) ? f : best), null);
+  const near = foes.reduce((/** @type {Player | Ally | null} */ best, f) => (!best || distance(f, m) < distance(best, m) ? f : best), null);
   switch (u.style) {
     case "web": return every(m, u, () => spinWebs(draft, rng, m, u, foes));
     case "mirror":
@@ -83,8 +83,9 @@ function every(m, u, act) {
 function freeCells(draft, center, radius) {
   /** @type {Point[]} */
   const cells = [];
-  for (let y = center.y - radius; y <= center.y + radius; y++) {
-    for (let x = center.x - radius; x <= center.x + radius; x++) {
+  const far = radius + sizeOf(center) - 1;
+  for (let y = center.y - radius; y <= center.y + far; y++) {
+    for (let x = center.x - radius; x <= center.x + far; x++) {
       const p = { x, y };
       if (tileAt(draft.map, p) !== TILE.floor || isOccupied(draft, p) || draft.marks?.some((k) => k.x === x && k.y === y)) continue;
       cells.push(p);
@@ -112,7 +113,7 @@ function addMarks(draft, marks) {
  */
 function spinWebs(draft, rng, m, u, foes) {
   const room = (u.max ?? 0) - (draft.marks ?? []).filter((k) => k.kind === "web").length;
-  const near = (/** @type {Point} */ p) => Math.min(...foes.map((f) => chebyshev(f, p)));
+  const near = (/** @type {Point} */ p) => Math.min(...foes.map((f) => distance(f, p)));
   const cells = freeCells(draft, m.home ?? m, MIDBOSS.leash + (u.radius ?? 1)).filter((p) => near(p) >= 1).sort((a, b) => near(a) - near(b)).slice(0, (u.count ?? 0) * 3);
   const n = Math.min(u.count ?? 0, room, cells.length);
   if (n <= 0) return false;
@@ -147,7 +148,7 @@ function gluttonTurn(draft, m, u) {
     if (m.swallowed.turns <= 1) { spitOut(draft, m); m.charge = u.cooldown ?? 0; return true; }
     m.swallowed = { ...m.swallowed, turns: m.swallowed.turns - 1 };
   }
-  const food = draft.items.findIndex((it) => chebyshev(it, m) <= 1);
+  const food = draft.items.findIndex((it) => distance(it, m) <= 1);
   if (food >= 0) {
     pushEvent(draft, { kind: "effect", at: { x: draft.items[food].x, y: draft.items[food].y }, effect: "boost" });
     draft.items.splice(food, 1);
@@ -156,7 +157,7 @@ function gluttonTurn(draft, m, u) {
     pushLog(draft, MIDBOSS_TEXT.eat(monsterName(m)));
     return true;
   }
-  const prey = !m.swallowed && !(m.charge && m.charge > 0) ? draft.allies.find((a) => chebyshev(a, m) === 1) : undefined;
+  const prey = !m.swallowed && !(m.charge && m.charge > 0) ? draft.allies.find((a) => distance(a, m) === 1) : undefined;
   if (!prey) return false;
   draft.allies.splice(draft.allies.indexOf(prey), 1);
   m.swallowed = { ally: prey, turns: u.turns ?? 1 };
@@ -178,7 +179,7 @@ function bloomTurn(draft, rng, m, u) {
   if (buds.length === 0) {
     m.charge = (m.charge ?? 0) - 1;
     if (m.charge > 0) return false;
-    const cells = freeCells(draft, m, 2).filter((p) => chebyshev(p, m) >= 1);
+    const cells = freeCells(draft, m, 2).filter((p) => distance(p, m) >= 1);
     if (cells.length === 0) return false;
     addMarks(draft, rng.shuffle(cells).slice(0, u.count ?? 1).map((p) => ({ kind: /** @type {const} */ ("bud"), x: p.x, y: p.y, t: u.turns ?? 1 })));
     m.charge = u.turns ?? 1;
@@ -212,17 +213,17 @@ function burrowTurn(draft, rng, m, u, foes) {
     m.charge = 0;
     m.under = u.down ?? 1;
     pushLog(draft, MIDBOSS_TEXT.dive(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
+    pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
     return true;
   }
   m.under -= 1;
   if (m.under === 1 || (m.under === 0 && !m.rise)) {
-    const target = foes.slice().sort((a, b) => chebyshev(a, m) - chebyshev(b, m))[0];
-    const spot = DIRECTIONS.map((d) => step(target, d)).find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p) && chebyshev(p, m.home ?? m) <= MIDBOSS.leash + 2);
+    const target = foes.slice().sort((a, b) => distance(a, m) - distance(b, m))[0];
+    const spot = around(target, sizeOf(m)).find((p) => canStand(draft, m, p) && distance(p, m.home ?? m) <= MIDBOSS.leash + 2);
     if (spot) {
       m.rise = spot;
       pushLog(draft, MIDBOSS_TEXT.rumble);
-      pushEvent(draft, { kind: "omen", cells: [{ ...spot }] });
+      pushEvent(draft, { kind: "omen", cells: cellsOf({ ...spot, size: m.size }) });
     }
     if (m.under === 1) return true;
   }
@@ -230,10 +231,10 @@ function burrowTurn(draft, rng, m, u, foes) {
   delete m.under;
   const rise = m.rise;
   delete m.rise;
-  if (rise && !isOccupied(draft, rise)) { m.x = rise.x; m.y = rise.y; }
+  if (rise && canStand(draft, m, rise)) { m.x = rise.x; m.y = rise.y; }
   pushLog(draft, MIDBOSS_TEXT.rise(monsterName(m)));
-  pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "warp" });
-  for (const f of foes.filter((f) => chebyshev(f, m) === 1)) powerAttack(draft, rng, m, f, u.power ?? 1);
+  pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
+  for (const f of foes.filter((f) => distance(f, m) === 1)) powerAttack(draft, rng, m, f, u.power ?? 1);
   return true;
 }
 
@@ -251,11 +252,11 @@ function chargeTurn(draft, rng, m, u, foes) {
   const radius = u.radius ?? 1;
   if (m.charge && m.charge < 0) { m.charge += 1; return false; } // 打ったあとの休み
   if (!m.charge) {
-    if (!foes.some((f) => chebyshev(f, m) <= radius + 1)) return false;
+    if (!foes.some((f) => distance(f, m) <= radius + 1)) return false;
     m.charge = 1;
     m.taken = 0;
     pushLog(draft, MIDBOSS_TEXT.chargeStart(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "boost" });
+    pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "boost" });
     return true;
   }
   if (m.charge < (u.turns ?? 1)) {
@@ -265,10 +266,11 @@ function chargeTurn(draft, rng, m, u, foes) {
   }
   /** @type {Point[]} */
   const cells = [];
-  for (let y = m.y - radius; y <= m.y + radius; y++) for (let x = m.x - radius; x <= m.x + radius; x++) if (isWalkable(draft.map, { x, y })) cells.push({ x, y });
+  const far = radius + sizeOf(m) - 1;
+  for (let y = m.y - radius; y <= m.y + far; y++) for (let x = m.x - radius; x <= m.x + far; x++) if (isWalkable(draft.map, { x, y })) cells.push({ x, y });
   pushLog(draft, MIDBOSS_TEXT.release(monsterName(m)));
   pushEvent(draft, { kind: "blast", cells });
-  for (const f of foes.filter((f) => chebyshev(f, m) <= radius)) if (draft.status === "playing") powerAttack(draft, rng, m, f, u.power ?? 1);
+  for (const f of foes.filter((f) => distance(f, m) <= radius)) if (draft.status === "playing") powerAttack(draft, rng, m, f, u.power ?? 1);
   m.charge = -(u.stun ?? 0) - 1;
   m.taken = 0;
   return true;
@@ -299,7 +301,7 @@ function recallShade(draft, m) {
   if (!spawnShade(draft, m)) return false;
   const shade = draft.monsters[draft.monsters.length - 1];
   pushLog(draft, MIDBOSS_TEXT.recall(monsterName(m)));
-  pushEvent(draft, { kind: "effect", at: { x: shade.x, y: shade.y }, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at: centerOf(shade), effect: "warp" });
   return true;
 }
 
@@ -311,7 +313,7 @@ function recallShade(draft, m) {
  * @returns {boolean}
  */
 function pullStrings(draft, m, u) {
-  const ally = draft.allies.filter((a) => !a.puppet && chebyshev(a, m) <= (u.range ?? 1)).sort((a, b) => chebyshev(a, m) - chebyshev(b, m))[0];
+  const ally = draft.allies.filter((a) => !a.puppet && distance(a, m) <= (u.range ?? 1)).sort((a, b) => distance(a, m) - distance(b, m))[0];
   if (!ally) return false;
   ally.puppet = (u.turns ?? 1) + 1; // かけたターンの仲間の番から数える
   pushLog(draft, MIDBOSS_TEXT.puppet(monsterName(m), monsterName(ally)));
@@ -336,7 +338,7 @@ export function puppetTurn(draft, rng, a, stepToward) {
     return true;
   }
   const player = draft.player;
-  if (chebyshev(a, player) > 1) { stepToward(draft, a, player); return true; }
+  if (distance(a, player) > 1) { stepToward(draft, a, player); return true; }
   const roll = rollAttack(rng, allyPower(a).atk, playerPower(draft).def);
   pushEvent(draft, { kind: "attack", from: { x: a.x, y: a.y }, to: { x: player.x, y: player.y }, attacker: a.id, target: "player", hit: roll.hit, damage: roll.hit ? roll.damage : 0 });
   if (!roll.hit) return true;

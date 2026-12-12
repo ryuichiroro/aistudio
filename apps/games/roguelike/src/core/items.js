@@ -4,6 +4,7 @@ import { ITEMS, RARITIES, RARITY_RATES, isAimed, isGiven, itemById } from "../da
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
+import { centerOf } from "./body.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -208,7 +209,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       const foes = visibleFoes(draft);
       for (const m of foes) {
         m.sleep = Math.max(m.sleep, turnsOn(item, m));
-        pushEvent(draft, { kind: "effect", at: { x: m.x, y: m.y }, effect: "sleep" });
+        pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "sleep" });
       }
       pushLog(draft, foes.length > 0 ? MESSAGES.slept(item.name, foes.length) : MESSAGES.nothingSeen(item.name));
       break;

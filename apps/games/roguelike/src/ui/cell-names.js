@@ -1,5 +1,6 @@
 // マスのツールチップ（GD 27.2）: そのマスにあるものの名前。見えているマスは敵・仲間・アイテムも、見たことのあるマスは墓・階段・飾りだけ。DOM を使わない。
 import { inBounds, toIndex } from "@kit/grid";
+import { covers } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { monsterName } from "../core/monster.js";
 import { stairsSealed } from "../core/units.js";
@@ -25,7 +26,7 @@ export function cellNames(state, cell) {
   const i = toIndex(cell, map.width);
   const visible = partyView(state).includes(i);
   if (!visible && state.seen[i] !== 1) return [];
-  const at = (/** @type {Point} */ u) => u.x === cell.x && u.y === cell.y;
+  const at = (/** @type {import("../core/body.js").Body} */ u) => covers(u, cell);
   /** @type {string[]} */
   const names = [];
   if (visible) {

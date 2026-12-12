@@ -3,6 +3,7 @@ import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, bli
 import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
 import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
+import { centerOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 
@@ -18,7 +19,7 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "popup", at: Point, text: string, color: string }
  *   | { kind: "particles", at: Point, seed: number }
  *   | { kind: "glow", at: Point, color?: string }
- *   | { kind: "fallen", at: Point, species: string }
+ *   | { kind: "fallen", at: Point, species: string, size: number }
  *   | { kind: "shot", at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", at: Point, look: Look, radius: number }
  *   | { kind: "burst", at: Point, look: Look, seed: number }
@@ -100,7 +101,7 @@ export function createFx(options) {
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
-              if (e.species) add({ kind: "fallen", at: e.at, species: e.species }, FX.bossDefeat.endDelay + flash.duration); // やられのコマ
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1 }, FX.bossDefeat.endDelay + flash.duration); // やられのコマ
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;
@@ -219,7 +220,8 @@ export function createFx(options) {
  */
 function unitAt(state, unit) {
   if (unit === "player") return state.player;
-  return state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit) ?? null;
+  const u = state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit);
+  return u ? centerOf(u) : null;
 }
 
 /**
