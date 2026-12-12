@@ -101,7 +101,7 @@ export function createCommands(ctx) {
       if (!playing() || kind === undefined) return;
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
-      if (isAimed(itemById(kind))) { view.aiming = index; view.skillAim = null; ctx.redraw(); return; }
+      if (isAimed(itemById(kind))) { view.aiming = index; view.skillAim = null; view.turning = false; ctx.redraw(); return; }
       ctx.dispatch({ type: "use", index });
     },
     /**
@@ -111,7 +111,7 @@ export function createCommands(ctx) {
     chooseSkill(slot) {
       const s = ctx.state().player.skills[slot];
       if (!playing() || !s || s.cd > 0) return;
-      if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; ctx.redraw(); return; }
+      if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
       ctx.dispatch({ type: "skill", slot });
     },
     /**
@@ -123,6 +123,15 @@ export function createCommands(ctx) {
       const ally = id === null ? state.allies[0] : state.allies.find((a) => a.id === id);
       if (!playing() || !ally) return;
       ctx.dispatch({ type: "tactic", id, tactic: nextTactic(ally.tactic) });
+    },
+    /**
+     * 向きだけ変える選択に入る・やめる（GD 35.4。ターンは使わない）。
+     */
+    toggleTurn() {
+      if (!playing()) return;
+      view.turning = !view.turning;
+      view.aiming = view.skillAim = null;
+      ctx.redraw();
     },
     /** 足元の画面を開く（アイテムの上にいるときだけ。GD 26.2） */
     openFoot() {
@@ -138,8 +147,8 @@ export function createCommands(ctx) {
       const foot = view.foot;
       const option = foot && footOptions(ctx.state(), foot)[index];
       if (!option || option.disabled) return;
-      if (option.next) view.foot = { step: "swap", cursor: 0 };
-      else if (option.back) view.foot = { step: "menu", cursor: 1 };
+      if (option.next) view.foot = { ...foot, step: "swap", cursor: 0 };
+      else if (option.back) view.foot = { ...foot, step: "menu", cursor: foot.asked ? 0 : 1 };
       else { view.foot = null; if (option.action) ctx.dispatch(option.action); }
       ctx.redraw();
     },
@@ -154,7 +163,7 @@ export function createCommands(ctx) {
       if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
       else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
       else if (input.type === "slot") { this.chooseFoot(input.index); return; }
-      else if (input.type === "close") view.foot = foot.step === "swap" ? { step: "menu", cursor: 1 } : null;
+      else if (input.type === "close") view.foot = foot.step === "swap" ? { ...foot, step: "menu", cursor: foot.asked ? 0 : 1 } : null;
       else if (input.type === "foot") view.foot = null;
       ctx.redraw();
     },

@@ -65,18 +65,20 @@ export function initialSkills(rng, species, level) {
  * @param {import("./monster.js").Ally} ally
  * @param {number} level
  * @param {string} name 表示名
+ * @returns {string | null} その場で覚えたスキルの id（覚えなかった・返事待ちなら null）
  */
 export function allyLearn(draft, rng, ally, level, name) {
   const id = rollLearn(rng, ally.species, level, ally.skills);
-  if (!id) return;
+  if (!id) return null;
   if (ally.skills.length < SKILL_RULES.max) {
     ally.skills.push({ id, cd: 0 });
     pushLog(draft, MESSAGES.learned(name, skillById(id).name));
-    return;
+    return id;
   }
-  if (draft.skillOffer) return;
+  if (draft.skillOffer) return null;
   draft.skillOffer = { who: ally.id, skill: id };
   pushLog(draft, MESSAGES.learnFull(name, skillById(id).name));
+  return null;
 }
 
 /**
@@ -85,20 +87,22 @@ export function allyLearn(draft, rng, ally, level, name) {
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {number} level
+ * @returns {string | null} その場で覚えたスキルの id（覚えなかった・返事待ちなら null）
  */
 export function heroLearn(draft, rng, level) {
   const p = draft.player;
   const candidates = HERO_SKILLS.learn.filter((c) => c.level <= level && !p.skills.some((k) => k.id === c.id));
-  if (candidates.length === 0) return;
+  if (candidates.length === 0) return null;
   const id = rng.pick(candidates).id;
   if (p.skills.length < HERO_SKILLS.max) {
     p.skills.push({ id, cd: 0 });
     pushLog(draft, MESSAGES.learned(MESSAGES.you, skillById(id).name));
-    return;
+    return id;
   }
-  if (draft.skillOffer) return;
+  if (draft.skillOffer) return null;
   draft.skillOffer = { who: "player", skill: id };
   pushLog(draft, MESSAGES.learnFull(MESSAGES.you, skillById(id).name));
+  return null;
 }
 
 /**

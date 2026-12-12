@@ -1,5 +1,12 @@
 // ログの日本語の文言（GD 7 章）。core はここから文を作る。
 
+import { STAT_KEYS } from "./rules.js";
+
+/** @typedef {import("./monsters.js").StatKey} StatKey */
+
+/** 能力の名前（レベルアップの表示とログ） @type {Readonly<Record<StatKey, string>>} */
+export const STAT_NAMES = Object.freeze({ hp: "最大 HP", atk: "攻撃", def: "防御", spd: "速さ" });
+
 /** 色違いの印（名前の横） */
 export const SHINY_MARK = "✦";
 
@@ -94,8 +101,11 @@ export const MESSAGES = Object.freeze({
   enemyMissAlly: (enemy, ally) => `${ally}は${enemy}の攻撃をかわした。`,
   /** @param {string} ally */
   allyDown: (ally) => `${ally}は倒れて、冒険から離れていった……`,
-  /** @param {string} ally @param {number} level */
-  allyLevelUp: (ally, level) => `${ally}は Lv ${level} になった。`,
+  /** @param {string} ally @param {number} level @param {string} gains statGains の文（なければ空） */
+  allyLevelUp: (ally, level, gains) => `${ally}は Lv ${level} になった${gains ? `（${gains}）` : ""}。`,
+  /** 上がった能力だけを並べる（例: 攻撃 +2・防御 +1） @param {Readonly<Record<StatKey, number>>} before @param {Readonly<Record<StatKey, number>>} after */
+  statGains: (before, after) => STAT_KEYS.filter((k) => after[k] > before[k]).map((k) => `${STAT_NAMES[k]} +${after[k] - before[k]}`).join("・"),
+  attackNobody: "向いている先に相手がいない。",
   /** @param {string} name */
   recruitOffer: (name) => `${name}が仲間に加わりたそうだ。`,
   /** @param {string} name */

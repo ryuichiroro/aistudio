@@ -8,7 +8,7 @@ import { attackDir } from "../core/command.js";
 /** @typedef {import("../core/reduce.js").Action} Action */
 
 /**
- * action を渡す直前の向きの更新。move はその方向（壁で進めなくても向きは変える）、attack は相手の方向。
+ * action を渡す直前の向きの更新。move はその方向（壁で進めなくても向きは変える）、attack は相手の方向（dir ならその向き）。
  * 冒険中でないとき・眠っているとき・確認（仲間の申し出・階段・スキルの習得）に答えている間は変えない。
  * @param {Dir} facing 今の向き
  * @param {Action} action
@@ -18,6 +18,7 @@ import { attackDir } from "../core/command.js";
 export function facingAfter(facing, action, state) {
   if (state.status !== "playing" || state.offer || state.skillOffer || state.player.ail.sleep > 0) return facing;
   if (action.type === "move") return isDir(action.dir) ? action.dir : facing;
+  if (action.type === "attack" && "dir" in action) return action.dir;
   if (action.type === "attack") return attackDir(state, action.id) ?? facing;
   if (action.type === "skill") return isDir(action.dir) ? action.dir : facing;
   return facing;

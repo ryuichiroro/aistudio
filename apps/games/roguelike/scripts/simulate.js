@@ -59,7 +59,7 @@ function decide(s) {
   const hittable = (/** @type {GameState["monsters"][number]} */ m) => !m.shade && !m.disguised && !m.under && !m.locked && !m.aloft && !isFrontal(m, p); // 人が見分けるもの（影・鏡の正面・土の中）は打たない
   for (const m of s.monsters) {
     const dir = hittable(m) ? attackDir(s, m.id) : null;
-    if (dir) return { type: "move", dir };
+    if (dir) return { type: "attack", dir };
   }
   const near = s.monsters.filter((m) => hittable(m) && chebyshev(m, p) <= 4 && canSee(s.map, p, m)).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
   const target = gimmick(s) ?? near ?? objective(s);
@@ -164,7 +164,9 @@ function stepTo(s, goal) {
   }) ?? findPath(s.player, goal, { canPass: (from, to) => canStep(s.map, from, to) }); // 通路を敵にふさがれていたら、駒を無視した道で進む（敵のマスへは攻撃になる）
   if (!path || path.length === 0) return { type: "wait" };
   const d = DIRECTIONS.find((dir) => { const v = delta(dir); return v.x === path[0].x - s.player.x && v.y === path[0].y - s.player.y; });
-  return d ? { type: "move", dir: d } : { type: "wait" };
+  if (!d) return { type: "wait" };
+  const foe = s.monsters.some((m) => m.x === path[0].x && m.y === path[0].y && !m.disguised);
+  return foe ? { type: "attack", dir: d } : { type: "move", dir: d, bump: false }; // 標準の設定と同じく、移動では攻撃しない（GD 35.4）
 }
 
 /**

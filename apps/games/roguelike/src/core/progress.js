@@ -3,6 +3,7 @@ import { LEVEL, SCORE } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerStats } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
+import { withBonus } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyLearn, heroLearn } from "./skills.js";
 import { expRate } from "./gear-effects.js";
@@ -49,9 +50,10 @@ export function applyExp(unit, amount, maxHpAt) {
 export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
   for (const level of applyExp(draft.player, gained, (l) => playerStats(l).hp)) {
+    const at = (/** @type {number} */ l) => withBonus(playerStats(l), draft.player.equipment);
     pushLog(draft, MESSAGES.levelUp(level));
-    pushEvent(draft, { kind: "levelUp", unit: "player" });
-    heroLearn(draft, rng, level);
+    const learned = heroLearn(draft, rng, level);
+    pushEvent(draft, { kind: "levelUp", unit: "player", level, before: at(level - 1), after: at(level), learned });
   }
 }
 
@@ -66,9 +68,11 @@ export function allyGainExp(draft, rng, ally, amount) {
   const gained = Math.floor(amount * expRate(ally.equipment));
   for (const level of applyExp(ally, gained, (l) => monsterStats({ ...ally, level: l }).hp)) {
     const name = monsterName(ally);
-    pushLog(draft, MESSAGES.allyLevelUp(name, level));
-    pushEvent(draft, { kind: "levelUp", unit: ally.id });
-    allyLearn(draft, rng, ally, level, name);
+    const at = (/** @type {number} */ l) => withBonus(monsterStats({ ...ally, level: l }), ally.equipment);
+    const [before, after] = [at(level - 1), at(level)];
+    pushLog(draft, MESSAGES.allyLevelUp(name, level, MESSAGES.statGains(before, after)));
+    const learned = allyLearn(draft, rng, ally, level, name);
+    pushEvent(draft, { kind: "levelUp", unit: ally.id, level, before, after, learned });
   }
 }
 

@@ -1,5 +1,7 @@
 // 仲間の表示（GD 10・11・17 章）: HP の行、仲間のカード（どちらも選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
+import { ALLY_NEWS_MS } from "../data/play-text.js";
+import { allyNews } from "./play-text.js";
 import { THEME, TEXT, LAYOUT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { allyPower } from "../core/effective.js";
@@ -36,6 +38,7 @@ export function drawAllyBar(el, state, onSelect) {
 /**
  * 仲間のカード（GD 17.1）: 見出しと、1 体ずつドット絵・名前・Lv・HP バー。常に出す。selected（P キー）なら見出しを強調する。
  * カードをクリックするとその仲間を onSelect に渡す。カードの作戦のボタンと見出しの「全員」のボタンは onTactic に渡す（GD 26.6）。中身が変わったときだけ作り直す。
+ * レベルが上がった仲間のカードには、上がった能力を ALLY_NEWS_MS の間だけ短く出す（GD 35.1。消えるときに自分で描き直す）。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean) => void }}
@@ -53,15 +56,31 @@ export function createAllyCards(onSelect, onTactic) {
   Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px" });
   element.append(head, list);
   let shown = "";
-  return {
+  /** 仲間の id → レベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number }>} */
+  const news = new Map();
+  /** @type {GameState | null} */
+  let last = null;
+  let lastSelected = false;
+  const self = {
     element,
+    /** @param {GameState} state @param {boolean} selected */
     update(state, selected) {
+      const now = performance.now();
+      if (last && state !== last) { // 最初の描画（途中セーブの再開）では出さない
+        for (const a of state.allies) {
+          const text = allyNews(state.events, a.id);
+          if (text) { news.set(a.id, { text, until: now + ALLY_NEWS_MS }); setTimeout(() => { if (last) self.update(last, lastSelected); }, ALLY_NEWS_MS + 50); }
+        }
+      }
+      last = state;
+      lastSelected = selected;
+      for (const [id, n] of news) if (n.until <= now) news.delete(id);
       title.textContent = TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies);
       title.style.color = selected ? THEME.accent : THEME.muted;
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
       const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp }));
-      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic])]);
+      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, news.get(r.a.id)?.text])]);
       if (key === shown) return;
       shown = key;
       list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
@@ -71,9 +90,10 @@ export function createAllyCards(onSelect, onTactic) {
         list.replaceChildren(empty);
         return;
       }
-      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `${i + 1}. ${name}` : name, maxHp, onSelect, onTactic)));
+      list.replaceChildren(...rows.map(({ a, name, maxHp }, i) => card(a, selected ? `${i + 1}. ${name}` : name, maxHp, news.get(a.id)?.text ?? "", onSelect, onTactic)));
     },
   };
+  return self;
 }
 
 /**
@@ -81,11 +101,12 @@ export function createAllyCards(onSelect, onTactic) {
  * @param {import("../core/monster.js").Ally} a
  * @param {string} name
  * @param {number} maxHp
+ * @param {string} note レベルアップの短い文（なければ空）
  * @param {(id: number) => void} onSelect
  * @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, name, maxHp, onSelect, onTactic) {
+function card(a, name, maxHp, note, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   Object.assign(el.style, {
@@ -108,6 +129,12 @@ function card(a, name, maxHp, onSelect, onTactic) {
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
   body.append(text, bar);
+  if (note) {
+    const el = document.createElement("div");
+    el.textContent = note;
+    Object.assign(el.style, { color: THEME.success, fontSize: "0.8em", marginTop: "2px" });
+    body.append(el);
+  }
   const tactic = smallButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
   tactic.title = TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name);
   tactic.style.flex = "none";

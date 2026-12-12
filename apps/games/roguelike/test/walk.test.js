@@ -117,11 +117,11 @@ test("パッドの表示設定: 標準は出さない。保存して読み込め
   const data = {};
   const storage = { getItem: (/** @type {string} */ k) => data[k] ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { data[k] = v; } };
   const store = createControlSettingsStore(storage);
-  assert.deepEqual(store.load(), { showPad: false, autoPickup: true });
-  assert.ok(store.save({ showPad: true, autoPickup: true }));
-  assert.deepEqual(createControlSettingsStore(storage).load(), { showPad: true, autoPickup: true });
+  assert.deepEqual(store.load(), { ...CONTROL_SETTINGS.defaults });
+  assert.ok(store.save({ ...CONTROL_SETTINGS.defaults, showPad: true }));
+  assert.deepEqual(createControlSettingsStore(storage).load(), { ...CONTROL_SETTINGS.defaults, showPad: true });
   for (const bad of ["{x", JSON.stringify({ v: CONTROL_SETTINGS.version, data: { showPad: "yes" } }), JSON.stringify({ v: 99, data: { showPad: true } })]) {
     data[CONTROL_SETTINGS.storeKey] = bad;
-    assert.deepEqual(createControlSettingsStore(storage).load(), { showPad: false, autoPickup: true });
+    assert.deepEqual(createControlSettingsStore(storage).load(), { ...CONTROL_SETTINGS.defaults });
   }
 });

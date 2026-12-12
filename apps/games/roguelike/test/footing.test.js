@@ -5,7 +5,7 @@ import { playerPower } from "../src/core/effective.js";
 import { playerStats } from "../src/core/stats.js";
 import { INVENTORY_MAX } from "../src/data/rules.js";
 import { footOptions, footNeedsAttention, hasFootItem, moveCursor } from "../src/input/foot.js";
-import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
+import { createControlSettingsStore, loadControlSettings, nextItemStep } from "../src/ui/control-settings.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -116,14 +116,17 @@ test("足元の画面: 拾う（いっぱいなら選べない）/ 交換する 
   assert.equal(hasFootItem(setup("bread", [])), false, "足元に無ければ足元ボタンは出ない");
 });
 
-test("設定: 自動で拾うの標準は ON。前の版（autoPickup の無い保存）も読めて ON になる", () => {
+test("設定: 標準は「確認する」と「ぶつかっても攻撃しない」。前の版は、自動で拾うが OFF なら「拾わない」、ほかは標準になる", () => {
   /** @type {Record<string, string>} */
   const data = {};
   const storage = { getItem: (/** @type {string} */ k) => data[k] ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { data[k] = v; } };
   const store = createControlSettingsStore(storage);
-  assert.equal(loadControlSettings(store).autoPickup, true);
-  store.save(/** @type {any} */ ({ showPad: true }));
-  assert.deepEqual(loadControlSettings(store), { showPad: true, autoPickup: true });
-  store.save({ showPad: false, autoPickup: false });
-  assert.equal(loadControlSettings(store).autoPickup, false);
+  assert.deepEqual(loadControlSettings(store), { showPad: false, itemStep: "ask", bumpAttack: false });
+  const old = (/** @type {object} */ v) => { store.save(/** @type {any} */ (v)); return loadControlSettings(store); };
+  assert.deepEqual(old({ showPad: true }), { showPad: true, itemStep: "ask", bumpAttack: false });
+  assert.deepEqual(old({ showPad: true, autoPickup: true }), { showPad: true, itemStep: "ask", bumpAttack: false });
+  assert.deepEqual(old({ showPad: false, autoPickup: false }), { showPad: false, itemStep: "leave", bumpAttack: false });
+  assert.deepEqual(old({ showPad: false, itemStep: "auto", bumpAttack: true }), { showPad: false, itemStep: "auto", bumpAttack: true });
+  assert.deepEqual(old({ showPad: false, itemStep: "とても拾う" }), { showPad: false, itemStep: "ask", bumpAttack: false }, "壊れた値は標準");
+  assert.deepEqual(["ask", "auto", "leave"].map((s) => nextItemStep(/** @type {any} */ (s))), ["auto", "leave", "ask"]);
 });

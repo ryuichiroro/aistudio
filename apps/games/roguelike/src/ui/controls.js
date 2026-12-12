@@ -1,7 +1,7 @@
 // 常に出すボタン（GD 17.1）と、スマホ用の 8 方向パッド（@kit/input。設定で出すときだけ）。押されたら KeyAction を渡す。描画と入力の受け取りのみ。
 import { createPad } from "@kit/input";
 import { TOUCH_PAD, TOOLBAR } from "../data/keys.js";
-import { THEME, TOUCH, TEXT } from "../data/view.js";
+import { THEME, TOUCH } from "../data/view.js";
 import { footNeedsAttention, hasFootItem } from "../input/foot.js";
 
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
@@ -10,13 +10,15 @@ import { footNeedsAttention, hasFootItem } from "../input/foot.js";
 /**
  * ボタンの列を作る。情報パネルの上に置く。足元のボタンはアイテムの上にいるときだけ出し、持ち物がいっぱいなら目立たせる（GD 26.2・26.3）。
  * @param {(input: KeyAction) => void} onInput
- * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, turning: boolean) => void }} turning は向きだけ変える選択中か（向きボタンを強調する）
  */
 export function createToolbar(onInput) {
   const element = document.createElement("div");
   Object.assign(element.style, { display: "flex", gap: `${TOUCH.gap}px`, flex: "none" });
   /** @type {HTMLButtonElement[]} アイテムの上にいるときだけ出すボタン */
   const footButtons = [];
+  /** @type {HTMLButtonElement | null} 向きボタン */
+  let turnButton = null;
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
@@ -36,12 +38,14 @@ export function createToolbar(onInput) {
       border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
     });
     button.addEventListener("click", () => onInput(b.input));
+    if (b.input.type === "turn") turnButton = button;
     if (b.footOnly) footButtons.push(button);
     element.append(button);
   }
   return {
     element,
-    update(state) {
+    update(state, turning) {
+      if (turnButton) turnButton.style.borderColor = turning ? THEME.accent : THEME.border;
       const show = hasFootItem(state);
       const loud = footNeedsAttention(state);
       for (const b of footButtons) {
@@ -72,37 +76,4 @@ export function createTouchPad(onInput) {
   pad.subscribe(onInput);
   element.append(pad.element);
   return { element };
-}
-
-/**
- * 設定画面に入れる「8 方向パッド: 表示 / 非表示」の行。
- * @param {() => void} onToggle
- * @returns {{ element: HTMLElement, update: (showPad: boolean) => void }}
- */
-export function createPadSettingRow(onToggle) {
-  return createToggleRow(TEXT.padSetting, TEXT.padState, onToggle);
-}
-
-/**
- * 設定画面に入れる「名前: 状態」の行（押すと切り替える）。
- * @param {string} label
- * @param {(on: boolean) => string} stateText
- * @param {() => void} onToggle
- * @returns {{ element: HTMLElement, update: (on: boolean) => void }}
- */
-export function createToggleRow(label, stateText, onToggle) {
-  const element = document.createElement("div");
-  Object.assign(element.style, { display: "flex", alignItems: "center", gap: "8px" });
-  const name = document.createElement("span");
-  name.textContent = label;
-  Object.assign(name.style, { flex: "1", color: THEME.text });
-  const button = document.createElement("button");
-  button.type = "button";
-  Object.assign(button.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-    minWidth: "5em", minHeight: "44px", padding: "0 10px", cursor: "pointer", touchAction: "manipulation",
-  });
-  button.addEventListener("click", onToggle);
-  element.append(name, button);
-  return { element, update: (on) => { button.textContent = stateText(on); } };
 }

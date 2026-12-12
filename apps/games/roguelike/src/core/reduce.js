@@ -22,6 +22,7 @@ import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } fro
 import { canSwap, swapItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
+import { reveal } from "./midboss-guard.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -84,14 +85,14 @@ import { copyState } from "./copy.js";
  */
 
 /**
- * @typedef {{ type: "move", dir: Dir, pickup?: boolean }
+ * @typedef {{ type: "move", dir: Dir, pickup?: boolean, bump?: boolean }
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir }
- *   | { type: "pickup" } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive }
+ *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
- *   | { type: "attack", id: number }
+ *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
  *   | { type: "recruit", accept: boolean, replace?: number }
  *   | { type: "farewell", id: number }
  *   | { type: "stay" }
@@ -99,8 +100,9 @@ import { copyState } from "./copy.js";
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir }
  *   | { type: "restart", seed: number }} Action
- * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 26.1）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。
- * descend は階段の上でだけ、attack は隣の見えている敵にだけ、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
+ * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
+ * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。
+ * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
  * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip は 1 ターン使う（外せないときはログだけでターンを使わない）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
@@ -173,6 +175,12 @@ export function reduce(state, action) {
     const next = reduce(closed, action);
     return next === closed ? state : next;
   }
+  if (action.type === "pickup" && action.free) {
+    if (!canPickUp(state)) return state;
+    const draft = copyState(state);
+    pickUp(draft);
+    return draft;
+  }
   if (state.player.ail.sleep > 0 && TURN_ACTIONS.includes(action.type)) {
     return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(MESSAGES.you)); });
   }
@@ -182,9 +190,13 @@ export function reduce(state, action) {
       const to = step(state.player, action.dir);
       const index = monsterIndexAt(state, to);
       const allyIndex = allyIndexAt(state, to);
-      if (index < 0 && state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(MESSAGES.you)));
-      return playTurn(state, (draft, rng) => {
-        if (index >= 0) { playerAttack(draft, rng, index); return; }
+      if (index >= 0 && action.bump === false) {
+        if (!state.monsters[index].disguised) return state;
+        return playTurn(state, (draft) => reveal(draft, draft.monsters[index])); // アイテムだと思って踏み込んだ（GD 35.3）
+      }
+      if (index >= 0) return playTurn(state, (draft, rng) => playerAttack(draft, rng, index));
+      if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(MESSAGES.you)));
+      return playTurn(state, (draft) => {
         if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
         draft.player.x = to.x;
         draft.player.y = to.y;
@@ -194,8 +206,13 @@ export function reduce(state, action) {
       });
     }
     case "attack": {
-      const dir = attackDir(state, action.id);
-      return dir ? reduce(state, { type: "move", dir }) : state;
+      const dir = "id" in action ? attackDir(state, action.id) : isDir(action.dir) ? action.dir : null;
+      if (!dir) return state;
+      const index = canMove(state.map, state.player, dir) ? monsterIndexAt(state, step(state.player, dir)) : -1;
+      if (index >= 0) return playTurn(state, (draft, rng) => playerAttack(draft, rng, index));
+      const draft = copyState(state);
+      pushLog(draft, MESSAGES.attackNobody);
+      return draft;
     }
     case "wait":
       return playTurn(state, () => {});

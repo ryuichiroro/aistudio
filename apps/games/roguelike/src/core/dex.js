@@ -56,13 +56,13 @@ export function isBossLike(m) {
 }
 
 /**
- * 主人公が初めて見た中ボス・大ボスに、見たターン（metTurn）を書く（撃破ターン数の起点）。draft を書き換える。
+ * 主人公が初めて見た中ボス・大ボスに、見たターン（metTurn）を書く（撃破ターン数の起点で、地図の印を出すかの判定にも使う）。化けている間は見たことにしない（GD 35.3）。draft を書き換える。
  * @param {GameState} draft
  */
 export function markMet(draft) {
   const visible = new Set(partyView(draft));
   for (const m of draft.monsters) {
-    if (m.metTurn === undefined && isBossLike(m) && visible.has(m.y * draft.map.width + m.x)) m.metTurn = draft.turn;
+    if (m.metTurn === undefined && !m.disguised && isBossLike(m) && visible.has(m.y * draft.map.width + m.x)) m.metTurn = draft.turn;
   }
 }
 
@@ -73,7 +73,7 @@ function newEntry() {
 
 /**
  * 1 手の前後から図鑑を更新した新しい図鑑（dex は変えない。何も変わらなければ dex をそのまま返す）。
- * 見つけた: 主人公から見えている敵。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
+ * 見つけた: 主人公から見えている敵（化けている中ボスは正体を現してから）。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
  * ボス: metTurn が付いたら「出会った」、倒して同じ種族の中ボス・大ボスがいなくなったら「倒した」（ターン数 = 倒したターン − metTurn）。
  * @param {Dex} dex
  * @param {GameState} prev
@@ -90,7 +90,7 @@ export function updateDex(dex, prev, next) {
   const boss = (id) => (edit().bosses[id] ??= { met: 0, defeated: 0, bestTurns: null });
   const visible = new Set(partyView(next));
   for (const m of next.monsters) {
-    if (!visible.has(m.y * next.map.width + m.x)) continue;
+    if (m.disguised || !visible.has(m.y * next.map.width + m.x)) continue;
     const f = formOf(m);
     if (!(current().species[m.species]?.seen[f] > 0)) entry(m.species).seen[f] = 1;
   }

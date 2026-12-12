@@ -12,7 +12,7 @@ import { skillById } from "../data/skills.js";
 /** @typedef {import("@kit/grid").Dir} Dir */
 
 /**
- * p にいる、プレイヤーから見えているモンスター。いなければ null。
+ * p にいる、プレイヤーから見えているモンスター。いなければ null（アイテムに化けている中ボスも、いないものとして扱う。GD 35.3）。
  * @param {GameState} state
  * @param {Point} p
  * @returns {Monster | null}
@@ -20,7 +20,7 @@ import { skillById } from "../data/skills.js";
 export function visibleMonsterAt(state, p) {
   if (!inBounds(p, state.map.width, state.map.height)) return null;
   if (!partyView(state).includes(toIndex(p, state.map.width))) return null;
-  return state.monsters.find((m) => m.x === p.x && m.y === p.y) ?? null;
+  return state.monsters.find((m) => m.x === p.x && m.y === p.y && !m.disguised) ?? null;
 }
 
 /**

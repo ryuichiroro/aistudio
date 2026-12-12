@@ -2,25 +2,23 @@
 // 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
 import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
-import { createGame, reduce } from "./core/reduce.js";
+import { reduce } from "./core/reduce.js";
+import { randomSeed, readStart } from "./start.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
-import { NUSHI } from "./data/nushi.js";
 import { isSavedGame } from "./core/save.js";
-import { DEBUG_BOSS, FLOORS, HIGH_SCORES, SAVE } from "./data/rules.js";
+import { HIGH_SCORES, SAVE } from "./data/rules.js";
 import { FX } from "./data/fx.js";
-import { THEMES } from "./data/themes/index.js";
-import { UNIQUE_MIDBOSSES } from "./data/midbosses.js";
-import { BOSS_CHOICES } from "./data/bosses.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
 import { createGameSound } from "./ui/sound.js";
-import { createPadSettingRow, createToggleRow } from "./ui/controls.js";
+import { createSettingRows } from "./ui/settings-rows.js";
+import { levelUpView } from "./ui/play-text.js";
 import { createControlSettingsStore, loadControlSettings } from "./ui/control-settings.js";
-import { TEXT } from "./data/view.js";
 import { createClicks } from "./input/clicks.js";
 import { createCommands } from "./input/commands.js";
+import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
 
@@ -38,57 +36,28 @@ function getRoot() {
   return root;
 }
 
-/**
- * URL の ?seed= があればそれを、なければランダムなシードを使う。
- * @returns {number}
- */
-function chooseSeed() {
-  const fromUrl = Number.parseInt(new URLSearchParams(location.search).get("seed") ?? "", 10);
-  return Number.isFinite(fromUrl) ? fromUrl >>> 0 : randomSeed();
-}
-
-/** @returns {number} */
-function randomSeed() {
-  return Math.floor(Math.random() * 2 ** 32);
-}
-
 const scores = createStore({
   key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList,
 });
-/** ?debug=boss: ボス部屋の入口から始める開発用。?debug=theme-<id>: その景色の階から始める（GD 22.3）。?debug=midboss-<種族 id>: その中ボスの部屋の入口から始める（GD 24 章）。?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく始める（GD 25 章）。?debug=nushi: ぬしが出やすい（GD 32 章）。どちらもハイスコアに記録せず、途中セーブも使わない */
-const debugParam = new URLSearchParams(location.search).get("debug") ?? "";
-const debugTheme = debugParam.startsWith("theme-") ? THEMES.find((t) => t.id === debugParam.slice("theme-".length)) ?? null : null;
-const debugMidboss = debugParam.startsWith("midboss-") ? UNIQUE_MIDBOSSES.find((u) => u.species === debugParam.slice("midboss-".length)) ?? null : null;
-const debugBossId = debugParam.startsWith("boss-") && BOSS_CHOICES.includes(debugParam.slice("boss-".length)) ? debugParam.slice("boss-".length) : undefined;
-const debugNushi = debugParam === "nushi"; // ぬしが出やすい（GD 32 章。NUSHI.debugScale 倍）
-const debugBoss = debugParam === "boss" || debugBossId !== undefined || debugTheme !== null || debugMidboss !== null || debugNushi;
-
-/**
- * 新しい冒険の state。
- * @param {number} seed
- */
-function newGame(seed) {
-  if (debugNushi) return createGame(seed, { nushiScale: NUSHI.debugScale });
-  if (debugTheme) return createGame(seed, { startFloor: debugTheme.floors[0], theme: debugTheme.id });
-  if (debugMidboss) return createGame(seed, { startFloor: debugMidboss.floors.min, startLevel: debugMidboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: debugMidboss.species, nearMidboss: true });
-  return debugBoss ? createGame(seed, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss: debugBossId }) : createGame(seed);
-}
+/** シードと開発用の ?debug。debug のときはハイスコアにも図鑑にも記録せず、途中セーブも使わない */
+const start = readStart(location.search);
+const newGame = start.newGame;
 
 /** 図鑑（GD 31 章）: 冒険とは別のキー。開発用の ?debug では読むだけで保存しない */
 const dexStore = createStore({ key: DEX_STORE.key, version: DEX_STORE.version, defaults: emptyDex(), validate: isDex });
 
-/** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug=boss のときは使わない */
+/** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug のときは使わない */
 const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** @type {import("./core/reduce.js").GameState | null} */ (null), validate: (v) => v === null || isSavedGame(v) });
-const useSave = !debugBoss && !new URLSearchParams(location.search).has("seed");
+const useSave = !start.debug && !start.hasSeed;
 const saved = useSave ? saves.load() : null;
 
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
-let state = saved ?? newGame(chooseSeed());
+let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
   helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
@@ -112,7 +81,8 @@ const screen = createRenderer(root, {
   onLearn: (forget) => dispatch({ type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
-  onCancelAim: () => { view.aiming = view.skillAim = null; redraw(); },
+  onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
+  onCloseLevelUp: () => { view.levelUp = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
   onCloseHelp: () => { view.helpOpen = false; redraw(); },
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
@@ -130,21 +100,19 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const clicks = createClicks({
-  state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null,
+  state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !view.foot,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && !view.helpOpen && !view.dexOpen && !state.skillOffer && !view.foot && !view.levelUp,
 });
-const padRow = createPadSettingRow(() => { view.showPad = settings.showPad = !settings.showPad; controlStore.save(settings); redraw(); });
-const pickupRow = createToggleRow(TEXT.autoPickupSetting, TEXT.onOff, () => { settings.autoPickup = !settings.autoPickup; controlStore.save(settings); redraw(); });
+const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); });
 
-const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: [padRow.element, pickupRow.element] });
+const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
 
 function redraw() {
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
-  padRow.update(view.showPad);
-  pickupRow.update(settings.autoPickup);
+  settingRows.update(settings);
 }
 
 /**
@@ -153,7 +121,7 @@ function redraw() {
  */
 function dispatch(action) {
   if (!view.started) return;
-  if (action.type === "move") action = { ...action, pickup: settings.autoPickup }; // 自動で拾うか（GD 26.1）
+  if (action.type === "move") action = { ...action, pickup: settings.itemStep === "auto", bump: settings.bumpAttack }; // 設定は action に載せる（GD 35.4・35.5）
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
   view.facing = facing;
@@ -162,11 +130,16 @@ function dispatch(action) {
   const ended = state.status === "playing" && next.status !== "playing";
   sound.effects(state, next, action, view.fxSpeed);
   const dex = updateDex(view.dex, state, next);
-  if (dex !== view.dex) { view.dex = dex; if (!debugBoss) dexStore.save(dex); }
+  if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); }
+  if (next.status === "playing") {
+    view.levelUp = levelUpView(next.events) ?? view.levelUp;
+    if (settings.itemStep === "ask" && asksFoot(state, next, action)) view.foot = { step: "menu", cursor: 0, asked: true };
+  }
+  if (view.foot && !hasFootItem(next)) view.foot = null; // 階を移った・なくなった
   state = next;
   if (useSave) saves.save(state.status === "playing" ? state : null);
   if (ended) {
-    if (!debugBoss) {
+    if (!start.debug) {
       const result = addHighScore(scores.load(), scoreEntry(state));
       scores.save(result.list);
       view.highScores = result.list;
@@ -174,7 +147,8 @@ function dispatch(action) {
     }
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
-    view.equipPick = view.aiming = view.skillAim = view.foot = null;
+    view.equipPick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
+    view.turning = false;
     view.mapOpen = false;
     closeMenus();
     clicks.stop();
@@ -196,6 +170,10 @@ function handleInput(input) {
     if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
     else { view.started = true; view.lastRank = -1; view.resumable = false; } // タイトル → 冒険（続きからも同じ）
     redraw();
+    return;
+  }
+  if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
+    if (input.type === "confirm" || input.type === "close") { view.levelUp = null; redraw(); }
     return;
   }
   if (view.soundOpen) { // 音の設定画面: 閉じる操作だけ（ボタンは画面の中）
@@ -223,7 +201,12 @@ function handleInput(input) {
     else if (input.type === "close") { view.aiming = null; redraw(); }
     return;
   }
-  if (view.foot) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
+  if (view.turning) { // 向きだけ変える: 移動の入力が向き、閉じるか X でやめる（ターンを使わない）
+    if (input.type === "move") view.facing = input.dir;
+    if (input.type === "move" || input.type === "close" || input.type === "turn") { view.turning = false; redraw(); }
+    return;
+  }
+  if (view.foot && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
   if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
     const slot = view.skillAim;
     if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
@@ -264,6 +247,14 @@ function handleInput(input) {
       return;
     case "tactic":
       commands.cycleTactic(input.id);
+      return;
+    case "attack": // 向いている方の隣を攻撃（GD 35.4）
+      closeMenus();
+      dispatch({ type: "attack", dir: view.facing });
+      return;
+    case "turn":
+      closeMenus();
+      commands.toggleTurn();
       return;
     case "foot":
       closeMenus();

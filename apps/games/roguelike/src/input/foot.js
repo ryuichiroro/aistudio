@@ -2,12 +2,13 @@
 import { EQUIP_SLOTS, INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { TEXT } from "../data/view.js";
+import { PLAY_TEXT } from "../data/play-text.js";
 import { itemAt } from "../core/items.js";
 import { canSwap } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
-/** @typedef {{ step: "menu" | "swap", cursor: number }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ） */
+/** @typedef {{ step: "menu" | "swap", cursor: number, asked?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ）。asked は乗った直後の確認（GD 35.5） */
 /**
  * 1 つの選択肢。action があれば選ぶとそれを渡して閉じる。next なら交換の一覧へ、close なら閉じるだけ、back なら最初の選択へ戻る。
  * @typedef {{ label: string, disabled: boolean, action?: Action, next?: true, close?: true, back?: true }} FootOption
@@ -32,6 +33,26 @@ export function footNeedsAttention(state) {
 }
 
 /**
+ * 1 手のあとに、乗ったアイテムの確認を出すか（GD 35.5）: 移動で別のマスに移り、そこにアイテムがあるとき。
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @param {Action} action
+ * @returns {boolean}
+ */
+export function asksFoot(prev, next, action) {
+  return action.type === "move" && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
+}
+
+/**
+ * ほかの確認（スキルの入れ替え・仲間の申し出・階段）に答えるのを待っているか。その間は足元の画面を出さない。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function awaitsAnswer(state) {
+  return state.skillOffer !== null || state.offer !== null || state.stairsPrompt;
+}
+
+/**
  * 画面の見出し（足元のアイテムの名前）。
  * @param {GameState} state
  * @param {FootView} foot
@@ -40,11 +61,13 @@ export function footNeedsAttention(state) {
 export function footTitle(state, foot) {
   const kind = itemAt(state, state.player);
   const name = kind ? itemById(kind).name : "";
+  if (foot.asked && foot.step === "menu") return `${PLAY_TEXT.askTitle(name)}\n（${PLAY_TEXT.askHint}）`;
   return foot.step === "menu" ? TEXT.footTitle(name) : TEXT.footSwapTitle(name);
 }
 
 /**
  * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
+ * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない。
  * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。
  * @param {GameState} state
  * @param {FootView} foot
@@ -61,6 +84,13 @@ export function footOptions(state, foot) {
     })),
   ];
   if (foot.step === "swap") return [...swaps, { label: TEXT.footBack, disabled: false, back: true }];
+  if (foot.asked) {
+    const full = state.inventory.length >= INVENTORY_MAX;
+    return [
+      full ? { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: true } : { label: TEXT.footPickup, disabled: false, action: { type: "pickup", free: true } },
+      { label: PLAY_TEXT.askLeave, disabled: false, close: true },
+    ];
+  }
   return [
     { label: TEXT.footPickup, disabled: state.inventory.length >= INVENTORY_MAX, action: { type: "pickup" } },
     { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: true },

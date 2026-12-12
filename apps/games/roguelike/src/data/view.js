@@ -48,8 +48,8 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 /** 仲間のカード: 絵の倍率と HP バーの高さ（px） */
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
 
-/** 操作の設定（8 方向パッドを出すか）の保存。標準は出さない */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, autoPickup: true }) });
+/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5） */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false }) });
 
 /** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
@@ -80,7 +80,7 @@ function bonusMark(n) {
  */
 export const MAP_VIEW = Object.freeze({
   miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85,
-  markSize: Object.freeze({ big: 1.6, small: 0.8 }), omenLine: 0.5, // 中ボスの部屋の枠の太さ（マス）
+  markSize: Object.freeze({ big: 1.6, small: 0.8 }),
   colors: Object.freeze({
     background: COLOR.void, stairs: COLOR.accent,
     item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
@@ -95,6 +95,7 @@ export const TEXT = Object.freeze({
     "【クリック・タップ】",
     "床: そこまで自動で歩く（敵が見えた・アイテムに乗った・階段・ダメージで止まる。もう一度で止める）",
     "隣のマス: 1 歩　モンスター: 攻撃・スキル・調べる（離れていれば近づく）",
+    "攻撃ボタン: 向いている方の隣を攻撃　向きボタン: 押してから盤面のマスを選ぶと向きだけ変わる",
     "自分: 足踏み・足元・ステータス　足元ボタン: 拾う / 交換する / そのまま（アイテムに乗っているときだけ）",
     "持ち物: 使う / 装備する / 投げる / 置く（乗せる・長押しで説明）",
     "仲間のカード・上の Lv や HP: ステータス画面　カードの右のボタン: 作戦（戦う / ついて / 自由）　「全員」: まとめて切り替え",
@@ -102,12 +103,14 @@ export const TEXT = Object.freeze({
     "スキルのボタン: 使う（向きが要るものは向きを選ぶ。数字はクールタイムの残り）",
     "",
     "【キーボード】",
-    "移動・攻撃: 矢印 / テンキー / WASD　斜め: QEZC / テンキー 7913",
+    "移動: 矢印 / テンキー / WASD　斜め: QEZC / テンキー 7913（敵のいる方へは向きを変えるだけ）",
+    "攻撃: F（向いている方の隣へ）　向きだけ変える: X のあと移動キー",
     "足踏み: スペース　足元: G　階段を降りる: 階段の上で Enter",
     "持ち物: I（番号キーで使う）　仲間: P（続けて番号キーでその仲間の作戦）　作戦（全員）: R　ステータス: T　全体マップ: M",
     "スキル 1〜6: Y U J K L N　図鑑: B　設定: O　この説明: H か ?　確認: Enter / Esc",
     "",
     "仲間のいるマスへ動くと入れ替わる",
+    "設定: 「ぶつかると攻撃」と「アイテムに乗ったとき」（確認する / 自動で拾う / 拾わない）を変えられる",
   ].join("\n"),
   helpTitle: "操作の説明",
   close: "閉じる",
@@ -115,7 +118,6 @@ export const TEXT = Object.freeze({
   padSetting: "8 方向パッド",
   /** @param {boolean} on */
   padState: (on) => (on ? "表示" : "非表示"),
-  autoPickupSetting: "自動で拾う",
   /** @param {boolean} on */
   onOff: (on) => (on ? "ON" : "OFF"),
   menuWait: "足踏み",
@@ -230,12 +232,7 @@ export const TEXT = Object.freeze({
   ailNames: Object.freeze({ sleep: "眠り", poison: "毒", bind: "足止め" }),
   /** @param {string} name @param {number} turns */
   effectAil: (name, turns) => `${name}（残り ${turns}）`,
-  /** @param {string} name @param {string} skill */
-  learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている\n忘れるスキルを選んでください（番号キー / Esc で覚えない）`,
   you: "あなた",
-  /** @param {number} i @param {string} skill */
-  learnForget: (i, skill) => `${i + 1}. ${skill}を忘れる`,
-  learnSkip: "覚えない",
   /** @param {string[]} names */
   offerSkills: (names) => `スキル ${names.length > 0 ? names.join("・") : "なし"}`,
   /** @param {string} name */

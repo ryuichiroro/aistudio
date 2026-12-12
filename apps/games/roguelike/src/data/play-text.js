@@ -1,0 +1,75 @@
+// 遊び心地の画面の文言（GD 35 章）: レベルアップ、スキルの入れ替え、アイテムに乗ったときの確認、操作の設定。
+
+/** 仲間のレベルアップをカードに出しておく時間（ms） */
+export const ALLY_NEWS_MS = 4000;
+
+/** スキルの種類 → 範囲の文（n は届くマス数。主人公の状態異常はまっすぐ届く: GD 21.1） @type {Readonly<Record<import("./skills.js").SkillKind, (n: number, hero: boolean) => string>>} */
+const RANGES = Object.freeze({
+  strike: () => "隣の敵 1 体",
+  ranged: (n) => `まっすぐ ${n} マス先まで`,
+  area: () => "周り 8 マスの敵すべて",
+  heal: (n, hero) => (hero ? "自分" : `自分か ${n} マス以内の味方`),
+  buff: (n) => (n > 0 ? `自分と ${n} マス以内の味方` : "自分"),
+  status: (n, hero) => (hero ? `まっすぐ ${n} マス先まで` : `${n} マス以内の敵 1 体`),
+  partyHeal: () => "自分と仲間全員",
+  summon: (n) => `${n} マスより離れた仲間`,
+  daunt: (n) => `${n} マス以内の敵すべて`,
+});
+
+export const PLAY_TEXT = Object.freeze({
+  /** @param {number} from @param {number} to */
+  levelTitle: (from, to) => `レベルアップ！　Lv ${from} → ${to}`,
+  /** @param {string} name @param {number} before @param {number} after */
+  statRow: (name, before, after) => `${name} ${before} → ${after}（+${after - before}）`,
+  noGain: "能力は変わらなかった",
+  /** @param {string} name @param {string} desc */
+  learned: (name, desc) => `新しいスキル「${name}」\n${desc}`,
+  ok: "閉じる（Enter / Esc）",
+  /** @param {number} level @param {string} gains */
+  allyNews: (level, gains) => `Lv ${level}！${gains ? ` ${gains}` : ""}`,
+
+  /** @param {string} name @param {string} skill */
+  learnTitle: (name, skill) => `${name}が「${skill}」を覚えたがっている`,
+  learnHint: "忘れるスキルを選ぶ（番号キー / Esc で覚えない）",
+  learnNew: "新しいスキル",
+  learnCurrent: "今のスキル",
+  /** @param {number} i @param {string} skill */
+  learnForget: (i, skill) => `${i + 1}. ${skill}を忘れる`,
+  learnSkip: "覚えない（Esc）",
+  ranges: RANGES,
+  /** @param {string} text */
+  range: (text) => `範囲: ${text}`,
+  /** @param {string} text */
+  power: (text) => `威力: ${text}`,
+  /** @param {number} turns */
+  cooldown: (turns) => `クールタイム: ${turns} ターン`,
+  /** @param {number} rate */
+  powerAttack: (rate) => `攻撃 ×${rate.toFixed(1)}`,
+  /** @param {number} ratio */
+  powerHeal: (ratio) => `最大 HP の ${Math.round(ratio * 100)}% 回復`,
+  /** @param {{ atk: number, def: number }} buff @param {number} turns */
+  powerBuff: (buff, turns) => `${buff.atk !== 1 ? `攻撃 ×${buff.atk}` : `防御 ×${buff.def}`}（${turns} ターン）`,
+  /** @param {string} ail @param {number} turns */
+  powerAil: (ail, turns) => `${ail} ${turns} ターン`,
+  /** @param {number} turns */
+  powerDaunt: (turns) => `ひるませる ${turns} ターン`,
+  powerNone: "なし",
+
+  /** @param {string} item */
+  askTitle: (item) => `足元: ${item}`,
+  askHint: "番号キー / ↑↓ と Enter / Esc で拾わない",
+  askLeave: "拾わない",
+  /** @param {string} item */
+  askWorn: (item) => `今の装備: ${item}`,
+  /** @param {string} diff */
+  askDiff: (diff) => `付け替えると: ${diff}`,
+  askSame: "能力の差はない",
+  /** @param {string} name @param {number} n */
+  diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
+
+  turnTitle: "向きを選ぶ",
+  turnHint: "盤面のマス / 移動キー / スワイプ（ターンは使わない）",
+  bumpSetting: "ぶつかると攻撃",
+  itemStepSetting: "アイテムに乗ったとき",
+  itemSteps: Object.freeze({ ask: "確認する", auto: "自動で拾う", leave: "拾わない" }),
+});

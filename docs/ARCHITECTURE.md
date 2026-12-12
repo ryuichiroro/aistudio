@@ -165,3 +165,7 @@
 - 2026-12-12 roguelike: 暗闇・鱗粉の視界は visibleIndices に歩数の上限を足し、主人公の視界は partyView / sightLimit を通す（敵から主人公への視界は変えない）
 - 2026-12-12 roguelike: simulate.js は進み（階・倒した数・中ボスと大ボスの HP と関門）が 300 ターン変わらなければ膠着として打ち切り、そのシードを出す。詰まりの発見を速くするため
 - 2026-12-12 roguelike: 景色の色違いは景色を増やさず、色の変え方（data/themes/looks.js）からパレットを作る。state は景色の id（theme）と見た目の番号（look）を別に持ち、描画と階の名前だけが themeKey でまとめて引く。敵の出る景色や曲は id だけを見るので変わらない
+- 2026-12-12 roguelike: 移動と攻撃を分けた。敵のマスへの move は bump: false なら state をそのまま返し、向きは ui だけが変える。bump を省くと攻撃（core の既定）で、設定の標準は ui が action に載せる
+- 2026-12-12 roguelike: 乗った直後の確認で拾うのは pickup の free: true（playTurn を通さない）。確認中かどうかは core の state に持たず、ui の view.foot.asked だけが知る
+- 2026-12-12 roguelike: levelUp の出来事は 1 レベルごとに能力の前後を載せ、まとめ（最初の前と最後の後）は ui/play-text.js がする。画面の順は レベルアップ → スキルの入れ替え → 仲間の申し出・階段 → アイテムの確認
+- 2026-12-12 roguelike: main.js が 300 行に近づいたので、シードと ?debug の読み取りを src/start.js に分けた

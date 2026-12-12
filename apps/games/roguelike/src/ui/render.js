@@ -7,6 +7,7 @@ import { FX_COLORS, AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
 import { createLearnDialog } from "./learn.js";
+import { createLevelUpDialog } from "./level-up.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
@@ -32,9 +33,9 @@ import { initLayout, applyLayout } from "./layout.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
- * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）
+ * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
  * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、helpOpen は操作の説明、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, helpOpen: boolean, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -50,6 +51,7 @@ import { initLayout, applyLayout } from "./layout.js";
  * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
  * @property {() => void} onDescend 階段の確認で進む
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
+ * @property {() => void} onCloseLevelUp レベルアップの画面を閉じた
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {(index: number) => void} onFootChoose 足元の画面で選んだ（選択肢の番目）
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
@@ -111,6 +113,7 @@ export function createRenderer(root, handlers) {
   const overlay = createOverlay(handlers.onUi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn });
+  const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -128,7 +131,7 @@ export function createRenderer(root, handlers) {
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, scroll, pad.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, aim.element, overlay.element, help.element, dex.element, screens.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element);
   const parts = { root, main, board: board.element, side, scroll, controls: pad.element };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -207,14 +210,16 @@ export function createRenderer(root, handlers) {
       pad.element.style.display = view.showPad && view.started && state.status === "playing" ? "flex" : "none";
       help.update(view.helpOpen);
       dex.update(view.dexOpen, view.dex);
-      offer.update(state, view.compare !== null);
+      const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
+      levelUp.update(view.levelUp);
+      offer.update(state, held || view.compare !== null);
       overlay.update(state, view);
-      stairs.update(state);
-      learn.update(state);
-      aim.update(state, view.aiming, view.skillAim);
+      stairs.update(held ? { ...state, stairsPrompt: false } : state);
+      learn.update(state, held);
+      aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
-      toolbar.update(state);
-      foot.update(state, view.foot);
+      toolbar.update(state, view.turning);
+      foot.update(state, held ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now));
     },

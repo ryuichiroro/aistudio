@@ -1,12 +1,13 @@
-// 足元の画面（GD 26.2・26.3）: 拾う / 交換する / そのまま と、交換で手放すものの一覧。選択肢は input/foot.js が作る。描画のみ。
+// 足元の画面（GD 26.2・26.3）と、アイテムに乗った直後の確認（GD 35.5）: 拾う / 交換する / そのまま と、交換で手放すものの一覧。選択肢は input/foot.js が作る。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
-import { footOptions, footTitle } from "../input/foot.js";
+import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
+import { footDetail } from "./play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../input/foot.js").FootView} FootView */
 
 /**
- * 画面を作る。view.foot が null でないときだけ出す。
+ * 画面を作る。foot が null でないときだけ出す（ほかの確認に答えるまでは待つ）。menu ではアイテムの説明と装備の差も出す。
  * @param {{ onChoose: (index: number) => void }} handlers index は選択肢の番目
  * @returns {{ element: HTMLElement, update: (state: GameState, foot: FootView | null) => void }}
  */
@@ -14,7 +15,7 @@ export function createFootDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "8px", padding: "10px 14px", maxWidth: "92vw", maxHeight: "86vh", overflowY: "auto",
+    flexDirection: "column", gap: "8px", padding: "10px 14px", boxSizing: "border-box", width: "max-content", maxWidth: "min(92vw, 460px)", maxHeight: "86vh", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "foot";
@@ -23,13 +24,15 @@ export function createFootDialog(handlers) {
   Object.assign(title.style, { color: THEME.accent, whiteSpace: "pre-wrap" });
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", flexDirection: "column", gap: "6px" });
-  element.append(title, buttons);
+  const detail = document.createElement("div");
+  Object.assign(detail.style, { whiteSpace: "pre-wrap", fontSize: "0.92em" });
+  element.append(title, detail, buttons);
 
   let shown = "";
   return {
     element,
     update(state, foot) {
-      const open = foot !== null && state.status === "playing";
+      const open = foot !== null && state.status === "playing" && !awaitsAnswer(state);
       element.style.display = open ? "flex" : "none";
       if (!open) { shown = ""; return; }
       const options = footOptions(state, foot);
@@ -37,6 +40,8 @@ export function createFootDialog(handlers) {
       if (key === shown) return;
       shown = key;
       title.textContent = footTitle(state, foot);
+      detail.textContent = foot.step === "menu" ? footDetail(state).join("\n") : "";
+      detail.style.display = foot.step === "menu" ? "block" : "none";
       buttons.replaceChildren(...options.map((o, i) => {
         const b = document.createElement("button");
         b.type = "button";

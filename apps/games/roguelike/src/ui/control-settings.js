@@ -1,36 +1,52 @@
-// 操作の設定（GD 17.3・26.1）: 8 方向パッドを出すか、乗ったアイテムを自動で拾うか。保存と読み込みだけ（DOM を使わない）。
+// 操作の設定（GD 17.3・35.4・35.5）: 8 方向パッドを出すか、アイテムに乗ったときどうするか、ぶつかると攻撃するか。保存と読み込みだけ（DOM を使わない）。
 import { createStore } from "@kit/storage";
 import { CONTROL_SETTINGS } from "../data/view.js";
 
-/** @typedef {{ showPad: boolean, autoPickup: boolean }} ControlSettings */
+/** @typedef {"ask" | "auto" | "leave"} ItemStep アイテムに乗ったとき: 確認する / 自動で拾う / 拾わない */
+/** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean }} ControlSettings */
+/** @typedef {Partial<ControlSettings> & { showPad: boolean, autoPickup?: boolean }} StoredSettings 保存されている形。autoPickup は前の版の「自動で拾う」 */
+
+/** 設定を切り替える順 @type {readonly ItemStep[]} */
+export const ITEM_STEPS = Object.freeze(["ask", "auto", "leave"]);
 
 /**
- * 設定として正しい形か。
+ * 設定として正しい形か（足りない項目は読むときに補うので、前の版も正しい）。
  * @param {unknown} v
- * @returns {v is ControlSettings}
+ * @returns {v is StoredSettings}
  */
 export function isControlSettings(v) {
   if (v === null || typeof v !== "object") return false;
   const s = /** @type {any} */ (v);
-  return typeof s.showPad === "boolean" && (s.autoPickup === undefined || typeof s.autoPickup === "boolean"); // autoPickup の無い前の版も使う（読むときに既定値を足す）
+  const flag = (/** @type {unknown} */ x) => x === undefined || typeof x === "boolean";
+  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep));
 }
 
 /**
- * 操作の設定の保存先。ない・壊れた値は既定値（パッドを出さない・自動で拾う）。読んだ値は loadControlSettings で既定値と合わせる。
+ * 操作の設定の保存先。ない・壊れた値は既定値。読んだ値は loadControlSettings で足りない項目を補う。
  * @param {Pick<Storage, "getItem" | "setItem">} [storage] 既定は localStorage
  */
 export function createControlSettingsStore(storage) {
   return createStore({
     key: CONTROL_SETTINGS.storeKey, version: CONTROL_SETTINGS.version, validate: isControlSettings, storage,
-    defaults: /** @type {ControlSettings} */ ({ ...CONTROL_SETTINGS.defaults }),
+    defaults: /** @type {StoredSettings} */ ({ ...CONTROL_SETTINGS.defaults }),
   });
 }
 
 /**
- * 保存した設定を読み、足りない項目を既定値で埋める。
- * @param {{ load: () => ControlSettings }} store
+ * 保存した設定を読み、足りない項目を既定値で埋める。前の版で「自動で拾う」が OFF なら「拾わない」にする（ON は標準だったので、今の標準にする）。
+ * @param {{ load: () => StoredSettings }} store
  * @returns {ControlSettings}
  */
 export function loadControlSettings(store) {
-  return { ...CONTROL_SETTINGS.defaults, ...store.load() };
+  const { autoPickup, ...saved } = store.load();
+  return { ...CONTROL_SETTINGS.defaults, ...(autoPickup === false ? { itemStep: /** @type {const} */ ("leave") } : {}), ...saved };
+}
+
+/**
+ * 「アイテムに乗ったとき」の次の選択。
+ * @param {ItemStep} step
+ * @returns {ItemStep}
+ */
+export function nextItemStep(step) {
+  return ITEM_STEPS[(ITEM_STEPS.indexOf(step) + 1) % ITEM_STEPS.length];
 }

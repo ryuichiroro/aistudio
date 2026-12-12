@@ -104,7 +104,7 @@ export function allyMode(state, a) {
 }
 
 /**
- * 中ボスの予兆: 中ボスが生きていて、主人公から中ボスの部屋まで道のりで omenDistance マス以内になったら、ログを 1 回だけ出し、部屋に印を付ける（omen を true）。
+ * 中ボスの予兆: 中ボスが生きていて、主人公から中ボスの部屋まで道のりで omenDistance マス以内になったら、ログを 1 回だけ出す（出したら omen を true。場所はどこにも出さない。GD 35.3）。
  * @param {GameState} draft
  */
 export function checkOmen(draft) {

@@ -102,11 +102,12 @@ function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").B
 }
 
 /**
+ * 装備の補正を足した能力値。
  * @param {Stats} stats
  * @param {Equipment} equipment
  * @returns {Stats}
  */
-function withBonus(stats, equipment) {
+export function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
   return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: stats.def + bonus.def };
 }

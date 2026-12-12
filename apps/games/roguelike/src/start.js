@@ -1,0 +1,42 @@
+// 冒険の始め方: シードの決め方と、開発用の ?debug（GD 22.3・24・25・32 章）。URL を読むだけで、画面には触らない。
+import { createGame } from "./core/reduce.js";
+import { NUSHI } from "./data/nushi.js";
+import { DEBUG_BOSS, FLOORS } from "./data/rules.js";
+import { THEMES } from "./data/themes/index.js";
+import { UNIQUE_MIDBOSSES } from "./data/midbosses.js";
+import { BOSS_CHOICES } from "./data/bosses.js";
+
+/** @returns {number} */
+export function randomSeed() {
+  return Math.floor(Math.random() * 2 ** 32);
+}
+
+/**
+ * ?debug=boss: ボス部屋の入口から始める。?debug=theme-<id>: その景色の階から。?debug=midboss-<種族 id>: その中ボスの部屋の入口から。
+ * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=nushi: ぬしが出やすい。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
+ * @param {string} search location.search
+ * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number) => import("./core/reduce.js").GameState }}
+ * firstSeed は ?seed= があればそれ、なければランダム
+ */
+export function readStart(search) {
+  const params = new URLSearchParams(search);
+  const debug = params.get("debug") ?? "";
+  const after = (/** @type {string} */ head) => (debug.startsWith(head) ? debug.slice(head.length) : null);
+  const theme = THEMES.find((t) => t.id === after("theme-")) ?? null;
+  const midboss = UNIQUE_MIDBOSSES.find((u) => u.species === after("midboss-")) ?? null;
+  const boss = BOSS_CHOICES.find((id) => id === after("boss-"));
+  const nushi = debug === "nushi";
+  const seed = Number.parseInt(params.get("seed") ?? "", 10);
+  return {
+    debug: debug === "boss" || boss !== undefined || theme !== null || midboss !== null || nushi,
+    hasSeed: params.has("seed"),
+    firstSeed: () => (Number.isFinite(seed) ? seed >>> 0 : randomSeed()),
+    newGame(s) {
+      if (nushi) return createGame(s, { nushiScale: NUSHI.debugScale });
+      if (theme) return createGame(s, { startFloor: theme.floors[0], theme: theme.id });
+      if (midboss) return createGame(s, { startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
+      if (debug === "boss" || boss !== undefined) return createGame(s, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
+      return createGame(s);
+    },
+  };
+}

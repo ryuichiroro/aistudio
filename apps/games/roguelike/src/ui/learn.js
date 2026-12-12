@@ -1,58 +1,86 @@
-// スキルを忘れる選択（GD 16 章・21 章）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、忘れるもの（か覚えない）をボタンで選ぶ。描画のみ。
+// スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
+import { skillFacts } from "./play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 選択の画面を作る。state.skillOffer のときだけ出す。
+ * 画面を作る。state.skillOffer のときだけ出す（hidden なら出さない）。
  * @param {{ onLearn: (forget: number | null) => void }} handlers forget は忘れる番目、null は覚えない
- * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createLearnDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "8px", padding: "10px 14px", maxWidth: "92vw",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(94vw, 720px)", maxHeight: "92dvh", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "learn";
   element.addEventListener("click", (e) => e.stopPropagation());
-  const title = document.createElement("div");
-  Object.assign(title.style, { color: THEME.accent, whiteSpace: "pre-wrap" });
-  const buttons = document.createElement("div");
-  Object.assign(buttons.style, { display: "flex", flexDirection: "column", gap: "6px" });
-  element.append(title, buttons);
-
-  /** @param {string} label @param {number | null} forget */
-  const button = (label, forget) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = label;
-    Object.assign(b.style, {
-      font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-      borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "40px", cursor: "pointer", textAlign: "left",
-    });
-    b.addEventListener("click", () => handlers.onLearn(forget));
-    return b;
-  };
 
   let shown = "";
   return {
     element,
-    update(state) {
-      const offer = state.status === "playing" ? state.skillOffer : null;
+    update(state, hidden) {
+      const offer = state.status === "playing" && !hidden ? state.skillOffer : null;
       const unit = offer && learnerOf(state, offer);
       element.style.display = offer && unit ? "flex" : "none";
       if (!offer || !unit) { shown = ""; return; }
       const key = `${offer.who}:${offer.skill}:${unit.skills.map((s) => s.id).join(",")}`;
       if (key === shown) return;
       shown = key;
-      const name = offer.who === "player" ? TEXT.you : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
-      title.textContent = TEXT.learnTitle(name, skillById(offer.skill).name);
-      buttons.replaceChildren(...unit.skills.map((s, i) => button(TEXT.learnForget(i, skillById(s.id).name), i)), button(TEXT.learnSkip, null));
+      const hero = offer.who === "player";
+      const name = hero ? TEXT.you : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
+      const grid = document.createElement("div");
+      Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "6px" });
+      grid.append(...unit.skills.map((s, i) => {
+        const b = card(T.learnForget(i, skillById(s.id).name), skillFacts(s.id, hero).lines, "button");
+        b.addEventListener("click", () => handlers.onLearn(i));
+        return b;
+      }));
+      const skip = card(T.learnSkip, [], "button");
+      skip.style.textAlign = "center";
+      skip.addEventListener("click", () => handlers.onLearn(null));
+      const fresh = card(skillById(offer.skill).name, skillFacts(offer.skill, hero).lines, "div");
+      fresh.style.borderColor = THEME.accent;
+      element.replaceChildren(
+        line(T.learnTitle(name, skillById(offer.skill).name), THEME.accent), line(T.learnNew, THEME.muted), fresh,
+        line(`${T.learnCurrent} — ${T.learnHint}`, THEME.muted), grid, skip,
+      );
+      element.scrollTop = 0;
     },
   };
+}
+
+/** @param {string} text @param {string} color @returns {HTMLElement} */
+function line(text, color) {
+  const el = document.createElement("div");
+  el.textContent = text;
+  el.style.color = color;
+  return el;
+}
+
+/**
+ * スキル 1 つの枠: 見出しと中身の行。
+ * @param {string} title
+ * @param {readonly string[]} lines
+ * @param {"button" | "div"} tag
+ * @returns {HTMLElement}
+ */
+function card(title, lines, tag) {
+  const el = document.createElement(tag);
+  if (el instanceof HTMLButtonElement) el.type = "button";
+  Object.assign(el.style, {
+    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
+    padding: "6px 10px", minHeight: "40px", textAlign: "left", cursor: tag === "button" ? "pointer" : "default", touchAction: "manipulation",
+  });
+  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
+  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em" });
+  el.append(line(title, THEME.text), ...(lines.length > 0 ? [body] : []));
+  return el;
 }

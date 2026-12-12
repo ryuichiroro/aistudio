@@ -8,8 +8,17 @@ import { mapColors } from "./scenery.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと中ボス・ボスの印も描く。
- * 中ボスの予兆が出たら（state.omen）、中ボスが生きている間は中ボスの部屋を枠で囲む（未探索でも。GD 26.5）。
+ * 地図に印を出す中ボス: 主人公が実際に見たもの（metTurn がある。化けている間は見たことにならない）。倒せば state から消えるので印も消える。
+ * @param {GameState} state
+ * @returns {import("../core/monster.js").Monster[]}
+ */
+export function metMidBosses(state) {
+  return state.monsters.filter((m) => m.home !== null && m.metTurn !== undefined && !m.disguised);
+}
+
+/**
+ * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと大ボスの印も描く。
+ * 中ボスの印は、実際に見てから（metMidBosses）倒すまで。予兆が出ても場所は分からない（GD 35.3）。
  * @param {HTMLCanvasElement} canvas
  * @param {GameState} state
  * @param {number} cellPx 1 以上の整数
@@ -44,16 +53,10 @@ export function drawMap(canvas, state, cellPx, full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
     for (const m of state.monsters) {
       if (m.disguised && seenAt(m)) mark(m, colors.item, MAP_VIEW.markSize.small); // 化けた中ボスはアイテムに見せる
-      else if ((m.home || speciesById(m.species).boss) && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
+      else if (speciesById(m.species).boss && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
     }
   }
-  if (state.omen && state.midRoom && state.monsters.some((m) => m.home)) {
-    const r = state.midRoom;
-    const line = Math.max(1, Math.round(cellPx * MAP_VIEW.omenLine));
-    ctx.strokeStyle = colors.guardian;
-    ctx.lineWidth = line;
-    ctx.strokeRect((r.x - 1) * cellPx + line / 2, (r.y - 1) * cellPx + line / 2, (r.w + 2) * cellPx - line, (r.h + 2) * cellPx - line);
-  }
+  for (const m of metMidBosses(state)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
   for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
   mark(state.player, colors.player, MAP_VIEW.markSize.big);
