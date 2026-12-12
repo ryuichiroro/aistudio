@@ -3,7 +3,7 @@ import { isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { covers, distance } from "./body.js";
 import { canStep, isWalkable } from "./map.js";
-import { canSee, sightLimit } from "./vision.js";
+import { heroSight } from "./vision.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
 import { directionsToward } from "./command.js";
 
@@ -69,6 +69,7 @@ export function skillArea(state, slot, dir) {
   const p = state.player;
   const range = skill.range ?? 1;
   if (skillNeedsDir(s.id) && !isDir(dir)) return [];
+  const sees = heroSight(state);
   const at = (/** @type {Point} */ c) => ({ x: c.x, y: c.y });
   switch (skill.kind) {
     case "strike": {
@@ -85,7 +86,7 @@ export function skillArea(state, slot, dir) {
         if (!canStep(state.map, cur, next)) break;
         cur = next;
         cells.push(cur);
-        if (!skill.pierce && state.monsters.some((m) => covers(m, cur) && canSee(state.map, p, m, sightLimit(state)))) break;
+        if (!skill.pierce && state.monsters.some((m) => covers(m, cur) && sees(m))) break;
       }
       return cells;
     }
@@ -98,7 +99,7 @@ export function skillArea(state, slot, dir) {
         const c = { x, y };
         if (distance(p, c) === 0) { if (skill.kind === "buff") cells.push(c); continue; }
         if (!isWalkable(state.map, c)) continue;
-        if (range > 1 ? canSee(state.map, p, c, sightLimit(state)) : canStep(state.map, p, c)) cells.push(c);
+        if (range > 1 ? sees(c) : canStep(state.map, p, c)) cells.push(c);
       }
       return cells;
     }

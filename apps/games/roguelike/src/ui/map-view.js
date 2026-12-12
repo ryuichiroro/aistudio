@@ -94,9 +94,10 @@ export function fullCellPx(board, map, zoomed) {
  * @returns {{ update: (state: GameState, open: boolean) => void }} open は全体マップを出すか。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
  */
 export function createMapViews(board, handlers) {
+  const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
   const mini = document.createElement("canvas");
   Object.assign(mini.style, {
-    position: "absolute", right: "4px", top: "4px", cursor: "pointer", imageRendering: "pixelated",
+    position: "absolute", right: "4px", top: "4px", cursor: "pointer", imageRendering: "pixelated", outline,
     background: MAP_VIEW.colors.background, opacity: String(MAP_VIEW.miniOpacity), borderRadius: `${THEME.radius}px`,
   });
   const fullBox = document.createElement("div");
@@ -112,7 +113,7 @@ export function createMapViews(board, handlers) {
   const fullCanvas = document.createElement("canvas");
   fullCanvas.style.imageRendering = "pixelated";
   const frame = document.createElement("div"); // 拡大した地図を動かして見る枠
-  Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box" });
+  Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
   const close = document.createElement("button");

@@ -10,7 +10,7 @@ import { canStep, tileAt } from "./map.js";
 import { isOccupied } from "./units.js";
 import { noAilments } from "./skills.js";
 import { noticeFoot } from "./items.js";
-import { canSee, sightLimit } from "./vision.js";
+import { heroSight } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
@@ -58,7 +58,7 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
   const p = state.player;
   if (skillNeedsDir(s.id) && !isDir(dir)) return null;
   const range = skill.range ?? 1;
-  const seen = state.monsters.filter((m) => canSee(state.map, p, m, sightLimit(state)));
+  const seen = state.monsters.filter(heroSight(state));
   switch (skill.kind) {
     case "strike": {
       const to = step(p, /** @type {Dir} */ (dir));

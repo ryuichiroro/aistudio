@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { visibleIndices, canSee, revealFrom } from "../src/core/vision.js";
+import { visibleIndices, canSee, revealFrom, partyView } from "../src/core/vision.js";
 import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
@@ -48,4 +48,25 @@ test("一度見たマスは既知マップに残る", () => {
   for (let i = 0; i < 2; i++) state = reduce(state, { type: "move", dir: "e" });
   assert.equal(state.seen[at(1, 1)], 1, "部屋を出ても残る");
   assert.equal(state.seen[at(5, 1)], 1, "通路の周りが増える");
+});
+
+test("歩いた通路では、知っている所の先まで見える。知らない所は見えず、部屋の中からは変わらない（GD 76 章）", () => {
+  const s = fromAscii(ROWS, { rooms: ROOMS });
+  const here = { ...s.player, x: 5, y: 2 };
+  const none = { ...s, player: here, seen: s.seen.map(() => 0) };
+  assert.deepEqual(partyView(none).sort((a, b) => a - b), visibleIndices(s.map, here).sort((a, b) => a - b));
+  const left = { ...none, seen: revealFrom(none.seen, s.map, { x: 2, y: 2 }) };
+  const view = new Set(partyView(left));
+  assert.ok(view.has(at(2, 2)) && view.has(at(1, 1)), "歩いてきた部屋");
+  assert.ok(!view.has(at(8, 2)), "まだ見ていない部屋");
+  const inRoom = { ...left, player: { ...s.player, x: 2, y: 2 } };
+  assert.deepEqual(partyView(inRoom), visibleIndices(s.map, inRoom.player));
+});
+
+test("曲がり角の先でも、歩いた通路の敵は見える", () => {
+  const s = fromAscii(["######", "#@...#", "####.#", "####m#", "######"], { rooms: [] });
+  const seen = s.map.tiles.map(() => 1);
+  const i = 3 * 6 + 4;
+  assert.ok(!partyView({ ...s, seen: seen.map(() => 0) }).includes(i));
+  assert.ok(partyView({ ...s, seen }).includes(i));
 });

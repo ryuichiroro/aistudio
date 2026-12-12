@@ -85,13 +85,13 @@ function bonusMark(n) {
 
 /**
  * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色。
- * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ
+ * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ。framePx は地図を囲む白い枠の太さ（CSS px、色は colors.frame）
  */
 export const MAP_VIEW = Object.freeze({
-  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5,
+  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, framePx: 2,
   markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2 }), numberPx: 14,
   colors: Object.freeze({
-    background: COLOR.void, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
+    background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
     item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
   }),
 });

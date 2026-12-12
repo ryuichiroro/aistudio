@@ -4,7 +4,7 @@ import { inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
 import { chebyshev } from "@kit/grid";
 import { cellsOf, inCells } from "./body.js";
-import { isSeeThrough } from "./map.js";
+import { isSeeThrough, isWalkable } from "./map.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 
@@ -83,13 +83,63 @@ export function sightLimit(state) {
   return info.style === "dark" ? info.sight + state.candles.filter((c) => c.lit).length : info.sight;
 }
 
+/** 知っている所をたどる向き（上下左右） */
+const SIDES = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
+
 /**
- * 主人公から見えるマスの添字（視界の上限込み）。
- * @param {{ map: DungeonMap, player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
+ * 通路にいるとき、知っている床をたどって VISION.knownSteps 歩までのマスと、その周りの知っているマス（GD 76 章。歩いた道は曲がり角の先まで見える）。
+ * @param {DungeonMap} map
+ * @param {readonly number[]} seen
+ * @param {Point} origin
+ * @returns {Set<number>}
+ */
+function knownAround(map, seen, origin) {
+  const start = { x: origin.x, y: origin.y };
+  const reached = new Set([toIndex(start, map.width)]);
+  /** @type {Set<number>} */
+  const found = new Set();
+  let edge = [start];
+  for (let step = 0; step <= VISION.knownSteps && edge.length > 0; step++) {
+    /** @type {Point[]} */
+    const next = [];
+    for (const p of edge) {
+      for (let y = p.y - 1; y <= p.y + 1; y++) for (let x = p.x - 1; x <= p.x + 1; x++) {
+        const i = toIndex({ x, y }, map.width);
+        if (inBounds({ x, y }, map.width, map.height) && seen[i] === 1) found.add(i);
+      }
+      for (const [dx, dy] of SIDES) {
+        const q = { x: p.x + dx, y: p.y + dy };
+        const i = toIndex(q, map.width);
+        if (!inBounds(q, map.width, map.height) || seen[i] !== 1 || reached.has(i) || !isWalkable(map, q)) continue;
+        reached.add(i);
+        next.push(q);
+      }
+    }
+    edge = next;
+  }
+  return found;
+}
+
+/**
+ * 主人公から見えるマスの添字（視界の上限込み）。通路では、知っている所の少し先まで見える（GD 76 章）。
+ * @param {{ map: DungeonMap, seen: readonly number[], player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
  * @returns {number[]}
  */
 export function partyView(state) {
-  return visibleIndices(state.map, state.player, sightLimit(state));
+  const limit = sightLimit(state);
+  const near = visibleIndices(state.map, state.player, limit);
+  if (limit !== undefined || roomAt(state.map, state.player)) return near;
+  return [...new Set([...near, ...knownAround(state.map, state.seen, state.player)])];
+}
+
+/**
+ * 主人公から駒やマスが見えるか（partyView と同じ範囲。画面に見えている相手をスキルで狙えるように）。
+ * @param {Parameters<typeof partyView>[0]} state
+ * @returns {(to: import("./body.js").Body) => boolean}
+ */
+export function heroSight(state) {
+  const seen = new Set(partyView(state));
+  return (to) => inCells(seen, to, state.map.width);
 }
 
 /**

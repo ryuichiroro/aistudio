@@ -26,8 +26,8 @@ export function cellNames(state, cell) {
   if (!inBounds(cell, map.width, map.height)) return [];
   const i = toIndex(cell, map.width);
   const visible = partyView(state).includes(i);
-  if (!visible && state.seen[i] !== 1) return [];
   const at = (/** @type {import("../core/body.js").Body} */ u) => covers(u, cell);
+  if (!visible && state.seen[i] !== 1 && !state.allies.some(at)) return [];
   /** @type {string[]} */
   const names = [];
   const effects = (/** @type {import("../core/monster.js").Monster} */ u) => { const list = unitEffects(state, u); if (list.length > 0) names.push(`　${list.map(effectChip).join("・")}`); };
@@ -37,9 +37,9 @@ export function cellNames(state, cell) {
       if (!m.disguised && !m.under) effects(m);
     }
     for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);
-    for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); }
     for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
   }
+  for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); } // 仲間はいつも見える（GD 76 章）
   const grave = graveAt(state, cell);
   if (grave) names.push(BOARD_TEXT.grave(grave.name));
   const n = (state.waypoints ?? []).findIndex(at);

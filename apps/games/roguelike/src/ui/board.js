@@ -106,7 +106,6 @@ export function createBoard(onResize) {
        * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key @param {number} [size] 体の一辺のマス数（大物は 2 倍で描き、占める 4 マスとぴったり重なる）
        */
       const drawActor = (frames, palette, x, y, key, size = 1) => {
-        if (!inCells(visible, { x, y, size }, width)) return;
         const o = fx?.offsets[key] ?? { x: 0, y: 0 };
         const pal = fx?.blinks[key] ? whitePalette(palette) : palette;
         const px = Math.round((x + o.x) * cell);
@@ -116,7 +115,7 @@ export function createBoard(onResize) {
       };
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
       const drawShiny = (m) => {
-        if (!m.shiny || !inCells(visible, m, width)) return;
+        if (!m.shiny) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
         drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x) * cell, (m.y + o.y) * cell, cell * sizeOf(m), scale * sizeOf(m));
       };
@@ -124,7 +123,7 @@ export function createBoard(onResize) {
       const drawRank = (m, back, style = MIGHTY_AURA) => {
         const mighty = isMighty(m);
         const ranked = hasAura(m);
-        if ((!mighty && !ranked) || !inCells(visible, m, width)) return;
+        if (!mighty && !ranked) return;
         const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
         const left = (m.x + o.x) * cell;
         const top = (m.y + o.y) * cell;
@@ -181,18 +180,16 @@ export function createBoard(onResize) {
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
         const aura = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
-        drawRank(m, true, aura);
+        if (seen) drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
-        drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), sizeOf(m));
+        if (seen) drawActor(frames, m.shiny ? sprite.shinyPalette : sprite.palette, m.x, m.y, String(m.id), sizeOf(m));
         ctx.globalAlpha = 1;
-        drawRank(m, false, aura);
-        drawShiny(m);
+        if (seen) { drawRank(m, false, aura); drawShiny(m); }
         if (seen && m.facing) drawMirror(ctx, m, cell, scale);
       }
-      for (const a of state.allies) {
+      for (const a of state.allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         const sprite = MONSTER_SPRITES[a.species];
-        if (!visible.has(a.y * width + a.x)) continue;
         const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 }; // 輪は踏み込みにも付いていく
         const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, Math.round((a.x + o.x) * cell), Math.round((a.y + o.y) * cell), cell, scale, front);
         const epic = wearsEpic(a.equipment) && !isMighty(a) && !hasAura(a); // もうオーラのある仲間には重ねない

@@ -60,8 +60,8 @@ export const RESTOCK = Object.freeze({ interval: 100, chance: 0.5 });
  */
 export const BEHAVIOR = Object.freeze({ wakeRange: 2, fleeBelow: 0.3, packSize: Object.freeze({ min: 2, max: 3 }) });
 
-/** 視界（GD 4 章）: 通路で見える距離 */
-export const VISION = Object.freeze({ corridorRadius: 1 });
+/** 視界（GD 4 章）: 通路で見える距離、通路から、知っている所をたどって見える歩数（GD 76 章） */
+export const VISION = Object.freeze({ corridorRadius: 1, knownSteps: 8 });
 
 /** ログに残す行数（表示は TEXT 側で最新数行） */
 export const LOG_LIMIT = 50;
