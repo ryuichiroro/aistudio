@@ -33,6 +33,11 @@ export const SFX = Object.freeze({
     { wave: "triangle", freq: 440, at: 480, duration: 300, volume: 0.6 }, { wave: "triangle", freq: 349, at: 780, duration: 300, volume: 0.6 },
     { wave: "triangle", freq: 294, freqEnd: 277, at: 1080, duration: 800, volume: 0.6 }, { wave: "square", freq: 175, at: 1080, duration: 700, volume: 0.15 },
   ]),
+  eat: sfx([ // 仲間を食べた: 噛み砕く音 3 回と、飲み込む低い音
+    { wave: "noise", freq: 1400, freqEnd: 300, duration: 110, volume: 0.6 }, { wave: "square", freq: 130, freqEnd: 70, duration: 100, volume: 0.35 },
+    { wave: "noise", freq: 1100, freqEnd: 250, at: 260, duration: 110, volume: 0.6 }, { wave: "square", freq: 120, freqEnd: 62, at: 260, duration: 100, volume: 0.35 },
+    { wave: "noise", freq: 1500, freqEnd: 220, at: 520, duration: 140, volume: 0.6 }, { wave: "triangle", freq: 180, freqEnd: 48, at: 820, duration: 380, volume: 0.8 },
+  ]),
   stairs: sfx([
     { wave: "triangle", freq: 523, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 392, at: 90, duration: 90, volume: 0.5 },
     { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },
@@ -96,4 +101,5 @@ export const MUSIC_SHEET = Object.freeze({
   normal: (theme, song) => `${theme}（${song}）`,
   /** @param {string} boss ボスの名前 @param {string} song 曲の名前 */
   boss: (boss, song) => `${boss}（${song}）`,
+  darkMeal: "仲間を食べたとき（darkMeal）",
 });

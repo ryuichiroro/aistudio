@@ -1,7 +1,7 @@
 // 音を鳴らすきっかけ（GD 14 章）: 前後の state と action から効果音と遅れ（P7 の演出と同じ時刻）を、state から BGM を決める。
 // 音の設定の保存もここ。DOM も音も使わない（鳴らすのは ui/sound.js）。
 import { createStore } from "@kit/storage";
-import { isSoundSettings } from "@kit/sound";
+import { isSoundSettings, parseTrack, songLength, stepSeconds } from "@kit/sound";
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
 import { eventTimes } from "./fx-timing.js";
@@ -31,6 +31,8 @@ export function soundCues(prev, next, action, speed) {
   const cues = [];
   /** @type {(name: SfxName, delay?: number) => void} */
   const cue = (name, delay = 0) => cues.push({ name, delay: delay / speed });
+  const ate = isMeal(prev, next, action);
+  if (ate) cue("eat");
   const times = eventTimes(next.events);
   next.events.forEach((e, i) => {
     const { start: base, hit } = times[i];
@@ -44,9 +46,9 @@ export function soundCues(prev, next, action, speed) {
       case "allyDown": cue("allyDown", hit); break;
       case "levelUp": cue("levelUp", base + FX.lunge.duration); break;
       case "damage": cue("hit", base); break;
-      case "effect": cue(e.effect === "blast" ? "blast" : "use", base); break;
+      case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", base); break;
       case "bossRoom": cue("bossAppear", base); break;
-      case "heal": cue("heal", base); break;
+      case "heal": if (!ate) cue("heal", base); break; // 食べたときは明るい音を鳴らさない
       case "skill": cue("skill", base); break;
     }
   });
@@ -131,4 +133,24 @@ export function togglePauseOnBlur(s) {
  */
 export function toggleMute(s, channel) {
   return { ...s, [channel]: { ...s[channel], muted: !s[channel].muted } };
+}
+
+/**
+ * この 1 手で仲間を食べたか（GD 48 章。眠っていて食べられなかったターンは除く）。
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @param {Action} action
+ * @returns {boolean}
+ */
+export function isMeal(prev, next, action) {
+  return action.type === "eat" && prev.allies.some((a) => a.id === action.id) && !next.allies.some((a) => a.id === action.id) && prev.player.ail.sleep === 0;
+}
+
+/**
+ * 曲 1 周の長さ（ミリ秒）。
+ * @param {import("@kit/sound").Song} song
+ * @returns {number}
+ */
+export function songMs(song) {
+  return songLength(song.tracks.map((t) => parseTrack(t.notes))) * stepSeconds(song.bpm, song.stepsPerBeat) * 1000;
 }

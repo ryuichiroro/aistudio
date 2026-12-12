@@ -2,8 +2,8 @@
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { MUSIC_FADE_MS, SFX } from "../data/sound.js";
-import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
-import { chooseMusic, createSoundSettingsStore, soundCues } from "./sound-cues.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -26,6 +26,8 @@ export function createGameSound(root, handlers) {
   let current = null;
   let menuKey = "";
   let panelOpen = false;
+  /** 出来事の曲が流れている間のタイマー（終わったら current に戻す） @type {ReturnType<typeof setTimeout> | null} */
+  let eventTimer = null;
 
   let page = { visible: true, focused: true };
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
@@ -48,13 +50,29 @@ export function createGameSound(root, handlers) {
   });
   root.append(panel.element);
 
+  /** current の曲を流す（止めるなら止める） */
+  const playCurrent = () => {
+    const fadeMs = eventTimer !== null ? MUSIC_FADE_MS : 0;
+    if (eventTimer !== null) clearTimeout(eventTimer);
+    eventTimer = null;
+    if (!current || current.kind === "stop") engine.stopMusic({ fadeMs });
+    else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
+  };
+  /** 出来事の曲を 1 周流し、終わったら current に戻す @param {import("@kit/sound").Song} song */
+  const playEvent = (song) => {
+    if (eventTimer !== null) clearTimeout(eventTimer);
+    engine.playMusic(song, { fadeMs: MUSIC_FADE_MS });
+    eventTimer = setTimeout(playCurrent, songMs(song));
+  };
+
   return {
     /**
-     * reduce の前後で効果音を鳴らす。speed は早送りの倍率。
+     * reduce の前後で効果音を鳴らす。仲間を食べたら不気味な曲を 1 周流す（GD 48.1）。speed は早送りの倍率。
      * @param {GameState} prev @param {GameState} next @param {Action} action @param {number} speed
      */
     effects(prev, next, action, speed) {
       for (const c of soundCues(prev, next, action, speed)) engine.playEffect(SFX[c.name], c.delay);
+      if (isMeal(prev, next, action)) playEvent(EVENT_SONGS.darkMeal);
     },
     /**
      * 描き直すたびに呼ぶ: BGM の切り替え、画面（持ち物・仲間・地図・ステータス・設定）の開閉の音、設定画面の表示。
@@ -68,8 +86,7 @@ export function createGameSound(root, handlers) {
       seen = state;
       if (choice) {
         current = choice;
-        if (choice.kind === "stop") engine.stopMusic();
-        else engine.playMusic(choice.kind === "boss" ? BOSS_SONGS[choice.song] : NORMAL_SONGS[choice.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
+        if (choice.kind !== "stop" || eventTimer === null) playCurrent(); // 食べて倒れたときは、不気味な曲が終わってから止める
       }
       if (menus !== menuKey) { if (menuKey !== "") engine.playEffect(SFX.menu); menuKey = menus; }
       panelOpen = soundOpen;

@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { chooseMusic, createSoundSettingsStore, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
+import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
 import { NUSHI_SONG } from "../src/data/nushi.js";
-import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
 import { THEMES, floorSong, themeById } from "../src/data/themes/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
@@ -21,7 +21,7 @@ const memory = () => {
 test("曲は通常 9・ボス 5 + ぬしの緊急曲 1。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 9);
   assert.equal(Object.keys(BOSS_SONGS).length, 6);
-  for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS)]) {
+  for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
     assert.ok(loop > 0 && loop % 16 === 0);
@@ -134,4 +134,18 @@ test("ぬしがいる階では緊急の曲、いなくなったら景色の曲�
   assert.ok(BOSS_SONGS[NUSHI_SONG]);
   assert.equal(chooseMusic(withNushi, { ...withNushi, turn: withNushi.turn + 1 }, true, alarm), null, "いる間はそのまま");
   assert.deepEqual(chooseMusic(withNushi, { ...s, turn: s.turn + 2 }, true, alarm), normal, "倒したら戻る");
+});
+
+test("仲間を食べたとき: 噛む音だけで回復の音は鳴らさず、曲は 1 周 10〜20 秒。眠っていて食べられなければ鳴らない", () => {
+  const s = fromAscii(["#####", "#@M.#", "#####"]);
+  s.player.hp = 1;
+  const action = /** @type {const} */ ({ type: "eat", id: s.allies[0].id });
+  const next = reduce(s, action);
+  assert.ok(isMeal(s, next, action));
+  const names = soundCues(s, next, action, 1).map((c) => c.name);
+  assert.ok(names.includes("eat") && !names.includes("heal") && !names.includes("use"));
+  const ms = songMs(EVENT_SONGS.darkMeal);
+  assert.ok(ms > 10000 && ms < 20000, String(ms));
+  s.player.ail.sleep = 2;
+  assert.ok(!isMeal(s, reduce(s, action), action));
 });

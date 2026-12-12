@@ -1,6 +1,6 @@
 // 開発用ページの曲の試聴（GD 23 章）: 景色ごとの通常曲とボス曲を押して流し、切り替えはフェードで重ねる。描画と再生のみ。
 import { createSound } from "@kit/sound";
-import { BOSS_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../data/music/index.js";
 import { BOSSES } from "../data/bosses.js";
 import { speciesById } from "../data/monsters.js";
 import { MUSIC_FADE_MS, MUSIC_SHEET } from "../data/sound.js";
@@ -31,6 +31,7 @@ export function createMusicSheet() {
   row.append(
     ...THEMES.flatMap((t) => [t.song, ...(t.songs ?? [])].map((id) => button(MUSIC_SHEET.normal(t.name, id), () => sound.playMusic(NORMAL_SONGS[id], { fadeMs: MUSIC_FADE_MS })))),
     ...BOSSES.map((b) => button(MUSIC_SHEET.boss(speciesById(b.species).name, b.song), () => sound.playMusic(BOSS_SONGS[b.song], { fadeMs: MUSIC_FADE_MS }))),
+    button(MUSIC_SHEET.darkMeal, () => sound.playMusic(EVENT_SONGS.darkMeal, { fadeMs: MUSIC_FADE_MS })),
     button(MUSIC_SHEET.stop, () => sound.stopMusic({ fadeMs: MUSIC_FADE_MS })),
   );
   el.append(h, row);
