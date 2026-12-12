@@ -1,10 +1,10 @@
 // 情報パネルとキーの表示（GD 37 章）の数値と文言。
 
-/** @typedef {"auto" | "always" | "never"} KeyHints キーの表示: 自動（キーボードで操作しているときだけ）/ 常に表示 / 表示しない */
+/** @typedef {"never" | "always"} KeyHints キーの表示: 表示しない / 常に表示 */
 /** @typedef {"items" | "allies" | "log"} PanelTab */
 
 /** 設定を切り替える順 @type {readonly KeyHints[]} */
-export const KEY_HINTS = Object.freeze(["auto", "always", "never"]);
+export const KEY_HINTS = Object.freeze(["never", "always"]);
 
 /** スマホとみなす条件（指で操作し、マウスを乗せられない） */
 export const PHONE_QUERY = "(hover: none) and (pointer: coarse)";
@@ -20,6 +20,6 @@ export const ALLY_SKILLS = Object.freeze({ fontSize: "0.75em", offOpacity: "0.5"
 
 export const PANEL_TEXT = Object.freeze({
   keyHintsSetting: "キーの表示",
-  keyHints: Object.freeze({ auto: "自動", always: "常に表示", never: "表示しない" }),
+  keyHints: Object.freeze({ never: "表示しない", always: "常に表示" }),
   logTitle: "ログ",
 });

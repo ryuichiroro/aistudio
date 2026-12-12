@@ -5,7 +5,7 @@ import { CONTROL_SETTINGS } from "../data/view.js";
 
 /** @typedef {"ask" | "auto" | "leave"} ItemStep アイテムに乗ったとき: 確認する / 自動で拾う / 拾わない */
 /** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean, keyHints: import("../data/panel.js").KeyHints }} ControlSettings */
-/** @typedef {Partial<ControlSettings> & { showPad: boolean, autoPickup?: boolean }} StoredSettings 保存されている形。autoPickup は前の版の「自動で拾う」 */
+/** @typedef {Partial<Omit<ControlSettings, "keyHints">> & { showPad: boolean, autoPickup?: boolean, keyHints?: ControlSettings["keyHints"] | "auto" }} StoredSettings 保存されている形。autoPickup は前の版の「自動で拾う」、keyHints の auto は前の版の「自動」 */
 
 /** 設定を切り替える順 @type {readonly ItemStep[]} */
 export const ITEM_STEPS = Object.freeze(["ask", "auto", "leave"]);
@@ -19,7 +19,7 @@ export function isControlSettings(v) {
   if (v === null || typeof v !== "object") return false;
   const s = /** @type {any} */ (v);
   const flag = (/** @type {unknown} */ x) => x === undefined || typeof x === "boolean";
-  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep)) && (s.keyHints === undefined || KEY_HINTS.includes(s.keyHints));
+  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep)) && (s.keyHints === undefined || s.keyHints === "auto" || KEY_HINTS.includes(s.keyHints));
 }
 
 /**
@@ -34,13 +34,13 @@ export function createControlSettingsStore(storage) {
 }
 
 /**
- * 保存した設定を読み、足りない項目を既定値で埋める。前の版で「自動で拾う」が OFF なら「拾わない」にする（ON は標準だったので、今の標準にする）。
+ * 保存した設定を読み、足りない項目を既定値で埋める。前の版で「自動で拾う」が OFF なら「拾わない」にする（ON は標準だったので、今の標準にする）。キーの表示の「自動」は「表示しない」にする（GD 85 章）。
  * @param {{ load: () => StoredSettings }} store
  * @returns {ControlSettings}
  */
 export function loadControlSettings(store) {
-  const { autoPickup, ...saved } = store.load();
-  return { ...CONTROL_SETTINGS.defaults, ...(autoPickup === false ? { itemStep: /** @type {const} */ ("leave") } : {}), ...saved };
+  const { autoPickup, keyHints = CONTROL_SETTINGS.defaults.keyHints, ...saved } = store.load();
+  return { ...CONTROL_SETTINGS.defaults, ...(autoPickup === false ? { itemStep: /** @type {const} */ ("leave") } : {}), ...saved, keyHints: keyHints === "auto" ? "never" : keyHints };
 }
 
 /**

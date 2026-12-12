@@ -18,7 +18,7 @@ import { createGameSound } from "./ui/sound.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpView } from "./ui/play-text.js";
 import { createControlSettingsStore, loadControlSettings } from "./ui/control-settings.js";
-import { watchKeyHints } from "./input/key-hints.js";
+import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
@@ -69,13 +69,11 @@ const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
-/** キーの表示（GD 37.1）: 最後の操作がキーボードか見張る */
-const keyHints = watchKeyHints({ target: window, phone, setting: () => settings.keyHints, onChange: () => redraw() });
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
+  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -132,7 +130,7 @@ const settingRows = createSettingRows((change) => { Object.assign(settings, chan
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
 
 function redraw() {
-  view.keys = keyHints.visible();
+  view.keys = keyHintsVisible(settings.keyHints, phone);
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);

@@ -1,7 +1,7 @@
 // 画面の表示の整理（GD 37 章）: キーの表示の切り替えと、中身の量で盤面の拡大率が変わらないこと。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keyHintsVisible, watchKeyHints } from "../src/input/key-hints.js";
+import { keyHintsVisible } from "../src/input/key-hints.js";
 import { keyParts, plainText } from "../src/ui/key-text.js";
 import { createControlSettingsStore, loadControlSettings, nextKeyHints } from "../src/ui/control-settings.js";
 import { applyLayout, initLayout, layoutPlan } from "../src/ui/layout.js";
@@ -24,32 +24,8 @@ const SCREENS = [[360, 640, 3], [375, 667, 2], [390, 844, 3], [412, 915, 2.6], [
 /** @param {number} w @param {number} h @param {number} ratio 盤面の px からその画面の拡大率（board.js と同じ計算） */
 const scaleOf = (w, h, ratio) => fitScale(Math.floor(w * ratio), Math.floor(h * ratio), 16, BOARD_VIEW.minCells, (BOARD_VIEW.maxCellPx * ratio) / 16);
 
-test("キーの表示: 自動はキーボードのときだけ。常に表示・表示しないは操作によらない。スマホでは常に隠す", () => {
-  for (const [setting, byKeyboard, shown] of /** @type {const} */ ([["auto", true, true], ["auto", false, false], ["always", false, true], ["always", true, true], ["never", true, false], ["never", false, false]])) {
-    assert.equal(keyHintsVisible(setting, byKeyboard, false), shown, `${setting} ${byKeyboard}`);
-    assert.equal(keyHintsVisible(setting, byKeyboard, true), false, `スマホ ${setting} ${byKeyboard}`);
-  }
-});
-
-test("キーの表示: キーを押すと出て、マウスかタップで隠れる。変わったときだけ知らせる", () => {
-  const target = new EventTarget();
-  let changes = 0;
-  /** @type {import("../src/data/panel.js").KeyHints} */
-  let setting = "auto";
-  const hints = watchKeyHints({ target, phone: false, setting: () => setting, onChange: () => { changes++; } });
-  const key = (extra = {}) => target.dispatchEvent(Object.assign(new Event("keydown"), extra));
-  const tap = () => target.dispatchEvent(new Event("pointerdown"));
-  assert.equal(hints.visible(), false, "最初は隠す");
-  key({ ctrlKey: true });
-  assert.equal(hints.visible(), false, "ブラウザのショートカットでは出さない");
-  key(); key();
-  assert.deepEqual([hints.visible(), changes], [true, 1]);
-  tap(); tap();
-  assert.deepEqual([hints.visible(), changes], [false, 2]);
-  setting = "always";
-  assert.equal(hints.visible(), true);
-  key(); tap();
-  assert.equal(changes, 2, "常に表示では変わらない");
+test("キーの表示: 設定が「常に表示」のときだけ出す。スマホでは常に隠す（GD 85 章）", () => {
+  assert.deepEqual(KEY_HINTS.map((s) => [s, keyHintsVisible(s, false), keyHintsVisible(s, true)]), [["never", false, false], ["always", true, false]]);
 });
 
 test("キーの表示の文言: 隠すとキーの部分だけが消え、印は残らない", () => {
@@ -77,14 +53,16 @@ test("キーの表示: 足元の確認の見出しは、隠すとアイテムの
   }
 });
 
-test("キーの表示: 設定は 3 つを順に切り替わり、保存される。持ち物の番号キーの割り当ては残っている", () => {
+test("キーの表示: 設定は 2 つを切り替わり、保存される。持ち物の番号キーの割り当ては残っている", () => {
   assert.deepEqual([...KEY_HINTS, KEY_HINTS[0]].slice(1), KEY_HINTS.map(nextKeyHints));
-  assert.equal(CONTROL_SETTINGS.defaults.keyHints, "auto");
+  assert.equal(CONTROL_SETTINGS.defaults.keyHints, "never");
   /** @type {Map<string, string>} */
   const kept = new Map();
   const store = createControlSettingsStore({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } });
-  store.save({ ...CONTROL_SETTINGS.defaults, keyHints: "never" });
-  assert.equal(loadControlSettings(store).keyHints, "never");
+  store.save({ ...CONTROL_SETTINGS.defaults, keyHints: "always" });
+  assert.equal(loadControlSettings(store).keyHints, "always");
+  store.save({ ...CONTROL_SETTINGS.defaults, showPad: true, keyHints: "auto" });
+  assert.deepEqual([loadControlSettings(store).keyHints, loadControlSettings(store).showPad], ["never", true], "前の版の「自動」は表示しない。ほかの設定は残る");
   const slots = Object.values(KEY_BINDINGS).flatMap((a) => (a.type === "slot" ? [a.index] : []));
   assert.deepEqual([...new Set(slots)].sort((a, b) => a - b), Array.from({ length: INVENTORY_MAX }, (_, i) => i));
 });
