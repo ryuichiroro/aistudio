@@ -70,6 +70,7 @@ export function createFx(options) {
             add({ kind: "popup", at: e.to, text: FX_TEXT.damage(e.damage), color }, FX.popup.duration, hitAt);
             break;
           }
+          case "allyDown": add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2); break;
           case "defeat":
             add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2);
             if (e.boss) {

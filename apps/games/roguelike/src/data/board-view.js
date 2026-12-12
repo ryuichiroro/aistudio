@@ -37,6 +37,8 @@ export const BOARD_TEXT = Object.freeze({
   armored: (name, armor) => `${name}（鎧 ${armor} 層）`,
   /** @param {string} name */
   guarded: (name) => `${name}（守りが固い）`,
+  /** @param {string} name */
+  grave: (name) => `${name}の墓`,
   stairs: "下への階段",
   stairsSealed: "封印された階段",
   /** @param {string} name */

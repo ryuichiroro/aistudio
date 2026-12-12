@@ -3,8 +3,8 @@ import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { pushLog } from "./log.js";
-import { itemAt } from "./items.js";
-import { clampHp } from "./equipment.js";
+import { itemAt, pickUp } from "./items.js";
+import { clampHp, equip } from "./equipment.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./equipment.js").EquipSlot} EquipSlot */
@@ -47,4 +47,34 @@ export function swapItem(draft, give) {
   }
   draft.items[at] = { kind: given, x: p.x, y: p.y };
   pushLog(draft, MESSAGES.swapped(itemById(given).name, itemById(take).name));
+}
+
+/**
+ * 足元のアイテムを主人公がその場で装備できるか（足元が装備品なら、持ち物がいっぱいでもできる）。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function canWear(state) {
+  const foot = itemAt(state, state.player);
+  return foot !== null && itemById(foot).effect === "equip";
+}
+
+/**
+ * 足元の装備品を主人公が装備する（canWear のときだけ呼ぶ）。外した品は持ち物に入れ、いっぱいなら足元に置く。
+ * @param {GameState} draft
+ */
+export function wearItem(draft) {
+  const p = draft.player;
+  if (draft.inventory.length < INVENTORY_MAX) {
+    pickUp(draft);
+    equip(draft, draft.inventory.length - 1, "player");
+    return;
+  }
+  const at = draft.items.findIndex((it) => it.x === p.x && it.y === p.y);
+  const item = itemById(draft.items[at].kind);
+  const slot = /** @type {EquipSlot} */ (item.slot);
+  const old = p.equipment[slot];
+  if (old) { swapItem(draft, { slot }); } // いっぱいなので、外した品が足元に残り、足元の品を着ける
+  else { draft.items.splice(at, 1); p.equipment[slot] = item.id; clampHp(draft, "player"); }
+  pushLog(draft, MESSAGES.equipped(MESSAGES.you, item.name));
 }

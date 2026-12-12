@@ -10,7 +10,8 @@ import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, midBossDown, parryAttack } from "./midboss-guard.js";
 import { gateHit } from "./boss-gate.js";
-import { dropCellNear, returnEquipment } from "./equipment.js";
+import { buryAlly } from "./graves.js";
+import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
 import { EXP_SHARE } from "../data/rules.js";
 import { reviveHero } from "./revive.js";
@@ -101,7 +102,7 @@ export function enemyAttack(draft, rng, m, target) {
 }
 
 /**
- * プレイヤーか仲間に damage を与える（スキルの眠りは覚める。不屈の護符なら HP 1 で耐えることがある）。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱（装備は戻る）。
+ * プレイヤーか仲間に damage を与える（スキルの眠りは覚める。不屈の護符なら HP 1 で耐えることがある）。プレイヤーの HP が 0 ならゲームオーバー、仲間なら離脱（墓が立ち、装備はそのまわりに落ちる）。
  * @param {GameState} draft
  * @param {Player | Ally} target
  * @param {number} damage
@@ -125,9 +126,8 @@ export function hurtParty(draft, target, damage) {
   }
   const ally = /** @type {Ally} */ (target);
   draft.allies.splice(draft.allies.indexOf(ally), 1);
-  returnEquipment(draft, ally);
+  buryAlly(draft, ally);
   draft.fallen = ally;
-  pushLog(draft, MESSAGES.allyDown(monsterName(ally)));
 }
 
 /**

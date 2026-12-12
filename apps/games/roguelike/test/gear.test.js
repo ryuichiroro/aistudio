@@ -20,18 +20,18 @@ function setup(kinds) {
   return s;
 }
 
-test("装備すると能力値に補正が入り、持ち物から消えて 1 ターン使う。外すと戻る", () => {
+test("装備すると能力値に補正が入り、持ち物から消える。外すと戻る。どちらもターンを使わない", () => {
   const s = setup(["herb", "club"]);
   const on = reduce(s, { type: "equip", index: 1, target: "player" });
   assert.equal(on.player.equipment.weapon, "club");
   assert.equal(playerPower(on).atk, playerStats(1).atk + 3);
   assert.deepEqual(on.inventory, ["herb"]);
-  assert.equal(on.turn, 1);
+  assert.deepEqual([on.turn, on.rngState, on.monsters], [0, s.rngState, s.monsters], "敵も乱数も動かない");
   const off = reduce(on, { type: "unequip", target: "player", slot: "weapon" });
   assert.equal(off.player.equipment.weapon, null);
   assert.equal(playerPower(off).atk, playerStats(1).atk);
   assert.deepEqual(off.inventory, ["herb", "club"]);
-  assert.equal(off.turn, 2);
+  assert.equal(off.turn, 0);
 });
 
 test("防具は防御に補正が入る。仲間にも装備できる", () => {
@@ -80,14 +80,14 @@ test("お別れで装備が持ち物に戻る。いっぱいなら足元、足�
   assert.equal(dropped.map.tiles[dropped.items[1].y * dropped.map.width + dropped.items[1].x], 1);
 });
 
-test("離脱した仲間の装備も持ち物に戻る", () => {
+test("倒れた仲間の装備は墓のそばに落ちる", () => {
   let s = fromAscii(["#########", "#@......#", "#....Mk.#", "#.......#", "#########"], { rooms: [{ x: 1, y: 1, w: 7, h: 3 }], level: 8 });
   s.allies[0].hp = 1;
   s.allies[0].level = 1;
   s.allies[0].equipment.weapon = "club";
   for (let i = 0; i < 20 && s.allies.length > 0; i++) s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999 } };
   assert.equal(s.allies.length, 0);
-  assert.ok(s.inventory.includes("club"));
+  assert.ok(s.items.some((it) => it.kind === "club") && !s.inventory.includes("club"));
 });
 
 test("腹持ちの帯で満腹度の減りが半分、癒やしの腕輪で自然回復が 2 倍、絆の首飾りで仲間率が上がる", () => {

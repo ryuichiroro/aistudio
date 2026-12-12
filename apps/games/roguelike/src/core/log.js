@@ -17,6 +17,7 @@ export function pushLog(draft, text) {
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
  * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number }
  *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string }
+ *   | { kind: "allyDown", at: Point, id: number }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
  *   | { kind: "heal", unit: UnitRef, amount: number }
  *   | { kind: "bossRoom", name: string }
@@ -28,6 +29,7 @@ export function pushLog(draft, text) {
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章）。floor は階に入った（景色の名前を出す）。
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき覚えたスキルの id。GD 35.1）。
+ * allyDown は仲間が倒れた（GD 43 章）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

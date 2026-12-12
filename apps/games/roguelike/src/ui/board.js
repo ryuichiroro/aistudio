@@ -2,7 +2,7 @@
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -117,6 +117,10 @@ export function createBoard(onResize) {
         if (e.kind !== "fallen") continue;
         const down = MONSTER_SPRITES[e.species]?.down;
         if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * FX.bossScale), Math.round((e.at.x - (FX.bossScale - 1) / 2) * cell), Math.round((e.at.y - (FX.bossScale - 1)) * cell));
+      }
+      for (const g of state.graves ?? []) {
+        const isVisible = visible.has(g.y * width + g.x);
+        if (isVisible || state.seen[g.y * width + g.x] === 1) ctx.drawImage(spriteCanvas(GRAVE_SPRITE.rows, isVisible ? GRAVE_SPRITE.palettes.lit : GRAVE_SPRITE.palettes.seen, scale), g.x * cell, g.y * cell);
       }
       drawFloorMarks(ctx, state, (x, y) => visible.has(y * width + x), cell, scale, timeMs);
       const disguises = state.monsters.flatMap((m) => (m.disguised ? [{ kind: uniqueMidBoss(m.species)?.disguise ?? "", x: m.x, y: m.y }] : [])); // 化けた中ボスはアイテムに見せる

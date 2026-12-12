@@ -20,7 +20,7 @@ import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
-import { canSwap, swapItem } from "./footing.js";
+import { canSwap, canWear, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
@@ -65,6 +65,7 @@ import { reveal } from "./midboss-guard.js";
  * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
  * @property {import("./midboss-guard.js").Mark[]} [marks] 中ボスが床に出した糸と花の芽（GD 34 章。階に入ると消える）
  * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
+ * @property {import("./graves.js").Grave[]} [graves] この階の仲間の墓（GD 43 章。階に入ると消える）
  * @property {import("./monster.js").Ally | null} [fallen] いちばん最後に倒れた仲間（帰り鈴で呼び戻す。GD 40 章）
  * @property {boolean} [charm] なつき団子が効いているか（次に倒した普通の敵が必ず仲間になりたがる）
  * @property {number} nextId 次に出すモンスターの id
@@ -93,7 +94,7 @@ import { reveal } from "./midboss-guard.js";
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir }
- *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive }
+ *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear" }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
@@ -105,10 +106,10 @@ import { reveal } from "./midboss-guard.js";
  *   | { type: "skill", slot: number, dir?: Dir }
  *   | { type: "restart", seed: number }} Action
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
- * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。
+ * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
- * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip は 1 ターン使う（外せないときはログだけでターンを使わない）。
+ * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
@@ -116,7 +117,7 @@ import { reveal } from "./midboss-guard.js";
  */
 
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "equip", "attack", "pickup", "drop", "skill", "swap"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap"]);
 
 /**
  * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。
@@ -152,6 +153,18 @@ export function createGame(seed, options = {}) {
 }
 
 /**
+ * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
+ * @param {GameState} state
+ * @param {(draft: GameState) => void} change
+ * @returns {GameState}
+ */
+function instant(state, change) {
+  const draft = copyState(state);
+  change(draft);
+  return draft;
+}
+
+/**
  * action を適用した次の状態。行えない action や不明な action は同じ state をそのまま返す（ターンを消費しない）。
  * @param {GameState} state
  * @param {Action} action
@@ -163,9 +176,7 @@ export function reduce(state, action) {
   }
   if (state.skillOffer) {
     if (action.type !== "learn") return state;
-    const draft = copyState(state);
-    answerLearn(draft, action.forget);
-    return draft;
+    return instant(state, (draft) => answerLearn(draft, action.forget));
   }
   if (state.offer) {
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;
@@ -180,10 +191,7 @@ export function reduce(state, action) {
     return next === closed ? state : next;
   }
   if (action.type === "pickup" && action.free) {
-    if (!canPickUp(state)) return state;
-    const draft = copyState(state);
-    pickUp(draft);
-    return draft;
+    return canPickUp(state) ? instant(state, pickUp) : state;
   }
   if (state.player.ail.sleep > 0 && TURN_ACTIONS.includes(action.type)) {
     return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(MESSAGES.you)); });
@@ -244,17 +252,17 @@ export function reduce(state, action) {
       return canPickUp(state) ? playTurn(state, pickUp) : state;
     case "swap":
       return canSwap(state, action.give) ? playTurn(state, (draft) => swapItem(draft, action.give)) : state;
+    case "wear":
+      return canWear(state) ? instant(state, wearItem) : state;
     case "drop":
       return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
     case "equip":
       if (!canEquip(state, action.index, action.target)) return state;
-      return playTurn(state, (draft) => equip(draft, action.index, action.target));
+      return instant(state, (draft) => equip(draft, action.index, action.target));
     case "unequip": {
       const unit = wearerOf(state, action.target);
       if (!unit || !unit.equipment[action.slot]) return state;
-      const draft = copyState(state);
-      if (!unequip(draft, action.target, action.slot)) return draft; // いっぱいで外せない: ログだけ
-      return playTurn(state, (d) => { unequip(d, action.target, action.slot); });
+      return instant(state, (draft) => { unequip(draft, action.target, action.slot); }); // いっぱいで外せなければログだけ
     }
     case "skillToggle": {
       const i = state.allies.findIndex((a) => a.id === action.id);
@@ -266,9 +274,7 @@ export function reduce(state, action) {
     case "tactic": return setTactic(state, action.id, action.tactic);
     case "farewell": {
       if (!state.allies.some((a) => a.id === action.id)) return state;
-      const draft = copyState(state);
-      farewell(draft, action.id);
-      return draft;
+      return instant(state, (draft) => farewell(draft, action.id));
     }
     case "descend": {
       if (tileAt(state.map, state.player) !== TILE.stairs || state.floor >= FLOORS.last) return state;

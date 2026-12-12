@@ -26,6 +26,7 @@ import { MAYUNONUSHI2_SPRITE } from "./mayunonushi2.js";
 import { MAYUQUEEN_SPRITE } from "./mayuqueen.js";
 import { SUMIKUI_SPRITE } from "./sumikui.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
+import { GRAVE, GRAVE_PALETTE, GRAVE_SEEN_PALETTE } from "./grave.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
 import { KAZEKIRI_SPRITE } from "./kazekiri.js";
 import { NEMURITAKE_SPRITE } from "./nemuritake.js";
@@ -90,6 +91,9 @@ export const BOSS_TILES = Object.freeze({
   floor: BOSS_FLOOR, wall: BOSS_WALL, pillar: BOSS_PILLAR, candle: BOSS_CANDLE, circle: BOSS_CIRCLE,
   candleFrameMs: 160, candleEvery: 3,
 });
+
+/** 仲間の墓（GD 43 章） */
+export const GRAVE_SPRITE = Object.freeze({ rows: GRAVE, palettes: Object.freeze({ lit: GRAVE_PALETTE, seen: GRAVE_SEEN_PALETTE }) });
 
 /** 封印された階段に重ねる絵（中ボスがいる間） */
 export const SEAL_SPRITE = Object.freeze({ rows: SEAL, palettes: Object.freeze({ lit: SEAL_PALETTE, seen: SEAL_SEEN_PALETTE }) });

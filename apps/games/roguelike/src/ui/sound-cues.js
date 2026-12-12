@@ -39,6 +39,7 @@ export function soundCues(prev, next, action, speed) {
         cue(!e.hit ? "miss" : e.target === "player" ? "hurt" : "hit", base + hitAt);
         break;
       case "defeat": cue("defeat", base + hitAt); break;
+      case "allyDown": cue("allyDown", base + hitAt); break;
       case "levelUp": cue("levelUp", base + FX.lunge.duration); break;
       case "damage": cue("hit", base); break;
       case "effect": cue(e.effect === "blast" ? "blast" : "use", base); break;
@@ -52,7 +53,7 @@ export function soundCues(prev, next, action, speed) {
   if (sameFloor && stairsSealed(prev) && !stairsSealed(next)) cue("unseal", FX.defeat.duration);
   if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
   if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
-  if ((action.type === "equip" || action.type === "unequip") && next.turn !== prev.turn) cue("equip");
+  if ((action.type === "equip" || action.type === "wear" || action.type === "unequip") && gearKey(next) !== gearKey(prev)) cue("equip");
   if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage")) cue("use");
   if (sameFloor && action.type !== "use" && action.type !== "unequip" && next.inventory.length > prev.inventory.length) cue("pickup");
   if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
@@ -62,6 +63,9 @@ export function soundCues(prev, next, action, speed) {
   const seen = {};
   return cues.filter((c) => (seen[c.name] = (seen[c.name] ?? 0) + 1) <= SFX_LIMIT.maxSame);
 }
+
+/** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */
+const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) => a.equipment)]);
 
 /**
  * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、

@@ -35,6 +35,7 @@ export function isSavedGame(v) {
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
   if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;
   if (!(v.fallen === undefined || v.fallen === null || obj(v.fallen)) || !(v.charm === undefined || typeof v.charm === "boolean")) return false;
+  if (!(v.graves === undefined || (Array.isArray(v.graves) && v.graves.every((g) => obj(g) && int(g.x) && int(g.y) && int(g.id) && typeof g.name === "string")))) return false;
   if (!Array.isArray(v.trail) || !v.trail.every((p) => obj(p) && int(p.x) && int(p.y))) return false;
   return typeof v.recruitBonus === "number" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
 }

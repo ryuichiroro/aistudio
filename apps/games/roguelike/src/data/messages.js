@@ -101,6 +101,8 @@ export const MESSAGES = Object.freeze({
   enemyMissAlly: (enemy, ally) => `${ally}は${enemy}の攻撃をかわした。`,
   /** @param {string} ally */
   allyDown: (ally) => `${ally}は倒れて、冒険から離れていった……`,
+  /** @param {string} item */
+  graveDrop: (item) => `墓のそばに${item}が落ちた。`,
   /** @param {string} ally @param {number} level @param {string} gains statGains の文（なければ空） */
   allyLevelUp: (ally, level, gains) => `${ally}は Lv ${level} になった${gains ? `（${gains}）` : ""}。`,
   /** 上がった能力だけを並べる（例: 攻撃 +2・防御 +1） @param {Readonly<Record<StatKey, number>>} before @param {Readonly<Record<StatKey, number>>} after */

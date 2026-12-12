@@ -3,7 +3,7 @@
 import { RECRUIT } from "../data/rules.js";
 import { isAimed, itemById } from "../data/items.js";
 import { skillNeedsDir } from "../core/hero-skills.js";
-import { footOptions, hasFootItem, moveCursor } from "./foot.js";
+import { backToMenu, footOptions, hasFootItem, moveCursor } from "./foot.js";
 import { nextTactic } from "../core/tactics.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -152,7 +152,7 @@ export function createCommands(ctx) {
       const option = foot && footOptions(ctx.state(), foot)[index];
       if (!option || option.disabled) return;
       if (option.next) view.foot = { ...foot, step: "swap", cursor: 0 };
-      else if (option.back) view.foot = { ...foot, step: "menu", cursor: foot.asked ? 0 : 1 };
+      else if (option.back) view.foot = backToMenu(ctx.state(), foot);
       else { view.foot = null; if (option.action) ctx.dispatch(option.action); }
       ctx.redraw();
     },
@@ -167,7 +167,7 @@ export function createCommands(ctx) {
       if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
       else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
       else if (input.type === "slot") { this.chooseFoot(input.index); return; }
-      else if (input.type === "close") view.foot = foot.step === "swap" ? { ...foot, step: "menu", cursor: foot.asked ? 0 : 1 } : null;
+      else if (input.type === "close") view.foot = foot.step === "swap" ? backToMenu(ctx.state(), foot) : null;
       else if (input.type === "foot") view.foot = null;
       ctx.redraw();
     },

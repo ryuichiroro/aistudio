@@ -57,6 +57,7 @@ export function callBack(draft, item) {
   Object.assign(ally, { exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * item.amount)) });
   draft.nextId += 1;
   draft.fallen = null;
+  if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id); // 戻ってきたので墓は消える
   draft.allies.push(ally);
   pushLog(draft, MESSAGES.calledBack(item.name, monsterName(ally)));
   pushEvent(draft, { kind: "effect", at, effect: "warp" });

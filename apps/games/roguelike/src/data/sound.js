@@ -28,6 +28,11 @@ export const SFX = Object.freeze({
     { wave: "square", freq: 1175, at: 180, duration: 240, volume: 0.4 },
   ]),
   farewell: sfx([{ wave: "triangle", freq: 659, duration: 140, volume: 0.45 }, { wave: "triangle", freq: 494, at: 140, duration: 260, volume: 0.45 }]),
+  allyDown: sfx([ // 仲間が倒れた: 短調でゆっくり下り、最後は低く長く沈む
+    { wave: "triangle", freq: 587, duration: 240, volume: 0.6 }, { wave: "triangle", freq: 523, at: 240, duration: 240, volume: 0.6 },
+    { wave: "triangle", freq: 440, at: 480, duration: 300, volume: 0.6 }, { wave: "triangle", freq: 349, at: 780, duration: 300, volume: 0.6 },
+    { wave: "triangle", freq: 294, freqEnd: 277, at: 1080, duration: 800, volume: 0.6 }, { wave: "square", freq: 175, at: 1080, duration: 700, volume: 0.15 },
+  ]),
   stairs: sfx([
     { wave: "triangle", freq: 523, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 392, at: 90, duration: 90, volume: 0.5 },
     { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },

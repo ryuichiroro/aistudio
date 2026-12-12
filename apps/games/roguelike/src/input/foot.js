@@ -4,7 +4,7 @@ import { itemById } from "../data/items.js";
 import { TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { itemAt } from "../core/items.js";
-import { canSwap } from "../core/footing.js";
+import { canSwap, canWear } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -68,6 +68,7 @@ export function footTitle(state, foot) {
 /**
  * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
  * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない。
+ * 足元が装備品なら、どちらも 2 番目に 装備する（持ち物がいっぱいでも選べる）が入る。
  * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。
  * @param {GameState} state
  * @param {FootView} foot
@@ -84,18 +85,33 @@ export function footOptions(state, foot) {
     })),
   ];
   if (foot.step === "swap") return [...swaps, { label: TEXT.footBack, disabled: false, back: true }];
+  /** @type {FootOption[]} 装備品だけに出す（GD 42 章） */
+  const wear = canWear(state) ? [{ label: TEXT.footWear, disabled: false, action: { type: "wear" } }] : [];
   if (foot.asked) {
     const full = state.inventory.length >= INVENTORY_MAX;
     return [
       full ? { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: true } : { label: TEXT.footPickup, disabled: false, action: { type: "pickup", free: true } },
+      ...wear,
       { label: PLAY_TEXT.askLeave, disabled: false, close: true },
     ];
   }
   return [
     { label: TEXT.footPickup, disabled: state.inventory.length >= INVENTORY_MAX, action: { type: "pickup" } },
+    ...wear,
     { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: true },
     { label: TEXT.footLeave, disabled: false, close: true },
   ];
+}
+
+/**
+ * 交換の一覧から最初の選択へ戻った画面（カーソルは「交換する」）。
+ * @param {GameState} state
+ * @param {FootView} foot
+ * @returns {FootView}
+ */
+export function backToMenu(state, foot) {
+  const menu = /** @type {FootView} */ ({ ...foot, step: "menu", cursor: 0 });
+  return { ...menu, cursor: Math.max(0, footOptions(state, menu).findIndex((o) => o.next)) };
 }
 
 /**
