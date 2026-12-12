@@ -2,7 +2,9 @@
 import { tickBoost } from "./buffs.js";
 import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { pushLog } from "./log.js";
+import { itemById } from "../data/items.js";
+import { pushEvent, pushLog } from "./log.js";
+import { monsterName } from "./monster.js";
 import { reviveHero } from "./revive.js";
 import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } from "./effective.js";
 
@@ -10,7 +12,7 @@ import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } fr
 
 /**
  * 1 ターン分の満腹度と HP の変化（プレイヤーと仲間）と、奮い立ちの残りターン。draft.turn は進めたあとの値を使う。
- * - turn が decayInterval の倍数なら満腹度 −1（20 と 0 で警告）。誰かが腹持ちの帯を着けていれば decayInterval × 量 の倍数
+ * - turn が decayInterval の倍数なら満腹度 −1（SATIETY.warnAt で警告）。誰かが腹持ちの帯を着けていれば decayInterval × 量 の倍数
  * - 癒やしの腕輪を着けた者は regenerate を量の回数だけ行う
  * - 満腹度 0: HP −1（0 なら力尽きる）。回復せず、端数も貯めない
  * - それ以外: regenerate で回復
@@ -27,7 +29,7 @@ export function tickSurvival(draft) {
   const interval = SATIETY.decayInterval * Math.max(1, partySpecial(draft, "slowHunger"));
   if (draft.turn % interval === 0 && p.satiety > 0) {
     p.satiety -= 1;
-    if (SATIETY.warnAt.includes(p.satiety)) pushLog(draft, MESSAGES.hunger(p.satiety));
+    warnHunger(draft);
   }
   if (p.satiety === 0) {
     p.hp = Math.max(0, p.hp - SATIETY.starveDamage);
@@ -38,6 +40,23 @@ export function tickSurvival(draft) {
     return;
   }
   regenerateTimes(p, playerPower(draft).hp, specialAmount(p.equipment, "regen"), 1 + passiveAmount(p, "regen"));
+}
+
+/**
+ * 満腹度がちょうど警告の値になったら、ログと大きな表示で知らせる（GD 67 章）。10% を切ったときは、食べ物を持っていればそれを、仲間がいればその仲間を食べる話も出す。
+ * @param {GameState} draft
+ */
+function warnHunger(draft) {
+  const [low, famished, empty] = SATIETY.warnAt;
+  const { satiety } = draft.player;
+  if (satiety === low) { pushLog(draft, MESSAGES.hungry); pushEvent(draft, { kind: "hunger", level: "hungry" }); }
+  if (satiety === empty) { pushLog(draft, MESSAGES.starving); pushEvent(draft, { kind: "hunger", level: "starving" }); }
+  if (satiety !== famished) return;
+  const food = draft.inventory.map(itemById).find((item) => item.effect === "food");
+  const ally = draft.allies[0] ? monsterName(draft.allies[0]) : null;
+  pushLog(draft, MESSAGES.famished(food?.name ?? null, ally));
+  if (ally) pushLog(draft, MESSAGES.famishedAlly(ally));
+  pushEvent(draft, { kind: "hunger", level: "famished" });
 }
 
 /**

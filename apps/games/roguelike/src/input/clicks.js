@@ -78,6 +78,7 @@ export function createClicks(ctx) {
         ctx.screen.popup.open(heroName(state), [
           { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
           { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFoot(state) },
+          { label: TEXT.menuTurn, onClick: () => ctx.input({ type: "turn" }) },
           { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
         ], left, top);
         return;

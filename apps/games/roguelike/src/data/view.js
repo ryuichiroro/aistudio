@@ -124,6 +124,7 @@ export const TEXT = Object.freeze({
   onOff: (on) => (on ? "ON" : "OFF"),
   menuWait: "足踏み",
   menuFoot: "足元",
+  menuTurn: "向きを変える",
   /** @param {string} item */
   footTitle: (item) => `足元: ${item}{\n（番号キー / ↑↓ と Enter / Esc で閉じる）}`,
   /** @param {string} item */

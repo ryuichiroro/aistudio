@@ -1,6 +1,6 @@
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
 import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
-import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER } from "../data/fx.js";
+import { FX, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
 import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { centerOf } from "../core/body.js";
@@ -141,6 +141,9 @@ export function createFx(options) {
             break;
           case "floor": // 階に入った: 景色の名前（GD 22.2）
             add({ kind: "banner", text: FX_TEXT.floor(e.floor, e.name), color: FX_COLORS.floorBanner }, FLOOR_BANNER.duration);
+            break;
+          case "hunger": // 満腹度の警告（GD 67 章）
+            add({ kind: "banner", text: FX_TEXT.hunger[e.level], color: FX_COLORS.hunger[e.level] }, HUNGER_BANNER.duration);
             break;
           case "nushi": { // ぬしが現れた（GD 32 章）: フラッシュと文字。階に入ったときは景色の名前のあとに出す
             const after = next.events.some((x) => x.kind === "floor") ? FLOOR_BANNER.duration : 0;

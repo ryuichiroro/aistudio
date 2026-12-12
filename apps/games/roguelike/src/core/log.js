@@ -25,13 +25,14 @@ export function pushLog(draft, text) {
  *   | { kind: "nushi", at: Point, id: number }
  *   | { kind: "waypoint", at: Point, index: number }
  *   | { kind: "floor", floor: number, name: string }
+ *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
  *   | { kind: "damage", at: Point, target: number, amount: number }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind", from?: Point, skill?: string }
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章）。floor は階に入った（景色の名前を出す）。
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき仲間が覚えたスキルの id（主人公は選ぶので null。GD 47 章）。GD 35.1）。
- * allyDown は仲間が倒れた（GD 43 章）。waypoint は道しるべを灯した（GD 53 章）。
+ * allyDown は仲間が倒れた（GD 43 章）。waypoint は道しるべを灯した（GD 53 章）。hunger は満腹度の警告（GD 67 章）。
  * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */

@@ -42,8 +42,12 @@ export const MESSAGES = Object.freeze({
   cleared: (name) => `${name}を打ち倒した！ ダンジョンを踏破した！`,
   /** @param {number} level */
   levelUp: (level) => `レベルが上がった！ Lv ${level} になった。`,
-  /** @param {number} satiety 20 か 0 */
-  hunger: (satiety) => (satiety === 0 ? "お腹が空きすぎて体力が削れていく……" : "お腹が空いてきた。"),
+  hungry: "お腹が空いてきた。",
+  starving: "お腹が空きすぎて体力が削れていく……",
+  /** 満腹度が 10% を切った（GD 67 章） @param {string | null} food 持っている食べ物 @param {string | null} ally そばの仲間 */
+  famished: (food, ally) => `お腹が空いて倒れそうだ……${food ? `持っている${food}を食べよう。` : ally ? "" : "早く食べ物を探さないと。"}`,
+  /** @param {string} ally */
+  famishedAlly: (ally) => `……${ally}が、おいしそうに見えてきた。（仲間のカードから「食べる」を選べる）`,
   starveDown: "空腹のまま力尽きた……",
   /** @param {string} name */
   pickUp: (name) => `${name}を拾った。`,

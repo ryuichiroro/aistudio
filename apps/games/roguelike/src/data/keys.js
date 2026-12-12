@@ -111,13 +111,9 @@ export const TOUCH_PAD = Object.freeze([
   [{ label: "↙", input: { type: "move", dir: "sw" } }, { label: "↓", input: { type: "move", dir: "s" } }, { label: "↘", input: { type: "move", dir: "se" } }],
 ]);
 
-/** 常に出すボタン（GD 17.1）: アイコンと短いラベル。押すとキーと同じ入力。footOnly はアイテムの上にいるときだけ出す（GD 26.2） @type {readonly { icon: string, label: string, input: KeyAction, footOnly?: boolean }[]} */
+/** 常に出すボタン（GD 17.1・68）: 盤面を押してできること（攻撃・足踏み・向き・地図）は置かない。 アイコンと短いラベル。押すとキーと同じ入力。footOnly はアイテムの上にいるときだけ出す（GD 26.2） @type {readonly { icon: string, label: string, input: KeyAction, footOnly?: boolean }[]} */
 export const TOOLBAR = Object.freeze([
-  { icon: "⚔", label: "攻撃", input: { type: "attack" } },
-  { icon: "🧭", label: "向き", input: { type: "turn" } },
   { icon: "👤", label: "ステータス", input: { type: "status" } },
-  { icon: "🗺", label: "地図", input: { type: "map" } },
-  { icon: "⏳", label: "足踏み", input: { type: "wait" } },
   { icon: "✋", label: "足元", input: { type: "foot" }, footOnly: true },
   { icon: "📖", label: "図鑑", input: { type: "dex" } },
   { icon: "⚙", label: "設定", input: { type: "sound" } },

@@ -10,15 +10,13 @@ import { footNeedsAttention, hasFoot } from "../input/foot.js";
 /**
  * ボタンの列を作る。情報パネルの上に置く。足元のボタンはアイテムの上にいるときだけ出し、持ち物がいっぱいなら目立たせる（GD 26.2・26.3）。
  * @param {(input: KeyAction) => void} onInput
- * @returns {{ element: HTMLElement, update: (state: GameState, turning: boolean) => void }} turning は向きだけ変える選択中か（向きボタンを強調する）
+ * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
  */
 export function createToolbar(onInput) {
   const element = document.createElement("div");
   Object.assign(element.style, { display: "flex", gap: `${TOUCH.gap}px`, flex: "none" });
   /** @type {HTMLButtonElement[]} アイテムの上にいるときだけ出すボタン */
   const footButtons = [];
-  /** @type {HTMLButtonElement | null} 向きボタン */
-  let turnButton = null;
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
@@ -38,14 +36,12 @@ export function createToolbar(onInput) {
       border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
     });
     button.addEventListener("click", () => onInput(b.input));
-    if (b.input.type === "turn") turnButton = button;
     if (b.footOnly) footButtons.push(button);
     element.append(button);
   }
   return {
     element,
-    update(state, turning) {
-      if (turnButton) turnButton.style.borderColor = turning ? THEME.accent : THEME.border;
+    update(state) {
       const show = hasFoot(state);
       const loud = footNeedsAttention(state);
       for (const b of footButtons) {

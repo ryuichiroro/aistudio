@@ -60,8 +60,8 @@ export const LOG_LIMIT = 50;
 /** レベル（GD 5 章）: 次の Lv に必要な累計経験値 = floor(expFactor × L²)、最大 Lv */
 export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
 
-/** 満腹度（GD 8 章）: 最大・開始値、減る間隔（ターン）、0 のとき毎ターン減る HP、警告を出す値 */
-export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze([20, 0]) });
+/** 満腹度（GD 8 章）: 最大・開始値、減る間隔（ターン）、0 のとき毎ターン減る HP、警告を出す値（少ない・10% を切った・空。GD 67 章） */
+export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze(/** @type {const} */ ([20, 9, 0])) });
 
 /** 仲間を食べる（GD 48 章）: 倒れる確率と、無事なら回復する HP・満腹度（最大に対する割合） */
 export const EAT_ALLY = Object.freeze({ deathRate: 0.1, hp: 0.5, satiety: 0.5 });

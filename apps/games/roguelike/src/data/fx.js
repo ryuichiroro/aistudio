@@ -49,6 +49,9 @@ export const AMBIENT = Object.freeze({ perCells: 221, reducedCount: 0.4, reduced
 /** 階に入ったときの景色の名前の表示（ミリ秒） */
 export const FLOOR_BANNER = Object.freeze({ duration: 1800 });
 
+/** 満腹度の警告の大きな文字（GD 67 章）: 出ている時間（ms） */
+export const HUNGER_BANNER = Object.freeze({ duration: 2000 });
+
 export const FX_COLORS = Object.freeze({
   floorBanner: COLOR.text,
   flash: COLOR.text,
@@ -67,6 +70,7 @@ export const FX_COLORS = Object.freeze({
   particle: COLOR.text,
   glow: COLOR.accent,
   nushi: COLOR.rare,
+  hunger: Object.freeze({ hungry: COLOR.hot, famished: COLOR.danger, starving: COLOR.danger }),
   omen: COLOR.danger,
   banner: COLOR.danger,
   outline: COLOR.void,
@@ -79,6 +83,7 @@ export const FX_TEXT = Object.freeze({
   bind: "足止め",
   notice: "！",
   nushi: "ただならぬ気配……",
+  hunger: Object.freeze({ hungry: "お腹が空いてきた", famished: "空腹で倒れそう！", starving: "空腹で HP が減る！" }),
   /** @param {number} n */
   waypoint: (n) => `道しるべ ${n}`,
   /** @param {number} floor @param {string} name 景色の名前 */
