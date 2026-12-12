@@ -3,7 +3,7 @@ import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
 import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
-import { UNKNOWN_COLOR, BOARD_VIEW, ALLY_MARK } from "../data/view.js";
+import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
 import { partyView } from "../core/vision.js";
@@ -16,7 +16,7 @@ import { speciesById } from "../data/monsters.js";
 import { FX, FX_COLORS } from "../data/fx.js";
 import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
+import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { MIDBOSS_MARKS } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -136,10 +136,12 @@ export function createBoard(onResize) {
       }
       for (const a of state.allies) {
         const sprite = MONSTER_SPRITES[a.species];
-        drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y, String(a.id));
         if (!visible.has(a.y * width + a.x)) continue;
-        ctx.fillStyle = ALLY_MARK.color;
-        ctx.fillRect(a.x * cell, a.y * cell, ALLY_MARK.size * scale, ALLY_MARK.size * scale);
+        const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 }; // 輪は踏み込みにも付いていく
+        const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, Math.round((a.x + o.x) * cell), Math.round((a.y + o.y) * cell), cell, scale, front);
+        ring(false);
+        drawActor(sprite.frames, a.shiny ? sprite.shinyPalette : sprite.palette, a.x, a.y, String(a.id));
+        ring(true);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const lunge = fx?.offsets.player;

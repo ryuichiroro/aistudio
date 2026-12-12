@@ -13,6 +13,9 @@ export const ITEM_MARK = Object.freeze({
   glint: Object.freeze({ color: COLOR.text, everyMs: 2600, glintMs: 360, size: 2, x: 0.72, y: 0.2 }),
 });
 
+/** 仲間の足元の輪（GD 39.2）: 幅・高さ・中心の高さ y はマスに対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
+export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, y: 0.8, width: 1.5 });
+
 /** 敵のメニューとマスのツールチップの文言 */
 export const BOARD_TEXT = Object.freeze({
   menuSkill: "スキル",

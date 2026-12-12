@@ -84,9 +84,10 @@ export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistanc
 /**
  * 仲間の動き（GD 15 章）: engageRange 主人公からこの距離以内の、仲間か主人公から見えている敵と戦う。
  * chaseLeash 戦うときも主人公からこの距離より離れない。trailLength 主人公の通った跡を覚えるマス数（一列の追従に使う）。
- * supportRate 味方 1 体越しに 2 マス先を攻撃する援護の威力の倍率
+ * supportRate 味方 1 体越しに 2 マス先を攻撃する援護の威力の倍率。
+ * detourLimit 攻撃できるマスへ回り込む歩数の上限。stuckTurns 誰も敵に近づけないターンがこれだけ続いたらログに出す（GD 39 章）
  */
-export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7 });
+export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7, detourLimit: 12, stuckTurns: 2 });
 
 /**
  * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。

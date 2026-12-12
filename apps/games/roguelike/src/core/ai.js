@@ -13,6 +13,7 @@ import { allyMode } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { aimable } from "./midboss-guard.js";
+import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
 import { pushEvent } from "./log.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -104,74 +105,63 @@ function bossTurn(draft, rng, m, room) {
 }
 
 /**
- * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16・26.6 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
+ * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16・26.6・39 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
  * 作戦と状況（tactics.js の allyMode）で分ける: fallBack は回復スキルがあれば使い、なければ後ろへ下がる。stay は回復だけ使って付いてくる（攻撃しない）。
- * follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順:
- * 0. 使えるスキルがあれば使う（skill-ai.js の判断）
- * 1. 隣に敵がいれば攻撃する
- * 2. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
- * 3. 主人公から engageRange 以内に、自分か主人公から見えている敵がいれば、主人公から chaseLeash を超えない範囲で近づく
- * 4. それ以外（近づけないときも）は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
+ * follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順（立ち位置は ally-fight.js）:
+ * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける
+ * 1. 使えるスキルがあれば使う（skill-ai.js の判断）
+ * 2. 隣に敵がいれば攻撃する
+ * 3. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
+ * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ通り道を空ける
+ * 5. それ以外は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally} a
  * @param {number} index
+ * @returns {import("./ally-fight.js").AllyResult}
  */
 export function allyTurn(draft, rng, a, index) {
-  if (a.ail.sleep > 0) { a.ail.sleep -= 1; return; }
-  if (puppetTurn(draft, rng, a, stepToward)) return;
+  if (a.ail.sleep > 0) { a.ail.sleep -= 1; return "idle"; }
+  if (puppetTurn(draft, rng, a, stepToward)) return "idle";
   const mode = allyMode(draft, a);
-  const adjacent = draft.monsters.find((m) => aimable(m) && chebyshev(a, m) === 1 && canStep(draft.map, a, m));
+  const adjacent = () => draft.monsters.find((m) => aimable(m) && canHitFrom(draft, a, [m]));
   if (mode !== "fight") {
-    if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return;
+    if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return "idle";
     const from = { x: a.x, y: a.y };
     follow(draft, a, index);
-    if (mode === "stay" || a.x !== from.x || a.y !== from.y) return;
-    const blocker = draft.monsters.find((m) => aimable(m) && chebyshev(a, m) === 1 && canStep(draft.map, a, m));
-    if (blocker) allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
-    return;
+    if (mode === "stay" || a.x !== from.x || a.y !== from.y) return "idle";
+    const blocker = adjacent();
+    if (!blocker) return "idle";
+    allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
+    return "acted";
   }
-  if (trySkill(draft, rng, a)) return;
-  const player = draft.player;
-  if (adjacent) { allyAttack(draft, rng, a, draft.monsters.indexOf(adjacent)); return; }
+  const aside = stepAside(draft, a);
+  if (aside) return moveTo(a, aside);
+  if (trySkill(draft, rng, a)) return "acted";
+  const target = adjacent();
+  if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   const behind = supportTarget(draft, a);
-  if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return; }
-  const foe = foeFor(draft, a);
-  /** @param {Point} p */
-  const leashed = (p) => a.tactic === "free" || chebyshev(p, player) <= ALLY_MOVE.chaseLeash; // 自由に戦うなら離れても追う
-  if (foe && stepToward(draft, a, foe, leashed)) return;
-  follow(draft, a, index);
+  if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return "acted"; }
+  if (foesFor(draft, a).length === 0) { follow(draft, a, index); return "idle"; }
+  if (a.ail.bind) return "idle"; // 足止め中は動けない
+  const toward = stepToAttack(draft, a);
+  if (toward) return moveTo(a, toward);
+  const back = stepBack(draft, a);
+  if (back) { moveTo(a, back.step); return back.support ? "moved" : "stuck"; }
+  if (!holdsPlace(draft, a)) follow(draft, a, index);
+  return "stuck";
 }
 
 /**
- * 仲間 a が戦う敵: 主人公から engageRange 以内（作戦が「自由に戦う」なら a から）で、a か主人公から見えているもののうち a に最も近いもの。いなければ null。
- * @param {GameState} draft
- * @param {Ally} a
- * @returns {Monster | null}
+ * 隣の空きマスへ動く。
+ * @param {Ally} a 書き換える（x, y）
+ * @param {Point} p
+ * @returns {"moved"}
  */
-export function foeFor(draft, a) {
-  const center = a.tactic === "free" ? a : draft.player;
-  const near = draft.monsters.filter((m) => aimable(m) && chebyshev(m, center) <= ALLY_MOVE.engageRange
-    && (canSee(draft.map, a, m) || canSee(draft.map, draft.player, m)));
-  return near.reduce((/** @type {Monster | null} */ best, m) => (!best || chebyshev(a, m) < chebyshev(a, best) ? m : best), null);
-}
-
-/**
- * 後ろからの援護で狙える敵: a から直線（縦・横・斜め）で 2 マス先にいて、間のマスに味方（主人公か仲間）が 1 体だけいる敵。なければ null。
- * @param {GameState} draft
- * @param {Point} a
- * @returns {Monster | null}
- */
-export function supportTarget(draft, a) {
-  for (const m of draft.monsters.filter(aimable)) {
-    const dx = m.x - a.x;
-    const dy = m.y - a.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;
-    const mid = { x: a.x + dx / 2, y: a.y + dy / 2 };
-    const friend = (mid.x === draft.player.x && mid.y === draft.player.y) || draft.allies.some((o) => o.x === mid.x && o.y === mid.y);
-    if (friend && canStep(draft.map, a, mid) && canStep(draft.map, mid, m)) return m;
-  }
-  return null;
+function moveTo(a, p) {
+  a.x = p.x;
+  a.y = p.y;
+  return "moved";
 }
 
 /**

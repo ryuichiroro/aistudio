@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chebyshev } from "@kit/grid";
 import { createRng } from "@kit/rng";
 import { reduce } from "../src/core/reduce.js";
-import { supportTarget } from "../src/core/ai.js";
+import { supportTarget } from "../src/core/ally-fight.js";
 import { allyAttack } from "../src/core/actions.js";
 import { ALLY_MOVE } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";

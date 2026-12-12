@@ -74,6 +74,7 @@ import { reveal } from "./midboss-guard.js";
  * @property {import("./dungeon.js").Room | null} midRoom 中ボスのいる部屋（階段の部屋。中ボスがいない階は null）と、その予兆を出したか omen（GD 26.5）
  * @property {boolean} omen
  * @property {import("./tactics.js").Retreat} retreat 主人公が敵から遠ざかった連続の数と撤退モードの残り（GD 26.6）
+ * @property {number} [stuck] 仲間が誰も敵に近づけないターンが続いた数（GD 39 章）
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）

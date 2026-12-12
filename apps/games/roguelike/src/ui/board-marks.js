@@ -1,5 +1,5 @@
-// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、スキルの範囲。canvas に描くだけ。
-import { ITEM_MARK, SKILL_PREVIEW } from "../data/board-view.js";
+// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、仲間の足元の輪（GD 39.2）、スキルの範囲。canvas に描くだけ。
+import { ALLY_RING, ITEM_MARK, SKILL_PREVIEW } from "../data/board-view.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
@@ -19,6 +19,34 @@ export function drawItemShadow(ctx, left, top, cell) {
   ctx.ellipse(left + cell / 2, top + cell * s.y, (cell * s.width) / 2, (cell * s.height) / 2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
+}
+
+/**
+ * 仲間の足元の輪。絵の前に全体（front: false）、絵のあとに手前の半分（front: true）を描くと、輪の中に立って見える。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} left マスの左上（デバイスピクセル）
+ * @param {number} top
+ * @param {number} cell 1 マスの大きさ
+ * @param {number} scale 1 ドットの大きさ
+ * @param {boolean} front
+ */
+export function drawAllyRing(ctx, left, top, cell, scale, front) {
+  const r = ALLY_RING;
+  const line = r.width * scale;
+  ctx.beginPath();
+  ctx.ellipse(left + cell / 2, top + cell * r.y, (cell * r.w - line) / 2, (cell * r.h - line) / 2, 0, 0, front ? Math.PI : Math.PI * 2);
+  if (!front) {
+    ctx.globalAlpha = r.fill;
+    ctx.fillStyle = r.color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = r.rim;
+  ctx.lineWidth = line + scale;
+  ctx.stroke();
+  ctx.strokeStyle = r.color;
+  ctx.lineWidth = line;
+  ctx.stroke();
 }
 
 /**

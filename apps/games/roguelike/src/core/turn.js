@@ -7,6 +7,7 @@ import { playerStats } from "./stats.js";
 import { revealFrom, sightLimit } from "./vision.js";
 import { markMet } from "./dex.js";
 import { allyTurn, enemyTurn } from "./ai.js";
+import { tickStuck } from "./ally-fight.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
 import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
@@ -46,11 +47,13 @@ export function playTurn(state, playerAction) {
 
   const fastSpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
   const fastIds = new Set([...draft.allies, ...draft.monsters].filter((m) => monsterStats(m).spd >= fastSpd).map((m) => m.id));
+  /** @type {import("./ally-fight.js").AllyResult[]} */
+  const results = [];
   for (const second of [false, true]) {
     for (const a of draft.allies.slice().sort((p, q) => (rank[p.id] ?? 0) - (rank[q.id] ?? 0))) { // 列の前から動く
       if (draft.status !== "playing") break;
       if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
-      allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a));
+      results.push(allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a)));
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
@@ -61,6 +64,7 @@ export function playTurn(state, playerAction) {
 
   stepOnMarks(draft);
   if (draft.status === "playing") warpStrayAllies(draft);
+  tickStuck(draft, results);
   draft.turn += 1;
   tickRetreat(draft);
   if (draft.status === "playing") tickSurvival(draft);

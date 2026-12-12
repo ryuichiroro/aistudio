@@ -213,6 +213,7 @@ export const MESSAGES = Object.freeze({
   /** @param {string} name */
   midbossBlink: (name) => `${name}はゆらりと消え、離れた所に現れた。`,
   alliesRetreat: "仲間が後に続いた。",
+  alliesStuck: "仲間が敵に近づけない",
   /** @param {string} name @param {string} tactic */
   tacticSet: (name, tactic) => `${name}の作戦: ${tactic}`,
   /** @param {string} tactic */

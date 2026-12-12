@@ -30,9 +30,6 @@ export const HP_DANGER_RATIO = 0.3;
 /** ログの表示行数 */
 export const LOG_LINES = 4;
 
-/** 盤面で仲間に付ける印（マスの左上の四角）の色と、1 倍のときの大きさ（ドット） */
-export const ALLY_MARK = Object.freeze({ color: COLOR.success, size: 3 });
-
 /** 仲間の装備マーク（GD 18 章）: マスの右端に、装備している枠ごとに上から小さな四角。大きさとすき間はドット、色は枠ごと */
 export const GEAR_MARK = Object.freeze({
   size: 2, gap: 1, outline: COLOR.void,
