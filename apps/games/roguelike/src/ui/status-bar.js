@@ -1,5 +1,8 @@
 // 盤面の上の表示（GD 58 章）: 1 行目に主人公の名前・Lv・HP の数字とバー、2 行目に階・満腹度・EXP・ターン・プレイ時間（GD 65 章）。描画のみ。
-import { THEME, TEXT, HERO_BAR, HP_DANGER_RATIO, LAYOUT, SATIETY_DANGER } from "../data/view.js";
+import { createSpriteCanvas } from "@kit/pixel";
+import { CLOCK_ICON } from "../data/sprites/index.js";
+import { makePixelated } from "./sprite-cache.js";
+import { STATUS_DETAIL, THEME, TEXT, HERO_BAR, HP_DANGER_RATIO, LAYOUT, SATIETY_DANGER } from "../data/view.js";
 import { PANEL } from "../data/panel.js";
 import { LEVEL } from "../data/rules.js";
 import { playerPower } from "../core/effective.js";
@@ -51,10 +54,17 @@ export function createStatusBar(onOpen, playTime) {
   const time = document.createElement("span");
   time.dataset.status = "time";
   time.title = TEXT.playTimeTip;
+  Object.assign(time.style, { display: "inline-flex", alignItems: "center", gap: "4px", marginLeft: STATUS_DETAIL.timeGap, paddingLeft: STATUS_DETAIL.timeGap, borderLeft: `1px solid ${THEME.border}`, color: STATUS_DETAIL.timeColor });
+  const clock = createSpriteCanvas(CLOCK_ICON, { ".": null, c: STATUS_DETAIL.timeColor }, STATUS_DETAIL.clockScale);
+  makePixelated(clock);
+  clock.style.flex = "none";
+  const digits = document.createElement("span");
+  time.append(clock, digits);
   const showTime = () => {
     const seconds = playTime();
     const text = seconds === null ? "" : TEXT.playTime(seconds);
-    if (time.textContent !== text) time.textContent = text;
+    if (digits.textContent !== text) digits.textContent = text;
+    time.style.visibility = text ? "visible" : "hidden";
   };
   setInterval(showTime, 1000);
   element.append(hero, detail);
@@ -73,6 +83,10 @@ export function createStatusBar(onOpen, playTime) {
       const parts = TEXT.status({ floor: state.floor, satiety: p.satiety, exp: p.exp, nextExp: p.level < LEVEL.maxLevel ? expForNext(p.level) : null, turn: state.turn });
       detail.replaceChildren(...parts.map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }), time);
       showTime();
+      for (const size of STATUS_DETAIL.sizes) { // 狭い画面で時間が切れないように、入る大きさまで縮める
+        detail.style.fontSize = size;
+        if (detail.scrollWidth <= detail.clientWidth) break;
+      }
       detail.style.color = p.satiety <= SATIETY_DANGER ? THEME.danger : THEME.text;
     },
   };

@@ -99,6 +99,9 @@ const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
 /** 秒数を 12:34 か 1:02:03 の形にする @param {number} s */
 const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.floor(s / 60) % 60, s % 60].map((n, i) => (i === 0 ? String(n) : String(n).padStart(2, "0"))).join(":");
 
+/** 上の表示の 2 行目: ダンジョン時間の色（ターン数と見分ける）と区切り線の左右の間隔、時計の拡大率、入りきらないときに試す文字の大きさ（大きい順） */
+export const STATUS_DETAIL = Object.freeze({ timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** 上の表示の 2 行目（項目ごと） @param {{ floor: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */

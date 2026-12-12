@@ -1,5 +1,6 @@
 // 絵のまとめ。ui と開発用ページはここから読む。種族・アイテムを増やすときは絵のファイルを足して MONSTER_SPRITES / ITEM_SPRITES に 1 件足す。
 import { TILE } from "../dungeon.js";
+export { CLOCK_ICON } from "./clock-icon.js";
 export { EFFECT_ICONS } from "./effect-icons.js";
 import { TILE_PALETTE, TILE_SEEN_PALETTE, FLOOR, WALL, STAIRS } from "./tiles.js";
 import { PLAYER_SPRITE } from "./player.js";
