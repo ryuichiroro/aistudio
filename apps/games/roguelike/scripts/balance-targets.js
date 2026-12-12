@@ -13,8 +13,8 @@ export const TARGETS = Object.freeze({
   turns: Object.freeze([1200, 1800]),
   /** 階に着いたときの主人公の Lv（1〜5 階） */
   level: Object.freeze([[1, 1], [3, 4], [5, 6], [7, 8], [9, 10]]),
-  /** 5 階まで着いた冒険 1 回の仲間の申し出 */
-  offers: Object.freeze([3, 5]),
+  /** 5 階まで着いた冒険 1 回の仲間の申し出。仲間が増えるのが醍醐味なので多めにする */
+  offers: Object.freeze([10, 16]),
   /** 色違いに会う冒険の割合（%）。数回に 1 回 */
   shiny: Object.freeze([20, 40]),
   /** 使った数 ÷ 拾った数（%） */
