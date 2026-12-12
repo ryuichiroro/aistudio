@@ -147,5 +147,8 @@ export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12 });
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
 export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
 
+/** ダンジョン時間（GD 56 章）: 途中の時間の保存先と、操作の間がこれより空いた分は数えない長さ（ミリ秒） */
+export const RUN_CLOCK = Object.freeze({ key: "aistudio.roguelike.run-time", version: 1, idleMs: 60000 });
+
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
 export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 16 });

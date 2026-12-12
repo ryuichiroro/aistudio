@@ -92,6 +92,9 @@ export const MAP_VIEW = Object.freeze({
 /** 割合を % にする（小数は 1 桁まで） @param {number} rate */
 const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
 
+/** 秒数を 12:34 か 1:02:03 の形にする @param {number} s */
+const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.floor(s / 60) % 60, s % 60].map((n, i) => (i === 0 ? String(n) : String(n).padStart(2, "0"))).join(":");
+
 /** 画面の文言 */
 export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, hp: number, maxHp: number, satiety: number, exp: number, nextExp: number | null, turn: number }} s */
@@ -233,8 +236,8 @@ export const TEXT = Object.freeze({
     e.skills.length > 0 ? "スキル" : "スキル なし", ...e.skills.map((s) => `　${s.name}（${s.cd > 0 ? `あと ${s.cd}` : "使える"}）— ${s.desc}`)],
   gameOverTitle: "ゲームオーバー",
   clearTitle: "ダンジョン踏破！",
-  /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number }} s */
-  endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
+  /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number, time: number | null }} s time はダンジョン時間（秒。測れていなければ null） */
+  endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, ...(s.time === null ? [] : [`ダンジョン時間 ${clockText(s.time)}`]), `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
   endHint: "{Enter / }クリック・タップでタイトルへ",
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
@@ -244,8 +247,8 @@ export const TEXT = Object.freeze({
   newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",
-  /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean }} e */
-  highScoreRow: (rank, e) => `${rank + 1}. ${String(e.score).padStart(5)}  ${e.floor}F Lv${e.level}${e.cleared ? " 踏破" : ""}`,
+  /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean, time?: number }} e */
+  highScoreRow: (rank, e) => `${rank + 1}. ${String(e.score).padStart(5)}  ${e.floor}F Lv${e.level}${e.time === undefined ? "" : `  ${clockText(e.time)}`}${e.cleared ? " 踏破" : ""}`,
   /** @param {number} rank 0 始まり */
   newRecord: (rank) => `ハイスコア ${rank + 1} 位！`,
 });

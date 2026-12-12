@@ -7,7 +7,7 @@ import { scoreOf } from "../core/progress.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
-/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, resumable: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。resumable はタイトルの state が保存した続きか */
+/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, runTime: number | null, resumable: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。runTime は直前の冒険の時間（秒）。resumable はタイトルの state が保存した続きか */
 
 /**
  * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。
@@ -60,7 +60,7 @@ export function createScreens(handlers) {
         const cleared = state.status === "cleared";
         title.textContent = cleared ? TEXT.clearTitle : TEXT.gameOverTitle;
         title.style.color = cleared ? THEME.accent : THEME.danger;
-        body.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state) }).join("\n");
+        body.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state), time: view.runTime }).join("\n");
         record.textContent = view.lastRank >= 0 ? TEXT.newRecord(view.lastRank) : "";
         setKeyText(hint, TEXT.endHint);
       } else {

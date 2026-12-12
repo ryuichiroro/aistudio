@@ -22,6 +22,7 @@ import { watchKeyHints } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
+import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, awaitsAnswer, hasFootItem } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
@@ -56,6 +57,10 @@ const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** 
 const useSave = !start.debug && !start.hasSeed;
 const saved = useSave ? saves.load() : null;
 
+/** ダンジョン時間（GD 56 章）: 冒険中の操作のたびに進める */
+const clock = createRunClock({ persist: useSave });
+for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
+
 /** 遊び方を見たか（GD 49 章） */
 const guideStore = createStore({ key: GUIDE_STORE.key, version: GUIDE_STORE.version, defaults: { seen: false }, validate: isGuideSeen });
 
@@ -68,7 +73,7 @@ const keyHints = watchKeyHints({ target: window, phone, setting: () => settings.
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  started: false, highScores: scores.load(), lastRank: -1, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
@@ -152,10 +157,12 @@ function dispatch(action) {
   }
   if (view.foot && !hasFootItem(next)) view.foot = null; // 階を移った・なくなった
   state = next;
+  clock.tick();
   if (useSave) saves.save(state.status === "playing" ? state : null);
   if (ended) {
+    view.runTime = clock.finish();
     if (!start.debug) {
-      const result = addHighScore(scores.load(), scoreEntry(state));
+      const result = addHighScore(scores.load(), scoreEntry(state, view.runTime));
       scores.save(result.list);
       view.highScores = result.list;
       view.lastRank = result.rank;
@@ -163,8 +170,7 @@ function dispatch(action) {
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
     view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
-    view.turning = false;
-    view.mapOpen = false;
+    view.turning = view.mapOpen = false;
     closeMenus();
     clicks.stop();
   }
@@ -198,6 +204,7 @@ function handleInput(input) {
   if (input.type === "confirm" && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
     if (view.started) { state = newGame(randomSeed()); view.facing = HERO_START_FACING; view.started = false; } // 終了画面 → タイトル
     else { // タイトル → 冒険（続きからも同じ）
+      clock.begin(state.seed, view.resumable);
       view.started = true; view.lastRank = -1; view.resumable = false;
       if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
     }
@@ -264,15 +271,10 @@ function handleInput(input) {
       return;
     case "tactic": commands.cycleTactic(input.id); return;
     case "attack": // 向いている方の隣を攻撃（GD 35.4）
-      closeMenus();
-      dispatch({ type: "attack", dir: view.facing });
-      return;
+      closeMenus(); dispatch({ type: "attack", dir: view.facing }); return;
     case "turn": closeMenus(); commands.toggleTurn(); return;
     case "foot": closeMenus(); commands.openFoot(); return;
-    case "skill":
-      closeMenus();
-      commands.chooseSkill(input.slot);
-      return;
+    case "skill": closeMenus(); commands.chooseSkill(input.slot); return;
     case "close":
       if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
       if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
