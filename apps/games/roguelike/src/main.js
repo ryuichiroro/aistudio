@@ -75,7 +75,7 @@ let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   started: false, highScores: scores.load(), lastRank: -1, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
-  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, naming: false, heroName: "", foot: null, facing: HERO_START_FACING,
+  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
 let lastInput = { key: "", at: -Infinity };
@@ -115,7 +115,7 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: createHeroNameStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null),
+  view, redraw, names: createHeroNameStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
   onBegin(resumed) {
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
@@ -126,7 +126,7 @@ const clicks = createClicks({
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !state.skillOffer && !state.levelChoice && !view.foot && !view.levelUp,
 });
-const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone);
+const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; controlStore.save(settings); redraw(); }, phone, () => title.rename());
 
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
 
@@ -135,7 +135,7 @@ function redraw() {
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
-  settingRows.update(settings);
+  settingRows.update(settings, view.heroName);
 }
 
 /**

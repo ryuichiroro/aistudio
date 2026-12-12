@@ -8,51 +8,65 @@ import { cleanHeroName, withHeroName } from "../core/hero-name.js";
 /** @typedef {Pick<import("../ui/render.js").ViewState, "started" | "resumable" | "naming" | "heroName" | "lastRank" | "facing">} TitleView */
 
 /**
- * 前に使った名前の保存先（次の冒険で最初から入れておく）。
+ * 決めた名前の保存先。まだ決めたことがなければ null、空は「あなた」を選んだ。
  * @param {Pick<Storage, "getItem" | "setItem">} [storage] 既定は localStorage
  */
 export function createHeroNameStore(storage) {
-  return createStore({ key: HERO_NAME.key, version: HERO_NAME.version, defaults: "", validate: /** @returns {v is string} */ (/** @type {unknown} */ v) => typeof v === "string", storage });
+  return createStore({ key: HERO_NAME.key, version: HERO_NAME.version, defaults: /** @type {string | null} */ (null), validate: /** @returns {v is string | null} */ (/** @type {unknown} */ v) => v === null || typeof v === "string", storage });
 }
 
 /**
+ * 名前を聞くのは、まだ決めたことがないときの新しい冒険だけ。決めた名前は view.heroName に入れ、以降の冒険でも使う。
  * @param {object} ctx
  * @param {TitleView} ctx.view
  * @param {() => GameState} ctx.state
  * @param {(state: GameState) => void} ctx.setState
  * @param {() => GameState} ctx.fresh 新しいシードの冒険を作る
  * @param {() => void} ctx.discard 保存した続きを捨てる
+ * @param {() => void} ctx.keep 名前を変えた冒険を保存し直す
  * @param {(resumed: boolean) => void} ctx.onBegin 冒険が始まった
- * @param {{ load: () => string, save: (name: string) => unknown }} ctx.names
+ * @param {{ load: () => string | null, save: (name: string) => unknown }} ctx.names
  * @param {() => void} ctx.redraw
  */
-export function createTitle({ view, state, setState, fresh, discard, onBegin, names, redraw }) {
+export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, names, redraw }) {
+  view.heroName = names.load();
   const begin = () => {
     const resumed = view.resumable;
-    Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: false });
+    Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null });
     onBegin(resumed);
   };
-  /** 名前の画面を開く（新しい冒険のとき。続きがあっても、決めるまでは捨てない） */
-  const openName = () => { view.heroName = names.load(); view.naming = true; };
+  /** 新しい冒険を始める。名前がまだなら先に聞く（続きがあっても、決めるまでは捨てない） */
+  const beginNew = () => {
+    if (view.heroName === null) { view.naming = "first"; return; }
+    if (view.resumable) { discard(); setState(fresh()); view.facing = HERO_START_FACING; view.resumable = false; }
+    setState(withHeroName(state(), view.heroName));
+    begin();
+  };
   return {
-    /** 決定: 終了画面 → タイトル、続きがあれば続きから、なければ名前の画面へ */
+    /** 決定: 終了画面 → タイトル、続きがあれば続きから、なければ新しい冒険 */
     confirm() {
       if (view.started) { setState(fresh()); view.facing = HERO_START_FACING; view.started = false; }
       else if (view.resumable) begin();
-      else openName();
+      else beginNew();
       redraw();
     },
-    /** 「はじめから」: 名前の画面へ */
-    restart() { openName(); redraw(); },
+    /** 「はじめから」 */
+    restart() { beginNew(); redraw(); },
+    /** 設定の「主人公の名前」: 名前の画面を開く */
+    rename() { view.naming = "rename"; redraw(); },
     /** 名前の画面の答え。null は戻る @param {string | null} text */
     name(text) {
-      if (!view.naming) return;
-      if (text === null) view.naming = false;
-      else {
-        names.save(cleanHeroName(text));
-        if (view.resumable) { discard(); setState(fresh()); view.facing = HERO_START_FACING; view.resumable = false; }
-        setState(withHeroName(state(), text));
-        begin();
+      const mode = view.naming;
+      if (!mode) return;
+      view.naming = null;
+      if (text !== null) {
+        view.heroName = cleanHeroName(text);
+        names.save(view.heroName);
+        if (mode === "first") beginNew();
+        else if (view.started || view.resumable) { // 途中の冒険の名前も変える。events は空にして、直前のターンの演出を繰り返さない
+          setState({ ...withHeroName(state(), text), events: [] });
+          if (state().status === "playing") keep();
+        }
       }
       redraw();
     },

@@ -51,41 +51,63 @@ const setup = (resumable) => {
   const kept = new Map();
   const names = createHeroNameStore({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } });
   /** @type {import("../src/input/title.js").TitleView} */
-  const view = { started: false, resumable, naming: false, heroName: "", lastRank: 0, facing: "s" };
+  const view = { started: false, resumable, naming: null, heroName: null, lastRank: 0, facing: "s" };
   const title = createTitle({
     view, names, state: () => state, setState: (s) => { state = s; }, fresh: () => createGame(2),
-    discard: () => calls.push("discard"), onBegin: (resumed) => calls.push(`begin ${resumed}`), redraw: () => {},
+    discard: () => calls.push("discard"), keep: () => calls.push("keep"), onBegin: (resumed) => calls.push(`begin ${resumed}`), redraw: () => {},
   });
   return { title, view, calls, names, state: () => state };
 };
 
-test("新しい冒険は名前を決めてから始まり、次からは前の名前が入っている", () => {
+test("名前を聞くのは初めての冒険だけで、次からは同じ名前ですぐ始まる", () => {
   const g = setup(false);
   g.title.confirm();
-  assert.deepEqual([g.view.naming, g.view.started], [true, false]);
+  assert.deepEqual([g.view.naming, g.view.started], ["first", false]);
   g.title.name(null);
-  assert.deepEqual([g.view.naming, g.view.started], [false, false]);
+  assert.deepEqual([g.view.naming, g.view.started], [null, false]);
   g.title.confirm();
   g.title.name(" ギン ");
-  assert.deepEqual([g.view.naming, g.view.started, heroName(g.state()), g.state().seed], [false, true, "ギン", 1], "シードは変えない");
+  assert.deepEqual([g.view.naming, g.view.started, heroName(g.state()), g.state().seed, g.names.load()], [null, true, "ギン", 1, "ギン"], "シードは変えない");
   g.title.confirm(); // 終了画面 → タイトル
   assert.equal(g.view.started, false);
   g.title.confirm();
-  assert.equal(g.view.heroName, "ギン");
-  assert.deepEqual(g.calls, ["begin false"]);
+  assert.deepEqual([g.view.naming, g.view.started, heroName(g.state())], [null, true, "ギン"]);
+  assert.deepEqual(g.calls, ["begin false", "begin false"]);
 });
 
-test("続きからは名前を聞かない。「はじめから」は名前を決めるまで続きを捨てない", () => {
-  const go = setup(true);
-  go.title.confirm();
-  assert.deepEqual([go.view.started, go.view.naming, go.calls], [true, false, ["begin true"]]);
+test("空のまま決めても次からは聞かない。続きからも聞かない", () => {
   const g = setup(true);
   g.title.restart();
   g.title.name(null);
   assert.deepEqual([g.calls, g.view.resumable, g.state().seed], [[], true, 1], "戻れば続きが残る");
   g.title.restart();
   g.title.name("");
-  assert.deepEqual([g.calls, g.state().seed, heroName(g.state())], [["discard", "begin false"], 2, "あなた"]);
+  assert.deepEqual([g.calls, g.state().seed, heroName(g.state()), g.names.load()], [["discard", "begin false"], 2, "あなた", ""]);
+  g.title.confirm();
+  g.title.confirm();
+  assert.deepEqual([g.view.naming, g.view.started], [null, true]);
+  const go = setup(true);
+  go.title.confirm();
+  assert.deepEqual([go.view.started, go.view.naming, go.calls], [true, null, ["begin true"]]);
+});
+
+test("設定から名前を変えると、途中の冒険の名前も変わって保存され、冒険はやり直しにならない", () => {
+  const g = setup(true);
+  g.title.confirm();
+  g.title.rename();
+  assert.equal(g.view.naming, "rename");
+  g.title.name("ハク");
+  assert.deepEqual([g.view.naming, g.view.started, heroName(g.state()), g.state().seed, g.state().events, g.names.load()], [null, true, "ハク", 1, [], "ハク"]);
+  g.title.rename();
+  g.title.name(null);
+  assert.equal(g.view.heroName, "ハク");
+  assert.deepEqual(g.calls, ["begin true", "keep"]);
+  const before = setup(false); // タイトルで先に決めておく: 始めるときに聞かない
+  before.title.rename();
+  before.title.name("ハク");
+  assert.deepEqual([before.view.started, before.calls], [false, []]);
+  before.title.confirm();
+  assert.equal(heroName(before.state()), "ハク");
 });
 
 test("HP バーは割合に合わせて縮み、生きている間は 0 にならず、少ないと危険色", () => {

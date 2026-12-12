@@ -36,8 +36,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前を決めるところか（heroName は最初に入れておく名前。GD 58 章）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, naming: boolean, heroName: string, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -60,7 +60,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップをタップした
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
- * @property {() => void} onNewGame タイトルで「はじめから」を選んだ（名前の画面へ）
+ * @property {() => void} onNewGame タイトルで「はじめから」を選んだ
  * @property {(name: string | null) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => void} onConfirm タイトル / 終了画面をタップした

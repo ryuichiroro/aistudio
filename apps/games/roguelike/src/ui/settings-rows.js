@@ -1,7 +1,9 @@
-// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・キーの表示（GD 37.1）。押すと切り替える。描画と入力の受け取りのみ。
+// 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・キーの表示（GD 37.1）・主人公の名前（GD 58 章）。押すと切り替える。描画と入力の受け取りのみ。
 import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { PANEL_TEXT } from "../data/panel.js";
+import { NAME_TEXT } from "../data/hero-name.js";
+import { MESSAGES } from "../data/messages.js";
 import { nextItemStep, nextKeyHints } from "./control-settings.js";
 
 /** @typedef {import("./control-settings.js").ControlSettings} ControlSettings */
@@ -10,9 +12,10 @@ import { nextItemStep, nextKeyHints } from "./control-settings.js";
  * 設定の行を作る。
  * @param {(change: Partial<ControlSettings>) => void} onChange 変える項目だけを渡す
  * @param {boolean} phone スマホか（キーの表示の行を出さない）
- * @returns {{ elements: HTMLElement[], update: (s: ControlSettings) => void }}
+ * @param {() => void} onRename 主人公の名前を変える
+ * @returns {{ elements: HTMLElement[], update: (s: ControlSettings, heroName: string | null) => void }}
  */
-export function createSettingRows(onChange, phone) {
+export function createSettingRows(onChange, phone, onRename) {
   /** @type {ControlSettings | null} */
   let now = null;
   /** @param {string} label @param {(s: ControlSettings) => string} text @param {(s: ControlSettings) => Partial<ControlSettings>} next */
@@ -26,7 +29,8 @@ export function createSettingRows(onChange, phone) {
     row(PLAY_TEXT.itemStepSetting, (s) => PLAY_TEXT.itemSteps[s.itemStep], (s) => ({ itemStep: nextItemStep(s.itemStep) })),
     ...(phone ? [] : [row(PANEL_TEXT.keyHintsSetting, (s) => PANEL_TEXT.keyHints[s.keyHints], (s) => ({ keyHints: nextKeyHints(s.keyHints) }))]),
   ];
-  return { elements: rows.map((r) => r.element), update(s) { now = s; for (const r of rows) r.update(s); } };
+  const name = createRow(NAME_TEXT.setting, onRename);
+  return { elements: [name.element, ...rows.map((r) => r.element)], update(s, heroName) { now = s; name.button.textContent = heroName || MESSAGES.you; for (const r of rows) r.update(s); } };
 }
 
 /**

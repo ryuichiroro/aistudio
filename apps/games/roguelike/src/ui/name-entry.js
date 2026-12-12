@@ -1,4 +1,4 @@
-// 主人公の名前を決める画面（GD 58 章）。新しい冒険の前にタイトルへ重ねる。描画と入力の受け取りのみ。
+// 主人公の名前を決める画面（GD 58 章）。初めての冒険の前と、設定から変えるときに出す。描画と入力の受け取りのみ。
 import { THEME, TOUCH } from "../data/view.js";
 import { HERO_NAME, NAME_TEXT } from "../data/hero-name.js";
 import { MESSAGES } from "../data/messages.js";
@@ -7,12 +7,12 @@ import { setKeyText } from "./key-text.js";
 /**
  * 画面を作る。開いている間のキーは外へ伝えない（文字を打ってもゲームは動かない）。日本語の変換を決める Enter では始めない。
  * @param {{ onName: (name: string | null) => void }} handlers null は戻る
- * @returns {{ element: HTMLElement, update: (view: { naming: boolean, heroName: string, resumable: boolean }) => void }} heroName は開いたときに入れておく名前
+ * @returns {{ element: HTMLElement, update: (view: { naming: "first" | "rename" | null, heroName: string | null, resumable: boolean }) => void }} heroName は開いたときに入れておく名前
  */
 export function createNameEntry(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, { // 上寄りに置き、スマホの文字入力で隠れないようにする
-    position: "absolute", left: "50%", top: "10%", transform: "translateX(-50%)", display: "none", zIndex: "3", boxSizing: "border-box",
+    position: "absolute", left: "50%", top: "10%", transform: "translateX(-50%)", display: "none", zIndex: "4", boxSizing: "border-box",
     flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(92vw, 360px)",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
@@ -30,7 +30,6 @@ export function createNameEntry(handlers) {
   input.style.setProperty("-webkit-user-select", "text");
   input.addEventListener("contextmenu", (e) => e.stopPropagation()); // 貼り付けのメニューは出す
   const note = document.createElement("div");
-  note.textContent = NAME_TEXT.note(HERO_NAME.max, MESSAGES.you);
   Object.assign(note.style, { color: THEME.muted, fontSize: "0.85em" });
   const discard = document.createElement("div");
   discard.textContent = NAME_TEXT.discard;
@@ -39,7 +38,8 @@ export function createNameEntry(handlers) {
   Object.assign(row.style, { display: "flex", gap: `${TOUCH.gap * 2}px`, flexWrap: "wrap" });
   const submit = () => { input.blur(); handlers.onName(input.value); };
   const cancel = () => { input.blur(); handlers.onName(null); };
-  row.append(button(NAME_TEXT.ok, submit, THEME.accent), button(NAME_TEXT.cancel, cancel, THEME.border));
+  const ok = button(NAME_TEXT.ok, submit, THEME.accent);
+  row.append(ok, button(NAME_TEXT.cancel, cancel, THEME.border));
   element.append(title, input, note, discard, row);
   element.addEventListener("click", (e) => e.stopPropagation());
   element.addEventListener("keydown", (e) => {
@@ -53,12 +53,15 @@ export function createNameEntry(handlers) {
   return {
     element,
     update(view) {
-      if (view.naming === open) return;
-      open = view.naming;
+      if ((view.naming !== null) === open) return;
+      open = view.naming !== null;
       element.style.display = open ? "flex" : "none";
       if (!open) return;
-      discard.style.display = view.resumable ? "block" : "none";
-      input.value = view.heroName;
+      const first = view.naming === "first";
+      note.textContent = [NAME_TEXT.note(HERO_NAME.max, MESSAGES.you), ...(first ? [NAME_TEXT.later] : [])].join("。");
+      setKeyText(ok, first ? NAME_TEXT.ok : NAME_TEXT.rename);
+      discard.style.display = first && view.resumable ? "block" : "none";
+      input.value = view.heroName ?? "";
       input.focus();
       input.select();
     },
