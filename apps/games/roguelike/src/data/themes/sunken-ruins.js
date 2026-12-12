@@ -8,6 +8,7 @@ export const SUNKEN_RUINS_THEME = Object.freeze({
   floors: Object.freeze([1, 3]),
   boss: false,
   song: "ruins",
+  songs: Object.freeze(["tide"]),
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

@@ -29,7 +29,7 @@ export function createMusicSheet() {
     return b;
   };
   row.append(
-    ...THEMES.map((t) => button(MUSIC_SHEET.normal(t.name, t.song), () => sound.playMusic(NORMAL_SONGS[t.song], { fadeMs: MUSIC_FADE_MS }))),
+    ...THEMES.flatMap((t) => [t.song, ...(t.songs ?? [])].map((id) => button(MUSIC_SHEET.normal(t.name, id), () => sound.playMusic(NORMAL_SONGS[id], { fadeMs: MUSIC_FADE_MS })))),
     ...BOSSES.map((b) => button(MUSIC_SHEET.boss(speciesById(b.species).name, b.song), () => sound.playMusic(BOSS_SONGS[b.song], { fadeMs: MUSIC_FADE_MS }))),
     button(MUSIC_SHEET.stop, () => sound.stopMusic({ fadeMs: MUSIC_FADE_MS })),
   );

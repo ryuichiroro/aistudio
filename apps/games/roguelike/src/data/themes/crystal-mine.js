@@ -8,6 +8,7 @@ export const CRYSTAL_MINE_THEME = Object.freeze({
   floors: Object.freeze([2, 4]),
   boss: false,
   song: "crystal",
+  songs: Object.freeze(["glimmer"]),
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

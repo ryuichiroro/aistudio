@@ -10,14 +10,17 @@ import { walkDistances, doorways } from "./midboss-place.js";
 /** @typedef {import("./dungeon.js").Room} Room */
 
 /**
- * その階の景色を選ぶ（ボス階は専用、それ以外は出てくる階の範囲から rng で）。範囲に合うものがなければボス専用でない全部から。rng は進む。
+ * その階の景色を選ぶ（ボス階は専用、それ以外は出てくる階の範囲から、この冒険でまだ出ていないものを rng で）。範囲に合うものがなければボス専用でない全部から。rng は進む。
  * @param {Rng} rng
  * @param {number} floor
  * @param {boolean} bossFloor
+ * @param {readonly string[]} [past] この冒険でもう出た景色（出さない。残りがなければ気にしない）
  * @returns {string} 景色の id
  */
-export function pickTheme(rng, floor, bossFloor) {
-  const list = themesForFloor(floor, bossFloor);
+export function pickTheme(rng, floor, bossFloor, past = []) {
+  const all = themesForFloor(floor, bossFloor);
+  const fresh = all.filter((t) => !past.includes(t.id));
+  const list = fresh.length > 0 ? fresh : all;
   return rng.pick(list.length > 0 ? list : THEMES.filter((t) => !t.boss)).id;
 }
 

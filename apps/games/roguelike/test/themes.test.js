@@ -5,16 +5,16 @@ import { createGame } from "../src/core/reduce.js";
 import { walkDistances } from "../src/core/midboss-place.js";
 import { FLOORS } from "../src/data/rules.js";
 import { TILE, WALKABLE_TILES, layoutFor } from "../src/data/dungeon.js";
-import { THEMES, themeById, themesForFloor } from "../src/data/themes/index.js";
+import { THEMES, lookCount, themeById, themeKey, themesForFloor } from "../src/data/themes/index.js";
 import { STAIRS } from "../src/data/sprites/tiles.js";
 import { ambientParticles, mapColors, themeTileLayers } from "../src/ui/scenery.js";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-test("景色のデータ: 6 種、ボス専用は 1 種、絵はパレットに合い、床・壁は 2〜3 種、見たことがある版も同じ記号", () => {
-  assert.equal(THEMES.length, 6);
+test("景色のデータ: 10 種、ボス専用は 1 種、絵はパレットに合い、床・壁は 2〜3 種、見たことがある版も同じ記号", () => {
+  assert.equal(THEMES.length, 10);
   assert.equal(THEMES.filter((t) => t.boss).length, 1);
-  assert.equal(new Set(THEMES.map((t) => t.name)).size, 6);
+  assert.equal(new Set(THEMES.map((t) => t.name)).size, 10);
   for (const t of THEMES) {
     assert.deepEqual(Object.keys(t.palettes.seen).sort(), Object.keys(t.palettes.lit).sort(), t.id);
     assert.ok(t.floor.length >= 2 && t.floor.length <= 3 && t.wall.length >= 2 && t.wall.length <= 3, t.id);
@@ -81,4 +81,32 @@ test("描画: 通れない飾りは床に重ね、地図の色と舞う粒は景
     assert.ok(a.length > 0 && a.every((p) => p.x >= 0 && p.x < 640 && p.y >= 0 && p.y < 480));
     assert.ok(ambientParticles(t.id, 640, 480, 32, 1234, true).length < a.length, "動きを減らすと少ない");
   }
+});
+
+test("1〜4 階では同じ景色が二度出ない（もう出た景色は選ばない）", async () => {
+  const { pickTheme } = await import("../src/core/scenery.js");
+  const { createRng } = await import("@kit/rng");
+  for (let seed = 1; seed <= 50; seed++) {
+    const rng = createRng(seed);
+    /** @type {string[]} */
+    const past = [];
+    for (let f = 1; f <= 4; f++) past.push(pickTheme(rng, f, false, past));
+    assert.equal(new Set(past).size, 4, past.join(","));
+  }
+});
+
+test("見た目違い: どの景色も 2 つずつ。名前とパレットだけが変わり、記号はもとと同じ。階に入ると 3 つの見た目から選ぶ", () => {
+  for (const t of THEMES) {
+    assert.equal(lookCount(t.id), 3, t.id);
+    for (let i = 1; i < 3; i++) {
+      const v = themeById(themeKey(t.id, i));
+      assert.notEqual(v.name, t.name);
+      assert.deepEqual(Object.keys(v.palettes.lit), Object.keys(t.palettes.lit));
+      assert.notDeepEqual(v.palettes.lit, t.palettes.lit);
+      assert.equal(v.floor, t.floor);
+      for (const c of Object.values(v.palettes.lit)) assert.ok(c === null || /^#[0-9a-f]{6}$/.test(c), String(c));
+    }
+  }
+  const looks = new Set(Array.from({ length: 30 }, (_, i) => createGame(i + 1).look));
+  assert.deepEqual([...looks].sort(), [0, 1, 2]);
 });

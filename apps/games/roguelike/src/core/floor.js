@@ -18,7 +18,7 @@ import { pickMidBoss } from "./midboss-ai.js";
 import { setupMidBoss } from "./midboss-guard.js";
 import { pickBoss, setupBossRoom } from "./boss-ai.js";
 import { bossInfo } from "../data/bosses.js";
-import { themeById } from "../data/themes/index.js";
+import { lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -35,7 +35,9 @@ import { isWalkable, tileAt } from "./map.js";
  */
 export function enterFloor(draft, rng, options = {}) {
   const map = generateDungeon(rng, layoutFor(draft.floor));
-  draft.theme = options.theme ?? pickTheme(rng, draft.floor, draft.floor >= FLOORS.last);
+  draft.theme = options.theme ?? pickTheme(rng, draft.floor, draft.floor >= FLOORS.last, draft.pastThemes);
+  draft.pastThemes = [...(draft.pastThemes ?? []), draft.theme];
+  draft.look = rng.int(0, lookCount(draft.theme) - 1);
   const start = rng.pick(map.rooms);
   const pos = randomPointInRoom(rng, start);
   const others = map.rooms.filter((r) => r !== start);
@@ -65,7 +67,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.stairsPrompt = false;
   draft.trail = [];
   draft.seen = new Array(map.width * map.height).fill(0);
-  const themeName = themeById(draft.theme).name;
+  const themeName = themeById(themeKey(draft.theme, draft.look)).name;
   pushLog(draft, MESSAGES.arrive(draft.floor, themeName));
   pushEvent(draft, { kind: "floor", floor: draft.floor, name: themeName });
 

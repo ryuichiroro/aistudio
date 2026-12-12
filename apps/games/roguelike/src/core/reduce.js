@@ -77,6 +77,8 @@ import { copyState } from "./copy.js";
  * @property {{ turns: number, rate: number } | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）
+ * @property {number} [look] この階の景色の見た目違い（0 はもとの色。data/themes の themeKey）
+ * @property {string[]} [pastThemes] この冒険で出た景色の id（同じ景色を二度出さない）
  * @property {import("./boss-ai.js").Candle[]} candles ボス部屋の燭台（燭台のボスの階だけ。ほかは空。GD 25 章）
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */

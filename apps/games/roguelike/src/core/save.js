@@ -29,7 +29,7 @@ export function isSavedGame(v) {
   if (!skilled(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
   if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
   if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string")) return false;
-  if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || typeof v.theme !== "string" || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
+  if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || typeof v.theme !== "string" || !(v.look === undefined || int(v.look)) || !(v.pastThemes === undefined || (Array.isArray(v.pastThemes) && v.pastThemes.every((t) => typeof t === "string"))) || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
   if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.candles) || !v.candles.every((c) => obj(c) && int(c.x) && int(c.y) && typeof c.lit === "boolean")) return false;
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;

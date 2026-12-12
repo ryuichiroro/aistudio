@@ -8,7 +8,7 @@ import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 import { NUSHI_SONG } from "../data/nushi.js";
-import { themeById } from "../data/themes/index.js";
+import { floorSong, themeById } from "../data/themes/index.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -64,7 +64,7 @@ export function soundCues(prev, next, action, speed) {
 }
 
 /**
- * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。同じ曲なら変えない）、
+ * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
  * ボス部屋に入ったらそのボスの曲（GD 25 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲で、いなくなったら景色の曲に戻す（GD 32 章）。state は読むだけ（ゲームの乱数を使わない）。
  * @param {GameState | null} prev 前に見た state（初めてなら null）
  * @param {GameState} next
@@ -81,7 +81,7 @@ export function chooseMusic(prev, next, playing, current) {
   if (next.monsters.some((m) => m.nushi)) return current?.kind === "boss" && current.song === NUSHI_SONG ? null : { kind: "boss", song: NUSHI_SONG };
   const alarmEnded = current?.kind === "boss" && current.song === NUSHI_SONG;
   if (!fresh && !alarmEnded && prev.floor === next.floor) return null;
-  const song = themeById(next.theme).song;
+  const song = floorSong(themeById(next.theme), next.floor);
   return current?.kind === "normal" && current.song === song ? null : { kind: "normal", song };
 }
 

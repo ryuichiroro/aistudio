@@ -56,7 +56,7 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
 });
 
 test("中ボスがいる間は降りられず（ターンを使わずログ）、倒すと落とし物を残して降りられる", () => {
-  const s0 = createGame(8);
+  const s0 = createGame(13);
   const s = { ...s0, player: { ...s0.player, ...stairsOf(s0) } };
   const sealed = reduce(s, { type: "descend" });
   assert.equal(sealed.floor, 1);
@@ -97,7 +97,7 @@ test("階層の倍率: 敵の能力値 × (1 + 0.1 × (階 − 1))、切り捨�
   assert.equal(floorScale(1), 1);
   assert.ok(Math.abs(floorScale(4) - (1 + FLOOR_SCALE.perFloor * 3)) < 1e-9);
   const s = createGame(11, { startFloor: 4 });
-  const m = s.monsters.find((x) => x.home === null);
+  const m = s.monsters.find((x) => x.home === null && x.by === undefined);
   assert.ok(m);
   assert.ok(Math.abs(m.scale - floorScale(4)) < 1e-9);
   const plain = monsterStats({ ...m, scale: 1 });

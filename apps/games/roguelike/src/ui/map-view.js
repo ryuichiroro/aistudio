@@ -1,4 +1,5 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
 import { speciesById } from "../data/monsters.js";
@@ -24,7 +25,7 @@ export function drawMap(canvas, state, cellPx, full) {
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const colors = MAP_VIEW.colors;
-  const ground = mapColors(state.theme); // 床・壁は景色の色（GD 22.2）
+  const ground = mapColors(themeKey(state.theme, state.look)); // 床・壁は景色の色（GD 22.2）
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;

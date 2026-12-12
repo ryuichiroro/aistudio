@@ -8,6 +8,7 @@ export const MOSS_CAVE_THEME = Object.freeze({
   floors: Object.freeze([1, 2]),
   boss: false,
   song: "spring",
+  songs: Object.freeze(["grove"]),
   palettes: Object.freeze({
     lit: Object.freeze({
       ".": null,

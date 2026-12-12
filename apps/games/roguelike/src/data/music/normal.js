@@ -1,4 +1,4 @@
-// 通常の BGM 6 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。短いトラック（ドラムなど）は曲の中で繰り返す。
+// 通常の BGM 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。短いトラック（ドラムなど）は曲の中で繰り返す。
 
 /** @typedef {import("@kit/sound").Song} Song */
 
@@ -62,5 +62,35 @@ const ember = {
   ],
 };
 
-/** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song（data/themes） @type {Readonly<Record<string, Song>>} */
-export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember });
+/** 木漏れ日の小径（ト長調、明るく歩く。苔むす洞の 2 曲目） @type {Song} */
+const grove = {
+  bpm: 100,
+  tracks: [
+    { wave: "square", volume: 0.45, notes: "G4:2 B4:2 D5:4 E5:2 D5:2 B4:4 | C5:2 E5:2 G5:4 F#5:2 E5:2 D5:4 | B4:2 D5:2 G5:4 A5:2 G5:2 E5:4 | D5:4 F#5:4 G5:8" },
+    { wave: "triangle", volume: 0.8, notes: "G2:4 D3:4 G2:4 D3:4 | C3:4 G3:4 C3:4 G3:4 | E2:4 B2:4 E2:4 B2:4 | D3:4 A2:4 G2:8" },
+    { wave: "noise", volume: 0.2, notes: "x r r r r r x r" },
+  ],
+};
+
+/** 満ち引きの間（ホ短調、波のようにゆっくり。沈みの遺跡の 2 曲目） @type {Song} */
+const tide = {
+  bpm: 84,
+  tracks: [
+    { wave: "square", volume: 0.4, notes: "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 D#5:4 E5:8" },
+    { wave: "triangle", volume: 0.8, notes: "E3:8 C3:8 | A2:8 B2:8 | E3:8 G2:8 | B2:8 E3:8" },
+    { wave: "sine", volume: 0.3, notes: "E4 B4 G4 B4" },
+  ],
+};
+
+/** きらめく鉱脈（ロ短調、細かな分散和音。水晶の坑道の 2 曲目） @type {Song} */
+const glimmer = {
+  bpm: 120,
+  tracks: [
+    { wave: "square", volume: 0.45, notes: "B4 D5 F#5 B5 A5 F#5 D5 F#5 G5:2 F#5:2 E5:2 D5:2 | A4 C#5 E5 A5 G5 E5 C#5 E5 F#5:4 r:4 | G4 B4 D5 G5 F#5 D5 B4 D5 E5:2 D5:2 C#5:2 B4:2 | F#4:2 A#4:2 C#5:2 E5:2 F#5:8" },
+    { wave: "triangle", volume: 0.8, notes: "B2:4 F#3:4 B2:4 F#3:4 | A2:4 E3:4 A2:4 E3:4 | G2:4 D3:4 G2:4 D3:4 | F#2:4 C#3:4 F#2:8" },
+    { wave: "noise", volume: 0.2, notes: "x r x r" },
+  ],
+};
+
+/** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song と songs（data/themes） @type {Readonly<Record<string, Song>>} */
+export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer });

@@ -1,4 +1,5 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・大きなボスとオーラ・演出を含む）。描画のみ。
+import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
 import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE } from "../data/sprites/index.js";
@@ -82,7 +83,7 @@ export function createBoard(onResize) {
         const i = y * width + x;
         const isVisible = visible.has(i);
         if (!isVisible && state.seen[i] !== 1) continue;
-        const layers = (state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs, boss)) || themeTileLayers(state.theme, state.map.tiles[i], x, y, isVisible);
+        const layers = (state.bossRoom && bossTileLayers(state.bossRoom, state.map.tiles[i], x, y, isVisible, timeMs, boss)) || themeTileLayers(themeKey(state.theme, state.look), state.map.tiles[i], x, y, isVisible);
         for (const l of layers) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell);
         if (sealed && state.map.tiles[i] === TILE.stairs) {
           ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
@@ -148,7 +149,7 @@ export function createBoard(onResize) {
       drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
       if (preview) drawPreview(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      for (const p of ambientParticles(state.theme, w, h, cell, timeMs, reduced)) {
+      for (const p of ambientParticles(themeKey(state.theme, state.look), w, h, cell, timeMs, reduced)) {
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.size, p.size);

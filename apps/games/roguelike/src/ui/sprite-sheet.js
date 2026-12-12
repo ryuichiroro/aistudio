@@ -1,6 +1,6 @@
 // 開発用ページ（sprites.html）: 全部の絵と色違い・暗い版を並べる。ゲーム本体からは使わない。
 import { composeLayers, pickFrame } from "@kit/pixel";
-import { THEMES } from "../data/themes/index.js";
+import { THEMES, lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { STAIRS } from "../data/sprites/tiles.js";
 import { TILE } from "../data/dungeon.js";
 import { themeTileLayers } from "./scenery.js";
@@ -185,7 +185,7 @@ root.replaceChildren(
   h1,
   createMusicSheet(),
   createCompareSheet(),
-  ...THEMES.map(themeSection),
+  ...THEMES.flatMap((t) => Array.from({ length: lookCount(t.id) }, (_, i) => themeSection(themeById(themeKey(t.id, i))))),
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),
   ...heroSections(`${T.player} ${T.bare}`, NONE),
