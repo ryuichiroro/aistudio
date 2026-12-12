@@ -53,10 +53,11 @@ export function recruitLevel(playerLevel) {
 export function rollRecruit(draft, rng, m) {
   const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partySpecial(draft, "recruit") + passiveAmount(draft.player, "recruit"));
   const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : draft.allies.length === 0 ? Math.min(RECRUIT.max, normal * RECRUIT.aloneRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
-  if (chance <= 0 || draft.offer || (m.home && draft.monsters.some((o) => o !== m && o.home))) return;
+  const lord = m.lair !== undefined; // ぬし専用モンスターは必ず（ほかの申し出より先に。GD 91 章）
+  if (!lord && (chance <= 0 || draft.offer || (m.home && draft.monsters.some((o) => o !== m && o.home)))) return;
   const charmed = draft.charm === true && !m.nushi && !m.home; // なつき団子: 次に倒した普通の敵（GD 40 章）
   if (charmed) draft.charm = false;
-  if (!rng.chance(charmed ? 1 : chance)) return;
+  if (!rng.chance(charmed || lord ? 1 : chance)) return;
   const name = monsterName(m);
   const level = recruitLevel(draft.player.level);
   const skills = m.skills.map((s) => ({ id: s.id, cd: 0 }));

@@ -100,17 +100,7 @@ export function omenTurn(draft, rng, m, info) {
     m.omen = undefined;
     m.charge = info.interval ?? 0;
     pushLog(draft, MESSAGES.bossBlast(monsterName(m)));
-    pushEvent(draft, { kind: "blast", cells });
-    const atk = monsterPower(m).atk * (info.power ?? 1);
-    for (const u of [draft.player, ...draft.allies]) {
-      if (draft.status !== "playing" || !cells.some((c) => c.x === u.x && c.y === u.y)) continue;
-      const isPlayer = u === draft.player;
-      const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
-      const damage = rollDamage(rng, atk, def);
-      pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
-      pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
-      hurtParty(draft, u, damage);
-    }
+    strikeCells(draft, rng, m, cells, info.power ?? 1);
     return true;
   }
   if ((m.charge ?? 0) > 0) { m.charge = (m.charge ?? 0) - 1; return false; }
@@ -130,4 +120,27 @@ export function omenTurn(draft, rng, m, info) {
   pushLog(draft, MESSAGES.bossOmen(monsterName(m)));
   pushEvent(draft, { kind: "omen", cells });
   return true;
+}
+
+/**
+ * 予告したマスにいる主人公と仲間すべてに、攻撃 × power のダメージ（必ず当たる）。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Monster} m
+ * @param {Point[]} cells
+ * @param {number} power
+ * @param {number} [allyRate] 仲間が受ける割合（既定は 1）
+ */
+export function strikeCells(draft, rng, m, cells, power, allyRate = 1) {
+  pushEvent(draft, { kind: "blast", cells });
+  const atk = monsterPower(m).atk * power;
+  for (const u of [draft.player, ...draft.allies]) {
+    if (draft.status !== "playing" || !cells.some((c) => c.x === u.x && c.y === u.y)) continue;
+    const isPlayer = u === draft.player;
+    const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
+    const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? 1 : allyRate)));
+    pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
+    pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
+    hurtParty(draft, u, damage);
+  }
 }

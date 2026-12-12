@@ -4,7 +4,6 @@ import { step } from "@kit/grid";
 import { FLOORS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE } from "../data/dungeon.js";
-import { speciesById } from "../data/monsters.js";
 import { cellsOf, centerOf, covers, distance, inCells } from "./body.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { canStep, tileAt } from "./map.js";
@@ -69,7 +68,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       throwBomb(draft, rng, item, /** @type {Dir} */ (dir));
       break;
     case "banish": {
-      const foes = visibleFoes(draft).filter((m) => m.home === null && !speciesById(m.species).boss);
+      const foes = visibleFoes(draft).filter((m) => !isStrongFoe(m));
       for (const m of foes) {
         const to = randomFreeFloor(draft, rng, m);
         if (!to) continue;

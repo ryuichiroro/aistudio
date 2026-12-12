@@ -5,6 +5,7 @@ import { DEBUG_BOSS, FLOORS } from "./data/rules.js";
 import { THEMES } from "./data/themes/index.js";
 import { UNIQUE_MIDBOSSES } from "./data/midbosses.js";
 import { BOSS_CHOICES } from "./data/bosses.js";
+import { LORD, LORDS } from "./data/lords.js";
 
 /** @returns {number} */
 export function randomSeed() {
@@ -13,7 +14,7 @@ export function randomSeed() {
 
 /**
  * ?debug=boss: ボス部屋の入口から始める。?debug=theme-<id>: その景色の階から。?debug=midboss-<種族 id>: その中ボスの部屋の入口から。
- * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=nushi: ぬしが出やすい。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
+ * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=nushi: ぬしが出やすい。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
  * @param {string} search location.search
  * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number) => import("./core/reduce.js").GameState }}
  * firstSeed は ?seed= があればそれ、なければランダム
@@ -25,14 +26,16 @@ export function readStart(search) {
   const theme = THEMES.find((t) => t.id === after("theme-")) ?? null;
   const midboss = UNIQUE_MIDBOSSES.find((u) => u.species === after("midboss-")) ?? null;
   const boss = BOSS_CHOICES.find((id) => id === after("boss-"));
+  const lord = LORDS.find((l) => l.species === after("lord-"));
   const nushi = debug === "nushi";
   const seed = Number.parseInt(params.get("seed") ?? "", 10);
   return {
-    debug: debug === "boss" || boss !== undefined || theme !== null || midboss !== null || nushi,
+    debug: debug === "boss" || boss !== undefined || theme !== null || midboss !== null || lord !== undefined || nushi,
     hasSeed: params.has("seed"),
     firstSeed: () => (Number.isFinite(seed) ? seed >>> 0 : randomSeed()),
     newGame(s) {
       if (nushi) return createGame(s, { nushiScale: NUSHI.debugScale });
+      if (lord) return createGame(s, { startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
       if (theme) return createGame(s, { startFloor: theme.floors[0], theme: theme.id });
       if (midboss) return createGame(s, { startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
       if (debug === "boss" || boss !== undefined) return createGame(s, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });

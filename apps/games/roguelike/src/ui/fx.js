@@ -169,7 +169,15 @@ export function createFx(options) {
             const after = next.events.some((x) => x.kind === "floor") ? FLOOR_BANNER.duration : 0;
             const flash = tune(FX.nushi.flash);
             add({ kind: "flash", peak: flash.peak }, flash.duration, after);
-            add({ kind: "banner", text: FX_TEXT.nushi, color: FX_COLORS.nushi }, FX.nushi.banner, after);
+            add({ kind: "banner", text: e.name ?? FX_TEXT.nushi, color: FX_COLORS.nushi }, FX.nushi.banner, after);
+            break;
+          }
+          case "danger": { // ぬし専用モンスターの住みかに近づいた（GD 91 章）
+            const flash = tune(FX.danger.flash);
+            const shake = tune(FX.danger.shake);
+            for (const n of [0, 1]) add({ kind: "flash", peak: flash.peak }, flash.duration, n * FX.danger.every);
+            add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
+            add({ kind: "banner", text: FX_TEXT.danger(e.stars), color: FX_COLORS.danger }, FX.danger.banner);
             break;
           }
           case "waypoint": // 道しるべが灯った（GD 53 章）

@@ -2,6 +2,7 @@
 
 import { MORE_GEAR } from "./gear-more.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
+import { LORD_GEAR } from "./lord-gear.js";
 
 /**
  * @typedef {"heal" | "healFull" | "healParty" | "food" | "throw" | "blast" | "sleep" | "boost" | "warp" | "recruit" | "reveal" | "equip"
@@ -111,6 +112,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、命中と回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, rarity: "legendary" }),
   ...MORE_GEAR, // 個性のある装備（GD 70 章）
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
+  ...LORD_GEAR, // ぬし専用モンスターが落とす装備（GD 91 章）
 ]);
 
 /** レア度の低い順 */

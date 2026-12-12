@@ -11,12 +11,12 @@ import { MONSTER_SPRITES } from "../data/sprites/index.js";
 const made = new Map();
 
 /**
- * 駒の絵とパレット。ぬしなら、ぬしの見た目（まわりに NUSHI_PAD の余白つき）。
+ * 駒の絵とパレット。ぬしなら、ぬしの見た目（まわりに NUSHI_PAD の余白つき。ぬし専用モンスターは、もとの絵のまま）。
  * @param {{ species: string, shiny?: boolean, nushi?: boolean }} m
  * @returns {{ frames: readonly Pixmap[], palette: Palette }}
  */
 export function monsterLook(m) {
-  const sprite = m.nushi ? nushiLook(m.species) : MONSTER_SPRITES[m.species];
+  const sprite = m.nushi && !speciesById(m.species).lord ? nushiLook(m.species) : MONSTER_SPRITES[m.species];
   return { frames: sprite.frames, palette: m.shiny ? sprite.shinyPalette : sprite.palette };
 }
 

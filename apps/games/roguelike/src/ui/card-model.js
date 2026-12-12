@@ -53,7 +53,7 @@ export function cardModel(ally, rival) {
   return {
     name,
     species: species === name ? null : species,
-    badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique ? [/** @type {const} */ ("boss")] : [])],
+    badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
     rank: rankOf(ally.ivs),
     level: ally.level,
     total: { value: ivTotal(ally.ivs), diff: diff(ivTotal(ally.ivs), rival && ivTotal(rival.ivs)) },

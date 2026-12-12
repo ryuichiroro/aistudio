@@ -16,6 +16,7 @@ import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
+import { lordInfo } from "../data/lords.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
@@ -233,6 +234,8 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   if (target.home) midBossDown(draft, target);
   if (target.home && !draft.monsters.some((m) => m.home)) dropTreasure(draft, rng, target); // 分かれた中ボスは最後の 1 体が落とす
   if (target.nushi) dropAt(draft, target, NUSHI_GEAR[/** @type {keyof typeof NUSHI_GEAR} */ (species.lineage)].id); // ぬしの装備（GD 53 章）
+  const lord = target.lair && lordInfo(target.species);
+  if (lord) dropAt(draft, target, lord.gear); // ぬし専用モンスターの装備も（GD 91 章）
   harvest(draft, killer);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));

@@ -19,12 +19,12 @@ import { BOSS_TEXT } from "../data/bosses.js";
 /** @typedef {{ kind: "web" | "bud" | "feather" | "egg", x: number, y: number, t: number }} Mark 床の糸・羽根（t は使わない）と、花の芽・卵（t は咲く・かえるまでのターン） */
 
 /**
- * 仲間が狙う相手か（影・化けた姿・土の中は狙わない。仲間は見分けて本体を狙う）。
+ * 仲間が狙う相手か（影・化けた姿・土の中・休んでいるぬし専用モンスターは狙わない。仲間は見分けて本体を狙う）。
  * @param {Monster} m
  * @returns {boolean}
  */
 export function aimable(m) {
-  return !m.shade && !m.disguised && !m.under;
+  return !m.shade && !m.disguised && !m.under && !m.still;
 }
 
 /**

@@ -22,6 +22,7 @@ import { bossInfo } from "../data/bosses.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { enlarge } from "./units.js";
+import { placeLord } from "./lords.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -34,7 +35,7 @@ import { isWalkable, tileAt } from "./map.js";
  * 景色は theme（開発用に決めるとき）か、階に合うものから rng で選ぶ。通れない飾りは駒とアイテムを置いたあと、追加の敵を出す前に置く（GD 22.2）。
  * @param {GameState} draft
  * @param {Rng} rng
- * @param {{ theme?: string, midboss?: string, boss?: string }} [options] 開発用: 景色の id、中ボスの種族、大ボスの種族
+ * @param {{ theme?: string, midboss?: string, boss?: string, lord?: string }} [options] 開発用: 景色の id、中ボスの種族、大ボスの種族、ぬし専用モンスターの種族
  */
 export function enterFloor(draft, rng, options = {}) {
   const map = generateDungeon(rng, layoutFor(draft.floor));
@@ -95,6 +96,7 @@ export function enterFloor(draft, rng, options = {}) {
   const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
   const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
+  placeLord(draft, options.lord);
   draft.seen = revealFrom(draft.seen, map, draft.player);
   markMet(draft);
 }

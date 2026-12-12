@@ -12,9 +12,9 @@ import { chooseLevel, startChoice } from "./level-choice.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 
 /**
- * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。
+ * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。lord ならそのぬし専用モンスターを置き、住みかの入口に立って始める。
  * @param {number} seed
- * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number }} [options]
+ * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number, lord?: string }} [options]
  * @returns {GameState}
  */
 export function createGame(seed, options = {}) {
@@ -30,7 +30,7 @@ export function createGame(seed, options = {}) {
     midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
     ...(options.nushiScale ? { nushiScale: options.nushiScale } : {}),
   };
-  enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss });
+  enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss, lord: options.lord });
   for (let l = PLAYER.startLevel + 1; l <= level; l++) { // 開発用に高い Lv で始めるとき: 枠が空いていれば先頭のスキル、埋まったらパッシブを選んでいく
     startChoice(state, rng, l);
     const options = state.levelChoice?.options ?? [];
@@ -38,7 +38,7 @@ export function createGame(seed, options = {}) {
     state.levelChoice = null;
   }
   state.skillOffer = null;
-  const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : null;
+  const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : options.lord ? state.monsters.find((m) => m.lair)?.lair ?? null : null;
   const door = near ? doorwayOf(state.map, near) : null;
   if (door) {
     state.player.x = door.x;

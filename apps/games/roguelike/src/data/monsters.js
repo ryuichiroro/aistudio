@@ -1,5 +1,6 @@
 // モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/monsters3.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
 import { BOSS_SPECIES } from "./boss-species.js";
+import { LORD_SPECIES } from "./lords.js";
 import { MORE_SPECIES } from "./monsters2.js";
 import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js";
 
@@ -22,9 +23,10 @@ import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js
  * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）
  * @property {import("./talents.js").TalentId} [talent] 特性（いつも働く力。GD 86 章）
  * @property {boolean} [unique] 専用の中ボスなら true（通常の出現の対象外。中ボスとしてだけ出る。GD 24 章。戦い方は data/midbosses.js）
+ * @property {boolean} [lord] ぬし専用モンスターなら true（unique も true。GD 91 章。戦い方は data/lords.js）
  */
 
-/** 全部の種族（雑魚 → 専用の中ボス → 大ボス） @type {readonly Readonly<Species>[]} */
+/** 全部の種族（雑魚 → 専用の中ボス → 大ボス → ぬし専用モンスター） @type {readonly Readonly<Species>[]} */
 export const SPECIES = Object.freeze([
   Object.freeze({
     id: "mokori", name: "モコリ", lineage: "beast",
@@ -207,6 +209,7 @@ export const SPECIES = Object.freeze([
   ...ENCHANTER_SPECIES,
   ...TALENTED_SPECIES,
   ...BOSS_SPECIES,
+  ...LORD_SPECIES,
 ]);
 
 /**

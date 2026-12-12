@@ -16,6 +16,7 @@ import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { aimable } from "./midboss-guard.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
+import { lordTurn } from "./lords.js";
 import { pushEvent } from "./log.js";
 import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -41,6 +42,7 @@ export function enemyTurn(draft, rng, m) {
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (dormantTurn(draft, m)) return;
   if (enchantedFoeTurn(draft, rng, m, MOVES)) return;
+  if (m.lair) { if (!lordTurn(draft, rng, m, stepToward) && !trySkill(draft, rng, m)) bossTurn(draft, rng, m, m.lair); return; }
   if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
@@ -99,7 +101,7 @@ function guardTurn(draft, rng, m, home) {
 }
 
 /**
- * ボスの 1 回の行動（GD 4 章）: ボス部屋から出ない。見えている相手が隣なら攻撃、部屋の中で近づけるなら近づき、部屋の外にいたら部屋へ戻る。
+ * ボスとぬし専用モンスターの 1 回の行動（GD 4・91 章）: 部屋から出ない。見えている相手が隣なら攻撃、部屋の中で近づけるなら近づき、部屋の外にいたら部屋へ戻る。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m

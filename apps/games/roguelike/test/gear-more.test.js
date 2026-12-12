@@ -47,7 +47,7 @@ test("武器・防具・装飾が 5 つずつあり、特殊効果は互いに�
   for (const slot of ["weapon", "armor", "accessory"]) assert.equal(MORE_GEAR.filter((g) => g.slot === slot).length, 5, slot);
   const specials = MORE_GEAR.flatMap((g) => g.special ?? []);
   assert.equal(new Set(specials).size, 14, "荒鬼の面だけは能力値の損得が個性");
-  const old = new Set(ITEMS.filter((i) => !MORE_GEAR.includes(i)).map((i) => i.special));
+  const old = new Set(ITEMS.filter((i) => !i.id.startsWith("lord")).filter((i) => !MORE_GEAR.includes(i)).map((i) => i.special));
   assert.ok(specials.every((x) => !old.has(x)));
   for (const g of MORE_GEAR) if (g.special && g.amount < 1) assert.ok(g.description.includes(`${Math.round(g.amount * 100)}%`), g.id);
 });

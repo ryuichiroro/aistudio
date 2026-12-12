@@ -1,7 +1,9 @@
 // スキルの追加（GD 75 章）: 新しい種族が覚える 7 つと、ぬし専用の特技、習得候補。全部の一覧 SKILLS・LEARNSETS は data/skills.js。
+import { LORD_ELEMENTS, LORD_LEARNSETS, LORD_SKILLS } from "./lords.js";
 
 /** @type {import("./skills.js").Skill[]} */
 export const NEW_SKILLS = [
+  ...LORD_SKILLS,
   { id: "pounce", name: "とびかかり", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵へ勢いよく飛びかかる（攻撃 ×1.4）" },
   { id: "tailwhip", name: "しっぽ払い", kind: "area", power: 1.1, cooldown: 5, desc: "周りの敵すべてを尾や足で払う（攻撃 ×1.1）" },
   { id: "cannon", name: "砲撃", kind: "ranged", power: 1.2, range: 4, cooldown: 4, desc: "まっすぐ 4 マス先までの敵へ砲弾を撃つ（攻撃 ×1.2）。味方越しにも届く" },
@@ -62,8 +64,9 @@ export const NEW_SKILLS = [
   { id: "nOomaga", name: "魔将の断罪", kind: "strike", power: 2.4, drain: 0.3, cooldown: 4, desc: "隣の敵を黒い大剣で断つ（攻撃 ×2.4）。与えたダメージの 3 割だけ回復。ぬし専用" },
 ];
 
-/** 種族ごとの習得候補（覚えられる Lv） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
+/** 種族ごとの習得候補（覚えられる Lv） @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */
 export const NEW_LEARNSETS = {
+  ...LORD_LEARNSETS,
   akenotori: { learn: [{ id: "dawnwing", level: 1 }, { id: "glintshot", level: 4 }, { id: "soothe", level: 7 }] },
   ginkagami: { learn: [{ id: "mirrorbeam", level: 1 }, { id: "silverward", level: 4 }, { id: "soothe", level: 7 }] },
   houryuu: { learn: [{ id: "gemfang", level: 1 }, { id: "rockbreak", level: 4 }, { id: "shell", level: 7 }] },
@@ -106,6 +109,7 @@ export const NEW_LEARNSETS = {
 
 /** スキルの id → 属性（演出の見た目） @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */
 export const NEW_ELEMENTS = Object.freeze({
+  ...LORD_ELEMENTS,
   dawnwing: "fire", silverward: "light", gemfang: "earth", batflight: "dark",
   nAkenotori: "fire",
   nGinkagami: "light",

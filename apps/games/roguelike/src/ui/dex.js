@@ -5,6 +5,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
+import { LORD_TEXT } from "../data/lords.js";
 import { monsterLook } from "./nushi-look.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
@@ -124,7 +125,7 @@ export function createDex(handlers) {
     }
     const name = document.createElement("div");
     name.style.fontSize = "1.2em";
-    name.textContent = s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
+    name.textContent = s.lord ? `${s.name}（${LORD_TEXT.tag}）` : s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
     const pic = picture(id, form, false, DETAIL_SCALE);
     pic.style.alignSelf = "flex-start"; // 縦並びの枠の幅いっぱいに引き伸ばされないように
     if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
@@ -140,7 +141,7 @@ export function createDex(handlers) {
       DEX_TEXT.bestRank(e?.bestRank ?? null),
     ];
     const boss = dex.bosses[id];
-    if (boss || s.boss || s.unique) lines.push(DEX_TEXT.bossRow(boss?.met ?? 0, boss?.defeated ?? 0, boss?.bestTurns ?? null));
+    if (boss || s.boss || (s.unique && !s.lord)) lines.push(DEX_TEXT.bossRow(boss?.met ?? 0, boss?.defeated ?? 0, boss?.bestTurns ?? null));
     return [top, name, pic, dexBody(lines)];
   }
 

@@ -45,6 +45,11 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [reborn] 特性の暁のよみがえりをもう使ったか（仲間は階が変わると戻る。GD 86 章）
  * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
  * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
+ * @property {import("./dungeon.js").Room} [lair] ぬし専用モンスターの住みか（GD 91 章。この部屋から出ない。続く 4 つも同じ章）
+ * @property {boolean} [still] 住みかで休んでいる（だれかが入ると目覚める。仲間は狙わない）
+ * @property {boolean} [warned] 近づいた警告を出したか
+ * @property {boolean} [enraged] 怒ったことを知らせたか
+ * @property {boolean} [diagonal] 次の光線が斜めか
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
  * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。path は突進で体の左上が通るマス
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
@@ -238,10 +243,10 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
 }
 
 /**
- * 中ボスか大ボスか（眠り粉・縛り縄が短くなる相手）。
+ * 中ボスか大ボスかぬし専用モンスターか（眠り粉・縛り縄が短くなる相手）。
  * @param {Monster} m
  * @returns {boolean}
  */
 export function isStrongFoe(m) {
-  return m.home !== null || speciesById(m.species).boss === true;
+  return m.home !== null || m.lair !== undefined || speciesById(m.species).boss === true;
 }

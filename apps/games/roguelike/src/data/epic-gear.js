@@ -16,7 +16,7 @@ export const EPIC_GEAR = Object.freeze({
 });
 
 /** エピックの武器 → 当たりの形（colors と shot は共通） @type {Readonly<Record<string, import("./skill-fx.js").Look["hit"]>>} */
-const HITS = Object.freeze({ starsplitter: "smash", galehalberd: "slash", nushiclaw: "slash", nushisting: "shards", nushiscythe: "slash" });
+const HITS = Object.freeze({ starsplitter: "smash", galehalberd: "slash", nushiclaw: "slash", nushisting: "shards", nushiscythe: "slash", lordblade: "smash", lordscythe: "slash" });
 
 /**
  * エピックの武器の当たりの演出: size は当たりの大きさ（マス）、echo は遅れて重なる 2 つ目の当たり（ミリ秒後・大きさ）、wave は広がる赤い輪の半径（マス）、揺れとフラッシュ。

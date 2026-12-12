@@ -11,6 +11,7 @@ import { tickStuck } from "./ally-fight.js";
 import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js";
 import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
+import { warnLord } from "./lords.js";
 import { lightWaypoints } from "./waypoints.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
@@ -47,12 +48,13 @@ export function playTurn(state, playerAction) {
   lightWaypoints(draft);
   lightCandles(draft);
   checkOmen(draft);
+  warnLord(draft);
   updateRetreat(draft, start, foes);
 
-  // 主人公の装備の速さは、敵の 2 回行動だけを防ぐ（仲間の 2 回行動は減らさない）
+  // 主人公の装備の速さは、敵の 2 回行動だけを防ぐ（仲間の 2 回行動は減らさない）。ぬし専用モンスターは一撃が重いので、いつも 1 回（GD 91 章）
   const foeSpd = playerPower(draft).spd * DOUBLE_ACTION_RATIO;
   const allySpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
-  const fastIds = new Set([...draft.allies.filter((a) => allyPower(a).spd >= allySpd), ...draft.monsters.filter((m) => monsterStats(m).spd >= foeSpd)].map((m) => m.id));
+  const fastIds = new Set([...draft.allies.filter((a) => allyPower(a).spd >= allySpd), ...draft.monsters.filter((m) => !m.lair && monsterStats(m).spd >= foeSpd)].map((m) => m.id));
   /** @type {import("./ally-fight.js").AllyResult[]} */
   const results = [];
   for (const second of [false, true]) {
