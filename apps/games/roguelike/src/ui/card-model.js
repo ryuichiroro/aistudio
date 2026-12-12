@@ -1,0 +1,71 @@
+// モンスターのカードの中身（GD 38 章）。入れ替え画面と仲間のステータス画面で同じものを使う。DOM を使わない。
+import { EQUIP_SLOTS, STAT_KEYS } from "../data/rules.js";
+import { CARD_TEXT } from "../data/monster-card.js";
+import { TEXT } from "../data/view.js";
+import { speciesById } from "../data/monsters.js";
+import { itemById } from "../data/items.js";
+import { skillById } from "../data/skills.js";
+import { ivTotal, rankOf } from "../core/stats.js";
+import { monsterName } from "../core/monster.js";
+import { allyPower, equipBonus } from "../core/effective.js";
+import { ivStars } from "./sheet-text.js";
+
+/** @typedef {import("../core/monster.js").Ally} Ally */
+/** 比べる相手より高い / 低い / 同じか比べない @typedef {"up" | "down" | null} Diff */
+/** @typedef {{ key: import("../data/monsters.js").StatKey, label: string, stars: string, iv: number, ivDiff: Diff, value: string, bonus: string, valueDiff: Diff }} StatRow */
+/**
+ * カードの中身。species は名前と違うときだけ（同じなら null）、badges は色違い・ぬしの印、skills の tip は乗せる・長押しの説明、equipment は着けているものだけ
+ * @typedef {object} CardModel
+ * @property {string} name
+ * @property {string | null} species
+ * @property {("shiny" | "nushi")[]} badges
+ * @property {string} rank
+ * @property {number} level
+ * @property {{ value: number, diff: Diff }} total 個体値の合計
+ * @property {StatRow[]} stats HP・攻撃・防御・速さ
+ * @property {{ name: string, tip: string }[]} skills
+ * @property {string[]} equipment
+ */
+
+/**
+ * @param {number} mine
+ * @param {number | undefined} other
+ * @returns {Diff}
+ */
+function diff(mine, other) {
+  if (other === undefined || mine === other) return null;
+  return mine > other ? "up" : "down";
+}
+
+/**
+ * 仲間（か、申し出から作った新しい仲間）のカードの中身を作る。能力値は装備と能力アップを含み、HP は最大値で比べる。
+ * @param {Ally} ally
+ * @param {Ally} [rival] 比べる相手（新しい仲間）。なければ印を付けない
+ * @returns {CardModel}
+ */
+export function cardModel(ally, rival) {
+  const power = allyPower(ally);
+  const other = rival && allyPower(rival);
+  const bonus = /** @type {Partial<Record<string, number>>} */ (equipBonus(ally.equipment));
+  const name = monsterName({ ...ally, shiny: false, home: null }); // 色違いは印で見せるので、名前の横の印は付けない
+  const species = speciesById(ally.species).name;
+  return {
+    name,
+    species: species === name ? null : species,
+    badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : [])],
+    rank: rankOf(ally.ivs),
+    level: ally.level,
+    total: { value: ivTotal(ally.ivs), diff: diff(ivTotal(ally.ivs), rival && ivTotal(rival.ivs)) },
+    stats: STAT_KEYS.map((key) => ({
+      key, label: CARD_TEXT.statLabels[key], stars: ivStars(ally.ivs[key]), iv: ally.ivs[key], ivDiff: diff(ally.ivs[key], rival?.ivs[key]),
+      value: key === "hp" ? `${ally.hp}/${power.hp}` : String(power[key]), bonus: CARD_TEXT.bonus(bonus[key] ?? 0), valueDiff: diff(power[key], other?.[key]),
+    })),
+    skills: ally.skills.map((s) => { const k = skillById(s.id); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd) }; }),
+    equipment: EQUIP_SLOTS.flatMap((slot) => {
+      const kind = ally.equipment[slot];
+      if (!kind) return [];
+      const item = itemById(kind);
+      return [CARD_TEXT.equip(TEXT.equipSlots[slot], item.name, item.bonus ? TEXT.bonusText(item.bonus) : "")];
+    }),
+  };
+}

@@ -5,10 +5,11 @@ import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
 import { EQUIP_SLOTS } from "../data/rules.js";
 import { setKeyText } from "./key-text.js";
-import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
+import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
+import { createMonsterCard } from "./monster-card.js";
+import { allyNotes, playerSheet } from "./sheet-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {import("./sheet-text.js").Sheet} Sheet */
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming はお別れの確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
  * equipPick は装備する相手を選んでいる持ち物の位置。
@@ -22,54 +23,81 @@ import { allySheet, compareSheet, playerSheet } from "./sheet-text.js";
  *   | { type: "farewell" }
  *   | { type: "pick", id: number }
  *   | { type: "replace" }
+ *   | { type: "giveUp" }
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
- *   | { type: "toggleSkills" }} UiCommand toggleSkills は開いている仲間の「スキルを使う」を切り替える
+ *   | { type: "toggleSkills" }} UiCommand toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
 /**
- * 重ねる画面を作る。中のクリックは外へ伝えない。
+ * 重ねる画面を作る。中のクリックは外へ伝えない。state か view が変わったときだけ作り直す（押している途中のボタンとスクロールの位置を保つ）。
  * @param {(cmd: UiCommand) => void} onUi
+ * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明
  * @returns {{ element: HTMLElement, update: (state: GameState, view: OverlayView) => void }}
  */
-export function createOverlay(onUi) {
+export function createOverlay(onUi, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "min(94vw, 640px)", maxHeight: "86dvh",
+    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "94vw", maxHeight: "94dvh",
     overflowY: "auto", boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "overlay";
   element.addEventListener("click", (e) => e.stopPropagation());
 
   /**
-   * @param {string} title
+   * @param {string} title 空なら見出しを出さない
    * @param {HTMLElement[]} body
-   * @param {[string, UiCommand][]} buttons
+   * @param {[string, UiCommand][]} buttons 空なら下のボタンの列を出さない
+   * @param {string} [width] 画面の幅（省くと中身に合わせる）
    */
-  const show = (title, body, buttons) => {
+  const show = (title, body, buttons, width = "max-content") => {
     const head = document.createElement("div");
     Object.assign(head.style, { color: THEME.accent, whiteSpace: "pre-wrap", fontSize: "1.1em" });
     head.textContent = title;
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
     row.append(...buttons.map(([label, cmd]) => button(label, () => onUi(cmd))));
-    element.replaceChildren(head, ...body, row);
+    element.replaceChildren(...(title ? [head] : []), ...body, ...(buttons.length > 0 ? [row] : []));
+    element.style.width = width;
     element.style.display = "flex";
   };
 
+  /**
+   * 入れ替え画面のカード（GD 38.2）: 新しい仲間を 1 枚と、同じ大きさにそろえた今の仲間。幅が足りなければ上下に並ぶ。
+   * @param {import("../core/monster.js").Ally} fresh
+   * @param {readonly import("../core/monster.js").Ally[]} allies
+   * @returns {HTMLElement}
+   */
+  const compareCards = (fresh, allies) => {
+    const cards = document.createElement("div");
+    Object.assign(cards.style, { display: "flex", gap: "10px", flexWrap: "wrap" });
+    const main = createMonsterCard(fresh, tooltip, { big: true, heading: CARD_TEXT.fresh, action: button(CARD_TEXT.giveUp, () => onUi({ type: "giveUp" })) });
+    main.style.flex = `1 1 ${MONSTER_CARD.freshMin}px`;
+    const list = document.createElement("div");
+    Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "8px", flex: `2 1 ${MONSTER_CARD.listMin}px`, minWidth: "0" });
+    list.append(...allies.map((a) => createMonsterCard(a, tooltip, { rival: fresh, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
+    cards.append(main, list);
+    return cards;
+  };
+
+  /** @type {GameState | null} */
+  let lastState = null;
+  let lastView = "";
   return {
     element,
     update(state, view) {
+      const key = JSON.stringify([view.sheet, view.compare, view.equipPick]);
+      if (state === lastState && key === lastView) return;
+      if (key !== lastView) { tooltip.hide(); element.scrollTop = 0; }
+      lastState = state;
+      lastView = key;
       const playing = state.status === "playing";
       if (playing && view.compare && state.offer) {
         const fresh = allyFromOffer(state, state.offer);
         const pick = state.allies.find((a) => a.id === view.compare?.pick);
         if (pick) { show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), [], [[TEXT.replaceYes, { type: "replace" }], [TEXT.cancel, { type: "back" }]]); return; }
-        const cards = document.createElement("div");
-        Object.assign(cards.style, { display: "flex", gap: "8px", flexWrap: "wrap" });
-        cards.append(card(compareSheet(fresh), TEXT.compareNew, null), ...state.allies.map((a) => card(compareSheet(a), "", button(TEXT.comparePick, () => onUi({ type: "pick", id: a.id })))));
-        show(TEXT.compareTitle, [cards], [[TEXT.cancel, { type: "back" }]]);
+        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compareCards(fresh, state.allies)], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
         return;
       }
       const pickIndex = playing ? view.equipPick : null;
@@ -88,11 +116,13 @@ export function createOverlay(onUi) {
       } else if (ally && view.sheet?.confirming) {
         show(TEXT.farewellConfirm(monsterName(ally)), [], [[TEXT.farewellYes, { type: "farewell" }], [TEXT.cancel, { type: "back" }]]);
       } else if (ally) {
-        const sheet = allySheet(ally);
+        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(ally) });
+        card.style.border = "none";
+        card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }]];
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show(sheet.title, [lines(sheet.lines)], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]]);
+        show("", [card], [...unequipButtons(ally.equipment, ally.id), ...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
       } else {
         element.style.display = "none";
       }
@@ -124,26 +154,11 @@ function lines(text) {
   return el;
 }
 
-/**
- * 比較画面の 1 体分。
- * @param {Sheet} sheet
- * @param {string} badge 見出しの上に出す印（なければ空）
- * @param {HTMLElement | null} action
- * @returns {HTMLElement}
- */
-function card(sheet, badge, action) {
+/** @param {string} text @returns {HTMLElement} 見出しの下の小さな説明 */
+function note(text) {
   const el = document.createElement("div");
-  Object.assign(el.style, {
-    display: "flex", flexDirection: "column", gap: "4px", padding: "6px 8px", flex: "1 1 140px",
-    border: `1px solid ${badge ? THEME.accent : THEME.border}`, borderRadius: `${THEME.radius}px`,
-  });
-  const mark = document.createElement("div");
-  mark.style.color = THEME.accent;
-  mark.textContent = badge;
-  const title = document.createElement("div");
-  title.textContent = sheet.title;
-  el.append(mark, title, lines(sheet.lines));
-  if (action) el.append(action);
+  el.textContent = text;
+  Object.assign(el.style, { color: THEME.muted, fontSize: "0.85em" });
   return el;
 }
 

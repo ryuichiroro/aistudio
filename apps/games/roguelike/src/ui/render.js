@@ -110,7 +110,7 @@ export function createRenderer(root, handlers) {
   const help = createHelp({ onClose: handlers.onCloseHelp });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
-  const overlay = createOverlay(handlers.onUi);
+  const overlay = createOverlay(handlers.onUi, tooltip);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn });
   const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp });

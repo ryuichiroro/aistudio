@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ivStars, playerSheet, allySheet, compareSheet } from "../src/ui/sheet-text.js";
+import { ivStars, playerSheet, allyNotes } from "../src/ui/sheet-text.js";
+import { cardModel } from "../src/ui/card-model.js";
+import { NUSHI_TITLES } from "../src/data/nushi.js";
+import { RANK_COLORS } from "../src/data/monster-card.js";
+import { createCommands } from "../src/input/commands.js";
 import { fromAscii } from "./helpers.js";
 
 test("個体値の ★ は floor(個体値 / 3) 個、全部で 5 個", () => {
@@ -15,9 +19,41 @@ test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個
   assert.match(me, /満腹度/);
   assert.match(me, /倒した数 0/);
   assert.match(me, /武器 なし/);
-  const ally = allySheet(s.allies[0]);
-  assert.equal(ally.title, "モコリ");
-  assert.match(ally.lines.join("\n"), /★★★☆☆  9/);
-  assert.match(ally.lines.join("\n"), /武器 なし/);
-  assert.match(compareSheet(s.allies[0]).lines.join("\n"), /ランク/);
+  const card = cardModel(s.allies[0]);
+  assert.deepEqual([card.name, card.species, card.badges, card.equipment], ["モコリ", null, [], []]);
+  assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(4).fill("★★★☆☆9"));
+  assert.match(allyNotes(s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
+});
+
+test("モンスターのカード: 種族名は名前と違うときだけ、印は色違い・ぬしのときだけ、スキルは名前と説明、装備は補正込み", () => {
+  const [base] = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 }).allies;
+  const title = NUSHI_TITLES[0];
+  const m = cardModel({ ...base, shiny: true, nushi: true, title: 0, equipment: { ...base.equipment, weapon: "greatsword" } });
+  assert.deepEqual([m.name, m.species, m.badges], [`${title}モコリ`, "モコリ", ["shiny", "nushi"]]);
+  assert.equal(m.equipment.length, 1);
+  assert.match(m.stats[1].bonus, /^\(\+\d+\)$/);
+  for (const s of m.skills) assert.ok(s.tip.startsWith(s.name) && s.tip.includes("\n"));
+  assert.deepEqual(Object.keys(RANK_COLORS), ["S", "A", "B", "C", "D"]);
+  assert.equal(new Set(Object.values(RANK_COLORS)).size, 5, "ランクごとに色が違う");
+});
+
+test("入れ替えの印: 新しい仲間より高ければ up、低ければ down、同じなら付けない", () => {
+  const [a] = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 }).allies;
+  const fresh = { ...a, ivs: { hp: 15, atk: 0, def: 9, spd: 9 } };
+  const card = cardModel(a, fresh);
+  assert.deepEqual(card.stats.map((r) => r.ivDiff), ["down", "up", null, null]);
+  assert.deepEqual(card.total, { value: 36, diff: "up" });
+  const strong = cardModel({ ...a, level: 20 }, a);
+  assert.deepEqual(strong.stats.map((r) => r.valueDiff), ["up", "up", "up", "up"]);
+  assert.deepEqual([strong.total.diff, ...strong.stats.map((r) => r.ivDiff)], Array(5).fill(null));
+  assert.ok(cardModel(fresh).stats.every((r) => r.ivDiff === null && r.valueDiff === null), "比べる相手がなければ印なし");
+});
+
+test("「この子をあきらめる」: 比較画面を閉じて申し出を断る", () => {
+  const state = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 });
+  const view = /** @type {any} */ ({ started: true, sheet: null, compare: { pick: null }, equipPick: null });
+  /** @type {unknown[]} */
+  const sent = [];
+  createCommands({ state: () => state, view, dispatch: (a) => { sent.push(a); }, redraw() {}, closeMenus() {} }).handleUi({ type: "giveUp" });
+  assert.deepEqual([view.compare, sent], [null, [{ type: "recruit", accept: false }]]);
 });

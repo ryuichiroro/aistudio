@@ -30,12 +30,17 @@ export function plainText(text, shown) {
   return keyParts(text).filter((p) => p.when === "always" || (p.when === "on") === shown).map((p) => p.text).join("");
 }
 
+/** 要素に最後に入れた文言 @type {WeakMap<HTMLElement, string>} */
+const shownText = new WeakMap();
+
 /**
- * 要素の文字を、キーの部分だけ切り替わる形で入れる。
+ * 要素の文字を、キーの部分だけ切り替わる形で入れる。同じ文言なら何もしない（押している途中のボタンの中身を作り直さない）。
  * @param {HTMLElement} el
  * @param {string} text
  */
 export function setKeyText(el, text) {
+  if (shownText.get(el) === text) return;
+  shownText.set(el, text);
   el.replaceChildren(...keyParts(text).map((p) => {
     if (p.when === "always") return document.createTextNode(p.text);
     const span = document.createElement("span");

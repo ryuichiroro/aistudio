@@ -71,6 +71,10 @@ export function createCommands(ctx) {
       case "pick":
         if (view.compare) view.compare = { pick: cmd.id };
         break;
+      case "giveUp": // 入れ替えずに申し出を断る（GD 38.2）
+        view.compare = null;
+        ctx.dispatch({ type: "recruit", accept: false });
+        break;
       case "replace": {
         const id = view.compare?.pick ?? null;
         view.compare = null;

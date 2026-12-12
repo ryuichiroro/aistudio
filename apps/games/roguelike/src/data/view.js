@@ -179,14 +179,6 @@ export const TEXT = Object.freeze({
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
   /** @param {Record<"hp" | "atk" | "def" | "spd", number>} s 補正込み @param {{ atk: number, def: number }} bonus 装備の補正 */
   sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}`,
-  /** @param {string} species @param {string} rank @param {boolean} shiny */
-  sheetSpecies: (species, rank, shiny) => `${species}　ランク ${rank}　${shiny ? "色違い" : "通常の色"}`,
-  /** @param {number} total */
-  sheetIvTitle: (total) => `個体値（合計 ${total}）`,
-  /** 個体値の行の能力名（等幅で揃える） */
-  ivLabels: Object.freeze({ hp: "HP  ", atk: "攻撃", def: "防御", spd: "速さ" }),
-  /** @param {string} label @param {string} stars @param {number} value */
-  sheetIv: (label, stars, value) => `  ${label} ${stars} ${String(value).padStart(2)}`,
   sheetEquipTitle: "装備",
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
@@ -239,8 +231,6 @@ export const TEXT = Object.freeze({
   farewellYes: "別れる{（Enter）}",
   cancel: "やめる{（Esc）}",
   compareTitle: "お別れする仲間を選ぶ",
-  compareNew: "新しい仲間",
-  comparePick: "この仲間と別れる",
   /** @param {string} oldName @param {string} newName */
   replaceConfirm: (oldName, newName) => `${oldName}と別れて${newName}を迎えますか？`,
   replaceYes: "迎える{（Enter）}",
