@@ -93,7 +93,7 @@ import { reveal } from "./midboss-guard.js";
  * @typedef {{ type: "move", dir: Dir, pickup?: boolean, bump?: boolean }
  *   | { type: "wait" }
  *   | { type: "descend" }
- *   | { type: "use", index: number, dir?: Dir }
+ *   | { type: "use", index: number, dir?: Dir, target?: "player" | number }
  *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear" }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
@@ -103,13 +103,13 @@ import { reveal } from "./midboss-guard.js";
  *   | { type: "stay" }
  *   | { type: "learn", forget: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
- *   | { type: "skill", slot: number, dir?: Dir }
+ *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
  *   | { type: "restart", seed: number }} Action
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。recruit と farewell（id の仲間と別れる）はターンを使わない。
- * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
+ * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
@@ -229,14 +229,14 @@ export function reduce(state, action) {
     case "wait":
       return playTurn(state, () => {});
     case "skill": {
-      const targets = heroSkillTargets(state, action.slot, action.dir);
+      const targets = heroSkillTargets(state, action.slot, action.dir, action.target);
       if (!targets) return state;
       if (targets.length === 0) {
         const draft = copyState(state);
         pushLog(draft, MESSAGES.skillNoTarget(skillById(state.player.skills[action.slot].id).name));
         return draft;
       }
-      return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir));
+      return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target));
     }
     case "use": {
       const blocked = useBlocked(state, action.index);
@@ -245,8 +245,8 @@ export function reduce(state, action) {
         pushLog(draft, blocked);
         return draft;
       }
-      if (!canUse(state, action.index, action.dir)) return state;
-      return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir));
+      if (!canUse(state, action.index, action.dir, action.target)) return state;
+      return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir, action.target));
     }
     case "pickup":
       return canPickUp(state) ? playTurn(state, pickUp) : state;

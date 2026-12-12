@@ -8,7 +8,7 @@ const RANGES = Object.freeze({
   strike: () => "隣の敵 1 体",
   ranged: (n) => `まっすぐ ${n} マス先まで`,
   area: () => "周り 8 マスの敵すべて",
-  heal: (n, hero) => (hero ? "自分" : `自分か ${n} マス以内の味方`),
+  heal: (n) => `自分か ${n} マス以内の味方`,
   buff: (n) => (n > 0 ? `自分と ${n} マス以内の味方` : "自分"),
   status: (n, hero) => (hero ? `まっすぐ ${n} マス先まで` : `${n} マス以内の敵 1 体`),
   partyHeal: () => "自分と仲間全員",
@@ -66,6 +66,12 @@ export const PLAY_TEXT = Object.freeze({
   askSame: "能力の差はない",
   /** @param {string} name @param {number} n */
   diff: (name, n) => `${name} ${n > 0 ? "+" : "−"}${Math.abs(n)}`,
+
+  /** @param {string} name アイテムかスキル */
+  giveWho: (name) => `${name}をだれに使う？`,
+  /** @param {string} name @param {string} note HP か、届かないこと */
+  giveOption: (name, note) => `${name}　${note}`,
+  giveFar: "届かない",
 
   turnTitle: "向きを選ぶ",
   turnHint: "盤面のマス{ / 移動キー} / スワイプ（ターンは使わない）",

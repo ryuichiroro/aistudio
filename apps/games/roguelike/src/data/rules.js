@@ -91,11 +91,11 @@ export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLen
 
 /**
  * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。
- * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。
+ * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。retreatGap 撤退中、主人公からこのマス数以内にいる仲間は敵から一番遠いマスへ動く（遠ければ主人公を追う）。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。
  * tactics 作戦の並び（切り替えの順。先頭が標準）
  */
 export const ALLY_TACTICS = Object.freeze({
-  farDistance: 4, retreatSteps: 2, retreatTurns: 5, lowHpRatio: 0.3,
+  farDistance: 4, retreatSteps: 1, retreatTurns: 5, retreatGap: 2, lowHpRatio: 0.3,
   tactics: Object.freeze(/** @type {const} */ (["together", "follow", "free"])),
 });
 

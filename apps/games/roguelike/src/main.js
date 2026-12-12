@@ -62,7 +62,7 @@ const keyHints = watchKeyHints({ target: window, phone, setting: () => settings.
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  started: false, highScores: scores.load(), lastRank: -1, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
   helpOpen: false, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, keys: keyHints.visible(), phone, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
@@ -77,7 +77,8 @@ const screen = createRenderer(root, {
   onApproach: (id) => clicks.approach(id),
   onSkill(slot, dir) {
     screen.menu.close();
-    if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
+    if (dir === undefined) commands.chooseSkill(slot); // 相手を選ぶスキルなら相手選びへ
+    else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
   onUse: (index, left, top) => clicks.item(index, left, top),
   onUi: (cmd) => commands.handleUi(cmd),
@@ -116,7 +117,7 @@ const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; r
 function redraw() {
   view.keys = keyHints.visible();
   screen.draw(state, view);
-  const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null].map(Number).join("");
+  const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
   settingRows.update(settings);
 }
@@ -153,7 +154,7 @@ function dispatch(action) {
     }
     view.inventoryOpen = view.alliesOpen = false;
     view.sheet = view.compare = null;
-    view.equipPick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
+    view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = null;
     view.turning = false;
     view.mapOpen = false;
     closeMenus();
@@ -226,6 +227,7 @@ function handleInput(input) {
   }
   if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
     if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
+    else if (input.type === "slot") commands.chooseGive(input.index);
     else if (input.type === "confirm" && view.compare?.pick != null) commands.handleUi({ type: "replace" });
     else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "farewell" });
     return;

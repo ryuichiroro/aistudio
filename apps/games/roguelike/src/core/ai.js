@@ -9,7 +9,7 @@ import { canSee } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
-import { allyMode } from "./tactics.js";
+import { allyMode, retreatSpot } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { aimable } from "./midboss-guard.js";
@@ -107,7 +107,7 @@ function bossTurn(draft, rng, m, room) {
 /**
  * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16・26.6・39 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
  * 作戦と状況（tactics.js の allyMode）で分ける: fallBack は回復スキルがあれば使い、なければ後ろへ下がる。stay は回復だけ使って付いてくる（攻撃しない）。
- * follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順（立ち位置は ally-fight.js）:
+ * 撤退中に主人公のそばにいるなら、そばのまま敵から遠いマスへ動く（tactics.js の retreatSpot）。follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順（立ち位置は ally-fight.js）:
  * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける
  * 1. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 2. 隣に敵がいれば攻撃する
@@ -128,7 +128,9 @@ export function allyTurn(draft, rng, a, index) {
   if (mode !== "fight") {
     if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return "idle";
     const from = { x: a.x, y: a.y };
-    follow(draft, a, index);
+    const spot = retreatSpot(draft, a);
+    if (spot) moveTo(a, spot);
+    else follow(draft, a, index);
     if (mode === "stay" || a.x !== from.x || a.y !== from.y) return "idle";
     const blocker = adjacent();
     if (!blocker) return "idle";

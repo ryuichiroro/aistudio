@@ -8,12 +8,13 @@ import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
+import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming はお別れの確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中）。
- * equipPick は装備する相手を選んでいる持ち物の位置。
- * @typedef {{ sheet: { target: "player" | number, confirming: boolean } | null, compare: { pick: number | null } | null, equipPick: number | null }} OverlayView
+ * equipPick は装備する相手を選んでいる持ち物の位置、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
+ * @typedef {{ sheet: { target: "player" | number, confirming: boolean } | null, compare: { pick: number | null } | null, equipPick: number | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -25,6 +26,7 @@ import { allyNotes, playerSheet } from "./sheet-text.js";
  *   | { type: "replace" }
  *   | { type: "giveUp" }
  *   | { type: "equipTo", target: "player" | number }
+ *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
  *   | { type: "toggleSkills" }} UiCommand toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
@@ -87,7 +89,7 @@ export function createOverlay(onUi, tooltip) {
   return {
     element,
     update(state, view) {
-      const key = JSON.stringify([view.sheet, view.compare, view.equipPick]);
+      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick]);
       if (state === lastState && key === lastView) return;
       if (key !== lastView) { tooltip.hide(); element.scrollTop = 0; }
       lastState = state;
@@ -106,6 +108,19 @@ export function createOverlay(onUi, tooltip) {
         /** @type {[string, UiCommand][]} */
         const who = [[TEXT.equipSelf, { type: "equipTo", target: "player" }], ...state.allies.map((a) => /** @type {[string, UiCommand]} */ ([monsterName(a), { type: "equipTo", target: a.id }]))];
         show(TEXT.equipWho(itemById(picked).name), [], [...who, [TEXT.cancel, { type: "back" }]]);
+        return;
+      }
+      const give = playing && view.givePick ? giveView(state, view.givePick) : null;
+      if (give) {
+        const column = document.createElement("div");
+        Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px" });
+        column.append(...give.options.map((o, i) => {
+          const b = button(`{${i + 1}. }${o.label}`, () => onUi({ type: "giveTo", target: o.target }));
+          b.disabled = o.disabled;
+          Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.muted, cursor: "default" } : {}) });
+          return b;
+        }));
+        show(give.title, [column], [[TEXT.cancel, { type: "back" }]]);
         return;
       }
       const target = playing ? view.sheet?.target : undefined;

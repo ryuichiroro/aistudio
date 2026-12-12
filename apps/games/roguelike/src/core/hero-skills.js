@@ -26,15 +26,25 @@ export function skillNeedsDir(id) {
 }
 
 /**
+ * スキルを使う相手（自分か仲間 1 体）を選べるか（heal。GD 45 章）。
+ * @param {string} id スキルの id
+ * @returns {boolean}
+ */
+export function skillPicksFriend(id) {
+  return skillById(id).kind === "heal";
+}
+
+/**
  * 主人公の slot 番目のスキルの相手。使えない（スキルがない・クールタイム中・向きが要るのに無い）なら null、届く相手がいなければ空の配列。
  * strike は dir の隣の敵、ranged・status は dir へまっすぐ range マスまでの最初の敵（味方は越える。壁で止まる）、area・daunt は range 以内の見えている敵すべて、
- * heal は自分、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間。
+ * heal は friend（主人公か、range 以内の仲間の id）、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間。
  * @param {GameState} state
  * @param {number} slot
  * @param {Dir} [dir]
+ * @param {"player" | number} [friend]
  * @returns {Unit[] | null}
  */
-export function heroSkillTargets(state, slot, dir) {
+export function heroSkillTargets(state, slot, dir, friend = "player") {
   const s = state.player.skills[slot];
   if (!s || s.cd > 0) return null;
   const skill = skillById(s.id);
@@ -63,7 +73,7 @@ export function heroSkillTargets(state, slot, dir) {
     case "daunt":
       return seen.filter((m) => chebyshev(p, m) <= range && (range > 1 || canStep(state.map, p, m)));
     case "heal":
-      return [p];
+      return friend === "player" ? [p] : state.allies.filter((a) => a.id === friend && chebyshev(p, a) <= range);
     case "buff":
       return [p, ...state.allies.filter((a) => chebyshev(p, a) <= range)];
     case "partyHeal":
@@ -80,9 +90,10 @@ export function heroSkillTargets(state, slot, dir) {
  * @param {Rng} rng
  * @param {number} slot
  * @param {Dir} [dir]
+ * @param {"player" | number} [friend]
  */
-export function useHeroSkill(draft, rng, slot, dir) {
-  const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir));
+export function useHeroSkill(draft, rng, slot, dir, friend) {
+  const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir, friend));
   const s = draft.player.skills[slot];
   const skill = skillById(s.id);
   if (!["partyHeal", "summon", "daunt"].includes(skill.kind)) {

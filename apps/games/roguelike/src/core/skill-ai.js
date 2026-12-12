@@ -136,7 +136,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
     switch (skill.kind) {
       case "heal": {
         const max = unitPower(draft, t).hp;
-        const amount = Math.max(1, Math.min(max - t.hp, Math.floor(max * (skill.power ?? 0))));
+        const amount = Math.max(0, Math.min(max - t.hp, Math.floor(max * (skill.power ?? 0))));
         t.hp += amount;
         pushEvent(draft, { kind: "heal", unit: refOf(draft, t), amount });
         pushLog(draft, MESSAGES.skillHeal(name, amount));

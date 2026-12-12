@@ -14,11 +14,8 @@ const retreatLog = "仲間が後に続いた。";
 /** 眠らせて動かない敵にする @param {GameState} s */
 const sleepFoes = (s) => { for (const m of s.monsters) m.sleep = 99; return s; };
 
-test("撤退: 見えている敵から 2 ターン続けて遠ざかると撤退モード（5 ターン）。ログは入ったときだけ 1 回", () => {
+test("撤退: 敵から 1 歩遠ざかるとすぐ撤退モード（5 ターン）。ログは入ったときだけ 1 回", () => {
   let s = sleepFoes(fromAscii(["####################", "#m...@M............#", "####################"], corridor));
-  s = reduce(s, { type: "move", dir: "e" });
-  assert.equal(s.retreat.streak, 1);
-  assert.equal(s.retreat.turns, 0);
   s = reduce(s, { type: "move", dir: "e" });
   assert.equal(s.retreat.turns, ALLY_TACTICS.retreatTurns - 1, "入ったターンの終わりに 1 減る");
   assert.equal(s.log.filter((l) => l === retreatLog).length, 1);
@@ -27,21 +24,42 @@ test("撤退: 見えている敵から 2 ターン続けて遠ざかると撤退
   assert.equal(s.log.filter((l) => l === retreatLog).length, 1, "続けている間はログを出さない");
   for (let i = 0; i < ALLY_TACTICS.retreatTurns - 1; i++) s = reduce(s, { type: "wait" });
   assert.equal(s.retreat.turns, 0, "時間で抜ける");
-  assert.equal(s.retreat.streak, 0);
 });
 
-test("撤退: 敵に近づく・足踏み・敵が見えないときは数えない", () => {
-  let s = sleepFoes(fromAscii(["####################", "#m...@M............#", "####################"], corridor));
+test("撤退: 敵に近づく・足踏み・敵がいない・遠くの敵では入らない", () => {
+  const rows = (/** @type {string} */ r) => sleepFoes(fromAscii(["####################", r, "####################"], corridor));
+  assert.equal(reduce(rows("#m...@M............#"), { type: "wait" }).retreat.turns, 0);
+  assert.equal(reduce(rows("#m..M@.............#"), { type: "move", dir: "w" }).retreat.turns, 0);
+  assert.equal(reduce(rows("#....@M............#"), { type: "move", dir: "e" }).retreat.turns, 0);
+  assert.equal(reduce(rows("#m........@M.......#"), { type: "move", dir: "e" }).retreat.turns, 0, "engageRange より遠い");
+});
+
+test("撤退: 主人公が攻撃するか敵に近づくと、すぐ戦いに戻る", () => {
+  const s = sleepFoes(fromAscii(["####################", "#....m@M...........#", "####################"], corridor));
+  s.monsters[0].hp = 999;
+  s.retreat = { streak: 1, turns: 4 };
+  assert.equal(reduce(s, { type: "attack", dir: "w" }).retreat.turns, 0);
+  const away = reduce(s, { type: "move", dir: "e" });
+  assert.ok(away.retreat.turns > 0);
+  assert.equal(reduce(away, { type: "move", dir: "w" }).retreat.turns, 0);
+});
+
+test("撤退: 敵と戦っている仲間は主人公が 1 歩引いたターンから敵を離れ、主人公が待っても敵の隣へ戻らない", () => {
+  const hall = { rooms: [{ x: 1, y: 1, w: 12, h: 5 }] };
+  let s = sleepFoes(fromAscii(["##############", "#............#", "#...M........#", "#..m@........#", "#...U........#", "#............#", "##############"], hall));
+  s.monsters[0].hp = 999;
+  const gap = () => Math.min(...s.allies.map((a) => chebyshev(a, s.monsters[0])));
   s = reduce(s, { type: "move", dir: "e" });
-  s = reduce(s, { type: "move", dir: "w" });
-  assert.equal(s.retreat.streak, 0);
-  s = reduce(s, { type: "move", dir: "e" });
-  s = reduce(s, { type: "wait" });
-  s = reduce(s, { type: "move", dir: "e" });
-  assert.equal(s.retreat.turns, 0);
-  let empty = fromAscii(["####################", "#....@M............#", "####################"], corridor);
-  for (let i = 0; i < 3; i++) empty = reduce(empty, { type: "move", dir: "e" });
-  assert.equal(empty.retreat.streak, 0);
+  assert.ok(gap() >= 2, "引いたターンに敵の隣を離れる");
+  for (let i = 0; i < 3; i++) {
+    s = reduce(s, { type: "wait" });
+    assert.ok(gap() >= 2);
+  }
+  for (let i = 0; i < 4; i++) {
+    s = reduce(s, { type: "move", dir: "e" });
+    assert.ok(s.allies.every((a) => chebyshev(a, s.player) <= ALLY_TACTICS.retreatGap), "主人公のそばについてくる");
+  }
+  assert.equal(s.monsters[0].hp, 999, "その間は攻撃しない");
 });
 
 test("撤退モード中、いっしょに戦う仲間は隣の敵を攻撃せずに付いていく。道をふさがれたら攻撃する", () => {

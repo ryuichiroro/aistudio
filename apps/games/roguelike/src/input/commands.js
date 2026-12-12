@@ -1,9 +1,10 @@
 // 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び・足元の画面）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
 import { RECRUIT } from "../data/rules.js";
-import { isAimed, itemById } from "../data/items.js";
-import { skillNeedsDir } from "../core/hero-skills.js";
+import { isAimed, isGiven, itemById } from "../data/items.js";
+import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
 import { backToMenu, footOptions, hasFootItem, moveCursor } from "./foot.js";
+import { giveView } from "./give.js";
 import { nextTactic } from "../core/tactics.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -26,8 +27,8 @@ import { nextTactic } from "../core/tactics.js";
  */
 export function createCommands(ctx) {
   const { view } = ctx;
-  /** @returns {boolean} ステータス画面・比較画面・装備の相手選びが開いているか（その間はターンを進めない） */
-  const overlayOpen = () => view.sheet !== null || view.compare !== null || view.equipPick !== null;
+  /** @returns {boolean} ステータス画面・比較画面・装備や使う相手選びが開いているか（その間はターンを進めない） */
+  const overlayOpen = () => view.sheet !== null || view.compare !== null || view.equipPick !== null || view.givePick !== null;
   /** @returns {boolean} 冒険中か */
   const playing = () => view.started && ctx.state().status === "playing";
 
@@ -48,6 +49,12 @@ export function createCommands(ctx) {
         if (index !== null) ctx.dispatch({ type: "equip", index, target: cmd.target });
         break;
       }
+      case "giveTo": {
+        const pick = view.givePick;
+        view.givePick = null;
+        if (pick) ctx.dispatch({ ...pick, target: cmd.target });
+        break;
+      }
       case "unequip":
         ctx.dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
         break;
@@ -55,7 +62,8 @@ export function createCommands(ctx) {
         if (typeof view.sheet?.target === "number") ctx.dispatch({ type: "skillToggle", id: view.sheet.target });
         break;
       case "back":
-        if (view.equipPick !== null) view.equipPick = null;
+        if (view.givePick) view.givePick = null;
+        else if (view.equipPick !== null) view.equipPick = null;
         else if (view.compare) view.compare = view.compare.pick !== null ? { pick: null } : null; // 確認 → 比較 → 申し出
         else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: false } : null;
         break;
@@ -97,7 +105,7 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "recruit", accept });
     },
     /**
-     * 持ち物の index 番目を選んだ: 装備品なら相手選び、投げるものなら向きの選択、それ以外はすぐ使う。
+     * 持ち物の index 番目を選んだ: 装備品なら相手選び、投げるものなら向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。
      * @param {number} index
      */
     chooseItem(index) {
@@ -106,17 +114,27 @@ export function createCommands(ctx) {
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
       if (isAimed(itemById(kind))) { view.aiming = index; view.skillAim = null; view.turning = false; ctx.redraw(); return; }
+      if (isGiven(itemById(kind)) && ctx.state().allies.length > 0) { view.givePick = { type: "use", index }; ctx.redraw(); return; }
       ctx.dispatch({ type: "use", index });
     },
     /**
-     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
+     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
      * @param {number} slot
      */
     chooseSkill(slot) {
       const s = ctx.state().player.skills[slot];
       if (!playing() || !s || s.cd > 0) return;
       if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
+      if (skillPicksFriend(s.id) && ctx.state().allies.length > 0) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
       ctx.dispatch({ type: "skill", slot });
+    },
+    /**
+     * 使う相手を番号で選ぶ（相手選びの画面が開いているときだけ）。届かない仲間は選べない。
+     * @param {number} index 0 は自分、1 からは仲間の並び順
+     */
+    chooseGive(index) {
+      const option = view.givePick && giveView(ctx.state(), view.givePick)?.options[index];
+      if (option && !option.disabled) handleUi({ type: "giveTo", target: option.target });
     },
     /**
      * 仲間の作戦を次のものに切り替える（GD 26.6）。id が null なら全員を、先頭の仲間の次の作戦にそろえる。

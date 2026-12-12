@@ -1,13 +1,15 @@
 // アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
 import { inBounds, isDir, toIndex } from "@kit/grid";
-import { ITEMS, RARITIES, RARITY_RATES, isAimed, itemById } from "../data/items.js";
+import { ITEMS, RARITIES, RARITY_RATES, isAimed, isGiven, itemById } from "../data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyPower, playerPower } from "./effective.js";
+import { allyPower, playerPower, unitPower } from "./effective.js";
+import { wearerOf } from "./equipment.js";
+import { monsterName } from "./monster.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -131,17 +133,19 @@ export function itemAt(state, p) {
 }
 
 /**
- * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるもの（isAimed）は向き dir が要る。
+ * 持ち物の index 番目を使えるか。装備品は使えない（equip で着ける）。投げるもの（isAimed）は向き dir が要る。相手を選べるもの（isGiven）の target はいる者だけ（省けば主人公）。
  * @param {GameState} state
  * @param {number} index
  * @param {Dir | undefined} dir
+ * @param {"player" | number} [target]
  * @returns {boolean}
  */
-export function canUse(state, index, dir) {
+export function canUse(state, index, dir, target = "player") {
   const kind = state.inventory[index];
   if (kind === undefined) return false;
   const effect = itemById(kind).effect;
   if (effect === "equip") return false;
+  if (isGiven(itemById(kind)) && !wearerOf(state, target)) return false;
   return !isAimed(itemById(kind)) || isDir(dir);
 }
 
@@ -151,8 +155,9 @@ export function canUse(state, index, dir) {
  * @param {Rng} rng
  * @param {number} index
  * @param {Dir} [dir] 投げる向き
+ * @param {"player" | number} [target] 使う相手（isGiven のものだけ。仲間なら id）
  */
-export function useItem(draft, rng, index, dir) {
+export function useItem(draft, rng, index, dir, target = "player") {
   const [kind] = draft.inventory.splice(index, 1);
   const item = itemById(kind);
   const p = draft.player;
@@ -160,10 +165,15 @@ export function useItem(draft, rng, index, dir) {
   switch (item.effect) {
     case "heal":
     case "healFull": {
-      const before = p.hp;
-      p.hp = item.effect === "heal" ? Math.min(maxHp, p.hp + item.amount) : maxHp;
-      pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, p.hp - before) : MESSAGES.healedFull(item.name));
-      pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
+      const ally = draft.allies.find((a) => a.id === target);
+      const unit = ally ?? p;
+      const before = unit.hp;
+      const max = unitPower(draft, unit).hp;
+      unit.hp = item.effect === "heal" ? Math.min(max, before + item.amount) : max;
+      const amount = unit.hp - before;
+      if (ally) pushLog(draft, MESSAGES.healedAlly(item.name, monsterName(ally), amount));
+      else pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, amount) : MESSAGES.healedFull(item.name));
+      pushEvent(draft, { kind: "heal", unit: target, amount });
       break;
     }
     case "healParty": {
@@ -234,7 +244,7 @@ export function useItem(draft, rng, index, dir) {
       pushLog(draft, MESSAGES.revealed(item.name));
       break;
     default:
-      applyExtraEffect(draft, rng, item, dir);
+      applyExtraEffect(draft, rng, item, dir, target);
   }
 }
 

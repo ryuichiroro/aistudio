@@ -56,6 +56,8 @@ export const MESSAGES = Object.freeze({
   swapped: (given, taken) => `${given}を置いて、${taken}を拾った。`,
   /** @param {string} name @param {number} amount */
   healed: (name, amount) => `${name}を使った。HP が ${amount} 回復した。`,
+  /** @param {string} item @param {string} who @param {number} amount */
+  healedAlly: (item, who, amount) => `${item}を${who}に使った。HP が ${amount} 回復した。`,
   /** @param {string} name @param {number} amount */
   fed: (name, amount) => `${name}を食べた。満腹度が ${amount} 回復した。`,
   /** @param {string} name */
@@ -176,6 +178,8 @@ export const MESSAGES = Object.freeze({
   banished: (item, count) => `${item}を掲げた。${count} 体の敵がどこかへ飛ばされた！`,
   /** @param {string} item @param {number} amount */
   studied: (item, amount) => `${item}を読んだ。経験値を ${amount} 得た。`,
+  /** @param {string} item @param {string} who @param {number} amount */
+  studiedAlly: (item, who, amount) => `${item}を${who}に読み聞かせた。経験値を ${amount} 得た。`,
   /** @param {string} item */
   alliesGrew: (item) => `${item}を分け与えた。仲間たちが経験値を得た。`,
   /** @param {string} item */

@@ -46,8 +46,8 @@
 
 /** @type {readonly Readonly<ItemKind>[]} */
 export const ITEMS = Object.freeze([
-  Object.freeze({ id: "herb", name: "癒し草", description: "HP を 30 回復する", effect: "heal", amount: 30, weight: 22 }),
-  Object.freeze({ id: "fruit", name: "命の果実", description: "HP を全回復する", effect: "healFull", amount: 0, weight: 5, minFloor: 3, rarity: "rare" }),
+  Object.freeze({ id: "herb", name: "癒し草", description: "HP を 30 回復する（仲間にも使える）", effect: "heal", amount: 30, weight: 22 }),
+  Object.freeze({ id: "fruit", name: "命の果実", description: "HP を全回復する（仲間にも使える）", effect: "healFull", amount: 0, weight: 5, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "tonic", name: "分かち薬", description: "自分と仲間全員の HP を 20 回復する", effect: "healParty", amount: 20, weight: 10, rarity: "uncommon" }),
   Object.freeze({ id: "bread", name: "保存パン", description: "満腹度を 50 回復する", effect: "food", amount: 50, weight: 15 }),
   Object.freeze({ id: "porridge", name: "山盛り粥", description: "満腹度を 100 回復する", effect: "food", amount: 100, weight: 5, rarity: "uncommon" }),
@@ -77,7 +77,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "burstball", name: "はぜ玉", description: "向きを選んで投げる。最初に当たった敵とその周り 1 マスの敵に 25 ダメージ", effect: "bomb", amount: 25, range: 10, radius: 1, weight: 4, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "nushilure", name: "主寄せの香炉", description: "焚くと、この階の間ぬしが 8 倍現れやすくなる", effect: "lure", amount: 8, weight: 2, minFloor: 2, rarity: "rare" }),
   Object.freeze({ id: "banishcard", name: "払い札", description: "見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす", effect: "banish", amount: 0, weight: 4, minFloor: 3, rarity: "rare" }),
-  Object.freeze({ id: "oldnotes", name: "古老の手記", description: "読むと経験値を得る（今の Lv から次の Lv までの幅の 80%）", effect: "exp", amount: 0.8, weight: 3, minFloor: 3, rarity: "rare" }),
+  Object.freeze({ id: "oldnotes", name: "古老の手記", description: "読むと経験値を得る（今の Lv から次の Lv までの幅の 80%。仲間にも使える）", effect: "exp", amount: 0.8, weight: 3, minFloor: 3, rarity: "rare" }),
   Object.freeze({ id: "growdrop", name: "育ての雫", description: "仲間全員が経験値を得る（それぞれ、今の Lv から次の Lv までの幅の 80%）", effect: "allyExp", amount: 0.8, weight: 3, minFloor: 3, rarity: "rare" }),
   // P16 で足した装備（GD 19 章）。特殊効果は通常の攻撃（と敵の通常の攻撃）にだけ効く
   Object.freeze({ id: "fangknife", name: "吸い牙の小刀", description: "武器。攻撃 +4。通常の攻撃で与えたダメージの 25% を回復する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 4 }), special: "drain", amount: 0.25, weight: 4, minFloor: 2, rarity: "uncommon" }),
@@ -123,6 +123,18 @@ const AIMED = Object.freeze(["throw", "pierce", "bomb", "snare"]);
  */
 export function isAimed(item) {
   return AIMED.includes(item.effect);
+}
+
+/** 使う相手（自分か仲間 1 体）を選べる効果（GD 45 章） */
+const GIVEN = Object.freeze(["heal", "healFull", "exp"]);
+
+/**
+ * 使う相手（自分か仲間 1 体）を選べるアイテムか。
+ * @param {Readonly<ItemKind>} item
+ * @returns {boolean}
+ */
+export function isGiven(item) {
+  return GIVEN.includes(item.effect);
 }
 
 /**

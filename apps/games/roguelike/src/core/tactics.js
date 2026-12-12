@@ -1,8 +1,11 @@
 // 仲間の作戦と撤退（GD 26.6）、中ボスの予兆（GD 26.5）。ターンの流れの中で reduce.js の playTurn から呼ぶ。
 import { chebyshev } from "@kit/grid";
-import { ALLY_TACTICS, MIDBOSS_PLACE } from "../data/rules.js";
+import { ALLY_MOVE, ALLY_TACTICS, MIDBOSS_PLACE } from "../data/rules.js";
 import { MESSAGES, TACTIC_NAMES } from "../data/messages.js";
 import { canSee, sightLimit } from "./vision.js";
+import { canStep } from "./map.js";
+import { isOccupied } from "./units.js";
+import { aimable } from "./midboss-guard.js";
 import { monsterName } from "./monster.js";
 import { allyPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -54,16 +57,19 @@ function nearestFoe(from, foes) {
 }
 
 /**
- * 主人公が見えている敵（主人公が動く前の位置から）。playTurn の初めに取る。
+ * 主人公から engageRange 以内で、主人公か仲間から見えている敵（主人公が動く前の位置から。化けた敵・影は除く）。playTurn の初めに取る。
  * @param {GameState} state
  * @returns {Point[]}
  */
 export function foesInSight(state) {
-  return state.monsters.filter((m) => canSee(state.map, state.player, m, sightLimit(state))).map((m) => ({ x: m.x, y: m.y }));
+  const p = state.player;
+  return state.monsters.filter((m) => aimable(m) && chebyshev(p, m) <= ALLY_MOVE.engageRange
+    && (canSee(state.map, p, m, sightLimit(state)) || state.allies.some((a) => canSee(state.map, a, m)))).map((m) => ({ x: m.x, y: m.y }));
 }
 
 /**
- * 主人公の行動のあとに撤退モードを更新する。見えている敵から遠ざかる移動なら連続の数を 1 増やし、それ以外は 0 に戻す。
+ * 主人公の行動のあとに撤退モードを更新する。敵から遠ざかる移動（撤退中は距離の変わらない移動も）なら連続の数を 1 増やし、それ以外は 0 に戻す。
+ * 主人公が敵を攻撃するか敵に近づいたら、撤退モードをすぐに終える。
  * 連続が retreatSteps に届いたら撤退モード（retreatTurns ターン）。入ったときだけログを 1 回出す（仲間がいるとき）。
  * @param {GameState} draft
  * @param {Point} start 主人公の動く前の位置
@@ -73,7 +79,10 @@ export function updateRetreat(draft, start, foes) {
   const before = nearestFoe(start, foes);
   const after = nearestFoe(draft.player, foes);
   const moved = draft.player.x !== start.x || draft.player.y !== start.y;
-  const away = moved && before !== null && after !== null && after > before;
+  const strikes = draft.events.some((e) => e.kind === "attack" && e.attacker === "player");
+  const gap = before !== null && after !== null ? after - before : null;
+  if (strikes || (gap !== null && gap < 0)) { draft.retreat.streak = draft.retreat.turns = 0; return; }
+  const away = moved && gap !== null && (gap > 0 || draft.retreat.turns > 0);
   draft.retreat.streak = away ? draft.retreat.streak + 1 : 0;
   if (draft.retreat.streak < ALLY_TACTICS.retreatSteps) return;
   if (draft.retreat.turns === 0 && draft.allies.length > 0) pushLog(draft, MESSAGES.alliesRetreat);
@@ -86,6 +95,35 @@ export function updateRetreat(draft, start, foes) {
  */
 export function tickRetreat(draft) {
   if (draft.retreat.turns > 0) draft.retreat.turns -= 1;
+}
+
+/**
+ * 撤退中の仲間 a の次の位置: 主人公のそば（retreatGap 以内で主人公が見える）にいれば、そばのまま 1 歩で行けるマスのうち見えている敵から一番遠いもの
+ * （同じなら今のマス、次に主人公に近いマス）。撤退中でない・主人公から遠い・敵が見えないなら null（主人公を追う）。
+ * @param {GameState} state
+ * @param {Ally} a
+ * @returns {Point | null}
+ */
+export function retreatSpot(state, a) {
+  const p = state.player;
+  /** @param {Point} c */
+  const beside = (c) => chebyshev(c, p) <= ALLY_TACTICS.retreatGap && canSee(state.map, c, p);
+  if (state.retreat.turns === 0 || !beside(a)) return null;
+  const foes = state.monsters.filter((m) => aimable(m) && canSee(state.map, a, m));
+  if (foes.length === 0) return null;
+  /** @type {Point} */
+  let best = { x: a.x, y: a.y };
+  if (a.ail.bind > 0) return best;
+  /** @param {Point} c */
+  const safety = (c) => /** @type {number} */ (nearestFoe(c, foes));
+  for (let y = a.y - 1; y <= a.y + 1; y++) for (let x = a.x - 1; x <= a.x + 1; x++) {
+    const c = { x, y };
+    if (!canStep(state.map, a, c) || isOccupied(state, c) || !beside(c)) continue;
+    const gain = safety(c) - safety(best);
+    const still = best.x === a.x && best.y === a.y;
+    if (gain > 0 || (gain === 0 && !still && chebyshev(c, p) < chebyshev(best, p))) best = c;
+  }
+  return best;
 }
 
 /**

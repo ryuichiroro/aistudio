@@ -28,8 +28,9 @@ import { callBack } from "./revive.js";
  * @param {Rng} rng
  * @param {Item} item
  * @param {Dir} [dir] 投げる向き（pierce・bomb）
+ * @param {"player" | number} [target] 使う相手（exp。仲間なら id）
  */
-export function applyExtraEffect(draft, rng, item, dir) {
+export function applyExtraEffect(draft, rng, item, dir, target = "player") {
   const party = [draft.player, ...draft.allies];
   switch (item.effect) {
     case "cure":
@@ -78,10 +79,17 @@ export function applyExtraEffect(draft, rng, item, dir) {
       pushLog(draft, foes.length > 0 ? MESSAGES.banished(item.name, foes.length) : MESSAGES.nothingSeen(item.name));
       break;
     }
-    case "exp":
+    case "exp": {
+      const ally = draft.allies.find((a) => a.id === target);
+      if (ally) {
+        pushLog(draft, MESSAGES.studiedAlly(item.name, monsterName(ally), expOf(item, ally.level)));
+        allyGainExp(draft, rng, ally, expOf(item, ally.level));
+        break;
+      }
       pushLog(draft, MESSAGES.studied(item.name, expOf(item, draft.player.level)));
       gainExp(draft, rng, expOf(item, draft.player.level));
       break;
+    }
     case "allyExp":
       pushLog(draft, draft.allies.length > 0 ? MESSAGES.alliesGrew(item.name) : MESSAGES.noAllies(item.name));
       for (const a of [...draft.allies]) allyGainExp(draft, rng, a, expOf(item, a.level));
