@@ -8,7 +8,7 @@ import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, hasSeen, themesOf } from "../core/dex.js";
-import { makePixelated, spriteCanvas } from "./sprite-cache.js";
+import { dotScale, makePixelated, spriteCanvas } from "./sprite-cache.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
 /** @typedef {import("../core/dex.js").DexForm} DexForm */
@@ -48,7 +48,7 @@ function picture(id, form, silhouette, scale) {
   const sprite = MONSTER_SPRITES[id];
   const base = form === "shiny" ? sprite.shinyPalette : sprite.palette;
   const palette = silhouette ? Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v === null ? null : THEME.border])) : base;
-  const src = spriteCanvas(sprite.frames[0], palette, scale);
+  const src = spriteCanvas(sprite.frames[0], palette, dotScale(sprite.frames[0], scale));
   const canvas = document.createElement("canvas");
   canvas.width = src.width;
   canvas.height = src.height;

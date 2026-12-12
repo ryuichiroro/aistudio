@@ -9,8 +9,14 @@ import { unlockGate } from "../src/core/boss-gate.js";
 import { damageEnemy } from "../src/core/actions.js";
 import { sightLimit } from "../src/core/vision.js";
 import { isSavedGame } from "../src/core/save.js";
-import { BOSS_CHOICES, BOSS_GATES, bossInfo } from "../src/data/bosses.js";
+import { AWAKEN_AT, BOSS_CHOICES, BOSS_GATES, bossInfo, formsOf } from "../src/data/bosses.js";
 import { FLOORS } from "../src/data/rules.js";
+import { speciesById } from "../src/data/monsters.js";
+import { MONSTER_SPRITES } from "../src/data/sprites/index.js";
+import { BOSS_SONGS } from "../src/data/music/index.js";
+import { FORM_AURA } from "../src/data/board-view.js";
+import { DEX_DESC } from "../src/data/dex.js";
+import { soundCues } from "../src/ui/sound-cues.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -45,7 +51,7 @@ const log = (/** @type {GameState} */ s) => s.log.join("\n");
 /** draft を直接たたく（damageEnemy は draft を書き換える） */
 const hit = (/** @type {GameState} */ s, /** @type {number} */ damage) => { const d = structuredClone(s); damageEnemy(d, createRng(1), d.monsters[0], damage, d.player); return d; };
 
-test("関門: HP は 2/3・1/3 で止まり、解くまで削れない。解けば次の関門まで削れ、最後は倒せる", () => {
+test("関門: HP は 2/3・1/3 で止まり、解くまで削れない。解けば半分で進化し、次の関門まで削れ、最後は倒せる", () => {
   let s = arena("ooguro", { x: 9, y: 3 }, { x: 2, y: 3 });
   s.monsters[0].armor = 0;
   const max = monsterStats(s.monsters[0]).hp;
@@ -56,6 +62,10 @@ test("関門: HP は 2/3・1/3 で止まり、解くまで削れない。解け�
   assert.equal(hit(s, 9999).monsters[0].hp, s.monsters[0].hp, "止まっている間は削れない");
   unlockGate(s, s.monsters[0]);
   assert.match(log(s), /守りが崩れた/);
+  s = hit(s, 9999);
+  assert.equal(s.monsters[0].hp, Math.ceil(max * AWAKEN_AT), "半分で止まって進化する");
+  assert.equal(s.monsters[0].species, "ooguro2");
+  assert.ok(!s.monsters[0].locked, "進化では固まらない");
   s = hit(s, 9999);
   assert.equal(s.monsters[0].hp, Math.ceil(max * BOSS_GATES[1]), "次の関門で止まる");
   unlockGate(s, s.monsters[0]);
@@ -124,7 +134,7 @@ test("3 形態: 繭は卵を産み、卵は育つとかえる（踏めばつぶ�
   assert.ok(h.monsters.some((m) => m.by === 50), "かえる");
   let m = hit(s, 9999);
   assert.equal(m.monsters[0].species, i.forms?.[0]);
-  assert.equal(m.monsters[0].hp, Math.ceil(monsterStats(m.monsters[0]).hp * BOSS_GATES[0]));
+  assert.equal(m.monsters[0].hp, Math.ceil(monsterStats(m.monsters[0]).hp * AWAKEN_AT), "半分で羽化");
   assert.ok(!m.monsters[0].locked, "形態が変わるボスは止まらない");
   m = hit(m, 9999);
   assert.equal(m.monsters[0].species, i.forms?.[1]);
@@ -181,4 +191,50 @@ test("詰まらない: 部屋の外でもボスの隣に来たら出会う。舞
   d.monsters[0].sleep = 99;
   d = reduce(d, { type: "wait" });
   assert.ok(d.candles.find((c) => c.x === 2 && c.y === 2)?.lit, "隣で灯る");
+});
+
+test("第二形態: 4 体とも HP が半分になると 1 回だけ進化し、名前・絵・能力・曲・オーラが変わる。台詞と演出が出て、保存もできる", () => {
+  for (const id of BOSS_CHOICES) {
+    let s = arena(id, { x: 9, y: 3 }, { x: 2, y: 3 });
+    const boss = s.monsters[0];
+    const max = monsterStats(boss).hp;
+    boss.hp = Math.ceil(max * AWAKEN_AT) + 1;
+    boss.gate = id === "mayunonushi" ? 0 : 1;
+    boss.armor = 0;
+    boss.exposed = id === "sumikui" ? s.turn + 5 : undefined;
+    boss.omen = { cells: [{ x: 2, y: 3 }], turn: s.turn };
+    const before = s;
+    s = hit(s, 30);
+    const m = s.monsters[0];
+    const second = formsOf(id)[1];
+    assert.equal(m.species, second, id);
+    assert.equal(m.hp, Math.ceil(monsterStats(m).hp * AWAKEN_AT));
+    assert.equal(m.omen, undefined, "予告は消える");
+    assert.equal(m.exposed, boss.exposed, "ひるみは残る");
+    assert.ok(log(s).includes(info(second).line) && info(second).line !== "", "台詞");
+    assert.ok(s.events.some((e) => e.kind === "phase" && e.evolve === info(second).element && e.evolve !== undefined));
+    assert.ok(soundCues(before, s, { type: "wait" }, 1).some((c) => c.name === "evolve"), "音");
+    assert.notEqual(speciesById(second).name, speciesById(id).name);
+    assert.notEqual(info(second).song, info(id).song);
+    assert.ok(BOSS_SONGS[info(second).song]);
+    assert.notDeepEqual(MONSTER_SPRITES[second].frames, MONSTER_SPRITES[id].frames);
+    assert.ok(FORM_AURA[second] && DEX_DESC[second], "オーラの色と図鑑の説明");
+    assert.ok(isSavedGame(JSON.parse(JSON.stringify(s))), "保存できる");
+    const again = hit(s, 1);
+    assert.equal(again.monsters[0].species, second, "もう進化しない");
+    assert.ok(again.monsters[0].hp < m.hp, "進化のあとも削れる");
+  }
+});
+
+test("第二形態のグロガネスは鎧がなく、かわされれば壁で気絶し、最後の関門も解ける", () => {
+  let s = arena("ooguro2", { x: 10, y: 3 }, { x: 3, y: 3 });
+  assert.equal(s.monsters[0].armor, 0);
+  s.monsters[0].gate = 1;
+  s.monsters[0].locked = true;
+  s.monsters[0].charge = (info("ooguro2").every ?? 1) - 1;
+  s = reduce(s, { type: "wait" });
+  assert.ok(s.monsters[0].omen);
+  s = reduce(s, { type: "move", dir: "n" });
+  assert.ok(s.monsters[0].sleep > 0 && !s.monsters[0].locked);
+  assert.equal(s.monsters[0].armor, 0);
 });

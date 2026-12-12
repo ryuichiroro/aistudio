@@ -169,12 +169,14 @@ export function createFx(options) {
             for (const c of e.cells) add({ kind: "particles", at: c, seed: c.x * 31 + c.y }, FX.defeat.duration);
             break;
           }
-          case "phase": { // 大ボスの形態変化
-            const shake = tune(FX.phase.shake);
-            const flash = tune(FX.phase.flash);
+          case "phase": { // 大ボスの関門と進化（evolve は属性。波が何度も広がる）
+            const spec = e.evolve ? FX.evolve : FX.phase;
+            const shake = tune(spec.shake);
+            const flash = tune(spec.flash);
             add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);
             add({ kind: "flash", peak: flash.peak }, flash.duration);
-            add({ kind: "banner", text: e.name, color: FX_COLORS.banner }, FX.phase.banner);
+            add({ kind: "banner", text: e.name, color: e.evolve ? ELEMENTS[e.evolve].colors[0] : FX_COLORS.banner }, spec.banner);
+            for (let n = 0; e.evolve && n < FX.evolve.waves; n++) add({ kind: "wave", at: e.at, look: ELEMENTS[e.evolve], radius: FX.evolve.radius }, SKILL_FX.wave.duration, n * FX.evolve.every);
             add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             break;
           }

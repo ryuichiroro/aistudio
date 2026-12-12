@@ -25,7 +25,7 @@ export function pushLog(draft, text) {
  *   | { kind: "nushi", at: Point, id: number }
  *   | { kind: "waypoint", at: Point, index: number }
  *   | { kind: "floor", floor: number, name: string }
- *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string }
+ *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
  *   | { kind: "damage", at: Point, target: number, amount: number }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind", from?: Point, skill?: string }
  *   | { kind: "throw", from: Point, to: Point, item: string }

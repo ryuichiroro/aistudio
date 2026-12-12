@@ -13,7 +13,7 @@ import { fromAscii } from "./helpers.js";
 
 const at = { id: 1, x: 2, y: 1 };
 
-test("雑魚・ぬし・中ボス・大ボスの HP は 1.2 倍。ほかの能力は変わらない", () => {
+test("雑魚・ぬし・中ボスの HP は 1.2 倍、大ボスはさらに 2 倍。ほかの能力は変わらない", () => {
   assert.equal(ENEMY_HP_RATE, 1.2);
   const nushi = createMonster(createRng(2), { ...at, species: "mokori", level: 3 });
   makeNushi(nushi, 0);
@@ -25,7 +25,7 @@ test("雑魚・ぬし・中ボス・大ボスの HP は 1.2 倍。ほかの能�
   for (const m of foes) {
     const plain = monsterStats({ ...m, hpRate: undefined });
     const now = monsterStats(m);
-    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE), m.species);
+    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 2 : 1)), m.species);
     assert.equal(m.hp, now.hp, "満タンで現れる");
     assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
   }

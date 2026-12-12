@@ -1,6 +1,7 @@
-// 大ボスの HP の関門（GD 33 章）: HP が 2/3・1/3 のところで止まり、そのボスのギミックを解くとまた削れる。受けるダメージの倍率（鎧・暗闇）もここ。
+// 大ボスの HP の関門（GD 33 章）: HP が 2/3・1/3 のところで止まり、そのボスのギミックを解くとまた削れる。受けるダメージの倍率（鎧・暗闇）もここ。HP が半分になったときの進化（GD 57 章）も。
 import { DIRECTIONS } from "@kit/grid";
-import { BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
+import { AWAKEN_AT, BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
+import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
 import { cellsOf, centerOf, distance } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
@@ -29,7 +30,7 @@ export function isExposed(draft, m) {
 
 /**
  * 大ボスが受けるダメージ（大ボスでなければそのまま）。舞い上がり中・関門で止まっている間は 0。鎧があるうちは armorRate 倍、暗闇のボスはひるんでいなければ dimRate 倍・ひるんでいれば exposedRate 倍（最低 1）。
- * 関門より下まで減るなら関門で止め、関門に来たときの処理をして 0 を返す（HP はこの中で関門の値にする）。
+ * 進化する HP（AWAKEN_AT）まで減るなら、そこで止めて進化させ 0 を返す。関門より下まで減るなら関門で止め、関門に来たときの処理をして 0 を返す（HP はこの中で関門の値にする）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -44,12 +45,43 @@ export function gateHit(draft, rng, m, damage) {
   if (info.style === "armor" && (m.armor ?? 0) > 0) damage = Math.max(1, Math.floor(damage * (info.armorRate ?? 1)));
   if (info.style === "dark") damage = Math.max(1, Math.floor(damage * ((isExposed(draft, m) ? info.exposedRate : info.dimRate) ?? 1)));
   const gate = m.gate ?? 0;
-  if (gate >= BOSS_GATES.length) return damage;
-  const floorHp = Math.ceil(monsterStats(m).hp * BOSS_GATES[gate]);
-  if (m.hp - damage > floorHp) return damage;
+  const gates = info.gates ?? BOSS_GATES;
+  const max = monsterStats(m).hp;
+  const floorHp = gate < gates.length ? Math.ceil(max * gates[gate]) : 0;
+  const half = info.awaken ? Math.ceil(max * AWAKEN_AT) : 0;
+  if (info.awaken && half > floorHp && m.hp - damage <= half) {
+    changeForm(draft, m, info.awaken, AWAKEN_AT);
+    return 0;
+  }
+  if (gate >= gates.length || m.hp - damage > floorHp) return damage;
   m.hp = floorHp;
   reachGate(draft, rng, m, info, gate);
   return 0;
+}
+
+/**
+ * 姿を変える: 名前・絵・能力・スキル・戦い方が into のものになり、HP は新しい姿の最大 × rate。予告・風・数え・能力アップは消える（眠り・ひるみは残る）。鎧は新しい姿の枚数になる。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @param {string} into
+ * @param {number} rate
+ */
+function changeForm(draft, m, into, rate) {
+  const before = monsterName(m);
+  const name = speciesById(into).name;
+  const info = /** @type {BossInfo} */ (bossInfo(into));
+  m.species = into;
+  m.hp = Math.ceil(monsterStats(m).hp * rate);
+  m.skills = initialSkills(/** @type {any} */ (null), into, m.level); // 大ボスのスキルは固定（rng を使わない）
+  m.buff = null;
+  m.charge = 0;
+  m.gust = 0;
+  m.omen = undefined;
+  m.wind = undefined;
+  if (info.style === "armor") m.armor = info.layers ?? 0;
+  pushLog(draft, BOSS_TEXT.form(before, name));
+  pushLog(draft, MESSAGES.bossLine(name, info.line));
+  pushEvent(draft, { kind: "phase", at: centerOf(m), name, evolve: info.element });
 }
 
 /**
@@ -62,17 +94,8 @@ export function gateHit(draft, rng, m, damage) {
  */
 function reachGate(draft, rng, m, info, gate) {
   if (info.style === "brood" && info.forms?.[gate]) {
-    const before = monsterName(m);
-    const into = info.forms[gate];
-    m.species = into;
-    m.hp = Math.ceil(monsterStats(m).hp * BOSS_GATES[gate]);
-    m.skills = initialSkills(/** @type {any} */ (null), into, m.level); // 大ボスのスキルは固定（rng を使わない）
-    m.buff = null;
-    m.charge = 0;
-    m.gust = 0;
+    changeForm(draft, m, info.forms[gate], (info.gates ?? BOSS_GATES)[gate]);
     m.gate = gate + 1;
-    pushLog(draft, BOSS_TEXT.form(before, speciesById(into).name));
-    pushEvent(draft, { kind: "phase", at: centerOf(m), name: speciesById(into).name });
     return;
   }
   m.locked = true;

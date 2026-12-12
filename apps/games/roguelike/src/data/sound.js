@@ -54,6 +54,11 @@ export const SFX = Object.freeze({
   ]),
   menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
   bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
+  evolve: sfx([ // 大ボスの進化: 地鳴りから駆け上がって、はじける
+    { wave: "noise", freq: 200, freqEnd: 900, duration: 420, volume: 0.6 }, { wave: "square", freq: 82, freqEnd: 660, duration: 420, volume: 0.4 },
+    { wave: "noise", freq: 7000, freqEnd: 150, at: 420, duration: 600, volume: 0.8 }, { wave: "square", freq: 440, at: 420, duration: 420, volume: 0.35 },
+    { wave: "square", freq: 659, at: 420, duration: 420, volume: 0.3 }, { wave: "triangle", freq: 110, freqEnd: 55, at: 420, duration: 700, volume: 0.8 },
+  ]),
   unseal: sfx([
     { wave: "square", freq: 392, duration: 100, volume: 0.45 }, { wave: "square", freq: 523, at: 100, duration: 100, volume: 0.45 },
     { wave: "square", freq: 659, at: 200, duration: 100, volume: 0.45 }, { wave: "triangle", freq: 1047, at: 300, duration: 360, volume: 0.5 },

@@ -81,8 +81,20 @@ export const BOSS_SPECIES = Object.freeze([
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
   Object.freeze({
+    id: "ooguro2", name: "緋翅王グロガネス", lineage: "insect",
+    base: Object.freeze({ hp: 90, atk: 12, def: 8, spd: 9, luk: 0 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
     id: "nagihara", name: "嵐翼王ヴィンナギ", lineage: "bird",
     base: Object.freeze({ hp: 96, atk: 11, def: 9, spd: 7, luk: 0 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "nagihara2", name: "綿雲王ヴィンナギ", lineage: "bird",
+    base: Object.freeze({ hp: 96, atk: 11, def: 8, spd: 9, luk: 0 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
@@ -107,6 +119,12 @@ export const BOSS_SPECIES = Object.freeze([
   Object.freeze({
     id: "sumikui", name: "煤夜王ノクスミ", lineage: "spirit",
     base: Object.freeze({ hp: 64, atk: 9, def: 6, spd: 6, luk: 0 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "sumikui2", name: "喰夜王ノクスミ", lineage: "spirit",
+    base: Object.freeze({ hp: 64, atk: 10, def: 6, spd: 7, luk: 0 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),

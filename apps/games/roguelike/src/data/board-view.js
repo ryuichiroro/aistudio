@@ -33,6 +33,15 @@ export const MIGHTY_AURA = Object.freeze({
   motes: Object.freeze({ count: 14, riseMs: 900, bottom: 1, rise: 1.15, size: 2 }),
 });
 
+/** 進化した大ボスのオーラの色（GD 57 章）: 姿の個性に合わせ、ほかの中ボス・大ボスの赤と見分ける @type {Readonly<Record<string, import("../ui/rank-aura.js").AuraStyle>>} */
+export const FORM_AURA = Object.freeze({
+  ooguro2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.hot, moteColor: COLOR.accent }),
+  nagihara2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.cold, moteColor: COLOR.accent }),
+  mayunonushi2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.success, moteColor: COLOR.text }),
+  mayuqueen: Object.freeze({ ...MIGHTY_AURA, color: COLOR.rare, moteColor: COLOR.accent }),
+  sumikui2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.blood, moteColor: COLOR.rare }),
+});
+
 /** 力をためている中ボスのオーラ: 黄色く、速く明滅する */
 export const CHARGE_AURA = Object.freeze({ ...MIGHTY_AURA, color: COLOR.accent, moteColor: COLOR.accent, glow: Object.freeze({ ...MIGHTY_AURA.glow, periodMs: 380 }) });
 

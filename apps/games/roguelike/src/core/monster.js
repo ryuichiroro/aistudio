@@ -33,7 +33,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
- * @property {number} [hpRate] HP だけに掛ける倍率（敵は ENEMY_HP_RATE。仲間には無い。GD 52 章）
+ * @property {number} [hpRate] HP だけに掛ける倍率（敵は ENEMY_HP_RATE、大ボスはさらに BOSS.hpRate。仲間には無い。GD 52・57 章）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
  * @property {number} [alert] 中ボスが相手に気づいてから動かない残りターン（まだ気づいていなければ無い。GD 26.5）
  * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
@@ -123,7 +123,7 @@ export function floorScale(floor) {
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: ENEMY_HP_RATE, home: null,
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: ENEMY_HP_RATE * BOSS.hpRate, home: null,
     skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;

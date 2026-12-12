@@ -1,6 +1,7 @@
 // 絵を拡大済みの canvas にして使い回す。同じ絵・同じパレット・同じ倍率なら 1 回だけ作る。
 import { createSpriteCanvas } from "@kit/pixel";
 import { FX_COLORS } from "../data/fx.js";
+import { SPRITE_SIZE } from "../data/sprites/index.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
@@ -23,6 +24,16 @@ export function spriteCanvas(rows, palette, scale) {
   let canvas = byScale.get(scale);
   if (!canvas) { canvas = createSpriteCanvas(rows, palette, scale); byScale.set(scale, canvas); }
   return canvas;
+}
+
+/**
+ * 16 ドットの絵を scale 倍で描くときと同じ大きさになる倍率（32 ドットの大ボスの絵なら半分。端数は切り上げ、描くときに縮める）。
+ * @param {Pixmap} rows
+ * @param {number} scale
+ * @returns {number} 1 以上の整数
+ */
+export function dotScale(rows, scale) {
+  return Math.max(1, Math.ceil((scale * SPRITE_SIZE) / rows.length));
 }
 
 /** @type {WeakMap<Palette, Palette>} */

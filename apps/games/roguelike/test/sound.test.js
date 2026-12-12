@@ -20,9 +20,9 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 14・ボス 5 + ぬしの緊急曲 1 + 中ボス戦 1。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+test("曲は通常 14・ボス 5 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 4。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 14);
-  assert.equal(Object.keys(BOSS_SONGS).length, 7);
+  assert.equal(Object.keys(BOSS_SONGS).length, 11);
   for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);

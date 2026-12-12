@@ -10,7 +10,7 @@ import { inCells, sizeOf } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
-import { spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
+import { dotScale, spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
 import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
@@ -18,7 +18,7 @@ import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
 import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
-import { CHARGE_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
+import { CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
 import { auraMotes, drawAuraGlow, drawMotes, hasAura, isMighty } from "./rank-aura.js";
@@ -104,7 +104,8 @@ export function createBoard(onResize) {
         const pal = fx?.blinks[key] ? whitePalette(palette) : palette;
         const px = Math.round((x + o.x) * cell);
         const py = Math.round((y + o.y) * cell);
-        ctx.drawImage(spriteCanvas(pickFrame(frames, timeMs, IDLE_FRAME_MS), pal, scale * size), px, py);
+        const rows = pickFrame(frames, timeMs, IDLE_FRAME_MS);
+        ctx.drawImage(spriteCanvas(rows, pal, dotScale(rows, scale * size)), px, py, cell * size, cell * size);
       };
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
       const drawShiny = (m) => {
@@ -131,7 +132,7 @@ export function createBoard(onResize) {
         const e = fallen.effect;
         if (e.kind !== "fallen") continue;
         const down = MONSTER_SPRITES[e.species]?.down;
-        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, scale * e.size), (e.at.x - (e.size - 1) / 2) * cell, (e.at.y - (e.size - 1) / 2) * cell);
+        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, dotScale(down, scale * e.size)), (e.at.x - (e.size - 1) / 2) * cell, (e.at.y - (e.size - 1) / 2) * cell, cell * e.size, cell * e.size);
       }
       for (const w of state.waypoints ?? []) {
         const i = w.y * width + w.x;
@@ -160,7 +161,7 @@ export function createBoard(onResize) {
         if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
         const sprite = MONSTER_SPRITES[m.species];
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
-        const aura = charging ? CHARGE_AURA : MIGHTY_AURA;
+        const aura = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
         const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : sprite.frames; // 踏み込み中は攻撃のコマ
         drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;

@@ -72,8 +72,8 @@ export const INVENTORY_MAX = 12;
 /** 階（GD 4 章）: 最後の階（ボスの階）、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数（大きさ・部屋数・アイテム数は data/dungeon.js の表） */
 export const FLOORS = Object.freeze({ last: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
 
-/** ボス（GD 6.1・25 章）: Lv（固定）、個体値（全能力この値）。種族は冒険ごとに data/bosses.js の BOSS_CHOICES から選ぶ */
-export const BOSS = Object.freeze({ level: 8, iv: 0 });
+/** ボス（GD 6.1・25 章）: Lv（固定）、個体値（全能力この値）、hpRate HP だけに ENEMY_HP_RATE と重ねて掛ける倍率（GD 57 章）。種族は冒険ごとに data/bosses.js の BOSS_CHOICES から選ぶ */
+export const BOSS = Object.freeze({ level: 8, iv: 0, hpRate: 2 });
 
 /** スコア（GD 11 章）= 到達階 × perFloor + 倒した数 × perKill + 仲間にした数 × perRecruit + クリアなら clearBonus */
 export const SCORE = Object.freeze({ perFloor: 100, perKill: 5, perRecruit: 20, clearBonus: 500 });

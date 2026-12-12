@@ -74,5 +74,13 @@ const gatekeeper = {
   ],
 };
 
+/** 曲を速くして、高い旋律を重ねたもの（進化したボスの曲。GD 57 章） @param {Song} song @param {number} rate @returns {Song} */
+const rise = (song, rate) => {
+  const lead = song.tracks[0];
+  const higher = lead.notes.replace(/([A-G][#b]?)(\d)/g, (_, n, o) => `${n}${Number(o) + 1}`);
+  return { bpm: Math.round(song.bpm * rate), tracks: [...song.tracks, { wave: "triangle", volume: (lead.volume ?? 1) * 0.5, notes: higher }] };
+};
+
 /** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
-export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm, gatekeeper });
+export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm, gatekeeper,
+  ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16) });

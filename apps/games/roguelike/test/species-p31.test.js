@@ -110,7 +110,8 @@ function hunt(dex, turns) {
 
 test("図鑑: マユラギアを倒すと 3 形態とも、出会った・倒した・最短撃破ターンが同じになる", () => {
   assert.deepEqual(formsOf("mayuqueen"), ["mayunonushi", "mayunonushi2", "mayuqueen"]);
-  assert.deepEqual(formsOf("ooguro"), ["ooguro"]);
+  assert.deepEqual(formsOf("ooguro2"), ["ooguro", "ooguro2"]);
+  assert.deepEqual(formsOf("mokori"), ["mokori"]);
   const dex = hunt(hunt(emptyDex(), 30), 20);
   for (const id of formsOf("mayunonushi")) {
     assert.deepEqual(dex.bosses[id], { met: 2, defeated: 2, bestTurns: 20 }, id);

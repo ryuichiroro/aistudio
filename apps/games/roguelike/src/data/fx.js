@@ -30,6 +30,8 @@ export const FX = Object.freeze({
   omen: Object.freeze({ periodMs: 520, minAlpha: 0.18, maxAlpha: 0.5 }),
   /** 大ボスの形態変化（揺れ・フラッシュ・名前の表示） */
   phase: Object.freeze({ shake: Object.freeze({ duration: 500, amplitude: 0.2 }), flash: Object.freeze({ duration: 360, peak: 0.7 }), banner: 1600 }),
+  /** 大ボスの進化（GD 57 章）: phase より強い揺れとフラッシュ、属性の波（waves 回、every ミリ秒ごと、radius マス）、名前の表示 */
+  evolve: Object.freeze({ shake: Object.freeze({ duration: 900, amplitude: 0.3 }), flash: Object.freeze({ duration: 600, peak: 0.9 }), banner: 2200, waves: 3, every: 180, radius: 4 }),
   /** 轟きの札の揺れとフラッシュ */
   blast: Object.freeze({ shake: Object.freeze({ duration: 260, amplitude: 0.12 }), flash: Object.freeze({ duration: 200, peak: 0.45 }) }),
   /** 同じ入力がこの間隔より早く続いたら（押しっぱなし）speed 倍で早送り */

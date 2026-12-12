@@ -8,14 +8,15 @@ import {
 } from "../src/data/sprites/index.js";
 
 /**
- * 絵が 16×16 で、使う記号がすべてパレットにあることを確かめる。
+ * 絵が size×size（既定は 16）で、使う記号がすべてパレットにあることを確かめる。
  * @param {string} label
  * @param {readonly string[]} rows
  * @param {Readonly<Record<string, string | null>>} palette
+ * @param {number} [size]
  */
-function assertSprite(label, rows, palette) {
+function assertSprite(label, rows, palette, size = SPRITE_SIZE) {
   assert.deepEqual(checkSprite(rows, palette), [], label);
-  assert.deepEqual(spriteSize(rows), { width: SPRITE_SIZE, height: SPRITE_SIZE }, label);
+  assert.deepEqual(spriteSize(rows), { width: size, height: size }, label);
 }
 
 test("タイルの絵は 16×16 で、明るい版・暗い版のパレットに記号がそろう", () => {
@@ -46,10 +47,12 @@ test("全種族に 2 コマの絵と、通常・色違いのパレットがあ�
     const sprite = MONSTER_SPRITES[s.id];
     assert.ok(sprite, `${s.id} の絵がない`);
     assert.equal(sprite.frames.length, 2, s.id);
-    if (!s.unique && !(s.boss && s.id !== "ooguro")) assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`); // 専用の中ボスと P21 の大ボスは色違いにならない
+    if (!s.unique && !s.boss) assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`); // 専用の中ボスと大ボスは色違いにならない
+    const size = s.boss ? SPRITE_SIZE * 2 : SPRITE_SIZE; // 大ボスは 4 マスに 1 ドットずつ細かく描く（GD 57 章）
+    if (s.boss) for (const rows of [sprite.attack, sprite.down]) assertSprite(`${s.id} 攻撃・やられ`, rows ?? [], sprite.palette, size);
     sprite.frames.forEach((rows, i) => {
-      assertSprite(`${s.id}[${i}]`, rows, sprite.palette);
-      assertSprite(`${s.id}[${i}] shiny`, rows, sprite.shinyPalette);
+      assertSprite(`${s.id}[${i}]`, rows, sprite.palette, size);
+      assertSprite(`${s.id}[${i}] shiny`, rows, sprite.shinyPalette, size);
     });
   }
 });

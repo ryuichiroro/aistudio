@@ -20,11 +20,14 @@ import { TSUNOUSA_SPRITE } from "./tsunousa.js";
 import { KARATOGE_SPRITE } from "./karatoge.js";
 import { HIBACHI_SPRITE } from "./hibachi.js";
 import { OOGURO_SPRITE } from "./ooguro.js";
+import { OOGURO2_SPRITE } from "./ooguro2.js";
 import { NAGIHARA_SPRITE } from "./nagihara.js";
+import { NAGIHARA2_SPRITE } from "./nagihara2.js";
 import { MAYUNONUSHI_SPRITE } from "./mayunonushi.js";
 import { MAYUNONUSHI2_SPRITE } from "./mayunonushi2.js";
 import { MAYUQUEEN_SPRITE } from "./mayuqueen.js";
 import { SUMIKUI_SPRITE } from "./sumikui.js";
+import { SUMIKUI2_SPRITE } from "./sumikui2.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
 import { GRAVE, GRAVE_PALETTE, GRAVE_SEEN_PALETTE } from "./grave.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
@@ -198,11 +201,14 @@ export const MONSTER_SPRITES = Object.freeze({
   miharime: MIHARIME_SPRITE,
   tetsumori: TETSUMORI_SPRITE,
   ooguro: OOGURO_SPRITE,
+  ooguro2: OOGURO2_SPRITE,
   nagihara: NAGIHARA_SPRITE,
+  nagihara2: NAGIHARA2_SPRITE,
   mayunonushi: MAYUNONUSHI_SPRITE,
   mayunonushi2: MAYUNONUSHI2_SPRITE,
   mayuqueen: MAYUQUEEN_SPRITE,
   sumikui: SUMIKUI_SPRITE,
+  sumikui2: SUMIKUI2_SPRITE,
 });
 
 /** アイテム id → 絵 @type {Readonly<Record<string, ItemSprite>>} */

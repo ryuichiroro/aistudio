@@ -50,6 +50,7 @@ export function soundCues(prev, next, action, speed) {
       case "damage": cue("hit", base); break;
       case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", base); break;
       case "bossRoom": cue("bossAppear", base); break;
+      case "phase": if (e.evolve) cue("evolve", base); break;
       case "heal": if (!ate) cue("heal", base); break; // 食べたときは明るい音を鳴らさない
       case "skill": cue("skill", base); break;
       case "waypoint": cue("unseal", base); break;

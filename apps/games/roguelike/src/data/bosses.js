@@ -1,14 +1,15 @@
-// 大ボス（GD 25・33 章）: 冒険ごとにゲームの乱数で 1 体。4 体とも「◯◯王」のギミックボスで、HP の関門（2/3・1/3）がある。
+// 大ボス（GD 25・33 章）: 冒険ごとにゲームの乱数で 1 体。4 体とも「◯◯王」のギミックボスで、HP の関門（2/3・1/3）があり、HP が半分になると第二形態に進化する（GD 57 章）。
 // 戦い方・台詞・曲・ボス部屋の絨毯の色・ギミックの数値。能力値と絵は data/monsters.js・data/sprites。状態は state に持つ（core/boss-ai.js・boss-gimmicks.js・boss-gate.js）。
 
 /** @typedef {"armor" | "gale" | "brood" | "dark"} BossStyle armor: 鎧と突進 / gale: 風と舞い上がり / brood: 3 形態と卵 / dark: 暗闇と燭台 */
 /**
- * 大ボス。line 部屋に入ったときの台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
+ * 大ボス。line 部屋に入ったとき（進化した姿では進化したとき）の台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
+ * awaken HP が半分になったら進化する姿、element 進化の演出の属性（進化した姿に書く）、gates HP の関門（無ければ BOSS_GATES）。
  * armor: layers 鎧の層・armorRate 鎧があるうちに受けるダメージの倍率・every 突進の間隔・power 突進の倍率・stun かわされたときの気絶ターン。
  * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま）、windEvery 風の間隔・push 押し流すマス数・feathers 関門で落とす羽根の数。
  * brood: forms 関門ごとに変わる種族、every 卵を産む間隔（0 なら産まない）・hatch かえるまで・eggs 同時に置ける卵、blink 飛び回る間隔（0 なら飛ばない）、sight 視界の上限（0 なら狭めない）。
  * dark: sight 暗闇の視界（灯った燭台 1 つごとに +1）・dimRate ひるんでいないときに受けるダメージの倍率・flinch ひるむターン・exposedRate ひるんでいる間の倍率・interval 燭台を 1 つ消す間隔
- * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
+ * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, awaken?: string, element?: import("./skill-fx.js").Element, gates?: readonly number[], carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
  *   interval?: number, range?: number, radius?: number, power?: number, ward?: number,
  *   layers?: number, armorRate?: number, every?: number, stun?: number, windEvery?: number, push?: number, feathers?: number,
  *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number }>} BossInfo
@@ -17,27 +18,51 @@
 /** HP の関門（全員共通。最大 HP に対する割合。上から順に） */
 export const BOSS_GATES = Object.freeze([2 / 3, 1 / 3]);
 
+/** 進化する HP の割合（GD 57 章）。ここで HP が止まり、次の一撃からまた削れる */
+export const AWAKEN_AT = 1 / 2;
+
+/** マユラギアの関門: 半分で羽化（第二形態）、1/4 で女王 */
+const MAYU_GATES = Object.freeze([AWAKEN_AT, 1 / 4]);
+
 /** マユラギアの部屋の絨毯（形態が変わっても同じ） */
 const GREEN_CARPET = Object.freeze({ lit: Object.freeze({ r: "#2e5a2a", R: "#1e3e1c", q: "#3a6c34", m: "#173014" }), seen: Object.freeze({ r: "#142414", R: "#0e190d", q: "#182b17", m: "#0b160a" }) });
+/** ヴィンナギとノクスミの部屋の絨毯（進化しても同じ） */
+const BLUE_CARPET = Object.freeze({ lit: Object.freeze({ r: "#1e3c6e", R: "#122a4e", q: "#2a4c84", m: "#10204a" }), seen: Object.freeze({ r: "#121a2c", R: "#0c121f", q: "#161f33", m: "#0b1226" }) });
+const SOOT_CARPET = Object.freeze({ lit: Object.freeze({ r: "#3a2a44", R: "#281c30", q: "#4a3656", m: "#1c1224" }), seen: Object.freeze({ r: "#18121c", R: "#110c14", q: "#1d1622", m: "#0c080f" }) });
 const MAYU_FORMS = Object.freeze(["mayunonushi2", "mayuqueen"]);
 
 /** @type {readonly BossInfo[]} */
 export const BOSSES = Object.freeze([
   Object.freeze({ species: "ooguro", style: "armor", song: "ironLord", layers: 3, armorRate: 0.2, every: 3, power: 1.6, stun: 2,
-    line: "我が殻を砕けた者は、まだおらぬ" }),
+    awaken: "ooguro2", line: "我が殻を砕けた者は、まだおらぬ" }),
+  // かっこいい: 重い殻を脱ぎ捨てた緋色の騎士。鎧はないが速く、突進の間隔も短い
+  Object.freeze({ species: "ooguro2", style: "armor", song: "ironLordRise", element: "fire", layers: 0, armorRate: 1, every: 2, power: 1.6, stun: 2,
+    line: "殻は捨てた。ここからは、速さで語ろう" }),
   Object.freeze({
     species: "nagihara", style: "gale", song: "galeSong", interval: 3, range: 4, radius: 1, power: 1.8, windEvery: 6, push: 3, feathers: 3,
     line: "風の通り道に立つな。……と、言っておいてやろう",
-    carpet: Object.freeze({ lit: Object.freeze({ r: "#1e3c6e", R: "#122a4e", q: "#2a4c84", m: "#10204a" }), seen: Object.freeze({ r: "#121a2c", R: "#0c121f", q: "#161f33", m: "#0b1226" }) }),
+    awaken: "nagihara2", carpet: BLUE_CARPET,
   }),
-  Object.freeze({ species: "mayunonushi", style: "brood", song: "deepPulse", forms: MAYU_FORMS, every: 4, hatch: 6, eggs: 3, blink: 0, sight: 0,
+  // かわいい: 嵐で羽根が全部抜け、まんまるの綿毛に。怒って風をやたらに吹かせるが、押す力は弱い
+  Object.freeze({
+    species: "nagihara2", style: "gale", song: "galeSongRise", element: "thunder", interval: 2, range: 5, radius: 1, power: 1.8, windEvery: 4, push: 2, feathers: 3,
+    line: "み、見たな……！ もう許さないんだからな！", carpet: BLUE_CARPET,
+  }),
+  Object.freeze({ species: "mayunonushi", style: "brood", song: "deepPulse", forms: MAYU_FORMS, gates: MAYU_GATES, every: 4, hatch: 6, eggs: 3, blink: 0, sight: 0,
     line: "まだ眠っていたいのだ……起こすなら、覚悟せよ", carpet: GREEN_CARPET }),
-  Object.freeze({ species: "mayunonushi2", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 0, hatch: 6, eggs: 3, blink: 3, sight: 0, line: "", carpet: GREEN_CARPET }),
-  Object.freeze({ species: "mayuqueen", style: "brood", song: "wingSong", forms: MAYU_FORMS, every: 6, hatch: 6, eggs: 2, blink: 0, sight: 3, line: "", carpet: GREEN_CARPET }),
+  Object.freeze({ species: "mayunonushi2", style: "brood", song: "wingSong", element: "spore", forms: MAYU_FORMS, gates: MAYU_GATES, every: 0, hatch: 6, eggs: 3, blink: 3, sight: 0,
+    line: "見なさい。これが、夢に見たわたしの羽", carpet: GREEN_CARPET }),
+  Object.freeze({ species: "mayuqueen", style: "brood", song: "wingSongRise", element: "light", forms: MAYU_FORMS, gates: MAYU_GATES, every: 6, hatch: 6, eggs: 2, blink: 0, sight: 3,
+    line: "ひれ伏しなさい。夜に生まれる者は、すべてわたしの子", carpet: GREEN_CARPET }),
   Object.freeze({
     species: "sumikui", style: "dark", song: "sootDance", interval: 11, sight: 2, dimRate: 0.35, flinch: 6, exposedRate: 1.5,
     line: "灯りはうまい。おまえの灯りも、いただこう",
-    carpet: Object.freeze({ lit: Object.freeze({ r: "#3a2a44", R: "#281c30", q: "#4a3656", m: "#1c1224" }), seen: Object.freeze({ r: "#18121c", R: "#110c14", q: "#1d1622", m: "#0c080f" }) }),
+    awaken: "sumikui2", carpet: SOOT_CARPET,
+  }),
+  // 怖い: 体じゅうが口になった夜。灯りを早く吸うが、ひるむと前よりもろい
+  Object.freeze({
+    species: "sumikui2", style: "dark", song: "sootDanceRise", element: "dark", interval: 8, sight: 2, dimRate: 0.35, flinch: 6, exposedRate: 1.8,
+    line: "タリナイ……灯リモ、オマエモ、ゼンブ喰ウ", carpet: SOOT_CARPET,
   }),
 ]);
 
@@ -54,15 +79,17 @@ export function bossInfo(species) {
 }
 
 /**
- * 同じ 1 体の大ボスの姿の並び（形態の変わるボスは最初の姿から順に全部、ほかの種族は自分だけ）。
+ * 同じ 1 体の大ボスの姿の並び（最初の姿から順に全部。大ボスでない種族は自分だけ）。
  * @param {string} species
  * @returns {readonly string[]}
  */
 export function formsOf(species) {
-  const forms = bossInfo(species)?.forms;
-  if (!forms) return [species];
-  const first = BOSS_CHOICES.find((id) => bossInfo(id)?.forms?.includes(species) || id === species);
-  return first ? [first, ...forms] : [species];
+  for (const id of BOSS_CHOICES) {
+    const info = bossInfo(id);
+    const all = [id, ...(info?.forms ?? []), ...(info?.awaken ? [info.awaken] : [])];
+    if (all.includes(species)) return all;
+  }
+  return [species];
 }
 
 /** 大ボスのギミックのログと、関門の文字（name はボスの名前） */
