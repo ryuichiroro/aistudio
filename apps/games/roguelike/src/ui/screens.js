@@ -2,6 +2,7 @@
 import { THEME, TEXT } from "../data/view.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
+import { createChangelog } from "./changelog.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 
@@ -18,7 +19,7 @@ export function createScreens(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: "2", cursor: "pointer",
-    flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.4em", textAlign: "center", padding: "0 0.5em",
+    flexDirection: "column", alignItems: "center", justifyContent: "safe center", overflowY: "auto", gap: "0.4em", textAlign: "center", padding: "0 0.5em",
   });
   const title = document.createElement("div");
   title.style.fontSize = "1.8em";
@@ -45,7 +46,9 @@ export function createScreens(handlers) {
   const guideButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   guideButton.textContent = GUIDE_TEXT.open;
   guideButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpenGuide(); });
-  element.append(title, body, record, scores, hint, fresh, guideButton, dexButton);
+  const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
+  element.append(title, body, record, scores, hint, fresh, guideButton, dexButton, log);
+  for (const el of [title, body, record, scores, hint, fresh, guideButton, dexButton]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
 
   return {
@@ -72,6 +75,7 @@ export function createScreens(handlers) {
       }
       fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
       dexButton.style.display = guideButton.style.display = ended ? "none" : "inline-block";
+      log.style.display = ended ? "none" : "block";
       const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
       scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");
     },
