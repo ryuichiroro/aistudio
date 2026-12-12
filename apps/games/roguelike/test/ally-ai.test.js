@@ -142,3 +142,15 @@ test("階段: どこにいても全員一緒に次の階へ行き、プレイヤ
     assert.equal(a.hidden, 0);
   }
 });
+
+test("ワープ: 一本道では主人公の前ではなく、通ってきた跡の空いた一番近いマスに合流する（GD 66 章）", () => {
+  for (const [dir, start] of /** @type {const} */ ([["e", 11], ["w", 5]])) {
+    let s = fromAscii(["#################", "#...............#", "#################"].map((r, y) => (y === 1 ? `#${".".repeat(start - 1)}@${".".repeat(15 - start)}#` : r)));
+    const ally = fromAscii(["####", "#M@#", "####"]).allies[0];
+    const step = dir === "e" ? 1 : -1;
+    s.allies = [{ ...ally, x: dir === "e" ? 1 : 15, y: 1 }];
+    s.trail = [{ x: start - step, y: 1 }, { x: start - step * 2, y: 1 }];
+    s = reduce(s, { type: "move", dir });
+    assert.deepEqual([s.allies[0].x, s.allies[0].y], [start, 1], `${dir}: 主人公のすぐ後ろ`);
+  }
+});

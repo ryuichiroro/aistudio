@@ -147,6 +147,7 @@ export function farewell(draft, id) {
 /**
  * ターンの終わりに、はぐれた仲間をプレイヤーの近くへワープさせる（ログに出す）。
  * プレイヤーから warpDistance 以上離れたか、keepDistance より遠くでプレイヤーから見えない状態が warpHiddenTurns ターン続いた仲間が対象。
+ * 置くのは主人公が通ってきた跡のうち空いている一番近いマス（一本道で急に前へ出ないように。GD 66 章）。跡が空いていなければ近くの空きマス。
  * @param {GameState} draft
  */
 export function warpStrayAllies(draft) {
@@ -155,7 +156,7 @@ export function warpStrayAllies(draft) {
     const dist = distance(a, player);
     a.hidden = dist > ALLY.keepDistance && !canSee(draft.map, player, a) ? a.hidden + 1 : 0;
     if (dist < ALLY.warpDistance && a.hidden < ALLY.warpHiddenTurns) continue;
-    const pos = freeCellNear(draft, player);
+    const pos = draft.trail.find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p)) ?? freeCellNear(draft, player);
     if (!pos) continue;
     Object.assign(a, { x: pos.x, y: pos.y, goal: null, hidden: 0 });
     pushLog(draft, MESSAGES.allyWarp(monsterName(a)));
