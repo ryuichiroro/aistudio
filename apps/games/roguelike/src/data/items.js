@@ -67,10 +67,10 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "flute", name: "招き笛", description: "この階にいる間、倒したモンスターが仲間になりやすくなる（+25%）", effect: "recruit", amount: 0.25, weight: 5, rarity: "rare" }),
   Object.freeze({ id: "chart", name: "見通しの紙", description: "この階の地形をすべて明らかにする", effect: "reveal", amount: 0, weight: 8 }),
   Object.freeze({ id: "club", name: "樫の棍", description: "武器。攻撃 +3", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 3 }), amount: 0, weight: 9 }),
-  Object.freeze({ id: "dagger", name: "鋼の短刀", description: "武器。攻撃 +6", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), amount: 0, weight: 5, rarity: "rare" }),
+  Object.freeze({ id: "dagger", name: "鋼の短刀", description: "武器。攻撃 +6", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), amount: 0, weight: 12, rarity: "rare" }),
   Object.freeze({ id: "greatsword", name: "黒鉄の大剣", description: "武器。攻撃 +11", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 11 }), amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "vest", name: "革の胸当て", description: "防具。防御 +3", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), amount: 0, weight: 9 }),
-  Object.freeze({ id: "scale", name: "鱗の鎧", description: "防具。防御 +6", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 6 }), amount: 0, weight: 5, rarity: "rare" }),
+  Object.freeze({ id: "scale", name: "鱗の鎧", description: "防具。防御 +6", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 6 }), amount: 0, weight: 12, rarity: "rare" }),
   Object.freeze({ id: "ironmail", name: "黒鉄の鎧", description: "防具。防御 +11", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 11 }), amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "sash", name: "腹持ちの帯", description: "装飾。パーティの誰かが着けていれば、満腹度の減りが半分になる", effect: "equip", slot: "accessory", special: "slowHunger", amount: 2, weight: 3, rarity: "rare" }),
   Object.freeze({ id: "bangle", name: "癒やしの腕輪", description: "装飾。着けた者の自然回復が 2 倍になる", effect: "equip", slot: "accessory", special: "regen", amount: 2, weight: 3, rarity: "rare" }),
@@ -127,9 +127,10 @@ export const RARITY_RATES = Object.freeze([
   Object.freeze([50, 34, 14, 2]),
 ]);
 
-/** 序盤向けのアイテムが、深い階ほど出にくくなる割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 */
+/** 序盤向けのアイテムが、深い階ほど出にくくなる割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 */
 export const ITEM_FADES = Object.freeze({
-  early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest", "dagger", "scale"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
+  early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
+  middle: Object.freeze({ ids: Object.freeze(["dagger", "scale"]), rates: Object.freeze([1, 1, 0.8, 0.5, 0.3]) }),
   mild: Object.freeze({ ids: Object.freeze(["piercer", "thunder", "burstball"]), rates: Object.freeze([1, 1, 0.75, 0.5, 0.35]) }),
 });
 
