@@ -78,6 +78,7 @@ export const FX_COLORS = Object.freeze({
   bind: COLOR.muted,
   enchant: COLOR.rare,
   haze: COLOR.muted,
+  weaken: COLOR.rare,
   slash: COLOR.text,
   impact: COLOR.danger,
   particle: COLOR.text,
@@ -101,6 +102,7 @@ export const FX_TEXT = Object.freeze({
   bind: "足止め",
   enchant: "魅了",
   haze: "かすみ",
+  weaken: "弱体",
   notice: "！",
   nushi: "ただならぬ気配……",
   /** @param {number} stars ぬし専用モンスターの危険度（5 まで。GD 91 章） */

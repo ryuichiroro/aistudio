@@ -1,0 +1,203 @@
+// スキルの攻撃が相手に当たったときの効果（GD 16・117 章）: ダメージ、吸収・状態異常・押し飛ばしと、連続攻撃・飛び込み・引き寄せ・反動・弱体など。使う判断は skill-ai.js。
+import { addBuff } from "./buffs.js";
+import { heroName } from "./hero-name.js";
+import { MESSAGES } from "../data/messages.js";
+import { TRICK_TEXT } from "../data/skills3.js";
+import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
+import { rollAttack } from "./combat.js";
+import { boosted, specialAmount, unitPower } from "./effective.js";
+import { wardsAilments } from "./gear-effects.js";
+import { canStand, isBlocked } from "./units.js";
+import { isStrongFoe, monsterName } from "./monster.js";
+import { pushEvent, pushLog } from "./log.js";
+import { damageEnemy, hurtParty, leadRate } from "./actions.js";
+import { aimable } from "./midboss-guard.js";
+import { realDamage } from "./boss-gate.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./reduce.js").Player} Player */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {Player | Ally | Monster} Unit */
+/** @typedef {Readonly<import("../data/skills.js").Skill>} Skill */
+
+/** HP がこの割合以下なら「半分以下」（finish・grudge） */
+const HALF = 0.5;
+
+/**
+ * 攻撃のスキルで user が t を打つ（hits 回。途中で相手か自分が倒れたら終わり）。当たれば追加の効果も。draft を書き換える。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Unit} user
+ * @param {Unit} t
+ * @param {Skill} skill
+ * @param {boolean} isEnemy
+ */
+export function strikeWith(draft, rng, user, t, skill, isEnemy) {
+  if (skill.leap) leapTo(draft, user, t);
+  let total = 0;
+  let landed = false;
+  for (let i = 0; i < (skill.hits ?? 1) && alive(draft, t) && t.hp > 0; i++) {
+    const damage = hitOnce(draft, rng, user, t, skill, isEnemy);
+    if (draft.status !== "playing") return;
+    if (damage === null) continue;
+    landed = true;
+    total += damage;
+  }
+  if (landed) {
+    if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain));
+    if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));
+    if (alive(draft, t) && t.hp > 0) {
+      if (skill.ail) afflict(draft, user, t, skill.ail, skill);
+      if (skill.weaken) weaken(draft, t, skill);
+      if (skill.push) pushAway(draft, user, t, skill.push);
+      if (skill.pull) pullNear(draft, user, t, skill.pull);
+    }
+  }
+  if (skill.retreat) hopBack(draft, user, t, skill.retreat);
+}
+
+/** 1 回打つ。当たればダメージ（守りを数える前）、外れれば null @param {GameState} draft @param {Rng} rng @param {Unit} user @param {Unit} t @param {Skill} skill @param {boolean} isEnemy @returns {number | null} */
+function hitOnce(draft, rng, user, t, skill, isEnemy) {
+  const name = nameOf(draft, t);
+  const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
+  const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
+  const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
+  const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
+  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge;
+  const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, skill.hitRate);
+  const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
+  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
+  if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }
+  pushLog(draft, MESSAGES.skillHit(name, dealt));
+  if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
+  else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
+  return damage;
+}
+
+/**
+ * 状態異常の続くターン数（中ボス・大ボスには strongTurns）。
+ * @param {Readonly<import("../data/skills.js").Skill>} skill
+ * @param {boolean} strong
+ * @returns {number}
+ */
+export function ailTurns(skill, strong) {
+  return (strong ? skill.strongTurns : undefined) ?? skill.turns ?? 1;
+}
+
+/** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
+export function afflict(draft, user, t, ail, skill) {
+  const name = nameOf(draft, t);
+  if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
+  t.ail[ail] = Math.max(t.ail[ail] ?? 0, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))));
+  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
+  pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
+}
+
+/** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */
+function drainHp(draft, user, gain) {
+  const amount = Math.min(unitPower(draft, user).hp - user.hp, gain);
+  if (amount <= 0 || user.hp <= 0) return;
+  user.hp += amount;
+  pushLog(draft, MESSAGES.drained(nameOf(draft, user), amount));
+  pushEvent(draft, { kind: "heal", unit: refOf(draft, user), amount });
+}
+
+/**
+ * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。中ボス・大ボスと、潜っている敵は動かない。
+ * @param {GameState} draft
+ * @param {Unit} user
+ * @param {Unit} t
+ * @param {number} cells
+ */
+function pushAway(draft, user, t, cells) {
+  if (rooted(draft, t)) return;
+  const v = bearing(user, t);
+  for (let i = 0; i < cells; i++) {
+    const to = { x: t.x + v.x, y: t.y + v.y };
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
+    t.x = to.x;
+    t.y = to.y;
+  }
+}
+
+/**
+ * t を user のほうへ cells マスまで引き寄せる（隣まで。壁・ほかの駒で止まる）。中ボス・大ボスと、潜っている敵は動かない。
+ * @param {GameState} draft
+ * @param {Unit} user
+ * @param {Unit} t
+ * @param {number} cells
+ */
+function pullNear(draft, user, t, cells) {
+  if (rooted(draft, t)) return;
+  for (let i = 0; i < cells && distance(user, t) > 1; i++) {
+    const v = bearing(t, user);
+    const to = { x: t.x + v.x, y: t.y + v.y };
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
+    t.x = to.x;
+    t.y = to.y;
+  }
+}
+
+/** 押しも引きもできない敵か @param {GameState} draft @param {Unit} t @returns {boolean} */
+function rooted(draft, t) {
+  return draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)));
+}
+
+/** t のそばへ飛び込む（t に近いマスから順に、立てる所へ。間の駒は飛び越える）。足止め中と、立てる所がないときはその場から @param {GameState} draft @param {Unit} user @param {Unit} t */
+function leapTo(draft, user, t) {
+  if (user.ail.bind > 0) return;
+  const { from, to } = contact(user, t);
+  const v = { x: Math.sign(to.x - from.x), y: Math.sign(to.y - from.y) };
+  for (let i = distance(user, t) - 1; i > 0; i--) {
+    const at = { x: user.x + v.x * i, y: user.y + v.y * i };
+    if (!canStand(draft, user, at)) continue;
+    user.x = at.x;
+    user.y = at.y;
+    return;
+  }
+}
+
+/** t から離れる向きへ cells マスまで下がる（壁・駒で止まる。足止め中は下がれない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {number} cells */
+function hopBack(draft, user, t, cells) {
+  if (user.ail.bind > 0 || user.hp <= 0) return;
+  const v = bearing(t, user);
+  for (let i = 0; i < cells; i++) {
+    const to = { x: user.x + v.x, y: user.y + v.y };
+    if (!canStepBody(draft.map, user, to) || isBlocked(draft, user, to)) return;
+    user.x = to.x;
+    user.y = to.y;
+  }
+}
+
+/** 反動のダメージ（HP 1 で止まる） @param {GameState} draft @param {Unit} user @param {number} damage */
+function recoil(draft, user, damage) {
+  const amount = Math.min(user.hp - 1, damage);
+  if (amount <= 0) return;
+  user.hp -= amount;
+  pushLog(draft, TRICK_TEXT.recoiled(nameOf(draft, user), amount));
+}
+
+/** 能力を下げる（重ねがけは buffs.js の決まり） @param {GameState} draft @param {Unit} t @param {Skill} skill */
+function weaken(draft, t, skill) {
+  const rate = skill.weaken ?? { atk: 1, def: 1 };
+  addBuff(t, { ...rate, turns: skill.turns ?? 1 });
+  pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "weaken" });
+  pushLog(draft, TRICK_TEXT.weakened(nameOf(draft, t), rate));
+}
+
+/** まだ盤面にいるか @param {GameState} draft @param {Unit} u @returns {boolean} */
+export function alive(draft, u) {
+  return u === draft.player || draft.allies.includes(/** @type {Ally} */ (u)) || draft.monsters.includes(/** @type {Monster} */ (u));
+}
+
+/** @param {GameState} draft @param {Unit} u @returns {string} */
+export function nameOf(draft, u) {
+  return u === draft.player ? heroName(draft) : monsterName(/** @type {Monster} */ (u));
+}
+
+/** @param {GameState} draft @param {Unit} u @returns {import("./log.js").UnitRef} */
+export function refOf(draft, u) {
+  return u === draft.player ? "player" : /** @type {Monster} */ (u).id;
+}

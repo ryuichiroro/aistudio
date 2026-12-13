@@ -1,6 +1,7 @@
 // スキル（GD 16 章）: 名前・効果・数値・種族ごとの習得候補。スキルを足すときは SKILLS に 1 件、覚えさせる種族の LEARNSETS に 1 行足す。
 
 import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
+import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
@@ -20,7 +21,15 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
- * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged。主人公だけ）
+ * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged）
+ * @property {number} [hits] 続けて打つ回数（1 回ずつ命中を決める。ここから weaken まで GD 117 章）
+ * @property {number} [finish] 相手の HP が半分以下のときに威力へ掛ける倍率
+ * @property {number} [grudge] 自分の HP が半分以下のときに威力へ掛ける倍率
+ * @property {number} [recoil] 与えたダメージのこの割合を自分も受ける（HP 1 で止まる）
+ * @property {boolean} [leap] 相手のそばへ飛び込んでから打つ（ranged）
+ * @property {number} [retreat] 打ったあと、相手から離れる向きへ下がるマス数
+ * @property {number} [pull] 当たった相手を、このマス数まで自分のほうへ引き寄せる（中ボス・大ボスは動かない）
+ * @property {{ atk: number, def: number }} [weaken] 当たった相手の能力を turns ターン下げる倍率
  * @property {boolean} [cure] 状態異常も治す（partyHeal）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
  * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns と同じ）
@@ -105,7 +114,8 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nNaoshigani", name: "総点検", kind: "heal", power: 0.7, range: 2, cooldown: 7, desc: "自分か 2 マス以内の味方の HP を最大の 70% 回復。ぬし専用" },
   { id: "nMiharime", name: "殲滅の眼光", kind: "ranged", power: 1.7, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を太い熱線で焼く（攻撃 ×1.7）。ぬし専用" },
   { id: "nTetsumori", name: "炉心解放", kind: "area", power: 1.6, cooldown: 5, desc: "周りの敵すべてを胸の炉の熱で焼く（攻撃 ×1.6）。ぬし専用" },
-  ...NEW_SKILLS, // GD 75 章
+  ...NEW_SKILLS,
+  ...TRICK_SKILLS, // GD 75 章
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
@@ -131,7 +141,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
 ]).map((s) => Object.freeze(s)));
 
 /** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス）。中ボスの learn は、仲間になってから覚えるもの */
-export const LEARNSETS = Object.freeze(/** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */ ({
+export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */ ({
   mokori: { learn: [{ id: "whirl", level: 3 }, { id: "soothe", level: 5 }, { id: "rally", level: 8 }] },
   tsunousa: { learn: [{ id: "needle", level: 2 }, { id: "rockbreak", level: 4 }, { id: "rally", level: 7 }] },
   karatoge: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 4 }, { id: "vines", level: 7 }] },
@@ -228,4 +238,17 @@ export function skillById(id) {
   const found = SKILLS.find((s) => s.id === id);
   if (!found) throw new Error(`skillById: 不明なスキル ${id}`);
   return found;
+}
+
+/**
+ * 習得候補に、攻撃の個性のスキル（data/skills3.js）を足す。
+ * @template {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} T
+ * @param {T} sets
+ * @returns {Readonly<T>}
+ */
+function withTricks(sets) {
+  /** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */
+  const all = { ...sets };
+  for (const [id, learners] of Object.entries(TRICK_LEARNERS)) for (const [species, level] of Object.entries(learners)) all[species] = { ...all[species], learn: [...all[species].learn, { id, level }] };
+  return Object.freeze(/** @type {T} */ (all));
 }

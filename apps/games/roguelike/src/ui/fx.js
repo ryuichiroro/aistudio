@@ -144,7 +144,7 @@ export function createFx(options) {
             break;
           }
           case "effect":
-            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze") {
+            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze" || e.effect === "weaken") {
               const wait = isShot(e) ? hit - start : 0;
               if (isShot(e)) add({ kind: "shot", at: e.from, to: e.at, look: lookOf(e.skill) }, wait);
               if (e.skill) add({ kind: "burst", at: e.at, look: lookOf(e.skill), seed: e.at.x * 31 + e.at.y + i }, SKILL_FX.hit.duration, wait);

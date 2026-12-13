@@ -75,7 +75,7 @@ test("陰にいれば打たれず流されない。3 回しのぐと降りて動
   let last = null;
   for (let n = 1; n <= GALE.holds; n++) {
     const dir = /** @type {import("@kit/grid").Dir} */ (s.monsters[0].wind?.dir);
-    if (last) { const a = delta(last); const b = delta(dir); assert.equal(a.x * b.x + a.y * b.y, 0); }
+    if (last) { const a = delta(last); const b = delta(dir); assert.equal(Math.abs(a.x * b.x + a.y * b.y), 0); }
     last = dir;
     const r = untilStorm(s, shade);
     s = r.s;

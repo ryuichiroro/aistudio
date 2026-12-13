@@ -1,20 +1,15 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
 import { addBuff, wantsBuff } from "./buffs.js";
-import { heroName } from "./hero-name.js";
 import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
-import { bearing, canReach, canStepBody, cellsOf, centerOf, contact, covers, distance } from "./body.js";
-import { rollAttack } from "./combat.js";
-import { boosted, specialAmount, unitPower } from "./effective.js";
-import { cooldownOf, resistsEnchant, wardsAilments } from "./gear-effects.js";
+import { canReach, cellsOf, centerOf, contact, covers, distance } from "./body.js";
+import { unitPower } from "./effective.js";
+import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
-import { isBlocked } from "./units.js";
-import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
-import { damageEnemy, hurtParty, leadRate } from "./actions.js";
+import { afflict, alive, nameOf, refOf, strikeWith } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
-import { realDamage } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -89,11 +84,35 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
         targets = adjacent.slice(0, 1);
       } else if (adjacent.length === 0) {
         targets = seen.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
+        if (r.skill.pierce && targets.length > 0) targets = pierced(state, user, targets[0], range, seen);
       }
       if (targets.length > 0) return { slot: r.slot, targets };
     }
   }
   return null;
+}
+
+/**
+ * first を狙う直線上（user から range マス以内、壁まで）にいる敵すべて。手前から順に（GD 117 章）。
+ * @param {GameState} state
+ * @param {Unit} user
+ * @param {Unit} first
+ * @param {number} range
+ * @param {Unit[]} foes
+ * @returns {Unit[]}
+ */
+function pierced(state, user, first, range, foes) {
+  const { from, to } = contact(user, first);
+  const v = { x: Math.sign(to.x - from.x), y: Math.sign(to.y - from.y) };
+  /** @type {Unit[]} */
+  const hit = [];
+  for (let i = 1, at = { x: from.x, y: from.y }; i <= range; i++) {
+    const next = { x: at.x + v.x, y: at.y + v.y };
+    if (!canStep(state.map, at, next)) break;
+    at = next;
+    hit.push(...foes.filter((f) => covers(f, at) && !hit.includes(f)));
+  }
+  return hit.includes(first) ? hit : [first];
 }
 
 /**
@@ -174,20 +193,8 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
       default: {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
-        const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
-        const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
-        const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear;
-        const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, skill.hitRate);
-        const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
-        pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
-        if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
-        pushLog(draft, MESSAGES.skillHit(name, dealt));
-        if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
-        else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
+        strikeWith(draft, rng, user, t, skill, isEnemy);
         if (draft.status !== "playing") return;
-        if (skill.drain) drainHp(draft, user, Math.floor(damage * skill.drain));
-        if (skill.ail && alive(draft, t) && t.hp > 0) afflict(draft, user, t, skill.ail, skill);
-        if (skill.push && alive(draft, t)) pushAway(draft, user, t, skill.push);
       }
     }
   }
@@ -196,65 +203,4 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
 /** 防御の上がるスキルか @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */
 function raisesGuard(skill) {
   return (skill.buff?.def ?? 1) > 1;
-}
-
-/**
- * 状態異常の続くターン数（中ボス・大ボスには strongTurns）。
- * @param {Readonly<import("../data/skills.js").Skill>} skill
- * @param {boolean} strong
- * @returns {number}
- */
-export function ailTurns(skill, strong) {
-  return (strong ? skill.strongTurns : undefined) ?? skill.turns ?? 1;
-}
-
-/** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
-function afflict(draft, user, t, ail, skill) {
-  const name = nameOf(draft, t);
-  if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  t.ail[ail] = Math.max(t.ail[ail] ?? 0, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))));
-  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
-  pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
-}
-
-/** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */
-function drainHp(draft, user, gain) {
-  const amount = Math.min(unitPower(draft, user).hp - user.hp, gain);
-  if (amount <= 0 || user.hp <= 0) return;
-  user.hp += amount;
-  pushLog(draft, MESSAGES.drained(nameOf(draft, user), amount));
-  pushEvent(draft, { kind: "heal", unit: refOf(draft, user), amount });
-}
-
-/**
- * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。中ボス・大ボスと、潜っている敵は動かない。
- * @param {GameState} draft
- * @param {Unit} user
- * @param {Unit} t
- * @param {number} cells
- */
-function pushAway(draft, user, t, cells) {
-  if (draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)))) return;
-  const v = bearing(user, t);
-  for (let i = 0; i < cells; i++) {
-    const to = { x: t.x + v.x, y: t.y + v.y };
-    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
-    t.x = to.x;
-    t.y = to.y;
-  }
-}
-
-/** @param {GameState} draft @param {Unit} u @returns {boolean} */
-function alive(draft, u) {
-  return u === draft.player || draft.allies.includes(/** @type {Ally} */ (u)) || draft.monsters.includes(/** @type {Monster} */ (u));
-}
-
-/** @param {GameState} draft @param {Unit} u @returns {string} */
-function nameOf(draft, u) {
-  return u === draft.player ? heroName(draft) : monsterName(/** @type {Monster} */ (u));
-}
-
-/** @param {GameState} draft @param {Unit} u @returns {import("./log.js").UnitRef} */
-function refOf(draft, u) {
-  return u === draft.player ? "player" : /** @type {Monster} */ (u).id;
 }

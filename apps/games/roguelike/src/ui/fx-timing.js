@@ -17,7 +17,7 @@ export const flightMs = (from, to) => chebyshev(from, to) * SKILL_FX.shot.perCel
  * @returns {e is Extract<GameEvent, { kind: "attack" | "effect" }> & { from: Point, skill: string }}
  */
 export function isShot(e) {
-  if (e.kind === "attack") return e.skill !== undefined && skillById(e.skill).kind === "ranged";
+  if (e.kind === "attack") return e.skill !== undefined && skillById(e.skill).kind === "ranged" && !skillById(e.skill).leap; // 飛び込む技は、飛ぶものを出さない
   return e.kind === "effect" && e.skill !== undefined && e.from !== undefined && chebyshev(e.from, e.at) > 1;
 }
 

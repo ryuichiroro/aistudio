@@ -51,7 +51,7 @@ test("習得の確率: 同じ Lv では候補のどれか、覚えているも�
     const id = rollLearn(createRng(seed), "mokori", 9, slots(["whirl"]));
     if (!id) continue;
     learned += 1;
-    assert.ok(["soothe", "rally"].includes(id));
+    assert.ok(LEARNSETS.mokori.learn.some((c) => c.id === id) && id !== "whirl");
   }
   assert.ok(Math.abs(learned / 400 - SKILL_RULES.learnChance) < 0.08, `${learned}`);
 });

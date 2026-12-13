@@ -15,7 +15,8 @@ import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
-import { ailTurns, useSkill } from "./skill-ai.js";
+import { useSkill } from "./skill-ai.js";
+import { ailTurns } from "./skill-strike.js";
 import { isStrongFoe } from "./monster.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */

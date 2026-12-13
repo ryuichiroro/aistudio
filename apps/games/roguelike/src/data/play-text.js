@@ -79,6 +79,8 @@ export const PLAY_TEXT = Object.freeze({
   cooldown: (turns) => `クールタイム: ${turns} ターン`,
   /** @param {number} rate */
   powerAttack: (rate) => `攻撃 ×${rate.toFixed(1)}`,
+  /** @param {number} rate @param {number} hits */
+  powerHits: (rate, hits) => `攻撃 ×${rate} を ${hits} 回`,
   /** @param {number} ratio */
   powerHeal: (ratio) => `最大 HP の ${Math.round(ratio * 100)}% 回復`,
   /** @param {{ atk: number, def: number }} buff @param {number} turns */
