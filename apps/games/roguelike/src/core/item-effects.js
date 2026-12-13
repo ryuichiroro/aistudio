@@ -11,7 +11,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
 import { realDamage } from "./boss-gate.js";
 import { isStrongFoe, monsterName } from "./monster.js";
-import { partyView } from "./vision.js";
+import { partyView, roamRooms } from "./vision.js";
 import { isBlocked } from "./units.js";
 import { allyGainExp, expForNext, gainExp } from "./progress.js";
 import { addAilment, noAilments } from "./skills.js";
@@ -247,8 +247,9 @@ export function visibleFoes(draft) {
  * @returns {Point | null}
  */
 export function randomFreeFloor(draft, rng, unit = draft.player) {
+  const rooms = unit === draft.player ? draft.map.rooms : roamRooms(draft); // 飛ばした敵はボスの部屋へ入れない（GD 153 章）
   for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
-    const p = randomPointInRoom(rng, rng.pick(draft.map.rooms));
+    const p = randomPointInRoom(rng, rng.pick(rooms));
     if (cellsOf({ ...p, size: unit.size }).every((c) => tileAt(draft.map, c) === TILE.floor) && !isBlocked(draft, unit, p) && (p.x !== draft.player.x || p.y !== draft.player.y)) return p;
   }
   return null;

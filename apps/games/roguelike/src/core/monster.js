@@ -6,7 +6,7 @@ import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_
 import { randomPointInRoom } from "./dungeon.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
-import { roomAt, visibleIndices } from "./vision.js";
+import { roamRooms, roomAt, visibleIndices } from "./vision.js";
 import { covers } from "./body.js";
 import { isWalkable } from "./map.js";
 import { enlarge } from "./units.js";
@@ -231,17 +231,18 @@ export function rollLevel(rng, floor) {
 /**
  * プレイヤーから見えない空いた床に出す（GD 6.1・28 章）。種族は階と景色から重みで選ぶ。最初は眠っている種族は眠った状態で、
  * どの 1 体も出たときにぬしになるかを決める（GD 32 章）。群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
- * なるべくプレイヤーのいない部屋を選ぶ。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
+ * なるべくプレイヤーのいない部屋を選び、中ボス・大ボスの部屋には出さない（GD 153 章）。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
  * @param {Rng} rng
- * @param {{ floor: number, theme: string, spawned?: Record<string, number>, nushiLure?: number, nushiScale?: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
+ * @param {{ floor: number, theme: string, spawned?: Record<string, number>, nushiLure?: number, nushiScale?: number, midRoom?: import("./dungeon.js").Room | null, bossRoom?: import("./dungeon.js").Room | null, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
  * @param {number} [limit] 出してよい数（既定は SPAWN.max までの残り。最低 1）
  * @returns {Monster[]}
  */
 export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.length) {
   const { map, player, monsters } = state;
   const here = roomAt(map, player);
-  const rooms = map.rooms.filter((r) => r !== here);
-  const candidates = rooms.length > 0 ? rooms : map.rooms;
+  const open = roamRooms(state);
+  const rooms = open.filter((r) => r !== here);
+  const candidates = rooms.length > 0 ? rooms : open;
   const visible = new Set(visibleIndices(map, player));
   /** @type {Monster[]} */
   const group = [];

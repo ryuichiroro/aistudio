@@ -5,7 +5,7 @@ import { canReach, canStepBody, cellsOf, centerOf, distance, sizeOf } from "./bo
 import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
-import { canSee, roomAt } from "./vision.js";
+import { canSee, roamRooms, roomAt } from "./vision.js";
 import { enlarge, isBlocked, isOccupied } from "./units.js";
 import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
@@ -63,7 +63,7 @@ export function enemyTurn(draft, rng, m) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
     m.goal = { x: target.x, y: target.y };
   } else if (!m.goal || distance(m, m.goal) === 0) {
-    m.goal = randomPointInRoom(rng, (sizeOf(m) > 1 ? roomAt(draft.map, m) : null) ?? rng.pick(draft.map.rooms)); // 大物は通路を通れないので、今の部屋の中を歩く
+    m.goal = randomPointInRoom(rng, (sizeOf(m) > 1 ? roomAt(draft.map, m) : null) ?? rng.pick(roamRooms(draft))); // 大物は通路を通れないので、今の部屋の中を歩く。ほかはボスの部屋へは向かわない（GD 153 章）
   }
   if (!stepToward(draft, m, m.goal, keepOpen(draft, m, open))) m.goal = null;
 }

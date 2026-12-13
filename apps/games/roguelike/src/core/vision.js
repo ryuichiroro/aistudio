@@ -23,6 +23,16 @@ export function roomAt(map, p) {
 }
 
 /**
+ * 雑魚が出たり、うろついて向かったりする部屋: 中ボスと大ボスの部屋を除く（GD 153 章）。ほかに部屋がなければ全部。
+ * @param {{ map: DungeonMap, midRoom?: Room | null, bossRoom?: Room | null }} state
+ * @returns {Room[]}
+ */
+export function roamRooms({ map, midRoom, bossRoom }) {
+  const rooms = map.rooms.filter((r) => ![midRoom, bossRoom].some((b) => b && b.x === r.x && b.y === r.y));
+  return rooms.length > 0 ? rooms : map.rooms;
+}
+
+/**
  * 見える範囲の外枠（部屋なら壁を含む矩形、通路なら周囲 radius マス）。
  * @param {DungeonMap} map
  * @param {Point} origin
