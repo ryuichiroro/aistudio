@@ -10,7 +10,7 @@ import { fromAscii } from "./helpers.js";
 
 const ELEMENTAL = ["crimsoncut", "frostlance", "boltthrust"];
 const AILING = ["venomstab", "mistcut", "lullblow", "legsweep"];
-const REMOVED = ["beckon", "needle", "sparks", "venomdrop", "vines"];
+const REMOVED = ["beckon", "needle", "sparks", "venomdrop", "vines", "shadowstep"];
 const ids = HERO_SKILLS.learn.map((c) => c.id);
 
 /** 東に敵が並ぶ state @param {string} row @param {string} skill */
@@ -57,11 +57,13 @@ test("状態異常の攻撃: ダメージと一緒にかかり、中ボスには
   }
 });
 
-test("かけ続けられない: 主人公が覚える、動きを止める・状態異常のスキルは、CT がどう縮んでも効き目の 2 倍より長い", () => {
+test("かけ続けられない: 主人公が覚える、動きを止める・状態異常のスキルは CT 8 で縮まず、効き目が先に切れる（GD 135 章）", () => {
   const hero = { passives: ["focus"], equipment: { weapon: null, armor: null, accessory: "lordheart" } };
   assert.ok(cooldownOf(hero, 10) < 10, "ふつうのスキルは縮む");
   for (const id of ids) {
     const s = skillById(id);
-    if (s.ail) assert.ok(cooldownOf(hero, s.cooldown, s.steady) > (s.turns ?? 1) * 2, id);
+    if (!s.ail) continue;
+    assert.equal(cooldownOf(hero, s.cooldown, s.steady), 8, id);
+    assert.ok(s.cooldown > (s.turns ?? 1), id);
   }
 });

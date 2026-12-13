@@ -20,7 +20,7 @@ import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
-const NEW = ["shadowstep", "shove", "leechfang", "windblade", "firering", "bulwark", "allout", "purebreeze", "lancelight"];
+const NEW = ["shove", "leechfang", "windblade", "firering", "bulwark", "allout", "purebreeze", "lancelight"];
 const fresh = () => fromAscii(["#####", "#@..#", "#####"]);
 /** @param {string[]} rows @param {string} skill @param {number} [level] */
 function ready(rows, skill, level = 10) {
