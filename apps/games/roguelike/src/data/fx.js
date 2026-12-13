@@ -34,6 +34,8 @@ export const FX = Object.freeze({
   hint: Object.freeze({ banner: 2600 }),
   /** 大ボスが予告したマスの赤い明滅（GD 25 章） */
   omen: Object.freeze({ periodMs: 520, minAlpha: 0.18, maxAlpha: 0.5 }),
+  /** 落ちてくる岩の予告（GD 115 章）: 影と、その上でゆれる岩（大きさ・高さ・ゆれ幅はマスに対する割合） */
+  rockOmen: Object.freeze({ periodMs: 700, size: 0.34, top: 0.16, sway: 0.1, shadow: Object.freeze({ w: 0.6, h: 0.22, y: 0.78, alpha: 0.55 }) }),
   /** 大ボスの形態変化（揺れ・フラッシュ・名前の表示） */
   phase: Object.freeze({ shake: Object.freeze({ duration: 500, amplitude: 0.2 }), flash: Object.freeze({ duration: 360, peak: 0.7 }), banner: 1600 }),
   /** 大ボスの進化（GD 57 章）: phase より強い揺れとフラッシュ、属性の波（waves 回、every ミリ秒ごと、radius マス）、名前の表示 */
@@ -84,6 +86,7 @@ export const FX_COLORS = Object.freeze({
   danger: COLOR.danger,
   hunger: Object.freeze({ hungry: COLOR.hot, famished: COLOR.danger, starving: COLOR.danger }),
   omen: COLOR.danger,
+  rock: Object.freeze({ body: COLOR.muted, edge: COLOR.void }),
   banner: COLOR.danger,
   hint: COLOR.accent,
   outline: COLOR.void,

@@ -82,7 +82,7 @@ test("鎧: 鎧があるうちはダメージが小さい。予告した列を突
   s.monsters[0].charge = (i.every ?? 1) - 1;
   s = reduce(s, { type: "wait" });
   const omen = s.monsters[0].omen;
-  assert.ok(omen && omen.cells.every((c) => c.y === 3) && omen.cells.some((c) => c.x === 3), "主人公のいる列が光る");
+  assert.ok(omen && omen.cells.slice(0, omen.cells.length - (omen.rocks?.length ?? 0)).every((c) => c.y === 3) && omen.cells.some((c) => c.x === 3), "主人公のいる列が光る");
   const dodged = reduce(s, { type: "move", dir: "n" });
   assert.match(log(dodged), /壁に激突/);
   assert.equal(dodged.monsters[0].x, 1, "壁まで突進する");

@@ -1,19 +1,16 @@
 // 大ボス（GD 25・33 章）: 冒険ごとの選び方、ボス部屋の支度、燭台、予告つきの範囲攻撃。ほかのギミックは boss-gimmicks.js、HP の関門は boss-gate.js。
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
-import { contact, covers, distance } from "./body.js";
+import { covers, distance } from "./body.js";
 import { monsterName } from "./monster.js";
 import { isWalkable } from "./map.js";
-import { rollDamage } from "./combat.js";
-import { playerPower, allyPower, monsterPower } from "./effective.js";
-import { hurtParty } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
 import { galeTurn } from "./boss-gale.js";
-import { armorTurn, broodTurn, canDodge, darkTurn, flinchBoss } from "./boss-gimmicks.js";
+import { canDodge, strikeCells } from "./boss-danger.js";
+import { armorTurn, broodTurn, darkTurn, flinchBoss } from "./boss-gimmicks.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
-/** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {{ x: number, y: number, lit: boolean }} Candle 燭台（ボス部屋の仕掛け） */
@@ -138,27 +135,4 @@ function blastCells(draft, at, r) {
     }
   }
   return cells;
-}
-
-/**
- * 予告したマスにいる主人公と仲間すべてに、攻撃 × power のダメージ（必ず当たる）。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Monster} m
- * @param {Point[]} cells
- * @param {number} power
- * @param {number} [allyRate] 仲間が受ける割合（既定は 1）
- */
-export function strikeCells(draft, rng, m, cells, power, allyRate = 1) {
-  pushEvent(draft, { kind: "blast", cells });
-  const atk = monsterPower(m).atk * power;
-  for (const u of [draft.player, ...draft.allies]) {
-    if (draft.status !== "playing" || !cells.some((c) => c.x === u.x && c.y === u.y)) continue;
-    const isPlayer = u === draft.player;
-    const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
-    const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? 1 : allyRate)));
-    pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
-    pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
-    hurtParty(draft, u, damage);
-  }
 }

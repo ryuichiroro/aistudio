@@ -3,12 +3,13 @@ import { DIRECTIONS, step } from "@kit/grid";
 import { BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { around, cellsOf, centerOf, covers, distance } from "./body.js";
 import { createMonster, enemyHpRate, floorScale, foePower, monsterName, rollLevel, speciesForFloor } from "./monster.js";
-import { canStep, isWalkable, tileAt } from "./map.js";
+import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { canStand, isOccupied } from "./units.js";
 import { enemyAttack } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
 import { dirToward } from "./midboss-guard.js";
+import { canDodge, rockCells, strikeCells } from "./boss-danger.js";
 import { unlockGate } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -61,13 +62,17 @@ function nearestFoe(draft, from) {
 export function armorTurn(draft, rng, m, info) {
   if (m.omen) {
     if (m.omen.turn >= draft.turn) return true;
-    const cells = m.omen.cells;
-    const path = m.omen.path ?? cells;
+    const { cells, path = cells, rocks = [] } = m.omen;
     const party = [draft.player, ...draft.allies];
     const hit = new Set();
     m.omen = undefined;
     pushLog(draft, BOSS_TEXT.dash(monsterName(m)));
-    pushEvent(draft, { kind: "blast", cells });
+    if (rocks.length > 0) { // 岩は突進と同時に落ちる。当たっても突進は止まらない（連続の数えもそのまま）
+      pushLog(draft, BOSS_TEXT.rockfall);
+      strikeCells(draft, rng, m, rocks, info.rockPower ?? 1, info.allyRate);
+      if (draft.status !== "playing") return true;
+    }
+    pushEvent(draft, { kind: "blast", cells: cells.slice(0, cells.length - rocks.length) });
     let blocked = false;
     for (const at of path) {
       const on = party.filter((u) => covers({ ...at, size: m.size }, u));
@@ -82,7 +87,7 @@ export function armorTurn(draft, rng, m, info) {
       else if (on.length === 0) blocked = true;
     }
     m.dashes = (m.dashes ?? 0) + 1;
-    if (m.dashes < (info.combo ?? 1) && aimDash(draft, m)) { pushLog(draft, BOSS_TEXT.dashAgain(monsterName(m), m.dashes + 1, info.combo ?? 1)); return true; } // 壁を蹴って、すぐ次を構える
+    if (m.dashes < (info.combo ?? 1) && aimDash(draft, rng, m, info)) { pushLog(draft, BOSS_TEXT.dashAgain(monsterName(m), m.dashes + 1, info.combo ?? 1)); return true; } // 壁を蹴って、すぐ次を構える
     delete m.dashes;
     m.sleep = info.stun ?? 0;
     pushLog(draft, BOSS_TEXT.crash(monsterName(m)));
@@ -96,38 +101,30 @@ export function armorTurn(draft, rng, m, info) {
   }
   m.charge = (m.charge ?? 0) + 1;
   if (m.charge < ((m.locked ? info.lockedEvery : undefined) ?? info.every ?? 1)) return false;
-  if (!aimDash(draft, m)) return false;
+  if (!aimDash(draft, rng, m, info)) return false;
   pushLog(draft, BOSS_TEXT.dashOmen(monsterName(m)));
   return true;
 }
 
 /**
- * 突進を構えて、通り道を予告する。主人公が部屋の外にいる・走れる向きがないなら何もせず false（部屋の外へは突進しない。入口の前で気絶してふさぐため。GD 100 章）。
+ * 突進を構えて、通り道と、一緒に落ちてくる岩のマスを予告する（GD 115 章）。主人公が部屋の外にいる・走れる向きがないなら何もせず false（部屋の外へは突進しない。入口の前で気絶してふさぐため。GD 100 章）。
  * @param {GameState} draft
+ * @param {Rng} rng
  * @param {Monster} m
+ * @param {BossInfo} info
  * @returns {boolean}
  */
-function aimDash(draft, m) {
+function aimDash(draft, rng, m, info) {
   if (!inRoom(draft, draft.player)) return false;
   const path = dashPath(draft, m);
   if (path.length === 0) return false;
-  const cells = trackCells(m, path);
+  const track = trackCells(m, path);
+  const rocks = rockCells(draft, rng, m, track, info.rocks ?? 0);
+  const cells = [...track, ...rocks]; // 岩は後ろ（armorTurn で分ける）
   m.charge = 0;
-  m.omen = { cells, path, turn: draft.turn };
+  m.omen = { cells, path, rocks, turn: draft.turn };
   pushEvent(draft, { kind: "omen", cells });
   return true;
-}
-
-/**
- * 主人公が cells の外にいるか、1 歩で外の空いたマスへ出られるか。
- * @param {GameState} draft
- * @param {readonly Point[]} cells
- * @returns {boolean}
- */
-export function canDodge(draft, cells) {
-  const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
-  const me = draft.player;
-  return !inside(me) || DIRECTIONS.some((d) => { const p = step(me, d); return canStep(draft.map, me, p) && !isOccupied(draft, p) && !inside(p); });
 }
 
 /**

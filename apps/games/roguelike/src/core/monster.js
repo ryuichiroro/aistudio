@@ -52,7 +52,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [enraged] 怒ったことを知らせたか
  * @property {boolean} [diagonal] 次の光線が斜めか
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
- * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。path は突進で体の左上が通るマス
+ * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], rocks?: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。rocks は cells のうち岩が落ちるマス。path は突進で体の左上が通るマス
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
  * @property {boolean} [disguised] アイテムに化けて隠れている（GD 34 章: ツヅラバケ）
  * @property {import("@kit/grid").Dir} [facing] 鏡の向き（ウツシミ）

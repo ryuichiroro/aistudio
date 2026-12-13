@@ -4,7 +4,7 @@ import { distanceField, findPath } from "@kit/pathfinding";
 import { LORD, LORD_DANGER, LORD_TEXT, LORDS, lordInfo } from "../data/lords.js";
 import { COMBAT } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
-import { strikeCells } from "./boss-ai.js";
+import { strikeCells } from "./boss-danger.js";
 import { cellsOf, centerOf, covers, distance } from "./body.js";
 import { roomCenter } from "./dungeon.js";
 import { allyPower, monsterPower, playerPower } from "./effective.js";

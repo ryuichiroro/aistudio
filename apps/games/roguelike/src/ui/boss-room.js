@@ -98,5 +98,33 @@ export function drawBossMarks(ctx, state, visible, cell, scale, timeMs) {
   for (const m of state.monsters) {
     for (const p of m.omen?.cells ?? []) if (visible.has(p.y * width + p.x)) ctx.fillRect(p.x * cell, p.y * cell, cell, cell);
   }
+  for (const m of state.monsters) for (const p of m.omen?.rocks ?? []) if (visible.has(p.y * width + p.x)) drawRockOmen(ctx, p.x * cell, p.y * cell, cell, scale, timeMs + p.x * 131 + p.y * 57);
   ctx.restore();
+}
+
+/**
+ * 落ちてくる岩の予告: 床の影と、その上でゆれる岩（突進の通り道と見分ける）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} left マスの左上
+ * @param {number} top
+ * @param {number} cell
+ * @param {number} scale 1 ドットの大きさ
+ * @param {number} timeMs
+ */
+function drawRockOmen(ctx, left, top, cell, scale, timeMs) {
+  const { shadow, size, top: rest, sway, periodMs } = FX.rockOmen;
+  const wave = (Math.sin((timeMs / periodMs) * Math.PI * 2) + 1) / 2;
+  ctx.fillStyle = FX_COLORS.rock.edge;
+  ctx.globalAlpha = shadow.alpha;
+  ctx.beginPath();
+  ctx.ellipse(left + cell / 2, top + cell * shadow.y, (cell * shadow.w) / 2, (cell * shadow.h) / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const side = Math.round(cell * size);
+  const x = Math.round(left + (cell - side) / 2);
+  const y = Math.round(top + cell * (rest + sway * wave));
+  ctx.globalAlpha = 1;
+  ctx.fillRect(x - scale, y, side + scale * 2, side);
+  ctx.fillRect(x, y - scale, side, side + scale * 2);
+  ctx.fillStyle = FX_COLORS.rock.body;
+  ctx.fillRect(x, y, side, side);
 }

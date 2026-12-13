@@ -28,7 +28,7 @@ export function helpStep(state, a) {
   const shade = galeShelter(state);
   if (shade) return toShelter(state, a, shade);
   const style = bossInfo(boss.species)?.style;
-  if (style === "armor" && boss.omen) return offTheTrack(state, a, boss.omen.cells);
+  if (style === "armor" && boss.omen) return offTheTrack(state, a, boss.omen.cells, boss.omen.rocks ?? []);
   if (allyMode(state, a) !== "fight") return null;
   if (style === "brood") return DIRECTIONS.map((d) => step(a, d)).find((p) => (state.marks ?? []).some((k) => k.kind === "egg" && same(k, p)) && free(state, a, p)) ?? null;
   if (style === "dark" && boss.locked) return toCandle(state, a);
@@ -52,16 +52,19 @@ function toShelter(state, a, shade) {
 }
 
 /**
- * 突進の通り道にいれば、隣の空いた外のマスへ。外にいれば、通り道へ入らないよう動かない。
+ * 突進の通り道か岩の落ちるマスにいれば、隣の空いた外のマスへ。外にいれば、入らないよう動かない。通り道にいて外へ出られなければ、突進よりはましな岩のマスへ（GD 115 章）。
  * @param {GameState} state
  * @param {Ally} a
- * @param {readonly Point[]} cells
+ * @param {readonly Point[]} cells 通り道と岩のマス
+ * @param {readonly Point[]} rocks そのうち岩のマス
  * @returns {Point | "hold" | null}
  */
-function offTheTrack(state, a, cells) {
+function offTheTrack(state, a, cells, rocks) {
   const inside = (/** @type {Point} */ p) => cells.some((c) => same(c, p));
   if (!inside(a)) return "hold";
-  return DIRECTIONS.map((d) => step(a, d)).find((p) => !inside(p) && free(state, a, p)) ?? null;
+  const rocky = (/** @type {Point} */ p) => rocks.some((c) => same(c, p));
+  const exits = DIRECTIONS.map((d) => step(a, d)).filter((p) => free(state, a, p));
+  return exits.find((p) => !inside(p)) ?? (rocky(a) ? "hold" : exits.find(rocky) ?? null);
 }
 
 /**
