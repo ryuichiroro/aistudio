@@ -10,7 +10,7 @@ import { createGame } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
 import { walkStop } from "../src/core/walk.js";
 import { asksRest, backToMenu, footOptions, hasFoot, openingFoot } from "../src/input/foot.js";
-import { RECRUIT, WAYPOINTS } from "../src/data/rules.js";
+import { RECRUIT, SATIETY, WAYPOINTS } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
 /** 道しるべの 1 つに主人公が立ち、仲間が 1 体いる所 */
@@ -40,6 +40,16 @@ test("回復: 自分と仲間の HP が全回復し、1 ターン使い、その
   assert.equal(reduce(hurt, { type: "rest" }), hurt);
   const away = { ...s, player: { ...s.player, x: 4 } };
   assert.equal(reduce(away, { type: "rest" }), away, "道しるべの上でだけ");
+});
+
+test("回復で満腹度も 30 戻る（最大まで）。HP が減っていなくても、お腹が空いていれば選べる", () => {
+  const eat = (/** @type {number} */ satiety) => { const s = setup(); s.player.satiety = satiety; return reduce(s, { type: "rest" }).player.satiety; };
+  assert.equal(WAYPOINTS.satiety, 30);
+  assert.ok(Math.abs(eat(20) - 50) <= 1, "1 ターンぶんは減ってもよい");
+  assert.ok(eat(90) <= SATIETY.max && eat(90) >= SATIETY.max - 1);
+  const s = fell(setup());
+  s.player.satiety = 20;
+  assert.ok(reduce(s, { type: "rest", ally: lostAllies(s)[0].id }).player.satiety <= 20, "よみがえらせるほうでは戻らない");
 });
 
 test("よみがえらせる: Lv とスキルはそのまま、HP は半分で戻り、墓も候補も消える", () => {

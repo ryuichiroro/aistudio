@@ -1,6 +1,6 @@
-// 道しるべの加護（GD 59 章）: 道しるべ 1 つにつき 1 回だけ、上に立って「みんなの HP を回復」か「倒れた仲間を 1 体よみがえらせる」のどちらかを選べる。
+// 道しるべの加護（GD 59 章）: 道しるべ 1 つにつき 1 回だけ、上に立って「みんなの HP と満腹度を回復」か「倒れた仲間を 1 体よみがえらせる」のどちらかを選べる。
 import { MESSAGES } from "../data/messages.js";
-import { RECRUIT, WAYPOINTS } from "../data/rules.js";
+import { RECRUIT, SATIETY, WAYPOINTS } from "../data/rules.js";
 import { freeCellNear } from "./allies.js";
 import { distance } from "./body.js";
 import { allyPower, playerPower } from "./effective.js";
@@ -20,12 +20,12 @@ export function canRest(state) {
 }
 
 /**
- * 回復する意味があるか（主人公か仲間のだれかの HP が減っている）。
+ * 回復する意味があるか（主人公か仲間のだれかの HP か、満腹度が減っている）。
  * @param {GameState} state
  * @returns {boolean}
  */
 export function needsRest(state) {
-  return state.player.hp < playerPower(state).hp || state.allies.some((a) => a.hp < allyPower(a).hp);
+  return state.player.satiety < SATIETY.max || state.player.hp < playerPower(state).hp || state.allies.some((a) => a.hp < allyPower(a).hp);
 }
 
 /**
@@ -61,6 +61,7 @@ export function rest(draft, ally) {
     u.hp += amount;
     pushEvent(draft, { kind: "heal", unit, amount });
   };
+  draft.player.satiety = Math.min(SATIETY.max, draft.player.satiety + WAYPOINTS.satiety);
   heal(draft.player, playerPower(draft).hp, "player");
   for (const a of draft.allies) heal(a, allyPower(a).hp, a.id);
 }

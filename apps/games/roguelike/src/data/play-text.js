@@ -1,4 +1,5 @@
 // 遊び心地の画面の文言（GD 35 章）: レベルアップ、スキルの入れ替え、アイテムに乗ったときの確認、操作の設定。
+import { WAYPOINTS } from "./rules.js";
 
 /** 仲間のレベルアップをカードに出しておく時間（ms） */
 export const ALLY_NEWS_MS = 4000;
@@ -24,7 +25,7 @@ export const PLAY_TEXT = Object.freeze({
   // 道しるべの加護（GD 59 章）
   restTitle: "道しるべの加護",
   restNote: "どちらか 1 つだけ。使えるのは道しるべ 1 つにつき 1 回（1 ターン使う）",
-  restHeal: "自分と仲間の HP を全回復する",
+  restHeal: `自分と仲間の HP を全回復する（満腹度も +${WAYPOINTS.satiety}）`,
   restHealFull: "自分と仲間の HP を全回復する（減っていない）",
   restRevive: "倒れた仲間を 1 体よみがえらせる",
   restReviveNobody: "倒れた仲間を 1 体よみがえらせる（倒れた仲間がいない）",
