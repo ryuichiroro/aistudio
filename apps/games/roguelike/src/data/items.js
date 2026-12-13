@@ -127,6 +127,23 @@ export const RARITY_RATES = Object.freeze([
   Object.freeze([50, 34, 14, 2]),
 ]);
 
+/** 序盤向けのアイテムが、深い階ほど出にくくなる割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 */
+export const ITEM_FADES = Object.freeze({
+  early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest", "dagger", "scale"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
+  mild: Object.freeze({ ids: Object.freeze(["piercer", "thunder", "burstball"]), rates: Object.freeze([1, 1, 0.75, 0.5, 0.35]) }),
+});
+
+/**
+ * その階での、アイテムの出現の重み（同じレア度の中で比べる）。
+ * @param {Readonly<ItemKind>} item
+ * @param {number} floor
+ * @returns {number}
+ */
+export function itemWeight(item, floor) {
+  const fade = Object.values(ITEM_FADES).find((f) => f.ids.includes(item.id));
+  return item.weight * (fade ? fade.rates[Math.min(fade.rates.length, Math.max(1, floor)) - 1] : 1);
+}
+
 /** 使うときに向きを選ぶ効果 */
 const AIMED = Object.freeze(["throw", "pierce", "bomb", "snare"]);
 

@@ -5,7 +5,7 @@ import { playerPower } from "../src/core/effective.js";
 import { monsterPower } from "../src/core/effective.js";
 import { rollItemKind } from "../src/core/item-place.js";
 import { createRng } from "@kit/rng";
-import { ITEMS, RARITIES, RARITY_RATES, itemById } from "../src/data/items.js";
+import { ITEMS, RARITIES, ITEM_FADES, RARITY_RATES, itemById, itemWeight } from "../src/data/items.js";
 import { expForNext } from "../src/core/progress.js";
 import { fromAscii, oddsOf } from "./helpers.js";
 
@@ -46,6 +46,18 @@ test("足したアイテムの効果の種類は、今あるものと重なら�
     const key = item.effect === "equip" ? item.special : item.effect;
     if (key) assert.ok(!old.has(key), `${id} の効果 ${key} が今あるものと同じ`);
   }
+});
+
+test("序盤向けのアイテムは階が深いほど出にくい。1 階と、ほかのアイテムの重みは変わらない（GD 119 章）", () => {
+  const fading = Object.values(ITEM_FADES).flatMap((f) => [...f.ids]);
+  for (const id of fading) assert.ok(itemById(id).weight > 0, id);
+  for (const i of ITEMS) {
+    assert.equal(itemWeight(i, 1), i.weight, i.id);
+    if (!fading.includes(i.id)) assert.equal(itemWeight(i, 5), i.weight, i.id);
+  }
+  for (let f = 2; f <= 5; f++) for (const id of ITEM_FADES.early.ids) assert.ok(itemWeight(itemById(id), f) < itemWeight(itemById(id), f - 1), `${id} ${f}F`);
+  const count = (/** @type {number} */ floor) => { const rng = createRng(7); return Array.from({ length: 20000 }, () => rollItemKind(rng, floor)).filter((k) => k === "pebble").length; };
+  assert.ok(count(5) < count(1) * 0.25 && count(5) > 0);
 });
 
 test("どの階でも、ぬしの装備のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {

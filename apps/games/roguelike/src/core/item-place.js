@@ -1,5 +1,5 @@
 // アイテムの種類を選ぶ・階に置く（GD 9・71・108 章）。種類と値は data/items.js、数は data/dungeon.js。
-import { ITEMS, RARITIES, RARITY_RATES } from "../data/items.js";
+import { ITEMS, RARITIES, RARITY_RATES, itemWeight } from "../data/items.js";
 import { FLOORS } from "../data/rules.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
@@ -19,17 +19,18 @@ export function rollItemKind(rng, floor = 1) {
   const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
   const rarity = RARITIES[rollIndex(rng, rates)];
   const pool = ITEMS.filter((i) => (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
-  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
+  return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
 }
 
 /**
  * コモンのアイテムを、重みに従って 1 つ選ぶ。
  * @param {Rng} rng
+ * @param {number} floor
  * @returns {string} アイテム id
  */
-function rollCommon(rng) {
+function rollCommon(rng, floor) {
   const pool = ITEMS.filter((i) => i.rarity === undefined && i.weight > 0);
-  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
+  return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
 }
 
 /**
@@ -78,7 +79,7 @@ export function placeItems(rng, map, avoid, floor = 1) {
   for (const p of (map.nooks ?? []).slice(0, count)) items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
   for (const r of rng.shuffle(map.rooms)) {
     const p = freeFloorIn(rng, map, r, [avoid, ...items]);
-    if (p) items.push({ kind: items.length < count ? rollItemKind(rng, floor) : rollCommon(rng), x: p.x, y: p.y });
+    if (p) items.push({ kind: items.length < count ? rollItemKind(rng, floor) : rollCommon(rng, floor), x: p.x, y: p.y });
   }
   for (let n = items.length; n < count; n++) {
     for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {

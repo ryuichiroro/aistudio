@@ -1,5 +1,5 @@
 // 自動プレイの記録（measure.js）から、docs/BALANCE.md の自動で作る部分の文を組み立てる。
-import { ITEMS, RARITIES, RARITY_RATES, itemById } from "../src/data/items.js";
+import { ITEMS, RARITIES, RARITY_RATES, itemById, itemWeight } from "../src/data/items.js";
 import { speciesById } from "../src/data/monsters.js";
 import { FLOORS } from "../src/data/rules.js";
 import { TARGETS } from "./balance-targets.js";
@@ -140,7 +140,7 @@ function itemTables(runs) {
   const floors = Array.from({ length: FLOORS.last }, (_, i) => {
     const pool = ITEMS.filter((it) => it.weight > 0);
     const tier = (/** @type {typeof ITEMS[number]} */ it) => it.rarity ?? "common";
-    const odds = (/** @type {typeof ITEMS[number]} */ it) => (RARITY_RATES[i][RARITIES.indexOf(tier(it))] * it.weight) / pool.filter((o) => tier(o) === tier(it)).reduce((n, o) => n + o.weight, 0);
+    const odds = (/** @type {typeof ITEMS[number]} */ it) => (RARITY_RATES[i][RARITIES.indexOf(tier(it))] * itemWeight(it, i + 1)) / pool.filter((o) => tier(o) === tier(it)).reduce((n, o) => n + itemWeight(o, i + 1), 0);
     const share = (/** @type {(it: typeof ITEMS[number]) => boolean} */ has) => `${fix(pool.filter(has).reduce((n, it) => n + odds(it), 0), 0)}%`;
     return [`${i + 1}F`, pool.length, ...GROUPS.map(([name]) => share((it) => group(it.id) === name)), ...RARITY_RATES[i].map((n) => `${n}%`)];
   });
