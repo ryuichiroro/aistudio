@@ -113,7 +113,7 @@ export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLen
  * tactics 作戦の並び（切り替えの順。先頭が標準）
  */
 export const ALLY_TACTICS = Object.freeze({
-  farDistance: 4, retreatSteps: 1, retreatTurns: 5, retreatGap: 2, lowHpRatio: 0.3,
+  farDistance: 4, retreatSteps: 1, retreatTurns: 2, retreatGap: 2, lowHpRatio: 0.3,
   tactics: Object.freeze(/** @type {const} */ (["together", "follow", "free"])),
 });
 
