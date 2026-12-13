@@ -4,13 +4,14 @@ import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } fro
 import { EFFECT_ICONS } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
 import { poisonLoss } from "../core/poison.js";
+import { venomsOf } from "../core/skills.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
 import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/skill-ai.js").Unit} Unit 主人公・仲間・敵 */
-/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number }} Effect */
+/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章。毒なら重なっている数） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number }} Effect */
 
 /**
  * unit にかかっている効果（良いもの → 悪いものの順。能力アップは重ねた分を 1 つずつ）。主人公だけ、この階の間の効果なども入る。奮い立ちは主人公と仲間。
@@ -33,7 +34,7 @@ export function unitEffects(state, unit) {
   }
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
-  if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit));
+  if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit), venomsOf(unit.ail).length);
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
   for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
   if (hero) {
@@ -51,7 +52,7 @@ export function effectChip(e) {
 
 /** 効果の説明。重なっていれば合わせた倍率も @param {Effect} e @returns {string} */
 function describe(e) {
-  return EFFECTS[e.id].tip(e.amount) + (e.total === undefined ? "" : EFFECT_TEXT.total(e.total));
+  return EFFECTS[e.id].tip(e.amount) + (e.id === "poison" ? POISON_TEXT.stack(e.total ?? 1) : e.total === undefined ? "" : EFFECT_TEXT.total(e.total));
 }
 
 /** 乗せたときの説明 @param {Effect} e @returns {string} */

@@ -10,6 +10,7 @@ import { wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
+import { addAilment } from "./skills.js";
 import { damageEnemy, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
@@ -90,7 +91,7 @@ export function ailTurns(skill, strong) {
 export function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  t.ail[ail] = Math.max(t.ail[ail] ?? 0, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))));
+  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id);
   pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
   pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
 }

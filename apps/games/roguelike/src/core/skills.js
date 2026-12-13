@@ -7,13 +7,51 @@ import { pushLog } from "./log.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {{ id: string, cd: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える） */
-/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number }} Ailments 状態異常の残りターン（0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
+/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[] }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
+/** @typedef {{ id: string, turns: number }} Venom 毒 1 つ: かけたスキルか装備・アイテムの id と、残りターン（GD 123 章） */
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
 
 /** @returns {Ailments} 状態異常なし */
 export function noAilments() {
   return { sleep: 0, poison: 0, bind: 0 };
+}
+
+/**
+ * かかっている毒（技ごとに 1 つ。残りターンの長い順）。前の版の保存にある、技のわからない毒は 1 つと数える。
+ * @param {Ailments} ail
+ * @returns {readonly Venom[]}
+ */
+export function venomsOf(ail) {
+  if (ail.poison <= 0) return [];
+  return ail.venoms && ail.venoms.length > 0 ? ail.venoms : [{ id: "", turns: ail.poison }];
+}
+
+/**
+ * 状態異常にする（短いもので縮めない）。毒は、ちがう技なら SKILL_RULES.poison.max まで重なり、同じ技なら残りターンだけ延びる（GD 123 章）。防ぐ装備は、呼ぶ側で調べる。
+ * @param {{ ail: Ailments }} unit
+ * @param {import("../data/skills.js").Ailment} ail
+ * @param {number} turns
+ * @param {string} source かけたスキルか、装備・アイテムの id
+ */
+export function addAilment(unit, ail, turns, source) {
+  if (ail === "poison") {
+    const before = venomsOf(unit.ail);
+    const same = before.find((v) => v.id === source);
+    unit.ail.venoms = [...before.filter((v) => v !== same), { id: source, turns: Math.max(same?.turns ?? 0, turns) }].sort((a, b) => b.turns - a.turns).slice(0, SKILL_RULES.poison.max);
+  }
+  unit.ail[ail] = Math.max(unit.ail[ail] ?? 0, turns);
+}
+
+/**
+ * source の毒をかける意味があるか（まだその技の毒にかかっておらず、重なる数にも空きがある）。
+ * @param {Ailments} ail
+ * @param {string} source
+ * @returns {boolean}
+ */
+export function canEnvenom(ail, source) {
+  const now = venomsOf(ail);
+  return now.length < SKILL_RULES.poison.max && !now.some((v) => v.id === source);
 }
 
 /**

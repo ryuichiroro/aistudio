@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { unitPower } from "../src/core/effective.js";
 import { createRng } from "@kit/rng";
 import { poisonLoss, tickPoison } from "../src/core/poison.js";
+import { addAilment, canEnvenom, venomsOf } from "../src/core/skills.js";
+import { chooseSkill } from "../src/core/skill-ai.js";
 import { createBoss, monsterStats } from "../src/core/monster.js";
 import { effectChip, effectTip, unitEffects } from "../src/ui/effects.js";
 import { eventTimes } from "../src/ui/fx-timing.js";
@@ -70,6 +72,7 @@ test("毒の 1 ターンの減りは、ふつうの敵 10%・主人公と仲間 
   const s = scene();
   const m = s.monsters[0];
   m.hpRate = 20;
+  m.ail.poison = 1;
   assert.equal(poisonLoss(s, m), Math.round(monsterStats(m).hp * 0.1));
   m.home = { x: 5, y: 1 };
   assert.equal(poisonLoss(s, m), Math.round(monsterStats(m).hp * 0.06));
@@ -118,4 +121,38 @@ test("大ボスの関門は毒でも飛ばせず、守りが固まっている�
   tick(s);
   assert.equal(s.status, "playing");
   assert.ok(boss.hp > 1 && s.monsters.includes(boss), "最初の関門で止まる");
+});
+
+test("ちがう技の毒は重なって、それぞれダメージが入る。同じ技は残りターンが延びるだけ。3 つまで（GD 123 章）", () => {
+  const s = scene();
+  const p = s.player;
+  p.level = 10;
+  p.hp = unitPower(s, p).hp;
+  addAilment(p, "poison", 5, "venom");
+  const one = poisonLoss(s, p);
+  addAilment(p, "poison", 3, "venom");
+  assert.deepEqual([poisonLoss(s, p), p.ail.poison], [one, 5], "同じ技では増えず、縮まない");
+  addAilment(p, "poison", 2, "cursemark");
+  assert.equal(poisonLoss(s, p), one * 2);
+  const saved = JSON.parse(JSON.stringify(s));
+  assert.deepEqual(saved.player.ail, p.ail, "保存できる形");
+  const losses = [0, 0, 0].map(() => { const hp = p.hp; tick(s); return hp - p.hp; });
+  assert.deepEqual(losses, [one * 2, one * 2, one], "短いほうが先に消える");
+  assert.match(s.log.join("\n"), /〔毒 ×2〕/);
+  assert.ok(!canEnvenom(p.ail, "venom") && canEnvenom(p.ail, "cursemark"));
+  for (const id of ["a", "b", "c"]) addAilment(p, "poison", 9, id);
+  assert.equal(venomsOf(p.ail).length, 3);
+  assert.ok(!canEnvenom(p.ail, "d"));
+  p.ail.poison = 0;
+  assert.equal(poisonLoss(s, p), 0);
+});
+
+test("敵は、相手がほかの技の毒でも自分の毒の技を使い、同じ技の毒なら使わない", () => {
+  const s = fromAscii(["#####", "#@m.#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
+  const m = s.monsters[0];
+  m.skills = [{ id: "venom", cd: 0 }];
+  addAilment(s.player, "poison", 5, "cursemark");
+  assert.ok(chooseSkill(s, m, [s.player], s.monsters));
+  addAilment(s.player, "poison", 5, "venom");
+  assert.equal(chooseSkill(s, m, [s.player], s.monsters), null);
 });

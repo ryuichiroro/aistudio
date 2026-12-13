@@ -14,7 +14,7 @@ import { isStrongFoe, monsterName } from "./monster.js";
 import { partyView } from "./vision.js";
 import { isBlocked } from "./units.js";
 import { allyGainExp, expForNext, gainExp } from "./progress.js";
-import { noAilments } from "./skills.js";
+import { addAilment, noAilments } from "./skills.js";
 import { callBack } from "./revive.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -55,7 +55,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       const turns = item.turns ?? 0;
       for (const m of foes) {
         if (item.effect === "weaken") addBuff(m, { atk: item.amount, def: 1, turns });
-        else m.ail.poison = Math.max(m.ail.poison, turns);
+        else addAilment(m, "poison", turns, item.id);
         pushEvent(draft, { kind: "effect", at: centerOf(m), effect: item.effect === "weaken" ? "bind" : "poison" });
       }
       if (foes.length === 0) pushLog(draft, MESSAGES.nothingSeen(item.name));

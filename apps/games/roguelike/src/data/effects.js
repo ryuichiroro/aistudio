@@ -15,7 +15,7 @@ export const EFFECTS = Object.freeze({
   atkDown: { name: "攻撃↓", good: false, color: COLOR.danger, tip: (n) => `攻撃が ${n} 倍に下がっている` },
   defDown: { name: "防御↓", good: false, color: COLOR.danger, tip: (n) => `防御が ${n} 倍に下がっている` },
   sleep: { name: "眠り", good: false, color: COLOR.cold, tip: () => "動けない。攻撃を受けると起きる" },
-  poison: { name: "毒", good: false, color: COLOR.rare, tip: (n) => `毎ターン ${n} のダメージ（最大 HP の割合: 自分と仲間 ${rate(SKILL_RULES.poison.party)}、ふつうの敵 ${rate(SKILL_RULES.poison.foe)}、中ボスとボス ${rate(SKILL_RULES.poison.strong)}）。HP が尽きると倒れる` },
+  poison: { name: "毒", good: false, color: COLOR.rare, tip: (n) => `毎ターン ${n} のダメージ（毒 1 つにつき最大 HP の、自分と仲間 ${rate(SKILL_RULES.poison.party)}、ふつうの敵 ${rate(SKILL_RULES.poison.foe)}、中ボスとボス ${rate(SKILL_RULES.poison.strong)}）。HP が尽きると倒れる` },
   bind: { name: "足止め", good: false, color: COLOR.earth, tip: () => "移動できない。攻撃はできる" },
   enchant: { name: "魅了", good: false, color: COLOR.rare, tip: () => "敵と味方を間違えて攻撃する（通常の攻撃だけ）" },
   haze: { name: "かすみ", good: false, color: COLOR.muted, tip: () => `通常の攻撃の命中率が ${rate(SKILL_RULES.hazeHit)} 下がる` },
@@ -26,10 +26,12 @@ export const EFFECTS = Object.freeze({
 
 /** 毒のダメージの文言（GD 121 章） */
 export const POISON_TEXT = Object.freeze({
-  /** ログの 1 人分 @param {string} name @param {number} amount @param {number | null} left 残りターン（この毒で倒れるなら null） */
-  part: (name, amount, left) => `${name}に ${amount}${left === null ? "" : left > 0 ? `（あと ${left} ターン）` : "（毒が消えた）"}`,
+  /** ログの 1 人分 @param {string} name @param {number} amount @param {number | null} left 残りターン（この毒で倒れるなら null） @param {number} [count] 重なっている毒の数 */
+  part: (name, amount, left, count = 1) => `${name}に ${amount}${count > 1 ? `〔毒 ×${count}〕` : ""}${left === null ? "" : left > 0 ? `（あと ${left} ターン）` : "（毒が消えた）"}`,
   /** ログの 1 行 @param {readonly string[]} parts */
   log: (parts) => `毒のダメージ: ${parts.join("、")}`,
+  /** 説明に足す、重なっている数 @param {number} count */
+  stack: (count) => (count > 1 ? `。ちがう毒が ${count} つ重なっている` : ""),
   /** マスの説明に足す短い文 @param {number} amount */
   chip: (amount) => `（毎ターン −${amount}）`,
 });

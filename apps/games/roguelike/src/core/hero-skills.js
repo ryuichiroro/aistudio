@@ -8,7 +8,7 @@ import { TILE } from "../data/dungeon.js";
 import { canReach, centerOf, covers, distance } from "./body.js";
 import { canStep, tileAt } from "./map.js";
 import { isOccupied } from "./units.js";
-import { noAilments } from "./skills.js";
+import { addAilment, noAilments } from "./skills.js";
 import { noticeFoot } from "./items.js";
 import { heroSight } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
@@ -170,7 +170,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
     const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
     for (const m of targets) {
       if (wardsAilments(m)) continue;
-      m.ail[ail] = Math.max(m.ail[ail] ?? 0, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))));
+      addAilment(m, ail, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))), skill.id);
       pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));

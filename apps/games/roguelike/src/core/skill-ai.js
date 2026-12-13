@@ -8,6 +8,7 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
+import { canEnvenom } from "./skills.js";
 import { afflict, alive, nameOf, refOf, strikeWith } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 
@@ -76,7 +77,7 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
         targets = adjacent.length >= 2 ? adjacent : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
-        targets = seen.filter((f) => distance(user, f) <= range && !f.ail[ail] && !(ail === "enchant" && resistsEnchant(f))).slice(0, 1);
+        targets = seen.filter((f) => distance(user, f) <= range && (ail === "poison" ? canEnvenom(f.ail, r.skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f))).slice(0, 1);
       } else if (kind === "buff") {
         const near = seen.some((f) => distance(user, f) <= BUFF_WHEN_FOE_WITHIN);
         targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];

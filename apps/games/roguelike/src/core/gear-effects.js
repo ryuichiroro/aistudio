@@ -9,6 +9,7 @@ import { centerOf } from "./body.js";
 import { passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { isStrongFoe, monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
+import { addAilment } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -152,7 +153,7 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
   }
   const poison = specialItem(unit.equipment, "poisonHit");
   if (poison && draft.monsters.includes(target) && rng.chance(poison.amount)) {
-    target.ail.poison = Math.max(target.ail.poison, poison.turns ?? 1);
+    addAilment(target, "poison", poison.turns ?? 1, poison.id);
     pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "poison" });
   }
   inflict(draft, rng, unit.equipment, "sleepHit", target);

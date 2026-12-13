@@ -8,6 +8,7 @@ import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
 import { isStrongFoe, monsterName } from "./monster.js";
+import { venomsOf } from "./skills.js";
 import { canSee, sightLimit } from "./vision.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -16,7 +17,7 @@ import { canSee, sightLimit } from "./vision.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * 毒の 1 ターンのダメージ（残りの HP を考える前の量。最大 HP の割合）。
+ * 毒の 1 ターンのダメージ（残りの HP を考える前の量。最大 HP の割合 × 重なっている毒の数）。毒でなければ 0。
  * @param {GameState} state
  * @param {Player | Ally | Monster} unit
  * @returns {number}
@@ -24,7 +25,7 @@ import { canSee, sightLimit } from "./vision.js";
 export function poisonLoss(state, unit) {
   const { foe, party, strong, min } = SKILL_RULES.poison;
   const enemy = state.monsters.find((m) => m === unit);
-  return Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
+  return Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe))) * venomsOf(unit.ail).length;
 }
 
 /**
@@ -43,15 +44,19 @@ export function tickPoison(draft, rng) {
     if (!(unit.ail.poison > 0)) continue;
     const foe = draft.monsters.find((m) => m === unit);
     const held = foe !== undefined && Boolean(foe.locked || foe.aloft || foe.under);
+    const venoms = venomsOf(unit.ail);
     const loss = Math.min(held ? unit.hp - 1 : unit.hp, poisonLoss(draft, unit));
     unit.ail.poison -= 1;
+    const left = venoms.map((v) => ({ ...v, turns: v.turns - 1 })).filter((v) => v.turns > 0);
+    if (left.length > 0) unit.ail.venoms = left;
+    else delete unit.ail.venoms;
     if (loss <= 0) continue;
     const dies = loss >= unit.hp;
     if (dies) dying.push({ unit, loss });
     else unit.hp -= loss;
     if (foe && !(aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) continue;
     pushEvent(draft, { kind: "venom", at: centerOf(unit), unit: "species" in unit ? unit.id : "player", amount: loss });
-    lines.push(POISON_TEXT.part("species" in unit ? monsterName(unit) : heroName(draft), loss, dies ? null : unit.ail.poison));
+    lines.push(POISON_TEXT.part("species" in unit ? monsterName(unit) : heroName(draft), loss, dies ? null : unit.ail.poison, venoms.length));
   }
   if (lines.length > 0) pushLog(draft, POISON_TEXT.log(lines));
   for (const { unit, loss } of dying) {
