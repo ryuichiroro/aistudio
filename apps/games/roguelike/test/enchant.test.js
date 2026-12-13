@@ -90,9 +90,9 @@ test("魅了は中ボス・ぬしを狙わない。残りターンは毎ター�
   foe.ail.enchant = 2;
   foe.ail.haze = 1;
   assert.deepEqual(unitEffects(s, foe).map((e) => [e.id, e.turns]), [["enchant", 2], ["haze", 1]]);
-  tickStatus(s, () => 10);
+  tickStatus(s);
   assert.deepEqual([foe.ail.enchant, "haze" in foe.ail], [1, false]);
-  tickStatus(s, () => 10);
+  tickStatus(s);
   assert.equal("enchant" in foe.ail, false);
 });
 

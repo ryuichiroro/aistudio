@@ -116,7 +116,7 @@ function causeTables(runs) {
     const here = dead.filter((r) => r.floor === f.floor);
     return [`${f.floor}F`, here.length, tally(here.map((r) => r.cause?.species || r.cause?.kind || "")).slice(0, 5).map(([id, n]) => `${id === "hunger" ? "空腹" : id === "other" ? "その他" : speciesById(id).name} ${n}`).join("、")];
   });
-  return `${line}。倒れたときにかかっていた状態異常: ${ailed}（${dead.length} 回中。毒だけでは倒れない決まり）\n\n${table(["階", "倒れた数", "倒した相手（多い順）"], rows)}`;
+  return `${line}。倒れたときにかかっていた状態異常: ${ailed}（${dead.length} 回中）\n\n${table(["階", "倒れた数", "倒した相手（多い順）"], rows)}`;
 }
 
 /** @param {RunRecord[]} runs */

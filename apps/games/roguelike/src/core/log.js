@@ -35,7 +35,7 @@ export function pushLog(draft, text) {
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき仲間が覚えたスキルの id（主人公は選ぶので null。GD 47 章）。GD 35.1）。
  * allyDown は仲間が倒れた（GD 43 章）。waypoint は道しるべを灯した（GD 53 章）。hunger は満腹度の警告（GD 67 章）。
  * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
- * venom は毒で HP が減った（ターンの終わり。HP 1 で減らなければ amount は 0。GD 121 章）。
+ * venom は毒で HP が減った（ターンの終わり。倒れるなら defeat などが続く。GD 121 章）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

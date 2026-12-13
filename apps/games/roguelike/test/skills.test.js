@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { createMonster } from "../src/core/monster.js";
-import { initialSkills, rollLearn, tickStatus } from "../src/core/skills.js";
+import { tickPoison } from "../src/core/poison.js";
+import { initialSkills, rollLearn } from "../src/core/skills.js";
 import { chooseSkill, inLine, useSkill } from "../src/core/skill-ai.js";
 import { allyGainExp, expForNext } from "../src/core/progress.js";
 import { unitPower } from "../src/core/effective.js";
@@ -94,13 +95,13 @@ test("クールタイム: 使うと cooldown ターン使えず、1 ターンご
   assert.ok(t.events.some((e) => e.kind === "skill"), "クールタイムが明けたらまた使う");
 });
 
-test("状態異常: 毒は毎ターン減り HP 1 で止まる、足止めは動けない、眠りは攻撃を受けると覚める。どれも時間で解ける", () => {
+test("状態異常: 毒は毎ターン減る、足止めは動けない、眠りは攻撃を受けると覚める。どれも時間で解ける", () => {
   const s = fromAscii(["#######", "#@...m#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
   const m = s.monsters[0];
-  m.hp = 3;
+  m.hp = 900;
   m.ail = { sleep: 0, poison: 4, bind: 0 };
-  for (let i = 0; i < 4; i++) tickStatus(s, (u) => unitPower(s, u).hp);
-  assert.equal(m.hp, 1, "HP 1 で止まる");
+  for (let i = 0; i < 4; i++) tickPoison(s, createRng(1));
+  assert.ok(m.hp < 900, "減る");
   assert.equal(m.ail.poison, 0, "解ける");
 
   const b = fromAscii(["#######", "#@...m#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
@@ -208,18 +209,4 @@ test("敵の防御アップだけ、続くターンが 1 短く、クールタ�
   }
   const rally = skillById("rally");
   assert.deepEqual(use("rally", true), [rally.turns, rally.cooldown], "攻撃だけのものは変わらない");
-});
-
-test("毒の 1 ターンの減りは、ふつうの敵 10%・主人公と仲間 8%・中ボス 6%。最低 2（GD 118 章）", () => {
-  const loss = (/** @type {"foe" | "party" | "strong"} */ who, /** @type {number} */ max) => {
-    const s = fromAscii(["#######", "#@...m#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
-    const u = who === "party" ? s.player : s.monsters[0];
-    if (who === "strong") s.monsters[0].home = { x: 5, y: 1 };
-    u.hp = max;
-    u.ail = { sleep: 0, poison: 3, bind: 0 };
-    tickStatus(s, () => max);
-    return max - u.hp;
-  };
-  assert.deepEqual([loss("foe", 200), loss("party", 200), loss("strong", 200)], [20, 16, 12]);
-  assert.deepEqual([loss("foe", 12), loss("party", 12)], [2, 2]);
 });

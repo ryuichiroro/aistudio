@@ -8,7 +8,7 @@ export const NEW_SKILLS = [
   { id: "tailwhip", name: "しっぽ払い", kind: "area", power: 1.1, cooldown: 5, desc: "周りの敵すべてを尾や足で払う（攻撃 ×1.1）" },
   { id: "cannon", name: "砲撃", kind: "ranged", power: 1.2, range: 4, cooldown: 4, desc: "まっすぐ 4 マス先までの敵へ砲弾を撃つ（攻撃 ×1.2）。味方越しにも届く" },
   { id: "darkflame", name: "黒い炎", kind: "ranged", power: 1.1, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を黒い炎で焼く（攻撃 ×1.1）。味方越しにも届く" },
-  { id: "cursemark", name: "呪いの印", kind: "status", ail: "poison", range: 3, turns: 5, cooldown: 7, desc: "3 マス以内の敵に印を刻み、5 ターン毒にする（HP 1 で止まる）" },
+  { id: "cursemark", name: "呪いの印", kind: "status", ail: "poison", range: 3, turns: 5, cooldown: 7, desc: "3 マス以内の敵に印を刻み、5 ターン毒にする" },
   { id: "soulbite", name: "魂かじり", kind: "strike", power: 1.4, drain: 0.4, cooldown: 4, desc: "隣の敵の魂をかじり、与えたダメージの 4 割だけ回復（攻撃 ×1.4）" },
   { id: "demonroar", name: "魔の雄たけび", kind: "buff", buff: { atk: 1.4, def: 1 }, range: 2, turns: 4, cooldown: 9, desc: "自分と 2 マス以内の味方の攻撃を 4 ターン 1.4 倍" },
   // 惑わす者たちのスキル（GD 83 章）

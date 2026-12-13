@@ -3,8 +3,7 @@ import { createSpriteCanvas } from "@kit/pixel";
 import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } from "../data/effects.js";
 import { EFFECT_ICONS } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
-import { unitPower } from "../core/effective.js";
-import { poisonLoss } from "../core/skills.js";
+import { poisonLoss } from "../core/poison.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
 import { makePixelated } from "./sprite-cache.js";
@@ -34,7 +33,7 @@ export function unitEffects(state, unit) {
   }
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
-  if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit, unitPower(state, unit).hp));
+  if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit));
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
   for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
   if (hero) {

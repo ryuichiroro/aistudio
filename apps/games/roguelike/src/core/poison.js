@@ -1,0 +1,63 @@
+// 毒のダメージ（GD 118・121・122 章）: ターンの終わりに減らし、HP が尽きたら倒す。draft を書き換える。毒にするのは skill-strike.js・hero-skills.js・item-effects.js・gear-effects.js。
+import { POISON_TEXT } from "../data/effects.js";
+import { SKILL_RULES } from "../data/skills.js";
+import { damageEnemy, hurtParty } from "./actions.js";
+import { centerOf } from "./body.js";
+import { unitPower } from "./effective.js";
+import { heroName } from "./hero-name.js";
+import { pushEvent, pushLog } from "./log.js";
+import { aimable } from "./midboss-guard.js";
+import { isStrongFoe, monsterName } from "./monster.js";
+import { canSee, sightLimit } from "./vision.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./reduce.js").Player} Player */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {import("./monster.js").Ally} Ally */
+
+/**
+ * 毒の 1 ターンのダメージ（残りの HP を考える前の量。最大 HP の割合）。
+ * @param {GameState} state
+ * @param {Player | Ally | Monster} unit
+ * @returns {number}
+ */
+export function poisonLoss(state, unit) {
+  const { foe, party, strong, min } = SKILL_RULES.poison;
+  const enemy = state.monsters.find((m) => m === unit);
+  return Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
+}
+
+/**
+ * 毒の者全員の HP を 1 ターン分減らし、残りターンを 1 減らす。見えている者の分は出来事とログ（1 ターンに 1 行）に残す。
+ * HP が尽きる者は、敵 → 主人公 → 仲間の順に、ふつうの攻撃と同じ処理で倒す（経験値・仲間判定・復活・大ボスの関門も同じ。敵は主人公が倒したことになる）。
+ * 攻撃の効かない間（関門で止まっている・舞い上がっている・土の中）の敵は HP 1 で止まる。
+ * @param {GameState} draft
+ * @param {import("@kit/rng").Rng} rng
+ */
+export function tickPoison(draft, rng) {
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {{ unit: Player | Ally | Monster, loss: number }[]} HP が尽きる者 */
+  const dying = [];
+  for (const unit of [...draft.monsters, draft.player, ...draft.allies]) {
+    if (!(unit.ail.poison > 0)) continue;
+    const foe = draft.monsters.find((m) => m === unit);
+    const held = foe !== undefined && Boolean(foe.locked || foe.aloft || foe.under);
+    const loss = Math.min(held ? unit.hp - 1 : unit.hp, poisonLoss(draft, unit));
+    unit.ail.poison -= 1;
+    if (loss <= 0) continue;
+    const dies = loss >= unit.hp;
+    if (dies) dying.push({ unit, loss });
+    else unit.hp -= loss;
+    if (foe && !(aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) continue;
+    pushEvent(draft, { kind: "venom", at: centerOf(unit), unit: "species" in unit ? unit.id : "player", amount: loss });
+    lines.push(POISON_TEXT.part("species" in unit ? monsterName(unit) : heroName(draft), loss, dies ? null : unit.ail.poison));
+  }
+  if (lines.length > 0) pushLog(draft, POISON_TEXT.log(lines));
+  for (const { unit, loss } of dying) {
+    if (draft.status !== "playing") return;
+    const foe = draft.monsters.find((m) => m === unit);
+    if (foe) damageEnemy(draft, rng, foe, loss, draft.player);
+    else if (unit === draft.player || draft.allies.includes(/** @type {Ally} */ (unit))) hurtParty(draft, /** @type {Player | Ally} */ (unit), loss);
+  }
+}

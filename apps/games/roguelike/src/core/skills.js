@@ -1,14 +1,8 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
-import { POISON_TEXT } from "../data/effects.js";
 import { tickBuff } from "./buffs.js";
-import { centerOf } from "./body.js";
-import { heroName } from "./hero-name.js";
-import { canSee, sightLimit } from "./vision.js";
-import { aimable } from "./midboss-guard.js";
-import { isStrongFoe, monsterName } from "./monster.js";
-import { pushEvent, pushLog } from "./log.js";
+import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -116,27 +110,14 @@ export function answerLearn(draft, forget) {
 }
 
 /**
- * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、毒の減り（HP 1 で止まる）と残りターン −1、足止め・魅了・かすみの残りターン −1。
- * 眠りは本人の手番で減らす。毒の減りは、見えている者の分だけ出来事とログ（1 ターンに 1 行）に残す（GD 121 章）。
+ * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみの残りターン −1。
+ * 眠りは本人の手番で減らす。毒は poison.js。
  * @param {GameState} draft
- * @param {(unit: import("./reduce.js").Player | import("./monster.js").Ally | import("./monster.js").Monster) => number} maxHpOf 最大 HP
  */
-export function tickStatus(draft, maxHpOf) {
-  /** @type {string[]} */
-  const venoms = [];
+export function tickStatus(draft) {
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);
-    if (u.ail.poison > 0) {
-      const loss = Math.min(u.hp - 1, poisonLoss(draft, u, maxHpOf(u)));
-      u.hp -= loss;
-      u.ail.poison -= 1;
-      const foe = draft.monsters.find((m) => m === u);
-      if (!foe || (aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) {
-        pushEvent(draft, { kind: "venom", at: centerOf(u), unit: "species" in u ? u.id : "player", amount: loss });
-        venoms.push(POISON_TEXT.part("species" in u ? monsterName(u) : heroName(draft), loss, u.ail.poison));
-      }
-    }
     if (u.ail.bind > 0) u.ail.bind -= 1;
     for (const k of /** @type {const} */ (["enchant", "haze"])) {
       const left = (u.ail[k] ?? 0) - 1;
@@ -144,18 +125,4 @@ export function tickStatus(draft, maxHpOf) {
       else delete u.ail[k];
     }
   }
-  if (venoms.length > 0) pushLog(draft, POISON_TEXT.log(venoms));
-}
-
-/**
- * 毒の 1 ターンのダメージ（HP 1 で止まる前の量。GD 118 章）。
- * @param {GameState} state
- * @param {import("./reduce.js").Player | import("./monster.js").Ally | import("./monster.js").Monster} unit
- * @param {number} maxHp
- * @returns {number}
- */
-export function poisonLoss(state, unit, maxHp) {
-  const { foe, party, strong, min } = SKILL_RULES.poison;
-  const enemy = state.monsters.find((m) => m === unit);
-  return Math.max(min, Math.round(maxHp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
 }

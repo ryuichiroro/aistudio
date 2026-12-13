@@ -35,7 +35,10 @@ export function eventTimes(events) {
   return events.map((e, i) => {
     if (thrown && (e.kind === "attack" || e.kind === "skill")) { lag += thrown.full; thrown = null; } // ここからは次の者の行動
     if (e.kind === "venom") { // ほかの出来事のあとに、全員いっしょに（GD 121 章）
-      venom ??= i * FX.stagger + lag + (thrown?.full ?? 0) + FX.venom.delay;
+      if (venom === null) {
+        lag += FX.venom.delay; // 毒で倒れる演出は、数字のあと（GD 122 章）
+        venom = i * FX.stagger + lag + (thrown?.full ?? 0);
+      }
       return { start: venom, hit: venom };
     }
     if (e.kind === "damage" && e.again) lag += FX.again.delay; // 2 発目は 1 発目と見分けられるまで待つ（GD 80 章）

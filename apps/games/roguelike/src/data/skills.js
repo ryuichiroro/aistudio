@@ -58,7 +58,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "rally", name: "たけり声", kind: "buff", buff: { atk: 1.3, def: 1 }, range: 2, turns: 5, cooldown: 9, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.3 倍" },
   { id: "shell", name: "甲羅がため", kind: "buff", buff: { atk: 1, def: 1.5 }, range: 0, turns: 5, cooldown: 8, desc: "自分の防御を 5 ターン 1.5 倍" },
   { id: "drowse", name: "まどろみ粉", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 7, desc: "2 マス以内の敵を 3 ターン眠らせる（攻撃を受けると起きる）" },
-  { id: "venom", name: "にじみ毒", kind: "status", ail: "poison", range: 1, turns: 5, cooldown: 5, desc: "隣の敵を 5 ターン毒にする（毎ターン HP が減る。HP 1 で止まる）" },
+  { id: "venom", name: "にじみ毒", kind: "status", ail: "poison", range: 1, turns: 5, cooldown: 5, desc: "隣の敵を 5 ターン毒にする（毎ターン HP が減る）" },
   { id: "vines", name: "つる縛り", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵の足を 3 ターン止める（攻撃はできる）" },
   { id: "glintshot", name: "きらめき撃ち", kind: "ranged", power: 0.8, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵へ光を放つ（攻撃 ×0.8）。味方越しにも届く" },
   { id: "icicle", name: "つらら飛ばし", kind: "ranged", power: 1.0, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へつららを飛ばす（攻撃 ×1.0）。味方越しにも届く" },
@@ -95,7 +95,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nYorubasa", name: "夜の宴", kind: "buff", buff: { atk: 1.6, def: 1 }, range: 2, turns: 5, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.6 倍。ぬし専用" },
   { id: "nNehori", name: "根こそぎ", kind: "area", power: 1.2, cooldown: 4, desc: "周りの敵すべてを大きな爪で掘り返す（攻撃 ×1.2）。ぬし専用" },
   { id: "nNeishi", name: "根の恵み", kind: "heal", power: 0.5, range: 2, cooldown: 7, desc: "根から力を吸い上げ、自分か 2 マス以内の味方の HP を最大の 50% 回復。ぬし専用" },
-  { id: "nShidagakure", name: "太古の胞子", kind: "status", ail: "poison", range: 3, turns: 8, cooldown: 7, desc: "3 マス以内の敵を 8 ターン毒にする（HP 1 で止まる）。ぬし専用" },
+  { id: "nShidagakure", name: "太古の胞子", kind: "status", ail: "poison", range: 3, turns: 8, cooldown: 7, desc: "3 マス以内の敵を 8 ターン毒にする。ぬし専用" },
   { id: "nTsuyukurage", name: "朝露の矢", kind: "ranged", power: 1.5, range: 5, cooldown: 2, desc: "まっすぐ 5 マス先までの敵へ光る露を放つ（攻撃 ×1.5）。ぬし専用" },
   { id: "nSunamori", name: "砂の大落とし", kind: "strike", power: 2.4, cooldown: 4, desc: "隣の敵へ砂の塊を落とす（攻撃 ×2.4）。ぬし専用" },
   { id: "nKarehane", name: "枯れ枝の渦", kind: "area", power: 1.4, cooldown: 4, desc: "周りの敵すべてを枝の羽で切り裂く（攻撃 ×1.4）。ぬし専用" },
@@ -123,7 +123,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   // GD 47 章で足した主人公用のスキル
   { id: "shadowstep", name: "影渡り", kind: "dash", range: 3, cooldown: 6, desc: "選んだ向きへ 3 マスまで跳ぶ。敵も仲間も飛び越え、足止め中でも使える" },
   { id: "shove", name: "突き飛ばし", kind: "strike", power: 1.0, push: 3, cooldown: 4, desc: "隣の敵を打って 3 マスまで押し飛ばす（攻撃 ×1.0）。中ボス・ボスは動かない" },
-  { id: "venomdrop", name: "毒しずく", kind: "status", ail: "poison", range: 4, turns: 6, cooldown: 5, desc: "まっすぐ 4 マス先までの敵を 6 ターン毒にする（HP 1 で止まる）" },
+  { id: "venomdrop", name: "毒しずく", kind: "status", ail: "poison", range: 4, turns: 6, cooldown: 5, desc: "まっすぐ 4 マス先までの敵を 6 ターン毒にする" },
   { id: "leechfang", name: "命すすり", kind: "strike", power: 1.2, drain: 0.5, cooldown: 5, desc: "隣の敵を打ち、与えたダメージの半分だけ自分の HP を回復（攻撃 ×1.2）" },
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
   { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）" },
@@ -209,7 +209,7 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
 
 /**
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
- * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスと大ボスとぬし専用モンスター。GD 118 章。HP 1 で止まる）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
+ * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスと大ボスとぬし専用モンスター。GD 118 章。HP が尽きれば倒れる）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
  */
 export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, min: 2 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
 
