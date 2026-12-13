@@ -103,7 +103,7 @@ export function createFx(options) {
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);
             const color = e.target === "player" ? FX_COLORS.playerDamage : damageColor(e.damage);
-            add({ kind: "popup", at: e.to, text: FX_TEXT.damage(e.damage), color }, FX.popup.duration, hitAt);
+            add({ kind: "popup", at: e.to, text: e.damage > 0 ? FX_TEXT.damage(e.damage) : FX_TEXT.blocked, color: e.damage > 0 ? color : FX_COLORS.miss }, FX.popup.duration, hitAt);
             break;
           }
           case "throw":
@@ -138,7 +138,7 @@ export function createFx(options) {
             add({ kind: "strike", at: again?.to ?? e.at, slash: again !== undefined, flip: again !== undefined }, FX.strike.duration, wait);
             if (e.amount > 0) bleed(e.target, e.at, e.amount);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, wait);
-            add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: FX_TEXT.damage(e.amount), color: damageColor(e.amount) }, FX.popup.duration, wait);
+            add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: e.amount > 0 ? FX_TEXT.damage(e.amount) : FX_TEXT.blocked, color: e.amount > 0 ? damageColor(e.amount) : FX_COLORS.miss }, FX.popup.duration, wait);
             break;
           }
           case "effect":

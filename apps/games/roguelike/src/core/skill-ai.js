@@ -14,6 +14,7 @@ import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
+import { realDamage } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -175,9 +176,10 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
         const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear;
         const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
-        pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage, skill: skill.id });
+        const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
+        pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }
-        pushLog(draft, MESSAGES.skillHit(name, damage));
+        pushLog(draft, MESSAGES.skillHit(name, dealt));
         if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
         else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
         if (draft.status !== "playing") return;

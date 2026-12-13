@@ -1,5 +1,5 @@
 // 階の作り直し（GD 4 章）: マップ・プレイヤーの位置・階段と中ボス・アイテム・敵。HP・満腹度・持ち物・仲間は引き継ぐ（仲間はプレイヤーの近くへ）。
-import { TILE, layoutFor } from "../data/dungeon.js";
+import { BOSS_HALL, TILE, layoutFor } from "../data/dungeon.js";
 import { BIG_SIZE, FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { around, cellsOf, centerOf, distance } from "./body.js";
@@ -31,18 +31,18 @@ import { isWalkable, tileAt } from "./map.js";
 
 /**
  * draft.floor の階を作って draft に入れる。階段は開始の部屋から道のりでいちばん遠い部屋の奥に置き、その手前に中ボスを置く（GD 26.5。置けなければ部屋を広げる。
- * それでも置けないときは前のやり方: 開始の部屋以外のランダムな床に階段、その隣に中ボス）。最後の階は階段の代わりに、開始の部屋からいちばん遠い部屋にボスと取り巻きを置く。rng は進む。
+ * それでも置けないときは前のやり方: 開始の部屋以外のランダムな床に階段、その隣に中ボス）。最後の階は階段の代わりに、入口が 1 つの大部屋（GD 100 章）の真ん中にボスを置き、開始の部屋はそこから遠い部屋から選ぶ。rng は進む。
  * 景色は theme（開発用に決めるとき）か、階に合うものから rng で選ぶ。通れない飾りは駒とアイテムを置いたあと、追加の敵を出す前に置く（GD 22.2）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {{ theme?: string, midboss?: string, boss?: string, lord?: string }} [options] 開発用: 景色の id、中ボスの種族、大ボスの種族、ぬし専用モンスターの種族
  */
 export function enterFloor(draft, rng, options = {}) {
-  const map = generateDungeon(rng, layoutFor(draft.floor));
+  const { hall, ...map } = generateDungeon(rng, layoutFor(draft.floor)); // hall は大ボスの大部屋（最後の階だけ）
   draft.theme = options.theme ?? pickTheme(rng, draft.floor, draft.floor >= FLOORS.last, draft.pastThemes);
   draft.pastThemes = [...(draft.pastThemes ?? []), draft.theme];
   draft.look = rng.int(0, lookCount(draft.theme) - 1);
-  const start = rng.pick(map.rooms);
+  const start = rng.pick(hall ? farRooms(map.rooms, hall) : map.rooms);
   const pos = randomPointInRoom(rng, start);
   const others = map.rooms.filter((r) => r !== start);
   const isLast = draft.floor >= FLOORS.last;
@@ -78,15 +78,15 @@ export function enterFloor(draft, rng, options = {}) {
   pushEvent(draft, { kind: "floor", floor: draft.floor, name: themeName });
 
   if (stairs) placeMidBoss(draft, rng, stairs, plan, options.midboss);
-  if (isLast) {
-    const room = farthestRoom(others, start);
-    const p = randomPointInRoom(rng, room);
+  if (hall) {
+    const room = hall;
+    const p = roomCenter(room); // 大部屋の真ん中で待つ（GD 100 章）
     draft.bossRoom = { ...room };
     const boss = createBoss({ id: draft.nextId, species: pickBoss(rng, options.boss), x: p.x, y: p.y });
     draft.monsters.push(boss);
     enlarge(draft, boss);
     draft.nextId += 1;
-    setupBossRoom(draft, room, boss);
+    setupBossRoom(draft, room, boss, BOSS_HALL.candle);
     pushLog(draft, MESSAGES.bossArrive);
   }
   const goalAt = stairs ?? (draft.bossRoom ? roomCenter(draft.bossRoom) : null);
@@ -126,14 +126,14 @@ function placeMidBoss(draft, rng, stairs, plan, forced) {
 }
 
 /**
- * from の中心からいちばん遠い（チェビシェフ距離）部屋。同じ距離なら並びの先。
- * @param {Room[]} rooms 空でない
+ * from より遠いほうの半分の部屋（中心どうしのチェビシェフ距離。遠い順）。
+ * @param {readonly Room[]} rooms 2 つ以上
  * @param {Room} from
- * @returns {Room}
+ * @returns {Room[]}
  */
-export function farthestRoom(rooms, from) {
-  const c = roomCenter(from);
-  return rooms.reduce((best, r) => (distance(roomCenter(r), c) > distance(roomCenter(best), c) ? r : best));
+function farRooms(rooms, from) {
+  const far = (/** @type {Room} */ r) => distance(roomCenter(r), roomCenter(from));
+  return rooms.filter((r) => r !== from).sort((a, b) => far(b) - far(a)).slice(0, Math.ceil((rooms.length - 1) / 2));
 }
 
 /**

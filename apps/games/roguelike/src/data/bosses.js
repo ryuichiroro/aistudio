@@ -100,6 +100,14 @@ export const BOSS_TEXT = Object.freeze({
   gateOpen: (name) => `${name}の守りが崩れた！ また攻撃が通る。`,
   gateBanner: "守りが固まった",
   openBanner: "守りが崩れた",
+  /** 守りが固まっている間、バーの名前の代わりに出す解き方（GD 101 章） */
+  hints: Object.freeze({
+    armor: () => "守りが固い: 突進をよけて壁に当てよう",
+    gale: (/** @type {number} */ left) => `守りが固い: 羽根を砕こう（残り ${left}）`,
+    brood: () => "守りが固い",
+    /** @param {number} left @param {number} all */
+    dark: (left, all) => `守りが固い: 燭台を全部灯そう（${all - left}/${all}）`,
+  }),
   /** @param {string} name */
   blocked: (name) => `${name}には攻撃が通らない。ギミックを解こう。`,
   /** @param {string} name */

@@ -11,7 +11,7 @@ import { allyGainExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, aimable, midBossDown, parryAttack } from "./midboss-guard.js";
-import { gateHit } from "./boss-gate.js";
+import { gateHit, realDamage } from "./boss-gate.js";
 import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
@@ -45,9 +45,10 @@ export function playerAttack(draft, rng, index) {
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target, draft.player.hp / playerPower(draft).hp)), heroName(draft)) : 0;
-  pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage });
+  const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
+  pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
-  pushLog(draft, MESSAGES.playerHit(name, damage));
+  pushLog(draft, MESSAGES.playerHit(name, dealt));
   damageEnemy(draft, rng, target, damage, draft.player);
   if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, heroName(draft), target, damage);
   extraStrikes(draft, rng, draft.player, target, damage);
@@ -86,8 +87,9 @@ function extraStrikes(draft, rng, unit, target, damage) {
 function sideDamage(draft, rng, unit, m, amount, text, again = false) {
   if (draft.status !== "playing" || !draft.monsters.includes(m)) return;
   const damage = Math.max(1, Math.floor(amount));
-  pushLog(draft, text(monsterName(m), damage));
-  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage, ...(again ? { again: { unit: unit === draft.player ? "player" : /** @type {Ally} */ (unit).id, ...contact(unit, m) } } : {}) });
+  const dealt = realDamage(draft, m, damage);
+  pushLog(draft, text(monsterName(m), dealt));
+  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: dealt, ...(again ? { again: { unit: unit === draft.player ? "player" : /** @type {Ally} */ (unit).id, ...contact(unit, m) } } : {}) });
   damageEnemy(draft, rng, m, damage, unit);
 }
 
@@ -125,9 +127,10 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
   const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target, ally.hp / allyPower(ally).hp))), monsterName(ally)) : 0;
-  pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage });
+  const dealt = realDamage(draft, target, damage);
+  pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
-  pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), damage) : MESSAGES.allyHit(monsterName(ally), monsterName(target), damage));
+  pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), dealt) : MESSAGES.allyHit(monsterName(ally), monsterName(target), dealt));
   damageEnemy(draft, rng, target, damage, ally);
   if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
   extraStrikes(draft, rng, ally, target, damage);

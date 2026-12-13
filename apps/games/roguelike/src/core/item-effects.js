@@ -9,6 +9,7 @@ import { randomPointInRoom } from "./dungeon.js";
 import { canStep, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
+import { realDamage } from "./boss-gate.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { partyView } from "./vision.js";
 import { isBlocked } from "./units.js";
@@ -214,8 +215,9 @@ function launch(draft, item, dir, all = false) {
  * @param {number} amount
  */
 export function itemDamage(draft, rng, target, amount) {
-  pushLog(draft, MESSAGES.itemHit(monsterName(target), amount));
-  pushEvent(draft, { kind: "damage", at: centerOf(target), target: target.id, amount });
+  const dealt = realDamage(draft, target, amount);
+  pushLog(draft, MESSAGES.itemHit(monsterName(target), dealt));
+  pushEvent(draft, { kind: "damage", at: centerOf(target), target: target.id, amount: dealt });
   damageEnemy(draft, rng, target, amount, draft.player);
 }
 

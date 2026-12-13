@@ -35,14 +35,15 @@ export function pickBoss(rng, forced) {
  * @param {GameState} draft
  * @param {import("./dungeon.js").Room} room
  * @param {Monster} boss
+ * @param {Point} [inset] 燭台を置く、角からの内側のマス数
  */
-export function setupBossRoom(draft, room, boss) {
+export function setupBossRoom(draft, room, boss, inset = { x: 1, y: 1 }) {
   draft.candles = [];
   const info = bossInfo(boss.species);
   if (info?.style === "armor") boss.armor = info.layers ?? 0;
   if (info?.style !== "dark") return;
-  const xs = [room.x + 1, room.x + room.w - 2];
-  const ys = [room.y + 1, room.y + room.h - 2];
+  const xs = [room.x + inset.x, room.x + room.w - 1 - inset.x];
+  const ys = [room.y + inset.y, room.y + room.h - 1 - inset.y];
   for (const y of ys) for (const x of xs) if (isWalkable(draft.map, { x, y })) draft.candles.push({ x, y, lit: false });
 }
 

@@ -1,5 +1,5 @@
 // 敵の HP バー（GD 92 章）: だれに出すか・長さ・色（DOM を使わない計算）と、駒の下の端の細いバー（canvas）、大ボスの大きいバー（DOM）。描画のみ。
-import { BOSS_GATES, bossInfo } from "../data/bosses.js";
+import { BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { BOSS_BAR, BOSS_BAR_INSET, FOE_BAR } from "../data/board-view.js";
 import { THEME } from "../data/view.js";
 import { monsterPower } from "../core/effective.js";
@@ -36,8 +36,11 @@ export function bossBar(state) {
   if (!m) return null;
   const max = monsterPower(m).hp;
   if (m.metTurn === undefined && m.hp >= max) return null;
-  const gates = (bossInfo(m.species)?.gates ?? BOSS_GATES).map((g) => g * 100);
-  return { name: monsterName(m), ...hpBar(m.hp, max), locked: m.locked === true, gates };
+  const info = bossInfo(m.species);
+  const gates = (info?.gates ?? BOSS_GATES).map((g) => g * 100);
+  const left = info?.style === "gale" ? (state.marks ?? []).filter((k) => k.kind === "feather").length : state.candles.filter((c) => !c.lit).length;
+  const name = m.locked && info ? BOSS_TEXT.hints[info.style](left, state.candles.length) : monsterName(m); // 守りが固い間は、解き方を出す（GD 101 章）
+  return { name, ...hpBar(m.hp, max), locked: m.locked === true, gates };
 }
 
 /**
@@ -77,7 +80,7 @@ export function createBossBar(board) {
     alignItems: "center", gap: "8px", whiteSpace: "nowrap", pointerEvents: "none", background: THEME.overlay,
   });
   const name = document.createElement("span");
-  Object.assign(name.style, { flex: "none", maxWidth: "50%", overflow: "hidden", textOverflow: "ellipsis", fontWeight: "bold", color: BOSS_BAR.name });
+  Object.assign(name.style, { flex: "none", maxWidth: "75%", overflow: "hidden", textOverflow: "ellipsis", fontWeight: "bold", color: BOSS_BAR.name });
   const frame = document.createElement("div");
   Object.assign(frame.style, {
     position: "relative", flex: "1 1 0", minWidth: "0", height: `${BOSS_BAR.bar}px`, boxSizing: "border-box", overflow: "hidden",

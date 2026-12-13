@@ -104,17 +104,6 @@ test("階層の倍率: 敵の能力値 × 表の値、切り捨て。深いほ�
   assert.equal(m.hp, monsterStats(m).hp);
 });
 
-test("5F のボスは開始の部屋からいちばん遠い部屋にいる", () => {
-  for (let seed = 1; seed <= 15; seed++) {
-    const s = createGame(seed, { startFloor: FLOORS.last });
-    const boss = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
-    const start = roomAt(s.map, s.player);
-    assert.ok(boss && start && s.bossRoom);
-    const d = chebyshev(roomCenter(s.bossRoom), roomCenter(start));
-    for (const r of s.map.rooms) assert.ok(chebyshev(roomCenter(r), roomCenter(start)) <= d, `seed ${seed}`);
-  }
-});
-
 test("5F のボスはボス部屋から出ない（徘徊しない）。部屋に入った相手には近づいて戦う", () => {
   for (let seed = 1; seed <= 8; seed++) {
     let s = createGame(seed, { startFloor: FLOORS.last });
@@ -130,7 +119,8 @@ test("5F のボスはボス部屋から出ない（徘徊しない）。部屋�
   const near = createGame(4, { startFloor: FLOORS.last, startLevel: 12, nearBoss: true });
   const boss = /** @type {import("../src/core/monster.js").Monster} */ (near.monsters.find((m) => BOSS_CHOICES.includes(m.species)));
   const before = chebyshev(boss, near.player);
-  let s = near;
+  const room = /** @type {import("../src/core/dungeon.js").Room} */ (near.bossRoom);
+  let s = { ...near, player: { ...near.player, x: near.player.x < room.x ? room.x + 1 : room.x + room.w - 2 } }; // 中へ入る
   for (let t = 0; t < 6; t++) s = { ...reduce(s, { type: "wait" }), player: { ...s.player, hp: 999 } };
   const after = s.monsters.find((m) => BOSS_CHOICES.includes(m.species));
   assert.ok(after && (chebyshev(after, s.player) < before || s.events.some((e) => e.kind === "attack" && e.attacker === after.id) || chebyshev(after, s.player) === 1), "近づくか戦う");

@@ -17,6 +17,7 @@ import { aimable } from "./midboss-guard.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
 import { lordTurn } from "./lords.js";
+import { monsterStats } from "./monster.js";
 import { pushEvent } from "./log.js";
 import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
@@ -46,14 +47,14 @@ export function enemyTurn(draft, rng, m) {
   if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
-  if (draft.bossRoom && m.locked && yieldDoor(draft, m, draft.bossRoom)) return;
+  if (draft.bossRoom && speciesById(m.species).boss && yieldDoor(draft, m, draft.bossRoom)) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
   const open = m.nushi ? roomToOpen(draft, m) : null;
   if (open && leaveDoor(draft, m, open, stepToward) === "moved") return;
   if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
-  if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom); return; }
+  if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom, keepOpen(draft, m, roomToOpen(draft, m))); return; }
   if (holdsAim(draft, m)) return;
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target) {
@@ -106,13 +107,14 @@ function guardTurn(draft, rng, m, home) {
  * @param {Rng} rng
  * @param {Monster} m
  * @param {import("./dungeon.js").Room} room
+ * @param {(p: Point) => boolean} [open] 進んでよいマスか（入口をふさがないため）
  */
-function bossTurn(draft, rng, m, room) {
+function bossTurn(draft, rng, m, room, open = () => true) {
   /** @param {Point} p */
   const inRoom = (p) => cellsOf({ x: p.x, y: p.y, size: m.size }).every((c) => c.x >= room.x && c.x < room.x + room.w && c.y >= room.y && c.y < room.y + room.h);
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
-  if (target && stepToward(draft, m, target, inRoom)) return;
+  if (target && stepToward(draft, m, target, (p) => inRoom(p) && open(p))) return;
   if (!inRoom(m)) stepToward(draft, m, roomCenter(room));
 }
 
@@ -244,14 +246,20 @@ export function stepToward(draft, unit, goal, allow = () => true) {
 }
 
 /**
- * 関門で固まった大ボスは、主人公が部屋の外にいる間、入口から離れて待つ（ふさぐと中へ入れず、ギミックを解けないため。GD 33・51 章）。
+ * 主人公が部屋の外にいる間、大ボスは入口をふさいでいればどく（ふさぐと中へ入れないため。GD 33・51・100 章）。まだ出会っていない（傷もない）とき・関門で固まったときは、どいたあとその場で待つ。
  * @param {GameState} draft
  * @param {Monster} m
  * @param {import("./dungeon.js").Room} room ボス部屋
  * @returns {boolean} 待つのに番を使ったか
  */
 function yieldDoor(draft, m, room) {
-  return !m.aloft && !roomAt({ ...draft.map, rooms: [room] }, draft.player) && leaveDoor(draft, m, room, stepToward) !== "stuck";
+  return !m.aloft && !roomAt({ ...draft.map, rooms: [room] }, draft.player) && waitsClear(draft, m, leaveDoor(draft, m, room, stepToward));
+}
+
+/** どいた結果で番を使うか @param {GameState} draft @param {Monster} m @param {"clear" | "moved" | "stuck"} left leaveDoor の結果 */
+function waitsClear(draft, m, left) {
+  const idle = m.locked || (!draft.bossMet && m.hp >= monsterStats(m).hp);
+  return left === "moved" || (left === "clear" && idle);
 }
 
 /**

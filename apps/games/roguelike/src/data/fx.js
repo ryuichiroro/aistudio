@@ -88,6 +88,8 @@ export const FX_COLORS = Object.freeze({
 
 export const FX_TEXT = Object.freeze({
   miss: "ミス",
+  /** 当たったのにダメージが 0（大ボスの守りが固い間。GD 101 章） */
+  blocked: "効かない！",
   sleep: "Zz",
   poison: "毒",
   bind: "足止め",

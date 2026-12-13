@@ -86,7 +86,17 @@ export function digNooks(rng, map, centers) {
     digCorridor(rng, map, from, p);
     ends.push(p);
   }
-  return ends.filter((p) => floorsAround(map, p, 1) === 2); // 自分と、来た道の 1 マスだけ（あとから掘った道とつながったものは除く）
+  return ends.filter((p) => isDeadEnd(map, p)); // あとから掘った道とつながったものは除く
+}
+
+/**
+ * 行き止まりの奥か（周りの床が、自分と来た道の 1 マスだけ）。
+ * @param {Grid} map
+ * @param {Point} p
+ * @returns {boolean}
+ */
+export function isDeadEnd(map, p) {
+  return floorsAround(map, p, 1) === 2;
 }
 
 /** p の周り r マスの床の数（自分を含む） @param {Grid} map @param {Point} p @param {number} r */

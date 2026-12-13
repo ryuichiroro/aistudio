@@ -29,6 +29,22 @@ export function isExposed(draft, m) {
 }
 
 /**
+ * 大ボスに実際に入るダメージ（守り・ひるみを数えたもの。大ボスでなければそのまま）。舞い上がり中・関門で止まっている間は 0。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @param {number} damage
+ * @returns {number}
+ */
+export function realDamage(draft, m, damage) {
+  const info = bossInfo(m.species);
+  if (!info || damage <= 0) return damage;
+  if (m.aloft || m.locked) return 0;
+  if (info.style === "armor" && (m.armor ?? 0) > 0) return Math.max(1, Math.floor(damage * (info.armorRate ?? 1)));
+  if (info.style === "dark") return Math.max(1, Math.floor(damage * ((isExposed(draft, m) ? info.exposedRate : info.dimRate) ?? 1)));
+  return damage;
+}
+
+/**
  * 大ボスが受けるダメージ（大ボスでなければそのまま）。舞い上がり中・関門で止まっている間は 0。鎧があるうちは armorRate 倍、暗闇のボスはひるんでいなければ dimRate 倍・ひるんでいれば exposedRate 倍（最低 1）。
  * 進化する HP（AWAKEN_AT）まで減るなら、そこで止めて進化させ 0 を返す。関門より下まで減るなら関門で止め、関門に来たときの処理をして 0 を返す（HP はこの中で関門の値にする）。
  * @param {GameState} draft
@@ -42,8 +58,7 @@ export function gateHit(draft, rng, m, damage) {
   if (!info) return damage;
   if (m.aloft) { pushLog(draft, BOSS_TEXT.aloft); return 0; }
   if (m.locked) { pushLog(draft, BOSS_TEXT.blocked(monsterName(m))); return 0; }
-  if (info.style === "armor" && (m.armor ?? 0) > 0) damage = Math.max(1, Math.floor(damage * (info.armorRate ?? 1)));
-  if (info.style === "dark") damage = Math.max(1, Math.floor(damage * ((isExposed(draft, m) ? info.exposedRate : info.dimRate) ?? 1)));
+  damage = realDamage(draft, m, damage);
   const gate = m.gate ?? 0;
   const gates = info.gates ?? BOSS_GATES;
   const max = monsterStats(m).hp;

@@ -93,6 +93,7 @@ export function armorTurn(draft, rng, m, info) {
   }
   m.charge = (m.charge ?? 0) + 1;
   if (m.charge < (info.every ?? 1)) return false;
+  if (!inRoom(draft, draft.player)) return false; // 部屋の外へは突進しない（入口の前で気絶してふさぐため。GD 100 章）
   const dir = dirToward(m, nearestFoe(draft, m));
   if (!dir) return false;
   /** 体の左上のマスの通り道 @type {Point[]} */
@@ -257,6 +258,7 @@ export function darkTurn(draft, m, info) {
     pushEvent(draft, { kind: "blast", cells: draft.candles.map((c) => ({ x: c.x, y: c.y })) });
     return true;
   }
+  if (m.locked) return false; // 守りが固まっている間は灯りを消さない（いつまでも解けなくならないように。GD 101 章）
   m.charge = (m.charge ?? 0) + 1;
   if (m.charge % (info.interval ?? 1) !== 0) return false;
   const lit = draft.candles.filter((c) => c.lit);
