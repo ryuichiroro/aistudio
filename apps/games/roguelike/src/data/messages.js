@@ -221,10 +221,6 @@ export const MESSAGES = Object.freeze({
   refreshed: (item) => `${item}が澄んだ音を響かせた。みんなのスキルがまた使えるようになった。`,
   /** @param {string} name @param {number} amount */
   drained: (name, amount) => `${name}は HP を ${amount} 吸い取った。`,
-  /** @param {string} enemy */
-  sleepStrike: (enemy) => `${enemy}の眠りの隙をついた！`,
-  /** @param {string} enemy @param {string} skill */
-  preyStrike: (enemy, skill) => `弱った${enemy}に${skill}がよく効いた！`,
   /** @param {string} name */
   critical: (name) => `${name}の会心の一撃！`,
   /** @param {string} name */

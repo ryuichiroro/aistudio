@@ -1,6 +1,6 @@
 // 状態異常の決め技（GD 133 章）: 眠った敵への最初の一撃と、相手の状態異常で強くなるスキル。味方の攻撃だけに効く。
 import { COMBO } from "../data/rules.js";
-import { MESSAGES } from "../data/messages.js";
+import { TRICK_TEXT } from "../data/skills3.js";
 import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 
@@ -16,11 +16,11 @@ export function comboRate(draft, m, skill) {
   let rate = 1;
   if (m.ail.sleep > 0) {
     rate *= COMBO.rate;
-    pushLog(draft, MESSAGES.sleepStrike(monsterName(m)));
+    pushLog(draft, TRICK_TEXT.sleepStrike(monsterName(m)));
   }
   if (skill?.prey && (m.ail[skill.prey] ?? 0) > 0) {
     rate *= COMBO.rate;
-    pushLog(draft, MESSAGES.preyStrike(monsterName(m), skill.name));
+    pushLog(draft, TRICK_TEXT.preyStrike(monsterName(m), skill.name));
   }
   return rate;
 }

@@ -37,6 +37,10 @@ export const TRICK_SKILLS = [
 
 /** 追加の効果のログ（name は受けた者か使った者の名前） */
 export const TRICK_TEXT = Object.freeze({
+  /** @param {string} enemy */
+  sleepStrike: (enemy) => `${enemy}の眠りの隙をついた！`,
+  /** @param {string} enemy @param {string} skill */
+  preyStrike: (enemy, skill) => `弱った${enemy}に${skill}がよく効いた！`,
   /** @param {string} name @param {{ atk: number, def: number }} rate 下がった能力の倍率 */
   weakened: (name, rate) => `${name}の${rate.atk < 1 ? "攻撃" : "防御"}が下がった。`,
   /** @param {string} name @param {number} amount */
