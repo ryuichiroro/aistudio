@@ -1,9 +1,9 @@
-// 仲間が大ボスのギミックを手伝う動き（GD 105 章）: 突風の前に柱の陰へ、突進の通り道からどく、近くの燭台を灯す、隣の卵をつぶす。アシモグリの飛び出しの予告もよける（GD 139 章）。乱数は使わない。
+// 仲間が大ボスのギミックを手伝う動き（GD 105 章）: 突風の前に柱の陰へ、突進の通り道からどく、近くの燭台を灯す、隣の卵をつぶす。アシモグリとぬし専用モンスターの予告もよける（GD 139・140 章）。乱数は使わない。
 import { DIRECTIONS, step } from "@kit/grid";
 import { distanceField, findPath } from "@kit/pathfinding";
 import { ALLY_HELP, bossInfo } from "../data/bosses.js";
 import { distance } from "./body.js";
-import { canStep } from "./map.js";
+import { canStep, isWalkable } from "./map.js";
 import { riseCells } from "./midboss-burrow.js";
 import { galeShelter } from "./pillars.js";
 import { allyMode } from "./tactics.js";
@@ -17,14 +17,14 @@ const same = (/** @type {Point} */ a, /** @type {Point} */ b) => a.x === b.x && 
 
 /**
  * 仲間 a がギミックのために次に踏むマス。"hold" なら今のマスを離れない（攻撃はしてよい）。null ならいつもの動き。
- * 作戦が「ついてきて」の仲間と、足止め中の仲間は手伝わない（飛び出しの予告は、どの作戦でもよける）。
+ * 作戦が「ついてきて」の仲間と、足止め中の仲間は手伝わない（アシモグリとぬし専用モンスターの予告は、どの作戦でもよける）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Point | "hold" | null}
  */
 export function helpStep(state, a) {
   if (a.ail.bind > 0) return null;
-  const dodge = offTheRise(state, a);
+  const dodge = offTheOmen(state, a);
   if (dodge) return dodge;
   if (!state.bossMet || a.tactic === "follow") return null;
   const boss = state.monsters.find((m) => bossInfo(m.species) !== null);
@@ -72,16 +72,27 @@ function offTheTrack(state, a, cells, rocks) {
 }
 
 /**
- * 潜った中ボスの飛び出しの予告: 当たるマスにいれば、隣の空いた外のマス（主人公に近いほう）へ出る。すぐ外にいれば、入らないよう動かない。予告がないか、遠いか、出られなければ null。
+ * アシモグリの飛び出しと、ぬし専用モンスターの予告攻撃: 当たるマスにいれば、打たれるまでに歩いて出られるいちばん近い外のマス（同じ歩数なら主人公に近いほう）へ向かう。
+ * すぐ外にいれば、入らないよう動かない。予告がないか、遠いか、間に合わなければ null（いつもどおり戦う）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Point | "hold" | null}
  */
-function offTheRise(state, a) {
-  const cells = state.monsters.flatMap((m) => riseCells(state, m));
-  const inside = (/** @type {Point} */ p) => cells.some((c) => same(c, p));
-  if (!inside(a)) return cells.some((c) => distance(c, a) <= 1) ? "hold" : null;
-  return DIRECTIONS.map((d) => step(a, d)).filter((p) => !inside(p) && free(state, a, p)).sort((p, q) => distance(p, state.player) - distance(q, state.player))[0] ?? null;
+function offTheOmen(state, a) {
+  /** @type {{ cells: readonly Point[], left: number }[]} left は打たれるまでに動ける回数（今の番を含む） */
+  const omens = state.monsters.flatMap((m) => [{ cells: riseCells(state, m), left: 1 }, ...(m.lair && m.omen ? [{ cells: m.omen.cells, left: m.omen.turn - state.turn + 2 }] : [])]);
+  const red = (/** @type {Point} */ p) => omens.some((o) => o.cells.some((c) => same(c, p)));
+  if (!red(a)) return omens.some((o) => o.cells.some((c) => distance(c, a) <= 1)) ? "hold" : null;
+  const left = Math.min(...omens.filter((o) => o.cells.some((c) => same(c, a))).map((o) => o.left));
+  const reach = walk(state, a);
+  /** @type {Point[]} */
+  const exits = [];
+  for (let y = a.y - left; y <= a.y + left; y++) for (let x = a.x - left; x <= a.x + left; x++) {
+    const p = { x, y };
+    if (isWalkable(state.map, p) && !red(p) && !isOccupied(state, p) && reach(p) > 0 && reach(p) <= left) exits.push(p);
+  }
+  const goal = exits.sort((p, q) => reach(p) - reach(q) || distance(p, state.player) - distance(q, state.player))[0];
+  return goal ? stepTo(state, a, goal) : null;
 }
 
 /**

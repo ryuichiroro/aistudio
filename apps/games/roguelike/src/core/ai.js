@@ -156,7 +156,7 @@ export function allyTurn(draft, rng, a, index) {
   }
   const aside = help ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
-  if (trySkill(draft, rng, a)) return "acted";
+  if (trySkill(draft, rng, a, undefined, help === "hold")) return "acted";
   const target = adjacent();
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   if (help) return "idle";

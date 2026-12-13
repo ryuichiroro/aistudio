@@ -2,10 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, reduce } from "../src/core/reduce.js";
+import { createRng } from "@kit/rng";
 import { findPath } from "@kit/pathfinding";
 import { canStep } from "../src/core/map.js";
 import { distance, sizeOf } from "../src/core/body.js";
-import { monsterName, monsterStats } from "../src/core/monster.js";
+import { createMonster, monsterName, monsterStats } from "../src/core/monster.js";
 import { dangerOf } from "../src/core/lords.js";
 import { visibleEnemies, walkStop } from "../src/core/walk.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -155,4 +156,28 @@ test("確率の設定: ほかの出来事の乱数は変えない", () => {
   const b = createGame(3, { startFloor: 3, lord: "diazeal" });
   assert.equal(a.rngState, b.rngState);
   assert.ok(LORD.rate > 0 && LORD.rate < 0.1);
+});
+
+test("仲間は、予告攻撃の赤いマスから間に合うかぎり出てよける。5 体とも（GD 140 章）", () => {
+  for (const l of LORDS) {
+    let s = duel(l.species);
+    for (let i = 0; i < 12 && !lord(s).omen; i++) s = rest(s);
+    const cells = lord(s).omen?.cells ?? [];
+    assert.ok(cells.length > 0, l.species);
+    const near = (/** @type {Point} */ p) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: p.x + dx, y: p.y + dy })));
+    const open = (/** @type {Point} */ p) => s.map.tiles[p.y * s.map.width + p.x] === TILE.floor && distance(lord(s), p) > 0 && distance(s.player, p) > 0;
+    let tried = 0;
+    for (const at of cells.filter(open)) {
+      if (!near(at).some((p) => open(p) && !has(cells, p) && canStep(s.map, at, p))) continue; // 1 歩で出られるマスから
+      tried++;
+      const ally = { ...createMonster(createRng(1), { id: 900, species: "mokori", level: 9, ...at }), hp: 999, exp: 0, regen: 0, hidden: 0, equipment: { weapon: null, armor: null, accessory: null }, useSkills: true, tactic: "follow" };
+      let t = { ...s, allies: [/** @type {import("../src/core/monster.js").Ally} */ (ally)] };
+      for (let i = 0; i < l.delay; i++) {
+        assert.ok(lord(t).omen, "まだ打たない");
+        t = rest(t);
+        assert.ok(!has(cells, t.allies[0]), `${l.species} ${at.x},${at.y} → ${t.allies[0].x},${t.allies[0].y}`);
+      }
+    }
+    assert.ok(tried > 0, l.species);
+  }
 });

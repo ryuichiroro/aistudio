@@ -34,14 +34,15 @@ const BUFF_WHEN_FOE_WITHIN = 3;
  * @param {Rng} rng
  * @param {Ally | Monster} user
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて。HP が減って下がる仲間は ["heal"]）
+ * @param {boolean} [stay] 今のマスを離れるスキル（飛び込む・飛びのく）を使わないか（予告のそばで待つ仲間。GD 140 章）
  * @returns {boolean}
  */
-export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
+export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
   const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters.filter(aimable);
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
-  const choice = chooseSkill(draft, user, foes, friends, kinds);
+  const choice = chooseSkill(draft, user, foes, friends, kinds, stay);
   if (!choice) return false;
   useSkill(draft, rng, user, choice, isEnemy);
   return true;
@@ -57,11 +58,12 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
  * @param {Unit[]} foes
  * @param {Unit[]} friends user を含む
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて）
+ * @param {boolean} [stay] 今のマスを離れるスキルを除くか
  * @returns {SkillChoice | null}
  */
-export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
+export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false) {
   const noGuard = state.floor < SKILL_RULES.foeGuardFrom && state.monsters.includes(/** @type {Monster} */ (user)); // 浅い階の敵は、防御の上がるスキルを使わない（GD 103 章）
-  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)));
+  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)) && !(stay && (r.skill.leap || r.skill.retreat)));
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
   const prey = state.monsters.includes(/** @type {Monster} */ (user)) ? seen : seen.filter((f) => allyMayHit(/** @type {Monster} */ (f)));
