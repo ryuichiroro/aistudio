@@ -122,13 +122,13 @@ export const ITEMS = Object.freeze([
 /** レア度の低い順 */
 export const RARITIES = Object.freeze(/** @type {const} */ (["common", "rare", "legendary", "epic"]));
 
-/** 階ごとのレア度の出やすさ（%。どの階でも全部のレア度が出て、高いものほど出にくい。GD 73 章。RARITIES の順、1 階から。表より深い階は最後の行）。先にレア度を決め、その中で weight に従って 1 つ選ぶ */
+/** 階ごとのレア度の出やすさ（%。どの階でも全部のレア度が出て、高いものほど出にくい。GD 73・143 章。RARITIES の順、1 階から。表より深い階は最後の行）。先にレア度を決め、その中で weight に従って 1 つ選ぶ */
 export const RARITY_RATES = Object.freeze([
-  Object.freeze([82, 15, 2.7, 0.3]),
-  Object.freeze([72, 23, 4.5, 0.5]),
-  Object.freeze([62, 29, 8, 1]),
-  Object.freeze([55, 32, 11.5, 1.5]),
-  Object.freeze([50, 34, 14, 2]),
+  Object.freeze([70, 25, 4.5, 0.5]),
+  Object.freeze([60, 32, 7.2, 0.8]),
+  Object.freeze([50, 37, 11.5, 1.5]),
+  Object.freeze([44, 38, 16, 2]),
+  Object.freeze([40, 39, 18.5, 2.5]),
 ]);
 
 /** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: handy 序盤を助けるコモン（GD 142 章） / early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 2 階までの薬草 / late 3 階から薬草の代わりに出る上薬草（GD 130 章） */
