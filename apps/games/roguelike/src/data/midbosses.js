@@ -94,7 +94,7 @@ export const MIDBOSS_TEXT = Object.freeze({
   pick: (who) => `${who}は花の芽を摘み取った。`,
   /** @param {string} name */
   dive: (name) => `${name}は土の中へ潜った。`,
-  rumble: "足もとの土が揺れている……",
+  rumble: "足もとの土が揺れている……　赤いマスから離れろ！",
   /** @param {string} name */
   rise: (name) => `${name}が足もとから飛び出した！`,
   /** @param {string} name */

@@ -2,15 +2,16 @@
 // 影（フタツカゲ）と化ける中ボスの支度・攻撃を受けたときの処理は midboss-guard.js。
 import { MIDBOSS } from "../data/rules.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
-import { around, cellsOf, centerOf, distance, sizeOf } from "./body.js";
+import { centerOf, distance, sizeOf } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
-import { canStand, isOccupied } from "./units.js";
-import { enemyAttack, hurtParty } from "./actions.js";
+import { isOccupied } from "./units.js";
+import { hurtParty } from "./actions.js";
 import { allyPower, playerPower } from "./effective.js";
 import { rollAttack } from "./combat.js";
 import { pushEvent, pushLog } from "./log.js";
+import { burrowTurn, powerAttack } from "./midboss-burrow.js";
 import { dirToward, reveal, spawnShade, spitOut } from "./midboss-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -198,47 +199,6 @@ function bloomTurn(draft, rng, m, u) {
 }
 
 /**
- * 潜る中ボス: 地上で up ターン動いたら down ターン潜る。潜っている最後のターンの前に浮かぶマス（いちばん近い相手の隣）を予告し、次のターンにそこへ出て隣の相手に power 倍で不意打ち。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Monster} m
- * @param {UniqueMidBoss} u
- * @param {(Player | Ally)[]} foes
- * @returns {boolean}
- */
-function burrowTurn(draft, rng, m, u, foes) {
-  if (!m.under) {
-    m.charge = (m.charge ?? 0) + 1;
-    if (m.charge < (u.up ?? 1)) return false;
-    m.charge = 0;
-    m.under = u.down ?? 1;
-    pushLog(draft, MIDBOSS_TEXT.dive(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
-    return true;
-  }
-  m.under -= 1;
-  if (m.under === 1 || (m.under === 0 && !m.rise)) {
-    const target = foes.slice().sort((a, b) => distance(a, m) - distance(b, m))[0];
-    const spot = around(target, sizeOf(m)).find((p) => canStand(draft, m, p) && distance(p, m.home ?? m) <= MIDBOSS.leash + 2);
-    if (spot) {
-      m.rise = spot;
-      pushLog(draft, MIDBOSS_TEXT.rumble);
-      pushEvent(draft, { kind: "omen", cells: cellsOf({ ...spot, size: m.size }) });
-    }
-    if (m.under === 1) return true;
-  }
-  if (m.under > 0) return true;
-  delete m.under;
-  const rise = m.rise;
-  delete m.rise;
-  if (rise && canStand(draft, m, rise)) { m.x = rise.x; m.y = rise.y; }
-  pushLog(draft, MIDBOSS_TEXT.rise(monsterName(m)));
-  pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
-  for (const f of foes.filter((f) => distance(f, m) === 1)) powerAttack(draft, rng, m, f, u.power ?? 1);
-  return true;
-}
-
-/**
  * 力をためる中ボス: radius + 1 以内に相手が来たらため始め、turns ターンためきると radius 以内の相手全員に power 倍で攻撃する。
  * ためている間は動かない（ひるませると止まる: midboss-guard.js の absorbHit）。
  * @param {GameState} draft
@@ -274,21 +234,6 @@ function chargeTurn(draft, rng, m, u, foes) {
   m.charge = -(u.stun ?? 0) - 1;
   m.taken = 0;
   return true;
-}
-
-/**
- * 攻撃 × power の一撃（能力アップを一時的に重ねて、ふつうの攻撃で当てる）。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Monster} m
- * @param {Player | Ally} target
- * @param {number} power
- */
-function powerAttack(draft, rng, m, target, power) {
-  const buff = m.buff;
-  m.buff = { atk: (buff?.atk ?? 1) * power, def: buff?.def ?? 1, turns: 1 };
-  enemyAttack(draft, rng, m, target);
-  m.buff = buff;
 }
 
 /**

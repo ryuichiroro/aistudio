@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { sizeOf } from "../src/core/body.js";
+import { isWalkable } from "../src/core/map.js";
+import { burrowTurn, riseCells } from "../src/core/midboss-burrow.js";
 import { chebyshev } from "@kit/grid";
 import { createRng } from "@kit/rng";
 import { reduce } from "../src/core/reduce.js";
@@ -156,6 +159,32 @@ test("潜る: up ターンで潜り、その間は攻撃が届かない。浮か
   assert.ok(!t.monsters[0].under, "浮かび上がった");
   assert.equal(chebyshev(t.monsters[0], t.player), 1, "相手の隣に出る");
   assert.match(log(t), /足もとから飛び出した/);
+});
+
+test("飛び出しの一撃は、予告で赤くしたマスにいる相手だけに当たる。浮かぶマスをふさいでも同じ。予告がなければ打たない（GD 127 章）", () => {
+  const u = /** @type {import("../src/data/midbosses.js").UniqueMidBoss} */ (uniqueMidBoss("ashimoguri"));
+  const base = withBoss("ashimoguri", { x: 6, y: 3 });
+  base.allies = [];
+  Object.assign(base.monsters[0], { under: 1, rise: { x: 5, y: 3 }, alert: 0 });
+  const red = riseCells(base, base.monsters[0]);
+  const size = sizeOf(base.monsters[0]);
+  assert.ok(red.length > size * size, "まわりも赤い");
+  const struck = (/** @type {boolean} */ omen, /** @type {{ x: number, y: number }} */ at) => {
+    for (let seed = 1; seed <= 20; seed++) { // 外れることもある
+      const d = structuredClone(base);
+      Object.assign(d.player, at);
+      if (!omen) delete d.monsters[0].rise;
+      burrowTurn(d, createRng(seed), d.monsters[0], u, [d.player]);
+      assert.ok(!d.monsters[0].under && !d.monsters[0].rise);
+      if (d.events.some((e) => e.kind === "attack")) return true;
+    }
+    return false;
+  };
+  for (let y = 0; y < base.map.height; y++) for (let x = 0; x < base.map.width; x++) {
+    if (!isWalkable(base.map, { x, y })) continue;
+    assert.equal(struck(true, { x, y }), red.some((c) => c.x === x && c.y === y), `${x},${y}`);
+  }
+  assert.equal(struck(false, { x: 5, y: 3 }), false);
 });
 
 test("影: 本体と影の 2 体で出る。影は持ち場を持たず倒せず、攻撃すると散って interval ターンで本体の隣に戻る。仲間は影を狙わない", () => {
