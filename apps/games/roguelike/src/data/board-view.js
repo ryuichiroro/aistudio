@@ -76,11 +76,16 @@ export const FORM_AURA = Object.freeze({
 /** 力をためている中ボスのオーラ: 黄色く、速く明滅する */
 export const CHARGE_AURA = Object.freeze({ ...MIGHTY_AURA, color: COLOR.accent, moteColor: COLOR.accent, glow: Object.freeze({ ...MIGHTY_AURA.glow, periodMs: 380 }) });
 
+/** ねらい目のスキルの欄の光（GD 154 章）: 色、1 往復の時間、いちばん弱いときと強いときの影（CSS の box-shadow の大きさ）。「動きを減らす」なら強い光のまま動かさない */
+export const SKILL_GLOW = Object.freeze({ color: COLOR.accent, periodMs: 900, low: "0 0 2px 0", high: "0 0 9px 2px" });
+
 /** 敵のメニューとマスのツールチップの文言 */
 export const BOARD_TEXT = Object.freeze({
   menuSkill: "スキル",
   menuBack: "戻る",
   noSkills: "スキルをまだ覚えていない",
+  /** 今がねらい目のスキルの説明に足す行（GD 154 章） */
+  opening: Object.freeze({ prey: "今がねらい目！ 弱った敵に届く（ダメージ 1.5 倍）", pinned: "今がねらい目！ 動けない敵に届く（必ず当たる）" }),
   /** @param {"range" | "cooldown" | "noTarget"} reason @param {number} cd */
   skillReason: (reason, cd) => (reason === "cooldown" ? `あと ${cd} ターン` : reason === "range" ? "届かない" : "相手がいない"),
   /** 指で範囲を見るとき: 1 回目で範囲を出し、2 回目で使う */

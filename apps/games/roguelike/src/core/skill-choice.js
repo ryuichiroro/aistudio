@@ -1,7 +1,8 @@
 // 敵をクリックしたときのスキル一覧（GD 27.1）: スキルごとに、その敵に対して今使えるか・使えない理由・使う向き・効果の範囲のマス。
-import { isDir, step } from "@kit/grid";
+import { DIRECTIONS, isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { covers, distance } from "./body.js";
+import { openingFor } from "./combo.js";
 import { canStep, isWalkable } from "./map.js";
 import { heroSight } from "./vision.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
@@ -40,6 +41,26 @@ export function skillChoices(state, monsterId) {
     }
     return targets.length > 0 ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "noTarget" };
   });
+}
+
+/**
+ * 主人公の slot 番目のスキルが、今すぐ使えて、どれかの向きで届く敵の中にねらい目の相手がいるか（GD 154 章）。クールタイム中や届かないときは null。
+ * @param {GameState} state
+ * @param {number} slot
+ * @returns {"prey" | "pinned" | null}
+ */
+export function skillOpening(state, slot) {
+  const s = state.player.skills[slot];
+  const skill = s && skillById(s.id);
+  if (!s || s.cd > 0 || (!skill.prey && !skill.pinned)) return null;
+  for (const dir of skillNeedsDir(s.id) ? DIRECTIONS : [undefined]) {
+    for (const t of heroSkillTargets(state, slot, dir) ?? []) {
+      const m = state.monsters.find((x) => x === t);
+      const opening = m && openingFor(m, skill);
+      if (opening) return opening;
+    }
+  }
+  return null;
 }
 
 /**

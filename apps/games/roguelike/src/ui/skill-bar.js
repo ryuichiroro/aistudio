@@ -1,8 +1,11 @@
-// 主人公のスキルのボタン 6 つ（GD 21.1）。常に出し、押すとキーと同じ入力を渡す。クールタイム中は残りのターン数を出す。描画のみ。
+// 主人公のスキルのボタン 6 つ（GD 21.1）。常に出し、押すとキーと同じ入力を渡す。クールタイム中は残りのターン数を出す。今がねらい目のスキル（状態異常の決め技）は光る（GD 154 章）。描画のみ。
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { SKILL_KEY_LABELS } from "../data/keys.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { THEME, TOUCH, TEXT } from "../data/view.js";
+import { BOARD_TEXT } from "../data/board-view.js";
+import { skillOpening } from "../core/skill-choice.js";
+import { createGlow } from "./glow.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
@@ -40,7 +43,7 @@ export function createSkillBar(onInput, tooltip) {
     tips.push({ tip: TEXT.skillEmptyTip });
     tooltip.attach(button, () => plainText(tips[slot].tip, keysShown(element)));
     element.append(button);
-    return { button, keyLabel, name };
+    return { button, keyLabel, name, glow: createGlow(button) };
   });
 
   return {
@@ -49,20 +52,23 @@ export function createSkillBar(onInput, tooltip) {
       const playing = state.status === "playing";
       element.style.visibility = playing ? "visible" : "hidden";
       const skills = state.player.skills;
-      const key = `${skills.map((s) => `${s.id}:${s.cd}`).join(",")}|${aimingSlot}`;
+      const openings = skills.map((_, slot) => (playing ? skillOpening(state, slot) : null));
+      const key = `${skills.map((s, i) => `${s.id}:${s.cd}:${openings[i]}`).join(",")}|${aimingSlot}`;
       if (key === shown) return;
       shown = key;
-      buttons.forEach(({ button, keyLabel, name }, slot) => {
+      buttons.forEach(({ button, keyLabel, name, glow }, slot) => {
         const s = skills[slot];
         const skill = s && skillById(s.id);
         const ready = s !== undefined && s.cd === 0;
         name.textContent = skill ? skill.name : "";
         setKeyText(keyLabel, !s ? "" : s.cd > 0 ? `{${SKILL_KEY_LABELS[slot]} }${TEXT.skillCooldown(s.cd)}` : `{${SKILL_KEY_LABELS[slot]}}`);
         keyLabel.style.color = s && s.cd > 0 ? THEME.danger : THEME.muted;
-        tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, skill.desc, s.cd) : TEXT.skillEmptyTip;
+        const opening = openings[slot] ?? null;
+        glow(opening !== null);
+        tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, skill.desc, s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : "") : TEXT.skillEmptyTip;
         button.style.opacity = ready ? "1" : skill ? "0.55" : "0.35"; // 押せなくはしない（説明は見られる。使えないときは core が受け付けない）
         button.style.cursor = ready ? "pointer" : "default";
-        button.style.borderColor = aimingSlot === slot ? THEME.accent : THEME.border;
+        button.style.borderColor = aimingSlot === slot || opening ? THEME.accent : THEME.border;
       });
     },
   };

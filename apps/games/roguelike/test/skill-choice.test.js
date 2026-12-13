@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillChoices, skillArea, hasArea } from "../src/core/skill-choice.js";
+import { skillChoices, skillArea, skillOpening, hasArea } from "../src/core/skill-choice.js";
 import { directionToward } from "../src/core/command.js";
 import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
@@ -71,4 +71,27 @@ test("範囲のマス: 直線は壁と最初の敵で止まり、周りは 8 マ
   assert.deepEqual(skillArea(s, 4), [{ x: 2, y: 2 }]);
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => hasArea(s.player.skills[i].id)), [true, true, true, true, false]);
   assert.equal(hasArea("shell"), false, "自分だけの能力アップは出さない");
+});
+
+test("ねらい目のスキル: 届く所に相性のよい敵がいて、今すぐ使えるときだけ（GD 154 章）", () => {
+  const make = (/** @type {string} */ row, /** @type {object} */ ail, /** @type {object} */ more = {}) => {
+    const s = fromAscii(["#######", row, "#######"], { rooms: room(5, 1) });
+    s.player.skills = slots(["allout", "crimsoncut", "frostlance", "rockbreak"]);
+    Object.assign(s.monsters[0], more);
+    Object.assign(s.monsters[0].ail, ail);
+    return s;
+  };
+  const all = (/** @type {ReturnType<typeof make>} */ s) => s.player.skills.map((_, i) => skillOpening(s, i));
+  assert.deepEqual(all(make("#@m...#", {})), [null, null, null, null]);
+  assert.deepEqual(all(make("#@m...#", { sleep: 2 })), ["pinned", null, null, null], "眠りだけでは、ほかの攻撃は光らない");
+  assert.deepEqual(all(make("#@m...#", {}, { dormant: true })), ["pinned", null, null, null]);
+  assert.deepEqual(all(make("#@m...#", { poison: 3 })), [null, "prey", null, null]);
+  assert.deepEqual(all(make("#@m...#", { bind: 2 })), ["pinned", null, "prey", null]);
+  assert.deepEqual(all(make("#@..m.#", { bind: 2 })), [null, null, "prey", null], "離れていれば、届く氷の大槍だけ");
+  assert.deepEqual(all(make("#@...m#", { bind: 2 })), [null, null, null, null], "どれも届かない");
+  assert.equal(all(make("#@m...#", { bind: 2 }, { shade: true }))[0], "pinned", "影でも光る（本体を見分けられないように）");
+  assert.equal(all(make("#@m...#", { bind: 2 }, { disguised: true }))[0], null, "化けた姿はばらさない");
+  const waiting = make("#@m...#", { bind: 2 });
+  for (const k of waiting.player.skills) k.cd = 1;
+  assert.deepEqual(all(waiting), [null, null, null, null], "クールタイム中");
 });

@@ -42,5 +42,21 @@ export function comboRate(draft, m, skill) {
  * @returns {number | undefined} undefined なら基本の命中率
  */
 export function skillHitRate(m, skill) {
-  return skill.pinned && (m.ail.bind > 0 || m.ail.sleep > 0 || m.sleep > 0 || m.dormant) ? 1 : skill.hitRate;
+  return skill.pinned && isPinned(m) ? 1 : skill.hitRate;
+}
+
+/** 足止め中か、眠っている・動けない敵か @param {import("./monster.js").Monster} m @returns {boolean} */
+const isPinned = (m) => m.ail.bind > 0 || m.ail.sleep > 0 || m.sleep > 0 || m.dormant === true;
+
+/**
+ * そのスキルが、今の敵 m にねらい目か（スキルの欄を光らせる。GD 154 章）: prey の状態異常にかかっていれば "prey"（ダメージが COMBO.rate 倍）、
+ * pinned のスキルで動けない敵なら "pinned"（必ず当たる）、どちらでもなければ null。どのスキルでも強くなる「眠った敵への一撃」は数えない。
+ * @param {import("./monster.js").Monster} m
+ * @param {Readonly<import("../data/skills.js").Skill>} skill
+ * @returns {"prey" | "pinned" | null}
+ */
+export function openingFor(m, skill) {
+  if (m.disguised || m.under || m.still || m.aloft) return null; // 影（shade）は除かない: 光らないことで本体が分かってしまうため
+  if (skill.prey && (m.ail[skill.prey] ?? 0) > 0) return "prey";
+  return skill.pinned && isPinned(m) ? "pinned" : null;
 }
