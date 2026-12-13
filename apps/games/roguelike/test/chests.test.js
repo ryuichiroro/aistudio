@@ -50,6 +50,15 @@ test("乗ると開いて、近くの床に重ならずにアイテムが 3 つ�
   assert.ok(!isSavedGame({ ...real, chests: [{ x: "a" }] }));
 });
 
+test("どの宝箱にも、レジェンダリー以上が 1 つは入っている（GD 149 章）", () => {
+  const base = fromAscii(["######", "#@...#", "#....#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 2 }] });
+  for (let seed = 1; seed <= 300; seed++) {
+    const next = reduce({ ...base, rngState: seed * 101, floor: 1 + (seed % 5), chests: [{ x: 2, y: 1 }] }, { type: "move", dir: "e" });
+    assert.equal(next.items.length, CHEST.items);
+    assert.ok(next.items.some((it) => ["legendary", "epic"].includes(itemById(it.kind).rarity ?? "")), `seed ${seed}`);
+  }
+});
+
 test("宝箱の中身はレア以上の装備だけで、重ならない。ぬしの装備は出ない。深い階ほど高いレア度が出やすい（GD 126 章）", () => {
   const high = [1, 5].map((floor) => {
     let n = 0;

@@ -36,7 +36,7 @@ export function placeChests(rng, map, skip, taken) {
 }
 
 /**
- * 主人公が乗った宝箱を開ける: レア以上のちがう装備が CHEST.items 個、近くの空いた床に散らばる。宝箱は消える。draft を書き換える。
+ * 主人公が乗った宝箱を開ける: レア以上のちがう装備が CHEST.items 個、近くの空いた床に散らばる。1 つは必ずレジェンダリー以上（GD 149 章）。宝箱は消える。draft を書き換える。
  * @param {GameState} draft
  * @param {Rng} rng
  */
@@ -49,7 +49,8 @@ export function openChest(draft, rng) {
   for (let n = 0; n < CHEST.items; n++) {
     const p = nearestFree(draft, at);
     if (!p) break;
-    const kind = rollGearKind(rng, draft.floor, kinds);
+    const onlyRare = n === CHEST.items - 1 && kinds.every((k) => itemById(k).rarity === "rare"); // 最後の 1 つで埋め合わせる
+    const kind = rollGearKind(rng, draft.floor, kinds, onlyRare ? "legendary" : "rare");
     draft.items.push({ kind, x: p.x, y: p.y });
     kinds.push(kind);
   }

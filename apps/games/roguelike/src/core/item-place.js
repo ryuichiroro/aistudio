@@ -58,11 +58,13 @@ export function itemOdds(item, floor) {
  * @param {Rng} rng
  * @param {number} floor
  * @param {readonly string[]} [taken] もう選んだもの（重ねて選ばない）
+ * @param {"rare" | "legendary"} [least] いちばん低いレア度（これより下は出ない）
  * @returns {string} アイテム id
  */
-export function rollGearKind(rng, floor, taken = []) {
+export function rollGearKind(rng, floor, taken = [], least = "rare") {
   const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
-  const rarity = RARITIES[1 + rollIndex(rng, rates.slice(1))];
+  const from = RARITIES.indexOf(least);
+  const rarity = RARITIES[from + rollIndex(rng, rates.slice(from))];
   const pool = ITEMS.filter((i) => i.effect === "equip" && i.rarity === rarity && i.weight > 0 && !taken.includes(i.id));
   return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
 }
