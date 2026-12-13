@@ -6,7 +6,7 @@ import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { centerOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
-import { epicWeaponOf } from "./epic.js";
+import { epicWeaponOf, leadsHits } from "./epic.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -87,8 +87,7 @@ export function createFx(options) {
             if (look && isShot(e)) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const blink = tune(FX.blink);
-            if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
-            else if (epic) { // エピックの武器: 大きな赤い当たりが 2 つ重なり、輪が広がって画面が揺れる（GD 71 章）
+            if (epic) { // エピックの武器: 大きな赤い当たりが 2 つ重なり、輪が広がって画面が揺れる（GD 71 章）。スキルなら、その上にスキルの当たりも重ねる（GD 107 章）
               const red = epicLook(epic);
               const seed = e.to.x * 31 + e.to.y + i;
               const shake = tune(EPIC_STRIKE.shake);
@@ -96,10 +95,13 @@ export function createFx(options) {
               add({ kind: "burst", at: e.to, look: red, seed, size: EPIC_STRIKE.size }, EPIC_STRIKE.duration, hitAt);
               add({ kind: "burst", at: e.to, look: { ...red, hit: "shards" }, seed: seed + 1, size: EPIC_STRIKE.echo.size }, EPIC_STRIKE.duration, hitAt + EPIC_STRIKE.echo.delay);
               add({ kind: "wave", at: e.to, look: red, radius: EPIC_STRIKE.wave }, EPIC_STRIKE.duration, hitAt);
-              add({ kind: "shake", amplitude: shake.amplitude }, shake.duration, hitAt);
-              add({ kind: "flash", peak: flash.peak }, flash.duration, hitAt);
+              if (leadsHits(next.events, i)) {
+                add({ kind: "shake", amplitude: shake.amplitude }, shake.duration, hitAt);
+                add({ kind: "flash", peak: flash.peak }, flash.duration, hitAt);
+              }
             }
-            else add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
+            if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
+            else if (!epic) add({ kind: "strike", at: e.to, slash: e.target !== "player" }, FX.strike.duration, hitAt);
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: blink.times }, blink.duration, hitAt);
             const color = e.target === "player" ? FX_COLORS.playerDamage : damageColor(e.damage);

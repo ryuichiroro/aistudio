@@ -176,3 +176,23 @@ test("追い風の双剣の演出: 2 発目は 1 発目のあとに、もう一�
   const gale = strike(() => wearing("galehalberd")).s;
   assert.ok(gale.events.every((e) => e.kind !== "damage" || !e.again));
 });
+
+test("エピックの武器の演出は攻撃スキルにも重なる。何体に当たっても、揺れと音は 1 回（GD 107 章）", () => {
+  const play = (/** @type {string} */ weapon, /** @type {string} */ skill, targets = 2) => {
+    const s = wearing(weapon);
+    s.events = s.monsters.slice(0, targets).map((m) => ({ kind: "attack", from: { x: 2, y: 2 }, to: { x: m.x, y: m.y }, attacker: "player", target: m.id, hit: true, damage: 5, skill }));
+    const times = eventTimes(s.events);
+    const fx = createFx({ reduced: () => false });
+    fx.play(s, 0, 1);
+    const at = fx.frame(times[0].hit + 20);
+    return { s, bursts: at.overlays.flatMap((o) => (o.effect.kind === "burst" ? [o.effect] : [])), waves: at.overlays.filter((o) => o.effect.kind === "wave").length, epicSounds: soundCues(s, s, { type: "wait" }, 1).filter((c) => c.name === "epicHit") };
+  };
+  const one = play("galehalberd", "crimsoncut", 1);
+  assert.equal(one.bursts.length, 2, "赤い当たりとスキルの当たり");
+  assert.notDeepEqual(one.bursts[0].look.colors, one.bursts[1].look.colors);
+  assert.equal(one.waves, 1);
+  assert.equal(play("galehalberd", "whirl").epicSounds.length, 1, "音は 1 回");
+  const plain = play("greatsword", "crimsoncut", 1);
+  assert.equal(plain.bursts.length, 1, "エピックでなければスキルだけ");
+  assert.equal(plain.epicSounds.length, 0);
+});
