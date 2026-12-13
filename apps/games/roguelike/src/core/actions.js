@@ -4,6 +4,7 @@ import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
+import { comboRate } from "./combo.js";
 import { monsterName } from "./monster.js";
 import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -38,13 +39,12 @@ import { afterStrike, defFactor, guardRate, inflict, strikeRate, endures, hitCha
 export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
-  const gear = draft.player.equipment;
   const back = parryAttack(draft, rng, target, draft.player, boosted(draft, playerPower(draft).atk), playerPower(draft).def);
   if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
-  const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(gear), hitChance(draft, draft.player));
+  const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(draft.player.equipment), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(gear, target, draft.player.hp / playerPower(draft).hp)), heroName(draft)) : 0;
+  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(draft.player.equipment, target, draft.player.hp / playerPower(draft).hp) * comboRate(draft, target)), heroName(draft)) : 0;
   const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
@@ -126,7 +126,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target, ally.hp / allyPower(ally).hp))), monsterName(ally)) : 0;
+  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target, ally.hp / allyPower(ally).hp) * comboRate(draft, target))), monsterName(ally)) : 0;
   const dealt = realDamage(draft, target, damage);
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }

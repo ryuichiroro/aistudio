@@ -181,3 +181,6 @@ export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 16 
 
 /** 能力アップ・ダウンの重ねがけ（GD 63 章）: 合わせた倍率の上限 max（攻撃・防御それぞれ）と下限 min、奮い立ちの上限 boostMax */
 export const BUFF_STACK = Object.freeze({ max: 2.5, min: 0.3, boostMax: 2 });
+
+/** 状態異常の決め技（GD 133 章）: 眠った敵への最初の一撃と、相手の状態異常で強くなるスキル（prey）のダメージの倍率 */
+export const COMBO = Object.freeze({ rate: 1.5 });

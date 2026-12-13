@@ -1,0 +1,62 @@
+// 状態異常の決め技（GD 133 章）。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { allyAttack, playerAttack } from "../src/core/actions.js";
+import { createMonster } from "../src/core/monster.js";
+import { strikeWith } from "../src/core/skill-strike.js";
+import { COMBO } from "../src/data/rules.js";
+import { skillById } from "../src/data/skills.js";
+import { fromAscii } from "./helpers.js";
+
+/** @typedef {import("../src/core/reduce.js").GameState} GameState */
+/** @typedef {Partial<import("../src/core/skills.js").Ailments>} Ail */
+
+/** 同じ乱数で 1 回攻撃したあとの state と、減った HP @param {(s: GameState, rng: import("@kit/rng").Rng) => void} act @param {Ail} ail */
+function hit(act, ail) {
+  const s = fromAscii(["######", "#@m..#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 1 }] });
+  s.player.level = 10;
+  s.monsters[0].hp = 9999;
+  Object.assign(s.monsters[0].ail, ail);
+  act(s, createRng(1));
+  return { s, lost: 9999 - s.monsters[0].hp };
+}
+const skill = (/** @type {string} */ id) => (/** @type {GameState} */ s, /** @type {import("@kit/rng").Rng} */ rng) => strikeWith(s, rng, s.player, s.monsters[0], skillById(id), false);
+const attack = (/** @type {GameState} */ s, /** @type {import("@kit/rng").Rng} */ rng) => playerAttack(s, rng, 0);
+
+test("眠った敵への最初の一撃は、通常の攻撃もスキルも仲間も 1.5 倍。当たると起きる", () => {
+  const ally = (/** @type {GameState} */ s, /** @type {import("@kit/rng").Rng} */ rng) => {
+    const a = { ...createMonster(createRng(2), { id: 90, species: "mokori", level: 10, x: 1, y: 1 }), exp: 0, regen: 0, hidden: 0, equipment: { weapon: null, armor: null, accessory: null } };
+    allyAttack(s, rng, /** @type {import("../src/core/monster.js").Ally} */ (a), 0);
+  };
+  for (const act of [attack, skill("rockbreak"), ally]) {
+    const plain = hit(act, {}).lost;
+    const { s, lost } = hit(act, { sleep: 3 });
+    assert.ok(plain > 0);
+    assert.equal(lost, Math.floor(plain * COMBO.rate));
+    assert.equal(s.monsters[0].ail.sleep, 0);
+    assert.match(s.log.join("\n"), /眠りの隙/);
+  }
+});
+
+test("紅蓮斬りは毒の敵、氷の大槍は足止め中の敵に 1.5 倍。ほかの状態異常やほかのスキルでは増えない", () => {
+  for (const [id, prey, other] of /** @type {const} */ ([["crimsoncut", "poison", "bind"], ["frostlance", "bind", "poison"]])) {
+    const plain = hit(skill(id), {}).lost;
+    assert.ok(plain > 0);
+    assert.equal(hit(skill(id), { [prey]: 3 }).lost, Math.floor(plain * COMBO.rate), id);
+    assert.equal(hit(skill(id), { [other]: 3 }).lost, plain, id);
+  }
+  assert.equal(hit(skill("rockbreak"), { poison: 3, bind: 3 }).lost, hit(skill("rockbreak"), {}).lost);
+});
+
+test("敵の攻撃では増えない", () => {
+  const taken = (/** @type {Ail} */ ail) => {
+    const s = fromAscii(["######", "#@m..#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 1 }] });
+    s.player.hp = 9999;
+    Object.assign(s.player.ail, ail);
+    strikeWith(s, createRng(1), s.monsters[0], s.player, skillById("crimsoncut"), true);
+    return 9999 - s.player.hp;
+  };
+  assert.ok(taken({}) > 0);
+  assert.equal(taken({ sleep: 3, poison: 3 }), taken({}));
+});

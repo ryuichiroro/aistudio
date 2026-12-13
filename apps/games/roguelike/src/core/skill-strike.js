@@ -5,6 +5,7 @@ import { MESSAGES } from "../data/messages.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
+import { comboRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
 import { wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
@@ -67,7 +68,9 @@ function hitOnce(draft, rng, user, t, skill, isEnemy) {
   const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
   const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge;
-  const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, skill.hitRate);
+  const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, skill.hitRate);
+  const hit = roll.hit;
+  const damage = hit && !isEnemy ? Math.floor(roll.damage * comboRate(draft, /** @type {Monster} */ (t), skill)) : roll.damage;
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
   if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }

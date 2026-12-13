@@ -19,6 +19,7 @@ import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
+ * @property {Ailment} [prey] 相手がこの状態異常のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
  * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged）
@@ -132,12 +133,12 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
   // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 3 つ（クールタイムは縮まない）
-  { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）" },
-  { id: "frostlance", name: "氷の大槍", kind: "ranged", power: 1.4, range: 3, cooldown: 4, desc: "まっすぐ 3 マス先までの敵を氷の槍で突く（攻撃 ×1.4）。味方越しにも届く" },
+  { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, prey: "poison", cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）。毒の敵にはダメージ 1.5 倍" },
+  { id: "frostlance", name: "氷の大槍", kind: "ranged", power: 1.4, range: 3, prey: "bind", cooldown: 4, desc: "まっすぐ 3 マス先までの敵を氷の槍で突く（攻撃 ×1.4）。足止め中の敵にはダメージ 1.5 倍。味方越しにも届く" },
   { id: "boltthrust", name: "雷光突き", kind: "ranged", power: 1.5, range: 2, pierce: true, cooldown: 5, desc: "まっすぐ 2 マス先まで、並んだ敵すべてを雷で貫く（攻撃 ×1.5）" },
   { id: "venomstab", name: "毒牙突き", kind: "strike", power: 1.2, ail: "poison", turns: 5, strongTurns: 3, cooldown: 12, steady: true, desc: "隣の敵を突き（攻撃 ×1.2）、5 ターン毒にする（中ボス・ボスは 3 ターン）。クールタイムは縮まない" },
   { id: "mistcut", name: "霞斬り", kind: "strike", power: 1.2, ail: "haze", turns: 5, strongTurns: 4, cooldown: 12, steady: true, desc: "隣の敵を斬り（攻撃 ×1.2）、5 ターンかすみにする（通常の攻撃が当たりにくい。中ボス・ボスは 4 ターン）。クールタイムは縮まない" },
-  { id: "lullblow", name: "まどろみ打ち", kind: "strike", power: 1.0, ail: "sleep", turns: 4, strongTurns: 2, cooldown: 15, steady: true, desc: "隣の敵を打ち（攻撃 ×1.0）、4 ターン眠らせる（攻撃を受けると起きる。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
+  { id: "lullblow", name: "まどろみ打ち", kind: "strike", power: 1.0, ail: "sleep", turns: 4, strongTurns: 2, cooldown: 15, steady: true, desc: "隣の敵を打ち（攻撃 ×1.0）、4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
 ]).map((s) => Object.freeze(s)));
 
 /** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス）。中ボスの learn は、仲間になってから覚えるもの */

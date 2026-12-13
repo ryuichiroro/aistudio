@@ -1,0 +1,26 @@
+// 状態異常の決め技（GD 133 章）: 眠った敵への最初の一撃と、相手の状態異常で強くなるスキル。味方の攻撃だけに効く。
+import { COMBO } from "../data/rules.js";
+import { MESSAGES } from "../data/messages.js";
+import { monsterName } from "./monster.js";
+import { pushLog } from "./log.js";
+
+/**
+ * 主人公か仲間が敵 m に当てたときの、ダメージの倍率（ログも出す。重なれば掛け算）。ダメージを与える前に呼ぶ（与えると眠りが覚めるので、眠りは最初の一撃だけ）。
+ * 数えるのは攻撃で覚める眠り（ail.sleep）だけ。眠り粉や最初から眠っている敵の眠りは含まない。
+ * @param {import("./reduce.js").GameState} draft
+ * @param {import("./monster.js").Monster} m
+ * @param {Readonly<import("../data/skills.js").Skill>} [skill] 通常の攻撃なら省く
+ * @returns {number}
+ */
+export function comboRate(draft, m, skill) {
+  let rate = 1;
+  if (m.ail.sleep > 0) {
+    rate *= COMBO.rate;
+    pushLog(draft, MESSAGES.sleepStrike(monsterName(m)));
+  }
+  if (skill?.prey && (m.ail[skill.prey] ?? 0) > 0) {
+    rate *= COMBO.rate;
+    pushLog(draft, MESSAGES.preyStrike(monsterName(m), skill.name));
+  }
+  return rate;
+}
