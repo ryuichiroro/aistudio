@@ -1,9 +1,10 @@
-// 仲間が大ボスのギミックを手伝う動き（GD 105 章）: 突風の前に柱の陰へ、突進の通り道からどく、近くの燭台を灯す、隣の卵をつぶす。乱数は使わない。
+// 仲間が大ボスのギミックを手伝う動き（GD 105 章）: 突風の前に柱の陰へ、突進の通り道からどく、近くの燭台を灯す、隣の卵をつぶす。アシモグリの飛び出しの予告もよける（GD 139 章）。乱数は使わない。
 import { DIRECTIONS, step } from "@kit/grid";
 import { distanceField, findPath } from "@kit/pathfinding";
 import { ALLY_HELP, bossInfo } from "../data/bosses.js";
 import { distance } from "./body.js";
 import { canStep } from "./map.js";
+import { riseCells } from "./midboss-burrow.js";
 import { galeShelter } from "./pillars.js";
 import { allyMode } from "./tactics.js";
 import { isOccupied } from "./units.js";
@@ -16,13 +17,16 @@ const same = (/** @type {Point} */ a, /** @type {Point} */ b) => a.x === b.x && 
 
 /**
  * 仲間 a がギミックのために次に踏むマス。"hold" なら今のマスを離れない（攻撃はしてよい）。null ならいつもの動き。
- * 作戦が「ついてきて」の仲間と、足止め中の仲間は手伝わない。
+ * 作戦が「ついてきて」の仲間と、足止め中の仲間は手伝わない（飛び出しの予告は、どの作戦でもよける）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Point | "hold" | null}
  */
 export function helpStep(state, a) {
-  if (!state.bossMet || a.tactic === "follow" || a.ail.bind > 0) return null;
+  if (a.ail.bind > 0) return null;
+  const dodge = offTheRise(state, a);
+  if (dodge) return dodge;
+  if (!state.bossMet || a.tactic === "follow") return null;
   const boss = state.monsters.find((m) => bossInfo(m.species) !== null);
   if (!boss) return null;
   const shade = galeShelter(state);
@@ -65,6 +69,19 @@ function offTheTrack(state, a, cells, rocks) {
   const rocky = (/** @type {Point} */ p) => rocks.some((c) => same(c, p));
   const exits = DIRECTIONS.map((d) => step(a, d)).filter((p) => free(state, a, p));
   return exits.find((p) => !inside(p)) ?? (rocky(a) ? "hold" : exits.find(rocky) ?? null);
+}
+
+/**
+ * 潜った中ボスの飛び出しの予告: 当たるマスにいれば、隣の空いた外のマス（主人公に近いほう）へ出る。すぐ外にいれば、入らないよう動かない。予告がないか、遠いか、出られなければ null。
+ * @param {GameState} state
+ * @param {Ally} a
+ * @returns {Point | "hold" | null}
+ */
+function offTheRise(state, a) {
+  const cells = state.monsters.flatMap((m) => riseCells(state, m));
+  const inside = (/** @type {Point} */ p) => cells.some((c) => same(c, p));
+  if (!inside(a)) return cells.some((c) => distance(c, a) <= 1) ? "hold" : null;
+  return DIRECTIONS.map((d) => step(a, d)).filter((p) => !inside(p) && free(state, a, p)).sort((p, q) => distance(p, state.player) - distance(q, state.player))[0] ?? null;
 }
 
 /**

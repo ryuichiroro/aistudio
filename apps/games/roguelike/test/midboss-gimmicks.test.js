@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sizeOf } from "../src/core/body.js";
+import { distance, sizeOf } from "../src/core/body.js";
 import { isWalkable } from "../src/core/map.js";
 import { burrowTurn, riseCells } from "../src/core/midboss-burrow.js";
 import { chebyshev } from "@kit/grid";
@@ -265,4 +265,32 @@ test("どのギミックの中ボスでも、倒したら封印が解け、影�
     assert.ok(!s.marks?.length, `${u.species}: 糸・芽が残らない`);
     assert.ok(s.allies.length === 1 && !s.allies[0].puppet, `${u.species}: 仲間が戻り、操られていない`);
   }
+});
+
+test("仲間は、飛び出しの予告のどの赤いマスからも 1 歩で出てよける。外にいれば入らない。作戦が「ついてきて」でも同じ（GD 139 章）", () => {
+  const rows = ["############", "#@M........#", "#..........#", "#..........#", "#..........#", "#..........#", "#..........#", "############"];
+  const rise = { x: 5, y: 3 };
+  const base = withBoss("ashimoguri", { x: 9, y: 5 }, { rows });
+  Object.assign(base.monsters[0], { under: 1, rise, alert: 0 });
+  const red = riseCells(base, base.monsters[0]);
+  const isRed = (/** @type {{ x: number, y: number }} */ p) => red.some((c) => c.x === p.x && c.y === p.y);
+  const body = { ...rise, size: sizeOf(base.monsters[0]) };
+  for (const tactic of /** @type {const} */ (["follow", "free"])) for (let y = 1; y <= 6; y++) for (let x = 2; x <= 8; x++) {
+    if (distance(body, { x, y }) < 1) continue; // 浮かぶマスには、予告のとき誰もいない
+    const s = structuredClone(base);
+    Object.assign(s.allies[0], { x, y, tactic, hp: 999 });
+    const t = reduce(s, { type: "wait" });
+    assert.ok(!t.monsters[0].under, "飛び出した");
+    assert.ok(!isRed(t.allies[0]), `${tactic} ${x},${y} → ${t.allies[0].x},${t.allies[0].y}`);
+    assert.ok(!t.events.some((e) => e.kind === "attack" && e.target === t.allies[0].id), `${x},${y} 打たれない`);
+  }
+});
+
+test("足止め中の仲間は、予告をよけられない", () => {
+  const s = withBoss("ashimoguri", { x: 9, y: 3 }, { rows: ROOM_ALLY });
+  Object.assign(s.monsters[0], { under: 1, rise: { x: 5, y: 2 }, alert: 0 });
+  Object.assign(s.allies[0], { x: 4, y: 2, hp: 999 });
+  s.allies[0].ail.bind = 3;
+  const t = reduce(s, { type: "wait" });
+  assert.deepEqual([t.allies[0].x, t.allies[0].y], [4, 2]);
 });
