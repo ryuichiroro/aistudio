@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce, createGame } from "../src/core/reduce.js";
-import { recruitChance } from "../src/core/allies.js";
+import { allyFromOffer, recruitChance } from "../src/core/allies.js";
+import { uniformIvs } from "../src/core/stats.js";
 import { scoreOf } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
 import { tickSurvival } from "../src/core/survival.js";
-import { RECRUIT, ALLY, EXP_SHARE } from "../src/data/rules.js";
+import { RECRUIT, ALLY, EXP_SHARE, MIDBOSS_ALLY } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
 import { fromAscii, onOpenStairs } from "./helpers.js";
 
@@ -132,4 +133,18 @@ test("仲間は満腹度 0 でも自然回復する", () => {
 
 test("スコアに仲間にした数 × 20 が入る", () => {
   assert.equal(scoreOf({ floor: 2, kills: 3, recruits: 2, status: "dead" }), 200 + 15 + 40);
+});
+
+test("仲間になった中ボスは、HP がとくに高く、攻撃と防御も少し高い。Lv が上がっても続き、ふつうの種族は変わらない（GD 155 章）", () => {
+  const offer = (/** @type {string} */ species) => ({ species, level: 4, ivs: uniformIvs(8), shiny: false, x: 1, y: 1, skills: [] });
+  const boss = allyFromOffer({ nextId: 1 }, offer("tamezuchi"));
+  const plain = (/** @type {number} */ level) => monsterStats({ species: "tamezuchi", ivs: uniformIvs(8), level });
+  for (const level of [4, 9]) {
+    const now = monsterStats({ ...boss, level });
+    assert.equal(now.hp, Math.round(Math.floor(plain(level).hp * MIDBOSS_ALLY.power) * MIDBOSS_ALLY.hpRate));
+    assert.equal(now.atk, Math.floor(plain(level).atk * MIDBOSS_ALLY.power));
+    assert.ok(now.def >= plain(level).def && now.spd === plain(level).spd);
+  }
+  assert.equal(boss.hp, monsterStats(boss).hp, "満タンで加わる");
+  assert.deepEqual(monsterStats(allyFromOffer({ nextId: 1 }, offer("iwaguma"))), monsterStats({ species: "iwaguma", ivs: uniformIvs(8), level: 4 }));
 });
