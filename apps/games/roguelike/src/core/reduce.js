@@ -28,7 +28,6 @@ import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
-
 export { createGame };
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -98,6 +97,7 @@ export { createGame };
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）
  * @property {number} [look] この階の景色の見た目違い（0 はもとの色。data/themes の themeKey）
  * @property {string[]} [pastThemes] この冒険で出た景色の id（同じ景色を二度出さない）
+ * @property {Record<string, number>} [spawned] 種族 id → 出た数（多いほど次に出にくい。前の階の分は減らして持ち越す。GD 146 章）
  * @property {import("./boss-ai.js").Candle[]} candles ボス部屋の燭台（燭台のボスの階だけ。ほかは空。GD 25 章）
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */

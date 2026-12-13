@@ -199,15 +199,17 @@ export function speciesForFloor(floor, theme) {
 }
 
 /**
- * その階・景色で出る種族を重みで 1 つ選ぶ。景色の出やすい種族は SPAWN.nativeWeight、ほかは 1。rng は 1 回進む。
+ * その階・景色で出る種族を重みで 1 つ選ぶ。景色の出やすい種族は SPAWN.nativeWeight、ほかは 1。
+ * もう出た種族は 1 体ごとに重みが SPAWN.repeatRate 倍になる（GD 146 章）。rng は 1 回進む。
  * @param {Rng} rng
  * @param {number} floor
  * @param {string} theme
+ * @param {Readonly<Record<string, number>>} [spawned] 種族 id → もう出た数（state.spawned）
  * @returns {string}
  */
-export function pickSpecies(rng, floor, theme) {
+export function pickSpecies(rng, floor, theme, spawned = {}) {
   const ids = speciesForFloor(floor, theme);
-  const weights = ids.map((id) => (speciesById(id).themes ? SPAWN.nativeWeight : 1));
+  const weights = ids.map((id) => (speciesById(id).themes ? SPAWN.nativeWeight : 1) * SPAWN.repeatRate ** (spawned[id] ?? 0));
   let r = rng.float() * weights.reduce((a, w) => a + w, 0);
   for (let i = 0; i < ids.length; i++) {
     r -= weights[i];
@@ -231,7 +233,7 @@ export function rollLevel(rng, floor) {
  * どの 1 体も出たときにぬしになるかを決める（GD 32 章）。群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
  * なるべくプレイヤーのいない部屋を選ぶ。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
  * @param {Rng} rng
- * @param {{ floor: number, theme: string, nushiLure?: number, nushiScale?: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
+ * @param {{ floor: number, theme: string, spawned?: Record<string, number>, nushiLure?: number, nushiScale?: number, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
  * @param {number} [limit] 出してよい数（既定は SPAWN.max までの残り。最低 1）
  * @returns {Monster[]}
  */
@@ -248,7 +250,7 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
     if (taken(p) || visible.has(toIndex(p, map.width))) continue;
-    const species = pickSpecies(rng, state.floor, state.theme);
+    const species = pickSpecies(rng, state.floor, state.theme, state.spawned);
     /** @param {Point} at */
     const make = (at) => {
       const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor), power: foePower(state.floor) });

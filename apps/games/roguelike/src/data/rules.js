@@ -48,8 +48,8 @@ export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evad
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;
 
-/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数、景色の出やすい種族（Species.themes）の重み（GD 28 章） */
-export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3 });
+/** 敵の出現（GD 6.1）: 入場時の数、追加の間隔（ターン）、上限、Lv の振れ幅、最低 Lv、置き場所を探す回数、景色の出やすい種族（Species.themes）の重み（GD 28 章）、もう出た種族の重みに 1 体ごとに掛ける倍率と、次の階へ数を持ち越す割合（GD 146 章） */
+export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSpread: 1, minLevel: 1, placeAttempts: 30, nativeWeight: 3, repeatRate: 0.45, carryOver: 0.5 });
 
 /**
  * アイテムの追加出現（GD 72 章）: interval ターンごとに chance の確率で 1 つ。床のアイテムがその階の最初の最大数（data/dungeon.js の itemsMax）以上なら出さない。

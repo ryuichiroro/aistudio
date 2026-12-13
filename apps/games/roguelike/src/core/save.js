@@ -38,6 +38,7 @@ export function isSavedGame(v) {
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
   if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.candles) || !v.candles.every((c) => obj(c) && int(c.x) && int(c.y) && typeof c.lit === "boolean")) return false;
+  if (!(v.spawned === undefined || (obj(v.spawned) && Object.values(v.spawned).every((n) => typeof n === "number" && n >= 0)))) return false;
   if (!(v.counts === undefined || (Array.isArray(v.counts) && v.counts.every((n) => int(n) && /** @type {number} */ (n) > 0)))) return false;
   if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
   if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;

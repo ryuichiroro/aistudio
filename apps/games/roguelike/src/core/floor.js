@@ -58,6 +58,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.player.x = pos.x;
   draft.player.y = pos.y;
   draft.monsters = [];
+  draft.spawned = Object.fromEntries(Object.entries(draft.spawned ?? {}).map(([id, n]) => [id, n * SPAWN.carryOver])); // 前の階で会った種族も少し出にくい（GD 146 章）
   placeAlliesNearPlayer(draft);
   draft.items = placeItems(rng, map, pos, draft.floor);
   draft.recruitBonus = 0;
@@ -148,6 +149,9 @@ export function addMonster(draft, rng, limit) {
   const group = spawnMonsters(rng, draft, limit);
   draft.monsters.push(...group);
   draft.nextId += group.length;
+  const spawned = { ...draft.spawned };
+  for (const m of group) spawned[m.species] = (spawned[m.species] ?? 0) + 1;
+  draft.spawned = spawned;
   for (const m of group.filter((g) => g.nushi)) { // ぬしが現れた（GD 32 章）: ログと画面の知らせ
     pushLog(draft, MESSAGES.nushiOmen);
     pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id });
