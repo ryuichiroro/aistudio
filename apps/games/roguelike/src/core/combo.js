@@ -16,7 +16,7 @@ export function allyMayHit(m) {
 
 /**
  * 主人公か仲間が敵 m に当てたときの、ダメージの倍率（ログも出す。重なれば掛け算）。ダメージを与える前に呼ぶ（与えると眠りが覚めるので、眠りは最初の一撃だけ）。
- * 数えるのは攻撃で覚める眠り（ail.sleep）だけ。眠り粉や最初から眠っている敵の眠りは含まない。
+ * 数えるのは攻撃で覚める眠り（ail.sleep）だけ。最初から眠っている敵や、ひるみの「動けない」（m.sleep）は含まない。
  * @param {import("./reduce.js").GameState} draft
  * @param {import("./monster.js").Monster} m
  * @param {Readonly<import("../data/skills.js").Skill>} [skill] 通常の攻撃なら省く
@@ -36,7 +36,7 @@ export function comboRate(draft, m, skill) {
 }
 
 /**
- * 主人公か仲間のスキルが敵 m に当たる確率。pinned のスキルは、足止め中か眠っている敵に必ず当たる（眠り粉や、最初からの眠りも数える。GD 137 章）。
+ * 主人公か仲間のスキルが敵 m に当たる確率。pinned のスキルは、足止め中か眠っている敵に必ず当たる（ひるみや、最初からの眠りも数える。GD 137 章）。
  * @param {import("./monster.js").Monster} m
  * @param {Readonly<import("../data/skills.js").Skill>} skill
  * @returns {number | undefined} undefined なら基本の命中率

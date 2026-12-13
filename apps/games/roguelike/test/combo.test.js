@@ -63,7 +63,7 @@ test("渾身の一撃は、足止め中か眠っている敵に必ず当たる�
     return n;
   };
   for (const ail of [{ bind: 2 }, { sleep: 2 }]) assert.equal(hits({}, ail), 200);
-  assert.equal(hits({ sleep: 2 }), 200, "眠り粉");
+  assert.equal(hits({ sleep: 2 }), 200, "ひるみ");
   assert.equal(hits({ dormant: true }), 200, "最初から眠っている");
   for (const ail of [{}, { poison: 2 }]) assert.ok(hits({}, ail) > 130 && hits({}, ail) < 190);
 });

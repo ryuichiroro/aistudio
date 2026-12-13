@@ -1,4 +1,5 @@
 // アイテム（GD 9 章）: 拾う・使う。置くのは item-place.js。効果の種類ごとの処理はここ、種類と値は data/items.js。
+import { addAilment } from "./skills.js";
 import { addBoost } from "./buffs.js";
 import { addItem, canAdd, stacks, takeOne } from "./bag.js";
 import { inBounds, isDir, toIndex } from "@kit/grid";
@@ -177,7 +178,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
     case "sleep": {
       const foes = visibleFoes(draft);
       for (const m of foes) {
-        m.sleep = Math.max(m.sleep, turnsOn(item, m));
+        addAilment(m, "sleep", turnsOn(item, m), item.id); // 攻撃で覚める眠り（GD 147 章）
         pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "sleep" });
       }
       pushLog(draft, foes.length > 0 ? MESSAGES.slept(item.name, foes.length) : MESSAGES.nothingSeen(item.name));

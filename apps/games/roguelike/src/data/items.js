@@ -65,7 +65,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "honeycake", name: "蜜餅", description: "自分の HP と満腹度を 20 ずつ回復する", effect: "snack", amount: 20, weight: 6 }),
   Object.freeze({ id: "dozeball", name: "うたた寝玉", description: "向きを選んで投げる。まっすぐ 10 マスまでの最初の敵を 4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン。仲間は飛び越える）", effect: "lull", amount: 0, turns: 4, strongTurns: 2, range: 10, weight: 6 }),
   Object.freeze({ id: "thunder", name: "轟きの札", description: "見えている敵すべてに 20 ダメージ", effect: "blast", amount: 20, weight: 4, rarity: "legendary" }),
-  Object.freeze({ id: "dust", name: "眠り粉", description: "見えている敵すべてが 5 ターン動けなくなる（中ボス・ボスは 2 ターン）", effect: "sleep", amount: 0, turns: 5, strongTurns: 2, weight: 4, rarity: "legendary" }),
+  Object.freeze({ id: "dust", name: "眠り粉", description: "見えている敵すべてを 5 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン）", effect: "sleep", amount: 0, turns: 5, strongTurns: 2, weight: 4, rarity: "legendary" }),
   Object.freeze({ id: "incense", name: "奮い立ちの香", description: "30 ターンの間、自分と仲間の攻撃が 1.5 倍になる", effect: "boost", amount: 1.5, turns: 30, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "leap", name: "跳び札", description: "同じ階の空いた床へどこかに跳ぶ（仲間はあとで追いつく）", effect: "warp", amount: 0, weight: 3 }),
   Object.freeze({ id: "flute", name: "招き笛", description: "この階にいる間、倒したモンスターが仲間になりやすくなる（+25%）", effect: "recruit", amount: 0.25, weight: 5, rarity: "rare" }),

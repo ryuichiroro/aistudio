@@ -100,7 +100,7 @@ test("眠り粉: 中ボスとボスには短い", () => {
   const s = setup("@..k...m.", ["dust"]);
   s.monsters[0].home = { x: 4, y: 1 };
   const after = reduce(s, { type: "use", index: 0 });
-  const by = (/** @type {string} */ id) => after.monsters.find((m) => m.species === id)?.sleep;
+  const by = (/** @type {string} */ id) => after.monsters.find((m) => m.species === id)?.ail.sleep;
   assert.equal(by("karatoge"), (item.strongTurns ?? 0) - 1);
   assert.equal(by("mokori"), (item.turns ?? 0) - 1);
 });

@@ -80,11 +80,14 @@ test("眠り粉: 見えている敵が決まったターン動けず、1 ター�
   const s = withItems(["#########", "#@m.....#", "#.......#", "#.......#", "#########"], ["dust"], { ...ROOM, level: 9 });
   const slept = reduce(s, { type: "use", index: 0 });
   const turns = itemById("dust").turns ?? 0;
-  assert.equal(slept.monsters[0].sleep, turns - 1, "使ったターンの敵の番で 1 減る");
+  assert.equal(slept.monsters[0].ail.sleep, turns - 1, "使ったターンの敵の番で 1 減る");
   let t = slept;
   for (let i = 0; i < turns - 1; i++) t = reduce(t, { type: "wait" });
   assert.equal(t.player.hp, s.player.hp, "眠っている間は攻撃してこない");
-  assert.equal(t.monsters[0].sleep, 0);
+  assert.equal(t.monsters[0].ail.sleep, 0);
+  const hit = reduce({ ...slept, player: { ...slept.player, x: slept.monsters[0].x - 1 } }, { type: "attack", dir: "e" });
+  assert.ok(hit.events.some((e) => e.kind === "attack"));
+  if (hit.monsters[0]) assert.equal(hit.monsters[0].ail.sleep, 0, "打つと起きる（GD 147 章）");
   assert.ok(slept.events.some((e) => e.kind === "effect" && e.effect === "sleep"));
 });
 
