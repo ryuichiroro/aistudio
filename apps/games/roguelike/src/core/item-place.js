@@ -1,5 +1,5 @@
 // アイテムの種類を選ぶ・階に置く（GD 9・71・108 章）。種類と値は data/items.js、数は data/dungeon.js。
-import { ITEMS, ITEM_SWAPS, RARITIES, RARITY_RATES, itemById, itemWeight } from "../data/items.js";
+import { ITEMS, ITEM_SWAPS, PLAIN_GEAR_RATE, RARITIES, RARITY_RATES, itemById, itemWeight } from "../data/items.js";
 import { FLOORS } from "../data/rules.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
@@ -26,6 +26,9 @@ export function rollItemKind(rng, floor = 1) {
 const SWAP_POOL = ITEMS.filter((i) => i.rarity === "rare" && i.effect !== "equip" && i.effect !== "food" && i.weight > 0);
 /** コモンの装備の代わりに出るもの: レアの装備（GD 150 章） */
 const SWAP_GEAR = ITEMS.filter((i) => i.rarity === "rare" && i.effect === "equip" && i.weight > 0);
+/** コモンの装備か @param {Readonly<import("../data/items.js").ItemKind>} i */
+const isPlainGear = (i) => i.effect === "equip" && i.rarity === undefined && i.weight > 0;
+const PLAIN_GEAR = ITEMS.filter(isPlainGear);
 /** そのコモンの代わりの候補 @param {string} id */
 const swapPool = (id) => (itemById(id).effect === "equip" ? SWAP_GEAR : SWAP_POOL);
 
@@ -117,6 +120,7 @@ function rollIndex(rng, weights) {
 /**
  * 1 階分のアイテムを置く。行き止まりの奥（map.nooks）と、どの部屋にも 1 つずつ（GD 108 章）。階段・avoid・ほかのアイテムとは重ねない。
  * 階ごとの表の数まではふつうの確率で選び、それを超えた分の部屋のアイテムはコモンだけにする。表の数に足りなければ、部屋の床に足す。
+ * 最後に、置いたコモンの装備が PLAIN_GEAR_RATE 倍になるよう、コモンの装備を足す（ほかのアイテムは減らさない。GD 152 章）。
  * @param {Rng} rng
  * @param {import("./dungeon.js").DungeonMap} map
  * @param {Point} avoid プレイヤーの位置
@@ -133,14 +137,18 @@ export function placeItems(rng, map, avoid, floor = 1) {
     const p = freeFloorIn(rng, map, r, [avoid, ...items]);
     if (p) items.push({ kind: items.length < count ? rollItemKind(rng, floor) : rollCommon(rng, floor), x: p.x, y: p.y });
   }
-  for (let n = items.length; n < count; n++) {
+  /** 空いた床を探して 1 つ置く @param {() => string} roll */
+  const scatter = (roll) => {
     for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
       const p = randomPointInRoom(rng, rng.pick(map.rooms));
       const taken = (p.x === avoid.x && p.y === avoid.y) || tileAt(map, p) !== TILE.floor || items.some((it) => it.x === p.x && it.y === p.y);
       if (taken) continue;
-      items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
-      break;
+      items.push({ kind: roll(), x: p.x, y: p.y });
+      return;
     }
-  }
+  };
+  for (let n = items.length; n < count; n++) scatter(() => rollItemKind(rng, floor));
+  const extra = items.filter((it) => isPlainGear(itemById(it.kind))).length * (PLAIN_GEAR_RATE - 1);
+  for (let n = 0; n < extra; n++) scatter(() => PLAIN_GEAR[rollIndex(rng, PLAIN_GEAR.map((i) => itemWeight(i, floor)))].id);
   return items;
 }

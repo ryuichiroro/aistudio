@@ -5,7 +5,8 @@ import { playerPower } from "../src/core/effective.js";
 import { critChance, evadeChance, hitChance } from "../src/core/gear-effects.js";
 import { itemOdds } from "../src/core/item-place.js";
 import { TRADE_GEAR } from "../src/data/gear-more.js";
-import { ITEMS, itemById } from "../src/data/items.js";
+import { createGame } from "../src/core/reduce.js";
+import { ITEMS, PLAIN_GEAR_RATE, itemById } from "../src/data/items.js";
 import { CARD_TEXT } from "../src/data/monster-card.js";
 import { TEXT } from "../src/data/view.js";
 import { fromAscii } from "./helpers.js";
@@ -50,4 +51,17 @@ test("1〜2 階だけに出る。コモンの装備全体の量は増えてい�
   for (const g of TRADE_GEAR) for (let f = 1; f <= 5; f++) assert.equal(itemOdds(g, f) > 0, f <= 2, `${g.id} ${f}F`);
   const all = ITEMS.filter((i) => i.effect === "equip" && !i.rarity && i.weight > 0).reduce((n, i) => n + itemOdds(i, 1), 0);
   assert.ok(Math.abs(all - 0.15) < 0.001, `${all}`);
+});
+
+test("階に置くコモンの装備は 2 倍: いつも偶数個で、重ならない床に置かれる。3 階からは増えない（GD 152 章）", () => {
+  let total = 0;
+  for (let seed = 1; seed <= 100; seed++) for (const floor of [1, 2, 3]) {
+    const s = createGame(seed, { startFloor: floor });
+    const n = s.items.filter((it) => itemById(it.kind).effect === "equip" && !itemById(it.kind).rarity).length;
+    assert.equal(n % PLAIN_GEAR_RATE, 0, `seed ${seed} ${floor}F`);
+    if (floor === 3) assert.equal(n, 0);
+    total += n;
+    assert.equal(new Set(s.items.map((it) => `${it.x},${it.y}`)).size, s.items.length);
+  }
+  assert.ok(total > 0);
 });
