@@ -11,12 +11,12 @@
  */
 /**
  * 専用の中ボス。floors 出てくる階、weight 選ばれる重み、line 気づいたときの台詞、drops 落とす装備（id と重み。必ず 1 つ落とす。GD 70 章）。
- * split: splitAt。summon: interval・minions。blink: cooldown。web: interval ターンごとに count 本（radius マス以内、最大 max 本）。
+ * split: splitAt・splitHp（分かれたあとの最大 HP の割合。満タンで始まる）。summon: interval・minions。blink: cooldown。web: interval ターンごとに count 本（radius マス以内、最大 max 本）。
  * mimic: disguise 化けるアイテムの id。mirror: interval（向きを変える間隔）。glutton: heal（食べて回復する割合）・grow（食べるたびの能力の倍率）・turns（飲み込む長さ）・cooldown。
  * bloom: count（芽の数）・turns（咲くまで）・heal。burrow: up（地上のターン）・down（潜るターン）・power（浮かんだときの一撃の倍率）。shade: power（影の攻撃の倍率）・interval（散った影が戻るまで）。
  * charge: turns（ためるターン）・power・radius・breakAt（ためている間にこの割合の最大 HP を削るとひるむ）・stun。puppet: interval・turns・range
  * @typedef {Readonly<{ species: string, style: MidBossStyle, floors: Readonly<{ min: number, max: number }>, weight: number, line: string,
- *   drops: readonly Readonly<{ id: string, weight: number }>[], splitAt?: number, interval?: number, minions?: number, cooldown?: number,
+ *   drops: readonly Readonly<{ id: string, weight: number }>[], splitAt?: number, splitHp?: number, interval?: number, minions?: number, cooldown?: number,
  *   count?: number, radius?: number, max?: number, disguise?: string, heal?: number, grow?: number, turns?: number,
  *   up?: number, down?: number, power?: number, breakAt?: number, stun?: number, range?: number }>} UniqueMidBoss
  */
@@ -29,7 +29,7 @@ const drops = (...list) => Object.freeze(list.map(([id, weight]) => Object.freez
 /** @type {readonly UniqueMidBoss[]} */
 export const UNIQUE_MIDBOSSES = Object.freeze([
   // 1 階
-  Object.freeze({ species: "wakaremochi", style: "split", floors: on(1), weight: 1, splitAt: 0.5,
+  Object.freeze({ species: "wakaremochi", style: "split", floors: on(1), weight: 1, splitAt: 0.5, splitHp: 0.5,
     line: "ぺたり。ちぎっても　ちぎっても　もちはもち……", drops: drops(["cloudcoat", 3], ["scale", 2], ["healring", 2]) }),
   Object.freeze({ species: "itomakigumo", style: "web", floors: on(1), weight: 1, interval: 3, count: 2, radius: 2, max: 8,
     line: "しゅるしゅる……　ここは　わたしの　巣", drops: drops(["anklet", 3], ["frostwhip", 2], ["thorncloak", 1]) }),

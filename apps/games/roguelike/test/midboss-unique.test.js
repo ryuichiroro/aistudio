@@ -63,12 +63,14 @@ test("選ばれ方: 同じ乱数なら同じ。その階の 3 体だけから選
 
 test("分裂: HP が半分以下になると同じ持ち場の 2 体に分かれ（1 回だけ）、全部倒すまで封印は解けず、最後の 1 体が落とす", () => {
   let s = withBoss("wakaremochi", { x: 6, y: 2 });
+  const whole = monsterStats(s.monsters[0]).hp;
   const boss = s.monsters[0];
   boss.alert = 0;
   boss.hp = Math.floor(monsterStats(boss).hp * 0.5);
   s = reduce(s, { type: "wait" });
   assert.equal(s.monsters.length, 2);
   assert.ok(s.monsters.every((m) => m.home && m.home.x === 6 && m.home.y === 2 && m.split));
+  for (const m of s.monsters) assert.deepEqual([m.hp, Math.abs(monsterStats(m).hp - whole / 2) <= 0.5], [monsterStats(m).hp, true], "最大 HP は半分で、満タン");
   assert.match(s.log.join("\n"), /2 つに分かれた/);
   s = reduce(s, { type: "wait" });
   assert.equal(s.monsters.length, 2, "2 回目は分かれない");

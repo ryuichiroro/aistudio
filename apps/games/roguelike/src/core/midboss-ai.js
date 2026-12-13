@@ -43,7 +43,7 @@ export function midBossLine(draft, m) {
 
 /**
  * 専用の中ボスの戦い方。気づいたあとだけ動く。このターンの行動を使ったら true。
- * split: HP が splitAt 以下になったら、同じ持ち場を持つもう 1 体に分かれる（1 回だけ。どちらも倒すまで封印は解けない）。
+ * split: HP が splitAt 以下になったら、同じ持ち場を持つもう 1 体に分かれる（1 回だけ。どちらも最大 HP が元の splitHp 倍になり、満タンで始まる。どちらも倒すまで封印は解けない）。
  * summon: interval ターンごとに、隣の空いた床へその階の種族の手下を呼ぶ（minions 体まで）。
  * blink: 隣に相手が来たら、持ち場から leash 以内で相手からいちばん遠い空いた床へワープする（cooldown ターンに 1 回）。
  * @param {GameState} draft
@@ -60,6 +60,8 @@ export function uniqueTurn(draft, rng, m) {
     m.split = true;
     const cell = fitBeside(draft, m, sizeOf(m));
     if (!cell) return false;
+    m.hpRate = (m.hpRate ?? 1) * (u.splitHp ?? 1);
+    m.hp = monsterStats(m).hp;
     draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, goal: null, skills: m.skills.map((s) => ({ ...s })), ail: noAilments(), buff: null, home: { ...m.home } });
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSplit(monsterName(m)));
