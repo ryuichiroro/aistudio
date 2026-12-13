@@ -4,7 +4,7 @@ import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { createMonster } from "../src/core/monster.js";
 import { initialSkills, rollLearn, tickStatus } from "../src/core/skills.js";
-import { chooseSkill, inLine } from "../src/core/skill-ai.js";
+import { chooseSkill, inLine, useSkill } from "../src/core/skill-ai.js";
 import { allyGainExp, expForNext } from "../src/core/progress.js";
 import { unitPower } from "../src/core/effective.js";
 import { LEARNSETS, SKILLS, SKILL_RULES, skillById } from "../src/data/skills.js";
@@ -191,4 +191,21 @@ test("1 階の敵は防御の上がるスキルを使わない。2 階からは�
   }
   assert.equal(used(1, "rally"), true, "攻撃だけなら使う");
   assert.equal(used(1, "shell", true), true, "仲間は使う");
+});
+
+test("敵の防御アップだけ、続くターンが 1 短く、クールタイムが 1 長い（GD 104 章）", () => {
+  const use = (/** @type {string} */ id, /** @type {boolean} */ enemy) => {
+    const s = fromAscii(["#######", "#@M.m.#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+    const unit = enemy ? s.monsters[0] : s.allies[0];
+    unit.skills = slots([id]);
+    useSkill(s, createRng(1), unit, { slot: 0, targets: [unit] }, enemy);
+    return [unit.buff?.turns, unit.skills[0].cd];
+  };
+  for (const id of ["shell", "silverward", "nightdance"]) {
+    const { turns = 0, cooldown } = skillById(id);
+    assert.deepEqual(use(id, true), [turns - 1, cooldown + 1], id);
+    assert.deepEqual(use(id, false), [turns, cooldown], `${id} 仲間`);
+  }
+  const rally = skillById("rally");
+  assert.deepEqual(use("rally", true), [rally.turns, rally.cooldown], "攻撃だけのものは変わらない");
 });

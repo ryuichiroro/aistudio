@@ -63,7 +63,7 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
  */
 export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
   const noGuard = state.floor < SKILL_RULES.foeGuardFrom && state.monsters.includes(/** @type {Monster} */ (user)); // 浅い階の敵は、防御の上がるスキルを使わない（GD 103 章）
-  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && (r.skill.buff?.def ?? 1) > 1));
+  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)));
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
   const adjacent = seen.filter((f) => canReach(state.map, user, f));
@@ -147,7 +147,8 @@ function clearLine(state, from, to, range, foes) {
 export function useSkill(draft, rng, user, choice, isEnemy) {
   const slot = user.skills[choice.slot];
   const skill = skillById(slot.id);
-  slot.cd = cooldownOf(user, skill.cooldown, skill.steady);
+  const foeGuard = isEnemy && raisesGuard(skill) ? SKILL_RULES.foeGuard : { turns: 0, cooldown: 0 }; // 敵の防御アップは短く、間もあく（GD 104 章）
+  slot.cd = cooldownOf(user, skill.cooldown + foeGuard.cooldown, skill.steady);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {
@@ -162,7 +163,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         break;
       }
       case "buff":
-        addBuff(t, { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: skill.turns ?? 1 });
+        addBuff(t, { atk: skill.buff?.atk ?? 1, def: skill.buff?.def ?? 1, turns: Math.max(1, (skill.turns ?? 1) + foeGuard.turns) });
         pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "boost" });
         pushLog(draft, MESSAGES.skillBuff(name));
         break;
@@ -190,6 +191,11 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
     }
   }
+}
+
+/** 防御の上がるスキルか @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */
+function raisesGuard(skill) {
+  return (skill.buff?.def ?? 1) > 1;
 }
 
 /**
