@@ -66,9 +66,7 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
       if (!m.rise) continue;
       ctx.globalAlpha = r.alpha;
       ctx.fillStyle = r.color;
-      for (const c of riseCells(state, m)) if (isVisible(c.x, c.y)) ctx.fillRect(c.x * cell, c.y * cell, cell, cell); // 一撃の当たるマス（GD 127 章）。浮かぶマスは重ねて濃くする
-      if (!isVisible(m.rise.x, m.rise.y)) continue;
-      ctx.fillRect(m.rise.x * cell, m.rise.y * cell, cell * sizeOf(m), cell * sizeOf(m));
+      for (const c of riseCells(state, m)) if (isVisible(c.x, c.y)) ctx.fillRect(c.x * cell, c.y * cell, cell, cell); // 一撃の当たるマスをすべて同じ濃さで（GD 127 章）
     }
   }
   ctx.globalAlpha = 1;
