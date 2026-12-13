@@ -5,6 +5,15 @@
 /** @param {Omit<ItemKind, "effect">} item @returns {Readonly<ItemKind>} */
 const gear = (item) => Object.freeze({ ...item, ...(item.bonus ? { bonus: Object.freeze({ ...item.bonus }) } : {}), effect: "equip" });
 
+/** 何かを犠牲にして、ほかのコモンより強いコモンの装備（GD 151 章。1〜2 階だけに出る。data/items.js の ITEM_SWAPS） @type {readonly Readonly<ItemKind>[]} */
+export const TRADE_GEAR = Object.freeze([
+  gear({ id: "stonemaul", name: "石くれの大槌", description: "武器。攻撃 +5、速さ −2（素早い敵に 2 回動かれやすくなる）", slot: "weapon", bonus: { atk: 5, spd: -2 }, amount: 0, weight: 2 }),
+  gear({ id: "rustsword", name: "錆びた大剣", description: "武器。攻撃 +5、運 −6（会心 −6%、命中と回避 −3%）", slot: "weapon", bonus: { atk: 5, luk: -6 }, amount: 0, weight: 2 }),
+  gear({ id: "platevest", name: "鉄板の胴着", description: "防具。防御 +5、速さ −2（素早い敵に 2 回動かれやすくなる）", slot: "armor", bonus: { def: 5, spd: -2 }, amount: 0, weight: 2 }),
+  gear({ id: "patchcoat", name: "継ぎはぎの厚着", description: "防具。防御 +3、最大 HP +12、運 −6（会心 −6%、命中と回避 −3%）", slot: "armor", bonus: { def: 3, hp: 12, luk: -6 }, amount: 0, weight: 2 }),
+  gear({ id: "weightband", name: "重り石の腕輪", description: "装飾。最大 HP +15、速さ −2（素早い敵に 2 回動かれやすくなる）", slot: "accessory", bonus: { hp: 15, spd: -2 }, amount: 0, weight: 2 }),
+]);
+
 /** @type {readonly Readonly<ItemKind>[]} */
 export const MORE_GEAR = Object.freeze([
   // 武器

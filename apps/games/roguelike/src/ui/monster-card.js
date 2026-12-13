@@ -90,7 +90,7 @@ function statTable(rows) {
   el.append(text("", {}), ivHead, text(CARD_TEXT.columnStat, { color: THEME.muted, gridColumn: "5 / 7" }));
   for (const r of rows) {
     const value = text(r.value, {});
-    if (r.bonus) value.append(text(` ${r.bonus}`, { color: THEME.success, fontSize: "0.85em" }));
+    if (r.bonus) value.append(text(` ${r.bonus}`, { color: r.bonus.startsWith("(−") ? THEME.danger : THEME.success, fontSize: "0.85em" }));
     el.append(text(r.label, { color: THEME.muted }), text(r.stars, {}), text(String(r.iv), { textAlign: "right" }), diffMark(r.ivDiff), value, diffMark(r.valueDiff));
   }
   return el;

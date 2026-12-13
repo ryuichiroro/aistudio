@@ -201,7 +201,7 @@ export const TEXT = Object.freeze({
   equipSlots: Object.freeze({ weapon: "武器", armor: "防具", accessory: "装飾" }),
   equipNone: "なし",
   /** @param {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} bonus */
-  bonusText: (bonus) => [bonus.atk ? `攻撃 ${signed(bonus.atk)}` : "", bonus.def ? `防御 ${signed(bonus.def)}` : "", bonus.hp ? `最大 HP +${bonus.hp}` : "", bonus.spd ? `速さ +${bonus.spd}` : "", bonus.luk ? `運 +${bonus.luk}` : ""].filter(Boolean).join(" "),
+  bonusText: (bonus) => [bonus.atk ? `攻撃 ${signed(bonus.atk)}` : "", bonus.def ? `防御 ${signed(bonus.def)}` : "", bonus.hp ? `最大 HP ${signed(bonus.hp)}` : "", bonus.spd ? `速さ ${signed(bonus.spd)}` : "", bonus.luk ? `運 ${signed(bonus.luk)}` : ""].filter(Boolean).join(" "),
   unequipButton: "外す",
   /** @param {string} item */
   equipWho: (item) => `${item}をだれに装備する？`,

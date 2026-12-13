@@ -1,6 +1,6 @@
 // アイテムと装備品（GD 9 章・9.1）。増やすときはここに 1 件足し、絵を data/sprites に足す。効果の種類ごとの処理は core/items.js・core/equipment.js。
 
-import { MORE_GEAR } from "./gear-more.js";
+import { MORE_GEAR, TRADE_GEAR } from "./gear-more.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
 import { LORD_GEAR } from "./lord-gear.js";
 
@@ -71,10 +71,10 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "leap", name: "跳び札", description: "同じ階の空いた床へどこかに跳ぶ（仲間はあとで追いつく）", effect: "warp", amount: 0, weight: 3 }),
   Object.freeze({ id: "flute", name: "招き笛", description: "この階にいる間、倒したモンスターが仲間になりやすくなる（+25%）", effect: "recruit", amount: 0.25, weight: 5, rarity: "rare" }),
   Object.freeze({ id: "chart", name: "見通しの紙", description: "この階の地形をすべて明らかにする", effect: "reveal", amount: 0, weight: 3 }),
-  Object.freeze({ id: "club", name: "樫の棍", description: "武器。攻撃 +3", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 3 }), amount: 0, weight: 9 }),
+  Object.freeze({ id: "club", name: "樫の棍", description: "武器。攻撃 +3", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 3 }), amount: 0, weight: 4 }),
   Object.freeze({ id: "dagger", name: "鋼の短刀", description: "武器。攻撃 +6", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), amount: 0, weight: 12, rarity: "rare" }),
   Object.freeze({ id: "greatsword", name: "黒鉄の大剣", description: "武器。攻撃 +11", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 11 }), amount: 0, weight: 3, rarity: "legendary" }),
-  Object.freeze({ id: "vest", name: "革の胸当て", description: "防具。防御 +3", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), amount: 0, weight: 9 }),
+  Object.freeze({ id: "vest", name: "革の胸当て", description: "防具。防御 +3", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), amount: 0, weight: 4 }),
   Object.freeze({ id: "scale", name: "鱗の鎧", description: "防具。防御 +6", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 6 }), amount: 0, weight: 12, rarity: "rare" }),
   Object.freeze({ id: "ironmail", name: "黒鉄の鎧", description: "防具。防御 +11", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 11 }), amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "sash", name: "腹持ちの帯", description: "装飾。パーティの誰かが着けていれば、満腹度の減りが半分になる", effect: "equip", slot: "accessory", special: "slowHunger", amount: 2, weight: 3, rarity: "rare" }),
@@ -115,6 +115,7 @@ export const ITEMS = Object.freeze([
   // 運が上がる装飾（GD 54 章。説明の % は LUCK から）
   Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心 +6%、命中と回避 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, rarity: "rare" }),
   Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、命中と回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, rarity: "legendary" }),
+  ...TRADE_GEAR, // 何かを犠牲にするコモンの装備（GD 151 章）
   ...MORE_GEAR, // 個性のある装備（GD 70 章）
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
   ...LORD_GEAR, // ぬし専用モンスターが落とす装備（GD 91 章）
@@ -135,7 +136,7 @@ export const RARITY_RATES = Object.freeze([
 /** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: handy 序盤を助けるコモン（GD 142 章） / early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 2 階までの薬草 / late 3 階から薬草の代わりに出る上薬草（GD 130 章） */
 export const ITEM_FADES = Object.freeze({
   handy: Object.freeze({ ids: Object.freeze(["honeycake", "dozeball"]), rates: Object.freeze([1, 0.85, 0.7, 0.5, 0.35]) }),
-  early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
+  early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest", ...TRADE_GEAR.map((g) => g.id)]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
   middle: Object.freeze({ ids: Object.freeze(["dagger", "scale"]), rates: Object.freeze([1, 1, 0.8, 0.5, 0.3]) }),
   mild: Object.freeze({ ids: Object.freeze(["piercer", "thunder", "burstball"]), rates: Object.freeze([1, 1, 0.75, 0.5, 0.35]) }),
   herb: Object.freeze({ ids: Object.freeze(["herb"]), rates: Object.freeze([1, 1, 0, 0, 0]) }),
@@ -148,6 +149,7 @@ export const ITEM_SWAPS = Object.freeze(/** @type {Record<string, readonly numbe
   clearleaf: Object.freeze([1, 0.65, 0.45, 0.35, 0.3]),
   club: Object.freeze([1, 1, 0, 0, 0]),
   vest: Object.freeze([1, 1, 0, 0, 0]),
+  ...Object.fromEntries(TRADE_GEAR.map((g) => [g.id, Object.freeze([1, 1, 0, 0, 0])])),
 }));
 
 /**

@@ -30,7 +30,7 @@ export const CARD_TEXT = Object.freeze({
   ivTotal: (total) => `個体値の合計 ${total}`,
   statLabels: Object.freeze({ hp: "HP", atk: "攻撃", def: "防御", spd: "速さ", luk: "運" }),
   /** @param {number} bonus 装備の補正（0 なら空） */
-  bonus: (bonus) => (bonus > 0 ? `(+${bonus})` : ""),
+  bonus: (bonus) => (bonus > 0 ? `(+${bonus})` : bonus < 0 ? `(−${-bonus})` : ""),
   columnIv: "個体値",
   columnStat: "能力値",
   skills: "スキル",

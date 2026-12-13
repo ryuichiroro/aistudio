@@ -84,7 +84,8 @@ test("どの種族も運を持つ（大ボスは 0）。運の装飾の説明は
   assert.ok(gear.length >= 3);
   for (const i of gear) {
     const luk = i.bonus?.luk ?? 0;
-    assert.ok(i.description.includes(`会心 +${luk * LUCK.crit * 100}%、命中と回避 +${luk * LUCK.evade * 100}%`), i.id);
+    const sign = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
+    assert.ok(i.description.includes(`会心 ${sign(luk * LUCK.crit * 100)}%、命中と回避 ${sign(luk * LUCK.evade * 100)}%`), i.id);
     const s = room();
     const before = allyPower(s.allies[0]).luk;
     s.allies[0].equipment[/** @type {"weapon" | "armor" | "accessory"} */ (i.slot)] = i.id;

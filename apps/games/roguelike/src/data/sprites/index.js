@@ -78,6 +78,7 @@ import { LORD_SPRITES } from "./lords.js";
 import { LORD_GEAR_SPRITES, LORD_GEAR_WORN } from "./lord-gear.js";
 import { MORE_MONSTER_SPRITES2 } from "./more-monsters2.js";
 import { MORE_GEAR_SPRITES, MORE_GEAR_WORN } from "./gear4.js";
+import { TRADE_GEAR_SPRITES, TRADE_GEAR_WORN } from "./gear5.js";
 import { NUSHI_GEAR_SPRITES, NUSHI_GEAR_WORN } from "./nushi-gear.js";
 import { WAYPOINT, WAYPOINT_LIT_PALETTE, WAYPOINT_DARK_PALETTE, WAYPOINT_SEEN_PALETTE } from "./waypoint.js";
 import * as G from "./gear.js";
@@ -156,7 +157,7 @@ export const HERO_START_FACING = "s";
 export const HERO_TIMING = Object.freeze({ walkFrameMs: 140, walkHoldMs: 280 });
 
 /** 装備 id → 主人公に重ねる絵（GD 18 章） @type {Readonly<Record<string, WornArt>>} */
-export const WORN_GEAR = Object.freeze({ ...WORN, ...MORE_GEAR_WORN, ...NUSHI_GEAR_WORN, ...LORD_GEAR_WORN });
+export const WORN_GEAR = Object.freeze({ ...WORN, ...MORE_GEAR_WORN, ...TRADE_GEAR_WORN, ...NUSHI_GEAR_WORN, ...LORD_GEAR_WORN });
 
 /** 種族 id → 絵 @type {Readonly<Record<string, MonsterSprite>>} */
 export const MONSTER_SPRITES = Object.freeze({
@@ -288,6 +289,7 @@ export const ITEM_SPRITES = Object.freeze({
   talisman: G2.TALISMAN_SPRITE,
   nushilure: G2.NUSHILURE_SPRITE,
   ...MORE_GEAR_SPRITES,
+  ...TRADE_GEAR_SPRITES,
   ...NUSHI_GEAR_SPRITES,
   ...LORD_GEAR_SPRITES,
 });

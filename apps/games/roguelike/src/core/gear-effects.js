@@ -90,7 +90,7 @@ export function cooldownOf(unit, cooldown, steady = false) {
 export function critChance(state, unit) {
   const inParty = "equipment" in unit;
   if (!inParty && !unit.nushi) return 0;
-  return Math.min(LUCK.critMax, unitPower(state, unit).luk * LUCK.crit) + (inParty ? specialAmount(unit.equipment, "crit") : 0) + passiveAmount(unit, "crit");
+  return Math.max(0, Math.min(LUCK.critMax, unitPower(state, unit).luk * LUCK.crit) + (inParty ? specialAmount(unit.equipment, "crit") : 0) + passiveAmount(unit, "crit")); // 運が負なら、ほかの会心率も減る（GD 151 章）
 }
 
 /**
@@ -102,7 +102,7 @@ export function critChance(state, unit) {
 export function evadeChance(state, unit) {
   const asleep = unit.ail.sleep > 0 || ("sleep" in unit && (unit.sleep > 0 || unit.dormant === true));
   const luck = asleep ? 0 : Math.min(LUCK.evadeMax, unitPower(state, unit).luk * LUCK.evade);
-  return luck + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0) + passiveAmount(unit, "evade");
+  return Math.max(0, luck + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0) + passiveAmount(unit, "evade"));
 }
 
 /**

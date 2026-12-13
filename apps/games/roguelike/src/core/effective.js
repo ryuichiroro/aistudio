@@ -138,7 +138,7 @@ function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").B
  */
 export function withBonus(stats, equipment) {
   const bonus = equipBonus(equipment);
-  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: Math.max(0, stats.def + bonus.def), spd: stats.spd + bonus.spd, luk: stats.luk + bonus.luk };
+  return { ...stats, hp: stats.hp + bonus.hp, atk: stats.atk + bonus.atk, def: Math.max(0, stats.def + bonus.def), spd: Math.max(1, stats.spd + bonus.spd), luk: stats.luk + bonus.luk };
 }
 
 /**
