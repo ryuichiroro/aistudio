@@ -22,10 +22,10 @@ function withItems(inventory) {
   return { ...s, inventory };
 }
 
-test("上薬草: 薬草の 2 倍回復する、レアのアイテム（GD 129 章）", () => {
+test("上薬草: 薬草の 2 倍回復する、コモンのアイテム（GD 129・130 章）", () => {
   assert.deepEqual([itemById("herb").name, itemById("highherb").name], ["薬草", "上薬草"]);
   assert.equal(itemById("highherb").amount, itemById("herb").amount * 2);
-  assert.equal(itemById("highherb").rarity, "rare");
+  assert.equal(itemById("highherb").rarity, undefined);
   const s = fromAscii(["####", "#@.#", "####"]);
   s.player.level = 20;
   s.player.hp = 10;
