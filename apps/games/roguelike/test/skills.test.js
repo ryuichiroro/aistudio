@@ -209,3 +209,17 @@ test("敵の防御アップだけ、続くターンが 1 短く、クールタ�
   const rally = skillById("rally");
   assert.deepEqual(use("rally", true), [rally.turns, rally.cooldown], "攻撃だけのものは変わらない");
 });
+
+test("毒の 1 ターンの減りは、ふつうの敵 10%・主人公と仲間 8%・中ボス 6%。最低 2（GD 118 章）", () => {
+  const loss = (/** @type {"foe" | "party" | "strong"} */ who, /** @type {number} */ max) => {
+    const s = fromAscii(["#######", "#@...m#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+    const u = who === "party" ? s.player : s.monsters[0];
+    if (who === "strong") s.monsters[0].home = { x: 5, y: 1 };
+    u.hp = max;
+    u.ail = { sleep: 0, poison: 3, bind: 0 };
+    tickStatus(s, () => max);
+    return max - u.hp;
+  };
+  assert.deepEqual([loss("foe", 200), loss("party", 200), loss("strong", 200)], [20, 16, 12]);
+  assert.deepEqual([loss("foe", 12), loss("party", 12)], [2, 2]);
+});

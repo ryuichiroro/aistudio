@@ -209,9 +209,9 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
 
 /**
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
- * poison 毒の 1 ターンの減り（最大 HP × ratio、最低 min。HP 1 で止まる）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
+ * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスと大ボスとぬし専用モンスター。GD 118 章。HP 1 で止まる）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ ratio: 0.06, min: 1 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, min: 2 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
 
 /**
  * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップの選択肢に出る候補（覚えられる Lv）。候補から外した beckon・venomdrop などは、前に覚えた冒険の続きのために SKILLS には残す。

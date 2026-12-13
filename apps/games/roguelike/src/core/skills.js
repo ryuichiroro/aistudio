@@ -2,6 +2,7 @@
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { tickBuff } from "./buffs.js";
+import { isStrongFoe } from "./monster.js";
 import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -120,7 +121,9 @@ export function tickStatus(draft, maxHpOf) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);
     if (u.ail.poison > 0) {
-      const loss = Math.max(SKILL_RULES.poison.min, Math.floor(maxHpOf(u) * SKILL_RULES.poison.ratio));
+      const { foe, party, strong, min } = SKILL_RULES.poison;
+      const enemy = draft.monsters.find((m) => m === u);
+      const loss = Math.max(min, Math.round(maxHpOf(u) * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
       u.hp = Math.max(1, u.hp - loss);
       u.ail.poison -= 1;
     }
