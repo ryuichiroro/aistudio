@@ -51,6 +51,10 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy) {
     if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain));
     if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));
     if (alive(draft, t) && t.hp > 0) {
+      if (skill.stagger && !isEnemy) {
+        /** @type {Monster} */ (t).stagger = draft.turn;
+        pushLog(draft, TRICK_TEXT.staggered(nameOf(draft, t)));
+      }
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
       if (skill.push) pushAway(draft, user, t, skill.push);

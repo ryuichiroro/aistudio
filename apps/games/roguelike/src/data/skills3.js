@@ -37,6 +37,8 @@ export const TRICK_SKILLS = [
 
 /** 追加の効果のログ（name は受けた者か使った者の名前） */
 export const TRICK_TEXT = Object.freeze({
+  /** @param {string} name */
+  staggered: (name) => `${name}はひるんで動けない！`,
   /** @param {string} enemy */
   sleepStrike: (enemy) => `${enemy}の眠りの隙をついた！`,
   /** @param {string} enemy @param {string} skill */

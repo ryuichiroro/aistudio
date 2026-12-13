@@ -42,6 +42,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
  * @property {boolean} [split] 分裂する中ボスがもう分かれたか
  * @property {number} [by] 手下なら呼んだ中ボスの id
+ * @property {number} [stagger] ひるんだターン（state.turn）。そのターンは何もできない。攻撃を受けても続く（GD 144 章）
  * @property {boolean} [dormant] 眠っている（最初は眠っている種族。近づかれるか傷を負うと起きる。GD 28 章）
  * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
  * @property {boolean} [reborn] 特性の暁のよみがえりをもう使ったか（仲間は階が変わると戻る。GD 86 章）

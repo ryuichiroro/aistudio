@@ -6,6 +6,7 @@ import { allyAttack, playerAttack } from "../src/core/actions.js";
 import { createMonster } from "../src/core/monster.js";
 import { strikeWith } from "../src/core/skill-strike.js";
 import { COMBO } from "../src/data/rules.js";
+import { reduce } from "../src/core/reduce.js";
 import { skillById } from "../src/data/skills.js";
 import { fromAscii } from "./helpers.js";
 
@@ -77,4 +78,27 @@ test("敵の攻撃では増えない", () => {
   };
   assert.ok(taken({}) > 0);
   assert.equal(taken({ sleep: 3, poison: 3 }), taken({}));
+});
+
+test("足払い: 当たった敵はそのターン何もできない。仲間に打たれても、中ボスでも、速い敵でも同じ。次のターンは攻撃してくる（GD 144 章）", () => {
+  for (const strong of [false, true]) {
+    let landed = 0;
+    let struck = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = fromAscii(["######", "#@m..#", "#M...#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 2 }] });
+      Object.assign(s, { rngState: seed });
+      Object.assign(s.player, { hp: 9999, level: 1, skills: [{ id: "legsweep", cd: 0 }] });
+      Object.assign(s.monsters[0], { hp: 9999, level: 20, skills: [], ...(strong ? { home: { x: 2, y: 1 }, alert: 0 } : {}) });
+      s.allies[0].hp = 9999;
+      const t = reduce(s, { type: "skill", slot: 0, dir: "e" });
+      const byFoe = (/** @type {GameState} */ g) => g.events.filter((e) => e.kind === "attack" && e.attacker === s.monsters[0].id).length;
+      if (!t.events.some((e) => e.kind === "attack" && e.attacker === "player" && e.hit)) continue;
+      landed++;
+      assert.equal(byFoe(t), 0, `${seed}`);
+      assert.match(t.log.join("\n"), /ひるんで動けない/);
+      assert.ok(t.monsters[0].ail.bind > 0);
+      if (byFoe(reduce(t, { type: "wait" })) > 0) struck++;
+    }
+    assert.ok(landed > 20 && struck > 0, `${landed} ${struck}`);
+  }
 });

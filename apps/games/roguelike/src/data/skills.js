@@ -19,6 +19,7 @@ import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
+ * @property {boolean} [stagger] 当たった敵はひるみ、そのターンは何もできない（主人公が使う攻撃。GD 144 章）
  * @property {boolean} [pinned] 足止め中か眠っている敵には必ず当たる（味方が使ったときだけ。GD 137 章）
  * @property {Ailment} [prey] 相手がこの状態異常のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
@@ -138,7 +139,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "frostlance", name: "氷の大槍", kind: "ranged", power: 1.4, range: 3, prey: "bind", cooldown: 4, desc: "まっすぐ 3 マス先までの敵を氷の槍で突く（攻撃 ×1.4）。足止め中の敵にはダメージ 1.5 倍。味方越しにも届く" },
   { id: "boltthrust", name: "雷光突き", kind: "ranged", power: 1.5, range: 2, pierce: true, cooldown: 5, desc: "まっすぐ 2 マス先まで、並んだ敵すべてを雷で貫く（攻撃 ×1.5）" },
   { id: "venomstab", name: "毒牙突き", kind: "strike", power: 1.2, ail: "poison", turns: 5, strongTurns: 3, cooldown: 8, steady: true, desc: "隣の敵を突き（攻撃 ×1.2）、5 ターン毒にする（中ボス・ボスは 3 ターン）。クールタイムは縮まない" },
-  { id: "legsweep", name: "足払い", kind: "strike", power: 1.2, ail: "bind", turns: 4, strongTurns: 2, cooldown: 8, steady: true, desc: "隣の敵の足を払い（攻撃 ×1.2）、4 ターン足を止める（攻撃はできる。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
+  { id: "legsweep", name: "足払い", kind: "strike", power: 1.2, stagger: true, ail: "bind", turns: 4, strongTurns: 2, cooldown: 8, steady: true, desc: "隣の敵の足を払い（攻撃 ×1.2）、1 ターンひるませて何もできなくし、4 ターン足を止める（ひるんだあとは攻撃できる。中ボス・ボスの足止めは 2 ターン）。クールタイムは縮まない" },
   { id: "mistcut", name: "霞斬り", kind: "strike", power: 1.2, ail: "haze", turns: 5, strongTurns: 4, cooldown: 8, steady: true, desc: "隣の敵を斬り（攻撃 ×1.2）、5 ターンかすみにする（通常の攻撃が当たりにくい。中ボス・ボスは 4 ターン）。クールタイムは縮まない" },
   { id: "lullblow", name: "まどろみ打ち", kind: "strike", power: 1.0, ail: "sleep", turns: 4, strongTurns: 2, cooldown: 8, steady: true, desc: "隣の敵を打ち（攻撃 ×1.0）、4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
 ]).map((s) => Object.freeze(s)));

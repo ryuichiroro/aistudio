@@ -40,6 +40,7 @@ const MOVES = Object.freeze({ nearest: nearestVisible, stepToward: (/** @type {G
  */
 export function enemyTurn(draft, rng, m) {
   if (m.cramped) enlarge(draft, m); // 狭くて 1 マスのままだった大物（GD 51 章）
+  if (m.stagger === draft.turn) return; // 足払いのひるみ（GD 144 章）。速い敵の 2 回目も動けない
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
   if (dormantTurn(draft, m)) return;
