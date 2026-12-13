@@ -112,6 +112,16 @@ export function canUse(state, index, dir, target = "player") {
 }
 
 /**
+ * 使ってもターンが進まないアイテムか（data/items.js の quick。GD 148 章）。
+ * @param {GameState} state
+ * @param {number} index 持ち物の番号（canUse のとき）
+ * @returns {boolean}
+ */
+export function isQuick(state, index) {
+  return itemById(state.inventory[index]).quick === true;
+}
+
+/**
  * 持ち物の index 番目を使って効果を出し、持ち物から 1 つ減らす（canUse のときだけ呼ぶ）。
  * @param {GameState} draft
  * @param {Rng} rng

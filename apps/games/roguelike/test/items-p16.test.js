@@ -190,6 +190,10 @@ test("澄み鈴: 仲間のスキルがすぐ使えるようになる", () => {
   s.allies[0].skills = [{ id: "whirl", cd: 4 }, { id: "soothe", cd: 6 }];
   const after = reduce(s, { type: "use", index: 0 });
   assert.deepEqual(after.allies[0].skills.map((k) => k.cd), [0, 0]);
+  assert.deepEqual([after.turn, after.inventory.length, after.rngState], [s.turn, 0, s.rngState], "ターンは進まない（GD 148 章）");
+  assert.deepEqual(after.monsters, s.monsters, "敵は動かない");
+  const asleep = { ...s, player: { ...s.player, ail: { ...s.player.ail, sleep: 3 } } };
+  assert.equal(reduce(asleep, { type: "use", index: 0 }).inventory.length, 1, "眠っている間は使えない");
 });
 
 test("足したアイテムと装備の説明に、量・ターン・割合が書いてある", () => {

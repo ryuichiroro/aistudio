@@ -20,7 +20,7 @@ import { chooseLevel } from "./level-choice.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
-import { canDrop, canPickUp, canUse, dropItem, noticeFoot, pickUp, useItem } from "./items.js";
+import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
@@ -241,6 +241,7 @@ export function reduce(state, action) {
         return draft;
       }
       if (!canUse(state, action.index, action.dir, action.target)) return state;
+      if (isQuick(state, action.index)) return instant(state, (draft) => useItem(draft, createRng(draft.rngState), action.index));
       return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir, action.target));
     }
     case "pickup":
@@ -252,8 +253,7 @@ export function reduce(state, action) {
     case "drop":
       return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
     case "equip":
-      if (!canEquip(state, action.index, action.target)) return state;
-      return instant(state, (draft) => equip(draft, action.index, action.target));
+      return canEquip(state, action.index, action.target) ? instant(state, (draft) => equip(draft, action.index, action.target)) : state;
     case "unequip": {
       const unit = wearerOf(state, action.target);
       if (!unit || !unit.equipment[action.slot]) return state;

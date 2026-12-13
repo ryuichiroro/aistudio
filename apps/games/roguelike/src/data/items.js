@@ -38,6 +38,7 @@ import { LORD_GEAR } from "./lord-gear.js";
 /**
  * @typedef {object} ItemKind
  * @property {string} id state に入る識別子
+ * @property {boolean} [quick] 使ってもターンが進まないなら true（乱数を使わない効果だけ。GD 148 章）
  * @property {string} name 表示名
  * @property {string} description 効果の説明（持ち物のツールチップに出す。数値を変えたらここも直す）
  * @property {ItemEffect} effect 効果の種類
@@ -85,7 +86,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "witherfog", name: "萎えの霧", description: "見えている敵すべての攻撃が 10 ターンの間 0.6 倍になる", effect: "weaken", amount: 0.6, turns: 10, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "bitterball", name: "苦よもぎ玉", description: "見えている敵すべてを 8 ターン毒にする", effect: "poisonFog", amount: 0, turns: 8, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "piercer", name: "貫き矢", description: "向きを選んで放つ。まっすぐ 10 マスまでの敵すべてに 18 ダメージ（仲間は飛び越える）", effect: "pierce", amount: 18, range: 10, weight: 3, rarity: "rare" }),
-  Object.freeze({ id: "clearbell", name: "澄み鈴", description: "自分と仲間のスキルをすぐにまた使えるようにする", effect: "refresh", amount: 0, weight: 4, rarity: "rare" }),
+  Object.freeze({ id: "clearbell", name: "澄み鈴", description: "自分と仲間のスキルをすぐにまた使えるようにする。使ってもターンは進まない", effect: "refresh", quick: true, amount: 0, weight: 4, rarity: "rare" }),
   Object.freeze({ id: "burstball", name: "はぜ玉", description: "向きを選んで投げる。最初に当たった敵とその周り 1 マスの敵に 25 ダメージ", effect: "bomb", amount: 25, range: 10, radius: 1, weight: 4, rarity: "legendary" }),
   Object.freeze({ id: "nushilure", name: "主寄せの香炉", description: "焚くと、この階の間ぬしが 8 倍現れやすくなる", effect: "lure", amount: 8, weight: 2, rarity: "legendary" }),
   Object.freeze({ id: "banishcard", name: "払い札", description: "見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす", effect: "banish", amount: 0, weight: 4, rarity: "legendary" }),
