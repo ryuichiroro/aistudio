@@ -2,7 +2,7 @@
 import { DIRECTIONS, step, toIndex } from "@kit/grid";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
-import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
+import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
@@ -34,7 +34,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
- * @property {number} [hpRate] HP だけに掛ける倍率（敵は ENEMY_HP_RATE、大ボスはさらに BOSS.hpRate。仲間には無い。GD 52・57 章）
+ * @property {number} [hpRate] HP だけに掛ける倍率（敵は enemyHpRate(階)、大ボスはさらに BOSS.hpRate。仲間には無い。GD 52・57 章）
  * @property {Point | null} home 中ボスの持ち場（中ボスでなければ null）
  * @property {number} [alert] 中ボスが相手に気づいてから動かない残りターン（まだ気づいていなければ無い。GD 26.5）
  * @property {number} [charge] 専用の中ボスの数え（手下を呼ぶまでのターン・ワープのクールタイム。GD 24 章）
@@ -79,9 +79,9 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  */
 
 /**
- * 個体を作る。色違い → 個体値 → スキル（Lv までの習得判定）の順に決める。HP は最大値で始まる。scale の既定は 1。
+ * 個体を作る。色違い → 個体値 → スキル（Lv までの習得判定）の順に決める。HP は最大値で始まる。scale の既定は 1、hpRate の既定は ENEMY_HP_RATE（階の敵には enemyHpRate(階) を渡す）。
  * @param {Rng} rng
- * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number }} spec
+ * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number, hpRate?: number }} spec
  * @returns {Monster}
  */
 export function createMonster(rng, spec) {
@@ -89,7 +89,7 @@ export function createMonster(rng, spec) {
   const ivs = rollIvs(rng, shiny);
   const skills = initialSkills(rng, spec.species, spec.level);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, hpRate: ENEMY_HP_RATE, home: null, skills, ail: noAilments(), buff: null };
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: spec.level, hp: 0, ivs, shiny, goal: null, sleep: 0, scale: spec.scale ?? 1, hpRate: spec.hpRate ?? ENEMY_HP_RATE, home: null, skills, ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
 }
@@ -106,7 +106,7 @@ export function createMidBoss(rng, spec) {
   /** @type {Monster} */
   const m = {
     id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs, shiny: false,
-    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: ENEMY_HP_RATE, home: { x: spec.x, y: spec.y },
+    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor), home: { x: spec.x, y: spec.y },
     skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
   m.hp = monsterStats(m).hp;
@@ -123,6 +123,15 @@ export function floorScale(floor) {
 }
 
 /**
+ * その階の敵の HP だけに掛ける倍率（ENEMY_HP_RATE × 階ごとの FLOOR_HP_RATE）。
+ * @param {number} floor
+ * @returns {number}
+ */
+export function enemyHpRate(floor) {
+  return ENEMY_HP_RATE * FLOOR_HP_RATE[Math.min(FLOOR_HP_RATE.length, Math.max(1, floor)) - 1];
+}
+
+/**
  * ボスを作る（Lv・個体値は BOSS の固定値、色違いにならない。rng は使わない）。
  * @param {{ id: number, species: string, x: number, y: number }} spec
  * @returns {Monster}
@@ -130,7 +139,7 @@ export function floorScale(floor) {
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: ENEMY_HP_RATE * BOSS.hpRate, home: null,
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * BOSS.hpRate, home: null,
     skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
@@ -223,7 +232,7 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
     const species = pickSpecies(rng, state.floor, state.theme);
     /** @param {Point} at */
     const make = (at) => {
-      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor) });
+      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor) });
       if (speciesById(species).trait === "sleeper") m.dormant = true;
       if (rollNushi(rng, state, m)) enlarge({ map, player, allies: state.allies, monsters: [...monsters, ...group] }, m);
       group.push(m);

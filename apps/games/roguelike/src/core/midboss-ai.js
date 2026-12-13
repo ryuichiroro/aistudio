@@ -3,7 +3,7 @@ import { MIDBOSS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../data/midbosses.js";
 import { centerOf, distance, sizeOf } from "./body.js";
-import { createMonster, floorScale, monsterName, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
+import { createMonster, enemyHpRate, floorScale, monsterName, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
 import { fitBeside } from "./midboss-guard.js";
 import { canStand } from "./units.js";
 import { noAilments } from "./skills.js";
@@ -72,7 +72,7 @@ export function uniqueTurn(draft, rng, m) {
     if (draft.monsters.filter((x) => x.by === m.id).length >= (u.minions ?? 0)) return false;
     const cell = fitBeside(draft, m);
     if (!cell) return false;
-    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor) });
+    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor) });
     draft.monsters.push({ ...minion, by: m.id });
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSummon(monsterName(m)));

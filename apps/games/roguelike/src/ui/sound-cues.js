@@ -10,7 +10,7 @@ import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 import { NUSHI_SONG } from "../data/nushi.js";
-import { MIDBOSS_MUSIC } from "../data/midbosses.js";
+import { MIDBOSS_MUSIC, uniqueMidBoss } from "../data/midbosses.js";
 import { distance } from "../core/body.js";
 import { floorSong, themeById } from "../data/themes/index.js";
 
@@ -123,14 +123,14 @@ export function chooseMusic(prev, next, playing, current) {
 }
 
 /**
- * 中ボスと戦っている間か: 気づいた中ボス（影は除く）がそばにいる。曲が細かく切り替わらないよう、流し始める距離より、やめる距離を遠くする。
+ * 中ボスと戦っている間か: 気づいた中ボス（影は除く）がそばにいる。化ける中ボスは、正体を現した瞬間から（気づくのは次のターンなので待たない）。曲が細かく切り替わらないよう、流し始める距離より、やめる距離を遠くする。
  * @param {GameState} state
  * @param {boolean} already もう中ボスの曲を流しているか
  * @returns {boolean}
  */
 function fightsMidBoss(state, already) {
   const reach = already ? MIDBOSS_MUSIC.far : MIDBOSS_MUSIC.near;
-  return state.monsters.some((m) => m.home !== null && !m.shade && m.alert !== undefined && distance(m, state.player) <= reach);
+  return state.monsters.some((m) => m.home !== null && !m.shade && !m.disguised && (m.alert !== undefined || uniqueMidBoss(m.species)?.style === "mimic") && distance(m, state.player) <= reach);
 }
 
 /**

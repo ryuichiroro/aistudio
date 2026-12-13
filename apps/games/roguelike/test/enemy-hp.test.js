@@ -3,17 +3,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { allyFromOffer, recruitLevel, rollRecruit } from "../src/core/allies.js";
-import { createBoss, createMidBoss, createMonster, monsterStats } from "../src/core/monster.js";
+import { createBoss, createMidBoss, createMonster, enemyHpRate, monsterStats } from "../src/core/monster.js";
 import { makeNushi } from "../src/core/nushi.js";
 import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { ENEMY_HP_RATE } from "../src/data/rules.js";
 import { SKILL_RULES } from "../src/data/skills.js";
+import { createGame } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
 const at = { id: 1, x: 2, y: 1 };
 
-test("雑魚・ぬし・中ボスの HP は 1.2 倍、大ボスはさらに 2 倍。ほかの能力は変わらない", () => {
+test("雑魚・ぬし・中ボスの HP は 1.2 倍、大ボスはさらに 2 倍 × 最後の階の 2 倍。ほかの能力は変わらない", () => {
   assert.equal(ENEMY_HP_RATE, 1.2);
   const nushi = createMonster(createRng(2), { ...at, species: "mokori", level: 3 });
   makeNushi(nushi, 0);
@@ -25,9 +26,21 @@ test("雑魚・ぬし・中ボスの HP は 1.2 倍、大ボスはさらに 2 �
   for (const m of foes) {
     const plain = monsterStats({ ...m, hpRate: undefined });
     const now = monsterStats(m);
-    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 2 : 1)), m.species);
+    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 4 : 1)), m.species);
     assert.equal(m.hp, now.hp, "満タンで現れる");
     assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
+  }
+});
+
+test("5 階の敵だけ HP がさらに 2 倍（階に現れる雑魚・ぬし・中ボス）", () => {
+  assert.deepEqual([1, 4, 5, 9].map((f) => enemyHpRate(f) / ENEMY_HP_RATE), [1, 1, 2, 2]);
+  for (const [floor, rate] of [[4, 1.2], [5, 2.4]]) {
+    const s = createGame(7, { startFloor: floor });
+    assert.ok(s.monsters.length > 0);
+    for (const m of s.monsters.filter((x) => !x.lair && !BOSS_CHOICES.includes(x.species))) {
+      assert.equal(m.hpRate, rate);
+      assert.equal(m.hp, monsterStats(m).hp);
+    }
   }
 });
 

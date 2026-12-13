@@ -2,7 +2,7 @@
 import { DIRECTIONS, delta, step } from "@kit/grid";
 import { BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { around, cellsOf, centerOf, covers, distance } from "./body.js";
-import { createMonster, floorScale, monsterName, rollLevel, speciesForFloor } from "./monster.js";
+import { createMonster, enemyHpRate, floorScale, monsterName, rollLevel, speciesForFloor } from "./monster.js";
 import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { canStand, isOccupied } from "./units.js";
@@ -195,7 +195,7 @@ export function broodTurn(draft, rng, m, info) {
     egg.t -= 1;
     if (egg.t > 0 || isOccupied(draft, egg)) continue;
     draft.marks = (draft.marks ?? []).filter((k) => k !== egg);
-    const young = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: egg.x, y: egg.y, scale: floorScale(draft.floor) });
+    const young = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: egg.x, y: egg.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor) });
     draft.monsters.push({ ...young, by: m.id });
     draft.nextId += 1;
     pushLog(draft, BOSS_TEXT.hatch(monsterName(young)));

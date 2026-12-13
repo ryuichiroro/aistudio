@@ -167,6 +167,20 @@ test("中ボスに気づかれて近くにいる間は中ボス戦の曲。離�
   assert.deepEqual(chooseMusic(both, { ...both, monsters: both.monsters.slice(1) }, true, /** @type {any} */ (fight)), { kind: "boss", song: NUSHI_SONG });
 });
 
+test("化けている中ボス: 隠れている間は階の曲、隣に来て正体を現したその手で中ボス戦の曲", () => {
+  const s = fromAscii(["##########", "#........#", "#@...m...#", "#........#", "#........#", "##########"], { rooms: [{ x: 1, y: 1, w: 8, h: 4 }] });
+  Object.assign(s.monsters[0], { species: "tsuzurabake", home: { x: 5, y: 2 }, disguised: true });
+  const normal = chooseMusic(null, s, true, null);
+  let now = s;
+  for (let i = 0; i < 3; i++) {
+    assert.ok(now.monsters[0].disguised);
+    assert.equal(chooseMusic(s, now, true, normal), null, "まだばれていない");
+    now = reduce(now, { type: "move", dir: "e" });
+  }
+  assert.ok(!now.monsters[0].disguised && now.monsters[0].alert === undefined, "正体を現したばかり");
+  assert.deepEqual(chooseMusic(s, now, true, normal), { kind: "boss", song: MIDBOSS_MUSIC.song });
+});
+
 test("仲間を食べたとき: 噛む音だけで回復の音は鳴らさず、曲は 1 周 10〜20 秒。眠っていて食べられなければ鳴らない", () => {
   const s = fromAscii(["#####", "#@M.#", "#####"]);
   s.player.hp = 1;
