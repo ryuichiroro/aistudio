@@ -90,6 +90,7 @@ function changeForm(draft, m, into, rate) {
   m.buff = null;
   m.charge = 0;
   m.gust = 0;
+  delete m.dashes;
   m.omen = undefined;
   m.wind = undefined;
   if (info.style === "armor") m.armor = info.layers ?? 0;

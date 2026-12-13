@@ -22,7 +22,9 @@ export function bossHint(state, m) {
   switch (style) {
     case "armor": {
       const left = m.armor ?? 0;
-      return locked || left > 0 ? { text: locked ? H.armorLocked : H.armor(left), locked, left } : null;
+      const all = bossInfo(m.species)?.combo ?? 1;
+      const done = m.dashes ?? 0;
+      return locked || left > 0 ? { text: locked ? H.armorLocked(done, all) : H.armor(left), locked, left: left + all - done } : null;
     }
     case "gale": {
       const left = GALE.holds - (m.held ?? 0);

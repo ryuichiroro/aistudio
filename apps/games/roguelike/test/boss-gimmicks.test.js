@@ -214,15 +214,3 @@ test("第二形態: 4 体とも HP が半分になると 1 回だけ進化し、
   }
 });
 
-test("第二形態のグロガネスは鎧がなく、かわされれば壁で気絶し、最後の関門も解ける", () => {
-  let s = arena("ooguro2", { x: 10, y: 3 }, { x: 3, y: 3 });
-  assert.equal(s.monsters[0].armor, 0);
-  s.monsters[0].gate = 1;
-  s.monsters[0].locked = true;
-  s.monsters[0].charge = (info("ooguro2").every ?? 1) - 1;
-  s = reduce(s, { type: "wait" });
-  assert.ok(s.monsters[0].omen);
-  s = reduce(s, { type: "move", dir: "n" });
-  assert.ok(s.monsters[0].sleep > 0 && !s.monsters[0].locked);
-  assert.equal(s.monsters[0].armor, 0);
-});

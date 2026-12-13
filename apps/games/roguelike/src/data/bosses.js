@@ -5,13 +5,13 @@
 /**
  * 大ボス。line 部屋に入ったとき（進化した姿では進化したとき）の台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
  * awaken HP が半分になったら進化する姿、element 進化の演出の属性（進化した姿に書く）、gates HP の関門（無ければ BOSS_GATES）。
- * armor: layers 鎧の層・armorRate 鎧があるうちに受けるダメージの倍率・every 突進の間隔・lockedEvery 関門で固まっている間の突進の間隔・power 突進の倍率・stun かわされたときの気絶ターン。
+ * armor: layers 鎧の層・armorRate 鎧があるうちに受けるダメージの倍率・every 突進の間隔・lockedEvery 関門で固まっている間の突進の間隔・combo 続けて突進する回数（無ければ 1。全部よけると気絶する）・power 突進の倍率・stun かわされたときの気絶ターン。
  * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま。volley 仲間の足元も狙う・swift 予告したターンにも動く・allyRate よけられない仲間が受ける割合）、windEvery 風の間隔・push 押し流すマス数・lead 舞い上がっている間の突風を知らせてから吹くまでのターン・stormPower 突風の倍率・stun 降りてきて動けないターン。
  * brood: forms 関門ごとに変わる種族、every 卵を産む間隔（0 なら産まない）・hatch かえるまで・eggs 同時に置ける卵、blink 飛び回る間隔（0 なら飛ばない）、sight 視界の上限（0 なら狭めない）。
  * dark: sight 暗闇の視界（灯った燭台 1 つごとに +1）・dimRate ひるんでいないときに受けるダメージの倍率・flinch ひるむターン・exposedRate ひるんでいる間の倍率・interval 燭台を 1 つ消す間隔
  * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, awaken?: string, element?: import("./skill-fx.js").Element, gates?: readonly number[], carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
  *   interval?: number, range?: number, radius?: number, power?: number, volley?: boolean, swift?: boolean, allyRate?: number, ward?: number,
- *   layers?: number, armorRate?: number, every?: number, lockedEvery?: number, stun?: number, windEvery?: number, push?: number, lead?: number, stormPower?: number,
+ *   layers?: number, armorRate?: number, every?: number, lockedEvery?: number, combo?: number, stun?: number, windEvery?: number, push?: number, lead?: number, stormPower?: number,
  *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number }>} BossInfo
  */
 
@@ -44,8 +44,8 @@ const MAYU_FORMS = Object.freeze(["mayunonushi2", "mayuqueen"]);
 export const BOSSES = Object.freeze([
   Object.freeze({ species: "ooguro", style: "armor", song: "ironLord", layers: 4, armorRate: 0.2, every: 3, lockedEvery: 1, power: 2, stun: 2,
     awaken: "ooguro2", line: "我が殻を砕けた者は、まだおらぬ" }),
-  // かっこいい: 重い殻を脱ぎ捨てた緋色の騎士。鎧はないが速く、突進の間隔も短い
-  Object.freeze({ species: "ooguro2", style: "armor", song: "ironLordRise", element: "fire", layers: 0, armorRate: 1, every: 2, lockedEvery: 1, power: 2, stun: 2,
+  // かっこいい: 重い殻を脱ぎ捨てた緋色の騎士。鎧はないが速く、突進は 3 回続く
+  Object.freeze({ species: "ooguro2", style: "armor", song: "ironLordRise", element: "fire", layers: 0, armorRate: 1, every: 2, lockedEvery: 1, combo: 3, power: 2, stun: 3,
     line: "殻は捨てた。ここからは、速さで語ろう" }),
   Object.freeze({
     species: "nagihara", style: "gale", song: "galeSong", interval: 3, range: 5, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 4, push: 4, lead: 4, stormPower: 2, stun: 4,
@@ -114,7 +114,8 @@ export const BOSS_TEXT = Object.freeze({
   openBanner: "守りが崩れた",
   /** 攻撃を通す方法（守りが固まっている間はバーの名前の代わりにも出す。GD 101・102 章） */
   hints: Object.freeze({
-    armorLocked: "守りが固い: 突進をよけて壁に当てよう",
+    /** @param {number} done 続けてよけた数 @param {number} all */
+    armorLocked: (done, all) => (all > 1 ? `守りが固い: 突進を ${all} 回続けてよけよう（${done}/${all}）` : "守りが固い: 突進をよけて壁に当てよう"),
     /** @param {number} left */
     armor: (left) => `鎧が硬い: 突進をよけて壁に当てよう（残り ${left} 層）`,
     /** @param {number} held @param {number} all @param {string} dir 次の突風の向き @param {number} wait 吹くまでのターン */
@@ -129,6 +130,8 @@ export const BOSS_TEXT = Object.freeze({
   blocked: (name) => `${name}には攻撃が通らない。ギミックを解こう。`,
   /** @param {string} name */
   dashOmen: (name) => `${name}が身を低く構えた。突進の通り道が光る！`,
+  /** @param {string} name @param {number} n 何回目の突進か @param {number} all */
+  dashAgain: (name, n, all) => `${name}は壁を蹴って向きを変えた。次の突進が来る！（${n}/${all}）`,
   /** @param {string} name */
   dash: (name) => `${name}が突進した！`,
   /** @param {string} name */

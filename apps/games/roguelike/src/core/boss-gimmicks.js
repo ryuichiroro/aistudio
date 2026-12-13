@@ -51,7 +51,7 @@ function nearestFoe(draft, from) {
 
 /**
  * 鎧のボス: every ターンごと（関門で固まっている間は lockedEvery ターン）に、いちばん近い相手の方向へ壁まで突進する列を予告し、次のターンに突進する。
- * 列の上の相手は power 倍で打たれる。主人公に当たれば止まり、主人公がよけていれば（仲間ははね飛ばして）壁にぶつかり、stun ターン気絶して鎧が 1 層はがれ、関門で止まっていれば解ける。
+ * 列の上の相手は power 倍で打たれる。主人公に当たれば止まり、主人公がよけていれば（仲間ははね飛ばして）壁にぶつかる。combo 回続けてよけられるまでは、すぐ次の突進を構える（GD 114 章）。最後は stun ターン気絶して鎧が 1 層はがれ、関門で止まっていれば解ける。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -76,11 +76,14 @@ export function armorTurn(draft, rng, m, info) {
         powerAttack(draft, rng, m, foe, info.power ?? 1);
         if (draft.status !== "playing") return true;
       }
-      if (on.includes(draft.player)) return true; // 主人公に当たったら止まる
+      if (on.includes(draft.player)) { delete m.dashes; return true; } // 主人公に当たったら止まり、連続の数えも最初から
       if (blocked) continue;
       if (canStand(draft, m, at)) { m.x = at.x; m.y = at.y; }
       else if (on.length === 0) blocked = true;
     }
+    m.dashes = (m.dashes ?? 0) + 1;
+    if (m.dashes < (info.combo ?? 1) && aimDash(draft, m)) { pushLog(draft, BOSS_TEXT.dashAgain(monsterName(m), m.dashes + 1, info.combo ?? 1)); return true; } // 壁を蹴って、すぐ次を構える
+    delete m.dashes;
     m.sleep = info.stun ?? 0;
     pushLog(draft, BOSS_TEXT.crash(monsterName(m)));
     pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
@@ -93,13 +96,24 @@ export function armorTurn(draft, rng, m, info) {
   }
   m.charge = (m.charge ?? 0) + 1;
   if (m.charge < ((m.locked ? info.lockedEvery : undefined) ?? info.every ?? 1)) return false;
-  if (!inRoom(draft, draft.player)) return false; // 部屋の外へは突進しない（入口の前で気絶してふさぐため。GD 100 章）
+  if (!aimDash(draft, m)) return false;
+  pushLog(draft, BOSS_TEXT.dashOmen(monsterName(m)));
+  return true;
+}
+
+/**
+ * 突進を構えて、通り道を予告する。主人公が部屋の外にいる・走れる向きがないなら何もせず false（部屋の外へは突進しない。入口の前で気絶してふさぐため。GD 100 章）。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+function aimDash(draft, m) {
+  if (!inRoom(draft, draft.player)) return false;
   const path = dashPath(draft, m);
   if (path.length === 0) return false;
   const cells = trackCells(m, path);
   m.charge = 0;
   m.omen = { cells, path, turn: draft.turn };
-  pushLog(draft, BOSS_TEXT.dashOmen(monsterName(m)));
   pushEvent(draft, { kind: "omen", cells });
   return true;
 }

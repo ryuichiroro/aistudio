@@ -5,12 +5,14 @@ import { createRng } from "@kit/rng";
 import { createBoss } from "../src/core/monster.js";
 import { armorTurn, canDodge } from "../src/core/boss-gimmicks.js";
 import { allyFromOffer } from "../src/core/allies.js";
+import { bossHint } from "../src/core/boss-hint.js";
 import { bossInfo } from "../src/data/bosses.js";
 import { fromAscii } from "./helpers.js";
 
 const ROOM = { x: 1, y: 1, w: 12, h: 7 };
 const ROWS = ["##############", ...Array.from({ length: 7 }, () => "#............#"), "##############"];
 const info = /** @type {import("../src/data/bosses.js").BossInfo} */ (bossInfo("ooguro"));
+const rise = /** @type {import("../src/data/bosses.js").BossInfo} */ (bossInfo("ooguro2"));
 
 /** @param {{ x: number, y: number }} at @param {{ x: number, y: number }} player @param {{ x: number, y: number }[]} [allies] */
 function scene(at, player, allies = []) {
@@ -37,4 +39,47 @@ test("どこで固まっても、最初の行動で、主人公が 1 歩でよ�
     assert.ok(armorTurn(s, createRng(1), boss, info) && boss.omen, `ボス ${bx},${by} 主人公 ${x},${y}`);
     assert.ok(canDodge(s, boss.omen.cells), `よけられる: ボス ${bx},${by} 主人公 ${x},${y}`);
   }
+});
+
+/** 第二形態が最初の突進を構えたところ */
+function combo() {
+  const { s, boss } = scene({ x: 6, y: 3 }, { x: 3, y: 3 });
+  boss.species = "ooguro2";
+  boss.armor = 0;
+  armorTurn(s, createRng(1), boss, rise);
+  return { s, boss };
+}
+/** 主人公を、予告の外の遠くない床へ移して次のターンへ @param {ReturnType<typeof combo>["s"]} s @param {import("../src/core/monster.js").Monster} boss */
+function dodge(s, boss) {
+  const cells = boss.omen?.cells ?? [];
+  for (let y = 1; y <= 7; y++) for (let x = 1; x <= 12; x++) {
+    if (cells.some((c) => c.x === x && c.y === y) || (x >= boss.x && x <= boss.x + 1 && y >= boss.y && y <= boss.y + 1)) continue;
+    Object.assign(s.player, { x, y });
+  }
+  s.turn += 1;
+}
+
+test("第二形態は 3 回続けて突進する: よけるたびにすぐ次を構え、3 回よけきると気絶して関門が解ける", () => {
+  const { s, boss } = combo();
+  assert.equal(rise.combo, 3);
+  for (let n = 1; n <= 3; n++) {
+    assert.ok(boss.omen && canDodge(s, boss.omen.cells), `${n} 回目を構える`);
+    assert.match(bossHint(s, boss)?.text ?? "", new RegExp(`${n - 1}/3`));
+    assert.ok(boss.locked && boss.sleep === 0);
+    dodge(s, boss);
+    armorTurn(s, createRng(n), boss, rise);
+  }
+  assert.ok(!boss.omen && !boss.locked && boss.dashes === undefined);
+  assert.equal(boss.sleep, rise.stun);
+});
+
+test("第二形態の突進に当たると、気絶せず、連続の数えは最初から", () => {
+  const { s, boss } = combo();
+  dodge(s, boss);
+  armorTurn(s, createRng(1), boss, rise);
+  assert.equal(boss.dashes, 1);
+  Object.assign(s.player, boss.omen?.cells[0]);
+  s.turn += 1;
+  armorTurn(s, createRng(1), boss, rise);
+  assert.ok(boss.dashes === undefined && boss.locked && boss.sleep === 0);
 });
