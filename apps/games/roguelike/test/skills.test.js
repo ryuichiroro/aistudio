@@ -175,3 +175,20 @@ test("仲間にするとスキルを引き継ぐ", () => {
   assert.deepEqual(after.allies[0].skills, slots(["needle"]));
   assert.equal(after.allies[0].useSkills, true);
 });
+
+test("1 階の敵は防御の上がるスキルを使わない。2 階からは使い、仲間と攻撃だけのものは 1 階でも使う（GD 103 章）", () => {
+  const used = (/** @type {number} */ floor, /** @type {string} */ id, /** @type {boolean} */ ally = false) => {
+    const s = fromAscii(["#######", "#@M.m.#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+    s.floor = floor;
+    const unit = ally ? s.allies[0] : s.monsters[0];
+    unit.skills = slots([id]);
+    const party = [s.player, ...s.allies];
+    return chooseSkill(s, unit, ally ? s.monsters : party, ally ? party : s.monsters) !== null;
+  };
+  for (const id of ["shell", "silverward", "nightdance"]) {
+    assert.equal(used(1, id), false, id);
+    assert.equal(used(2, id), true, id);
+  }
+  assert.equal(used(1, "rally"), true, "攻撃だけなら使う");
+  assert.equal(used(1, "shell", true), true, "仲間は使う");
+});
