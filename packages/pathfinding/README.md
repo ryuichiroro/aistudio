@@ -1,8 +1,9 @@
 # @kit/pathfinding
 
-- `findPath(start: Point, goal: Point, { canPass, maxNodes? }): Point[] | null` … 8 方向・1 歩コスト 1 の A* 最短経路
+- `findPath(start: Point, goal: Point, { canPass, straight?, maxNodes? }): Point[] | null` … 8 方向・1 歩コスト 1 の A* 最短経路
   - 戻り値は start を含まず goal を含む座標の列。start = goal なら `[]`、届かなければ `null`
   - `canPass(from: Point, to: Point): boolean` … 隣の to へ 1 歩進めるか（範囲外・壁・斜めの角抜け・他の駒など）
+  - `straight`（既定 false）… 歩数が同じ道のうち、斜めの少ないものを選ぶ。人に見せる移動が山なりにふくらまない
   - `maxNodes`（既定 10000）… 調べるマスの上限。超えたら `null`
   - 同点の候補は決まった順で選ぶので、同じ入力からは常に同じ経路
 - `distanceField(start: Point, { width, height, canPass, limit? }): number[]` … start から各マスまでの最短の歩数（幅優先探索）。行優先の配列で、届かない・limit を超えるマスは -1

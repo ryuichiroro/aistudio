@@ -31,7 +31,8 @@ export function walkGoal(state, walk) {
 }
 
 /**
- * 次の 1 歩の向き。見たことのあるマスだけを通り、モンスターのいるマスは避ける（仲間とは入れ替わるので通れる）。
+ * 次の 1 歩の向き。見たことのあるマスだけを通り、見えているモンスターのいるマスは避ける（仲間とは入れ替わるので通れる）。
+ * 歩数が同じなら、まっすぐな道を選ぶ。見えていないモンスターは避けない（回り道で居場所がわかってしまうため。GD 125 章）。
  * 着いている・道がない・モンスターの隣に着いたときは null。
  * @param {GameState} state
  * @param {Walk} walk
@@ -43,9 +44,12 @@ export function walkStep(state, walk) {
   if (!goal || (goal.x === p.x && goal.y === p.y)) return null;
   if (walk.target !== null && distance(p, goal) <= 1) return null;
   const { map } = state;
+  const known = new Set(visibleEnemies(state));
+  const avoid = state.monsters.filter((m) => known.has(m.id) || distance(p, m) <= 1);
   const path = findPath(p, goal, {
+    straight: true,
     canPass: (from, to) => canStep(map, from, to) && state.seen[toIndex(to, map.width)] === 1
-      && ((to.x === goal.x && to.y === goal.y) || !state.monsters.some((m) => covers(m, to))),
+      && ((to.x === goal.x && to.y === goal.y) || !avoid.some((m) => covers(m, to))),
   });
   const next = path?.[0];
   if (!next || state.monsters.some((m) => covers(m, next))) return null;

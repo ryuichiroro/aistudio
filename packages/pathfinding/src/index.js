@@ -5,12 +5,16 @@
 /**
  * @typedef {object} PathOptions
  * @property {(from: Point, to: Point) => boolean} canPass from から隣の to へ 1 歩進めるか（範囲外・壁・斜めの角抜けなどは false）
+ * @property {boolean} [straight] 歩数が同じ道のうち、斜めの少ない（ふくらまない）ものを選ぶ（既定 false）
  * @property {number} [maxNodes] 調べるマスの上限（既定 10000）。超えたら到達不能として null
  */
 
 const STEPS = Object.freeze([
   [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1],
 ]);
+
+/** straight のときに斜めの 1 歩へ足す重み。2 の累乗なので誤差が出ず、1024 歩までは歩数の短さより優先されない */
+const DIAGONAL = 1 / 1024;
 
 /**
  * start から goal までの最短経路（1 歩のコストはすべて 1）。結果は start を含まず goal を含む座標の列。
@@ -22,12 +26,17 @@ const STEPS = Object.freeze([
  * @returns {Point[] | null}
  */
 export function findPath(start, goal, options) {
-  const { canPass, maxNodes = 10000 } = options;
+  const { canPass, straight = false, maxNodes = 10000 } = options;
+  const extra = straight ? DIAGONAL : 0;
   if (start.x === goal.x && start.y === goal.y) return [];
   /** @param {Point} p */
   const key = (p) => `${p.x},${p.y}`;
   /** @param {Point} p */
-  const h = (p) => Math.max(Math.abs(p.x - goal.x), Math.abs(p.y - goal.y));
+  const h = (p) => {
+    const dx = Math.abs(p.x - goal.x);
+    const dy = Math.abs(p.y - goal.y);
+    return Math.max(dx, dy) + extra * Math.min(dx, dy);
+  };
 
   /** @type {Map<string, { p: Point, g: number, parent: string | null }>} */
   const nodes = new Map([[key(start), { p: start, g: 0, parent: null }]]);
@@ -47,7 +56,7 @@ export function findPath(start, goal, options) {
       const next = { x: node.p.x + dx, y: node.p.y + dy };
       const nk = key(next);
       if (closed.has(nk) || !canPass(node.p, next)) continue;
-      const g = node.g + 1;
+      const g = node.g + 1 + (dx !== 0 && dy !== 0 ? extra : 0);
       const known = nodes.get(nk);
       if (known && known.g <= g) continue;
       nodes.set(nk, { p: next, g, parent: k });

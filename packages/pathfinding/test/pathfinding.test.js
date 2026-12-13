@@ -115,3 +115,16 @@ test("distanceField: 8 方向の歩数、壁の向こうは回り道、届かな
   assert.equal(near[2 * 4 + 1], 2);
   assert.ok(distanceField({ x: 9, y: 0 }, { width: 4, height: 4, canPass: () => true }).every((d) => d === -1));
 });
+
+test("straight: 歩数は同じまま、斜めのいちばん少ない道を選ぶ（まっすぐ行けるなら、ふくらまない）", () => {
+  const open = (/** @type {any} */ _, /** @type {{ x: number, y: number }} */ to) => to.x >= 0 && to.y >= 0 && to.x < 20 && to.y < 12;
+  const start = { x: 2, y: 6 };
+  for (const goal of [{ x: 17, y: 6 }, { x: 14, y: 2 }, { x: 5, y: 11 }, { x: 2, y: 0 }]) {
+    const path = findPath(start, goal, { canPass: open, straight: true }) ?? [];
+    assert.equal(path.length, findPath(start, goal, { canPass: open })?.length);
+    const diagonals = path.filter((p, i) => { const q = path[i - 1] ?? start; return p.x !== q.x && p.y !== q.y; }).length;
+    assert.equal(diagonals, Math.min(Math.abs(goal.x - start.x), Math.abs(goal.y - start.y)));
+  }
+  const wall = (/** @type {any} */ a, /** @type {{ x: number, y: number }} */ to) => open(a, to) && !(to.x === 8 && to.y > 1);
+  assert.equal(findPath(start, { x: 14, y: 6 }, { canPass: wall, straight: true })?.length, findPath(start, { x: 14, y: 6 }, { canPass: wall })?.length, "壁を回っても最短");
+});

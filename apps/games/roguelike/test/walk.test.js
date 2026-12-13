@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
-import { walkStep, walkStop } from "../src/core/walk.js";
+import { visibleEnemies, walkStep, walkStop } from "../src/core/walk.js";
 import { createClicks, directionTo } from "../src/input/clicks.js";
 import { createControlSettingsStore } from "../src/ui/control-settings.js";
 import { CONTROL_SETTINGS } from "../src/data/view.js";
@@ -124,4 +124,29 @@ test("パッドの表示設定: 標準は出さない。保存して読み込め
     data[CONTROL_SETTINGS.storeKey] = bad;
     assert.deepEqual(createControlSettingsStore(storage).load(), { ...CONTROL_SETTINGS.defaults });
   }
+});
+
+test("自動移動は、まっすぐ行けるなら山なりにふくらまない。見えていない敵は避けない（GD 125 章）", () => {
+  const rows = ["############", ...Array.from({ length: 7 }, (_, i) => (i === 3 ? "#@.........#" : "#..........#")), "############"];
+  let s = fromAscii(rows, { rooms: [{ x: 1, y: 1, w: 10, h: 7 }] });
+  s.seen = s.seen.map(() => 1);
+  const walk = { goal: { x: 10, y: 4 }, target: null };
+  for (let i = 0; i < 9; i++) {
+    const dir = walkStep(s, walk);
+    assert.equal(dir, "e");
+    s = reduce(s, { type: "move", dir: "e" });
+  }
+  assert.deepEqual([s.player.x, s.player.y], [10, 4]);
+
+  // 上の近道の曲がり角の先に敵。見えていなければ近道へ進む
+  const H = "#".repeat(40);
+  const maze = fromAscii([H, "#@" + "#".repeat(38), "#." + "#".repeat(38), "#" + ".".repeat(30) + "m" + ".".repeat(7) + "#", ...[1, 2].map(() => "#." + "#".repeat(36) + ".#"), "#" + ".".repeat(38) + "#", H], { rooms: [] });
+  maze.seen = maze.seen.map(() => 1);
+  const hidden = { ...maze, player: { ...maze.player, x: 1, y: 1 } };
+  const goal = { goal: { x: 38, y: 3 }, target: null };
+  assert.ok(!visibleEnemies(hidden).includes(hidden.monsters[0].id), "まだ見えない");
+  const corner = { ...hidden, player: { ...hidden.player, y: 3 } };
+  assert.ok(!visibleEnemies(corner).includes(hidden.monsters[0].id));
+  assert.equal(walkStep(corner, goal), "e", "見えない敵がいても近道へ進む");
+  assert.equal(walkStep({ ...hidden, player: { ...hidden.player, y: 4 } }, goal), "n", "見えない敵がいても近道へ戻る");
 });
