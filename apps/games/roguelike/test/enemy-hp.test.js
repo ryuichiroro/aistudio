@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { allyFromOffer, recruitLevel, rollRecruit } from "../src/core/allies.js";
-import { createBoss, createMidBoss, createMonster, enemyHpRate, monsterStats } from "../src/core/monster.js";
+import { createBoss, createMidBoss, createMonster, enemyHpRate, foePower, monsterStats } from "../src/core/monster.js";
 import { makeNushi } from "../src/core/nushi.js";
 import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
@@ -60,4 +60,17 @@ test("仲間は主人公の Lv − 1 で加わる（最低 1）。HP の倍率�
     assert.equal(ally.hpRate, undefined);
     assert.equal(ally.hp, monsterStats(ally).hp);
   }
+});
+
+test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、速さは変わらない。雑魚・中ボス・大ボスに付く", () => {
+  assert.deepEqual([1, 2, 3, 5, 9].map(foePower), [1.2, 1.35, 1.5, 1.5, 1.5]);
+  const foe = createMonster(createRng(1), { ...at, species: "mokori", level: 6, power: foePower(3) });
+  const now = monsterStats(foe);
+  const plain = monsterStats({ ...foe, power: 1 });
+  assert.equal(now.atk, Math.floor(plain.atk * 1.5));
+  assert.equal(now.def, Math.floor(plain.def * 1.5));
+  assert.ok(now.hp > plain.hp * 1.4);
+  assert.deepEqual([now.spd, now.luk], [plain.spd, plain.luk]);
+  assert.equal(createBoss({ ...at, species: BOSS_CHOICES[0] }).power, 1.5);
+  for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, 1.5, m.species);
 });

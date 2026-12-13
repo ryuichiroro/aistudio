@@ -14,7 +14,7 @@ import { expRate } from "./gear-effects.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * Lv level から次の Lv に上がるのに必要な累計経験値: floor(8 × L²)。
+ * Lv level から次の Lv に上がるのに必要な累計経験値: floor(LEVEL.expFactor × L²)。
  * @param {number} level
  * @returns {number}
  */

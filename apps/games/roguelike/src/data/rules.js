@@ -66,8 +66,8 @@ export const VISION = Object.freeze({ corridorRadius: 1, knownSteps: 8 });
 /** ログに残す行数（表示は TEXT 側で最新数行） */
 export const LOG_LIMIT = 50;
 
-/** レベル（GD 5 章）: 次の Lv に必要な累計経験値 = floor(expFactor × L²)、最大 Lv */
-export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
+/** レベル（GD 5 章。GD 99 章で expFactor 8 → 3.6: 同じ進み具合で Lv が約 1.5 倍）: 次の Lv に必要な累計経験値 = floor(expFactor × L²)、最大 Lv */
+export const LEVEL = Object.freeze({ expFactor: 3.6, maxLevel: 30 });
 
 /** 満腹度（GD 8 章）: 最大・開始値、減る間隔（ターン）、0 のとき毎ターン減る HP、警告を出す値（少ない・10% を切った・空。GD 67 章） */
 export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze(/** @type {const} */ ([20, 9, 0])) });
@@ -83,6 +83,9 @@ export const INVENTORY_MAX = 12;
 
 /** 階（GD 4 章）: 最後の階（ボスの階）、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数（大きさ・部屋数・アイテム数は data/dungeon.js の表） */
 export const FLOORS = Object.freeze({ last: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
+
+/** 敵の強さの底上げ（GD 99 章。1 階から）: すべての敵の HP・攻撃・防御に、ほかの倍率と重ねて掛ける。速さは 2 回行動が増えすぎるので変えない。仲間になったら外れる。1 階と 2 階は、主人公の Lv がまだ低いので控えめ */
+export const FOE_POWER = Object.freeze([1.2, 1.35, 1.5, 1.5, 1.5]);
 
 /** ボス（GD 6.1・25 章）: Lv（固定）、個体値（全能力この値）、hpRate HP だけに ENEMY_HP_RATE と重ねて掛ける倍率（GD 57 章）。種族は冒険ごとに data/bosses.js の BOSS_CHOICES から選ぶ */
 export const BOSS = Object.freeze({ level: 8, iv: 0, hpRate: 2 });
@@ -129,7 +132,7 @@ export const EXP_SHARE = Object.freeze({ killer: 1, others: 0.8, min: 1 });
 export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor", "accessory"]));
 
 /** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める。?debug=midboss-<id> は出てくる最初の階 + midbossLevelBonus の Lv で始める */
-export const DEBUG_BOSS = Object.freeze({ level: 12, midbossLevelBonus: 2 });
+export const DEBUG_BOSS = Object.freeze({ level: 18, midbossLevelBonus: 4 });
 
 /** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
 export const FLOOR_SCALE = Object.freeze([1, 1.45, 1.64, 1.83, 2.14]);

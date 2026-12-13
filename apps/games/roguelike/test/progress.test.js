@@ -24,16 +24,16 @@ function fightEast(s) {
   return s;
 }
 
-test("必要経験値は floor(8 × L²)", () => {
-  assert.deepEqual([1, 2, 3, 10].map(expForNext), [8, 32, 72, 800]);
+test("必要経験値は floor(3.6 × L²)", () => {
+  assert.deepEqual([1, 2, 3, 10].map(expForNext), [3, 14, 32, 360]);
 });
 
 test("経験値で必要なだけレベルが上がり、増えた最大 HP の分だけ回復する", () => {
   const s = fromAscii(["###", "#@#", "###"]);
   s.player.hp = 3;
-  gainExp(s, createRng(1), 40); // 8 で Lv2、32 で Lv3
+  gainExp(s, createRng(1), 20); // 3 で Lv2、14 で Lv3
   assert.equal(s.player.level, 3);
-  assert.equal(s.player.exp, 40);
+  assert.equal(s.player.exp, 20);
   assert.equal(s.player.hp, 3 + playerStats(3).hp - playerStats(1).hp);
   assert.equal(s.log.filter((l) => l.includes("レベルが上がった")).length, 2);
 });

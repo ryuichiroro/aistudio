@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { gainExp } from "../src/core/progress.js";
+import { expForNext, gainExp } from "../src/core/progress.js";
 import { playerPower, allyPower } from "../src/core/effective.js";
 import { isSavedGame } from "../src/core/save.js";
 import { HERO_SKILLS, SKILL_RULES, skillById } from "../src/data/skills.js";
@@ -34,7 +34,7 @@ test("レベルアップの選択肢は、同じシードなら同じ結果で�
 test("6 つ埋まっていると返事待ちになり、選んだものを忘れて覚えるか、覚えない。その間はほかの行動をしない", () => {
   let s = fresh();
   s.player.level = 9;
-  s.player.exp = 8 * 81 - 1;
+  s.player.exp = expForNext(9) - 1;
   s.player.skills = slots(["rockbreak", "needle", "shell", "whirl", "glare", "kinship"]);
   gainExp(s, createRng(2), 1);
   s = reduce(s, { type: "choose", index: 0 });

@@ -11,7 +11,7 @@ import { allyPower, monsterPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep, isWalkable, tileAt } from "./map.js";
 import { roomDistance, walkDistances } from "./midboss-place.js";
-import { createMonster, enemyHpRate, floorScale, monsterName, monsterStats } from "./monster.js";
+import { createMonster, enemyHpRate, floorScale, foePower, monsterName, monsterStats } from "./monster.js";
 import { rollIvs } from "./stats.js";
 import { enlarge, isOccupied } from "./units.js";
 
@@ -56,7 +56,7 @@ export function placeLord(draft, forced) {
   for (const p of spots) {
     const m = createMonster(rng, { id: draft.nextId, species, level: draft.floor + LORD.levelBonus, x: p.x, y: p.y, scale: floorScale(draft.floor) * LORD.statScale });
     if (!enlarge(draft, m) || !cellsOf(m).every((q) => inRoom(room, q))) continue;
-    Object.assign(m, { ivs: rollIvs(rng, true), shiny: false, nushi: true, still: true, lair: { ...room }, hpRate: enemyHpRate(draft.floor) * LORD.hpRate });
+    Object.assign(m, { ivs: rollIvs(rng, true), shiny: false, nushi: true, still: true, lair: { ...room }, hpRate: enemyHpRate(draft.floor) * LORD.hpRate, power: foePower(draft.floor) });
     m.hp = monsterStats(m).hp;
     draft.monsters.push(m);
     draft.nextId += 1;

@@ -5,7 +5,7 @@ import { chebyshev } from "@kit/grid";
 import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { generateDungeon, roomCenter } from "../src/core/dungeon.js";
-import { floorScale, monsterStats } from "../src/core/monster.js";
+import { floorScale, foePower, monsterStats } from "../src/core/monster.js";
 import { attackDir } from "../src/core/command.js";
 import { distance } from "../src/core/body.js";
 import { stairsSealed } from "../src/core/units.js";
@@ -48,9 +48,9 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
       assert.equal(distance({ ...m, size: BIG_SIZE }, stairsOf(s)), 1); // 化けているものも、4 マスになれば隣
       assert.equal(m.level, floor + MIDBOSS.levelBonus);
       assert.equal(m.shiny, false);
-      const plain = monsterStats({ ...m, scale: 1 });
+      const plain = monsterStats({ ...m, scale: 1, power: 1 });
       assert.ok(Math.abs(m.scale - floorScale(floor) * MIDBOSS.statScale) < 1e-9);
-      assert.equal(monsterStats(m).atk, Math.floor(plain.atk * m.scale));
+      assert.equal(monsterStats(m).atk, Math.floor(plain.atk * m.scale * foePower(floor)));
       assert.ok(stairsSealed(s));
     }
   }
@@ -99,8 +99,8 @@ test("階層の倍率: 敵の能力値 × 表の値、切り捨て。深いほ�
   const m = s.monsters.find((x) => x.home === null && x.by === undefined);
   assert.ok(m);
   assert.ok(Math.abs(m.scale - floorScale(4)) < 1e-9);
-  const plain = monsterStats({ ...m, scale: 1 });
-  assert.equal(monsterStats(m).def, Math.floor(plain.def * floorScale(4)));
+  const bare = monsterStats({ ...m, scale: 1, power: 1 });
+  assert.equal(monsterStats(m).def, Math.floor(bare.def * floorScale(4) * foePower(4)));
   assert.equal(m.hp, monsterStats(m).hp);
 });
 

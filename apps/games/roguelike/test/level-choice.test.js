@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { gainExp } from "../src/core/progress.js";
+import { expForNext, gainExp } from "../src/core/progress.js";
 import { rollOptions } from "../src/core/level-choice.js";
 import { damageEnemy, leadRate } from "../src/core/actions.js";
 import { recruitChance } from "../src/core/allies.js";
@@ -65,7 +65,7 @@ test("スキルが足りなければパッシブで、パッシブが上限な�
 
 test("選ぶまで動けず、選ぶと身につく。ターンは進まず、一度に 2 つ以上上がればその回数だけ選ぶ", () => {
   let s = fresh();
-  gainExp(s, createRng(3), 72); // Lv4
+  gainExp(s, createRng(3), expForNext(3)); // Lv4
   assert.deepEqual([s.levelChoice?.level, s.levelChoice?.pending], [2, [3, 4]]);
   assert.ok(awaitsAnswer(s));
   assert.equal(reduce(s, { type: "wait" }), s);
