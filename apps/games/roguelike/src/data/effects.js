@@ -27,7 +27,7 @@ export const EFFECTS = Object.freeze({
 /** 毒のダメージの文言（GD 121 章） */
 export const POISON_TEXT = Object.freeze({
   /** ログの 1 人分 @param {string} name @param {number} amount @param {number} left 残りターン */
-  part: (name, amount, left) => `${name}に ${amount}（${left > 0 ? `あと ${left} ターン` : "毒が消えた"}）`,
+  part: (name, amount, left) => `${name}${amount > 0 ? `に ${amount}` : "は HP 1 なので減らない"}（${left > 0 ? `あと ${left} ターン` : "毒が消えた"}）`,
   /** ログの 1 行 @param {readonly string[]} parts */
   log: (parts) => `毒のダメージ: ${parts.join("、")}`,
   /** マスの説明に足す短い文 @param {number} amount */

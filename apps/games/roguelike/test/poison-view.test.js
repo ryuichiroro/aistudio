@@ -25,7 +25,7 @@ test("毒のダメージは、減った量と残りターンを出来事と 1 �
   assert.match(String(s.log.at(-1)), /毒のダメージ: .*に \d+（あと 1 ターン）、.*に \d+（毒が消えた）/);
 });
 
-test("見えない敵と、HP 1 で減らない者の分は出さない", () => {
+test("見えない敵の分は出さない。HP 1 で減らない者は、そうとわかるように出す", () => {
   const s = fromAscii(["#######", "#@.#.m#", "#######"], { rooms: [] });
   s.monsters[0].ail.poison = 3;
   s.player.ail.poison = 3;
@@ -33,7 +33,8 @@ test("見えない敵と、HP 1 で減らない者の分は出さない", () => 
   const hp = s.monsters[0].hp;
   tick(s);
   assert.ok(s.monsters[0].hp < hp, "見えなくても減る");
-  assert.ok(!s.events.some((e) => e.kind === "venom"));
+  assert.deepEqual(s.events.flatMap((e) => (e.kind === "venom" ? [[e.unit, e.amount]] : [])), [["player", 0]]);
+  assert.match(String(s.log.at(-1)), /HP 1 なので減らない/);
 });
 
 test("状態の説明の量は、実際に減る量と同じ。数字はほかの演出のあとに、全員いっしょに出す", () => {
@@ -50,4 +51,18 @@ test("状態の説明の量は、実際に減る量と同じ。数字はほか�
   const times = eventTimes([{ kind: "heal", unit: "player", amount: 1 }, { kind: "venom", at, unit: "player", amount: 2 }, { kind: "venom", at, unit: 5, amount: 2 }]);
   assert.ok(times[1].start > times[0].hit);
   assert.equal(times[1].start, times[2].start);
+});
+
+test("毒の量は最大 HP で決まり、今の HP が少なくても同じ", () => {
+  const loss = (/** @type {number} */ rate) => {
+    const s = scene();
+    s.player.level = 10;
+    const max = unitPower(s, s.player).hp;
+    s.player.hp = Math.floor(max * rate);
+    s.player.ail.poison = 2;
+    const hp = s.player.hp;
+    tick(s);
+    return [hp - s.player.hp, Math.round(max * 0.08)];
+  };
+  for (const rate of [1, 0.5, 0.25]) { const [got, want] = loss(rate); assert.equal(got, want, `${rate}`); }
 });

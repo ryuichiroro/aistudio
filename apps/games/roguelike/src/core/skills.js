@@ -132,7 +132,7 @@ export function tickStatus(draft, maxHpOf) {
       u.hp -= loss;
       u.ail.poison -= 1;
       const foe = draft.monsters.find((m) => m === u);
-      if (loss > 0 && (!foe || (aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft))))) {
+      if (!foe || (aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) {
         pushEvent(draft, { kind: "venom", at: centerOf(u), unit: "species" in u ? u.id : "player", amount: loss });
         venoms.push(POISON_TEXT.part("species" in u ? monsterName(u) : heroName(draft), loss, u.ail.poison));
       }

@@ -102,7 +102,7 @@ export const FX_TEXT = Object.freeze({
   sleep: "Zz",
   poison: "毒",
   /** @param {number} n 毒のダメージ */
-  venom: (n) => `毒 −${n}`,
+  venom: (n) => (n > 0 ? `毒 −${n}` : "毒 HP 1"),
   bind: "足止め",
   enchant: "魅了",
   haze: "かすみ",
