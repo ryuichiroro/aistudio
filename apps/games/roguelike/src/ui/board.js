@@ -22,10 +22,10 @@ import { drawGearMarks } from "./gear-marks.js";
 import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
-import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
+import { SEEN_SHADE, CHARGE_AURA, CROWN_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
-import { auraMotes, drawAuraGlow, drawMotes, hasAura, isMighty } from "./rank-aura.js";
+import { auraMotes, drawAuraGlow, drawCrown, drawMotes, hasAura, isCrowned, isMighty } from "./rank-aura.js";
 import { EPIC_GEAR } from "../data/epic-gear.js";
 import { wearsEpic } from "./epic.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
@@ -136,9 +136,11 @@ export function createBoard(onResize) {
         const top = (m.y + o.y) * cell;
         const body = cell * sizeOf(m);
         const dot = scale * sizeOf(m);
+        const crowned = isCrowned(m); // ランク S の中ボスは、さらに派手に（GD 111 章）
+        if (back && crowned) drawCrown(ctx, left, top, body, dot, timeMs, reduced);
         if (back) { drawAuraGlow(ctx, left, top, body, timeMs, reduced, mighty ? style : undefined); return; }
         if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, body, dot, style);
-        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced), left, top, body, dot);
+        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, crowned ? CROWN_AURA : undefined), left, top, body, dot);
       };
       /** エピックの赤いオーラ（GD 71 章。床のアイテムと、着けている者） @param {number} x @param {number} y @param {number} seed @param {boolean} back @param {import("./rank-aura.js").AuraStyle} style */
       const drawEpic = (x, y, seed, back, style) => {

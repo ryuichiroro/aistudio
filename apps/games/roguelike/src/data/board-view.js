@@ -47,6 +47,18 @@ export const MIGHTY_AURA = Object.freeze({
   motes: Object.freeze({ count: 14, riseMs: 900, bottom: 1, rise: 1.15, size: 2 }),
 });
 
+/**
+ * 中ボスでランク S の個体（仲間になっても）のオーラ（GD 111 章）。赤いオーラの後ろに金色の大きな光・回る光の筋・広がる輪を、前に金の粒を多めに重ねる。形は RANK_AURA と同じ。
+ * rays 光の筋（本数、1 周の時間、長さ、根元からの開き（ラジアン）、濃さ）、ring 広がる輪（周期、どこからどこまで広がるか、太さはドット、濃さ）。長さは絵に対する割合
+ */
+export const CROWN_AURA = Object.freeze({
+  color: COLOR.accent, moteColor: COLOR.accent, cardBlur: 3.5,
+  glow: Object.freeze({ periodMs: 1400, minAlpha: 0.7, maxAlpha: 1, radius: 1.05, swell: 0.18, inner: 0.3, y: 0.55 }),
+  motes: Object.freeze({ count: 20, riseMs: 1200, bottom: 1.05, rise: 1.5, size: 2 }),
+  rays: Object.freeze({ count: 10, turnMs: 9000, length: 1.3, spread: 0.2, alpha: 0.6 }),
+  ring: Object.freeze({ periodMs: 1600, from: 0.45, to: 1.2, width: 1.5, alpha: 0.8 }),
+});
+
 /** 進化した大ボス（GD 57 章）と、ぬし専用モンスター（GD 91 章）のオーラの色: 姿の個性に合わせ、ほかの中ボス・大ボスの赤と見分ける @type {Readonly<Record<string, import("../ui/rank-aura.js").AuraStyle>>} */
 export const FORM_AURA = Object.freeze({
   ooguro2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.hot, moteColor: COLOR.accent }),

@@ -11,7 +11,7 @@ import { MIDBOSS } from "../src/data/rules.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../src/data/skills.js";
 import { SFX } from "../src/data/sound.js";
-import { cardGlow, isMighty } from "../src/ui/rank-aura.js";
+import { cardGlow, drawCrown, isCrowned, isMighty } from "../src/ui/rank-aura.js";
 import { cardModel } from "../src/ui/card-model.js";
 import { soundCues } from "../src/ui/sound-cues.js";
 import { fromAscii } from "./helpers.js";
@@ -105,4 +105,20 @@ test("レベルアップの選択: スキルとパッシブで違う音。枠が
   assert.deepEqual(heard(waiting.next, { type: "learn", forget: 0 }).names, ["learn"]);
   assert.deepEqual(heard(waiting.next, { type: "learn", forget: null }).names, ["menu"]);
   assert.ok(SFX.learn.length > 0 && SFX.passive.length > 0);
+});
+
+test("ランク S の中ボスだけが派手なオーラ: 仲間になっても続き、ぬし・雑魚の S と S でない中ボスはふつう（GD 111 章）", () => {
+  const ivs = (/** @type {number} */ n) => ({ hp: n, atk: n, def: n, spd: n, luk: n });
+  const id = UNIQUE_MIDBOSSES[0].species;
+  assert.ok(isCrowned({ species: id, ivs: ivs(15) }), "仲間（持ち場なし）");
+  assert.ok(isCrowned({ species: id, ivs: ivs(15), home: { x: 1, y: 1 } }));
+  assert.ok(!isCrowned({ species: id, ivs: ivs(7) }));
+  assert.ok(!isCrowned({ species: "mokori", ivs: ivs(15) }));
+  assert.notEqual(cardGlow({ species: id, ivs: ivs(15) }, 2), cardGlow({ species: id, ivs: ivs(7) }, 2));
+  /** @type {string[]} */
+  const calls = [];
+  const ctx = /** @type {any} */ (new Proxy({}, { get: (_, k) => (k === "createRadialGradient" ? () => ({ addColorStop() {} }) : (/** @type {number[]} */ ...a) => { calls.push(String(k)); assert.ok(a.every((n) => Number.isFinite(n))); }), set: () => true }));
+  for (const reduced of [false, true]) drawCrown(ctx, 0, 0, 64, 4, 1234, reduced);
+  assert.ok(calls.includes("arc") && calls.includes("fill"));
+  assert.equal(calls.filter((c) => c === "save").length, calls.filter((c) => c === "restore").length);
 });
