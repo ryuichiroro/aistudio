@@ -9,6 +9,7 @@ import { canStep } from "../src/core/map.js";
 import { isOccupied, stairsSealed } from "../src/core/units.js";
 import { galeShelter } from "../src/core/pillars.js";
 import { playerPower } from "../src/core/effective.js";
+import { canAdd } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
 import { skillById } from "../src/data/skills.js";
@@ -102,7 +103,7 @@ function shouldRest(s, style) {
 }
 
 /**
- * 拾いに行く床のアイテム（歩数 style.loot 以内でいちばん近いもの。持ち物がいっぱいなら、まだ見ていない所だけを見て回る）。なければ null。
+ * 拾いに行く床のアイテム（歩数 style.loot 以内でいちばん近いもの。持てないものは、まだ見ていない所だけを見て回る）。なければ null。
  * @param {GameState} s
  * @param {Style} style
  */
@@ -111,7 +112,7 @@ function loot(s, style) {
   const { width, height } = s.map;
   const dist = distanceField(s.player, { width, height, canPass: (from, to) => canStep(s.map, from, to), limit: style.loot });
   const at = (/** @type {{ x: number, y: number }} */ q) => dist[q.y * width + q.x];
-  return [...s.items, ...(s.chests ?? [])].filter((it) => at(it) > 0 && (s.inventory.length < INVENTORY_MAX || s.seen[it.y * width + it.x] !== 1)).sort((a, b) => at(a) - at(b))[0] ?? null;
+  return [...s.items, ...(s.chests ?? [])].filter((it) => at(it) > 0 && (("kind" in it ? canAdd(s, it.kind) : s.inventory.length < INVENTORY_MAX) || s.seen[it.y * width + it.x] !== 1)).sort((a, b) => at(a) - at(b))[0] ?? null;
 }
 
 /**

@@ -5,6 +5,7 @@ import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
+import { addItem, setSlot, takeOne } from "./bag.js";
 import { pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { allyPower, playerPower } from "./effective.js";
@@ -72,8 +73,8 @@ export function equip(draft, index, who) {
   const slot = /** @type {EquipSlot} */ (item.slot);
   const old = unit.equipment[slot];
   unit.equipment[slot] = kind;
-  if (old) draft.inventory[index] = old;
-  else draft.inventory.splice(index, 1);
+  if (old) setSlot(draft, index, old);
+  else takeOne(draft, index);
   pushLog(draft, MESSAGES.equipped(wearerName(draft, who), item.name));
   clampHp(draft, who);
 }
@@ -91,7 +92,7 @@ export function unequip(draft, who, slot) {
   const name = itemById(kind).name;
   if (draft.inventory.length >= INVENTORY_MAX) { pushLog(draft, MESSAGES.unequipFull(name)); return false; }
   unit.equipment[slot] = null;
-  draft.inventory.push(kind);
+  addItem(draft, kind);
   pushLog(draft, MESSAGES.unequipped(wearerName(draft, who), name));
   clampHp(draft, who);
   return true;
@@ -119,7 +120,7 @@ export function returnEquipment(draft, unit) {
     const kind = unit.equipment[slot];
     if (!kind) continue;
     unit.equipment[slot] = null;
-    if (draft.inventory.length < INVENTORY_MAX) { draft.inventory.push(kind); continue; }
+    if (draft.inventory.length < INVENTORY_MAX) { addItem(draft, kind); continue; }
     const at = dropCellNear(draft, draft.player);
     if (at) {
       draft.items.push({ kind, x: at.x, y: at.y });

@@ -54,6 +54,9 @@ export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSp
  */
 export const RESTOCK = Object.freeze({ interval: 100, chance: 0.5 });
 
+/** 使うとなくなるアイテムを、持ち物の 1 枠に重ねて持てる数（GD 109 章） */
+export const STACK_MAX = 5;
+
 /** 宝箱（GD 108 章）: 1 つの階に置かれる確率と、開けたときに散らばるアイテムの数 */
 export const CHEST = Object.freeze({ chance: 0.2, items: 3 });
 

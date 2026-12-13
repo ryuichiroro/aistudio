@@ -30,7 +30,6 @@ import { rest, restAllowed } from "./rest.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 
 export { createGame };
-
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
 
@@ -68,7 +67,8 @@ export { createGame };
  * @property {import("./monster.js").Ally[]} allies 仲間（加わった順、最大 RECRUIT.maxAllies）
  * @property {import("./allies.js").Offer | null} offer 仲間に加わりたがっている個体（返事待ち。その間はほかの行動をしない）
  * @property {import("./items.js").FloorItem[]} items 床のアイテム
- * @property {string[]} inventory 持ち物（アイテム id、拾った順）
+ * @property {string[]} inventory 持ち物の枠（アイテム id、拾った順）
+ * @property {number[]} [counts] 枠ごとの個数（GD 109 章。bag.js で読み書きする）
  * @property {number} recruitBonus この階の仲間率の加算（招き笛。P4 で使う）
  * @property {number} [nushiLure] この階でぬしの出現率に掛ける倍率（主寄せの香炉。階に入ると 1。GD 32 章）
  * @property {import("./midboss-guard.js").Mark[]} [marks] 中ボスが床に出した糸と花の芽（GD 34 章。階に入ると消える）

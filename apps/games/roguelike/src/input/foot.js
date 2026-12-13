@@ -1,9 +1,10 @@
 // 足元の画面の選択肢（GD 26.2・26.3）。DOM を使わない。表示は ui/foot.js、入力の振り分けは main.js。
-import { EQUIP_SLOTS, INVENTORY_MAX, RECRUIT } from "../data/rules.js";
-import { itemById } from "../data/items.js";
+import { EQUIP_SLOTS, RECRUIT } from "../data/rules.js";
+import { itemById, withCount } from "../data/items.js";
 import { TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
-import { itemAt } from "../core/items.js";
+import { countAt } from "../core/bag.js";
+import { canPickUp, itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { canRest, needsRest, restAllowed } from "../core/rest.js";
@@ -63,7 +64,7 @@ export function hasFootItem(state) {
  * @returns {boolean}
  */
 export function footNeedsAttention(state) {
-  return hasFootItem(state) && state.inventory.length >= INVENTORY_MAX;
+  return hasFootItem(state) && !canPickUp(state);
 }
 
 /**
@@ -96,7 +97,8 @@ export function footTitle(state, foot) {
   if (foot.step === "rest") return PLAY_TEXT.restTitle;
   if (foot.step === "revive") return PLAY_TEXT.reviveTitle;
   const kind = itemAt(state, state.player);
-  const name = kind ? itemById(kind).name : "";
+  const pile = state.items.find((it) => it.x === state.player.x && it.y === state.player.y)?.n ?? 1;
+  const name = kind ? withCount(itemById(kind).name, pile) : "";
   if (foot.asked && foot.step === "menu") return `${PLAY_TEXT.askTitle(name)}{\n（${PLAY_TEXT.askHint}）}`;
   return foot.step === "menu" ? TEXT.footTitle(name) : TEXT.footSwapTitle(name);
 }
@@ -115,7 +117,7 @@ export function footOptions(state, foot) {
   if (foot.step === "rest" || foot.step === "revive") return restOptions(state, foot.step);
   /** @type {FootOption[]} */
   const swaps = [
-    ...state.inventory.map((kind, index) => ({ label: TEXT.footGive(itemById(kind).name), disabled: !canSwap(state, { index }), action: /** @type {Action} */ ({ type: "swap", give: { index } }) })),
+    ...state.inventory.map((kind, index) => ({ label: TEXT.footGive(withCount(itemById(kind).name, countAt(state, index))), disabled: !canSwap(state, { index }), action: /** @type {Action} */ ({ type: "swap", give: { index } }) })),
     ...EQUIP_SLOTS.filter((slot) => state.player.equipment[slot]).map((slot) => ({
       label: TEXT.footGiveWorn(itemById(/** @type {string} */ (state.player.equipment[slot])).name),
       disabled: !canSwap(state, { slot }),
@@ -126,7 +128,7 @@ export function footOptions(state, foot) {
   /** @type {FootOption[]} 装備品だけに出す（GD 42 章） */
   const wear = canWear(state) ? [{ label: TEXT.footWear, disabled: false, equip: true }] : [];
   if (foot.asked) {
-    const full = state.inventory.length >= INVENTORY_MAX;
+    const full = !canPickUp(state);
     return [
       full ? { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: "swap" } : { label: TEXT.footPickup, disabled: false, action: { type: "pickup", free: true } },
       ...wear,
@@ -134,7 +136,7 @@ export function footOptions(state, foot) {
     ];
   }
   return [
-    { label: TEXT.footPickup, disabled: state.inventory.length >= INVENTORY_MAX, action: { type: "pickup" } },
+    { label: TEXT.footPickup, disabled: !canPickUp(state), action: { type: "pickup" } },
     ...wear,
     { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: "swap" },
     { label: TEXT.footLeave, disabled: false, close: true },

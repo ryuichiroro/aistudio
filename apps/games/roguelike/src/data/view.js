@@ -158,6 +158,8 @@ export const TEXT = Object.freeze({
   allyCardHp: (hp, maxHp) => `HP ${hp}/${maxHp}`,
   /** @param {number} count @param {number} max */
   inventoryTitle: (count, max) => `持ち物 ${count}/${max}{（I）}`,
+  /** @param {number} n 重なっている個数 */
+  inventoryCount: (n) => `×${n}`,
   inventoryEmpty: "何も持っていない",
   /** @param {string} key @param {string} name */
   inventoryItem: (key, name) => `{${key} }${name}`,

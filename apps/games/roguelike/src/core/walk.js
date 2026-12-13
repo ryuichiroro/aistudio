@@ -6,6 +6,7 @@ import { TILE } from "../data/dungeon.js";
 import { contact, covers, distance, inCells } from "./body.js";
 import { canStep, tileAt } from "./map.js";
 import { partyView } from "./vision.js";
+import { bagTotal } from "./bag.js";
 import { itemAt } from "./items.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -67,7 +68,7 @@ export function walkStop(prev, next, walk) {
   if (p.x === prev.player.x && p.y === prev.player.y) return "blocked";
   if (tileAt(next.map, p) === TILE.stairs) return "stairs";
   if (canRest(next)) return "waypoint";
-  if (next.inventory.length > prev.inventory.length || itemAt(next, p) !== null) return "item";
+  if (bagTotal(next) > bagTotal(prev) || itemAt(next, p) !== null) return "item";
   const before = new Set(visibleEnemies(prev));
   if (visibleEnemies(next).some((id) => id !== walk.target && !before.has(id))) return "enemy";
   return walkStep(next, walk) === null ? "arrived" : null;

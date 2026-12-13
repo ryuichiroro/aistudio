@@ -4,7 +4,7 @@ import { covers } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { monsterName } from "../core/monster.js";
 import { stairsSealed } from "../core/units.js";
-import { itemById } from "../data/items.js";
+import { itemById, withCount } from "../data/items.js";
 import { TILE } from "../data/dungeon.js";
 import { BOARD_TEXT } from "../data/board-view.js";
 import { graveAt } from "../core/graves.js";
@@ -37,7 +37,7 @@ export function cellNames(state, cell) {
       if (!m.disguised && !m.under) effects(m);
     }
     for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);
-    for (const it of state.items) if (at(it)) names.push(itemById(it.kind).name);
+    for (const it of state.items) if (at(it)) names.push(withCount(itemById(it.kind).name, it.n ?? 1));
   }
   for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); } // 仲間はいつも見える（GD 76 章）
   const grave = graveAt(state, cell);

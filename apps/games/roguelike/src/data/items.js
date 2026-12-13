@@ -161,3 +161,11 @@ export function itemById(id) {
   if (!found) throw new Error(`itemById: 不明なアイテム ${id}`);
   return found;
 }
+
+/**
+ * 個数を添えた名前（1 つなら名前だけ）。
+ * @param {string} name
+ * @param {number} n
+ * @returns {string}
+ */
+export const withCount = (name, n) => (n > 1 ? `${name} ×${n}` : name);

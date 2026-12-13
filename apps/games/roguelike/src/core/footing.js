@@ -1,7 +1,8 @@
 // 足元のアイテムの交換（GD 26.3）: 手放すもの（持ち物か、主人公が装備しているもの）を足元に置き、足元のアイテムを持ち物に入れる。draft を書き換える。
 import { INVENTORY_MAX } from "../data/rules.js";
-import { itemById } from "../data/items.js";
+import { itemById, withCount } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
+import { countAt, setSlot } from "./bag.js";
 import { pushLog } from "./log.js";
 import { itemAt, pickUp } from "./items.js";
 import { clampHp, equip, wearerName, wearerOf } from "./equipment.js";
@@ -35,19 +36,21 @@ export function canSwap(state, give) {
 export function swapItem(draft, give) {
   const p = draft.player;
   const at = draft.items.findIndex((it) => it.x === p.x && it.y === p.y);
-  const take = draft.items[at].kind;
+  const { kind: take, n: taken = 1 } = draft.items[at];
   let given;
+  let count = 1; // 重なっている枠は、枠ごと手放す（GD 109 章）
   if ("index" in give) {
     given = draft.inventory[give.index];
-    draft.inventory[give.index] = take;
+    count = countAt(draft, give.index);
+    setSlot(draft, give.index, take, taken);
   } else {
     given = /** @type {string} */ (p.equipment[give.slot]);
-    if (draft.inventory.length < INVENTORY_MAX) { p.equipment[give.slot] = null; draft.inventory.push(take); }
+    if (draft.inventory.length < INVENTORY_MAX) { p.equipment[give.slot] = null; setSlot(draft, draft.inventory.length, take, taken); }
     else p.equipment[give.slot] = take;
     clampHp(draft, "player");
   }
-  draft.items[at] = { kind: given, x: p.x, y: p.y };
-  pushLog(draft, MESSAGES.swapped(itemById(given).name, itemById(take).name));
+  draft.items[at] = { kind: given, x: p.x, y: p.y, ...(count > 1 ? { n: count } : {}) };
+  pushLog(draft, MESSAGES.swapped(withCount(itemById(given).name, count), withCount(itemById(take).name, taken)));
 }
 
 /**

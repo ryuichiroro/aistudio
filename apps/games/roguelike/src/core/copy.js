@@ -16,6 +16,7 @@ export function copyState(state) {
     offer: state.offer && { ...state.offer, ivs: { ...state.offer.ivs }, skills: state.offer.skills.map((s) => ({ ...s })) },
     items: state.items.map((it) => ({ ...it })),
     inventory: state.inventory.slice(),
+    ...(state.counts ? { counts: state.counts.slice() } : {}),
     log: state.log.slice(),
     events: [],
     retreat: { ...state.retreat },

@@ -4,6 +4,7 @@ import { THEME, TEXT, SLOT_LABELS, LAYOUT, RARITY_COLORS, RARITY_NAMES } from ".
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
+import { countAt } from "../core/bag.js";
 import { setKeyText } from "./key-text.js";
 import { makePixelated } from "./sprite-cache.js";
 import { itemSparkle, withSparkle } from "./sparkle.js";
@@ -35,7 +36,7 @@ export function createInventory(tooltip, onUse) {
       setKeyText(title, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       title.style.color = selected ? THEME.accent : THEME.muted;
       grid.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
-      const key = state.inventory.join(",");
+      const key = state.inventory.map((kind, i) => `${kind}:${countAt(state, i)}`).join(",");
       if (key === shown) return;
       shown = key;
       tooltip.hide();
@@ -45,20 +46,21 @@ export function createInventory(tooltip, onUse) {
         grid.replaceChildren(empty);
         return;
       }
-      grid.replaceChildren(...state.inventory.map((kind, i) => slot(kind, i, tooltip, onUse)));
+      grid.replaceChildren(...state.inventory.map((kind, i) => slot(kind, i, countAt(state, i), tooltip, onUse)));
     },
   };
 }
 
 /**
- * 持ち物の 1 マス: 番号・絵・名前。
+ * 持ち物の 1 マス: 番号・絵・名前・個数（2 つ以上のとき。名前が長くても隠れない）。
  * @param {string} kind
  * @param {number} index
+ * @param {number} count
  * @param {Tooltip} tooltip
  * @param {(index: number, clientX: number, clientY: number) => void} onUse
  * @returns {HTMLElement}
  */
-function slot(kind, index, tooltip, onUse) {
+function slot(kind, index, count, tooltip, onUse) {
   const item = itemById(kind);
   const el = document.createElement("div");
   el.dataset.slot = String(index);
@@ -75,6 +77,12 @@ function slot(kind, index, tooltip, onUse) {
   setKeyText(label, TEXT.inventoryItem(SLOT_LABELS[index], item.name));
   if (item.rarity) label.style.color = RARITY_COLORS[item.rarity];
   el.append(withSparkle(icon, itemSparkle(item.rarity)), label);
+  if (count > 1) {
+    const number = document.createElement("span");
+    number.textContent = TEXT.inventoryCount(count);
+    Object.assign(number.style, { flex: "none", marginLeft: "auto", color: THEME.accent });
+    el.append(number);
+  }
   el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });
   tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description));
   return el;

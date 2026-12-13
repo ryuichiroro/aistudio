@@ -2,11 +2,12 @@
 import { heroName } from "../core/hero-name.js";
 import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
 import { visibleMonsterAt } from "../core/command.js";
+import { countAt } from "../core/bag.js";
 import { canDrop } from "../core/items.js";
 import { hasFoot } from "./foot.js";
 import { isWalkable } from "../core/map.js";
 import { walkStep, walkStop } from "../core/walk.js";
-import { isAimed, itemById } from "../data/items.js";
+import { isAimed, itemById, withCount } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -111,7 +112,7 @@ export function createClicks(ctx) {
       if (!ctx.canAct() || kind === undefined) return;
       const item = itemById(kind);
       const main = item.effect === "equip" ? TEXT.itemEquip : isAimed(item) ? TEXT.itemThrow : TEXT.itemUse;
-      ctx.screen.popup.open(item.name, [
+      ctx.screen.popup.open(withCount(item.name, countAt(state, index)), [
         { label: main, onClick: () => ctx.chooseItem(index) },
         { label: TEXT.itemDrop, onClick: () => ctx.dispatch({ type: "drop", index }), disabled: !canDrop(state, index) },
       ], left, top);

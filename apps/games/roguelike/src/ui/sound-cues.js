@@ -5,6 +5,7 @@ import { isSoundSettings, parseTrack, songLength, stepSeconds } from "@kit/sound
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
 import { eventTimes } from "./fx-timing.js";
+import { bagTotal } from "../core/bag.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
 import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
@@ -73,7 +74,7 @@ export function soundCues(prev, next, action, speed) {
   const picked = choiceSound(prev, next, action);
   if (picked) cue(picked);
   if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use");
-  if (sameFloor && action.type !== "use" && action.type !== "unequip" && next.inventory.length > prev.inventory.length) cue("pickup");
+  if (sameFloor && action.type !== "use" && action.type !== "unequip" && bagTotal(next) > bagTotal(prev)) cue("pickup");
   if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
   if (prev.status === "playing" && next.status === "dead") cue("gameOver", FX.lunge.duration);
   if (prev.status === "playing" && next.status === "cleared") cue("clear", FX.bossDefeat.endDelay);

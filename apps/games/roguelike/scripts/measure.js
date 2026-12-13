@@ -2,6 +2,7 @@
 import { createGame, reduce } from "../src/core/reduce.js";
 import { speciesById } from "../src/data/monsters.js";
 import { playerPower } from "../src/core/effective.js";
+import { bagTotal } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { FLOORS, SATIETY } from "../src/data/rules.js";
 import { STYLES, decide } from "./bot.js";
@@ -102,7 +103,7 @@ function record(r, before, s, action, met) {
   const count = (/** @type {Record<string, number>} */ map, /** @type {string} */ id) => { map[id] = (map[id] ?? 0) + 1; };
   if (action.type === "use") { // 眠っていて使えなかったターンは数えない
     const id = before.inventory[action.index];
-    const have = (/** @type {GameState} */ x) => x.inventory.filter((k) => k === id).length;
+    const have = (/** @type {GameState} */ x) => bagTotal(x, id);
     if (have(s) < have(before)) count(r.used, id);
   }
   if (s.floor !== before.floor) r.floors.push(entry(s));

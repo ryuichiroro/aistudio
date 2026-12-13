@@ -6,6 +6,7 @@ import { MESSAGES } from "../data/messages.js";
 import { allyFromOffer, freeCellNear } from "./allies.js";
 import { playerPower } from "./effective.js";
 import { monsterName } from "./monster.js";
+import { takeOne } from "./bag.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -18,7 +19,7 @@ import { pushEvent, pushLog } from "./log.js";
 export function reviveHero(draft) {
   const index = draft.inventory.findIndex((k) => itemById(k).effect === "revive");
   if (index < 0) return false;
-  const [kind] = draft.inventory.splice(index, 1);
+  const kind = takeOne(draft, index);
   const item = itemById(kind);
   const p = draft.player;
   p.hp = Math.max(1, Math.floor(playerPower(draft).hp * item.amount));

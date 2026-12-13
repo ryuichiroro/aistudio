@@ -1,8 +1,9 @@
 // アイテム（GD 9 章）: 拾う・使う。置くのは item-place.js。効果の種類ごとの処理はここ、種類と値は data/items.js。
 import { addBoost } from "./buffs.js";
+import { addItem, canAdd, stacks, takeOne } from "./bag.js";
 import { inBounds, isDir, toIndex } from "@kit/grid";
-import { isAimed, isGiven, itemById } from "../data/items.js";
-import { INVENTORY_MAX, SATIETY } from "../data/rules.js";
+import { isAimed, isGiven, itemById, withCount } from "../data/items.js";
+import { SATIETY, STACK_MAX } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE } from "../data/dungeon.js";
 import { centerOf } from "./body.js";
@@ -17,7 +18,7 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: string, x: number, y: number }} FloorItem 床に落ちているアイテム（kind はアイテム id） */
+/** @typedef {{ kind: string, x: number, y: number, n?: number }} FloorItem 床に落ちているアイテム（kind はアイテム id、n は重なっている個数。省略は 1） */
 
 /**
  * 足元にアイテムがあれば、拾わずにログで知らせる（自動で拾う設定が OFF のとき。GD 26.1）。
@@ -25,11 +26,11 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
  */
 export function noticeFoot(draft) {
   const kind = itemAt(draft, draft.player);
-  if (kind) pushLog(draft, draft.inventory.length >= INVENTORY_MAX ? MESSAGES.bagFull(itemById(kind).name) : MESSAGES.footNotice(itemById(kind).name));
+  if (kind) pushLog(draft, !canAdd(draft, kind) ? MESSAGES.bagFull(itemById(kind).name) : MESSAGES.footNotice(itemById(kind).name));
 }
 
 /**
- * 足元のアイテムを拾う（持ち物がいっぱいなら拾わずにログだけ出す）。
+ * 足元のアイテムを拾う（持ち物がいっぱいなら拾わずにログだけ出す。重なっているものは、持てる分だけ拾う）。
  * @param {GameState} draft
  */
 export function pickUp(draft) {
@@ -37,10 +38,13 @@ export function pickUp(draft) {
   if (index < 0) return;
   const kind = draft.items[index].kind;
   const name = itemById(kind).name;
-  if (draft.inventory.length >= INVENTORY_MAX) { pushLog(draft, MESSAGES.bagFull(name)); return; }
-  draft.items.splice(index, 1);
-  draft.inventory.push(kind);
-  pushLog(draft, MESSAGES.pickUp(name));
+  if (!canAdd(draft, kind)) { pushLog(draft, MESSAGES.bagFull(name)); return; }
+  const lying = draft.items[index].n ?? 1;
+  let got = 0;
+  for (; got < lying && canAdd(draft, kind); got++) addItem(draft, kind);
+  if (got < lying) draft.items[index].n = lying - got;
+  else draft.items.splice(index, 1);
+  pushLog(draft, MESSAGES.pickUp(withCount(name, got)));
 }
 
 /**
@@ -49,27 +53,33 @@ export function pickUp(draft) {
  * @returns {boolean}
  */
 export function canPickUp(state) {
-  return state.inventory.length < INVENTORY_MAX && itemAt(state, state.player) !== null;
+  const kind = itemAt(state, state.player);
+  return kind !== null && canAdd(state, kind);
 }
 
 /**
- * 持ち物の index 番目を足元に置けるか（足元にアイテムも階段もない）。
+ * 持ち物の index 番目を足元に置けるか（階段ではなく、足元に何もないか、まだ重ねられる同じアイテムがある）。
  * @param {GameState} state
  * @param {number} index
  * @returns {boolean}
  */
 export function canDrop(state, index) {
-  return state.inventory[index] !== undefined && itemAt(state, state.player) === null && tileAt(state.map, state.player) !== TILE.stairs;
+  const kind = state.inventory[index];
+  const foot = state.items.find((it) => it.x === state.player.x && it.y === state.player.y);
+  const fits = !foot || (foot.kind === kind && stacks(kind) && (foot.n ?? 1) < STACK_MAX);
+  return kind !== undefined && fits && tileAt(state.map, state.player) !== TILE.stairs;
 }
 
 /**
- * 持ち物の index 番目を足元に置く（canDrop が true のときだけ呼ぶ）。
+ * 持ち物の index 番目を 1 つ足元に置く（canDrop が true のときだけ呼ぶ）。
  * @param {GameState} draft
  * @param {number} index
  */
 export function dropItem(draft, index) {
-  const [kind] = draft.inventory.splice(index, 1);
-  draft.items.push({ kind, x: draft.player.x, y: draft.player.y });
+  const kind = takeOne(draft, index);
+  const foot = draft.items.find((it) => it.x === draft.player.x && it.y === draft.player.y);
+  if (foot) foot.n = (foot.n ?? 1) + 1;
+  else draft.items.push({ kind, x: draft.player.x, y: draft.player.y });
   pushLog(draft, MESSAGES.dropItem(itemById(kind).name));
 }
 
@@ -101,7 +111,7 @@ export function canUse(state, index, dir, target = "player") {
 }
 
 /**
- * 持ち物の index 番目を使って効果を出し、持ち物から取り除く（canUse のときだけ呼ぶ）。
+ * 持ち物の index 番目を使って効果を出し、持ち物から 1 つ減らす（canUse のときだけ呼ぶ）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {number} index
@@ -109,8 +119,7 @@ export function canUse(state, index, dir, target = "player") {
  * @param {"player" | number} [target] 使う相手（isGiven のものだけ。仲間なら id）
  */
 export function useItem(draft, rng, index, dir, target = "player") {
-  const [kind] = draft.inventory.splice(index, 1);
-  const item = itemById(kind);
+  const item = itemById(takeOne(draft, index));
   const p = draft.player;
   const maxHp = playerPower(draft).hp;
   const dose = Math.floor(item.amount * Math.max(1, partySpecial(draft, "potionUp"))); // 薬師の指輪で増えた回復量（GD 70 章）

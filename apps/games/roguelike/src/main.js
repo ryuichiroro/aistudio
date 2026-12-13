@@ -8,6 +8,7 @@ import { isHighScoreList } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
+import { tidyBag } from "./core/bag.js";
 import { isSavedGame } from "./core/save.js";
 import { HIGH_SCORES, SAVE } from "./data/rules.js";
 import { GUIDE_STORE } from "./data/guide.js";
@@ -57,7 +58,8 @@ const dexStore = createStore({ key: DEX_STORE.key, version: DEX_STORE.version, d
 /** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug のときは使わない */
 const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** @type {import("./core/reduce.js").GameState | null} */ (null), validate: (v) => v === null || isSavedGame(v) });
 const useSave = !start.debug && !start.hasSeed;
-const saved = useSave ? saves.load() : null;
+const loaded = useSave ? saves.load() : null;
+const saved = loaded && tidyBag(loaded); // 重ねられなかったころの持ち物をまとめる（GD 109 章）
 
 /** ダンジョン時間（GD 56 章）: 冒険中の操作のたびに進める */
 const clock = createRunClock({ persist: useSave });
