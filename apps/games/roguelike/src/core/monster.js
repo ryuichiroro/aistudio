@@ -4,6 +4,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
+import { uniqueMidBoss } from "../data/midbosses.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
 import { roomAt, visibleIndices } from "./vision.js";
 import { covers } from "./body.js";
@@ -99,18 +100,19 @@ export function createMonster(rng, spec) {
 }
 
 /**
- * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、個体値は高めに出る、色違いにならない、持ち場はいるマス。
+ * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale（HP と強さは中ボスごとの倍率も。GD 116 章）、個体値は高めに出る、色違いにならない、持ち場はいるマス。
  * @param {Rng} rng
  * @param {{ id: number, species: string, floor: number, x: number, y: number }} spec
  * @returns {Monster}
  */
 export function createMidBoss(rng, spec) {
   const ivs = rollIvs(rng, false, MIDBOSS.ivTries);
+  const own = uniqueMidBoss(spec.species);
   const level = spec.floor + MIDBOSS.levelBonus;
   /** @type {Monster} */
   const m = {
     id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs, shiny: false,
-    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor), power: foePower(spec.floor), home: { x: spec.x, y: spec.y },
+    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor) * (own?.hpRate ?? MIDBOSS.hpRate), power: foePower(spec.floor) * (own?.might ?? 1), home: { x: spec.x, y: spec.y },
     skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
   m.hp = monsterStats(m).hp;

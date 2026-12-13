@@ -10,12 +10,13 @@
  * shade: 倒せない影と 2 体で出る（影は攻撃すると散り、interval ターンで戻る。本体を倒すと影も消える） / charge: 力をためて部屋を攻撃（ためている間に一定のダメージでひるむ） / puppet: 仲間を数ターン操る（本体を攻撃すると糸が切れる）
  */
 /**
- * 専用の中ボス。floors 出てくる階、weight 選ばれる重み、line 気づいたときの台詞、drops 落とす装備（id と重み。必ず 1 つ落とす。GD 70 章）。
+ * 専用の中ボス。floors 出てくる階、weight 選ばれる重み、line 気づいたときの台詞、drops 落とす装備（id と重み。必ず 1 つ落とす。GD 70 章）、
+ * hpRate HP の倍率（無ければ MIDBOSS.hpRate）、might HP・攻撃・防御の倍率（無ければ 1。どちらも GD 116 章。仲間になったら外れる）。
  * split: splitAt・splitHp（分かれたあとの最大 HP の割合。満タンで始まる）。summon: interval・minions。blink: cooldown。web: interval ターンごとに count 本（radius マス以内、最大 max 本）。
  * mimic: disguise 化けるアイテムの id。mirror: interval（向きを変える間隔）。glutton: heal（食べて回復する割合）・grow（食べるたびの能力の倍率）・turns（飲み込む長さ）・cooldown。
  * bloom: count（芽の数）・turns（咲くまで）・heal。burrow: up（地上のターン）・down（潜るターン）・power（浮かんだときの一撃の倍率）。shade: power（影の攻撃の倍率）・interval（散った影が戻るまで）。
  * charge: turns（ためるターン）・power・radius・breakAt（ためている間にこの割合の最大 HP を削るとひるむ）・stun。puppet: interval・turns・range
- * @typedef {Readonly<{ species: string, style: MidBossStyle, floors: Readonly<{ min: number, max: number }>, weight: number, line: string,
+ * @typedef {Readonly<{ species: string, style: MidBossStyle, floors: Readonly<{ min: number, max: number }>, weight: number, line: string, hpRate?: number, might?: number,
  *   drops: readonly Readonly<{ id: string, weight: number }>[], splitAt?: number, splitHp?: number, interval?: number, minions?: number, cooldown?: number,
  *   count?: number, radius?: number, max?: number, disguise?: string, heal?: number, grow?: number, turns?: number,
  *   up?: number, down?: number, power?: number, breakAt?: number, stun?: number, range?: number }>} UniqueMidBoss
@@ -29,32 +30,32 @@ const drops = (...list) => Object.freeze(list.map(([id, weight]) => Object.freez
 /** @type {readonly UniqueMidBoss[]} */
 export const UNIQUE_MIDBOSSES = Object.freeze([
   // 1 階
-  Object.freeze({ species: "wakaremochi", style: "split", floors: on(1), weight: 1, splitAt: 0.5, splitHp: 0.5,
+  Object.freeze({ species: "wakaremochi", style: "split", floors: on(1), weight: 1, might: 1.05, splitAt: 0.5, splitHp: 0.5,
     line: "ぺたり。ちぎっても　ちぎっても　もちはもち……", drops: drops(["cloudcoat", 3], ["scale", 2], ["healring", 2]) }),
-  Object.freeze({ species: "itomakigumo", style: "web", floors: on(1), weight: 1, interval: 3, count: 2, radius: 2, max: 8,
+  Object.freeze({ species: "itomakigumo", style: "web", floors: on(1), weight: 1, hpRate: 3, might: 1.45, interval: 3, count: 2, radius: 2, max: 8,
     line: "しゅるしゅる……　ここは　わたしの　巣", drops: drops(["anklet", 3], ["frostwhip", 2], ["thorncloak", 1]) }),
-  Object.freeze({ species: "tsuzurabake", style: "mimic", floors: on(1), weight: 1, disguise: "herb",
+  Object.freeze({ species: "tsuzurabake", style: "mimic", floors: on(1), weight: 1, hpRate: 3, might: 1.4, disguise: "herb",
     line: "がばっ！　ひろいに　きたのが　うんのつき", drops: drops(["bangle", 3], ["healring", 2], ["vanfeather", 2]) }),
   // 2 階
-  Object.freeze({ species: "yobigane", style: "summon", floors: on(2), weight: 1, interval: 5, minions: 3,
+  Object.freeze({ species: "yobigane", style: "summon", floors: on(2), weight: 1, hpRate: 2.2, might: 1.2, interval: 5, minions: 3,
     line: "ごぉん……　ごぉん……　来たれ、来たれ", drops: drops(["dreammallet", 3], ["pendant", 2], ["vanfeather", 1]) }),
   Object.freeze({ species: "utsushimi", style: "mirror", floors: on(2), weight: 1, interval: 3,
     line: "まっすぐ　来るなら　まっすぐ　返す", drops: drops(["mistrobe", 3], ["frostmail", 2], ["earring", 1]) }),
-  Object.freeze({ species: "marunomigame", style: "glutton", floors: on(2), weight: 1, heal: 0.25, grow: 1.12, turns: 3, cooldown: 6,
+  Object.freeze({ species: "marunomigame", style: "glutton", floors: on(2), weight: 1, hpRate: 1.8, heal: 0.25, grow: 1.12, turns: 3, cooldown: 6,
     line: "はら……へった……　ぜんぶ　のみこむ", drops: drops(["sash", 3], ["bangle", 2], ["ironmail", 1]) }),
   // 3 階
-  Object.freeze({ species: "yuragi", style: "blink", floors: on(3), weight: 1, cooldown: 4,
+  Object.freeze({ species: "yuragi", style: "blink", floors: on(3), weight: 1, might: 1.1, cooldown: 4,
     line: "ゆらり。つかまえられるものなら……", drops: drops(["twinblades", 3], ["thunderspear", 2], ["venomsickle", 1]) }),
-  Object.freeze({ species: "hanamori", style: "bloom", floors: on(3), weight: 1, count: 3, turns: 6, heal: 0.25,
+  Object.freeze({ species: "hanamori", style: "bloom", floors: on(3), weight: 1, hpRate: 1.6, count: 3, turns: 6, heal: 0.25,
     line: "咲け、咲け。花が咲けば　わたしは　枯れない", drops: drops(["cloverclasp", 3], ["steadfast", 2], ["thorncloak", 1]) }),
-  Object.freeze({ species: "ashimoguri", style: "burrow", floors: on(3), weight: 1, up: 3, down: 2, power: 1.3,
+  Object.freeze({ species: "ashimoguri", style: "burrow", floors: on(3), weight: 1, hpRate: 1.5, up: 3, down: 2, power: 1.3,
     line: "ずずず……　足もとに　気をつけな", drops: drops(["greatsword", 3], ["lastblade", 2], ["steadfast", 1]) }),
   // 4 階
-  Object.freeze({ species: "futatsukage", style: "shade", floors: on(4), weight: 1, power: 0.35, interval: 4,
+  Object.freeze({ species: "futatsukage", style: "shade", floors: on(4), weight: 1, hpRate: 2.4, might: 1.05, power: 0.35, interval: 4,
     line: "どちらが　ほんもの？　どちらも　ほんもの", drops: drops(["tumblersuit", 3], ["talisman", 2], ["twinstar", 1]) }),
-  Object.freeze({ species: "tamezuchi", style: "charge", floors: on(4), weight: 1, turns: 3, power: 1.8, radius: 2, breakAt: 0.15, stun: 2,
+  Object.freeze({ species: "tamezuchi", style: "charge", floors: on(4), weight: 1, hpRate: 2.3, might: 1.05, turns: 3, power: 1.8, radius: 2, breakAt: 0.15, stun: 2,
     line: "ふぅぅ……　ためて　ためて　ぶちかます", drops: drops(["ogremask", 3], ["starsplitter", 2], ["dawnmail", 1], ["galehalberd", 1]) }),
-  Object.freeze({ species: "ayatsuriko", style: "puppet", floors: on(4), weight: 1, interval: 6, turns: 3, range: 4,
+  Object.freeze({ species: "ayatsuriko", style: "puppet", floors: on(4), weight: 1, hpRate: 2.5, might: 1.2, interval: 6, turns: 3, range: 4,
     line: "あなたの　なかま、ちょっと　かしてね", drops: drops(["warfan", 3], ["dragonmail", 2], ["twinstar", 1]) }),
 ]);
 

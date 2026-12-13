@@ -50,7 +50,7 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
       assert.equal(m.shiny, false);
       const plain = monsterStats({ ...m, scale: 1, power: 1 });
       assert.ok(Math.abs(m.scale - floorScale(floor) * MIDBOSS.statScale) < 1e-9);
-      assert.equal(monsterStats(m).atk, Math.floor(plain.atk * m.scale * foePower(floor)));
+      assert.equal(monsterStats(m).atk, Math.floor(plain.atk * m.scale * foePower(floor) * (UNIQUE_MIDBOSSES.find((u) => u.species === m.species)?.might ?? 1)));
       assert.ok(stairsSealed(s));
     }
   }
