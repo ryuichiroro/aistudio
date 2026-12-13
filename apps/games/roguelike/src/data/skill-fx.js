@@ -41,6 +41,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   nNejimaru: "sound", nHorikarakuri: "blade", nNaoshigani: "light", nMiharime: "fire", nTetsumori: "fire",
   ...NEW_ELEMENTS,
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
+  crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", mistcut: "water", lullblow: "dark",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 

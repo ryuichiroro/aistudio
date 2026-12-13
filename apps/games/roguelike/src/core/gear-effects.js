@@ -71,9 +71,11 @@ export function inflict(draft, rng, equipment, special, target) {
  * スキルを使ったあとのクールタイム（時縮めの指輪とパッシブの集中で短くなる。最低 1）。敵は装備を持たない。
  * @param {object} unit
  * @param {number} cooldown
+ * @param {boolean} [steady] 縮まないスキルか
  * @returns {number}
  */
-export function cooldownOf(unit, cooldown) {
+export function cooldownOf(unit, cooldown, steady = false) {
+  if (steady) return cooldown;
   const cut = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") + passiveAmount(unit, "haste") : 0;
   return cut > 0 ? Math.min(cooldown, Math.max(1, cooldown - cut)) : cooldown;
 }

@@ -15,7 +15,8 @@ import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
-import { useSkill } from "./skill-ai.js";
+import { ailTurns, useSkill } from "./skill-ai.js";
+import { isStrongFoe } from "./monster.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -131,7 +132,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
     return;
   }
-  s.cd = cooldownOf(draft.player, skill.cooldown);
+  s.cd = cooldownOf(draft.player, skill.cooldown, skill.steady);
   const p = draft.player;
   pushLog(draft, MESSAGES.skillUsed(heroName(draft), skill.name));
   pushEvent(draft, { kind: "skill", at: { x: p.x, y: p.y }, unit: "player", skill: skill.id });
@@ -168,7 +169,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
     const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
     for (const m of targets) {
       if (wardsAilments(m)) continue;
-      m.ail[ail] = Math.max(m.ail[ail] ?? 0, skill.turns ?? 1);
+      m.ail[ail] = Math.max(m.ail[ail] ?? 0, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))));
       pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));

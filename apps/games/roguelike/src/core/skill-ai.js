@@ -145,7 +145,7 @@ function clearLine(state, from, to, range, foes) {
 export function useSkill(draft, rng, user, choice, isEnemy) {
   const slot = user.skills[choice.slot];
   const skill = skillById(slot.id);
-  slot.cd = cooldownOf(user, skill.cooldown);
+  slot.cd = cooldownOf(user, skill.cooldown, skill.steady);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {
@@ -189,11 +189,21 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   }
 }
 
+/**
+ * 状態異常の続くターン数（中ボス・大ボスには strongTurns）。
+ * @param {Readonly<import("../data/skills.js").Skill>} skill
+ * @param {boolean} strong
+ * @returns {number}
+ */
+export function ailTurns(skill, strong) {
+  return (strong ? skill.strongTurns : undefined) ?? skill.turns ?? 1;
+}
+
 /** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
 function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  t.ail[ail] = Math.max(t.ail[ail] ?? 0, skill.turns ?? 1);
+  t.ail[ail] = Math.max(t.ail[ail] ?? 0, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))));
   pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
   pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
 }

@@ -20,7 +20,7 @@ import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
-const NEW = ["shadowstep", "shove", "venomdrop", "leechfang", "windblade", "firering", "bulwark", "allout", "purebreeze", "lancelight"];
+const NEW = ["shadowstep", "shove", "leechfang", "windblade", "firering", "bulwark", "allout", "purebreeze", "lancelight"];
 const fresh = () => fromAscii(["#####", "#@..#", "#####"]);
 /** @param {string[]} rows @param {string} skill @param {number} [level] */
 function ready(rows, skill, level = 10) {
@@ -147,7 +147,7 @@ test("ステータス画面のパッシブ: 重ねた数をまとめて出す", 
   assert.match(rows[1], /腕力（2\/3）/);
 });
 
-test("新しいスキル 10 個は主人公の候補に入っている", () => {
+test("GD 47 章の新しいスキルは（外したものを除いて）主人公の候補に入っている", () => {
   for (const id of NEW) assert.ok(HERO_SKILLS.learn.some((c) => c.id === id), id);
 });
 
