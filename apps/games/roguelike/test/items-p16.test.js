@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
 import { playerPower } from "../src/core/effective.js";
 import { monsterPower } from "../src/core/effective.js";
-import { rollItemKind } from "../src/core/item-place.js";
+import { itemOdds, rollItemKind } from "../src/core/item-place.js";
 import { createRng } from "@kit/rng";
 import { ITEMS, RARITIES, ITEM_FADES, RARITY_RATES, itemById, itemWeight } from "../src/data/items.js";
 import { expForNext } from "../src/core/progress.js";
-import { fromAscii, oddsOf } from "./helpers.js";
+import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -62,6 +62,17 @@ test("序盤向けのアイテムは階が深いほど出にくい。1 階と、
   assert.ok(count(5) < count(1) * 0.25 && count(5) > 0);
 });
 
+test("保存パンと清めの葉は深い階ほど出にくく、減った分は食べ物でないレアの使うアイテムになる。確率の合計は 1（GD 131 章）", () => {
+  for (const floor of [1, 2, 3, 4, 5]) assert.ok(Math.abs(ITEMS.reduce((n, i) => n + itemOdds(i, floor), 0) - 1) < 1e-9, `${floor}F`);
+  for (const id of ["bread", "clearleaf"]) for (let f = 2; f <= 5; f++) assert.ok(itemOdds(itemById(id), f) < itemOdds(itemById(id), f - 1), `${id} ${f}F`);
+  const rng = createRng(3);
+  const n = 60000;
+  /** @type {Record<string, number>} */
+  const count = {};
+  for (let i = 0; i < n; i++) { const id = rollItemKind(rng, 5); count[id] = (count[id] ?? 0) + 1; }
+  for (const i of ITEMS) assert.ok(Math.abs((count[i.id] ?? 0) / n - itemOdds(i, 5)) < 0.006, i.id);
+});
+
 test("どの階でも、ぬしの装備と、その階に出ないもの（薬草と上薬草）のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
   for (const floor of [1, 5]) {
     const rng = createRng(floor);
@@ -79,7 +90,7 @@ test("重みどおりに出る: 4F で足したアイテムがおおむねレア
   const count = {};
   for (let i = 0; i < n; i++) { const id = rollItemKind(rng, 4); count[id] = (count[id] ?? 0) + 1; }
   for (const id of [...NEW_ITEMS, ...NEW_GEAR]) {
-    const expected = oddsOf(itemById(id), 4);
+    const expected = itemOdds(itemById(id), 4);
     assert.ok(Math.abs((count[id] ?? 0) / n - expected) < 0.01, `${id}: ${(count[id] ?? 0) / n} / ${expected}`);
   }
 });

@@ -1,5 +1,5 @@
 // アイテムの種類を選ぶ・階に置く（GD 9・71・108 章）。種類と値は data/items.js、数は data/dungeon.js。
-import { ITEMS, RARITIES, RARITY_RATES, itemWeight } from "../data/items.js";
+import { ITEMS, ITEM_SWAPS, RARITIES, RARITY_RATES, itemWeight } from "../data/items.js";
 import { FLOORS } from "../data/rules.js";
 import { TILE, layoutFor } from "../data/dungeon.js";
 import { randomPointInRoom } from "./dungeon.js";
@@ -10,7 +10,7 @@ import { tileAt } from "./map.js";
 /** @typedef {import("./items.js").FloorItem} FloorItem */
 
 /**
- * アイテムの種類を選ぶ: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
+ * アイテムの種類を選ぶ: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む（余るコモンが出たら、もう 1〜2 回）。
  * @param {Rng} rng
  * @param {number} [floor]
  * @returns {string} アイテム id
@@ -19,7 +19,38 @@ export function rollItemKind(rng, floor = 1) {
   const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
   const rarity = RARITIES[rollIndex(rng, rates)];
   const pool = ITEMS.filter((i) => (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
-  return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
+  return swapSpare(rng, floor, pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id);
+}
+
+/** 余るコモンの代わりに出るもの: 食べ物以外の、レアの使うアイテム */
+const SWAP_POOL = ITEMS.filter((i) => i.rarity === "rare" && i.effect !== "equip" && i.effect !== "food" && i.weight > 0);
+
+/** 余るコモンが、その階でそのまま出る割合（ほかは 1） @param {string} id @param {number} floor @returns {number} */
+const keepRate = (id, floor) => {
+  const rates = ITEM_SWAPS[id];
+  return rates ? rates[Math.min(rates.length, Math.max(1, floor)) - 1] : 1;
+};
+
+/** 深い階で余るコモンを、ときどきレアの使うアイテムに替える（GD 131 章） @param {Rng} rng @param {number} floor @param {string} kind @returns {string} */
+function swapSpare(rng, floor, kind) {
+  const keep = keepRate(kind, floor);
+  if (keep >= 1 || rng.chance(keep)) return kind;
+  return SWAP_POOL[rollIndex(rng, SWAP_POOL.map((i) => itemWeight(i, floor)))].id;
+}
+
+/**
+ * rollItemKind でそのアイテムが出る確率（0〜1。テストとバランスの報告用）。
+ * @param {Readonly<import("../data/items.js").ItemKind>} item
+ * @param {number} floor
+ * @returns {number}
+ */
+export function itemOdds(item, floor) {
+  if (item.weight <= 0) return 0;
+  const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
+  const sum = (/** @type {readonly Readonly<import("../data/items.js").ItemKind>[]} */ pool) => pool.reduce((n, i) => n + itemWeight(i, floor), 0);
+  const base = (/** @type {Readonly<import("../data/items.js").ItemKind>} */ i) => (rates[RARITIES.indexOf(i.rarity ?? "common")] / 100) * (itemWeight(i, floor) / sum(ITEMS.filter((o) => o.rarity === i.rarity && o.weight > 0)));
+  const swapped = SWAP_POOL.includes(item) ? ITEMS.filter((i) => i.id in ITEM_SWAPS).reduce((n, i) => n + base(i) * (1 - keepRate(i.id, floor)), 0) : 0;
+  return base(item) * keepRate(item.id, floor) + swapped * (itemWeight(item, floor) / sum(SWAP_POOL));
 }
 
 /**
@@ -37,14 +68,14 @@ export function rollGearKind(rng, floor, taken = []) {
 }
 
 /**
- * コモンのアイテムを、重みに従って 1 つ選ぶ。
+ * コモンのアイテムを、重みに従って 1 つ選ぶ（余るコモンは、レアの使うアイテムに替わることがある）。
  * @param {Rng} rng
  * @param {number} floor
  * @returns {string} アイテム id
  */
 function rollCommon(rng, floor) {
   const pool = ITEMS.filter((i) => i.rarity === undefined && i.weight > 0);
-  return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
+  return swapSpare(rng, floor, pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id);
 }
 
 /**

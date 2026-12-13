@@ -38,7 +38,7 @@ test("5 階の敵だけ HP がさらに 2 倍（階に現れる雑魚・ぬし�
   for (const [floor, rate] of [[4, 1.2], [5, 2.4]]) {
     const s = createGame(7, { startFloor: floor });
     assert.ok(s.monsters.length > 0);
-    for (const m of s.monsters.filter((x) => !x.lair && !BOSS_CHOICES.includes(x.species))) {
+    for (const m of s.monsters.filter((x) => !x.lair && !x.shade && !BOSS_CHOICES.includes(x.species))) {
       assert.equal(m.hpRate, m.home ? enemyHpRate(floor) * (uniqueMidBoss(m.species)?.hpRate ?? MIDBOSS.hpRate) : rate);
       assert.equal(m.hp, monsterStats(m).hp);
     }
@@ -73,7 +73,7 @@ test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、�
   assert.ok(now.hp > plain.hp * 1.4);
   assert.deepEqual([now.spd, now.luk], [plain.spd, plain.luk]);
   assert.equal(createBoss({ ...at, species: BOSS_CHOICES[0] }).power, 1.5);
-  for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, 1.5, m.species);
+  for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, 1.5 * (m.home || m.shade ? uniqueMidBoss(m.species)?.might ?? 1 : 1), m.species);
 });
 
 test("中ボスの HP と強さは中ボスごとの倍率（GD 116 章）: HP は 1.5 倍以上、攻撃は弱くならず、速さは変わらない", () => {

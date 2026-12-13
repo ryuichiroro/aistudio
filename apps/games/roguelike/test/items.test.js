@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { reduce, createGame } from "../src/core/reduce.js";
-import { rollItemKind } from "../src/core/item-place.js";
+import { itemOdds, rollItemKind } from "../src/core/item-place.js";
 import { playerStats } from "../src/core/stats.js";
 import { ITEMS, itemById } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
 import { TILE, layoutFor } from "../src/data/dungeon.js";
 import { ITEM_SPRITES } from "../src/data/sprites/index.js";
-import { fromAscii, oddsOf, onOpenStairs } from "./helpers.js";
+import { fromAscii, onOpenStairs } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -98,7 +98,7 @@ test("どれも床の上で重ならない。レア度の確率と重みどお�
   const counts = {};
   const n = 20000;
   for (let i = 0; i < n; i++) { const k = rollItemKind(rng, 2); counts[k] = (counts[k] ?? 0) + 1; }
-  for (const it of ITEMS) assert.ok(Math.abs((counts[it.id] ?? 0) / n - oddsOf(it, 2)) < 0.02, it.id);
+  for (const it of ITEMS) assert.ok(Math.abs((counts[it.id] ?? 0) / n - itemOdds(it, 2)) < 0.02, it.id);
 });
 
 test("全アイテムに絵がある", () => {
