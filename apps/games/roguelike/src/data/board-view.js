@@ -101,7 +101,7 @@ export const BOARD_TEXT = Object.freeze({
   grave: (name) => `${name}の墓`,
   /** @param {number} n @param {boolean} lit @param {boolean} used 加護を使ったか（GD 59 章） */
   waypoint: (n, lit, used) => `道しるべ ${n}（${lit ? "灯っている。地図から飛べる" : "乗ると灯る"}。加護は${used ? "使った" : "残っている"}）`,
-  chest: "宝箱（乗ると開いて、アイテムが 3 つ飛び出す）",
+  chest: "宝箱（乗ると開いて、レア以上の装備が 3 つ飛び出す）",
   stairs: "下への階段",
   stairsSealed: "封印された階段",
   /** @param {string} name */

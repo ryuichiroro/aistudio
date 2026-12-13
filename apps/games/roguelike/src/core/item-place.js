@@ -23,6 +23,20 @@ export function rollItemKind(rng, floor = 1) {
 }
 
 /**
+ * レア以上の装備を 1 つ選ぶ（宝箱の中身。GD 126 章）。レア度の割合は、その階の確率からコモンを除いたもの。rng は 2 回進む。
+ * @param {Rng} rng
+ * @param {number} floor
+ * @param {readonly string[]} [taken] もう選んだもの（重ねて選ばない）
+ * @returns {string} アイテム id
+ */
+export function rollGearKind(rng, floor, taken = []) {
+  const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
+  const rarity = RARITIES[1 + rollIndex(rng, rates.slice(1))];
+  const pool = ITEMS.filter((i) => i.effect === "equip" && i.rarity === rarity && i.weight > 0 && !taken.includes(i.id));
+  return pool[rollIndex(rng, pool.map((i) => itemWeight(i, floor)))].id;
+}
+
+/**
  * コモンのアイテムを、重みに従って 1 つ選ぶ。
  * @param {Rng} rng
  * @param {number} floor

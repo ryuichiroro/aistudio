@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
+import { createRng } from "@kit/rng";
+import { rollGearKind } from "../src/core/item-place.js";
+import { itemById } from "../src/data/items.js";
 import { CHEST } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
 import { createFx } from "../src/ui/fx.js";
@@ -36,6 +39,7 @@ test("乗ると開いて、近くの床に重ならずにアイテムが 3 つ�
   assert.equal(next.items.length, CHEST.items);
   assert.equal(new Set(next.items.map((it) => `${it.x},${it.y}`)).size, CHEST.items);
   assert.ok(next.items.every((it) => !(it.x === next.player.x && it.y === next.player.y)));
+  assert.ok(next.items.every((it) => itemById(it.kind).effect === "equip" && itemById(it.kind).rarity !== undefined));
   assert.match(next.log.join("\n"), /宝箱を開けた！/);
   assert.equal(s.chests.length, 1, "前の state は変わらない");
   const fx = createFx({ reduced: () => false });
@@ -44,4 +48,23 @@ test("乗ると開いて、近くの床に重ならずにアイテムが 3 つ�
   const real = createGame(3);
   assert.ok(isSavedGame(JSON.parse(JSON.stringify({ ...real, chests: [{ x: 1, y: 1 }] }))));
   assert.ok(!isSavedGame({ ...real, chests: [{ x: "a" }] }));
+});
+
+test("宝箱の中身はレア以上の装備だけで、重ならない。ぬしの装備は出ない。深い階ほど高いレア度が出やすい（GD 126 章）", () => {
+  const high = [1, 5].map((floor) => {
+    let n = 0;
+    for (let seed = 1; seed <= 1500; seed++) {
+      const rng = createRng(seed);
+      /** @type {string[]} */
+      const kinds = [];
+      for (let i = 0; i < CHEST.items; i++) kinds.push(rollGearKind(rng, floor, kinds));
+      assert.equal(new Set(kinds).size, CHEST.items);
+      for (const item of kinds.map(itemById)) {
+        assert.ok(item.effect === "equip" && item.rarity !== undefined && item.weight > 0, item.id);
+        if (item.rarity !== "rare") n += 1;
+      }
+    }
+    return n;
+  });
+  assert.ok(high[1] > high[0] * 1.4, `${high}`);
 });

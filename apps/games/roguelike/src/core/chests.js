@@ -1,10 +1,10 @@
-// 宝箱（GD 108 章）: たまに階に 1 つ置かれ、主人公が乗ると開いて、周りにアイテムが散らばる。
+// 宝箱（GD 108 章）: たまに階に 1 つ置かれ、主人公が乗ると開いて、周りにレア以上の装備が散らばる（GD 126 章）。
 import { TILE } from "../data/dungeon.js";
 import { itemById } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
 import { CHEST } from "../data/rules.js";
 import { nearestFree } from "./graves.js";
-import { rollItemKind } from "./item-place.js";
+import { rollGearKind } from "./item-place.js";
 import { pushEvent, pushLog } from "./log.js";
 import { tileAt } from "./map.js";
 
@@ -36,7 +36,7 @@ export function placeChests(rng, map, skip, taken) {
 }
 
 /**
- * 主人公が乗った宝箱を開ける: CHEST.items 個のアイテムが、近くの空いた床に散らばる。宝箱は消える。draft を書き換える。
+ * 主人公が乗った宝箱を開ける: レア以上のちがう装備が CHEST.items 個、近くの空いた床に散らばる。宝箱は消える。draft を書き換える。
  * @param {GameState} draft
  * @param {Rng} rng
  */
@@ -45,14 +45,14 @@ export function openChest(draft, rng) {
   if (!at) return;
   draft.chests = draft.chests?.filter((c) => c !== at);
   /** @type {string[]} */
-  const names = [];
+  const kinds = [];
   for (let n = 0; n < CHEST.items; n++) {
     const p = nearestFree(draft, at);
     if (!p) break;
-    const kind = rollItemKind(rng, draft.floor);
+    const kind = rollGearKind(rng, draft.floor, kinds);
     draft.items.push({ kind, x: p.x, y: p.y });
-    names.push(itemById(kind).name);
+    kinds.push(kind);
   }
-  pushLog(draft, MESSAGES.chestOpen(names));
+  pushLog(draft, MESSAGES.chestOpen(kinds.map((k) => itemById(k).name)));
   pushEvent(draft, { kind: "chest", at: { x: at.x, y: at.y } });
 }
