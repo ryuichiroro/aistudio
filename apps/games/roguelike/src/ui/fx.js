@@ -186,6 +186,11 @@ export function createFx(options) {
             add({ kind: "glow", at: e.at }, FX.levelUp.duration);
             add({ kind: "popup", at: e.at, text: FX_TEXT.waypoint(e.index + 1), color: FX_COLORS.glow }, FX.popup.duration);
             break;
+          case "chest": // 宝箱が開いた（GD 108 章）
+            add({ kind: "glow", at: e.at }, FX.levelUp.duration);
+            add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
+            add({ kind: "popup", at: e.at, text: FX_TEXT.chest, color: FX_COLORS.glow }, FX.popup.duration);
+            break;
           case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
             add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
             break;

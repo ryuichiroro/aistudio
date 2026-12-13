@@ -57,6 +57,7 @@ export function drawMap(canvas, state, cellPx, full) {
   if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.big);
   if (full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
+    for (const c of state.chests ?? []) if (seenAt(c)) mark(c, colors.chest, MAP_VIEW.markSize.big); // 宝箱（GD 108 章）
     for (const m of state.monsters) {
       if (m.disguised && seenAt(m)) mark(m, colors.item, MAP_VIEW.markSize.small); // 化けた中ボスはアイテムに見せる
       else if (speciesById(m.species).boss && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { reduce, createGame } from "../src/core/reduce.js";
-import { rollItemKind } from "../src/core/items.js";
+import { rollItemKind } from "../src/core/item-place.js";
 import { playerStats } from "../src/core/stats.js";
 import { ITEMS } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
@@ -74,10 +74,10 @@ test("乗ると自動で拾い、いっぱいなら拾わない", () => {
   assert.match(full.log.at(-1) ?? "", /持ち物がいっぱい/);
 });
 
-test("決まった数が置かれ、どれも床の上。レア度の確率と重みどおりに出る", () => {
+test("どれも床の上で重ならない。レア度の確率と重みどおりに出る", () => {
   for (let seed = 1; seed < 60; seed++) {
     const s = createGame(seed);
-    assert.ok(s.items.length >= layoutFor(1).itemsMin && s.items.length <= layoutFor(1).itemsMax, `seed ${seed}`);
+    assert.ok(s.items.length >= layoutFor(1).itemsMin && new Set(s.items.map((it) => `${it.x},${it.y}`)).size === s.items.length, `seed ${seed}`);
     for (const it of s.items) assert.equal(s.map.tiles[it.y * s.map.width + it.x], TILE.floor);
   }
   const rng = createRng(3);

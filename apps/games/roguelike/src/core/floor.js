@@ -5,7 +5,8 @@ import { MESSAGES } from "../data/messages.js";
 import { around, cellsOf, centerOf, distance } from "./body.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
 import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
-import { placeItems } from "./items.js";
+import { placeChests } from "./chests.js";
+import { placeItems } from "./item-place.js";
 import { revealFrom } from "./vision.js";
 import { markMet } from "./dex.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -91,7 +92,8 @@ export function enterFloor(draft, rng, options = {}) {
   }
   const goalAt = stairs ?? (draft.bossRoom ? roomCenter(draft.bossRoom) : null);
   draft.waypoints = placeWaypoints(map, goalAt ? [pos, goalAt] : [pos], [start, draft.midRoom, draft.bossRoom], draft.items);
-  const avoid = [draft.player, ...draft.waypoints, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
+  draft.chests = placeChests(rng, map, [start, draft.midRoom, draft.bossRoom], [...draft.waypoints, ...draft.items, ...draft.monsters]);
+  const avoid = [draft.player, ...draft.waypoints, ...draft.chests, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
   placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
   const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
   const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える

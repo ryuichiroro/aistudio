@@ -15,7 +15,7 @@ import { decoAt } from "./scenery.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * cell にあるものの名前（上から 敵・仲間・アイテム・墓・階段・飾り）。見たことのないマス・何もないマスは空。敵と仲間の一時的な効果（GD 62 章）は名前の次の行。主人公は出さない。
+ * cell にあるものの名前（上から 敵・仲間・アイテム・墓・宝箱・階段・飾り）。見たことのないマス・何もないマスは空。敵と仲間の一時的な効果（GD 62 章）は名前の次の行。主人公は出さない。
  * ボス部屋の中は景色の飾りを描かないので、飾りの名前も出さない。
  * @param {GameState} state
  * @param {Point} cell
@@ -42,6 +42,7 @@ export function cellNames(state, cell) {
   for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); } // 仲間はいつも見える（GD 76 章）
   const grave = graveAt(state, cell);
   if (grave) names.push(BOARD_TEXT.grave(grave.name));
+  if (state.chests?.some(at)) names.push(BOARD_TEXT.chest);
   const n = (state.waypoints ?? []).findIndex(at);
   const w = state.waypoints?.[n];
   if (w) names.push(BOARD_TEXT.waypoint(n + 1, w.lit, w.used === true));

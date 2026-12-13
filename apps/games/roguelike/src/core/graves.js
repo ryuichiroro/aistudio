@@ -54,7 +54,7 @@ export function graveAt(state, p) {
  * @param {Point} origin
  * @returns {Point | null}
  */
-function nearestFree(state, origin) {
+export function nearestFree(state, origin) {
   const seen = new Set([`${origin.x},${origin.y}`]);
   /** @type {Point[]} */
   const queue = [origin];

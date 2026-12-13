@@ -105,6 +105,7 @@ export const FX_TEXT = Object.freeze({
   hunger: Object.freeze({ hungry: "お腹が空いてきた", famished: "空腹で倒れそう！", starving: "空腹で HP が減る！" }),
   /** @param {number} n */
   waypoint: (n) => `道しるべ ${n}`,
+  chest: "宝箱",
   /** @param {number} floor @param {string} name 景色の名前 */
   floor: (floor, name) => `${floor}F ${name}`,
   /** @param {string} name スキルの名前 */

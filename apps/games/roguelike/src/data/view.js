@@ -92,7 +92,7 @@ export const MAP_VIEW = Object.freeze({
   markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2 }), numberPx: 14,
   colors: Object.freeze({
     background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
-    item: COLOR.muted, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
+    item: COLOR.muted, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
   }),
 });
 

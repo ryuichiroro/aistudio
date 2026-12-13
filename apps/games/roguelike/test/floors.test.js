@@ -20,7 +20,7 @@ import { fromAscii, settle } from "./helpers.js";
 /** @param {GameState} s */
 const stairsOf = (s) => { const i = s.map.tiles.indexOf(TILE.stairs); return { x: i % s.map.width, y: Math.floor(i / s.map.width) }; };
 
-test("階ごとの大きさ・部屋数・アイテム数が表どおりで、深いほど広く部屋が多い", () => {
+test("階ごとの大きさ・部屋数が表どおりで、どの部屋にもアイテムがあり（GD 108 章）、深いほど広く部屋が多い", () => {
   for (let floor = 1; floor <= FLOORS.last; floor++) {
     const layout = layoutFor(floor);
     for (let seed = 1; seed <= 20; seed++) {
@@ -29,7 +29,7 @@ test("階ごとの大きさ・部屋数・アイテム数が表どおりで、�
       assert.ok(map.rooms.length >= layout.roomsMin && map.rooms.length <= layout.roomsMax, `${floor}F seed ${seed}: ${map.rooms.length}`);
       const s = createGame(seed, { startFloor: floor });
       assert.deepEqual([s.map.width, s.map.height], [layout.width, layout.height]);
-      assert.ok(s.items.length >= layout.itemsMin && s.items.length <= layout.itemsMax, `${floor}F seed ${seed}: items ${s.items.length}`);
+      assert.ok(s.items.length >= layout.itemsMin && s.map.rooms.every((r) => s.items.some((it) => it.x >= r.x && it.x < r.x + r.w && it.y >= r.y && it.y < r.y + r.h)), `${floor}F seed ${seed}: items ${s.items.length}`);
     }
   }
   for (let i = 1; i < FLOOR_LAYOUT.length; i++) {

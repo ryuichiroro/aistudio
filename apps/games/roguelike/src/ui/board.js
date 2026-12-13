@@ -5,7 +5,7 @@ import { drawEffectMarks, unitEffects } from "./effects.js";
 import { themeKey } from "../data/themes/index.js";
 import { pickFrame } from "@kit/pixel";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -156,6 +156,9 @@ export function createBoard(onResize) {
         const i = w.y * width + w.x;
         const look = WAYPOINT_SPRITE.palettes;
         if (visible.has(i) || state.seen[i] === 1) ctx.drawImage(spriteCanvas(WAYPOINT_SPRITE.rows, w.lit ? look.lit : look.dark, scale), w.x * cell, w.y * cell);
+      }
+      for (const c of state.chests ?? []) {
+        if (visible.has(c.y * width + c.x) || state.seen[c.y * width + c.x] === 1) ctx.drawImage(spriteCanvas(CHEST_SPRITE.rows, CHEST_SPRITE.palettes.lit, scale), c.x * cell, c.y * cell);
       }
       for (const g of state.graves ?? []) {
         if (visible.has(g.y * width + g.x) || state.seen[g.y * width + g.x] === 1) ctx.drawImage(spriteCanvas(GRAVE_SPRITE.rows, GRAVE_SPRITE.palettes.lit, scale), g.x * cell, g.y * cell);

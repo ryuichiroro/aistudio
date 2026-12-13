@@ -139,6 +139,8 @@ export const MESSAGES = Object.freeze({
   allyWarp: (name) => `${name}が追いついてきた。`,
   /** 名前を決めていない主人公の呼び名（GD 58 章） */
   you: "あなた",
+  /** @param {readonly string[]} names 宝箱から出たアイテム（GD 108 章） */
+  chestOpen: (names) => names.length > 0 ? `宝箱を開けた！ ${names.join("・")}が飛び出した。` : "宝箱は空だった。",
   /** @param {number} n */
   waypointLit: (n) => `道しるべ ${n} に灯がともり、周りの地図が開いた。地図からいつでも飛べる。`,
   /** @param {number} n */

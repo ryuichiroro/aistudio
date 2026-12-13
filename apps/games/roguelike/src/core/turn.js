@@ -12,6 +12,7 @@ import { checkOmen, foesInSight, tickRetreat, updateRetreat } from "./tactics.js
 import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
 import { warnLord } from "./lords.js";
+import { openChest } from "./chests.js";
 import { lightWaypoints } from "./waypoints.js";
 import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
@@ -48,6 +49,7 @@ export function playTurn(state, playerAction) {
   else if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
   lightWaypoints(draft);
+  openChest(draft, rng);
   lightCandles(draft);
   checkOmen(draft);
   warnLord(draft);

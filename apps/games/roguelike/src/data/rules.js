@@ -54,6 +54,9 @@ export const SPAWN = Object.freeze({ initial: 11, interval: 40, max: 16, levelSp
  */
 export const RESTOCK = Object.freeze({ interval: 100, chance: 0.5 });
 
+/** 宝箱（GD 108 章）: 1 つの階に置かれる確率と、開けたときに散らばるアイテムの数 */
+export const CHEST = Object.freeze({ chance: 0.2, items: 3 });
+
 /**
  * 敵の行動の特徴（GD 28 章）: sleeper は相手が見えて wakeRange マス以内に来るか、傷を負うと起きる（起きたターンは動かない）。
  * coward は HP が最大の fleeBelow 以下で、見えている相手から遠ざかる。pack は packSize の数（最初の 1 体を含む）でまとまって出る

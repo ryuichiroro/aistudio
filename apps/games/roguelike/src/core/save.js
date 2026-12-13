@@ -44,6 +44,7 @@ export function isSavedGame(v) {
   if (!(v.lost === undefined || (Array.isArray(v.lost) && v.lost.every((a) => obj(a) && int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills))))) return false;
   if (!(v.graves === undefined || (Array.isArray(v.graves) && v.graves.every((g) => obj(g) && int(g.x) && int(g.y) && int(g.id) && typeof g.name === "string")))) return false;
   if (!(v.waypoints === undefined || (Array.isArray(v.waypoints) && v.waypoints.every((w) => obj(w) && int(w.x) && int(w.y) && typeof w.lit === "boolean" && (w.used === undefined || typeof w.used === "boolean"))))) return false;
+  if (!(v.chests === undefined || (Array.isArray(v.chests) && v.chests.every((c) => obj(c) && int(c.x) && int(c.y))))) return false;
   if (!(v.checkpoint === undefined || v.checkpoint === null || (obj(v.checkpoint) && v.checkpoint.checkpoint === undefined && isSavedGame(v.checkpoint)))) return false;
   if (!Array.isArray(v.trail) || !v.trail.every((p) => obj(p) && int(p.x) && int(p.y))) return false;
   return typeof v.recruitBonus === "number" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";

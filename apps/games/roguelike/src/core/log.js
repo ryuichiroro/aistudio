@@ -23,7 +23,7 @@ export function pushLog(draft, text) {
  *   | { kind: "bossRoom", name: string } | { kind: "hint", text: string }
  *   | { kind: "notice", at: Point, id: number }
  *   | { kind: "nushi", at: Point, id: number, name?: string } | { kind: "danger", at: Point, id: number, stars: number }
- *   | { kind: "waypoint", at: Point, index: number }
+ *   | { kind: "waypoint", at: Point, index: number } | { kind: "chest", at: Point }
  *   | { kind: "floor", floor: number, name: string }
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }

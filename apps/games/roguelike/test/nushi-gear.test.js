@@ -7,7 +7,7 @@ import { createMonster } from "../src/core/monster.js";
 import { makeNushi } from "../src/core/nushi.js";
 import { enlarge } from "../src/core/units.js";
 import { distance, sizeOf } from "../src/core/body.js";
-import { rollItemKind } from "../src/core/items.js";
+import { rollItemKind } from "../src/core/item-place.js";
 import { ITEMS } from "../src/data/items.js";
 import { LINEAGES } from "../src/data/lineages.js";
 import { NUSHI_GEAR } from "../src/data/nushi-gear.js";

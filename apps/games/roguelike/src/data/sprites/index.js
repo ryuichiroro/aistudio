@@ -31,6 +31,7 @@ import { MAYUQUEEN_SPRITE } from "./mayuqueen.js";
 import { SUMIKUI_SPRITE } from "./sumikui.js";
 import { SUMIKUI2_SPRITE } from "./sumikui2.js";
 import { TSUCHIKURE_SPRITE } from "./tsuchikure.js";
+import { CHEST, CHEST_PALETTE, CHEST_SEEN_PALETTE } from "./chest.js";
 import { GRAVE, GRAVE_PALETTE, GRAVE_SEEN_PALETTE } from "./grave.js";
 import { SEAL, SEAL_PALETTE, SEAL_SEEN_PALETTE } from "./seal.js";
 import { KAZEKIRI_SPRITE } from "./kazekiri.js";
@@ -122,6 +123,9 @@ export const BOSS_TILES = Object.freeze({
 
 /** 仲間の墓（GD 43 章） */
 export const GRAVE_SPRITE = Object.freeze({ rows: GRAVE, palettes: Object.freeze({ lit: GRAVE_PALETTE, seen: GRAVE_SEEN_PALETTE }) });
+
+/** 宝箱（GD 108 章） */
+export const CHEST_SPRITE = Object.freeze({ rows: CHEST, palettes: Object.freeze({ lit: CHEST_PALETTE, seen: CHEST_SEEN_PALETTE }) });
 
 /** 道しるべ（GD 53 章。灯した・まだ・見たことがあるだけ） */
 export const WAYPOINT_SPRITE = Object.freeze({ rows: WAYPOINT, palettes: Object.freeze({ lit: WAYPOINT_LIT_PALETTE, dark: WAYPOINT_DARK_PALETTE, seen: WAYPOINT_SEEN_PALETTE }) });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
 import { playerPower } from "../src/core/effective.js";
 import { monsterPower } from "../src/core/effective.js";
-import { rollItemKind } from "../src/core/items.js";
+import { rollItemKind } from "../src/core/item-place.js";
 import { createRng } from "@kit/rng";
 import { ITEMS, RARITIES, RARITY_RATES, itemById } from "../src/data/items.js";
 import { expForNext } from "../src/core/progress.js";

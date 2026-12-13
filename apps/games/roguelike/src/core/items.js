@@ -1,12 +1,11 @@
-// アイテム（GD 9 章）: 配置・拾う・使う。効果の種類ごとの処理はここ、種類と値は data/items.js。
+// アイテム（GD 9 章）: 拾う・使う。置くのは item-place.js。効果の種類ごとの処理はここ、種類と値は data/items.js。
 import { addBoost } from "./buffs.js";
 import { inBounds, isDir, toIndex } from "@kit/grid";
-import { ITEMS, RARITIES, RARITY_RATES, isAimed, isGiven, itemById } from "../data/items.js";
-import { FLOORS, INVENTORY_MAX, SATIETY } from "../data/rules.js";
+import { isAimed, isGiven, itemById } from "../data/items.js";
+import { INVENTORY_MAX, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { TILE, layoutFor } from "../data/dungeon.js";
+import { TILE } from "../data/dungeon.js";
 import { centerOf } from "./body.js";
-import { randomPointInRoom } from "./dungeon.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
@@ -19,57 +18,6 @@ import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visi
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
 /** @typedef {{ kind: string, x: number, y: number }} FloorItem 床に落ちているアイテム（kind はアイテム id） */
-
-/**
- * アイテムの種類を選ぶ: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
- * @param {Rng} rng
- * @param {number} [floor]
- * @returns {string} アイテム id
- */
-export function rollItemKind(rng, floor = 1) {
-  const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
-  const rarity = RARITIES[rollIndex(rng, rates)];
-  const pool = ITEMS.filter((i) => (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
-  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
-}
-
-/**
- * 重みの並びから 1 つ選んだ番号。rng は 1 回進む。
- * @param {Rng} rng
- * @param {readonly number[]} weights
- * @returns {number}
- */
-function rollIndex(rng, weights) {
-  let r = rng.float() * weights.reduce((sum, w) => sum + w, 0);
-  const index = weights.findIndex((w) => (r -= w) < 0);
-  return index >= 0 ? index : weights.length - 1;
-}
-
-/**
- * 1 階分のアイテムを置く。行き止まりの奥（map.nooks）に 1 つずつ置き、残りは部屋の床に（数は階ごとの表、階段・avoid・ほかのアイテムとは重ねない）。
- * @param {Rng} rng
- * @param {import("./dungeon.js").DungeonMap} map
- * @param {Point} avoid プレイヤーの位置
- * @param {number} [floor] 階（出るアイテムを決める）
- * @returns {FloorItem[]}
- */
-export function placeItems(rng, map, avoid, floor = 1) {
-  /** @type {FloorItem[]} */
-  const items = [];
-  const layout = layoutFor(floor);
-  const count = rng.int(layout.itemsMin, layout.itemsMax);
-  for (const p of (map.nooks ?? []).slice(0, count)) items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
-  for (let n = items.length; n < count; n++) {
-    for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
-      const p = randomPointInRoom(rng, rng.pick(map.rooms));
-      const taken = (p.x === avoid.x && p.y === avoid.y) || tileAt(map, p) !== TILE.floor || items.some((it) => it.x === p.x && it.y === p.y);
-      if (taken) continue;
-      items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
-      break;
-    }
-  }
-  return items;
-}
 
 /**
  * 足元にアイテムがあれば、拾わずにログで知らせる（自動で拾う設定が OFF のとき。GD 26.1）。

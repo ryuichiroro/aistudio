@@ -1,0 +1,93 @@
+// アイテムの種類を選ぶ・階に置く（GD 9・71・108 章）。種類と値は data/items.js、数は data/dungeon.js。
+import { ITEMS, RARITIES, RARITY_RATES } from "../data/items.js";
+import { FLOORS } from "../data/rules.js";
+import { TILE, layoutFor } from "../data/dungeon.js";
+import { randomPointInRoom } from "./dungeon.js";
+import { tileAt } from "./map.js";
+
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("./items.js").FloorItem} FloorItem */
+
+/**
+ * アイテムの種類を選ぶ: 階ごとの確率でレア度を決め、その中で重みに従って 1 つ。rng は 2 回進む。
+ * @param {Rng} rng
+ * @param {number} [floor]
+ * @returns {string} アイテム id
+ */
+export function rollItemKind(rng, floor = 1) {
+  const rates = RARITY_RATES[Math.min(RARITY_RATES.length, Math.max(1, floor)) - 1];
+  const rarity = RARITIES[rollIndex(rng, rates)];
+  const pool = ITEMS.filter((i) => (i.rarity ?? "common") === rarity && i.weight > 0); // 重み 0 はぬしだけが落とす
+  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
+}
+
+/**
+ * コモンのアイテムを、重みに従って 1 つ選ぶ。
+ * @param {Rng} rng
+ * @returns {string} アイテム id
+ */
+function rollCommon(rng) {
+  const pool = ITEMS.filter((i) => i.rarity === undefined && i.weight > 0);
+  return pool[rollIndex(rng, pool.map((i) => i.weight))].id;
+}
+
+/**
+ * 部屋 r の、taken に重ならない床（階段は除く）から 1 マス。なければ null。
+ * @param {Rng} rng
+ * @param {import("./dungeon.js").DungeonMap} map
+ * @param {import("./dungeon.js").Room} r
+ * @param {readonly Point[]} taken
+ * @returns {Point | null}
+ */
+function freeFloorIn(rng, map, r, taken) {
+  /** @type {Point[]} */
+  const cells = [];
+  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+    if (tileAt(map, { x, y }) === TILE.floor && !taken.some((t) => t.x === x && t.y === y)) cells.push({ x, y });
+  }
+  return cells.length > 0 ? rng.pick(cells) : null;
+}
+
+/**
+ * 重みの並びから 1 つ選んだ番号。rng は 1 回進む。
+ * @param {Rng} rng
+ * @param {readonly number[]} weights
+ * @returns {number}
+ */
+function rollIndex(rng, weights) {
+  let r = rng.float() * weights.reduce((sum, w) => sum + w, 0);
+  const index = weights.findIndex((w) => (r -= w) < 0);
+  return index >= 0 ? index : weights.length - 1;
+}
+
+/**
+ * 1 階分のアイテムを置く。行き止まりの奥（map.nooks）と、どの部屋にも 1 つずつ（GD 108 章）。階段・avoid・ほかのアイテムとは重ねない。
+ * 階ごとの表の数まではふつうの確率で選び、それを超えた分の部屋のアイテムはコモンだけにする。表の数に足りなければ、部屋の床に足す。
+ * @param {Rng} rng
+ * @param {import("./dungeon.js").DungeonMap} map
+ * @param {Point} avoid プレイヤーの位置
+ * @param {number} [floor] 階（出るアイテムを決める）
+ * @returns {FloorItem[]}
+ */
+export function placeItems(rng, map, avoid, floor = 1) {
+  /** @type {FloorItem[]} */
+  const items = [];
+  const layout = layoutFor(floor);
+  const count = rng.int(layout.itemsMin, layout.itemsMax);
+  for (const p of (map.nooks ?? []).slice(0, count)) items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
+  for (const r of rng.shuffle(map.rooms)) {
+    const p = freeFloorIn(rng, map, r, [avoid, ...items]);
+    if (p) items.push({ kind: items.length < count ? rollItemKind(rng, floor) : rollCommon(rng), x: p.x, y: p.y });
+  }
+  for (let n = items.length; n < count; n++) {
+    for (let i = 0; i < FLOORS.itemPlaceAttempts; i++) {
+      const p = randomPointInRoom(rng, rng.pick(map.rooms));
+      const taken = (p.x === avoid.x && p.y === avoid.y) || tileAt(map, p) !== TILE.floor || items.some((it) => it.x === p.x && it.y === p.y);
+      if (taken) continue;
+      items.push({ kind: rollItemKind(rng, floor), x: p.x, y: p.y });
+      break;
+    }
+  }
+  return items;
+}
