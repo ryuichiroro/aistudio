@@ -1,3 +1,6 @@
+import { DIRECTIONS, step } from "@kit/grid";
+import { canStep } from "../src/core/map.js";
+import { covers } from "../src/core/body.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
@@ -74,3 +77,22 @@ test("予告: 予告したターンは撃たず、次のターンに予告した
   assert.equal(next.monsters[0].omen, undefined);
 });
 
+
+test("ヴィンナギの範囲攻撃は仲間の足元も狙い、主人公が 1 歩でよけられるマスを必ず残す。予告したターンにも動く", () => {
+  for (const allies of [[{ x: 4, y: 3 }], [{ x: 5, y: 2 }, { x: 7, y: 2 }, { x: 5, y: 4 }]]) {
+    const s = arena("nagihara", { x: 9, y: 3 }, { x: 6, y: 3 });
+    const extra = fromAscii(["#####", "#@M.#", "#####"]).allies[0];
+    s.allies = allies.map((p, i) => ({ ...extra, ...p, id: 200 + i }));
+    const before = { x: s.monsters[0].x, y: s.monsters[0].y };
+    const next = reduce(s, { type: "wait" });
+    const cells = next.monsters[0].omen?.cells ?? [];
+    const inside = (/** @type {{ x: number, y: number }} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
+    const taken = [...next.monsters, ...next.allies];
+    const free = DIRECTIONS.map((d) => step(next.player, d)).filter((p) => canStep(next.map, next.player, p) && !taken.some((u) => covers(u, p)));
+    assert.ok(inside(next.player) && free.some((p) => !inside(p)), "よけられる");
+    if (allies.length === 1) {
+      assert.ok(inside(next.allies[0]), "仲間の足元も光る");
+      assert.notDeepEqual({ x: next.monsters[0].x, y: next.monsters[0].y }, before, "構えながら近づく");
+    }
+  }
+});

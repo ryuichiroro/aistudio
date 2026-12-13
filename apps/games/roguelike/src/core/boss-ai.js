@@ -1,9 +1,11 @@
 // 大ボス（GD 25・33 章）: 冒険ごとの選び方、ボス部屋の支度、燭台、予告つきの範囲攻撃。ほかのギミックは boss-gimmicks.js、HP の関門は boss-gate.js。
+import { DIRECTIONS, step } from "@kit/grid";
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
 import { contact, covers, distance } from "./body.js";
 import { monsterName } from "./monster.js";
-import { isWalkable } from "./map.js";
+import { canStep, isWalkable } from "./map.js";
+import { isOccupied } from "./units.js";
 import { rollDamage } from "./combat.js";
 import { playerPower, allyPower, monsterPower } from "./effective.js";
 import { hurtParty } from "./actions.js";
@@ -86,7 +88,8 @@ export function bossAction(draft, rng, m) {
 
 /**
  * 予告と範囲攻撃（GD 25 章）: 予告があり、予告したターンより後なら、予告したマスにいる相手へ撃つ（当たらなくても予告は消える）。
- * 予告がなく charge が 0 で range 以内に相手がいれば、いちばん近い相手の足元を中心に予告する。行動を使ったら true。
+ * 予告がなく charge が 0 で range 以内に相手がいれば、いちばん近い相手の足元を中心に予告する。volley なら range 以内のほかの相手の足元も（主人公が 1 歩でよけられなくなる分は除く）。
+ * 行動を使ったら true（swift なら予告は行動に数えず、続けて動ける）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -100,26 +103,53 @@ export function omenTurn(draft, rng, m, info) {
     m.omen = undefined;
     m.charge = info.interval ?? 0;
     pushLog(draft, MESSAGES.bossBlast(monsterName(m)));
-    strikeCells(draft, rng, m, cells, info.power ?? 1);
+    strikeCells(draft, rng, m, cells, info.power ?? 1, info.allyRate);
     return true;
   }
   if ((m.charge ?? 0) > 0) { m.charge = (m.charge ?? 0) - 1; return false; }
   const foes = [draft.player, ...draft.allies].filter((u) => distance(u, m) <= (info.range ?? 0));
   if (foes.length === 0) return false;
   const target = foes.reduce((a, u) => (distance(u, m) < distance(a, m) ? u : a));
-  const r = info.radius ?? 0;
-  /** @type {Point[]} */
-  const cells = [];
-  for (let dy = -r; dy <= r; dy++) {
-    for (let dx = -r; dx <= r; dx++) {
-      const p = { x: target.x + dx, y: target.y + dy };
-      if (Math.abs(dx) + Math.abs(dy) <= r && isWalkable(draft.map, p)) cells.push(p);
-    }
+  let cells = blastCells(draft, target, info.radius ?? 0);
+  for (const u of info.volley ? foes.filter((f) => f !== target) : []) {
+    const more = [...cells, ...blastCells(draft, u, info.radius ?? 0).filter((p) => !cells.some((c) => c.x === p.x && c.y === p.y))];
+    if (canDodge(draft, more)) cells = more;
   }
   m.omen = { cells, turn: draft.turn };
   pushLog(draft, MESSAGES.bossOmen(monsterName(m)));
   pushEvent(draft, { kind: "omen", cells });
-  return true;
+  return !info.swift;
+}
+
+/**
+ * at を中心に縦横の歩数 r 以内の、通れるマス。
+ * @param {GameState} draft
+ * @param {Point} at
+ * @param {number} r
+ * @returns {Point[]}
+ */
+function blastCells(draft, at, r) {
+  /** @type {Point[]} */
+  const cells = [];
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const p = { x: at.x + dx, y: at.y + dy };
+      if (Math.abs(dx) + Math.abs(dy) <= r && isWalkable(draft.map, p)) cells.push(p);
+    }
+  }
+  return cells;
+}
+
+/**
+ * 主人公が cells の外にいるか、1 歩で外の空いたマスへ出られるか。
+ * @param {GameState} draft
+ * @param {readonly Point[]} cells
+ * @returns {boolean}
+ */
+function canDodge(draft, cells) {
+  const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
+  const me = draft.player;
+  return !inside(me) || DIRECTIONS.some((d) => { const p = step(me, d); return canStep(draft.map, me, p) && !isOccupied(draft, p) && !inside(p); });
 }
 
 /**
