@@ -1,8 +1,10 @@
 // 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 効果の一覧（DOM を使わない）と、札・盤面の印。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
-import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT } from "../data/effects.js";
+import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } from "../data/effects.js";
 import { EFFECT_ICONS } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
+import { unitPower } from "../core/effective.js";
+import { poisonLoss } from "../core/skills.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
 import { makePixelated } from "./sprite-cache.js";
@@ -32,7 +34,7 @@ export function unitEffects(state, unit) {
   }
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
-  if (unit.ail.poison > 0) add("poison", unit.ail.poison);
+  if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit, unitPower(state, unit).hp));
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
   for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
   if (hero) {
@@ -45,7 +47,7 @@ export function unitEffects(state, unit) {
 
 /** マスの説明に出す短い文（名前と残りターン） @param {Effect} e @returns {string} */
 export function effectChip(e) {
-  return EFFECT_TEXT.chip(EFFECTS[e.id].name, e.turns);
+  return EFFECT_TEXT.chip(EFFECTS[e.id].name, e.turns) + (e.id === "poison" ? POISON_TEXT.chip(e.amount) : "");
 }
 
 /** 効果の説明。重なっていれば合わせた倍率も @param {Effect} e @returns {string} */

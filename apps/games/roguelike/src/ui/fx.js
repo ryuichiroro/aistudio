@@ -143,6 +143,13 @@ export function createFx(options) {
             add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: e.amount > 0 ? FX_TEXT.damage(e.amount) : FX_TEXT.blocked, color: e.amount > 0 ? damageColor(e.amount) : FX_COLORS.miss }, FX.popup.duration, wait);
             break;
           }
+          case "venom": { // 毒のダメージ: 紫に光って点滅し、「毒 −8」を出す（GD 121 章）
+            const blink = tune(FX.blink);
+            add({ kind: "glow", at: e.at, color: FX_COLORS.poison }, FX.venom.glow);
+            add({ kind: "blink", unit: e.unit, times: blink.times }, blink.duration);
+            add({ kind: "popup", at: e.at, text: FX_TEXT.venom(e.amount), color: FX_COLORS.poison }, FX.venom.popup);
+            break;
+          }
           case "effect":
             if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze" || e.effect === "weaken") {
               const wait = isShot(e) ? hit - start : 0;

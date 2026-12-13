@@ -15,13 +15,23 @@ export const EFFECTS = Object.freeze({
   atkDown: { name: "攻撃↓", good: false, color: COLOR.danger, tip: (n) => `攻撃が ${n} 倍に下がっている` },
   defDown: { name: "防御↓", good: false, color: COLOR.danger, tip: (n) => `防御が ${n} 倍に下がっている` },
   sleep: { name: "眠り", good: false, color: COLOR.cold, tip: () => "動けない。攻撃を受けると起きる" },
-  poison: { name: "毒", good: false, color: COLOR.rare, tip: () => `毎ターン、最大 HP の ${rate(SKILL_RULES.poison.party)} ずつ減る（ふつうの敵は ${rate(SKILL_RULES.poison.foe)}、中ボスとボスは ${rate(SKILL_RULES.poison.strong)}。HP 1 で止まる）` },
+  poison: { name: "毒", good: false, color: COLOR.rare, tip: (n) => `毎ターン ${n} のダメージ（最大 HP の割合: 自分と仲間 ${rate(SKILL_RULES.poison.party)}、ふつうの敵 ${rate(SKILL_RULES.poison.foe)}、中ボスとボス ${rate(SKILL_RULES.poison.strong)}。HP 1 で止まる）` },
   bind: { name: "足止め", good: false, color: COLOR.earth, tip: () => "移動できない。攻撃はできる" },
   enchant: { name: "魅了", good: false, color: COLOR.rare, tip: () => "敵と味方を間違えて攻撃する（通常の攻撃だけ）" },
   haze: { name: "かすみ", good: false, color: COLOR.muted, tip: () => `通常の攻撃の命中率が ${rate(SKILL_RULES.hazeHit)} 下がる` },
   charm: { name: "なつき", good: true, color: COLOR.accent, tip: () => "次に倒した普通の敵が、必ず仲間になりたがる" },
   recruit: { name: "招き笛", good: true, color: COLOR.accent, tip: (n) => `この階にいる間、仲間になる確率 +${rate(n)}` },
   lure: { name: "ぬし寄せ", good: true, color: COLOR.rare, tip: (n) => `この階にいる間、ぬしの出現率が ${n} 倍` },
+});
+
+/** 毒のダメージの文言（GD 121 章） */
+export const POISON_TEXT = Object.freeze({
+  /** ログの 1 人分 @param {string} name @param {number} amount @param {number} left 残りターン */
+  part: (name, amount, left) => `${name}に ${amount}（${left > 0 ? `あと ${left} ターン` : "毒が消えた"}）`,
+  /** ログの 1 行 @param {readonly string[]} parts */
+  log: (parts) => `毒のダメージ: ${parts.join("、")}`,
+  /** マスの説明に足す短い文 @param {number} amount */
+  chip: (amount) => `（毎ターン −${amount}）`,
 });
 
 export const EFFECT_TEXT = Object.freeze({

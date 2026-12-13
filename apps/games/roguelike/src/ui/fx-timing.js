@@ -30,8 +30,14 @@ export function eventTimes(events) {
   let lag = 0;
   /** @type {{ from: Point, full: number } | null} 飛んでいる（投げた）アイテム */
   let thrown = null;
+  /** @type {number | null} 毒のダメージの時刻（全員いっしょに出す） */
+  let venom = null;
   return events.map((e, i) => {
     if (thrown && (e.kind === "attack" || e.kind === "skill")) { lag += thrown.full; thrown = null; } // ここからは次の者の行動
+    if (e.kind === "venom") { // ほかの出来事のあとに、全員いっしょに（GD 121 章）
+      venom ??= i * FX.stagger + lag + (thrown?.full ?? 0) + FX.venom.delay;
+      return { start: venom, hit: venom };
+    }
     if (e.kind === "damage" && e.again) lag += FX.again.delay; // 2 発目は 1 発目と見分けられるまで待つ（GD 80 章）
     const start = i * FX.stagger + lag + (thrown ? Math.min(thrown.full, "at" in e ? flightMs(thrown.from, e.at) : thrown.full) : 0);
     if (e.kind === "throw") {
