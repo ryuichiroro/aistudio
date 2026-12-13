@@ -10,7 +10,7 @@ import { enemyAttack } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
 import { dirToward } from "./midboss-guard.js";
 import { canDodge, rockCells, strikeCells } from "./boss-danger.js";
-import { unlockGate } from "./boss-gate.js";
+import { blowOut, unlockGate } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -231,10 +231,7 @@ function roomSpots(draft, m) {
 export function darkTurn(draft, m, info) {
   if (m.exposed !== undefined) {
     if (draft.turn < m.exposed) return false;
-    delete m.exposed;
-    draft.candles = draft.candles.map((c) => ({ ...c, lit: false }));
-    pushLog(draft, BOSS_TEXT.blowOut(monsterName(m)));
-    pushEvent(draft, { kind: "blast", cells: draft.candles.map((c) => ({ x: c.x, y: c.y })) });
+    blowOut(draft, m);
     return true;
   }
   if (m.locked) return false; // 守りが固まっている間は灯りを消さない（いつまでも解けなくならないように。GD 101 章）

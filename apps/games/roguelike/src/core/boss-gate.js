@@ -100,7 +100,8 @@ function changeForm(draft, m, into, rate) {
 }
 
 /**
- * 関門に来た: 形態の変わるボスは次の形態へ（関門はそのまま越える）。ほかは止まり、風のボスは天井へ舞い上がり、部屋に柱が立つ（突風をしのぐ。boss-gale.js）。
+ * 関門に来た: 形態の変わるボスは次の形態へ（関門はそのまま越える）。暗闇のボスは、燭台を灯しきったそのターンなら関門をそのまま越え、
+ * そのあとのひるみの間なら、すぐ灯りを消して守りを固める（灯したままで解けない時間を作らない。GD 132 章）。ほかは止まり、風のボスは天井へ舞い上がり、部屋に柱が立つ（突風をしのぐ。boss-gale.js）。
  * @param {GameState} draft
  * @param {Monster} m
  * @param {BossInfo} info
@@ -111,6 +112,10 @@ function reachGate(draft, m, info, gate) {
     changeForm(draft, m, info.forms[gate], (info.gates ?? BOSS_GATES)[gate]);
     m.gate = gate + 1;
     return;
+  }
+  if (info.style === "dark" && isExposed(draft, m)) {
+    if (/** @type {number} */ (m.exposed) - draft.turn > (info.flinch ?? 0)) { m.gate = gate + 1; return; }
+    blowOut(draft, m);
   }
   m.locked = true;
   pushLog(draft, BOSS_TEXT.gateLock(monsterName(m)));
@@ -133,6 +138,19 @@ function reachGate(draft, m, info, gate) {
   m.wind = undefined;
   raisePillars(draft);
   pushLog(draft, BOSS_TEXT.rise(monsterName(m)));
+}
+
+/**
+ * 暗闇のボスが煤の息で燭台を全部消し、ひるみから覚める。
+ * @param {GameState} draft
+ * @param {Monster} m
+ */
+export function blowOut(draft, m) {
+  delete m.exposed;
+  m.sleep = 0;
+  draft.candles = draft.candles.map((c) => ({ ...c, lit: false }));
+  pushLog(draft, BOSS_TEXT.blowOut(monsterName(m)));
+  pushEvent(draft, { kind: "blast", cells: draft.candles.map((c) => ({ x: c.x, y: c.y })) });
 }
 
 /**

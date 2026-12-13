@@ -4,7 +4,9 @@ import { delta } from "@kit/grid";
 import { createRng } from "@kit/rng";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { createBoss, monsterStats } from "../src/core/monster.js";
-import { setupBossRoom } from "../src/core/boss-ai.js";
+import { lightCandles, setupBossRoom } from "../src/core/boss-ai.js";
+import { flinchBoss } from "../src/core/boss-gimmicks.js";
+import { bossHint } from "../src/core/boss-hint.js";
 import { unlockGate } from "../src/core/boss-gate.js";
 import { damageEnemy } from "../src/core/actions.js";
 import { sightLimit } from "../src/core/vision.js";
@@ -214,3 +216,30 @@ test("第二形態: 4 体とも HP が半分になると 1 回だけ進化し、
   }
 });
 
+test("ノクスミ: 灯しきったターンに関門へ来たら守りは固まらない。ひるみの途中なら灯りが消えて固まり、灯し直せば解ける（GD 132 章）", () => {
+  const make = () => {
+    const s = arena("sumikui", { x: 9, y: 3 }, { x: 3, y: 2 });
+    s.bossMet = true;
+    s.candles = s.candles.map((c) => ({ ...c, lit: true }));
+    flinchBoss(s, s.monsters[0]);
+    return s;
+  };
+  const toGate = (/** @type {GameState} */ s) => damageEnemy(s, createRng(1), s.monsters[0], Math.ceil(monsterStats(s.monsters[0]).hp * 0.5 / 1.5), s.player);
+
+  const now = make();
+  toGate(now);
+  assert.deepEqual([now.monsters[0].locked, now.monsters[0].gate], [undefined, 1]);
+  assert.ok(now.monsters[0].exposed !== undefined && now.candles.every((c) => c.lit), "ひるみは続く");
+
+  const later = make();
+  later.turn += 2;
+  toGate(later);
+  const boss = later.monsters[0];
+  assert.deepEqual([boss.locked, boss.exposed, boss.sleep], [true, undefined, 0]);
+  assert.ok(later.candles.every((c) => !c.lit), "すぐ灯し直せる");
+  assert.match(bossHint(later, boss)?.text ?? "", /0\/4/);
+  later.candles = later.candles.map((c, i) => ({ ...c, lit: i > 0 }));
+  Object.assign(later.player, { x: later.candles[0].x, y: later.candles[0].y });
+  lightCandles(later);
+  assert.deepEqual([boss.locked, boss.gate], [undefined, 1]);
+});
