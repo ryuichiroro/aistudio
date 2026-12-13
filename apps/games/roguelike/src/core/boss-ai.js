@@ -1,17 +1,15 @@
 // 大ボス（GD 25・33 章）: 冒険ごとの選び方、ボス部屋の支度、燭台、予告つきの範囲攻撃。ほかのギミックは boss-gimmicks.js、HP の関門は boss-gate.js。
-import { DIRECTIONS, step } from "@kit/grid";
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
 import { contact, covers, distance } from "./body.js";
 import { monsterName } from "./monster.js";
-import { canStep, isWalkable } from "./map.js";
-import { isOccupied } from "./units.js";
+import { isWalkable } from "./map.js";
 import { rollDamage } from "./combat.js";
 import { playerPower, allyPower, monsterPower } from "./effective.js";
 import { hurtParty } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
 import { galeTurn } from "./boss-gale.js";
-import { armorTurn, broodTurn, darkTurn, flinchBoss } from "./boss-gimmicks.js";
+import { armorTurn, broodTurn, canDodge, darkTurn, flinchBoss } from "./boss-gimmicks.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -140,18 +138,6 @@ function blastCells(draft, at, r) {
     }
   }
   return cells;
-}
-
-/**
- * 主人公が cells の外にいるか、1 歩で外の空いたマスへ出られるか。
- * @param {GameState} draft
- * @param {readonly Point[]} cells
- * @returns {boolean}
- */
-function canDodge(draft, cells) {
-  const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
-  const me = draft.player;
-  return !inside(me) || DIRECTIONS.some((d) => { const p = step(me, d); return canStep(draft.map, me, p) && !isOccupied(draft, p) && !inside(p); });
 }
 
 /**

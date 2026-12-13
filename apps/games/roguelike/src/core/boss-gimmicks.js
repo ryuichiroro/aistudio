@@ -3,7 +3,7 @@ import { DIRECTIONS, step } from "@kit/grid";
 import { BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { around, cellsOf, centerOf, covers, distance } from "./body.js";
 import { createMonster, enemyHpRate, floorScale, foePower, monsterName, rollLevel, speciesForFloor } from "./monster.js";
-import { isWalkable, tileAt } from "./map.js";
+import { canStep, isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { canStand, isOccupied } from "./units.js";
 import { enemyAttack } from "./actions.js";
@@ -50,7 +50,7 @@ function nearestFoe(draft, from) {
 }
 
 /**
- * 鎧のボス: every ターンごとに、いちばん近い相手の方向へ壁まで突進する列を予告し、次のターンに突進する。
+ * 鎧のボス: every ターンごと（関門で固まっている間は lockedEvery ターン）に、いちばん近い相手の方向へ壁まで突進する列を予告し、次のターンに突進する。
  * 列の上の相手は power 倍で打たれる。主人公に当たれば止まり、主人公がよけていれば（仲間ははね飛ばして）壁にぶつかり、stun ターン気絶して鎧が 1 層はがれ、関門で止まっていれば解ける。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -92,17 +92,11 @@ export function armorTurn(draft, rng, m, info) {
     return true;
   }
   m.charge = (m.charge ?? 0) + 1;
-  if (m.charge < (info.every ?? 1)) return false;
+  if (m.charge < ((m.locked ? info.lockedEvery : undefined) ?? info.every ?? 1)) return false;
   if (!inRoom(draft, draft.player)) return false; // 部屋の外へは突進しない（入口の前で気絶してふさぐため。GD 100 章）
-  const dir = dirToward(m, nearestFoe(draft, m));
-  if (!dir) return false;
-  /** 体の左上のマスの通り道 @type {Point[]} */
-  const path = [];
-  for (let p = step(m, dir); bodyFits(draft, m, p); p = step(p, dir)) path.push(p);
-  /** @type {Point[]} */
-  const cells = [];
-  for (const c of path.flatMap((p) => cellsOf({ ...p, size: m.size }))) if (!covers(m, c) && !cells.some((o) => o.x === c.x && o.y === c.y)) cells.push(c);
-  if (path.length < 2) return backOff(draft, m); // 壁が近すぎる・相手が部屋の外: 部屋の中ほどへ下がって構え直す
+  const path = dashPath(draft, m);
+  if (path.length === 0) return false;
+  const cells = trackCells(m, path);
   m.charge = 0;
   m.omen = { cells, path, turn: draft.turn };
   pushLog(draft, BOSS_TEXT.dashOmen(monsterName(m)));
@@ -111,21 +105,50 @@ export function armorTurn(draft, rng, m, info) {
 }
 
 /**
- * 部屋の中心へ 1 歩下がる（空いている隣のうち中心にいちばん近いマス。下がれたら true）。
+ * 主人公が cells の外にいるか、1 歩で外の空いたマスへ出られるか。
  * @param {GameState} draft
- * @param {Monster} m
+ * @param {readonly Point[]} cells
  * @returns {boolean}
  */
-function backOff(draft, m) {
-  const r = draft.bossRoom;
-  if (!r) return false;
-  const center = { x: r.x + Math.floor(r.w / 2), y: r.y + Math.floor(r.h / 2) };
-  const to = DIRECTIONS.map((d) => step(m, d)).filter((p) => bodyFits(draft, m, p) && canStand(draft, m, p) && distance(p, center) < distance({ x: m.x, y: m.y }, center))
-    .sort((a, b) => distance(a, center) - distance(b, center))[0];
-  if (!to) return false;
-  m.x = to.x;
-  m.y = to.y;
-  return true;
+export function canDodge(draft, cells) {
+  const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
+  const me = draft.player;
+  return !inside(me) || DIRECTIONS.some((d) => { const p = step(me, d); return canStep(draft.map, me, p) && !isOccupied(draft, p) && !inside(p); });
+}
+
+/**
+ * 突進で体の通るマス（今の体の下は除く）。
+ * @param {Monster} m
+ * @param {readonly Point[]} path 体の左上のマスの並び
+ * @returns {Point[]}
+ */
+function trackCells(m, path) {
+  /** @type {Point[]} */
+  const cells = [];
+  for (const c of path.flatMap((p) => cellsOf({ ...p, size: m.size }))) if (!covers(m, c) && !cells.some((o) => o.x === c.x && o.y === c.y)) cells.push(c);
+  return cells;
+}
+
+/**
+ * 突進の通り道（体の左上のマスの並び）。いちばん近い相手の方向へ。壁が近くて助走できないか、主人公が 1 歩でよけられない（壁沿いの 2 マス幅の端など）なら、主人公・仲間のいる方向、それもだめならいちばん長く走れる方向（壁際で囲まれても突進が止まらない。GD 113 章）。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @returns {Point[]} 走れる方向がなければ空
+ */
+function dashPath(draft, m) {
+  /** @param {import("@kit/grid").Dir} dir */
+  const run = (dir) => {
+    /** @type {Point[]} */
+    const path = [];
+    for (let p = step(m, dir); bodyFits(draft, m, p); p = step(p, dir)) path.push(p);
+    return path.length >= 2 && canDodge(draft, trackCells(m, path)) ? path : [];
+  };
+  for (const u of [nearestFoe(draft, m), draft.player, ...draft.allies]) {
+    const dir = dirToward(m, u);
+    const path = dir ? run(dir) : [];
+    if (path.length > 0) return path;
+  }
+  return DIRECTIONS.map(run).reduce((a, b) => (b.length > a.length ? b : a));
 }
 
 /**
