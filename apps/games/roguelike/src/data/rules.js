@@ -72,8 +72,8 @@ export const LEVEL = Object.freeze({ expFactor: 8, maxLevel: 30 });
 /** 満腹度（GD 8 章）: 最大・開始値、減る間隔（ターン）、0 のとき毎ターン減る HP、警告を出す値（少ない・10% を切った・空。GD 67 章） */
 export const SATIETY = Object.freeze({ max: 100, start: 100, decayInterval: 10, starveDamage: 1, warnAt: Object.freeze(/** @type {const} */ ([20, 9, 0])) });
 
-/** 仲間を食べる（GD 48 章）: 倒れる確率と、無事なら回復する HP・満腹度（最大に対する割合） */
-export const EAT_ALLY = Object.freeze({ deathRate: 0.1, hp: 0.5, satiety: 0.5 });
+/** 仲間を食べる（GD 48 章）: 倒れる確率と、無事なら回復する HP・満腹度（最大に対する割合）。onReplace は、入れ替えの確認に「食べて迎える」を出すか（いまは出さない。GD 98 章） */
+export const EAT_ALLY = Object.freeze({ deathRate: 0.1, hp: 0.5, satiety: 0.5, onReplace: false });
 
 /** 自然回復（GD 8 章）: 0 から全回復するまでのターン数 */
 export const REGEN = Object.freeze({ fullTurns: 260 });

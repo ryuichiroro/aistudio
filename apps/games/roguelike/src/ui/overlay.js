@@ -129,7 +129,12 @@ export function createOverlay(onUi, tooltip) {
           return;
         }
         if (pick) {
-          show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), [note(PLAY_TEXT.partOrEat)], [[PLAY_TEXT.replacePart, { type: "replace" }], [PLAY_TEXT.replaceEat, { type: "askEat" }], [TEXT.cancel, { type: "back" }]]);
+          const canEat = EAT_ALLY.onReplace; // 「食べて迎える」は一旦出さない（GD 98 章）
+          show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), canEat ? [note(PLAY_TEXT.partOrEat)] : [], [
+            [PLAY_TEXT.replacePart, { type: "replace" }],
+            .../** @type {[string, UiCommand][]} */ (canEat ? [[PLAY_TEXT.replaceEat, { type: "askEat" }]] : []),
+            [TEXT.cancel, { type: "back" }],
+          ]);
           return;
         }
         show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compareCards(fresh, state.allies)], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
