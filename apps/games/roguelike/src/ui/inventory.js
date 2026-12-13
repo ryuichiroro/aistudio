@@ -23,7 +23,7 @@ export function createInventory(tooltip, onUse) {
   Object.assign(title.style, { color: THEME.muted, position: "sticky", top: "0", background: THEME.background });
   const grid = document.createElement("div");
   Object.assign(grid.style, {
-    display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: "4px", marginTop: "2px", outlineOffset: "-1px",
+    display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: LAYOUT.slotGap, marginTop: "2px", outlineOffset: "-1px",
   });
   element.append(title, grid);
   let shown = "-";
@@ -63,7 +63,7 @@ function slot(kind, index, tooltip, onUse) {
   const el = document.createElement("div");
   el.dataset.slot = String(index);
   Object.assign(el.style, {
-    display: "flex", alignItems: "center", gap: "4px", padding: "2px 4px", minWidth: "0", cursor: "pointer",
+    display: "flex", alignItems: "center", gap: "4px", padding: LAYOUT.slotPadding, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
   });
   const sprite = ITEM_SPRITES[kind];

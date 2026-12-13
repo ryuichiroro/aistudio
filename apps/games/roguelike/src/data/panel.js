@@ -16,7 +16,7 @@ export const PHONE_QUERY = "(hover: none) and (pointer: coarse)";
 export const PANEL = Object.freeze({ tabsBelow: 560, heroLine: 22, statusLine: 19, panelMin: 156, panelMax: 240, tabHeight: 34, allyMinWidth: 190, overlayLines: 2 });
 
 /** 仲間のカードのスキルの札（GD 81 章）: 文字の大きさと、スキルを使わない仲間の薄さ */
-export const ALLY_SKILLS = Object.freeze({ fontSize: "0.75em", offOpacity: "0.5" });
+export const ALLY_SKILLS = Object.freeze({ fontSize: "0.7em", offOpacity: "0.5" });
 
 export const PANEL_TEXT = Object.freeze({
   keyHintsSetting: "キーの表示",

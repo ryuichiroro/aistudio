@@ -13,9 +13,9 @@ export const BOARD_VIEW = Object.freeze({ minCells: 11, maxCellPx: 64 });
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、
  * それ以外は盤面の下に並べる。縦並びの高さの分け方は data/panel.js の PANEL。
- * 持ち物のマスの最小幅 slotMinWidth（px、列数はここから決まる）とマスに出す絵の拡大率 iconScale、すき間 gap と文字の大きさ fontSize（px）
+ * 持ち物のマスの最小幅 slotMinWidth（px、列数はここから決まる）、マスの間 slotGap と余白 slotPadding、マスに出す絵の拡大率 iconScale、すき間 gap と文字の大きさ fontSize（px）
  */
-export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRatio: 0.42, slotMinWidth: 128, iconScale: 2, gap: 6, fontSize: 14 });
+export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRatio: 0.42, slotMinWidth: 128, slotGap: "2px", slotPadding: "0 4px", iconScale: 2, gap: 6, fontSize: 14 });
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
@@ -47,8 +47,8 @@ export const TOUCH = Object.freeze({ buttonSize: 48, gap: 4, swipeClickGuardMs: 
 /** 自動移動: 1 歩ごとの間隔（ms）。演出が見える長さ */
 export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 
-/** 仲間のカード: 絵の倍率と HP バーの高さ（px） */
-export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
+/** 仲間のカード: 絵の倍率と HP バーの高さ（px）、余白・カードの間・行の高さ・名前と数字の文字の大きさ、名前の幅の目安（これより狭くなるなら数字を次の行へ）、効果の札の余白（GD 106 章） */
+export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 3, padding: "2px 4px", gap: "3px", lineHeight: "1.25", fontSize: "0.85em", nameWidth: "5.5em", chipPadding: "0 3px" });
 
 /** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
 export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });

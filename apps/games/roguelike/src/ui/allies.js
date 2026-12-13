@@ -40,7 +40,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
   const all = smallButton("", () => onTactic(null));
   head.append(title, all);
   const list = document.createElement("div");
-  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${PANEL.allyMinWidth}px), 1fr))`, gap: "4px", marginTop: "2px", outlineOffset: "-1px" });
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${PANEL.allyMinWidth}px), 1fr))`, gap: ALLY_CARD.gap, marginTop: "2px", outlineOffset: "-1px" });
   element.append(head, list);
   let shown = "";
   /** 仲間の id → レベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number }>} */
@@ -84,6 +84,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
       list.replaceChildren(...rows.map(({ a, name, maxHp, effects }, i) => {
         const chips = effects.map((e) => { // 一時的な効果の札（GD 62 章）
           const chip = createEffectChip(e);
+          chip.style.padding = ALLY_CARD.chipPadding;
           tooltip.attach(chip, () => effectTip(e));
           return chip;
         });
@@ -110,7 +111,7 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   Object.assign(el.style, {
-    display: "flex", alignItems: "center", gap: "6px", padding: "3px 5px", minWidth: "0", cursor: "pointer",
+    display: "flex", alignItems: "center", gap: "6px", padding: ALLY_CARD.padding, lineHeight: ALLY_CARD.lineHeight, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
   });
   const look = monsterLook(a);
@@ -119,25 +120,21 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   icon.style.flex = "none";
   const body = document.createElement("div");
   Object.assign(body.style, { flex: "1", minWidth: "0" });
+  const top = document.createElement("div"); // 名前・Lv・HP を 1 行に。入らなければ数字を次の行へ折り返す（HP の数字は省略しない。GD 37.2・106 章）
+  Object.assign(top.style, { display: "flex", flexWrap: "wrap", columnGap: "0.6em", whiteSpace: "nowrap", fontSize: ALLY_CARD.fontSize });
   const text = document.createElement("div");
-  Object.assign(text.style, { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: "0.9em" });
+  text.dataset.name = "";
+  Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
   setKeyText(text, name);
-  const numbers = document.createElement("div"); // HP の数字は省略しない。入らなければ折り返す（GD 37.2）
-  Object.assign(numbers.style, { display: "flex", flexWrap: "wrap", columnGap: "0.8em", whiteSpace: "nowrap", fontSize: "0.9em" });
-  numbers.append(...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
+  top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
   const bar = document.createElement("div");
   Object.assign(bar.style, { height: `${ALLY_CARD.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden", marginTop: "2px" });
   const fill = document.createElement("div");
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, a.hp / maxHp)) : 0;
   Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
   bar.append(fill);
-  body.append(text, numbers, bar, skills);
-  if (chips.length > 0) {
-    const row = document.createElement("div");
-    Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "3px", marginTop: "3px" });
-    row.append(...chips);
-    body.append(row);
-  }
+  skills.prepend(...chips); // 一時的な効果はスキルの札と同じ列の先頭に
+  body.append(top, bar, skills);
   if (note) {
     const el = document.createElement("div");
     el.textContent = note;
@@ -154,20 +151,20 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
 }
 
 /**
- * 覚えているスキルの札（GD 81 章）。クールタイム中は残りのターンを付けて暗くし、スキルを使わない仲間は全体を薄くする。乗せる・長押しで説明。
+ * 覚えているスキルの札（GD 81 章）。クールタイム中は残りのターンを付けて暗くし、スキルを使わない仲間の札は薄くする。乗せる・長押しで説明。
  * @param {import("../core/monster.js").Ally} a
  * @param {import("@kit/tooltip").Tooltip} tooltip
  * @returns {HTMLElement}
  */
 function skillChips(a, tooltip) {
   const row = document.createElement("div");
-  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "2px 4px", marginTop: "3px", fontSize: ALLY_SKILLS.fontSize, opacity: a.useSkills ? "1" : ALLY_SKILLS.offOpacity });
+  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "2px 3px", marginTop: "2px", fontSize: ALLY_SKILLS.fontSize });
   const { talent } = speciesById(a.species);
   if (talent) { // 特性はスキルの前に、色を変えて出す（GD 86 章）
     const { name, desc } = TALENTS[talent];
     const chip = document.createElement("span");
     chip.textContent = TALENT_TEXT.chip(name);
-    Object.assign(chip.style, { padding: "0 4px", whiteSpace: "nowrap", border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, color: THEME.accent });
+    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, color: THEME.accent });
     tooltip.attach(chip, () => TALENT_TEXT.tip(name, desc));
     row.append(chip);
   }
@@ -175,10 +172,11 @@ function skillChips(a, tooltip) {
     const skill = skillById(s.id);
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
-    Object.assign(chip.style, { padding: "0 4px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
+    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
     tooltip.attach(chip, () => CARD_TEXT.skillTip(skill.name, skill.desc, s.cd));
     return chip;
   }));
+  if (!a.useSkills) for (const chip of row.children) /** @type {HTMLElement} */ (chip).style.opacity = ALLY_SKILLS.offOpacity; // 効果の札は薄くしない
   return row;
 }
 
