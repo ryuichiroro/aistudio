@@ -56,12 +56,13 @@ test("序盤向けのアイテムは階が深いほど出にくい。1 階と、
     if (!fading.includes(i.id)) assert.equal(itemWeight(i, 5), i.weight, i.id);
   }
   for (let f = 2; f <= 5; f++) for (const id of ITEM_FADES.early.ids) assert.ok(itemWeight(itemById(id), f) < itemWeight(itemById(id), f - 1), `${id} ${f}F`);
-  assert.deepEqual([1, 2, 3, 5].map((f) => itemWeight(itemById("highherb"), f) > 0), [false, false, true, true], "上薬草は 3 階から");
+  assert.deepEqual([1, 2, 3, 4, 5].map((f) => itemWeight(itemById("highherb"), f) > 0), [false, false, true, true, true], "上薬草は 3 階から");
+  assert.deepEqual([1, 2, 3, 4, 5].map((f) => itemWeight(itemById("herb"), f) > 0), [true, true, false, false, false], "薬草は 2 階まで");
   const count = (/** @type {number} */ floor) => { const rng = createRng(7); return Array.from({ length: 20000 }, () => rollItemKind(rng, floor)).filter((k) => k === "pebble").length; };
   assert.ok(count(5) < count(1) * 0.25 && count(5) > 0);
 });
 
-test("どの階でも、ぬしの装備と、まだ出ない階のもの（上薬草）のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
+test("どの階でも、ぬしの装備と、その階に出ないもの（薬草と上薬草）のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
   for (const floor of [1, 5]) {
     const rng = createRng(floor);
     const seen = new Set(Array.from({ length: 60000 }, () => rollItemKind(rng, floor)));

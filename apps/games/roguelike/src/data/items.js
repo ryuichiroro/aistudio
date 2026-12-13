@@ -55,7 +55,7 @@ import { LORD_GEAR } from "./lord-gear.js";
 /** @type {readonly Readonly<ItemKind>[]} */
 export const ITEMS = Object.freeze([
   Object.freeze({ id: "herb", name: "薬草", description: "HP を 30 回復する（仲間にも使える）", effect: "heal", amount: 30, weight: 22 }),
-  Object.freeze({ id: "highherb", name: "上薬草", description: "HP を 60 回復する（仲間にも使える）", effect: "heal", amount: 60, weight: 10 }),
+  Object.freeze({ id: "highherb", name: "上薬草", description: "HP を 60 回復する（仲間にも使える）", effect: "heal", amount: 60, weight: 14 }),
   Object.freeze({ id: "fruit", name: "命の果実", description: "HP を全回復する（仲間にも使える）", effect: "healFull", amount: 0, weight: 5, rarity: "legendary" }),
   Object.freeze({ id: "tonic", name: "分かち薬", description: "自分と仲間全員の HP を 20 回復する", effect: "healParty", amount: 20, weight: 10, rarity: "rare" }),
   Object.freeze({ id: "bread", name: "保存パン", description: "満腹度を 50 回復する", effect: "food", amount: 50, weight: 15 }),
@@ -128,13 +128,13 @@ export const RARITY_RATES = Object.freeze([
   Object.freeze([50, 34, 14, 2]),
 ]);
 
-/** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 薬草 / late 3 階から出て、薬草と入れ替わっていく上薬草（GD 130 章） */
+/** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 2 階までの薬草 / late 3 階から薬草の代わりに出る上薬草（GD 130 章） */
 export const ITEM_FADES = Object.freeze({
   early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
   middle: Object.freeze({ ids: Object.freeze(["dagger", "scale"]), rates: Object.freeze([1, 1, 0.8, 0.5, 0.3]) }),
   mild: Object.freeze({ ids: Object.freeze(["piercer", "thunder", "burstball"]), rates: Object.freeze([1, 1, 0.75, 0.5, 0.35]) }),
-  herb: Object.freeze({ ids: Object.freeze(["herb"]), rates: Object.freeze([1, 1, 0.8, 0.65, 0.5]) }),
-  late: Object.freeze({ ids: Object.freeze(["highherb"]), rates: Object.freeze([0, 0, 0.5, 0.8, 1]) }),
+  herb: Object.freeze({ ids: Object.freeze(["herb"]), rates: Object.freeze([1, 1, 0, 0, 0]) }),
+  late: Object.freeze({ ids: Object.freeze(["highherb"]), rates: Object.freeze([0, 0, 1, 1, 1]) }),
 });
 
 /**
