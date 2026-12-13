@@ -64,15 +64,16 @@ export function uniformIvs(value) {
 }
 
 /**
- * 出現時の個体値。通常は各能力 0〜15、色違いは 8〜15 の一様乱数。rng は能力の数だけ進む。
+ * 出現時の個体値。通常は各能力 0〜15、色違いは 8〜15 の一様乱数。tries 回振って、能力ごとにいちばん高いものを取る（中ボスは MIDBOSS.ivTries 回。GD 110 章）。素早さだけは 1 回（2 回行動が増えすぎないように）。rng は振った数だけ進む。
  * @param {Rng} rng
  * @param {boolean} shiny
+ * @param {number} [tries]
  * @returns {Stats}
  */
-export function rollIvs(rng, shiny) {
+export function rollIvs(rng, shiny, tries = 1) {
   const min = shiny ? SHINY.ivMin : IV_RANGE.min;
   const out = /** @type {Stats} */ ({});
-  for (const k of STAT_KEYS) out[k] = rng.int(min, IV_RANGE.max);
+  for (const k of STAT_KEYS) out[k] = Math.max(...Array.from({ length: k === "spd" ? 1 : tries }, () => rng.int(min, IV_RANGE.max)));
   return out;
 }
 

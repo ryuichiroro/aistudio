@@ -98,13 +98,13 @@ export function createMonster(rng, spec) {
 }
 
 /**
- * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、色違いにならない、持ち場はいるマス。
+ * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale、個体値は高めに出る、色違いにならない、持ち場はいるマス。
  * @param {Rng} rng
  * @param {{ id: number, species: string, floor: number, x: number, y: number }} spec
  * @returns {Monster}
  */
 export function createMidBoss(rng, spec) {
-  const ivs = rollIvs(rng, false);
+  const ivs = rollIvs(rng, false, MIDBOSS.ivTries);
   const level = spec.floor + MIDBOSS.levelBonus;
   /** @type {Monster} */
   const m = {

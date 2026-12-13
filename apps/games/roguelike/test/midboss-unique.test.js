@@ -6,6 +6,7 @@ import { createGame, reduce } from "../src/core/reduce.js";
 import { createMidBoss, monsterStats, speciesForFloor } from "../src/core/monster.js";
 import { pickMidBoss } from "../src/core/midboss-ai.js";
 import { stairsSealed } from "../src/core/units.js";
+import { ivTotal, rankOf } from "../src/core/stats.js";
 import { MIDBOSS } from "../src/data/rules.js";
 import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../src/data/midbosses.js";
 import { SPECIES } from "../src/data/monsters.js";
@@ -24,6 +25,7 @@ function withBoss(species, at, rows = ["############", "#@.........#", "#.......
   const s = fromAscii(rows, { rooms: [{ x: 1, y: 1, w: rows[0].length - 2, h: rows.length - 2 }] });
   const m = createMidBoss(createRng(3), { id: 50, species, floor: 3, x: at.x, y: at.y });
   m.skills = []; // スキルを使わせず、戦い方だけを見る
+  m.ivs.spd = 0; // Lv 1 の主人公に 2 回行動しないように
   s.monsters = [m];
   s.nextId = 60;
   s.player.hp = 999;
@@ -136,4 +138,14 @@ test("ワープ: 隣に来られたら持ち場から leash 以内の、相手�
   away.monsters[0].alert = 0;
   const after = reduce(away, { type: "wait" });
   assert.equal(after.monsters[0].x, 9, "自分から歩いて寄らない");
+});
+
+test("中ボスの個体値は高めに出る: 合計の平均は 46 以上で、ランク C 以下は少ない。素早さはふつうの出方のまま（GD 110 章）", () => {
+  const rng = createRng(11);
+  const n = 2000;
+  const all = Array.from({ length: n }, () => createMidBoss(rng, { id: 1, species: UNIQUE_MIDBOSSES[0].species, floor: 2, x: 0, y: 0 }).ivs);
+  assert.ok(all.reduce((sum, v) => sum + ivTotal(v), 0) / n >= 46);
+  assert.ok(Math.abs(all.reduce((sum, v) => sum + v.spd, 0) / n - 7.5) < 0.5);
+  assert.ok(all.filter((v) => ["C", "D"].includes(rankOf(v))).length / n < 0.2);
+  assert.ok(all.every((v) => Object.values(v).every((x) => x >= 0 && x <= 15)));
 });

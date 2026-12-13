@@ -151,9 +151,10 @@ export const FLOOR_HP_RATE = Object.freeze([1, 1, 1, 1, 2]);
 
 /**
  * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。
- * 持ち場（置いたマス）から leash マスより離れない。recruitRate は倒したときに仲間になりたがる基本の確率（GD 51 章。仲間になると能力値の倍率は外れる）
+ * 持ち場（置いたマス）から leash マスより離れない。recruitRate は倒したときに仲間になりたがる基本の確率（GD 51 章。仲間になると能力値の倍率は外れる）。
+ * ivTries は個体値を能力ごとに振る回数で、いちばん高いものを取る（素早さは 1 回だけ。GD 110 章）
  */
-export const MIDBOSS = Object.freeze({ levelBonus: 1, statScale: 1.25, leash: 2, recruitRate: 0.4 });
+export const MIDBOSS = Object.freeze({ ivTries: 2, levelBonus: 1, statScale: 1.25, leash: 2, recruitRate: 0.4 });
 
 /**
  * 中ボスの置き場所と予兆（GD 26.5）: 中ボスは部屋の入口から doorDistance マス以上（チェビシェフ）、壁から wallMargin マス以上離す。
