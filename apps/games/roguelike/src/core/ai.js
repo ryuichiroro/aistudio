@@ -10,6 +10,7 @@ import { enlarge, isBlocked, isOccupied } from "./units.js";
 import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
+import { helpStep } from "./ally-gimmick.js";
 import { allyMode, retreatSpot } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
@@ -137,7 +138,9 @@ function bossTurn(draft, rng, m, room, open = () => true) {
 export function allyTurn(draft, rng, a, index) {
   if (a.ail.sleep > 0) { a.ail.sleep -= 1; return "idle"; }
   if (puppetTurn(draft, rng, a, stepToward) || enchantedAllyTurn(draft, rng, a, MOVES)) return "idle";
-  const mode = allyMode(draft, a);
+  const help = helpStep(draft, a);
+  if (help && help !== "hold") return moveTo(a, help);
+  const mode = help ? "fight" : allyMode(draft, a); // ギミックのために動かない間（GD 105 章）は、その場で戦う
   const adjacent = () => draft.monsters.find((m) => aimable(m) && canHitFrom(draft, a, [m]));
   if (mode !== "fight") {
     if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return "idle";
@@ -151,11 +154,12 @@ export function allyTurn(draft, rng, a, index) {
     allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
     return "acted";
   }
-  const aside = stepAside(draft, a);
+  const aside = help ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
   if (trySkill(draft, rng, a)) return "acted";
   const target = adjacent();
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
+  if (help) return "idle";
   const behind = supportTarget(draft, a);
   if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return "acted"; }
   if (foesFor(draft, a).length === 0) { follow(draft, a, index); return "idle"; }

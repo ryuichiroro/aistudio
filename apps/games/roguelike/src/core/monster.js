@@ -66,7 +66,8 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {number} [gate] 大ボスが越えた HP の関門の数
  * @property {boolean} [locked] 大ボスが関門で止まっている（ギミックを解くまで削れない）
  * @property {boolean} [aloft] 風のボスが天井へ舞い上がっている（攻撃が当たらない）
- * @property {{ dir: import("@kit/grid").Dir, turn: number }} [wind] 風のボスが知らせた風向きと、知らせたターン
+ * @property {{ dir: import("@kit/grid").Dir, turn: number, at?: number }} [wind] 風のボスが知らせた風向きと、知らせたターン、突風の吹くターン（舞い上がっている間だけ）
+ * @property {number} [held] 舞い上がった風のボスの突風を、主人公がしのいだ回数（GD 105 章）
  * @property {number} [gust] 大ボスの 2 つ目の数え（風・卵）
  * @property {{ locked: boolean, left: number, turns: number }} [hint] 大ボスのヒントを出すまでの数え（GD 102 章）
  * @property {number} [exposed] 暗闇のボスがひるんでいる間の終わりのターン

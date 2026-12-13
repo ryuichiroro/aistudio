@@ -6,14 +6,23 @@
  * 大ボス。line 部屋に入ったとき（進化した姿では進化したとき）の台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
  * awaken HP が半分になったら進化する姿、element 進化の演出の属性（進化した姿に書く）、gates HP の関門（無ければ BOSS_GATES）。
  * armor: layers 鎧の層・armorRate 鎧があるうちに受けるダメージの倍率・every 突進の間隔・power 突進の倍率・stun かわされたときの気絶ターン。
- * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま。volley 仲間の足元も狙う・swift 予告したターンにも動く・allyRate よけられない仲間が受ける割合）、windEvery 風の間隔・push 押し流すマス数・feathers 関門で落とす羽根の数。
+ * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま。volley 仲間の足元も狙う・swift 予告したターンにも動く・allyRate よけられない仲間が受ける割合）、windEvery 風の間隔・push 押し流すマス数・lead 舞い上がっている間の突風を知らせてから吹くまでのターン・stormPower 突風の倍率・stun 降りてきて動けないターン。
  * brood: forms 関門ごとに変わる種族、every 卵を産む間隔（0 なら産まない）・hatch かえるまで・eggs 同時に置ける卵、blink 飛び回る間隔（0 なら飛ばない）、sight 視界の上限（0 なら狭めない）。
  * dark: sight 暗闇の視界（灯った燭台 1 つごとに +1）・dimRate ひるんでいないときに受けるダメージの倍率・flinch ひるむターン・exposedRate ひるんでいる間の倍率・interval 燭台を 1 つ消す間隔
  * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, awaken?: string, element?: import("./skill-fx.js").Element, gates?: readonly number[], carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
  *   interval?: number, range?: number, radius?: number, power?: number, volley?: boolean, swift?: boolean, allyRate?: number, ward?: number,
- *   layers?: number, armorRate?: number, every?: number, stun?: number, windEvery?: number, push?: number, feathers?: number,
+ *   layers?: number, armorRate?: number, every?: number, stun?: number, windEvery?: number, push?: number, lead?: number, stormPower?: number,
  *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number }>} BossInfo
  */
+
+/**
+ * 舞い上がった風のボスの突風（GD 105 章）: holds 主人公がこの回数しのげば降りてくる、shade 柱の風下のしのげるマス数、firstExtra 1 回目だけ知らせてから吹くまでを延ばすターン、
+ * insetX・insetY 柱を立てる、壁からの内側（部屋の幅・高さに対する割合）
+ */
+export const GALE = Object.freeze({ holds: 3, shade: 3, firstExtra: 2, insetX: 0.2, insetY: 0.28 });
+
+/** 仲間の手伝い（GD 105 章）: candleRange 灯しに行く燭台までの歩数、walkLimit 柱の陰などを探す歩数の上限 */
+export const ALLY_HELP = Object.freeze({ candleRange: 3, walkLimit: 14 });
 
 /** HP の関門（全員共通。最大 HP に対する割合。上から順に） */
 export const BOSS_GATES = Object.freeze([2 / 3, 1 / 3]);
@@ -39,13 +48,13 @@ export const BOSSES = Object.freeze([
   Object.freeze({ species: "ooguro2", style: "armor", song: "ironLordRise", element: "fire", layers: 0, armorRate: 1, every: 2, power: 2, stun: 2,
     line: "殻は捨てた。ここからは、速さで語ろう" }),
   Object.freeze({
-    species: "nagihara", style: "gale", song: "galeSong", interval: 3, range: 5, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 4, push: 4, feathers: 5,
+    species: "nagihara", style: "gale", song: "galeSong", interval: 3, range: 5, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 4, push: 4, lead: 4, stormPower: 2, stun: 4,
     line: "風の通り道に立つな。……と、言っておいてやろう",
     awaken: "nagihara2", carpet: BLUE_CARPET,
   }),
   // かわいい: 嵐で羽根が全部抜け、まんまるの綿毛に。怒って風をやたらに吹かせるが、押す力は弱い
   Object.freeze({
-    species: "nagihara2", style: "gale", song: "galeSongRise", element: "thunder", interval: 2, range: 6, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 3, push: 3, feathers: 5,
+    species: "nagihara2", style: "gale", song: "galeSongRise", element: "thunder", interval: 2, range: 6, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 3, push: 3, lead: 3, stormPower: 2, stun: 4,
     line: "み、見たな……！ もう許さないんだからな！", carpet: BLUE_CARPET,
   }),
   Object.freeze({ species: "mayunonushi", style: "brood", song: "deepPulse", forms: MAYU_FORMS, gates: MAYU_GATES, every: 4, hatch: 6, eggs: 3, blink: 0, sight: 0,
@@ -108,8 +117,8 @@ export const BOSS_TEXT = Object.freeze({
     armorLocked: "守りが固い: 突進をよけて壁に当てよう",
     /** @param {number} left */
     armor: (left) => `鎧が硬い: 突進をよけて壁に当てよう（残り ${left} 層）`,
-    /** @param {number} left */
-    gale: (left) => `守りが固い: 羽根を踏んで砕こう（残り ${left}）`,
+    /** @param {number} held @param {number} all @param {string} dir 次の突風の向き @param {number} wait 吹くまでのターン */
+    gale: (held, all, dir, wait) => `柱の陰で突風をしのごう（${held}/${all}）${dir && `${dir}へ あと ${wait}`}`,
     brood: "卵は、かえる前に踏みつぶそう",
     /** @param {boolean} locked @param {number} lit @param {number} all */
     dark: (locked, lit, all) => `${locked ? "守りが固い" : "暗くて通りにくい"}: 燭台を全部灯そう（${lit}/${all}）`,
@@ -132,11 +141,14 @@ export const BOSS_TEXT = Object.freeze({
   windBanner: (dir) => `${dir}へ風が来る`,
   wind: "突風が吹き抜け、押し流された！",
   /** @param {string} name */
-  rise: (name) => `${name}は天井へ舞い上がった！ 羽根が舞い落ちてくる。`,
-  /** @param {string} who */
-  feather: (who) => `${who}は落ちてきた羽根を踏み砕いた。`,
+  rise: (name) => `${name}は天井へ舞い上がった！ 床から柱がせり出した。`,
+  /** @param {string} dir @param {number} lead */
+  stormOmen: (dir, lead) => `${lead} ターン後に${dir}へ突風が来る！ 柱の陰に隠れよう。`,
+  storm: "天井から突風が吹き下ろした！",
+  /** @param {number} n @param {number} all */
+  held: (n, all) => `柱の陰で突風をしのいだ！（${n}/${all}）`,
   /** @param {string} name */
-  land: (name) => `羽根を失い、${name}が降りてきた！`,
+  land: (name) => `${name}は力尽きて落ちてきた！ 今なら攻撃が通る。`,
   aloft: "天井の上で、攻撃が届かない。",
   /** @param {string} name @param {string} into */
   form: (name, into) => `${name}の姿が変わる……${into}！`,

@@ -42,7 +42,7 @@ test("ボスごとのヒント: 攻撃がふつうに通るときは出ない。
   assert.match(text("ooguro") ?? "", /突進.*残り 4 層/);
   assert.equal(text("ooguro2", { species: "ooguro2", armor: 0 }), null);
   assert.equal(text("nagihara"), null);
-  assert.match(text("nagihara", { locked: true }, { marks: [{ kind: "feather", x: 1, y: 1, t: 0 }] }) ?? "", /羽根.*残り 1/);
+  assert.match(text("nagihara", { locked: true, held: 1, wind: { dir: "e", turn: 0, at: 2 } }, { turn: 0 }) ?? "", /柱の陰.*1\/3.*東へ あと 3/);
   assert.equal(text("mayunonushi"), null);
   assert.match(text("mayunonushi", {}, { marks: [{ kind: "egg", x: 1, y: 1, t: 3 }] }) ?? "", /卵/);
   assert.equal(text("sumikui", { exposed: 99 }), null, "ひるんでいる間");

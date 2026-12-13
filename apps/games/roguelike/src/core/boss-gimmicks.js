@@ -1,5 +1,5 @@
-// 大ボスのギミック（GD 33 章）: 鎧と突進・風と舞い上がり・3 形態と卵・暗闇と燭台。boss-ai.js の bossAction から呼ぶ。関門は boss-gate.js。
-import { DIRECTIONS, delta, step } from "@kit/grid";
+// 大ボスのギミック（GD 33 章）: 鎧と突進・3 形態と卵・暗闇と燭台。boss-ai.js の bossAction から呼ぶ。風は boss-gale.js、関門は boss-gate.js。
+import { DIRECTIONS, step } from "@kit/grid";
 import { BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { around, cellsOf, centerOf, covers, distance } from "./body.js";
 import { createMonster, enemyHpRate, floorScale, foePower, monsterName, rollLevel, speciesForFloor } from "./monster.js";
@@ -9,7 +9,7 @@ import { canStand, isOccupied } from "./units.js";
 import { enemyAttack } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
 import { dirToward } from "./midboss-guard.js";
-import { WIND_DIRS, unlockGate } from "./boss-gate.js";
+import { unlockGate } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -126,61 +126,6 @@ function backOff(draft, m) {
   m.x = to.x;
   m.y = to.y;
   return true;
-}
-
-/**
- * 風のボス: 舞い上がっている間は範囲攻撃だけ（羽根がなくなったら降りて関門が解ける）。windEvery ターンごとに風向きを知らせ、次のターンに全員を push マス押し流す。
- * それ以外は予告つきの範囲攻撃（blast）。
- * @param {GameState} draft
- * @param {Rng} rng
- * @param {Monster} m
- * @param {BossInfo} info
- * @param {() => boolean} blast
- * @returns {boolean}
- */
-export function galeTurn(draft, rng, m, info, blast) {
-  if (m.aloft) {
-    if ((draft.marks ?? []).some((k) => k.kind === "feather")) { blast(); return true; }
-    delete m.aloft;
-    pushLog(draft, BOSS_TEXT.land(monsterName(m)));
-    pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
-    unlockGate(draft, m);
-    return true;
-  }
-  if (m.wind && m.wind.turn < draft.turn) {
-    blow(draft, m.wind.dir, info.push ?? 0);
-    m.wind = undefined;
-    return true;
-  }
-  if (!m.wind && (m.gust = (m.gust ?? 0) + 1) >= (info.windEvery ?? Infinity)) {
-    m.gust = 0;
-    const dir = rng.pick(WIND_DIRS);
-    m.wind = { dir, turn: draft.turn };
-    pushLog(draft, BOSS_TEXT.windOmen(BOSS_TEXT.dirs[dir]));
-    pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.windBanner(BOSS_TEXT.dirs[dir]) });
-  }
-  return blast();
-}
-
-/**
- * 主人公と仲間を dir へ最大 n マス押し流す（風下の者から動かす。壁と駒で止まる）。
- * @param {GameState} draft
- * @param {import("@kit/grid").Dir} dir
- * @param {number} n
- */
-function blow(draft, dir, n) {
-  const v = delta(dir);
-  const units = [draft.player, ...draft.allies].sort((a, b) => (b.x * v.x + b.y * v.y) - (a.x * v.x + a.y * v.y));
-  for (const u of units) {
-    for (let i = 0; i < n; i++) {
-      const q = step(u, dir);
-      if (!isWalkable(draft.map, q) || isOccupied(draft, q)) break;
-      u.x = q.x;
-      u.y = q.y;
-    }
-    pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "warp" });
-  }
-  pushLog(draft, BOSS_TEXT.wind);
 }
 
 /**

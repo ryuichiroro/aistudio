@@ -16,15 +16,15 @@ import { BOSS_TEXT } from "../data/bosses.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: "web" | "bud" | "feather" | "egg", x: number, y: number, t: number }} Mark 床の糸・羽根（t は使わない）と、花の芽・卵（t は咲く・かえるまでのターン） */
+/** @typedef {{ kind: "web" | "bud" | "pillar" | "egg", x: number, y: number, t: number }} Mark 床の糸・柱（t は使わない。柱は pillars.js）と、花の芽・卵（t は咲く・かえるまでのターン） */
 
 /**
- * 仲間が狙う相手か（影・化けた姿・土の中・休んでいるぬし専用モンスターは狙わない。仲間は見分けて本体を狙う）。
+ * 仲間が狙う相手か（影・化けた姿・土の中・天井の上・休んでいるぬし専用モンスターは狙わない。仲間は見分けて本体を狙う）。
  * @param {Monster} m
  * @returns {boolean}
  */
 export function aimable(m) {
-  return !m.shade && !m.disguised && !m.under && !m.still;
+  return !m.shade && !m.disguised && !m.under && !m.still && !m.aloft;
 }
 
 /**
@@ -163,7 +163,7 @@ export function freePuppets(draft) {
 }
 
 /**
- * 主人公と仲間が床の印のマスにいれば: 糸は切れて 1 ターン足止め、花の芽は摘み取り、卵はつぶし、羽根は砕く。
+ * 主人公と仲間が床の印のマスにいれば: 糸は切れて 1 ターン足止め、花の芽は摘み取り、卵はつぶす。
  * @param {GameState} draft
  */
 export function stepOnMarks(draft) {
@@ -179,7 +179,7 @@ export function stepOnMarks(draft) {
       pushLog(draft, MIDBOSS_TEXT.webbed(who));
       pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "bind" });
     } else {
-      pushLog(draft, mark.kind === "bud" ? MIDBOSS_TEXT.pick(who) : mark.kind === "egg" ? BOSS_TEXT.crush(who) : BOSS_TEXT.feather(who));
+      pushLog(draft, mark.kind === "bud" ? MIDBOSS_TEXT.pick(who) : BOSS_TEXT.crush(who));
     }
   }
 }

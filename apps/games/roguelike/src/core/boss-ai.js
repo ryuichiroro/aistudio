@@ -10,7 +10,8 @@ import { rollDamage } from "./combat.js";
 import { playerPower, allyPower, monsterPower } from "./effective.js";
 import { hurtParty } from "./actions.js";
 import { pushEvent, pushLog } from "./log.js";
-import { armorTurn, broodTurn, darkTurn, flinchBoss, galeTurn } from "./boss-gimmicks.js";
+import { galeTurn } from "./boss-gale.js";
+import { armorTurn, broodTurn, darkTurn, flinchBoss } from "./boss-gimmicks.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -80,7 +81,7 @@ export function bossAction(draft, rng, m) {
   if (!info || !draft.bossMet) return false;
   switch (info.style) {
     case "armor": return armorTurn(draft, rng, m, info);
-    case "gale": return galeTurn(draft, rng, m, info, () => omenTurn(draft, rng, m, info));
+    case "gale": return galeTurn(draft, rng, m, info, () => omenTurn(draft, rng, m, info), (cells, power) => strikeCells(draft, rng, m, cells, power, info.allyRate));
     case "brood": return broodTurn(draft, rng, m, info);
     case "dark": return darkTurn(draft, m, info);
     default: return false;

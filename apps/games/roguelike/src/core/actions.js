@@ -217,7 +217,7 @@ export function hurtParty(draft, target, damage) {
  * @param {Player | Ally} killer 倒した者
  */
 export function damageEnemy(draft, rng, target, damage, killer) {
-  damage = gateHit(draft, rng, target, absorbHit(draft, target, damage));
+  damage = gateHit(draft, target, absorbHit(draft, target, damage));
   if (damage <= 0) return;
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;

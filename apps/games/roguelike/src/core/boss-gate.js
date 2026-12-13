@@ -7,15 +7,15 @@ import { cellsOf, centerOf, distance } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
+import { raisePillars } from "./pillars.js";
 import { doorways } from "./midboss-place.js";
-import { canStand, isOccupied } from "./units.js";
+import { canStand } from "./units.js";
 import { initialSkills } from "./skills.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("../data/bosses.js").BossInfo} BossInfo */
-/** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
@@ -48,12 +48,11 @@ export function realDamage(draft, m, damage) {
  * 大ボスが受けるダメージ（大ボスでなければそのまま）。舞い上がり中・関門で止まっている間は 0。鎧があるうちは armorRate 倍、暗闇のボスはひるんでいなければ dimRate 倍・ひるんでいれば exposedRate 倍（最低 1）。
  * 進化する HP（AWAKEN_AT）まで減るなら、そこで止めて進化させ 0 を返す。関門より下まで減るなら関門で止め、関門に来たときの処理をして 0 を返す（HP はこの中で関門の値にする）。
  * @param {GameState} draft
- * @param {Rng} rng
  * @param {Monster} m
  * @param {number} damage
  * @returns {number}
  */
-export function gateHit(draft, rng, m, damage) {
+export function gateHit(draft, m, damage) {
   const info = bossInfo(m.species);
   if (!info) return damage;
   if (m.aloft) { pushLog(draft, BOSS_TEXT.aloft); return 0; }
@@ -70,7 +69,7 @@ export function gateHit(draft, rng, m, damage) {
   }
   if (gate >= gates.length || m.hp - damage > floorHp) return damage;
   m.hp = floorHp;
-  reachGate(draft, rng, m, info, gate);
+  reachGate(draft, m, info, gate);
   return 0;
 }
 
@@ -100,14 +99,13 @@ function changeForm(draft, m, into, rate) {
 }
 
 /**
- * 関門に来た: 形態の変わるボスは次の形態へ（関門はそのまま越える）。ほかは止まり、風のボスは天井へ舞い上がって羽根を落とす。
+ * 関門に来た: 形態の変わるボスは次の形態へ（関門はそのまま越える）。ほかは止まり、風のボスは天井へ舞い上がり、部屋に柱が立つ（突風をしのぐ。boss-gale.js）。
  * @param {GameState} draft
- * @param {Rng} rng
  * @param {Monster} m
  * @param {BossInfo} info
  * @param {number} gate
  */
-function reachGate(draft, rng, m, info, gate) {
+function reachGate(draft, m, info, gate) {
   if (info.style === "brood" && info.forms?.[gate]) {
     changeForm(draft, m, info.forms[gate], (info.gates ?? BOSS_GATES)[gate]);
     m.gate = gate + 1;
@@ -131,8 +129,8 @@ function reachGate(draft, rng, m, info, gate) {
   const atDoor = (p) => doors.some((d) => distance(d, { ...p, size: m.size }) <= 1);
   const perch = inside.filter((p) => cellsOf({ ...p, size: m.size }).every(open) && canStand(draft, m, p)).sort((a, b) => Number(atDoor(a)) - Number(atDoor(b)) || distance(a, center) - distance(b, center))[0];
   if (perch) { m.x = perch.x; m.y = perch.y; } // 部屋の中ほどの天井へ（入口をふさがない）
-  const cells = inside.filter((p) => open(p) && !isOccupied(draft, p));
-  draft.marks = [...(draft.marks ?? []), ...rng.shuffle(cells).slice(0, info.feathers ?? 0).map((p) => ({ kind: /** @type {const} */ ("feather"), x: p.x, y: p.y, t: 0 }))];
+  m.wind = undefined;
+  raisePillars(draft);
   pushLog(draft, BOSS_TEXT.rise(monsterName(m)));
 }
 

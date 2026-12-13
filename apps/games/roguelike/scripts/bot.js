@@ -7,6 +7,7 @@ import { distanceField, findPath } from "@kit/pathfinding";
 import { attackDir } from "../src/core/command.js";
 import { canStep } from "../src/core/map.js";
 import { isOccupied, stairsSealed } from "../src/core/units.js";
+import { galeShelter } from "../src/core/pillars.js";
 import { playerPower } from "../src/core/effective.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
@@ -70,7 +71,7 @@ export function decide(s, style = STYLES.basic) {
   const target = gimmick(s) ?? near ?? (style.items ? restSpot(s) : null) ?? loot(s, style) ?? objective(s, style);
   const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
   if (!goal) return { type: "wait" };
-  if (goal.x === p.x && goal.y === p.y) return { type: "descend" };
+  if (goal.x === p.x && goal.y === p.y) return s.bossMet ? { type: "wait" } : { type: "descend" };
   return stepTo(s, goal);
 }
 
@@ -135,14 +136,21 @@ function heroSkill(s, style) {
 }
 
 /**
- * 大ボスのギミックを解く先（羽根・近くの卵・守りが固いときや暗いときの燭台）。なければ null。
+ * 大ボスのギミックを解く先（突風をしのぐ柱の陰・近くの卵・守りが固いときや暗いときの燭台）。なければ null。
  * @param {GameState} s
  */
 function gimmick(s) {
   const boss = s.monsters.find((m) => speciesById(m.species).boss);
   if (!boss || !s.bossMet) return null;
   const dist = (/** @type {{ x: number, y: number }} */ q) => distance(q, s.player);
-  const marks = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && dist(k) <= 3)).sort((a, b) => dist(a) - dist(b));
+  const shade = galeShelter(s);
+  if (shade) { // 歩いて近い、空いている陰（いま陰にいればそのまま）
+    const { width, height } = s.map;
+    const field = distanceField(s.player, { width, height, canPass: (from, to) => canStep(s.map, from, to) });
+    const steps = (/** @type {{ x: number, y: number }} */ q) => field[q.y * width + q.x];
+    return shade.filter((q) => steps(q) >= 0).sort((a, b) => steps(a) - steps(b))[0] ?? null;
+  }
+  const marks = (s.marks ?? []).filter((k) => k.kind === "egg" && dist(k) <= 3).sort((a, b) => dist(a) - dist(b));
   if (marks.length > 0) return marks[0];
   if (boss.locked && boss.armor !== undefined && !boss.omen && s.bossRoom) { // 鎧のボスが固まったら、離れて突進を誘う
     const r = s.bossRoom;
@@ -162,8 +170,8 @@ function gimmick(s) {
 function objective(s, style) {
   const candle = s.candles.filter((c) => !c.lit).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0];
   if (candle) return candle; // 燭台のボスは先に燭台を灯す
-  const mark = (s.marks ?? []).filter((k) => k.kind === "feather" || (k.kind === "egg" && distance(k, s.player) <= 3)).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0];
-  if (mark) return mark; // 大ボスの羽根は砕き、近くの卵はつぶす
+  const mark = (s.marks ?? []).filter((k) => k.kind === "egg" && distance(k, s.player) <= 3).sort((a, b) => distance(a, s.player) - distance(b, s.player))[0];
+  if (mark) return mark; // 近くの卵はつぶす
   if (s.floor >= FLOORS.last) return s.monsters.find((m) => speciesById(m.species).boss) ?? null;
   const guard = s.monsters.find((m) => m.home);
   const others = s.monsters.filter((m) => !m.home && !m.shade); // 影は倒せないので狙わない

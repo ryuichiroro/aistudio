@@ -1,7 +1,8 @@
-// 中ボス・大ボスのギミックの印（GD 33・34 章）: 床の糸・花の芽・羽根・卵、潜っている土の盛り上がりと浮かぶマスの予告、鏡の向き。canvas に描くだけ。
+// 中ボス・大ボスのギミックの印（GD 33・34 章）: 床の糸・花の芽・卵、突風をしのげるマス、潜っている土の盛り上がりと浮かぶマスの予告、鏡の向き。canvas に描くだけ。
 import { delta } from "@kit/grid";
 import { sizeOf } from "../core/body.js";
 import { MIDBOSS_MARKS } from "../data/board-view.js";
+import { galeShelter } from "../core/pillars.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -18,7 +19,7 @@ import { uniqueMidBoss } from "../data/midbosses.js";
  */
 export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
   for (const k of state.marks ?? []) {
-    if (!isVisible(k.x, k.y)) continue;
+    if (k.kind === "pillar" || !isVisible(k.x, k.y)) continue; // 柱は床の絵と一緒に描く（boss-room.js）
     const cx = k.x * cell + cell / 2;
     const cy = k.y * cell + cell / 2;
     if (k.kind === "web") {
@@ -36,17 +37,6 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
         ctx.moveTo(cx + (cell * 0.45 * r) / (w.rings + 1), cy);
         ctx.arc(cx, cy, (cell * 0.45 * r) / (w.rings + 1), 0, Math.PI * 2);
       }
-      ctx.stroke();
-    } else if (k.kind === "feather") {
-      const f = MIDBOSS_MARKS.feather;
-      const d = cell * f.length;
-      ctx.globalAlpha = f.alpha;
-      ctx.strokeStyle = f.color;
-      ctx.lineWidth = f.width * scale;
-      ctx.beginPath();
-      ctx.moveTo(cx - d, cy + d);
-      ctx.lineTo(cx + d, cy - d);
-      for (let j = -2; j <= 2; j++) { ctx.moveTo(cx + (j * d) / 3, cy - (j * d) / 3); ctx.lineTo(cx + (j * d) / 3 - d / 4, cy - (j * d) / 3 - d / 4); }
       ctx.stroke();
     } else if (k.kind === "egg") {
       const e = MIDBOSS_MARKS.egg;
@@ -68,6 +58,7 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
       ctx.fill();
     }
   }
+  drawShelter(ctx, state, isVisible, cell, scale);
   const r = MIDBOSS_MARKS.rise;
   if (Math.floor(timeMs / r.blinkMs) % 2 === 0) {
     for (const m of state.monsters) {
@@ -78,6 +69,39 @@ export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/**
+ * 次の突風をしのげるマス（柱の陰）を塗り、風の吹く向きの矢印を描く（GD 105 章）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {GameState} state
+ * @param {(x: number, y: number) => boolean} isVisible
+ * @param {number} cell
+ * @param {number} scale
+ */
+function drawShelter(ctx, state, isVisible, cell, scale) {
+  const dir = state.monsters.find((m) => m.aloft && m.wind)?.wind?.dir;
+  if (!dir) return;
+  const s = MIDBOSS_MARKS.shelter;
+  const v = delta(dir);
+  const d = cell * s.length;
+  ctx.fillStyle = s.color;
+  ctx.strokeStyle = s.color;
+  ctx.lineWidth = s.width * scale;
+  for (const p of galeShelter(state) ?? []) {
+    if (!isVisible(p.x, p.y)) continue;
+    ctx.globalAlpha = s.alpha;
+    ctx.fillRect(p.x * cell, p.y * cell, cell, cell);
+    const tip = { x: p.x * cell + cell / 2 + v.x * d, y: p.y * cell + cell / 2 + v.y * d };
+    ctx.globalAlpha = s.line;
+    ctx.beginPath();
+    ctx.moveTo(tip.x - v.x * d * 2, tip.y - v.y * d * 2);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.moveTo(tip.x - v.x * d - v.y * d, tip.y - v.y * d - v.x * d);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.lineTo(tip.x - v.x * d + v.y * d, tip.y - v.y * d + v.x * d);
+    ctx.stroke();
+  }
 }
 
 /**

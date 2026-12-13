@@ -34,6 +34,7 @@ export function bossTileLayers(room, tile, x, y, lit, timeMs, boss) {
     const layers = [{ rows: pick(B.floor, x, y), palette }];
     const center = x === room.x + Math.floor(room.w / 2) && y === room.y + Math.floor(room.h / 2);
     if (center) layers.push({ rows: B.circle, palette });
+    if (tile === TILE.block) layers.push({ rows: B.pillar, palette }); // 突風をしのぐ柱（GD 105 章）
     return layers;
   }
   const corner = (x === left || x === right) && (y === top || y === bottom);

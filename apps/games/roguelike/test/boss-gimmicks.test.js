@@ -94,7 +94,7 @@ test("鎧: 鎧があるうちはダメージが小さい。予告した列を突
   assert.equal(stayed.monsters[0].armor, i.layers, "当たったら鎧ははがれない");
 });
 
-test("風: 風向きを知らせ、次のターンに全員を押し流す。関門で舞い上がり（当たらない）、羽根を全部砕くと降りて関門が解ける", () => {
+test("風: 風向きを知らせ、次のターンに全員を押し流す", () => {
   const i = info("nagihara");
   let s = arena("nagihara", { x: 11, y: 5 }, { x: 6, y: 3 });
   s.monsters[0].gust = (i.windEvery ?? 1) - 1;
@@ -107,18 +107,6 @@ test("風: 風向きを知らせ、次のターンに全員を押し流す。関
   const v = delta(wind.dir);
   assert.ok((s.player.x - from.x) * v.x + (s.player.y - from.y) * v.y >= 1, "風下へ押される");
   assert.match(log(s), /押し流された/);
-  let g = arena("nagihara", { x: 11, y: 5 }, { x: 2, y: 2 });
-  g = hit(g, 9999);
-  assert.equal(g.monsters[0].aloft, true);
-  assert.equal(g.marks?.filter((k) => k.kind === "feather").length, i.feathers);
-  assert.match(log(hit(g, 50)), /天井の上/);
-  const f = /** @type {NonNullable<GameState["marks"]>} */ (g.marks)[0];
-  g.player = { ...g.player, x: f.x === 1 ? f.x + 1 : f.x - 1, y: f.y };
-  g = reduce(g, { type: "move", dir: f.x === 1 ? "w" : "e" });
-  assert.equal(g.marks?.length, (i.feathers ?? 0) - 1, "踏むと砕ける");
-  g.marks = [];
-  g = heal(reduce(g, { type: "wait" }));
-  assert.ok(!g.monsters[0].aloft && !g.monsters[0].locked, "降りて関門が解ける");
 });
 
 test("3 形態: 繭は卵を産み、卵は育つとかえる（踏めばつぶせる）。関門ごとに羽化 → 女王。女王の鱗粉で視界が狭まる", () => {

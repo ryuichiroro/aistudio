@@ -1,11 +1,11 @@
 // 大ボスのギミックのヒント（GD 102 章）: 今どうすれば攻撃が通るかと、戦いの途中で知らせる間隔。
-import { BOSS_HINT, BOSS_TEXT, bossInfo } from "../data/bosses.js";
+import { GALE, BOSS_HINT, BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { isExposed } from "./boss-gate.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
-/** @typedef {{ text: string, locked: boolean, left: number }} Hint left はギミックの残り（燭台・羽根・鎧・卵の数） */
+/** @typedef {{ text: string, locked: boolean, left: number }} Hint left はギミックの残り（燭台・しのぐ突風・鎧・卵の数） */
 
 /**
  * 今の大ボスに攻撃を通す方法。そのまま攻めればよいときは null。
@@ -25,8 +25,10 @@ export function bossHint(state, m) {
       return locked || left > 0 ? { text: locked ? H.armorLocked : H.armor(left), locked, left } : null;
     }
     case "gale": {
-      const left = marks("feather");
-      return locked ? { text: H.gale(left), locked, left } : null;
+      const left = GALE.holds - (m.held ?? 0);
+      if (!locked) return null;
+      const wait = m.wind?.at === undefined ? 0 : Math.max(0, m.wind.at - state.turn + 1); // このターンの終わりに吹くなら 1
+      return { text: H.gale(m.held ?? 0, GALE.holds, m.wind ? BOSS_TEXT.dirs[m.wind.dir] : "", wait), locked, left };
     }
     case "dark": {
       const left = state.candles.filter((c) => !c.lit).length;
