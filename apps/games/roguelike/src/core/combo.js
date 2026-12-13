@@ -3,6 +3,16 @@ import { COMBO } from "../data/rules.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
+import { aimable } from "./midboss-guard.js";
+
+/**
+ * 仲間が攻撃してよい敵か: 狙えて、攻撃で覚める眠り（ail.sleep）に入っていない。眠りの隙は主人公に残す（GD 134 章）。
+ * @param {import("./monster.js").Monster} m
+ * @returns {boolean}
+ */
+export function allyMayHit(m) {
+  return aimable(m) && !(m.ail.sleep > 0);
+}
 
 /**
  * 主人公か仲間が敵 m に当てたときの、ダメージの倍率（ログも出す。重なれば掛け算）。ダメージを与える前に呼ぶ（与えると眠りが覚めるので、眠りは最初の一撃だけ）。

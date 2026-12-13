@@ -4,7 +4,7 @@ import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
-import { comboRate } from "./combo.js";
+import { allyMayHit, comboRate } from "./combo.js";
 import { monsterName } from "./monster.js";
 import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -69,7 +69,7 @@ function extraStrikes(draft, rng, unit, target, damage) {
   /** @type {[Monster, number, (enemy: string, n: number) => string][]} */
   const hits = [
     ...(again > 0 ? [/** @type {[Monster, number, typeof MESSAGES.doubleHit]} */ ([target, again, MESSAGES.doubleHit])] : []),
-    ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && aimable(m) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
+    ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && (unit === draft.player ? aimable(m) : allyMayHit(m)) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
   ];
   for (const [m, rate, text] of hits) sideDamage(draft, rng, unit, m, damage * rate, text, text === MESSAGES.doubleHit);
 }

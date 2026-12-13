@@ -14,7 +14,7 @@ import { helpStep } from "./ally-gimmick.js";
 import { allyMode, retreatSpot } from "./tactics.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
-import { aimable } from "./midboss-guard.js";
+import { allyMayHit } from "./combo.js";
 import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
 import { lordTurn } from "./lords.js";
@@ -141,7 +141,7 @@ export function allyTurn(draft, rng, a, index) {
   const help = helpStep(draft, a);
   if (help && help !== "hold") return moveTo(a, help);
   const mode = help ? "fight" : allyMode(draft, a); // ギミックのために動かない間（GD 105 章）は、その場で戦う
-  const adjacent = () => draft.monsters.find((m) => aimable(m) && canHitFrom(draft, a, [m]));
+  const adjacent = () => draft.monsters.find((m) => allyMayHit(m) && canHitFrom(draft, a, [m]));
   if (mode !== "fight") {
     if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return "idle";
     const from = { x: a.x, y: a.y };

@@ -9,7 +9,7 @@ import { LEVEL_CHOICE } from "../src/data/passives.js";
 import { fromAscii } from "./helpers.js";
 
 const ELEMENTAL = ["crimsoncut", "frostlance", "boltthrust"];
-const AILING = ["venomstab", "mistcut", "lullblow"];
+const AILING = ["venomstab", "mistcut", "lullblow", "legsweep"];
 const REMOVED = ["beckon", "needle", "sparks", "venomdrop", "vines"];
 const ids = HERO_SKILLS.learn.map((c) => c.id);
 
@@ -47,7 +47,7 @@ test("属性の攻撃は岩くだきと同じくらいの火力（1 ターンあ
 test("状態異常の攻撃: ダメージと一緒にかかり、中ボスには短い", () => {
   for (const id of AILING) {
     const skill = skillById(id);
-    const ail = /** @type {"sleep" | "poison" | "haze"} */ (skill.ail);
+    const ail = /** @type {"sleep" | "poison" | "haze" | "bind"} */ (skill.ail);
     const turns = (/** @type {import("../src/core/reduce.js").GameState} */ s) => strike(s).monsters[0].ail[ail] ?? 0;
     const weak = ready("#@m....#", id);
     const strong = ready("#@m....#", id);

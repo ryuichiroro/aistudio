@@ -11,6 +11,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { canEnvenom } from "./skills.js";
 import { afflict, alive, nameOf, refOf, strikeWith } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
+import { allyMayHit } from "./combo.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -50,6 +51,7 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER) {
  * 使うスキルと相手を決める（使えるもの = クールタイム 0）。優先順:
  * 1 回復（HP が healBelow を切った味方がいる） 2 範囲（隣の敵が 2 体以上） 3 状態異常（届く敵がまだかかっていない）
  * 4 能力アップ（3 マス以内に敵が見えていて、まだ上がっていない） 5 強い一撃（隣に敵） 6 遠距離（隣に敵がいない＝前が詰まっている・離れている）
+ * 仲間は、眠っている敵に攻撃のスキル（2・5・6）を使わない。状態異常は眠りを覚まさないので使う（GD 134 章）。
  * @param {GameState} state
  * @param {Ally | Monster} user
  * @param {Unit[]} foes
@@ -62,7 +64,8 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
   const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)));
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
-  const adjacent = seen.filter((f) => canReach(state.map, user, f));
+  const prey = state.monsters.includes(/** @type {Monster} */ (user)) ? seen : seen.filter((f) => allyMayHit(/** @type {Monster} */ (f)));
+  const adjacent = prey.filter((f) => canReach(state.map, user, f));
   /** @param {Unit} u */
   const maxHp = (u) => unitPower(state, u).hp;
   for (const kind of KIND_ORDER.filter((k) => kinds.includes(k))) {
@@ -84,8 +87,8 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER) {
       } else if (kind === "strike") {
         targets = adjacent.slice(0, 1);
       } else if (adjacent.length === 0) {
-        targets = seen.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
-        if (r.skill.pierce && targets.length > 0) targets = pierced(state, user, targets[0], range, seen);
+        targets = prey.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
+        if (r.skill.pierce && targets.length > 0) targets = pierced(state, user, targets[0], range, prey);
       }
       if (targets.length > 0) return { slot: r.slot, targets };
     }

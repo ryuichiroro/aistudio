@@ -132,11 +132,12 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）" },
   { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
-  // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 3 つ（クールタイムは縮まない）
+  // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 4 つ（足払いは GD 134 章。クールタイムは縮まない）
   { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, prey: "poison", cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）。毒の敵にはダメージ 1.5 倍" },
   { id: "frostlance", name: "氷の大槍", kind: "ranged", power: 1.4, range: 3, prey: "bind", cooldown: 4, desc: "まっすぐ 3 マス先までの敵を氷の槍で突く（攻撃 ×1.4）。足止め中の敵にはダメージ 1.5 倍。味方越しにも届く" },
   { id: "boltthrust", name: "雷光突き", kind: "ranged", power: 1.5, range: 2, pierce: true, cooldown: 5, desc: "まっすぐ 2 マス先まで、並んだ敵すべてを雷で貫く（攻撃 ×1.5）" },
   { id: "venomstab", name: "毒牙突き", kind: "strike", power: 1.2, ail: "poison", turns: 5, strongTurns: 3, cooldown: 12, steady: true, desc: "隣の敵を突き（攻撃 ×1.2）、5 ターン毒にする（中ボス・ボスは 3 ターン）。クールタイムは縮まない" },
+  { id: "legsweep", name: "足払い", kind: "strike", power: 1.2, ail: "bind", turns: 4, strongTurns: 2, cooldown: 12, steady: true, desc: "隣の敵の足を払い（攻撃 ×1.2）、4 ターン足を止める（攻撃はできる。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
   { id: "mistcut", name: "霞斬り", kind: "strike", power: 1.2, ail: "haze", turns: 5, strongTurns: 4, cooldown: 12, steady: true, desc: "隣の敵を斬り（攻撃 ×1.2）、5 ターンかすみにする（通常の攻撃が当たりにくい。中ボス・ボスは 4 ターン）。クールタイムは縮まない" },
   { id: "lullblow", name: "まどろみ打ち", kind: "strike", power: 1.0, ail: "sleep", turns: 4, strongTurns: 2, cooldown: 15, steady: true, desc: "隣の敵を打ち（攻撃 ×1.0）、4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
 ]).map((s) => Object.freeze(s)));
@@ -222,7 +223,7 @@ export const HERO_SKILLS = Object.freeze({
   max: 6,
   learn: Object.freeze([
     { id: "rockbreak", level: 2 }, { id: "frostlance", level: 2 }, { id: "shadowstep", level: 2 }, { id: "shove", level: 2 },
-    { id: "crimsoncut", level: 3 }, { id: "venomstab", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
+    { id: "crimsoncut", level: 3 }, { id: "venomstab", level: 3 }, { id: "legsweep", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
     { id: "glare", level: 4 }, { id: "kinship", level: 4 }, { id: "leechfang", level: 4 }, { id: "mistcut", level: 4 }, { id: "windblade", level: 4 },
     { id: "boltthrust", level: 5 }, { id: "lullblow", level: 5 }, { id: "rally", level: 5 }, { id: "soothe", level: 6 },
     { id: "firering", level: 5 }, { id: "bulwark", level: 5 }, { id: "allout", level: 6 }, { id: "purebreeze", level: 6 }, { id: "lancelight", level: 7 },

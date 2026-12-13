@@ -8,6 +8,7 @@ import { canStep, isWalkable } from "./map.js";
 import { canSee, roomAt } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { aimable } from "./midboss-guard.js";
+import { allyMayHit } from "./combo.js";
 import { inLine } from "./skill-ai.js";
 import { allyMode } from "./tactics.js";
 import { pushLog } from "./log.js";
@@ -19,14 +20,14 @@ import { pushLog } from "./log.js";
 /** 仲間の 1 回の行動の結果: 攻撃かスキル / 敵へ向かって動いた / 敵はいるのに近づけない / 戦っていない @typedef {"acted" | "moved" | "stuck" | "idle"} AllyResult */
 
 /**
- * 仲間 a が戦う敵: 主人公から engageRange 以内（作戦が「自由に戦う」なら a から）で、a か主人公から見えているもの。
+ * 仲間 a が戦う敵: 主人公から engageRange 以内（作戦が「自由に戦う」なら a から）で、a か主人公から見えているもの。眠っている敵は起こさないよう除く（GD 134 章）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Monster[]}
  */
 export function foesFor(state, a) {
   const center = a.tactic === "free" ? a : state.player;
-  return state.monsters.filter((m) => aimable(m) && distance(m, center) <= ALLY_MOVE.engageRange
+  return state.monsters.filter((m) => allyMayHit(m) && distance(m, center) <= ALLY_MOVE.engageRange
     && (canSee(state.map, a, m) || canSee(state.map, state.player, m)));
 }
 
@@ -49,7 +50,7 @@ export function canHitFrom(state, p, foes) {
  * @returns {Monster | null}
  */
 export function supportTarget(state, a, except) {
-  for (const m of state.monsters.filter(aimable)) for (const c of cellsOf(m)) {
+  for (const m of state.monsters.filter(allyMayHit)) for (const c of cellsOf(m)) {
     const dx = c.x - a.x;
     const dy = c.y - a.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;

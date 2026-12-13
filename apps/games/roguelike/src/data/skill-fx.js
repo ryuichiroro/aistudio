@@ -43,7 +43,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   ...NEW_ELEMENTS,
   ...TRICK_ELEMENTS,
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
-  crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", mistcut: "water", lullblow: "dark",
+  crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", legsweep: "earth", mistcut: "water", lullblow: "dark",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 
