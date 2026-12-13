@@ -1,4 +1,4 @@
-// モンスターのコマンドメニュー（GD 3・17・27 章）: 攻撃（離れていれば近づく）・スキル（主人公のスキル一覧）・調べる。描画と入力の受け取りのみ。
+// モンスターのコマンドメニュー（GD 3・17・27 章）: 攻撃（離れていれば近づく）・スキル（主人公のスキル一覧。乗せるか長押しで説明）・調べる。描画と入力の受け取りのみ。
 // 判定は core/command.js と core/skill-choice.js。範囲のあるスキルは、マウスを乗せる（指は 1 回目に押す）と効果の範囲を盤面に出す。
 import { DIRECTIONS, delta } from "@kit/grid";
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
@@ -6,6 +6,7 @@ import { BOARD_TEXT } from "../data/board-view.js";
 import { skillById } from "../data/skills.js";
 import { bearing } from "../core/body.js";
 import { attackDir, examine } from "../core/command.js";
+import { CARD_TEXT } from "../data/monster-card.js";
 import { monsterName } from "../core/monster.js";
 import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
 
@@ -25,9 +26,10 @@ import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
 /**
  * 盤面の上に重ねる小さなメニューを作る。中のクリックは外へ伝えない（外のクリックで閉じる処理と分ける）。
  * @param {MonsterMenuHandlers} handlers
+ * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
  * @returns {{ element: HTMLElement, open: (state: GameState, m: Monster, left: number, top: number) => void, close: () => void, isOpen: () => boolean }}
  */
-export function createMonsterMenu(handlers) {
+export function createMonsterMenu(handlers, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px",
@@ -47,6 +49,7 @@ export function createMonsterMenu(handlers) {
   const close = () => {
     at = null;
     armed = -1;
+    tooltip.hide(); // 消えたボタンからは「離れた」が届かない
     element.style.display = "none";
     handlers.onPreview(null);
   };
@@ -93,6 +96,7 @@ export function createMonsterMenu(handlers) {
       note.textContent = c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "";
       b.append(note);
       if (!c.ready) Object.assign(b.style, { color: THEME.muted, cursor: "not-allowed" });
+      tooltip.attach(b, () => CARD_TEXT.skillTip(skill.name, skill.desc, c.cd), { beside: element });
       const area = hasArea(c.id) ? skillArea(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
       b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && area) handlers.onPreview(area); });
       b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && armed < 0) handlers.onPreview(null); });
@@ -111,7 +115,7 @@ export function createMonsterMenu(handlers) {
       return { button: b, note, reason: note.textContent };
     });
     const back = button(BOARD_TEXT.menuBack);
-    back.addEventListener("click", () => { handlers.onPreview(null); armed = -1; showMain(); });
+    back.addEventListener("click", () => { tooltip.hide(); handlers.onPreview(null); armed = -1; showMain(); });
     const empty = document.createElement("div");
     empty.style.color = THEME.muted;
     empty.textContent = BOARD_TEXT.noSkills;

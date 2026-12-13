@@ -24,6 +24,22 @@ export function placeTooltip(anchor, tip, viewport, gap = 6) {
 }
 
 /**
+ * 基準の横に出す位置を決める。右に出し、入らなければ左。どちらにも入らなければ placeTooltip（上か下）。上端を基準にそろえ、画面の外へははみ出さない。
+ * @param {Rect} anchor 基準の位置（画面座標）
+ * @param {{ width: number, height: number }} tip ツールチップの大きさ
+ * @param {{ width: number, height: number }} viewport 画面の大きさ
+ * @param {number} [gap=6] 基準・画面の端とのすき間（px）
+ * @returns {{ left: number, top: number }}
+ */
+export function placeBeside(anchor, tip, viewport, gap = 6) {
+  const right = anchor.left + anchor.width + gap;
+  const left = anchor.left - gap - tip.width;
+  const fits = right + tip.width <= viewport.width - gap ? right : left >= gap ? left : null;
+  if (fits === null) return placeTooltip(anchor, tip, viewport, gap);
+  return { left: fits, top: clamp(anchor.top, gap, viewport.height - gap - tip.height) };
+}
+
+/**
  * @param {number} v
  * @param {number} min
  * @param {number} max min より小さければ min を優先
@@ -36,7 +52,8 @@ function clamp(v, min, max) {
 /**
  * @typedef {object} Tooltip
  * @property {HTMLElement} element 浮かせて表示する要素（document.body に追加済み）
- * @property {(target: HTMLElement, content: () => string) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）
+ * @property {(target: HTMLElement, content: () => string, options?: { beside?: HTMLElement }) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）。
+ *   beside を渡すと、上下ではなくその要素の横に出す（縦に並んだ一覧で、ほかの項目を隠さない）
  * @property {(target: HTMLElement, at: (clientX: number, clientY: number) => AreaTip | null) => void} attachArea target の中の場所ごとに中身を変える（盤面のマスなど）。
  *   マウスは動くたびに at を呼び、中身か基準が変われば出し直す（null なら消す）。指では長押しした場所で呼ぶ
  * @property {() => void} hide 消す（中身が変わったときなどに呼ぶ）
@@ -62,14 +79,14 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   });
   doc.body.append(element);
 
-  /** @param {Rect} anchor @param {string} text */
-  const show = (anchor, text) => {
+  /** @param {Rect} anchor @param {string} text @param {typeof placeTooltip} [placer] */
+  const show = (anchor, text, placer = placeTooltip) => {
     element.textContent = text;
     element.style.visibility = "hidden";
     element.style.display = "block";
     const tip = element.getBoundingClientRect();
     const view = doc.documentElement;
-    const p = placeTooltip(anchor, tip, { width: view.clientWidth, height: view.clientHeight }, gap);
+    const p = placer(anchor, tip, { width: view.clientWidth, height: view.clientHeight }, gap);
     element.style.left = `${p.left}px`;
     element.style.top = `${p.top}px`;
     element.style.visibility = "visible";
@@ -85,8 +102,9 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
    * 指の長押しで出す（出したら次に触ると消える）。長押しで出したときは、離したときの click を target に届けない。
    * @param {HTMLElement} target
    * @param {(clientX: number, clientY: number) => AreaTip | null} at 押した場所の中身
+   * @param {typeof placeTooltip} [placer] 位置の決め方
    */
-  const holdToShow = (target, at) => {
+  const holdToShow = (target, at, placer = placeTooltip) => {
     Object.assign(target.style, { userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
@@ -103,7 +121,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const tip = at(start.x, start.y);
         if (!tip) return;
         swallowClick = true;
-        show(tip.rect, tip.text);
+        show(tip.rect, tip.text, placer);
         pinned = true;
       }, longPressMs);
     });
@@ -124,10 +142,17 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   return {
     element,
     hide,
-    attach(target, content) {
-      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(target.getBoundingClientRect(), content()); });
+    attach(target, content, { beside } = {}) {
+      const placer = beside ? placeBeside : placeTooltip;
+      const anchor = () => {
+        const { left, top, width, height } = target.getBoundingClientRect();
+        if (!beside) return { left, top, width, height };
+        const host = beside.getBoundingClientRect();
+        return { left: host.left, top, width: host.width, height };
+      };
+      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(anchor(), content(), placer); });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
-      holdToShow(target, () => ({ text: content(), rect: target.getBoundingClientRect() }));
+      holdToShow(target, () => ({ text: content(), rect: anchor() }), placer);
     },
     attachArea(target, at) {
       let shown = "";

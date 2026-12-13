@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeTooltip } from "@kit/tooltip";
+import { placeBeside, placeTooltip } from "@kit/tooltip";
 
 const viewport = { width: 400, height: 600 };
 const tip = { width: 100, height: 40 };
@@ -28,4 +28,12 @@ test("上にも下にも入らなければ画面内に収める", () => {
 test("画面より大きいときは左上をそろえる", () => {
   const p = placeTooltip({ left: 50, top: 50, width: 10, height: 10 }, { width: 500, height: 40 }, viewport, 6);
   assert.equal(p.left, 6);
+});
+
+test("横: 右に出し、入らなければ左、どちらも入らなければ上か下。下端からはみ出さない", () => {
+  assert.deepEqual(placeBeside({ left: 100, top: 300, width: 80, height: 30 }, tip, viewport, 6), { left: 186, top: 300 });
+  assert.deepEqual(placeBeside({ left: 250, top: 300, width: 80, height: 30 }, tip, viewport, 6), { left: 144, top: 300 });
+  const wide = { left: 50, top: 300, width: 300, height: 30 };
+  assert.deepEqual(placeBeside(wide, tip, viewport, 6), placeTooltip(wide, tip, viewport, 6));
+  assert.equal(placeBeside({ left: 100, top: 590, width: 80, height: 30 }, tip, viewport, 6).top, 554);
 });

@@ -109,7 +109,7 @@ export function createRenderer(root, handlers) {
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
-  });
+  }, tooltip);
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
     if (!last || last.status !== "playing" || !lastView?.started) return null;
     const effect = effects.tipAt(x, y);
