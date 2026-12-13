@@ -4,6 +4,7 @@ import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT } from "../data/ef
 import { EFFECT_ICONS } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
 import { THEME } from "../data/view.js";
+import { belowBossBar } from "../data/board-view.js";
 import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -93,7 +94,7 @@ export function createEffectChip(e) {
  */
 export function createEffectBar() {
   const element = document.createElement("div");
-  Object.assign(element.style, { position: "absolute", left: "4px", top: "4px", maxWidth: "60%", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
+  Object.assign(element.style, { position: "absolute", left: "4px", top: belowBossBar(4), maxWidth: "60%", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
   element.dataset.bar = "effects";
   /** @type {{ el: HTMLElement, tip: string }[]} */
   let chips = [];

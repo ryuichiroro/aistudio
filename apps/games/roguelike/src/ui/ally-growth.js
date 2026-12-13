@@ -1,4 +1,5 @@
 // 仲間のレベルアップの札（GD 81 章）: 盤面の左に、上がった仲間ごとの能力の前と後・覚えたスキルをしばらく出す。操作は止めない。描画のみ。
+import { belowBossBar } from "../data/board-view.js";
 import { THEME } from "../data/view.js";
 import { ALLY_GROWTH, PLAY_TEXT as T } from "../data/play-text.js";
 import { DIFF_MARKS } from "../data/monster-card.js";
@@ -14,7 +15,7 @@ import { allyLevelViews } from "./play-text.js";
 export function createAllyGrowth() {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "4px", top: `${ALLY_GROWTH.top}px`, display: "flex", flexDirection: "column", gap: "4px", maxWidth: "70%", pointerEvents: "none", fontSize: "0.82em",
+    position: "absolute", left: "4px", top: belowBossBar(ALLY_GROWTH.top), display: "flex", flexDirection: "column", gap: "4px", maxWidth: "70%", pointerEvents: "none", fontSize: "0.82em",
   });
   element.dataset.bar = "allyGrowth";
   /** @type {Map<number, { view: AllyLevelView, until: number }>} */

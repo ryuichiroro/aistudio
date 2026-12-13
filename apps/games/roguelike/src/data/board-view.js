@@ -16,6 +16,17 @@ export const ITEM_MARK = Object.freeze({
   glint: Object.freeze({ color: COLOR.text, everyMs: 2600, glintMs: 360, size: 2, x: 0.72, y: 0.2 }),
 });
 
+/** 敵の駒の下の端の HP バー（GD 92 章）: height 高さと side 左右のすき間（ドット）、rim まわりの暗い縁（rimPx デバイスピクセル）。danger は HP が少ないとき */
+export const FOE_BAR = Object.freeze({ height: 1, side: 1, rimPx: 1, rim: COLOR.void, color: COLOR.accent, danger: COLOR.danger });
+
+/** 大ボスの HP バー（GD 92 章）: height 帯の高さ・bar バーの高さ・tickPx 関門の目盛りの太さ（px）、moveMs 増減が動く時間、locked 守りが固まっている間の色 */
+export const BOSS_BAR = Object.freeze({ height: 24, bar: 12, tickPx: 2, moveMs: 200, name: COLOR.accent, color: COLOR.hot, danger: COLOR.danger, locked: COLOR.muted, tick: COLOR.text });
+
+/** 大ボスの HP バーが盤面の上をふさぐ高さ（CSS 変数の名前）と、その下に置く部品の top */
+export const BOSS_BAR_INSET = "--boss-bar";
+/** @param {number} px バーがないときの上からの位置 @returns {string} */
+export const belowBossBar = (px) => `calc(${px}px + var(${BOSS_BAR_INSET}, 0px))`;
+
 /** 仲間の足元の輪（GD 39.2）: 幅・高さ・中心の高さ y はマスに対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
 export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, y: 0.8, width: 1.5 });
 

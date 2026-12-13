@@ -1,4 +1,5 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { belowBossBar } from "../data/board-view.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
@@ -98,7 +99,7 @@ export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
   const mini = document.createElement("canvas");
   Object.assign(mini.style, {
-    position: "absolute", right: "4px", top: "4px", cursor: "pointer", imageRendering: "pixelated", outline,
+    position: "absolute", right: "4px", top: belowBossBar(4), cursor: "pointer", imageRendering: "pixelated", outline,
     background: MAP_VIEW.colors.background, opacity: String(MAP_VIEW.miniOpacity), borderRadius: `${THEME.radius}px`,
   });
   const fullBox = document.createElement("div");

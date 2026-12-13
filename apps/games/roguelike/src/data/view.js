@@ -50,8 +50,8 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 /** 仲間のカード: 絵の倍率と HP バーの高さ（px） */
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 4 });
 
-/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、キーの表示（GD 37.1） */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
+/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
 
 /** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
 export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });

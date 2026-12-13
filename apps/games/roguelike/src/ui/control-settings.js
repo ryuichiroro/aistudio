@@ -4,7 +4,7 @@ import { KEY_HINTS } from "../data/panel.js";
 import { CONTROL_SETTINGS } from "../data/view.js";
 
 /** @typedef {"ask" | "auto" | "leave"} ItemStep アイテムに乗ったとき: 確認する / 自動で拾う / 拾わない */
-/** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean, keyHints: import("../data/panel.js").KeyHints }} ControlSettings */
+/** @typedef {{ showPad: boolean, itemStep: ItemStep, bumpAttack: boolean, foeHp: boolean, keyHints: import("../data/panel.js").KeyHints }} ControlSettings */
 /** @typedef {Partial<Omit<ControlSettings, "keyHints">> & { showPad: boolean, autoPickup?: boolean, keyHints?: ControlSettings["keyHints"] | "auto" }} StoredSettings 保存されている形。autoPickup は前の版の「自動で拾う」、keyHints の auto は前の版の「自動」 */
 
 /** 設定を切り替える順 @type {readonly ItemStep[]} */
@@ -19,7 +19,7 @@ export function isControlSettings(v) {
   if (v === null || typeof v !== "object") return false;
   const s = /** @type {any} */ (v);
   const flag = (/** @type {unknown} */ x) => x === undefined || typeof x === "boolean";
-  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep)) && (s.keyHints === undefined || s.keyHints === "auto" || KEY_HINTS.includes(s.keyHints));
+  return typeof s.showPad === "boolean" && flag(s.autoPickup) && flag(s.bumpAttack) && flag(s.foeHp) && (s.itemStep === undefined || ITEM_STEPS.includes(s.itemStep)) && (s.keyHints === undefined || s.keyHints === "auto" || KEY_HINTS.includes(s.keyHints));
 }
 
 /**

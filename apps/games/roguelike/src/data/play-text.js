@@ -124,6 +124,7 @@ export const PLAY_TEXT = Object.freeze({
   turnTitle: "向きを選ぶ",
   turnHint: "盤面のマス{ / 移動キー} / スワイプ（ターンは使わない）",
   bumpSetting: "ぶつかると攻撃",
+  foeHpSetting: "敵の HP バー",
   itemStepSetting: "アイテムに乗ったとき",
   itemSteps: Object.freeze({ ask: "確認する", auto: "自動で拾う", leave: "拾わない" }),
 });
