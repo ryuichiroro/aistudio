@@ -251,6 +251,10 @@ export const TEXT = Object.freeze({
   /** @param {{ floor: number, level: number, turn: number, kills: number, recruits: number, score: number, seed: number, time: number | null }} s time はダンジョン時間（秒。測れていなければ null） */
   endStats: (s) => [`到達階 ${s.floor}F`, `Lv ${s.level}`, `ターン ${s.turn}`, ...(s.time === null ? [] : [`ダンジョン時間 ${clockText(s.time)}`]), `倒した数 ${s.kills}`, `仲間にした数 ${s.recruits}`, `スコア ${s.score}`, `シード ${s.seed}`],
   endHint: "{Enter / }クリック・タップでタイトルへ",
+  /** やり直し（GD 96 章） @param {{ floor: number, level: number, turn: number }} s */
+  retry: (s) => `最後に触れた道しるべからやり直す（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
+  retryHint: "やり直せるのは 1 回の冒険で 1 度だけ。自分と仲間は、その時の姿で全回復して目を覚ます",
+  giveUp: "やり直さずに終わる",
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
   titleHint: "{Enter / }クリック・タップで開始",

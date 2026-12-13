@@ -143,6 +143,7 @@ export const MESSAGES = Object.freeze({
   waypointLit: (n) => `道しるべ ${n} に灯がともり、周りの地図が開いた。地図からいつでも飛べる。`,
   /** @param {number} n */
   waypointWarp: (n) => `道しるべ ${n} へ飛んだ。`,
+  retried: "道しるべの灯に導かれ、最後に触れた道しるべで目を覚ました。（やり直しはこれきり）",
   restHealed: "道しるべの灯があたたかく包む。みんなの傷がいえ、お腹も少し満たされた。",
   /** @param {string} name */
   restRevived: (name) => `道しるべの灯に呼ばれて、${name}がよみがえった！`,

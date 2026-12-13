@@ -4,7 +4,7 @@ import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
 import { reduce } from "./core/reduce.js";
 import { randomSeed, readStart } from "./start.js";
-import { addHighScore, isHighScoreList, scoreEntry } from "./core/highscores.js";
+import { isHighScoreList } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
@@ -23,6 +23,7 @@ import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
 import { createHeroNameStore, createTitle } from "./input/title.js";
+import { createEnding } from "./input/ending.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -72,7 +73,7 @@ const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
@@ -108,6 +109,8 @@ const screen = createRenderer(root, {
   onInput: handleInput,
   playTime: () => clock.seconds() ?? view.runTime,
   onConfirm: () => handleInput({ type: "confirm" }),
+  onRetry: () => ending.retry(),
+  onGiveUp: () => ending.giveUp(),
   onNewGame: () => title.restart(),
   onName: (name) => title.name(name),
 });
@@ -120,6 +123,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
 });
+const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = s; }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
@@ -138,7 +142,7 @@ function redraw() {
 }
 
 /**
- * action を reduce に渡し、変わったら描き直す。冒険が終わったらハイスコアに記録する。
+ * action を reduce に渡し、変わったら描き直す。冒険が終わったら記録する（倒れてやり直せるなら、選んでから。GD 96 章）。
  * @param {Action} action
  */
 function dispatch(action) {
@@ -162,13 +166,7 @@ function dispatch(action) {
   clock.tick();
   if (useSave) saves.save(state.status === "playing" ? state : null);
   if (ended) {
-    view.runTime = clock.finish();
-    if (!start.debug) {
-      const result = addHighScore(scores.load(), scoreEntry(state, view.runTime));
-      scores.save(result.list);
-      view.highScores = result.list;
-      view.lastRank = result.rank;
-    }
+    ending.ended();
     closePanels();
   }
   redraw();
@@ -208,7 +206,8 @@ function handleInput(input) {
   lastInput = { key, at: now };
   if (view.naming) { if (input.type === "close") title.name(null); return; } // 名前の画面（文字の入力は画面の中で受け取る）
   if (input.type === "confirm" && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
-    title.confirm();
+    if (view.retry) ending.retry();
+    else title.confirm();
     return;
   }
   if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）

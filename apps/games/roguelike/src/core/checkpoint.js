@@ -1,0 +1,51 @@
+// 倒れたときのやり直し（GD 96 章）: 道しるべに触れるたびに、そのときの冒険を丸ごと覚え、倒れたら 1 回の冒険で 1 度だけそこへ戻れる。
+import { MESSAGES } from "../data/messages.js";
+import { copyState } from "./copy.js";
+import { distance } from "./body.js";
+import { allyPower, playerPower } from "./effective.js";
+import { pushLog } from "./log.js";
+import { noAilments } from "./skills.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+
+/**
+ * このターンで道しるべに乗ったか、そこで加護を使ったなら、今の冒険を覚える（前に覚えたものと入れ替える）。もうやり直したあとは覚えない。draft を書き換える。
+ * @param {GameState} draft
+ * @param {GameState} before ターンの前の state
+ */
+export function keepCheckpoint(draft, before) {
+  if (draft.checkpoint === null || draft.status !== "playing") return;
+  const here = (/** @type {GameState} */ s) => (s.waypoints ?? []).find((w) => distance(w, draft.player) === 0);
+  const now = here(draft);
+  if (!now || (distance(before.player, draft.player) === 0 && here(before)?.used === now.used)) return;
+  const { checkpoint: _, ...rest } = copyState(draft);
+  draft.checkpoint = rest;
+}
+
+/**
+ * 倒れていて、まだやり直せるか。
+ * @param {GameState} state
+ * @returns {boolean}
+ */
+export function canRetry(state) {
+  return state.status === "dead" && Boolean(state.checkpoint);
+}
+
+/**
+ * 最後に触れた道しるべの時点へ戻した冒険（canRetry でなければ同じ state）。自分と仲間の HP は全回復し、状態異常は消える。
+ * 乱数だけは倒れたときの続きを使うので、同じことをくり返しても同じ結果にはならない。checkpoint は null（使い切った）になる。
+ * @param {GameState} state
+ * @returns {GameState}
+ */
+export function retry(state) {
+  if (!canRetry(state)) return state;
+  const draft = copyState(/** @type {GameState} */ (state.checkpoint));
+  const { name: _, ...player } = draft.player;
+  draft.player = { ...player, ail: noAilments(), ...(state.player.name === undefined ? {} : { name: state.player.name }) };
+  draft.player.hp = playerPower(draft).hp;
+  for (const a of draft.allies) { a.ail = noAilments(); a.hp = allyPower(a).hp; }
+  draft.checkpoint = null;
+  draft.rngState = state.rngState;
+  pushLog(draft, MESSAGES.retried);
+  return draft;
+}

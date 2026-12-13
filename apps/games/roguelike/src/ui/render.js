@@ -67,6 +67,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {(name: string | null) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => number | null} playTime 今の冒険のプレイ時間（秒。GD 65 章）
+ * @property {() => void} onRetry 倒れて、最後に触れた道しるべからやり直す（GD 96 章）
+ * @property {() => void} onGiveUp やり直さずに終わる
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
@@ -138,7 +140,7 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0) });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp });
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);

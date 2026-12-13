@@ -13,6 +13,7 @@ import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
 import { warnLord } from "./lords.js";
 import { lightWaypoints } from "./waypoints.js";
+import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickStatus } from "./skills.js";
 import { allyPower, playerPower, unitPower } from "./effective.js";
@@ -26,7 +27,7 @@ import { stepOnMarks } from "./midboss-guard.js";
 
 /**
  * 1 ターン進める: プレイヤー → 仲間（加わった順）→ 敵（出現順）→ 2 回行動する者の 2 回目（仲間 → 敵）
- * → はぐれた仲間のワープ → 満腹度と自然回復 → 敵とアイテムの追加出現 → 既知マップ更新。途中で倒れた仲間・敵はそれ以降動かない。
+ * → はぐれた仲間のワープ → 満腹度と自然回復 → 敵とアイテムの追加出現 → 既知マップ更新 → 道しるべに触れていればやり直す所を覚える。途中で倒れた仲間・敵はそれ以降動かない。
  * プレイヤーが動いたら、動く前のマスを通った跡 trail の先頭に足す（仲間の一列の追従に使う）。プレイヤーの行動のあと、中ボスの予兆と撤退モードを更新する（GD 26.5・26.6）。
  * @param {GameState} state
  * @param {(draft: GameState, rng: Rng) => void} playerAction
@@ -84,5 +85,6 @@ export function playTurn(state, playerAction) {
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
   draft.rngState = rng.getState();
+  keepCheckpoint(draft, state);
   return draft;
 }
