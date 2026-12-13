@@ -12,6 +12,9 @@ export const PLAYER = Object.freeze({
   startLevel: 1,
 });
 
+/** レベルごとの伸びに掛ける倍率。主人公・仲間・敵の全員に効く（GD 141 章） */
+export const GROWTH_RATE = Object.freeze({ hp: 1, atk: 1, def: 1.1, spd: 1, luk: 1 });
+
 /** 能力値の式の個体値補正 floor(iv × (L + levelOffset) / divisor) */
 export const IV_BONUS = Object.freeze({ levelOffset: 5, divisor: 28 });
 

@@ -4,7 +4,7 @@ import { createRng } from "@kit/rng";
 import { statValue, computeStats, playerStats, rollIvs, rollShiny, rankOf, ivTotal } from "../src/core/stats.js";
 import { createMonster } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
-import { IV_RANGE, PLAYER, SHINY, STAT_KEYS } from "../src/data/rules.js";
+import { GROWTH_RATE, IV_RANGE, PLAYER, SHINY, STAT_KEYS } from "../src/data/rules.js";
 
 test("能力値の式: 基礎 + floor(成長率 × (L−1)) + floor(個体値 × (L+5) / 28)", () => {
   assert.equal(statValue(12, 3.0, 0, 1), 12);
@@ -15,6 +15,16 @@ test("能力値の式: 基礎 + floor(成長率 × (L−1)) + floor(個体値 ×
   assert.deepEqual(computeStats(speciesById("tsunousa"), { hp: 0, atk: 15, def: 0, spd: 0, luk: 0 }, 3), { hp: 13, atk: 12, def: 3, spd: 7, luk: 6 });
   const b = PLAYER.base; // Lv1 の個体値 8 の補正は floor(8 × 6 / 28) = 1
   assert.deepEqual(playerStats(1), { hp: b.hp + 1, atk: b.atk + 1, def: b.def + 1, spd: b.spd + 1, luk: b.luk + 1 }, "プレイヤーは個体値 8 固定");
+});
+
+test("防御の伸びは、主人公も種族も成長率の 1.1 倍。ほかの能力と Lv 1 は変わらない（GD 141 章）", () => {
+  assert.deepEqual(GROWTH_RATE, { hp: 1, atk: 1, def: 1.1, spd: 1, luk: 1 });
+  const zero = { hp: 0, atk: 0, def: 0, spd: 0, luk: 0 };
+  for (const kind of [PLAYER, speciesById("mokori"), speciesById("ooguro")]) {
+    assert.deepEqual(computeStats(kind, zero, 1), { ...kind.base });
+    const up = computeStats(kind, zero, 11);
+    for (const k of STAT_KEYS) assert.equal(up[k], kind.base[k] + Math.floor(kind.growth[k] * 10 * (k === "def" ? 1.1 : 1) + 1e-6), k);
+  }
 });
 
 test("ランクの境界値", () => {

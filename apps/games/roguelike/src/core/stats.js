@@ -1,5 +1,5 @@
 // 能力値・個体値・ランク・色違い（GD 5 章, 6.2, 6.3）。
-import { IV_BONUS, IV_RANGE, LUCK, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
+import { GROWTH_RATE, IV_BONUS, IV_RANGE, LUCK, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("../data/monsters.js").StatKey} StatKey */
@@ -18,7 +18,7 @@ export function statValue(base, growth, iv, level) {
 }
 
 /**
- * 全部の能力をまとめて計算する。
+ * 全部の能力をまとめて計算する。成長率には GROWTH_RATE を掛ける。
  * @param {{ base: Readonly<Stats>, growth: Readonly<Stats> }} kind 種族またはプレイヤーの定義
  * @param {Readonly<Stats>} ivs
  * @param {number} level
@@ -26,7 +26,7 @@ export function statValue(base, growth, iv, level) {
  */
 export function computeStats(kind, ivs, level) {
   const out = /** @type {Stats} */ ({});
-  for (const k of STAT_KEYS) out[k] = statValue(kind.base[k], kind.growth[k], ivs[k], level);
+  for (const k of STAT_KEYS) out[k] = statValue(kind.base[k], kind.growth[k] * GROWTH_RATE[k] + 1e-9, ivs[k], level);
   return out;
 }
 
