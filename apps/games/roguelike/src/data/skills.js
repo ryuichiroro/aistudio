@@ -19,6 +19,7 @@ import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
+ * @property {boolean} [pinned] 足止め中か眠っている敵には必ず当たる（味方が使ったときだけ。GD 137 章）
  * @property {Ailment} [prey] 相手がこの状態異常のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
@@ -129,7 +130,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
   { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）" },
   { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
-  { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）" },
+  { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, pinned: true, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）。足止め中か眠っている敵には必ず当たる" },
   { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
   // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 4 つ（足払いは GD 134 章。クールタイムは縮まない）

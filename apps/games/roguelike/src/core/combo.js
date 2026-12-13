@@ -34,3 +34,13 @@ export function comboRate(draft, m, skill) {
   }
   return rate;
 }
+
+/**
+ * 主人公か仲間のスキルが敵 m に当たる確率。pinned のスキルは、足止め中か眠っている敵に必ず当たる（眠り粉や、最初からの眠りも数える。GD 137 章）。
+ * @param {import("./monster.js").Monster} m
+ * @param {Readonly<import("../data/skills.js").Skill>} skill
+ * @returns {number | undefined} undefined なら基本の命中率
+ */
+export function skillHitRate(m, skill) {
+  return skill.pinned && (m.ail.bind > 0 || m.ail.sleep > 0 || m.sleep > 0 || m.dormant) ? 1 : skill.hitRate;
+}

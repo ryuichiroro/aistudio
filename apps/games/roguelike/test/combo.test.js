@@ -49,6 +49,24 @@ test("紅蓮斬りは毒の敵、氷の大槍は足止め中の敵に 1.5 倍。
   assert.equal(hit(skill("rockbreak"), { poison: 3, bind: 3 }).lost, hit(skill("rockbreak"), {}).lost);
 });
 
+test("渾身の一撃は、足止め中か眠っている敵に必ず当たる。ほかは 80% のまま（GD 137 章）", () => {
+  const hits = (/** @type {Partial<import("../src/core/monster.js").Monster>} */ state, /** @type {Ail} */ ail = {}) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = fromAscii(["######", "#@m..#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 1 }] });
+      Object.assign(s.monsters[0], { hp: 9999 }, state);
+      Object.assign(s.monsters[0].ail, ail);
+      strikeWith(s, createRng(seed), s.player, s.monsters[0], skillById("allout"), false);
+      if (s.monsters[0].hp < 9999) n++;
+    }
+    return n;
+  };
+  for (const ail of [{ bind: 2 }, { sleep: 2 }]) assert.equal(hits({}, ail), 200);
+  assert.equal(hits({ sleep: 2 }), 200, "眠り粉");
+  assert.equal(hits({ dormant: true }), 200, "最初から眠っている");
+  for (const ail of [{}, { poison: 2 }]) assert.ok(hits({}, ail) > 130 && hits({}, ail) < 190);
+});
+
 test("敵の攻撃では増えない", () => {
   const taken = (/** @type {Ail} */ ail) => {
     const s = fromAscii(["######", "#@m..#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 1 }] });
