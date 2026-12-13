@@ -73,11 +73,11 @@ test("保存パンと清めの葉は深い階ほど出にくく、減った分�
   for (const i of ITEMS) assert.ok(Math.abs((count[i.id] ?? 0) / n - itemOdds(i, 5)) < 0.006, i.id);
 });
 
-test("どの階でも、ぬしの装備と、その階に出ないもの（薬草と上薬草）のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
+test("どの階でも、ぬしの装備と、その階に出ないもの（薬草・上薬草・コモンの装備）のほかは全部出る。深い階ほど高いレア度が出やすい（GD 73 章）", () => {
   for (const floor of [1, 5]) {
     const rng = createRng(floor);
     const seen = new Set(Array.from({ length: 60000 }, () => rollItemKind(rng, floor)));
-    assert.deepEqual([...seen].sort(), ITEMS.filter((i) => itemWeight(i, floor) > 0).map((i) => i.id).sort());
+    assert.deepEqual([...seen].sort(), ITEMS.filter((i) => itemOdds(i, floor) > 0).map((i) => i.id).sort());
   }
   for (const r of RARITY_RATES) for (let t = 1; t < r.length; t++) assert.ok(r[t] > 0 && r[t] < r[t - 1], "高いレア度ほど出にくい");
   for (let f = 1; f < RARITY_RATES.length; f++) for (const t of [1, 2, 3]) assert.ok(RARITY_RATES[f][t] > RARITY_RATES[f - 1][t], `${f + 1}F`);

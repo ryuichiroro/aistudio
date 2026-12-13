@@ -142,10 +142,12 @@ export const ITEM_FADES = Object.freeze({
   late: Object.freeze({ ids: Object.freeze(["highherb"]), rates: Object.freeze([0, 0, 1, 1, 1]) }),
 });
 
-/** 深い階で余るコモンと、そのまま出る割合（1 階から。表より深い階は最後の値）。残りは、食べ物以外のレアの使うアイテムに替わる（ほかのコモンを増やさないため。GD 131 章） */
+/** 深い階で余るコモンと、そのまま出る割合（1 階から。表より深い階は最後の値）。残りは、食べ物以外のレアの使うアイテムに替わる（ほかのコモンを増やさないため。GD 131 章）。コモンの装備は 3 階から出ず、レアの装備に替わる（GD 150 章） */
 export const ITEM_SWAPS = Object.freeze(/** @type {Record<string, readonly number[]>} */ ({
   bread: Object.freeze([1, 0.9, 0.8, 0.7, 0.6]),
   clearleaf: Object.freeze([1, 0.65, 0.45, 0.35, 0.3]),
+  club: Object.freeze([1, 1, 0, 0, 0]),
+  vest: Object.freeze([1, 1, 0, 0, 0]),
 }));
 
 /**

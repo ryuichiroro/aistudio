@@ -145,3 +145,13 @@ test("うたた寝玉: まっすぐ先の最初の敵だけが眠り、中ボス
   const miss = reduce(s, { type: "use", index: 0, dir: "w" });
   assert.deepEqual([miss.inventory.length, miss.turn], [0, 1]);
 });
+
+test("コモンの装備は 2 階まで。3 階からは床に置かれず、ほかのコモンの割合はそのまま（GD 150 章）", () => {
+  const plain = ITEMS.filter((i) => i.effect === "equip" && i.rarity === undefined && i.weight > 0);
+  assert.ok(plain.length > 0);
+  for (const i of plain) for (let f = 1; f <= 5; f++) assert.equal(itemOdds(i, f) > 0, f <= 2, `${i.id} ${f}F`);
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = createGame(seed, { startFloor: 3 + (seed % 3) });
+    assert.ok(!s.items.some((it) => plain.some((i) => i.id === it.kind)), `seed ${seed}`);
+  }
+});
