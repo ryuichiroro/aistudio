@@ -68,6 +68,7 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [aloft] 風のボスが天井へ舞い上がっている（攻撃が当たらない）
  * @property {{ dir: import("@kit/grid").Dir, turn: number }} [wind] 風のボスが知らせた風向きと、知らせたターン
  * @property {number} [gust] 大ボスの 2 つ目の数え（風・卵）
+ * @property {{ locked: boolean, left: number, turns: number }} [hint] 大ボスのヒントを出すまでの数え（GD 102 章）
  * @property {number} [exposed] 暗闇のボスがひるんでいる間の終わりのターン
  * @property {import("./skills.js").SkillSlot[]} skills スキル（最大 SKILL_RULES.max。GD 16 章）
  * @property {import("./skills.js").Ailments} ail スキルの状態異常

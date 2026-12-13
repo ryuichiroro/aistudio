@@ -1,0 +1,59 @@
+// 大ボスのギミックのヒント（GD 102 章）: 今どうすれば攻撃が通るかと、戦いの途中で知らせる間隔。
+import { BOSS_HINT, BOSS_TEXT, bossInfo } from "../data/bosses.js";
+import { isExposed } from "./boss-gate.js";
+import { pushEvent, pushLog } from "./log.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./monster.js").Monster} Monster */
+/** @typedef {{ text: string, locked: boolean, left: number }} Hint left はギミックの残り（燭台・羽根・鎧・卵の数） */
+
+/**
+ * 今の大ボスに攻撃を通す方法。そのまま攻めればよいときは null。
+ * @param {GameState} state
+ * @param {Monster} m
+ * @returns {Hint | null}
+ */
+export function bossHint(state, m) {
+  const style = bossInfo(m.species)?.style;
+  if (!style) return null;
+  const locked = m.locked === true;
+  const marks = (/** @type {string} */ kind) => (state.marks ?? []).filter((k) => k.kind === kind).length;
+  const H = BOSS_TEXT.hints;
+  switch (style) {
+    case "armor": {
+      const left = m.armor ?? 0;
+      return locked || left > 0 ? { text: locked ? H.armorLocked : H.armor(left), locked, left } : null;
+    }
+    case "gale": {
+      const left = marks("feather");
+      return locked ? { text: H.gale(left), locked, left } : null;
+    }
+    case "dark": {
+      const left = state.candles.filter((c) => !c.lit).length;
+      return isExposed(state, m) ? null : { text: H.dark(locked, state.candles.length - left, state.candles.length), locked, left };
+    }
+    default: {
+      const left = marks("egg");
+      return left > 0 ? { text: H.brood, locked, left } : null;
+    }
+  }
+}
+
+/**
+ * ターンの終わりに呼ぶ: ギミックが進まないまま first ターンたったら、ヒントを大きな文字とログで出し、あとは every ターンごとに繰り返す。
+ * 守りが固まる・解ける、残りが減るたびに数え直す。draft を書き換える。
+ * @param {GameState} draft
+ */
+export function tickBossHint(draft) {
+  const m = draft.bossMet ? draft.monsters.find((x) => bossInfo(x.species) !== null) : undefined;
+  if (!m) return;
+  const hint = bossHint(draft, m);
+  const last = m.hint;
+  if (!hint) { delete m.hint; return; }
+  const fresh = !last || last.locked !== hint.locked;
+  const turns = fresh ? 1 : hint.left < last.left ? BOSS_HINT.first + 1 : last.turns + 1; // 進んでいる間は、しばらく出さない
+  m.hint = { locked: hint.locked, left: hint.left, turns };
+  if (turns < BOSS_HINT.first || (turns - BOSS_HINT.first) % BOSS_HINT.every !== 0) return;
+  pushLog(draft, BOSS_TEXT.hintLog(hint.text));
+  pushEvent(draft, { kind: "hint", text: hint.text });
+}

@@ -15,6 +15,7 @@ import { warnLord } from "./lords.js";
 import { lightWaypoints } from "./waypoints.js";
 import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
+import { tickBossHint } from "./boss-hint.js";
 import { tickStatus } from "./skills.js";
 import { allyPower, playerPower, unitPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
@@ -78,6 +79,7 @@ export function playTurn(state, playerAction) {
   tickRetreat(draft);
   if (draft.status === "playing") tickSurvival(draft);
   if (draft.status === "playing") tickStatus(draft, (u) => unitPower(draft, u).hp);
+  if (draft.status === "playing") tickBossHint(draft);
   if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
     addMonster(draft, rng);
   }

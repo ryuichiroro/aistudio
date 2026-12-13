@@ -20,7 +20,7 @@ export function pushLog(draft, text) {
  *   | { kind: "allyDown", at: Point, id: number }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
  *   | { kind: "heal", unit: UnitRef, amount: number }
- *   | { kind: "bossRoom", name: string }
+ *   | { kind: "bossRoom", name: string } | { kind: "hint", text: string }
  *   | { kind: "notice", at: Point, id: number }
  *   | { kind: "nushi", at: Point, id: number, name?: string } | { kind: "danger", at: Point, id: number, stars: number }
  *   | { kind: "waypoint", at: Point, index: number }

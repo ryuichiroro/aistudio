@@ -211,6 +211,7 @@ export function createFx(options) {
             add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             break;
           }
+          case "hint": add({ kind: "banner", text: e.text, color: FX_COLORS.hint }, FX.hint.banner); break;
           case "bossRoom": {
             const shake = tune(FX.bossEnter.shake);
             add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);

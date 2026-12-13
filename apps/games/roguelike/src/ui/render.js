@@ -185,7 +185,7 @@ export function createRenderer(root, handlers) {
     if (frame.banner) {
       banner.textContent = frame.banner.text;
       banner.style.color = frame.banner.color;
-      banner.style.fontSize = `${Math.round(board.element.clientWidth * BANNER.widthRatio)}px`;
+      banner.style.fontSize = `${Math.round(board.element.clientWidth * Math.min(BANNER.widthRatio, BANNER.lineRatio / frame.banner.text.length))}px`;
       banner.style.opacity = String(frame.banner.t < BANNER.fadeFrom ? 1 : (1 - frame.banner.t) / (1 - BANNER.fadeFrom));
     }
   };

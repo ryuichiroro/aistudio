@@ -92,6 +92,9 @@ export function formsOf(species) {
   return [species];
 }
 
+/** 戦いの途中のヒント（GD 102 章）: 攻撃の通りにくいままこのターン数たったら出し、そのあとは every ターンごと */
+export const BOSS_HINT = Object.freeze({ first: 4, every: 10 });
+
 /** 大ボスのギミックのログと、関門の文字（name はボスの名前） */
 export const BOSS_TEXT = Object.freeze({
   /** @param {string} name */
@@ -100,14 +103,19 @@ export const BOSS_TEXT = Object.freeze({
   gateOpen: (name) => `${name}の守りが崩れた！ また攻撃が通る。`,
   gateBanner: "守りが固まった",
   openBanner: "守りが崩れた",
-  /** 守りが固まっている間、バーの名前の代わりに出す解き方（GD 101 章） */
+  /** 攻撃を通す方法（守りが固まっている間はバーの名前の代わりにも出す。GD 101・102 章） */
   hints: Object.freeze({
-    armor: () => "守りが固い: 突進をよけて壁に当てよう",
-    gale: (/** @type {number} */ left) => `守りが固い: 羽根を砕こう（残り ${left}）`,
-    brood: () => "守りが固い",
-    /** @param {number} left @param {number} all */
-    dark: (left, all) => `守りが固い: 燭台を全部灯そう（${all - left}/${all}）`,
+    armorLocked: "守りが固い: 突進をよけて壁に当てよう",
+    /** @param {number} left */
+    armor: (left) => `鎧が硬い: 突進をよけて壁に当てよう（残り ${left} 層）`,
+    /** @param {number} left */
+    gale: (left) => `守りが固い: 羽根を踏んで砕こう（残り ${left}）`,
+    brood: "卵は、かえる前に踏みつぶそう",
+    /** @param {boolean} locked @param {number} lit @param {number} all */
+    dark: (locked, lit, all) => `${locked ? "守りが固い" : "暗くて通りにくい"}: 燭台を全部灯そう（${lit}/${all}）`,
   }),
+  /** @param {string} text */
+  hintLog: (text) => `ヒント: ${text}`,
   /** @param {string} name */
   blocked: (name) => `${name}には攻撃が通らない。ギミックを解こう。`,
   /** @param {string} name */

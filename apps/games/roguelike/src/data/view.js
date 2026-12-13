@@ -68,8 +68,8 @@ export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8"
 /** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章） */
 export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: "☆" });
 
-/** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、出てから消え始めるまでの割合 */
-export const BANNER = Object.freeze({ widthRatio: 0.09, fadeFrom: 0.7 });
+/** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、長い文を 1 行に収める幅の割合 lineRatio、出てから消え始めるまでの割合 */
+export const BANNER = Object.freeze({ widthRatio: 0.09, lineRatio: 0.96, fadeFrom: 0.7 });
 
 /** 符号を付けた数（例: +3・−4） @param {number} n @returns {string} */
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);

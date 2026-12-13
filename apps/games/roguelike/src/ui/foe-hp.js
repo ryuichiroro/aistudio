@@ -1,7 +1,8 @@
 // 敵の HP バー（GD 92 章）: だれに出すか・長さ・色（DOM を使わない計算）と、駒の下の端の細いバー（canvas）、大ボスの大きいバー（DOM）。描画のみ。
-import { BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
+import { BOSS_GATES, bossInfo } from "../data/bosses.js";
 import { BOSS_BAR, BOSS_BAR_INSET, FOE_BAR } from "../data/board-view.js";
 import { THEME } from "../data/view.js";
+import { bossHint } from "../core/boss-hint.js";
 import { monsterPower } from "../core/effective.js";
 import { monsterName } from "../core/monster.js";
 import { sizeOf } from "../core/body.js";
@@ -38,8 +39,7 @@ export function bossBar(state) {
   if (m.metTurn === undefined && m.hp >= max) return null;
   const info = bossInfo(m.species);
   const gates = (info?.gates ?? BOSS_GATES).map((g) => g * 100);
-  const left = info?.style === "gale" ? (state.marks ?? []).filter((k) => k.kind === "feather").length : state.candles.filter((c) => !c.lit).length;
-  const name = m.locked && info ? BOSS_TEXT.hints[info.style](left, state.candles.length) : monsterName(m); // 守りが固い間は、解き方を出す（GD 101 章）
+  const name = (m.locked && bossHint(state, m)?.text) || monsterName(m); // 守りが固い間は、解き方を出す（GD 101 章）
   return { name, ...hpBar(m.hp, max), locked: m.locked === true, gates };
 }
 

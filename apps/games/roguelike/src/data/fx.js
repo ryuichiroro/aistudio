@@ -30,6 +30,8 @@ export const FX = Object.freeze({
   nushi: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.5 }), banner: 2000 }),
   /** ぬし専用モンスターの住みかに近づいた警告: 2 回のフラッシュ（every ミリ秒ごと）と揺れ、文字（GD 91 章） */
   danger: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.45 }), every: 480, shake: Object.freeze({ duration: 420, amplitude: 0.14 }), banner: 2600 }),
+  /** 大ボスのギミックのヒントの大きな文字（GD 102 章） */
+  hint: Object.freeze({ banner: 2600 }),
   /** 大ボスが予告したマスの赤い明滅（GD 25 章） */
   omen: Object.freeze({ periodMs: 520, minAlpha: 0.18, maxAlpha: 0.5 }),
   /** 大ボスの形態変化（揺れ・フラッシュ・名前の表示） */
@@ -83,6 +85,7 @@ export const FX_COLORS = Object.freeze({
   hunger: Object.freeze({ hungry: COLOR.hot, famished: COLOR.danger, starving: COLOR.danger }),
   omen: COLOR.danger,
   banner: COLOR.danger,
+  hint: COLOR.accent,
   outline: COLOR.void,
 });
 
