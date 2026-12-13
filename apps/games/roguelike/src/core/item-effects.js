@@ -109,6 +109,14 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       pushLog(draft, MESSAGES.snared(monsterName(target)));
       break;
     }
+    case "lull": {
+      const target = launch(draft, item, /** @type {Dir} */ (dir))[0];
+      if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
+      addAilment(target, "sleep", turnsOn(item, target), item.id);
+      pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "sleep" });
+      pushLog(draft, MESSAGES.skillAil(monsterName(target), MESSAGES.ailText.sleep));
+      break;
+    }
     case "charm":
       draft.charm = true;
       pushLog(draft, MESSAGES.charmReady(item.name));

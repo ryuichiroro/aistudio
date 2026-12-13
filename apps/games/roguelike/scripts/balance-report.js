@@ -11,7 +11,7 @@ import { enemyTables } from "./balance-enemies.js";
 /** 自動で作る部分の印。この外側は手で書いた文として残す */
 export const MARKS = Object.freeze({ start: "<!-- balance:auto:start -->", end: "<!-- balance:auto:end -->" });
 
-const HEALS = ["heal", "healFull", "healParty"];
+const HEALS = ["heal", "healFull", "healParty", "snack"];
 /** アイテムの種類分け（上から順に当てはまるもの） @type {readonly [string, (effect: string) => boolean][]} */
 const GROUPS = [
   ["回復", (e) => HEALS.includes(e)], ["食べ物", (e) => e === "food"], ["攻撃", (e) => ["throw", "blast", "pierce", "bomb", "poisonFog"].includes(e)],

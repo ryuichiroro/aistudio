@@ -48,9 +48,9 @@ export function decide(s, style = STYLES.basic) {
   if (s.stairsPrompt) return stairsSealed(s) ? { type: "stay" } : { type: "descend" };
   const p = s.player;
   const find = (/** @type {string[]} */ effects) => s.inventory.findIndex((k) => effects.includes(itemById(k).effect));
-  const heal = find(["heal", "healFull", "healParty"]);
+  const heal = find(["heal", "healFull", "healParty", "snack"]);
   if (p.hp < playerPower(s).hp * style.healAt && heal >= 0) return { type: "use", index: heal };
-  const food = find(["food"]);
+  const food = find(["food", "snack"]);
   if (p.satiety < style.eatAt && food >= 0) return { type: "use", index: food };
   const dodge = dodgeOmen(s);
   if (dodge) return dodge;

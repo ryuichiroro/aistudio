@@ -155,6 +155,15 @@ export function useItem(draft, rng, index, dir, target = "player") {
       pushLog(draft, MESSAGES.fed(item.name, p.satiety - before));
       break;
     }
+    case "snack": {
+      const [hp, satiety] = [p.hp, p.satiety];
+      p.hp = Math.min(maxHp, hp + dose);
+      p.satiety = Math.min(SATIETY.max, satiety + item.amount);
+      pushLog(draft, MESSAGES.fed(item.name, p.satiety - satiety));
+      pushLog(draft, MESSAGES.healed(item.name, p.hp - hp));
+      pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - hp });
+      break;
+    }
     case "throw":
       throwItem(draft, rng, item, /** @type {Dir} */ (dir));
       break;

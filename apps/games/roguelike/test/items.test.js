@@ -114,3 +114,34 @@ test("全アイテムに説明文があり、効果の量と食い違わない",
     if (item.effect === "recruit" || item.special === "recruit") assert.ok(item.description.includes(`${Math.round(item.amount * 100)}%`), item.id);
   }
 });
+
+test("蜜餅: 自分の HP と満腹度を 20 ずつ回復し、最大は超えない（GD 142 章）", () => {
+  const s = withItems(["honeycake"]);
+  s.player.level = 10;
+  s.player.hp = 5;
+  s.player.satiety = 30;
+  const t = reduce(s, { type: "use", index: 0 });
+  assert.equal(itemById("honeycake").amount, 20);
+  assert.ok(t.player.hp >= 25 && t.player.hp <= 26, "自然回復の分だけ増えることがある");
+  assert.ok(t.player.satiety >= 49 && t.player.satiety <= 50);
+  assert.equal(t.inventory.length, 0);
+  const full = reduce({ ...s, player: { ...s.player, hp: playerStats(10).hp, satiety: SATIETY.max } }, { type: "use", index: 0 });
+  assert.equal(full.player.hp, playerStats(10).hp);
+  assert.ok(full.player.satiety <= SATIETY.max);
+});
+
+test("うたた寝玉: まっすぐ先の最初の敵だけが眠り、中ボスには短い。打つと起きる（GD 142 章）", () => {
+  const item = itemById("dozeball");
+  const s = fromAscii(["##########", "#@..m..k.#", "##########"], { rooms: [{ x: 1, y: 1, w: 8, h: 1 }] });
+  s.inventory = ["dozeball"];
+  assert.equal(reduce(s, { type: "use", index: 0 }), s, "向きが要る");
+  const t = reduce(s, { type: "use", index: 0, dir: "e" });
+  assert.deepEqual(t.monsters.map((m) => m.ail.sleep > 0), [true, false]);
+  assert.equal(t.monsters[0].ail.sleep, (item.turns ?? 0) - 1, "使ったターンに 1 減る");
+  assert.equal(t.monsters[0].x, 4, "動かない");
+  const mid = structuredClone(s);
+  mid.monsters[0].home = { x: 4, y: 1 };
+  assert.equal(reduce(mid, { type: "use", index: 0, dir: "e" }).monsters[0].ail.sleep, (item.strongTurns ?? 0) - 1);
+  const miss = reduce(s, { type: "use", index: 0, dir: "w" });
+  assert.deepEqual([miss.inventory.length, miss.turn], [0, 1]);
+});

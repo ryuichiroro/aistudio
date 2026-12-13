@@ -55,7 +55,8 @@ export function battleItem(s, danger) {
       case "refresh": if (p.skills.filter((k) => k.cd > 0).length >= 2) return use; break;
       case "warp": if (ratio < ESCAPE_AT) return use; break;
       case "banish": if (ratio < ESCAPE_AT && near.some((m) => !m.home && !speciesById(m.species).boss)) return use; break;
-      case "snare": if (awake.every((m) => m.ail.bind > 0)) break; // falls through
+      case "lull": if (awake.every((m) => m.ail.sleep > 0)) break; // falls through
+      case "snare": if (item.effect === "snare" && awake.every((m) => m.ail.bind > 0)) break; // falls through
       case "throw": case "pierce": case "bomb": {
         const dir = DIRECTIONS.find((d) => aims(s, d, item.range ?? 1, near));
         if (dir) return { type: "use", index, dir };

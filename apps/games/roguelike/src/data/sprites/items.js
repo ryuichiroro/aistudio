@@ -114,3 +114,49 @@ export const CHART_SPRITE = Object.freeze({
     "................",
   ]),
 });
+
+/** 蜜餅: 蜜をかけた白い丸餅を積んだもの */
+export const HONEYCAKE_SPRITE = Object.freeze({
+  palette: Object.freeze({ ".": null, o: "#3a5040", w: "#f4f8f0", b: "#b8d0c0", h: "#e8c040" }),
+  rows: Object.freeze([
+    "................",
+    "................",
+    "................",
+    ".......oo.......",
+    "......ohho......",
+    ".....owhhwo.....",
+    "....owwhwwwo....",
+    "....owwhwwwo....",
+    "....obwwwwbo....",
+    "..oo.obbbbo.oo..",
+    ".owwoooooooowwo.",
+    ".owwwhhwwhhwwwo.",
+    ".obwwwhwwwhwwbo.",
+    "..obbbbbbbbbbo..",
+    "...oooooooooo...",
+    "................",
+  ]),
+});
+
+/** うたた寝玉: 目を閉じた紫の玉 */
+export const DOZEBALL_SPRITE = Object.freeze({
+  palette: Object.freeze({ ".": null, o: "#2a2040", v: "#8a70c8", V: "#c8b4f0", d: "#5a4690", c: "#2a2040", l: "#c8b4f0" }),
+  rows: Object.freeze([
+    "................",
+    "...........ll...",
+    "............l...",
+    "......oooo..ll..",
+    "....oovvvvoo....",
+    "...ovvVVvvvvo...",
+    "...ovVVVvvvvo...",
+    "..ovvVVvvvvvvo..",
+    "..ovvvvvvvvvvo..",
+    "..ovvcvvvvcvvo..",
+    "..ovvvccccvvvo..",
+    "...ovvvvvvvvo...",
+    "...odvvvvvvdo...",
+    "....ooddddoo....",
+    "......oooo......",
+    "................",
+  ]),
+});

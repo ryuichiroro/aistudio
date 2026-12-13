@@ -7,7 +7,7 @@ import { LORD_GEAR } from "./lord-gear.js";
 /**
  * @typedef {"heal" | "healFull" | "healParty" | "food" | "throw" | "blast" | "sleep" | "boost" | "warp" | "recruit" | "reveal" | "equip"
  *   | "cure" | "guard" | "weaken" | "poisonFog" | "pierce" | "bomb" | "banish" | "exp" | "allyExp" | "refresh" | "lure"
- *   | "callback" | "revive" | "snare" | "charm"} ItemEffect
+ *   | "callback" | "revive" | "snare" | "charm" | "snack" | "lull"} ItemEffect
  * heal: HP +amount / healFull: HP 全回復 / healParty: 自分と仲間全員の HP +amount / food: 満腹度 +amount /
  * throw: 方向を選んで投げ、直線上（range マスまで）の最初の敵に amount ダメージ（仲間は飛び越える） / blast: 見えている敵すべてに amount ダメージ /
  * sleep: 見えている敵すべてが turns ターン動けない / boost: turns ターン、自分と仲間の攻撃 ×amount / warp: 同じ階の空いた床へ跳ぶ /
@@ -18,7 +18,8 @@ import { LORD_GEAR } from "./lord-gear.js";
  * exp: 次の Lv までの幅 × amount の経験値 / allyExp: 仲間全員がそれぞれ同じだけ得る / refresh: 自分と仲間のスキルをすぐ使えるようにする /
  * （P27）lure: この階の間、ぬしの出現率 ×amount（GD 32 章） /
  * （P33b。GD 40 章）callback: いちばん最後に倒れた仲間を HP amount 倍で呼び戻す / revive: 持っているだけで、倒れたとき一度だけ HP amount 倍で立ち上がる /
- * snare: 投げて最初の敵を turns ターン足止め / charm: 次に倒した敵が必ず仲間になりたがる
+ * snare: 投げて最初の敵を turns ターン足止め / charm: 次に倒した敵が必ず仲間になりたがる /
+ * （GD 142 章）snack: 主人公の HP と満腹度を +amount / lull: 投げて最初の敵を turns ターン眠らせる（攻撃で覚める）
  */
 /**
  * @typedef {"slowHunger" | "regen" | "recruit" | "drain" | "poisonHit" | "crit" | "armorBreak" | "thorns" | "evade" | "ailWard" | "expUp" | "endure" | "hunter" | "slayer" | "haste"
@@ -61,6 +62,8 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "bread", name: "保存パン", description: "満腹度を 50 回復する", effect: "food", amount: 50, weight: 15 }),
   Object.freeze({ id: "porridge", name: "山盛り粥", description: "満腹度を 100 回復する", effect: "food", amount: 100, weight: 5, rarity: "rare" }),
   Object.freeze({ id: "pebble", name: "つぶて石", description: "向きを選んで投げる。まっすぐ 10 マスまでの最初の敵に 15 ダメージ（仲間は飛び越える）", effect: "throw", amount: 15, range: 10, weight: 7 }),
+  Object.freeze({ id: "honeycake", name: "蜜餅", description: "自分の HP と満腹度を 20 ずつ回復する", effect: "snack", amount: 20, weight: 6 }),
+  Object.freeze({ id: "dozeball", name: "うたた寝玉", description: "向きを選んで投げる。まっすぐ 10 マスまでの最初の敵を 4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン。仲間は飛び越える）", effect: "lull", amount: 0, turns: 4, strongTurns: 2, range: 10, weight: 6 }),
   Object.freeze({ id: "thunder", name: "轟きの札", description: "見えている敵すべてに 20 ダメージ", effect: "blast", amount: 20, weight: 4, rarity: "legendary" }),
   Object.freeze({ id: "dust", name: "眠り粉", description: "見えている敵すべてが 5 ターン動けなくなる（中ボス・ボスは 2 ターン）", effect: "sleep", amount: 0, turns: 5, strongTurns: 2, weight: 4, rarity: "legendary" }),
   Object.freeze({ id: "incense", name: "奮い立ちの香", description: "30 ターンの間、自分と仲間の攻撃が 1.5 倍になる", effect: "boost", amount: 1.5, turns: 30, weight: 6, rarity: "rare" }),
@@ -128,8 +131,9 @@ export const RARITY_RATES = Object.freeze([
   Object.freeze([50, 34, 14, 2]),
 ]);
 
-/** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 2 階までの薬草 / late 3 階から薬草の代わりに出る上薬草（GD 130 章） */
+/** 階によって出やすさが変わるアイテムの割合（重みに掛ける。1 階から。表より深い階は最後の値。GD 119 章）: handy 序盤を助けるコモン（GD 142 章） / early すぐ力不足になる基本の品 / middle 2〜3 階でいちばん出る +6 の装備 / mild 威力が決まっていて、敵の HP に追いつかれる攻撃の品 / herb 2 階までの薬草 / late 3 階から薬草の代わりに出る上薬草（GD 130 章） */
 export const ITEM_FADES = Object.freeze({
+  handy: Object.freeze({ ids: Object.freeze(["honeycake", "dozeball"]), rates: Object.freeze([1, 0.85, 0.7, 0.5, 0.35]) }),
   early: Object.freeze({ ids: Object.freeze(["pebble", "club", "vest"]), rates: Object.freeze([1, 0.7, 0.45, 0.25, 0.15]) }),
   middle: Object.freeze({ ids: Object.freeze(["dagger", "scale"]), rates: Object.freeze([1, 1, 0.8, 0.5, 0.3]) }),
   mild: Object.freeze({ ids: Object.freeze(["piercer", "thunder", "burstball"]), rates: Object.freeze([1, 1, 0.75, 0.5, 0.35]) }),
@@ -155,7 +159,7 @@ export function itemWeight(item, floor) {
 }
 
 /** 使うときに向きを選ぶ効果 */
-const AIMED = Object.freeze(["throw", "pierce", "bomb", "snare"]);
+const AIMED = Object.freeze(["throw", "pierce", "bomb", "snare", "lull"]);
 
 /**
  * 使うときに向きを選ぶアイテムか（投げる・放つもの）。

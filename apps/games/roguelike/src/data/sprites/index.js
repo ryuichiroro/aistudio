@@ -70,7 +70,7 @@ import { HORIKARAKURI_SPRITE } from "./horikarakuri.js";
 import { NAOSHIGANI_SPRITE } from "./naoshigani.js";
 import { MIHARIME_SPRITE } from "./miharime.js";
 import { TETSUMORI_SPRITE } from "./tetsumori.js";
-import { HERB_SPRITE, HIGHHERB_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
+import { HERB_SPRITE, HIGHHERB_SPRITE, HONEYCAKE_SPRITE, DOZEBALL_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import { MORE_MONSTER_SPRITES } from "./more-monsters.js";
 import { ENCHANTER_SPRITES, TALENTED_SPRITES } from "./more-monsters3.js";
 import { LORD_SPRITES } from "./lords.js";
@@ -232,6 +232,8 @@ export const MONSTER_SPRITES = Object.freeze({
 export const ITEM_SPRITES = Object.freeze({
   herb: HERB_SPRITE,
   highherb: HIGHHERB_SPRITE,
+  honeycake: HONEYCAKE_SPRITE,
+  dozeball: DOZEBALL_SPRITE,
   bread: BREAD_SPRITE,
   flute: FLUTE_SPRITE,
   chart: CHART_SPRITE,
