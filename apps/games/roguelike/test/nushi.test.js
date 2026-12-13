@@ -28,7 +28,7 @@ function countNushi(floor, lure, n) {
   return count;
 }
 
-test("出現率: 1 階はおおむね 1/512、深い階ほど少し上がり、香炉で上がる（1 を超えない）", () => {
+test("出現率: 1 階はおおむね 1/370、深い階ほど少し上がり、香炉で上がる（1 を超えない）", () => {
   const n = 200000;
   const f1 = countNushi(1, 1, n);
   assert.ok(Math.abs(f1 / n - NUSHI.rate) < NUSHI.rate * 0.2, `1F ${f1}/${n}`);

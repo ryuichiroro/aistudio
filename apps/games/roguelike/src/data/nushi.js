@@ -3,11 +3,11 @@
 import { NEW_NUSHI_SKILLS } from "./skills2.js";
 
 /**
- * rate: 1 体が出るときにぬしになる確率（1 階）。perFloor: 1 階深くなるごとに rate に掛ける割合（1 + perFloor × (階 − 1) 倍）。
+ * rate: 1 体が出るときにぬしになる確率（1 階。1 階分の敵およそ 27 体で、会える確率は約 7%。GD 120 章）。perFloor: 1 階深くなるごとに rate に掛ける割合（1 + perFloor × (階 − 1) 倍）。
  * statScale: 能力値の倍率（階層の倍率にさらに掛ける）。recruitRate: 倒したときに仲間になりたがる確率（ふつうの仲間率の代わり）。
  * debugScale: ?debug=nushi のときに出現率に掛ける倍率
  */
-export const NUSHI = Object.freeze({ rate: 1 / 512, perFloor: 0.15, statScale: 1.7, recruitRate: 0.85, debugScale: 64 });
+export const NUSHI = Object.freeze({ rate: 1 / 370, perFloor: 0.15, statScale: 1.7, recruitRate: 0.85, debugScale: 64 });
 
 /** ぬしがその階にいる間に流す緊急の曲（data/music/boss.js の BOSS_SONGS の名前） */
 export const NUSHI_SONG = "nushiAlarm";
