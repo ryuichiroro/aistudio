@@ -1,5 +1,5 @@
 // P16 で足したアイテムと装備品の床の絵（16×16、1 コマ）。形は小さく描いて 16×16 の中央に置く（center）。
-// gear.js の形（カード・瓶・刃・鎧・輪・首飾り）と癒し草の形はパレット違いで使い回す。
+// gear.js の形（カード・瓶・刃・鎧・輪・首飾り）と薬草の形はパレット違いで使い回す。
 import { BOTTLE, CARD, BLADE, ARMOR, RING, AMULET } from "./gear.js";
 import { HERB_SPRITE } from "./items.js";
 

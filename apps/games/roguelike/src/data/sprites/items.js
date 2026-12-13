@@ -1,6 +1,6 @@
 // アイテムの絵（16×16、1 コマ）。
 
-/** 癒し草 */
+/** 薬草 */
 export const HERB_SPRITE = Object.freeze({
   palette: Object.freeze({ ".": null, g: "#2f7a3a", G: "#6fd27a", s: "#7a5a32" }),
   rows: Object.freeze([
@@ -15,6 +15,29 @@ export const HERB_SPRITE = Object.freeze({
     "....gGGGGGGg....",
     ".....ggGGgg.....",
     ".......ss.......",
+    ".......ss.......",
+    "......ssss......",
+    "................",
+    "................",
+    "................",
+  ]),
+});
+
+/** 上薬草: 葉が大きく、金色の花が咲いている */
+export const HIGHHERB_SPRITE = Object.freeze({
+  palette: Object.freeze({ ".": null, g: "#1f6a4a", G: "#4fe08a", s: "#7a5a32", y: "#e0a030", Y: "#fff0a0" }),
+  rows: Object.freeze([
+    ".......yy.......",
+    "......yYYy......",
+    "......yYYy......",
+    "..gg...yy...gg..",
+    ".gGGg.gGGg.gGGg.",
+    ".gGGGggGGggGGGg.",
+    ".gGGGGgGGgGGGGg.",
+    "..gGGGGGGGGGGg..",
+    "...gGGGGGGGGg...",
+    "....ggGGGGgg....",
+    "......gssg......",
     ".......ss.......",
     "......ssss......",
     "................",

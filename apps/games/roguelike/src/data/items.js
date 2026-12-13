@@ -54,7 +54,8 @@ import { LORD_GEAR } from "./lord-gear.js";
 
 /** @type {readonly Readonly<ItemKind>[]} */
 export const ITEMS = Object.freeze([
-  Object.freeze({ id: "herb", name: "癒し草", description: "HP を 30 回復する（仲間にも使える）", effect: "heal", amount: 30, weight: 22 }),
+  Object.freeze({ id: "herb", name: "薬草", description: "HP を 30 回復する（仲間にも使える）", effect: "heal", amount: 30, weight: 22 }),
+  Object.freeze({ id: "highherb", name: "上薬草", description: "HP を 60 回復する（仲間にも使える）", effect: "heal", amount: 60, weight: 14, rarity: "rare" }),
   Object.freeze({ id: "fruit", name: "命の果実", description: "HP を全回復する（仲間にも使える）", effect: "healFull", amount: 0, weight: 5, rarity: "legendary" }),
   Object.freeze({ id: "tonic", name: "分かち薬", description: "自分と仲間全員の HP を 20 回復する", effect: "healParty", amount: 20, weight: 10, rarity: "rare" }),
   Object.freeze({ id: "bread", name: "保存パン", description: "満腹度を 50 回復する", effect: "food", amount: 50, weight: 15 }),

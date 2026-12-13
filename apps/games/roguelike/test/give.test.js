@@ -17,7 +17,7 @@ const party = () => {
   return s;
 };
 
-test("癒し草・命の果実・古老の手記は仲間を選んで使える。主人公には効かず、1 ターン使って減る", () => {
+test("薬草・命の果実・古老の手記は仲間を選んで使える。主人公には効かず、1 ターン使って減る", () => {
   const s = party();
   const id = s.allies[1].id;
   const max = allyPower(s.allies[1]).hp;

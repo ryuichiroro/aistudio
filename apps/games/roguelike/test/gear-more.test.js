@@ -98,7 +98,7 @@ test("霜降りの鎧は受けた相手を足止めし、軽業師の装束は�
   assert.deepEqual(seen, { bind: true, counter: true });
 });
 
-test("暁の聖鎧: 倒した者だけ HP が戻る。軍師の扇: 仲間の威力が上がる。薬師の指輪: 癒し草が 1.5 倍", () => {
+test("暁の聖鎧: 倒した者だけ HP が戻る。軍師の扇: 仲間の威力が上がる。薬師の指輪: 薬草が 1.5 倍", () => {
   const s = wearing("dawnmail");
   s.player.hp = 1;
   damageEnemy(s, createRng(1), s.monsters[0], 99999, s.player);

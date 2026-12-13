@@ -4,7 +4,7 @@ import { createRng } from "@kit/rng";
 import { reduce, createGame } from "../src/core/reduce.js";
 import { rollItemKind } from "../src/core/item-place.js";
 import { playerStats } from "../src/core/stats.js";
-import { ITEMS } from "../src/data/items.js";
+import { ITEMS, itemById } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
 import { TILE, layoutFor } from "../src/data/dungeon.js";
 import { ITEM_SPRITES } from "../src/data/sprites/index.js";
@@ -22,7 +22,20 @@ function withItems(inventory) {
   return { ...s, inventory };
 }
 
-test("癒し草: HP +30（最大 HP まで）、1 ターン使って持ち物から消える", () => {
+test("上薬草: 薬草の 2 倍回復する、レアのアイテム（GD 129 章）", () => {
+  assert.deepEqual([itemById("herb").name, itemById("highherb").name], ["薬草", "上薬草"]);
+  assert.equal(itemById("highherb").amount, itemById("herb").amount * 2);
+  assert.equal(itemById("highherb").rarity, "rare");
+  const s = fromAscii(["####", "#@.#", "####"]);
+  s.player.level = 20;
+  s.player.hp = 10;
+  s.inventory = ["highherb"];
+  const next = reduce(s, { type: "use", index: 0 });
+  assert.ok(next.player.hp >= 70 && next.player.hp <= 72);
+  assert.deepEqual(next.inventory, []);
+});
+
+test("薬草: HP +30（最大 HP まで）、1 ターン使って持ち物から消える", () => {
   const s = withItems(["herb", "bread"]);
   s.player = { ...s.player, level: 10, hp: 5 };
   const next = reduce(s, { type: "use", index: 0 });
