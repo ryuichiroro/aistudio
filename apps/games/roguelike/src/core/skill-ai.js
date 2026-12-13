@@ -177,7 +177,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
         const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
         const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear;
-        const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def);
+        const { hit, damage } = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, skill.hitRate);
         const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
         pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
         if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); continue; }

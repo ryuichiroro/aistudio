@@ -14,6 +14,7 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
  * @property {number} cooldown 使ってから再び使えるまでのターン数
  * @property {string} desc 説明（ステータス画面・調べる）
  * @property {number} [power] 攻撃は攻撃力の倍率、回復は最大 HP に対する割合
+ * @property {number} [hitRate] 攻撃の命中率（省略は COMBAT.hitRate。GD 112 章）
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
@@ -117,7 +118,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
   { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）" },
   { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
-  { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5）" },
+  { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）" },
   { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
   // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 3 つ（クールタイムは縮まない）
