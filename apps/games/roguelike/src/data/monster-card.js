@@ -17,8 +17,12 @@ export const DIFF_MARKS = Object.freeze({
  * 大きさ: spriteScale は今の仲間の絵の倍率、bigScale は新しい仲間とステータス画面の絵の倍率。
  * 入れ替え画面の幅は compareWidth（px）まで。freshMin と listMin は新しい仲間と今の仲間の列の最小の幅で、並べて入らなければ上下に並ぶ。
  * statsMin と infoMin はカードの中の能力の表とスキル・装備の最小の幅（入らなければ上下に並ぶ）。titleMin は名前の行の最小の幅（入らなければボタンが次の行へ）
+ * compact は入れ替え画面の詰めた大きさ（PC でもスマホでも 1 画面に収める。GD 156 章）: font は文字の大きさ（画面の高さと幅に合わせる）、絵の倍率、最小の幅
  */
-export const MONSTER_CARD = Object.freeze({ spriteScale: 3, bigScale: 6, compareWidth: 980, sheetWidth: 460, freshMin: 270, listMin: 440, statsMin: 215, infoMin: 180, titleMin: 190 });
+export const MONSTER_CARD = Object.freeze({
+  spriteScale: 3, bigScale: 6, compareWidth: 980, sheetWidth: 460, freshMin: 270, listMin: 440, statsMin: 215, infoMin: 180, titleMin: 190,
+  compact: Object.freeze({ font: "clamp(10px, min(1.75dvh, 2.9vw), 14px)", spriteScale: 2, bigScale: 4, freshMin: 230, listMin: 380, statsMin: 160, infoMin: 120, titleMin: 140 }),
+});
 
 export const CARD_TEXT = Object.freeze({
   /** 種族名（二つ名などで名前と違うときだけ） @param {string} species */

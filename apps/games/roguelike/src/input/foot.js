@@ -9,14 +9,14 @@ import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { canRest, needsRest, restAllowed } from "../core/rest.js";
 import { lostAllies } from "../core/revive.js";
-import { canSwap, canWear } from "../core/footing.js";
+import { canSwap, canWear, footInBag } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
 /** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5） */
 /**
- * 1 つの選択肢。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。equip なら持ち物からと同じ、装備する相手を選ぶ画面を開く（GD 78 章）。
- * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, equip?: true }} FootOption
+ * 1 つの選択肢。use なら足元のアイテムをその場で使う（向きや相手を選ぶものはその画面へ。GD 156 章）。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。equip なら持ち物からと同じ、装備する相手を選ぶ画面を開く（GD 78 章）。
+ * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, equip?: true, use?: true }} FootOption
  */
 
 /**
@@ -127,16 +127,20 @@ export function footOptions(state, foot) {
   if (foot.step === "swap") return [...swaps, { label: TEXT.footBack, disabled: false, back: true }];
   /** @type {FootOption[]} 装備品だけに出す（GD 42 章） */
   const wear = canWear(state) ? [{ label: TEXT.footWear, disabled: false, equip: true }] : [];
+  /** @type {FootOption[]} 使うものだけに出す（GD 156 章） */
+  const use = footInBag(state) ? [{ label: TEXT.footUse, disabled: false, use: true }] : [];
   if (foot.asked) {
     const full = !canPickUp(state);
     return [
       full ? { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: "swap" } : { label: TEXT.footPickup, disabled: false, action: { type: "pickup", free: true } },
+      ...use,
       ...wear,
       { label: PLAY_TEXT.askLeave, disabled: false, close: true },
     ];
   }
   return [
     { label: TEXT.footPickup, disabled: !canPickUp(state), action: { type: "pickup" } },
+    ...use,
     ...wear,
     { label: TEXT.footSwap, disabled: !swaps.some((o) => !o.disabled), next: "swap" },
     { label: TEXT.footLeave, disabled: false, close: true },

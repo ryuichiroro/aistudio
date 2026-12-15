@@ -7,6 +7,7 @@ import { revealFrom } from "./vision.js";
 import { emptyEquipment } from "./equipment.js";
 import { doorwayOf, enterFloor } from "./floor.js";
 import { noAilments } from "./skills.js";
+import { addItem } from "./bag.js";
 import { chooseLevel, startChoice } from "./level-choice.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -30,6 +31,7 @@ export function createGame(seed, options = {}) {
     midRoom: null, omen: false, retreat: { streak: 0, turns: 0 }, theme: "", candles: [],
     ...(options.nushiScale ? { nushiScale: options.nushiScale } : {}),
   };
+  for (const kind of PLAYER.startItems) addItem(state, kind);
   enterFloor(state, rng, { theme: options.theme, midboss: options.midboss, boss: options.boss, lord: options.lord });
   for (let l = PLAYER.startLevel + 1; l <= level; l++) { // 開発用に高い Lv で始めるとき: 枠が空いていれば先頭のスキル、埋まったらパッシブを選んでいく
     startChoice(state, rng, l);

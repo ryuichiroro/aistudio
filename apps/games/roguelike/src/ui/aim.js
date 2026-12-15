@@ -1,4 +1,5 @@
 // 投げる向き・スキルの向き・向きだけ変える選択中の表示（GD 9・21・35.4 章）: 何を投げる / 使うかと操作の案内、やめるボタン。向きの入力は main.js が受ける。描画のみ。
+import { bagItemAt } from "../core/footing.js";
 import { THEME, TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -35,7 +36,7 @@ export function createAimHint(handlers) {
     element,
     update(state, aiming, skillAim, turning) {
       const playing = state.status === "playing";
-      const kind = playing && aiming !== null ? state.inventory[aiming] : undefined;
+      const kind = playing && aiming !== null ? bagItemAt(state, aiming) : undefined;
       const skill = playing && skillAim !== null ? state.player.skills[skillAim] : undefined;
       element.style.display = kind || skill || (playing && turning) ? "flex" : "none";
       if (kind) setKeyText(text, `${TEXT.aimTitle(itemById(kind).name)}\n${TEXT.aimHint}`);

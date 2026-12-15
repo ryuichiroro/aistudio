@@ -89,3 +89,35 @@ export function wearItem(draft, who = "player") {
   clampHp(draft, who);
   pushLog(draft, MESSAGES.equipped(wearerName(draft, who), item.name));
 }
+
+/** 足元のアイテムを、持ち物の番号の代わりに指す番号（use の index。GD 156 章） */
+export const FOOT_INDEX = -1;
+
+/**
+ * 持ち物の index 番目（FOOT_INDEX なら足元）のアイテムの id。なければ undefined。
+ * @param {GameState} state
+ * @param {number} index
+ * @returns {string | undefined}
+ */
+export function bagItemAt(state, index) {
+  return index === FOOT_INDEX ? itemAt(state, state.player) ?? undefined : state.inventory[index];
+}
+
+/**
+ * 足元のアイテムを 1 つ、持ち物の最後の新しい枠へ移した state（その場で使うため。いっぱいでも移す）。足元に使えるアイテムがなければ null。
+ * 入力の state は変えない。使う処理（useItem）がその枠から 1 つ取り出すので、使い終わると枠は消える。
+ * @param {GameState} state
+ * @returns {{ state: GameState, index: number } | null}
+ */
+export function footInBag(state) {
+  const p = state.player;
+  const at = state.items.findIndex((it) => it.x === p.x && it.y === p.y);
+  if (at < 0 || itemById(state.items[at].kind).effect === "equip") return null;
+  const lying = state.items[at];
+  const items = state.items.slice();
+  if ((lying.n ?? 1) > 1) items[at] = { ...lying, n: (lying.n ?? 1) - 1 };
+  else items.splice(at, 1);
+  const bag = { inventory: state.inventory.slice(), counts: state.inventory.map((_, i) => countAt(state, i)) };
+  setSlot(bag, bag.inventory.length, lying.kind, 1);
+  return { state: { ...state, items, ...bag }, index: bag.inventory.length - 1 };
+}

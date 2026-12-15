@@ -11,8 +11,8 @@ import { canSee } from "./vision.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { isOccupied } from "./units.js";
 import { pushLog } from "./log.js";
-import { emptyEquipment, returnEquipment } from "./equipment.js";
-import { partySpecial, passiveAmount } from "./effective.js";
+import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
+import { allyPower, partySpecial, passiveAmount } from "./effective.js";
 import { noAilments, rollLearn } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -105,7 +105,7 @@ export function canAnswer(state, accept, replaceId) {
 
 /**
  * 申し出に答える（canAnswer が true のときだけ呼ぶ）。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に置く。
- * 入れ替えなら replaceId の仲間と別れ（装備は持ち物へ）、その場所（空いていなければ近く）に置く。
+ * 入れ替えなら replaceId の仲間と別れ（装備は新しい仲間が引き継ぐ。着けられないものだけ持ち物へ。GD 156 章）、その場所（空いていなければ近く）に置く。
  * @param {GameState} draft
  * @param {boolean} accept
  * @param {number} [replaceId]
@@ -122,6 +122,8 @@ export function answerOffer(draft, accept, replaceId) {
   const old = draft.allies.find((a) => a.id === replaceId);
   if (old) {
     origin = { x: old.x, y: old.y };
+    inheritEquipment(draft, old, ally);
+    ally.hp = allyPower(ally).hp; // 引き継いだ装備の分も満タンで迎える
     farewell(draft, old.id);
   }
   const pos = freeCellNear(draft, origin) ?? freeCellNear(draft, draft.player);

@@ -5,6 +5,7 @@ import { isAimed, isGiven, itemById } from "../data/items.js";
 import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
 import { giveView } from "./give.js";
+import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -98,7 +99,7 @@ export function createCommands(ctx) {
     ctx.redraw();
   }
 
-  return {
+  const api = {
     handleUi,
     overlayOpen,
     /**
@@ -110,11 +111,11 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "recruit", accept });
     },
     /**
-     * 持ち物の index 番目を選んだ: 装備品なら相手選び、投げるものなら向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。
+     * 持ち物の index 番目（FOOT_INDEX なら足元）を選んだ: 装備品なら相手選び、投げるものなら向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。
      * @param {number} index
      */
     chooseItem(index) {
-      const kind = ctx.state().inventory[index];
+      const kind = bagItemAt(ctx.state(), index);
       if (!playing() || kind === undefined) return;
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
@@ -179,6 +180,7 @@ export function createCommands(ctx) {
       const foot = view.foot;
       const option = foot && footOptions(ctx.state(), foot)[index];
       if (!option || option.disabled) return;
+      if (option.use) { view.foot = null; api.chooseItem(FOOT_INDEX); return; } // 足元のアイテムをその場で使う（GD 156 章）
       if (option.equip) view.equipPick = "foot"; // 足元の画面は残し、やめたら戻る（GD 78 章）
       else if (option.next) view.foot = { ...foot, step: option.next, cursor: 0 };
       else if (option.back) view.foot = backToMenu(ctx.state(), foot);
@@ -210,4 +212,5 @@ export function createCommands(ctx) {
       ctx.redraw();
     },
   };
+  return api;
 }

@@ -4,7 +4,7 @@ import { speciesById } from "../src/data/monsters.js";
 import { playerPower } from "../src/core/effective.js";
 import { bagTotal } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
-import { FLOORS, SATIETY } from "../src/data/rules.js";
+import { FLOORS, PLAYER, SATIETY } from "../src/data/rules.js";
 import { STYLES, decide } from "./bot.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -54,7 +54,7 @@ export function measureRun(seed, style) {
   let s = createGame(seed);
   /** @type {RunRecord} */
   const r = {
-    seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", picked: {}, used: {}, left: [],
+    seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesAtEnd: 0, shiny: 0, nushi: 0,
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */

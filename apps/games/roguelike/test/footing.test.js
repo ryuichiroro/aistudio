@@ -102,7 +102,8 @@ test("足元の画面: 拾う（いっぱいなら選べない）/ 交換する 
   const s = setup("bread", ["herb", "pebble"], true);
   s.player.equipment.armor = "vest";
   const menu = footOptions(s, { step: "menu", cursor: 0 });
-  assert.deepEqual(menu.map((o) => o.disabled), [false, false, false]);
+  assert.deepEqual(menu.map((o) => o.disabled), [false, false, false, false]);
+  assert.equal(menu[1].use, true, "使えるものには「使う」");
   assert.deepEqual(menu[0].action, { type: "pickup" });
   const swap = footOptions(s, { step: "swap", cursor: 0 });
   assert.equal(swap.length, 4);
@@ -129,4 +130,18 @@ test("設定: 標準は「確認する」と「ぶつかっても攻撃しない
   assert.deepEqual(old({ showPad: false, itemStep: "auto", bumpAttack: true }), { showPad: false, itemStep: "auto", bumpAttack: true, foeHp: true, keyHints: "never" });
   assert.deepEqual(old({ showPad: false, itemStep: "とても拾う" }), { showPad: false, itemStep: "ask", bumpAttack: false, foeHp: true, keyHints: "never" }, "壊れた値は標準");
   assert.deepEqual(["ask", "auto", "leave"].map((s) => nextItemStep(/** @type {any} */ (s))), ["auto", "leave", "ask"]);
+});
+
+test("足元のアイテムを「使う」: 拾わずにその場で使い、1 ターン経つ。いっぱいでも使える。装備品には出ない", async () => {
+  const { FOOT_INDEX } = await import("../src/core/footing.js");
+  const s = setup("herb", full(), true);
+  s.player.hp = 1;
+  const after = reduce(s, { type: "use", index: FOOT_INDEX });
+  assert.ok(after.player.hp > 1);
+  assert.equal(after.turn, s.turn + 1);
+  assert.equal(after.items.some((it) => it.x === s.player.x && it.y === s.player.y), false);
+  assert.deepEqual(after.inventory, s.inventory);
+  const gear = setup("vest", [], true);
+  assert.equal(footOptions(gear, { step: "menu", cursor: 0 }).some((o) => o.use), false);
+  assert.equal(reduce(gear, { type: "use", index: FOOT_INDEX }), gear);
 });

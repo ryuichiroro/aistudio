@@ -67,7 +67,7 @@ test("交換は枠ごと。装備しても個数はずれない", () => {
 });
 
 test("前の続きの、別々の枠の同じものは 1 つにまとまる。保存できる", () => {
-  const s = { ...createGame(1), inventory: [BREAD, gear[0], BREAD, BREAD] };
+  const s = { ...createGame(1), inventory: [BREAD, gear[0], BREAD, BREAD], counts: [] };
   const tidy = tidyBag(s);
   assert.deepEqual([tidy.inventory, tidy.counts], [[BREAD, gear[0]], [3, 1]]);
   assert.equal(tidyBag(tidy), tidy);

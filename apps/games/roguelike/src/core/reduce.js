@@ -22,7 +22,7 @@ import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
-import { canSwap, canWear, swapItem, wearItem } from "./footing.js";
+import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
@@ -124,7 +124,7 @@ export { createGame };
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。
  * recruit で満員のときに加えるなら replace（別れる仲間の id）が要る。eat: true なら別れる代わりに食べてから迎える（1 ターン。倒れたら迎えない。GD 82 章）。recruit と farewell（id の仲間と別れる）はターンを使わない。eat は id の仲間を食べる（1 ターン。GD 48 章）。
- * use は投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
+ * use は index が FOOT_INDEX なら足元のアイテム。投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * warp は灯した index 番目の道しるべへ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。GD 53 章）。
  * rest は加護の残った道しるべの上で、みんなの HP を回復する。ally があれば、倒れたその id の仲間をよみがえらせる（1 ターン。GD 59 章）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
@@ -233,16 +233,14 @@ export function reduce(state, action) {
       }
       return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target));
     }
-    case "use": {
-      const blocked = useBlocked(state, action.index);
-      if (blocked) { // 使えない理由をログで知らせるだけ（ターンもアイテムも使わない）
-        const draft = copyState(state);
-        pushLog(draft, blocked);
-        return draft;
-      }
-      if (!canUse(state, action.index, action.dir, action.target)) return state;
-      if (isQuick(state, action.index)) return instant(state, (draft) => useItem(draft, createRng(draft.rngState), action.index));
-      return playTurn(state, (draft, rng) => useItem(draft, rng, action.index, action.dir, action.target));
+    case "use": { // FOOT_INDEX なら足元のアイテムをその場で使う（GD 156 章）
+      const held = action.index === FOOT_INDEX ? footInBag(state) : { state, index: action.index };
+      if (!held) return state;
+      const { state: bag, index } = held, blocked = useBlocked(bag, index);
+      if (blocked) return instant(state, (draft) => pushLog(draft, blocked)); // 使えない理由をログで知らせるだけ（ターンもアイテムも使わない）
+      if (!canUse(bag, index, action.dir, action.target)) return state;
+      if (isQuick(bag, index)) return instant(bag, (draft) => useItem(draft, createRng(draft.rngState), index));
+      return playTurn(bag, (draft, rng) => useItem(draft, rng, index, action.dir, action.target));
     }
     case "pickup":
       return canPickUp(state) ? playTurn(state, pickUp) : state;

@@ -57,7 +57,34 @@ export function wearerName(state, who) {
  */
 export function canEquip(state, index, who) {
   const kind = state.inventory[index];
-  return kind !== undefined && itemById(kind).effect === "equip" && wearerOf(state, who) !== null;
+  return kind !== undefined && itemById(kind).effect === "equip" && wearerOf(state, who) !== null && (who === "player" || allyCanWear(kind));
+}
+
+/**
+ * 仲間が着けられる装備か（主人公専用 heroOnly でない）。
+ * @param {string} kind
+ * @returns {boolean}
+ */
+export function allyCanWear(kind) {
+  return itemById(kind).heroOnly !== true;
+}
+
+/**
+ * 入れ替えでお別れする from の装備を、新しく仲間になる to に着せる（GD 156 章）。to が着けられない装備（canWear が false か、同じ枠が埋まっている）だけ、
+ * returnEquipment と同じく持ち物へ戻す（いっぱいなら足元か近くの床）。from の装備欄は空になる。
+ * @param {GameState} draft
+ * @param {{ equipment: Equipment }} from
+ * @param {{ equipment: Equipment }} to
+ * @param {(kind: string) => boolean} [canWear] 着けられるか（省けば allyCanWear）
+ */
+export function inheritEquipment(draft, from, to, canWear = allyCanWear) {
+  for (const slot of EQUIP_SLOTS) {
+    const kind = from.equipment[slot];
+    if (!kind || to.equipment[slot] || !canWear(kind)) continue;
+    to.equipment[slot] = kind;
+    from.equipment[slot] = null;
+  }
+  returnEquipment(draft, from);
 }
 
 /**

@@ -14,21 +14,22 @@ import { withSparkle } from "./sparkle.js";
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, heading?: string, notes?: string[], gear?: HTMLElement, action?: HTMLElement }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gear は装備の名前の代わりに能力の下へ出す装備欄（GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）
+ * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gear?: HTMLElement, action?: HTMLElement }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gear は装備の名前の代わりに能力の下へ出す装備欄（GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, heading, notes = [], gear, action } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gear, action } = {}) {
   const m = cardModel(ally, rival);
+  const size = compact ? MONSTER_CARD.compact : MONSTER_CARD;
   const el = box({
-    display: "flex", flexDirection: "column", gap: "6px", padding: "8px 10px", boxSizing: "border-box", minWidth: "0",
+    display: "flex", flexDirection: "column", gap: compact ? "3px" : "6px", padding: compact ? "5px 8px" : "8px 10px", boxSizing: "border-box", minWidth: "0",
     border: heading ? `2px solid ${THEME.accent}` : `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, background: heading ? THEME.background : "transparent",
   });
   el.dataset.card = String(ally.id);
   if (heading) el.append(text(heading, { color: THEME.accent, fontWeight: "bold" }));
 
   const head = box({ display: "flex", flexWrap: big ? "nowrap" : "wrap", alignItems: "center", gap: "6px 10px" });
-  const titles = box({ flex: `1 1 ${big ? 0 : MONSTER_CARD.titleMin}px`, minWidth: "0" });
+  const titles = box({ flex: `1 1 ${big ? 0 : size.titleMin}px`, minWidth: "0" });
   const nameRow = box({ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "8px" });
   nameRow.append(text(m.name, { fontSize: big ? "1.3em" : "1.1em", fontWeight: "bold" }), rankMark(m.rank, big));
   if (m.species) nameRow.append(text(CARD_TEXT.species(m.species), { fontSize: "0.8em", color: THEME.muted }));
@@ -38,13 +39,13 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, heading, 
   total.append(diffMark(m.total.diff));
   sub.append(text(CARD_TEXT.level(m.level), {}), total);
   titles.append(nameRow, sub);
-  head.append(picture(ally, big ? MONSTER_CARD.bigScale : MONSTER_CARD.spriteScale), titles);
+  head.append(picture(ally, big ? size.bigScale : size.spriteScale), titles);
 
   const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px", fontSize: "0.92em" });
-  const info = box({ flex: `1 1 ${MONSTER_CARD.infoMin}px`, minWidth: "0" });
+  const info = box({ flex: `1 1 ${size.infoMin}px`, minWidth: "0" });
   info.append(skillList(m.skills, tooltip));
   if (!gear) info.append(equipmentList(m.equipment));
-  body.append(statTable(m.stats), info);
+  body.append(statTable(m.stats, size.statsMin), info);
   el.append(head, body);
   if (gear) el.append(gear);
   for (const n of notes) el.append(text(n, { fontSize: "0.92em" }));
@@ -79,12 +80,13 @@ function rankMark(rank, big) {
 /**
  * 能力の表: 能力の名前・個体値（★ と数字）・能力値。印の幅はいつも空けておき、列をそろえる。
  * @param {import("./card-model.js").StatRow[]} rows
+ * @param {number} min 最小の幅（px。入らなければスキル・装備と上下に並ぶ）
  * @returns {HTMLElement}
  */
-function statTable(rows) {
+function statTable(rows, min) {
   const el = box({
     display: "grid", gridTemplateColumns: "max-content max-content max-content 1em max-content 1em", columnGap: "5px", alignContent: "start",
-    flex: `1 1 ${MONSTER_CARD.statsMin}px`, minWidth: "0", whiteSpace: "nowrap",
+    flex: `1 1 ${min}px`, minWidth: "0", whiteSpace: "nowrap",
   });
   const ivHead = text(CARD_TEXT.columnIv, { color: THEME.muted, gridColumn: "2 / 5" });
   el.append(text("", {}), ivHead, text(CARD_TEXT.columnStat, { color: THEME.muted, gridColumn: "5 / 7" }));

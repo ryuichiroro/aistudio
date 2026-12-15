@@ -10,6 +10,8 @@ export const PLAYER = Object.freeze({
   growth: Object.freeze({ hp: 5, atk: 1.4, def: 1.1, spd: 0.5, luk: 0.3 }),
   iv: 8,
   startLevel: 1,
+  /** 冒険の開始時に持っているアイテムの id（同じものは重なる。GD 156 章） */
+  startItems: Object.freeze(["herb", "herb", "herb"]),
 });
 
 /** レベルごとの伸びに掛ける倍率。主人公・仲間・敵の全員に効く（GD 141 章） */

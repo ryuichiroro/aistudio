@@ -136,6 +136,7 @@ export const TEXT = Object.freeze({
   /** @param {string} item */
   footSwapTitle: (item) => `${item}と交換するものを選ぶ{\n（番号キー / ↑↓ と Enter / Esc で戻る）}`,
   footPickup: "拾う",
+  footUse: "使う",
   footWear: "装備する",
   footSwap: "交換する",
   footLeave: "そのまま",

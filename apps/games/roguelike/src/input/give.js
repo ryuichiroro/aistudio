@@ -1,4 +1,5 @@
 // 使う相手（自分か仲間 1 体）を選ぶ画面の中身（GD 45 章）。DOM を使わない。
+import { bagItemAt } from "../core/footing.js";
 import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -18,7 +19,7 @@ import { monsterName } from "../core/monster.js";
  * @returns {{ title: string, options: GiveOption[] } | null}
  */
 export function giveView(state, pick) {
-  const id = pick.type === "use" ? state.inventory[pick.index] : state.player.skills[pick.slot]?.id;
+  const id = pick.type === "use" ? bagItemAt(state, pick.index) : state.player.skills[pick.slot]?.id;
   if (id === undefined) return null;
   const hp = (/** @type {import("../core/skill-ai.js").Unit} */ u) => TEXT.sheetHp(u.hp, unitPower(state, u).hp);
   return {

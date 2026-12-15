@@ -52,6 +52,7 @@ import { LORD_GEAR } from "./lord-gear.js";
  * @property {"weapon" | "armor" | "accessory"} [slot] 装備の枠（equip）
  * @property {{ atk?: number, def?: number, hp?: number, spd?: number, luk?: number }} [bonus] 能力値の補正（equip）
  * @property {Special} [special] 装備の特殊効果（equip。量は amount）
+ * @property {boolean} [heroOnly] 主人公だけが着けられる装備なら true（仲間には着けられない。GD 156 章）
  */
 
 /** @type {readonly Readonly<ItemKind>[]} */

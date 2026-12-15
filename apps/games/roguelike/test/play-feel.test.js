@@ -84,7 +84,8 @@ test("アイテムの確認: 乗ったときだけ出す。拾うはターンを
   assert.ok(asksFoot(s, on, step("e")));
   assert.ok(!asksFoot(on, reduce(on, { type: "wait" }), { type: "wait" }), "乗ったままなら聞き直さない");
   assert.ok(!asksFoot(s, s, step("w")), "動けなかったら聞かない");
-  const [take, leave] = footOptions(on, ASKED);
+  const [take, use, leave] = footOptions(on, ASKED);
+  assert.equal(use.use, true);
   assert.deepEqual(take.action, { type: "pickup", free: true });
   assert.ok(leave.close && !leave.action);
   const taken = reduce(on, /** @type {any} */ (take.action));
@@ -98,7 +99,7 @@ test("アイテムの確認: いっぱいなら「交換する」を選べる（
   const s = beside("bread", new Array(INVENTORY_MAX).fill("herb"));
   const on = reduce(s, step("e"));
   assert.ok(asksFoot(s, on, step("e")));
-  const [swap, leave] = footOptions(on, ASKED);
+  const [swap, , leave] = footOptions(on, ASKED);
   assert.ok(swap.next && !swap.disabled && leave.close);
   assert.equal(reduce(on, { type: "pickup", free: true }), on, "いっぱいなら拾えない");
   const give = footOptions(on, { ...ASKED, step: "swap" })[0];

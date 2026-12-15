@@ -77,12 +77,13 @@ export function createOverlay(onUi, tooltip) {
    */
   const compareCards = (fresh, allies) => {
     const cards = document.createElement("div");
-    Object.assign(cards.style, { display: "flex", gap: "10px", flexWrap: "wrap" });
-    const main = createMonsterCard(fresh, tooltip, { big: true, heading: CARD_TEXT.fresh, action: button(CARD_TEXT.giveUp, () => onUi({ type: "giveUp" })) });
-    main.style.flex = `1 1 ${MONSTER_CARD.freshMin}px`;
+    const size = MONSTER_CARD.compact; // 1 画面に収まるよう、文字と絵を少し小さく（GD 156 章）
+    Object.assign(cards.style, { display: "flex", gap: "6px", flexWrap: "wrap", fontSize: size.font });
+    const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh, action: button(CARD_TEXT.giveUp, () => onUi({ type: "giveUp" })) });
+    main.style.flex = `1 1 ${size.freshMin}px`;
     const list = document.createElement("div");
-    Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "8px", flex: `2 1 ${MONSTER_CARD.listMin}px`, minWidth: "0" });
-    list.append(...allies.map((a) => createMonsterCard(a, tooltip, { rival: fresh, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
+    Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
+    list.append(...allies.map((a) => createMonsterCard(a, tooltip, { rival: fresh, compact: true, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
     cards.append(main, list);
     return cards;
   };
