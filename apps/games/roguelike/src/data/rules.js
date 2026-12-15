@@ -95,8 +95,8 @@ export const INVENTORY_MAX = 12;
 /** 階（GD 4 章）: 最後の階（ボスの階）、アイテム 1 個の置き場所を探す回数、ボスの取り巻きの数（大きさ・部屋数・アイテム数は data/dungeon.js の表） */
 export const FLOORS = Object.freeze({ last: 5, itemPlaceAttempts: 30, bossEscorts: 2 });
 
-/** 敵の強さの底上げ（GD 99 章。1 階から）: すべての敵の HP・攻撃・防御に、ほかの倍率と重ねて掛ける。速さは 2 回行動が増えすぎるので変えない。仲間になったら外れる。1 階と 2 階は、主人公の Lv がまだ低いので控えめ */
-export const FOE_POWER = Object.freeze([1.2, 1.35, 1.5, 1.5, 1.5]);
+/** 敵の強さの底上げ（GD 99 章。1 階から）: すべての敵の HP・攻撃・防御に、ほかの倍率と重ねて掛ける。速さは 2 回行動が増えすぎるので変えない。仲間になったら外れる。1 階と 2 階は、主人公の Lv がまだ低いので控えめ。2026-12-15 に全体を 1.3 倍（元は 1.2, 1.35, 1.5, 1.5, 1.5） */
+export const FOE_POWER = Object.freeze([1.56, 1.755, 1.95, 1.95, 1.95]);
 
 /** ボス（GD 6.1・25 章）: Lv（固定）、個体値（全能力この値）、hpRate HP だけに ENEMY_HP_RATE と重ねて掛ける倍率（GD 57 章）。種族は冒険ごとに data/bosses.js の BOSS_CHOICES から選ぶ */
 export const BOSS = Object.freeze({ level: 8, iv: 0, hpRate: 2 });
