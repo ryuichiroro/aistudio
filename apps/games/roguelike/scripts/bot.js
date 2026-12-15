@@ -12,7 +12,8 @@ import { playerPower } from "../src/core/effective.js";
 import { canAdd } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
-import { skillById } from "../src/data/skills.js";
+import { LEARNSETS, skillById } from "../src/data/skills.js";
+import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
@@ -36,6 +37,21 @@ export const STYLES = Object.freeze({
 });
 
 /**
+ * 仲間のクラス（GD 157 章）: 補助のスキルしか覚えない種族はサポート、防御の伸びが攻撃以上ならタンク、ほかはアタッカー。
+ * @param {GameState} s
+ * @param {number} id
+ * @returns {number} CLASSES の番目
+ */
+function classPick(s, id) {
+  const ally = s.allies.find((a) => a.id === id);
+  if (!ally) return 0;
+  const species = speciesById(ally.species);
+  const learn = LEARNSETS[ally.species]?.learn ?? [];
+  const role = learn.length > 0 && learn.every((c) => CLASS_RULES.supportKinds.includes(skillById(c.id).kind)) ? "support" : species.growth.def >= species.growth.atk ? "tank" : "attacker";
+  return CLASSES.findIndex((c) => c.id === role);
+}
+
+/**
  * 1 手を決める。
  * @param {GameState} s
  * @param {Style} [style]
@@ -43,6 +59,7 @@ export const STYLES = Object.freeze({
  */
 export function decide(s, style = STYLES.basic) {
   if (s.skillOffer) return { type: "learn", forget: 0 }; // 4 つ埋まっていたら最初のスキルを忘れる
+  if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   if (s.stairsPrompt) return stairsSealed(s) ? { type: "stay" } : { type: "descend" };

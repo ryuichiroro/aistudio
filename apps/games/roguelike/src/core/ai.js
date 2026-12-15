@@ -1,5 +1,6 @@
 // 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
 import { distanceField, findPath } from "@kit/pathfinding";
+import { tauntedTarget } from "./ally-class.js";
 import { ALLY_MOVE, MIDBOSS, MIDBOSS_PLACE } from "../data/rules.js";
 import { canReach, canStepBody, cellsOf, centerOf, distance, sizeOf } from "./body.js";
 import { randomPointInRoom, roomCenter } from "./dungeon.js";
@@ -58,7 +59,7 @@ export function enemyTurn(draft, rng, m) {
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
   if (draft.bossRoom && speciesById(m.species).boss) { bossTurn(draft, rng, m, draft.bossRoom, keepOpen(draft, m, roomToOpen(draft, m))); return; }
   if (holdsAim(draft, m)) return;
-  const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
+  const target = tauntedTarget(draft, m, [draft.player, ...draft.allies]); // タンクは狙われやすい（GD 157 章）
   if (target) {
     if (approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
     m.goal = { x: target.x, y: target.y };

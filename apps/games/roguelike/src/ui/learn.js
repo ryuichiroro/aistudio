@@ -7,6 +7,7 @@ import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
+import { CLASSES, CLASS_TEXT } from "../data/classes.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -29,6 +30,13 @@ export function createLearnDialog(handlers) {
   return {
     element,
     update(state, hidden) {
+      const pick = state.status === "playing" && !hidden ? state.allyPick : null;
+      if (pick) { // 仲間のクラスかスキルの選択（GD 157 章）
+        const key = JSON.stringify(pick);
+        element.style.display = "flex";
+        if (key !== shown) { shown = key; element.replaceChildren(...pickRows(state, pick, handlers.onLearn)); element.scrollTop = 0; }
+        return;
+      }
       const offer = state.status === "playing" && !hidden ? state.skillOffer : null;
       const unit = offer && learnerOf(state, offer);
       element.style.display = offer && unit ? "flex" : "none";
@@ -85,4 +93,31 @@ export function card(title, lines, tag) {
   Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em" });
   el.append(line(title, THEME.text), ...(lines.length > 0 ? [body] : []));
   return el;
+}
+
+/**
+ * 仲間の選択の中身: 見出しと、クラス（3 つ）かスキルの候補（＋覚えない）のボタン。
+ * @param {GameState} state
+ * @param {import("../core/ally-class.js").AllyPick} pick
+ * @param {(index: number | null) => void} onPick
+ * @returns {HTMLElement[]}
+ */
+function pickRows(state, pick, onPick) {
+  const ally = state.allies.find((a) => a.id === pick.who);
+  const name = ally ? monsterName(ally) : "";
+  const grid = document.createElement("div");
+  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "6px" });
+  const options = pick.kind === "class"
+    ? CLASSES.map((c, i) => card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc], "button"))
+    : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
+  options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
+  grid.append(...options);
+  const rows = [line(pick.kind === "class" ? CLASS_TEXT.classTitle(name) : CLASS_TEXT.skillTitle(name), THEME.accent), line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
+  if (pick.kind === "skill") {
+    const skip = card(CLASS_TEXT.skip, [], "button");
+    skip.style.textAlign = "center";
+    skip.addEventListener("click", () => onPick(null));
+    rows.push(skip);
+  }
+  return rows;
 }

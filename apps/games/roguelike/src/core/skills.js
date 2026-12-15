@@ -1,5 +1,6 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
+import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
 import { tickBuff } from "./buffs.js";
 import { pushLog } from "./log.js";
@@ -108,7 +109,7 @@ export function initialSkills(rng, species, level) {
  */
 export function allyLearn(draft, rng, ally, level, name) {
   const id = rollLearn(rng, ally.species, level, ally.skills);
-  if (!id) return null;
+  if (!id || deferLearn(draft, rng, ally)) return null; // 3 つ目からは 2 つの候補から選ぶ（GD 157 章）
   if (ally.skills.length < SKILL_RULES.max) {
     ally.skills.push({ id, cd: 0 });
     pushLog(draft, MESSAGES.learned(name, skillById(id).name));
@@ -142,9 +143,12 @@ export function answerLearn(draft, forget) {
   const unit = offer && learnerOf(draft, offer);
   if (!offer || !unit) return;
   const name = (/** @type {(id: string) => string} */ (id) => skillById(id).name);
-  if (forget === null || !unit.skills[forget]) { pushLog(draft, MESSAGES.learnSkipped(name(offer.skill))); return; }
-  pushLog(draft, MESSAGES.learnReplaced(name(unit.skills[forget].id), name(offer.skill)));
-  unit.skills[forget] = { id: offer.skill, cd: 0 };
+  if (forget === null || !unit.skills[forget]) pushLog(draft, MESSAGES.learnSkipped(name(offer.skill)));
+  else {
+    pushLog(draft, MESSAGES.learnReplaced(name(unit.skills[forget].id), name(offer.skill)));
+    unit.skills[forget] = { id: offer.skill, cd: 0 };
+  }
+  nextAllyPick(draft); // 待っていた仲間のスキルの 2 択（GD 157 章）
 }
 
 /**

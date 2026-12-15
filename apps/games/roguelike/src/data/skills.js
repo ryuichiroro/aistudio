@@ -4,13 +4,14 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 
 /**
- * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
+ * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
  * partyHeal・summon・daunt・dash は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
  * @typedef {"sleep" | "poison" | "bind" | "enchant" | "haze"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）・魅了（敵と味方を間違える）・かすみ（通常の攻撃が当たりにくい。GD 83 章）
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
  * @property {SkillKind} kind strike 隣の敵 / ranged 直線 2〜range マス先の敵（味方越しにも届く）/ area 周囲 8 マスの敵すべて / heal 自分か range 以内の味方 / buff 自分と range 以内の味方 / status range 以内の見えている敵 /
+ *   cure 状態異常の自分か range 以内の味方を治す（power があれば回復も） / hex range 以内の見えている敵の能力を weaken の倍率で turns ターン下げる（GD 157 章） /
  *   partyHeal 自分と仲間全員を回復 / summon range より離れた仲間をそばへ呼ぶ / daunt range 以内の見えている敵すべてを状態異常に
  * @property {number} cooldown 使ってから再び使えるまでのターン数
  * @property {string} desc 説明（ステータス画面・調べる）

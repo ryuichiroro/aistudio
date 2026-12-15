@@ -74,6 +74,7 @@ import { HERB_SPRITE, HIGHHERB_SPRITE, HONEYCAKE_SPRITE, DOZEBALL_SPRITE, BREAD_
 import { MORE_MONSTER_SPRITES } from "./more-monsters.js";
 import { ENCHANTER_SPRITES, TALENTED_SPRITES } from "./more-monsters3.js";
 import { NEWCOMER_SPRITES } from "./newcomers.js";
+import { SUPPORT_SPRITES } from "./supporters.js";
 import { LORD_SPRITES } from "./lords.js";
 import { LORD_GEAR_SPRITES, LORD_GEAR_WORN } from "./lord-gear.js";
 import { MORE_MONSTER_SPRITES2 } from "./more-monsters2.js";
@@ -166,6 +167,7 @@ export const MONSTER_SPRITES = Object.freeze({
   ...ENCHANTER_SPRITES,
   ...TALENTED_SPRITES,
   ...NEWCOMER_SPRITES,
+  ...SUPPORT_SPRITES,
   ...LORD_SPRITES,
   mokori: MOKORI_SPRITE,
   wakaremochi: WAKAREMOCHI_SPRITE,

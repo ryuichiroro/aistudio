@@ -1,6 +1,7 @@
 // 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
 import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
+import { CLASS_RULES, classById } from "../data/classes.js";
 import { itemById } from "../data/items.js";
 import { talentAmount } from "./talents.js";
 import { SKILL_RULES } from "../data/skills.js";
@@ -69,16 +70,20 @@ export function inflict(draft, rng, equipment, special, target) {
 }
 
 /**
- * スキルを使ったあとのクールタイム（時縮めの指輪とパッシブの集中で短くなる。最低 1）。敵は装備を持たない。
+ * スキルを使ったあとのクールタイム（時縮めの指輪・パッシブの集中・仲間のクラスで短くなる。最低 CLASS_RULES.minCooldown。GD 157 章）。敵は装備を持たない。
  * @param {object} unit
  * @param {number} cooldown
  * @param {boolean} [steady] 縮まないスキルか
+ * @param {string} [kind] スキルの種類（クラスの短縮が攻撃・補助のどちらに効くかを決める）
  * @returns {number}
  */
-export function cooldownOf(unit, cooldown, steady = false) {
+export function cooldownOf(unit, cooldown, steady = false, kind = "") {
   if (steady) return cooldown;
-  const cut = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") + passiveAmount(unit, "haste") : 0;
-  return cut > 0 ? Math.min(cooldown, Math.max(1, cooldown - cut)) : cooldown;
+  const gear = "equipment" in unit ? specialAmount(/** @type {Equipment} */ (unit.equipment), "haste") + passiveAmount(unit, "haste") : 0;
+  const role = classById(/** @type {{ role?: string }} */ (unit).role);
+  const byClass = !role ? 0 : CLASS_RULES.attackKinds.includes(kind) ? role.cut.attack : CLASS_RULES.supportKinds.includes(kind) ? role.cut.support : 0;
+  const cut = gear + byClass;
+  return cut > 0 ? Math.min(cooldown, Math.max(CLASS_RULES.minCooldown, cooldown - cut)) : cooldown;
 }
 
 /**

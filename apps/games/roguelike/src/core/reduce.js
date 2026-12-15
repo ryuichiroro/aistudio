@@ -17,6 +17,7 @@ import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { answerLearn } from "./skills.js";
 import { chooseLevel } from "./level-choice.js";
+import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
@@ -94,6 +95,7 @@ export { createGame };
  * @property {import("./buffs.js").Boost | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
  * @property {import("./level-choice.js").LevelChoice | null} [levelChoice] レベルアップで選ぶのを待っている選択肢（GD 47 章）
+ * @property {import("./ally-class.js").AllyPick | null} [allyPick] 仲間のクラスかスキルを選ぶのを待っている（GD 157 章）
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）
  * @property {number} [look] この階の景色の見た目違い（0 はもとの色。data/themes の themeKey）
  * @property {string[]} [pastThemes] この冒険で出た景色の id（同じ景色を二度出さない）
@@ -114,7 +116,7 @@ export { createGame };
  *   | { type: "recruit", accept: boolean, replace?: number, eat?: boolean }
  *   | { type: "farewell", id: number } | { type: "eat", id: number }
  *   | { type: "stay" }
- *   | { type: "learn", forget: number | null } | { type: "choose", index: number }
+ *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
  *   | { type: "warp", index: number }
@@ -162,6 +164,7 @@ export function reduce(state, action) {
     if (action.type !== "learn") return state;
     return instant(state, (draft) => answerLearn(draft, action.forget));
   }
+  if (state.allyPick) return action.type === "allyPick" && canAnswerPick(state, action.index) ? instant(state, (draft) => answerAllyPick(draft, action.index)) : state; // GD 157 章
   if (state.levelChoice) { // レベルアップの選択肢を選ぶまで、ほかの行動は無効（GD 47 章）
     if (action.type !== "choose" || !state.levelChoice.options[action.index]) return state;
     return instant(state, (draft) => chooseLevel(draft, action.index));
@@ -259,10 +262,7 @@ export function reduce(state, action) {
     }
     case "skillToggle": {
       const i = state.allies.findIndex((a) => a.id === action.id);
-      if (i < 0) return state;
-      const draft = copyState(state);
-      draft.allies[i].useSkills = !draft.allies[i].useSkills;
-      return draft;
+      return i < 0 ? state : instant(state, (draft) => { draft.allies[i].useSkills = !draft.allies[i].useSkills; });
     }
     case "tactic": return setTactic(state, action.id, action.tactic);
     case "farewell": {

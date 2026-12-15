@@ -84,7 +84,7 @@ export function asksFoot(prev, next, action) {
  * @returns {boolean}
  */
 export function awaitsAnswer(state) {
-  return state.skillOffer !== null || Boolean(state.levelChoice) || state.offer !== null || state.stairsPrompt;
+  return state.skillOffer !== null || Boolean(state.levelChoice) || Boolean(state.allyPick) || state.offer !== null || state.stairsPrompt;
 }
 
 /**

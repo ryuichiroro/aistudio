@@ -187,8 +187,8 @@ function recoil(draft, user, damage) {
   pushLog(draft, TRICK_TEXT.recoiled(nameOf(draft, user), amount));
 }
 
-/** 能力を下げる（重ねがけは buffs.js の決まり） @param {GameState} draft @param {Unit} t @param {Skill} skill */
-function weaken(draft, t, skill) {
+/** 能力を下げる（重ねがけは buffs.js の決まり。敵を弱らせる補助スキル hex も使う） @param {GameState} draft @param {Unit} t @param {Skill} skill */
+export function weaken(draft, t, skill) {
   const rate = skill.weaken ?? { atk: 1, def: 1 };
   addBuff(t, { ...rate, turns: skill.turns ?? 1 });
   pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "weaken" });

@@ -1,5 +1,6 @@
 // モンスターのカードの中身（GD 38 章）。入れ替え画面と仲間のステータス画面で同じものを使う。DOM を使わない。
 import { EQUIP_SLOTS, STAT_KEYS } from "../data/rules.js";
+import { classById } from "../data/classes.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { TEXT } from "../data/view.js";
 import { speciesById } from "../data/monsters.js";
@@ -20,6 +21,7 @@ import { ivStars } from "./sheet-text.js";
  * @property {string} name
  * @property {string | null} species
  * @property {("shiny" | "nushi" | "boss")[]} badges
+ * @property {string | null} role クラスの印と名前（まだ選んでいなければ null。GD 157 章）
  * @property {string} rank
  * @property {number} level
  * @property {{ value: number, diff: Diff }} total 個体値の合計
@@ -53,6 +55,7 @@ export function cardModel(ally, rival) {
   return {
     name,
     species: species === name ? null : species,
+    role: ((c) => (c ? `${c.mark} ${c.name}` : null))(classById(ally.role)),
     badges: [...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
     rank: rankOf(ally.ivs),
     level: ally.level,

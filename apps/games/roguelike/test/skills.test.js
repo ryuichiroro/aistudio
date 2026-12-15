@@ -57,16 +57,16 @@ test("習得の確率: 同じ Lv では候補のどれか、覚えているも�
   assert.ok(Math.abs(learned / 400 - SKILL_RULES.learnChance) < 0.08, `${learned}`);
 });
 
-test("仲間のレベルアップで覚える。4 つ埋まっていれば忘れるものを選ぶ（選ぶまでほかの行動はできず、ターンは使わない）", () => {
+test("仲間のレベルアップで覚える。3 つ目からは候補から選び、4 つ埋まっていれば忘れるものを選ぶ（選ぶまでほかの行動はできず、ターンは使わない）", () => {
   const s = fromAscii(["#####", "#@M.#", "#####"]);
   s.allies[0] = { ...s.allies[0], species: "mokori", level: 7, skills: slots(["rockbreak", "needle", "shell", "venom"]) };
   let found = /** @type {GameState | null} */ (null);
   for (let seed = 1; seed <= 200 && !found; seed++) {
     const d = structuredClone(s);
     allyGainExp(d, createRng(seed), d.allies[0], expForNext(7) - d.allies[0].exp);
-    if (d.skillOffer) found = d;
+    if (d.allyPick) found = reduce(d, { type: "allyPick", index: 0 });
   }
-  assert.ok(found, "4 つ埋まっていれば返事待ちになる");
+  assert.ok(found?.skillOffer, "4 つ埋まっていれば、候補を選んだあと返事待ちになる");
   const offer = /** @type {import("../src/core/skills.js").SkillOffer} */ (found.skillOffer);
   assert.equal(reduce(found, { type: "wait" }), found, "選ぶまでほかの行動はできない");
   const replaced = reduce(found, { type: "learn", forget: 1 });

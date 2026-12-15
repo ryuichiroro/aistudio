@@ -14,6 +14,7 @@ import { pushLog } from "./log.js";
 import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
 import { allyPower, partySpecial, passiveAmount } from "./effective.js";
 import { noAilments, rollLearn } from "./skills.js";
+import { startAllyPicks } from "./ally-class.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -134,6 +135,7 @@ export function answerOffer(draft, accept, replaceId) {
   draft.nextId += 1;
   draft.recruits += 1;
   pushLog(draft, MESSAGES.recruitJoin(name));
+  startAllyPicks(draft, ally); // クラスと、3 つ目からのスキルを選ぶ（GD 157 章）
 }
 
 /**

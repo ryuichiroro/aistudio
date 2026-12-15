@@ -1,5 +1,6 @@
 // モンスターの攻撃の個性（GD 117 章）。
 import { test } from "node:test";
+import { SUPPORT_LEARNSETS } from "../src/data/supporters.js";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { allyFromOffer } from "../src/core/allies.js";
@@ -37,14 +38,14 @@ function use({ s, foe }, byPlayer = false) {
   throw new Error("当たらない");
 }
 
-test("20 個あり、どれかの種族が覚える。ふつうの種族はみな 1 つずつ覚え、中ボス・大ボスは変わらない", () => {
+test("20 個あり、どれかの種族が覚える。ふつうの種族はみな 1 つずつ覚え、中ボス・大ボスとサポート向けの種族（GD 157 章）は覚えない", () => {
   assert.equal(TRICK_SKILLS.length, 20);
   assert.equal(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
   assert.equal(new Set(SKILLS.map((s) => s.name)).size, SKILLS.length, "名前も重ならない");
   for (const k of TRICK_SKILLS) assert.ok(Object.keys(TRICK_LEARNERS[k.id] ?? {}).length > 0, k.id);
   for (const s of SPECIES) {
     const n = (LEARNSETS[s.id].learn ?? []).filter((c) => TRICK_SKILLS.some((k) => k.id === c.id)).length;
-    assert.equal(n, s.boss || s.unique || BOSS_CHOICES.includes(s.id) || LEARNSETS[s.id].fixed ? 0 : 1, s.id);
+    assert.equal(n, s.boss || s.unique || BOSS_CHOICES.includes(s.id) || LEARNSETS[s.id].fixed || s.id in SUPPORT_LEARNSETS ? 0 : 1, s.id);
   }
   for (const learners of Object.values(TRICK_LEARNERS)) for (const id of Object.keys(learners)) assert.ok(speciesById(id));
   assert.ok(Array.from({ length: 40 }, (_, i) => initialSkills(createRng(i + 1), "kamagiri", 5)).some((l) => l.some((k) => k.id === "twinclaw")));

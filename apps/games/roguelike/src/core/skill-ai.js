@@ -1,5 +1,6 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
-import { addBuff, wantsBuff } from "./buffs.js";
+import { addBuff, buffParts, wantsBuff } from "./buffs.js";
+import { CLASS_RULES, CLASS_TEXT } from "../data/classes.js";
 import { SKILL_RULES, skillById } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, cellsOf, centerOf, contact, covers, distance } from "./body.js";
@@ -8,10 +9,11 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canEnvenom } from "./skills.js";
-import { afflict, alive, nameOf, refOf, strikeWith } from "./skill-strike.js";
+import { canEnvenom, noAilments } from "./skills.js";
+import { afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
+import { byTaunt } from "./ally-class.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -22,11 +24,10 @@ import { allyMayHit } from "./combo.js";
 /** @typedef {{ slot: number, targets: Unit[] }} SkillChoice */
 
 /** スキルを考える種類の順（chooseSkill の優先順） */
-const KIND_ORDER = /** @type {const} */ (["heal", "area", "status", "buff", "strike", "ranged"]);
+const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex", "buff", "strike", "ranged"]);
 /** @typedef {typeof KIND_ORDER[number]} SkillKindOrder */
 
-/** 能力アップを使い始める、見えている敵までの距離 */
-const BUFF_WHEN_FOE_WITHIN = 3;
+
 
 /**
  * user（仲間か敵）がスキルを使えるなら使って true。仲間は useSkills が false なら使わない。
@@ -40,7 +41,7 @@ const BUFF_WHEN_FOE_WITHIN = 3;
 export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
-  const foes = isEnemy ? [draft.player, ...draft.allies] : draft.monsters.filter(aimable);
+  const foes = isEnemy ? byTaunt([draft.player, ...draft.allies]) : draft.monsters.filter(aimable); // 敵はタンクを先に狙う（GD 157 章）
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
   const choice = chooseSkill(draft, user, foes, friends, kinds, stay);
   if (!choice) return false;
@@ -50,8 +51,9 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false) {
 
 /**
  * 使うスキルと相手を決める（使えるもの = クールタイム 0）。優先順:
- * 1 回復（HP が healBelow を切った味方がいる） 2 範囲（隣の敵が 2 体以上） 3 状態異常（届く敵がまだかかっていない）
- * 4 能力アップ（3 マス以内に敵が見えていて、まだ上がっていない） 5 強い一撃（隣に敵） 6 遠距離（隣に敵がいない＝前が詰まっている・離れている）
+ * 1 回復（HP が healBelow を切った味方がいる） 2 治す（状態異常の味方がいる） 3 範囲（隣の敵が 2 体以上） 4 状態異常（届く敵がまだかかっていない） 5 弱らせる（届く敵がまだ弱っていない）
+ * 6 能力アップ（buffWithin マス以内に敵が見えていて、まだ上がっていない） 7 強い一撃（隣に敵） 8 遠距離（隣に敵がいない＝前が詰まっている・離れている）
+ * サポートの仲間は早めに回復し、敵が見えたらすぐ能力アップする（data/classes.js の CLASS_RULES.ai。GD 157 章）。
  * 仲間は、眠っている敵に攻撃のスキル（2・5・6）を使わない。状態異常は眠りを覚まさないので使う（GD 134 章）。
  * @param {GameState} state
  * @param {Ally | Monster} user
@@ -70,21 +72,26 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
   const adjacent = prey.filter((f) => canReach(state.map, user, f));
   /** @param {Unit} u */
   const maxHp = (u) => unitPower(state, u).hp;
+  const ai = CLASS_RULES.ai[/** @type {{ role?: string }} */ (user).role === "support" ? "support" : "normal"];
   for (const kind of KIND_ORDER.filter((k) => kinds.includes(k))) {
     for (const r of ready.filter((x) => x.skill.kind === kind)) {
       const range = r.skill.range ?? 1;
       /** @type {Unit[]} */
       let targets = [];
       if (kind === "heal") {
-        const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * SKILL_RULES.healBelow);
+        const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * ai.healBelow);
         targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
+      } else if (kind === "cure") {
+        targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && ailing(f)).slice(0, 1);
+      } else if (kind === "hex") {
+        targets = seen.filter((f) => distance(user, f) <= range && !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1)).slice(0, 1);
       } else if (kind === "area") {
         targets = adjacent.length >= 2 ? adjacent : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
         targets = seen.filter((f) => distance(user, f) <= range && (ail === "poison" ? canEnvenom(f.ail, r.skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f))).slice(0, 1);
       } else if (kind === "buff") {
-        const near = seen.some((f) => distance(user, f) <= BUFF_WHEN_FOE_WITHIN);
+        const near = seen.some((f) => distance(user, f) <= ai.buffWithin);
         targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];
       } else if (kind === "strike") {
         targets = adjacent.slice(0, 1);
@@ -173,7 +180,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   const slot = user.skills[choice.slot];
   const skill = skillById(slot.id);
   const foeGuard = isEnemy && raisesGuard(skill) ? SKILL_RULES.foeGuard : { turns: 0, cooldown: 0 }; // 敵の防御アップは短く、間もあく（GD 104 章）
-  slot.cd = cooldownOf(user, skill.cooldown + foeGuard.cooldown, skill.steady);
+  slot.cd = cooldownOf(user, skill.cooldown + foeGuard.cooldown, skill.steady, skill.kind);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
   for (const t of choice.targets) {
@@ -192,6 +199,18 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
         pushEvent(draft, { kind: "effect", at: centerOf(t), effect: "boost" });
         pushLog(draft, MESSAGES.skillBuff(name));
         break;
+      case "cure": {
+        t.ail = noAilments();
+        const max = unitPower(draft, t).hp;
+        const amount = Math.max(0, Math.min(max - t.hp, Math.floor(max * (skill.power ?? 0))));
+        t.hp += amount;
+        pushEvent(draft, { kind: "heal", unit: refOf(draft, t), amount });
+        pushLog(draft, CLASS_TEXT.cured(name));
+        break;
+      }
+      case "hex":
+        weaken(draft, t, skill);
+        break;
       case "status": {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
         afflict(draft, user, t, ail, skill);
@@ -209,4 +228,10 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
 /** 防御の上がるスキルか @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */
 function raisesGuard(skill) {
   return (skill.buff?.def ?? 1) > 1;
+}
+
+/** 状態異常にかかっているか @param {Unit} u @returns {boolean} */
+function ailing(u) {
+  const a = u.ail;
+  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
 }

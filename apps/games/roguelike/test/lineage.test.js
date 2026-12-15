@@ -15,12 +15,12 @@ test("全部の種族（ボス・中ボスも）に、一覧にある系統が 1
   for (const s of SPECIES) assert.equal(lineageById(s.lineage).id, s.lineage, s.id);
 });
 
-test("雑魚は全部で 87 種。系統は 9 つで、どの系統も 5〜10 種", () => {
-  assert.equal(zako.length, 87);
-  assert.equal(SPECIES.filter((s) => !s.lord).length, 108, "中ボス・大ボスも入れて 108 種（ぬし専用モンスターは別）");
+test("雑魚は全部で 92 種（サポート向け 5 種を含む）。系統は 9 つで、どの系統も 5〜11 種", () => {
+  assert.equal(zako.length, 92);
+  assert.equal(SPECIES.filter((s) => !s.lord).length, 113, "中ボス・大ボスも入れて 113 種（ぬし専用モンスターは別）");
   assert.equal(LINEAGES.length, 9);
   const counts = LINEAGES.map((l) => zako.filter((s) => s.lineage === l.id).length);
-  assert.ok(counts.every((n) => n >= 5 && n <= 10), counts.join(","));
+  assert.ok(counts.every((n) => n >= 5 && n <= 11), counts.join(","));
 });
 
 test("P25 の 4 種: 絵（待機 2 コマ・色違い）・景色・出てくる階・スキルの候補がそろい、その景色と階で出る", () => {

@@ -1,0 +1,160 @@
+// 仲間のクラスとスキルの選択（GD 157 章）: 仲間になったときのクラス選び、3 つ目からのスキルの 2 択、タンクの狙われやすさ。draft を書き換える。
+import { createRng } from "@kit/rng";
+import { CLASSES, CLASS_RULES, CLASS_TEXT, classById } from "../data/classes.js";
+import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
+import { MESSAGES } from "../data/messages.js";
+import { distance } from "./body.js";
+import { canSee } from "./vision.js";
+import { pushLog } from "./log.js";
+import { monsterName } from "./monster.js";
+import { allyPower } from "./effective.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("@kit/rng").Rng} Rng */
+/** @typedef {import("@kit/grid").Point} Point */
+/**
+ * 仲間の選択待ち（state.allyPick。任意）: class はクラスを選ぶ、skill は options のスキルから 1 つ選ぶ（選ばないこともできる）。
+ * @typedef {{ who: number, kind: "class" } | { who: number, kind: "skill", options: string[] }} AllyPick
+ */
+
+/**
+ * 仲間になった直後: 3 つ目からのスキル（種族の習得候補のもの）を外して、あとで選ぶ数（picks）にし、クラスを選ぶ待ちにする。
+ * ぬし・ボスの特技など、習得候補にないスキルは外さない。
+ * @param {GameState} draft
+ * @param {Ally} ally 加わったばかりの仲間
+ */
+export function startAllyPicks(draft, ally) {
+  const learnable = new Set((LEARNSETS[ally.species]?.learn ?? []).map((c) => c.id));
+  let picks = 0;
+  for (let i = ally.skills.length - 1; i >= 0 && ally.skills.length > CLASS_RULES.freeSkills; i--) {
+    if (!learnable.has(ally.skills[i].id)) continue;
+    ally.skills.splice(i, 1);
+    picks += 1;
+  }
+  if (picks > 0) ally.picks = picks;
+  draft.allyPick = { who: ally.id, kind: "class" };
+}
+
+/**
+ * レベルアップで覚えるとき、すでに freeSkills 個以上持っていれば、自動では覚えずに 2 択の待ちを足す。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally} ally
+ * @returns {boolean} 選ぶ待ちにしたか（false ならいつもどおり覚える）
+ */
+export function deferLearn(draft, rng, ally) {
+  if (ally.skills.length < CLASS_RULES.freeSkills) return false;
+  ally.picks = (ally.picks ?? 0) + 1;
+  nextAllyPick(draft, rng);
+  return true;
+}
+
+/**
+ * ally が今 Lv で覚えられて、まだ持っていない習得候補から、ランダムに choices 個（足りなければあるだけ）。
+ * @param {Rng} rng
+ * @param {Ally} ally
+ * @returns {string[]}
+ */
+export function skillCandidates(rng, ally) {
+  const all = (LEARNSETS[ally.species]?.learn ?? []).filter((c) => c.level <= ally.level && !ally.skills.some((k) => k.id === c.id)).map((c) => c.id);
+  return rng.shuffle(all).slice(0, CLASS_RULES.choices);
+}
+
+/**
+ * ほかの返事待ちがなければ、選ぶスキルの残っている仲間（並び順）の 2 択を出す。候補がなければその仲間の残りは捨てる。
+ * rng がなければ state の乱数を使って進める（ターンを使わない返事のあと）。
+ * @param {GameState} draft
+ * @param {Rng} [rng]
+ */
+export function nextAllyPick(draft, rng) {
+  if (draft.allyPick || draft.skillOffer) return;
+  const own = rng ?? createRng(draft.rngState);
+  for (const ally of draft.allies) {
+    if (!ally.picks) continue;
+    const options = skillCandidates(own, ally);
+    if (options.length === 0) { delete ally.picks; continue; }
+    draft.allyPick = { who: ally.id, kind: "skill", options };
+    pushLog(draft, CLASS_TEXT.skillAsk(monsterName(ally)));
+    break;
+  }
+  if (!rng) draft.rngState = own.getState();
+}
+
+/**
+ * 選択待ちに答える（ターンを使わない）。class は index 番目のクラスにして HP を満タンに。skill は index 番目を覚える（枠が埋まっていれば忘れるものを選ぶ待ちへ）。
+ * index が null ならスキルを選ばない（クラスは選ぶまで閉じない）。答えたら次の待ちを出す。
+ * @param {GameState} draft
+ * @param {number | null} index
+ */
+export function answerAllyPick(draft, index) {
+  const pick = draft.allyPick;
+  const ally = pick && draft.allies.find((a) => a.id === pick.who);
+  if (!pick || !ally) { draft.allyPick = null; return; }
+  if (pick.kind === "class") {
+    const role = index === null ? null : CLASSES[index];
+    if (!role) return;
+    ally.role = role.id;
+    ally.hp = allyPower(ally).hp;
+    pushLog(draft, CLASS_TEXT.classChosen(monsterName(ally), role.name));
+  } else {
+    const id = index === null ? undefined : pick.options[index];
+    if (index !== null && !id) return;
+    ally.picks = Math.max(0, (ally.picks ?? 1) - 1);
+    if (ally.picks === 0) delete ally.picks;
+    if (!id) pushLog(draft, CLASS_TEXT.skillSkipped(monsterName(ally)));
+    else if (ally.skills.length < SKILL_RULES.max) { ally.skills.push({ id, cd: 0 }); pushLog(draft, MESSAGES.learned(monsterName(ally), skillById(id).name)); }
+    else { draft.skillOffer = { who: ally.id, skill: id }; pushLog(draft, MESSAGES.learnFull(monsterName(ally), skillById(id).name)); }
+  }
+  draft.allyPick = null;
+  nextAllyPick(draft);
+}
+
+/**
+ * 選択待ちに答えられるか（クラスは選ばないことはできない）。
+ * @param {GameState} state
+ * @param {number | null} index
+ * @returns {boolean}
+ */
+export function canAnswerPick(state, index) {
+  const pick = state.allyPick;
+  if (!pick) return false;
+  if (index === null) return pick.kind === "skill";
+  return Number.isInteger(index) && index >= 0 && index < (pick.kind === "class" ? CLASSES.length : pick.options.length);
+}
+
+/**
+ * 敵が相手を選ぶときの、見えている中でいちばん狙いたい者（近いほど。タンクは taunt マスだけ近いとみなす。同じなら並びの先）。いなければ null。
+ * @template {Point} T
+ * @param {GameState} draft
+ * @param {Point} from
+ * @param {T[]} candidates
+ * @returns {T | null}
+ */
+export function tauntedTarget(draft, from, candidates) {
+  /** @type {T | null} */
+  let best = null;
+  let bestScore = Infinity;
+  for (const c of candidates) {
+    const score = distance(from, c) - tauntOf(c);
+    if (score >= bestScore || !canSee(draft.map, from, c)) continue;
+    best = c;
+    bestScore = score;
+  }
+  return best;
+}
+
+/**
+ * 並びを、狙われやすい順（taunt の大きい順。同じなら元の並び）にした新しい配列。敵のスキルの相手選びに使う。
+ * @template {object} T
+ * @param {T[]} units
+ * @returns {T[]}
+ */
+export function byTaunt(units) {
+  return units.map((u, i) => ({ u, i, t: tauntOf(u) })).sort((a, b) => b.t - a.t || a.i - b.i).map((x) => x.u);
+}
+
+/** @param {object} unit @returns {number} クラスの狙われやすさ（クラスが無ければ 0） */
+function tauntOf(unit) {
+  return classById(/** @type {{ role?: string }} */ (unit).role)?.taunt ?? 0;
+}

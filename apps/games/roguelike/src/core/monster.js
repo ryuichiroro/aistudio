@@ -1,5 +1,6 @@
 // モンスターの生成と出現（GD 6 章）。
 import { DIRECTIONS, step, toIndex } from "@kit/grid";
+import { classById } from "../data/classes.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
@@ -32,6 +33,8 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {Stats} ivs 個体値（以後変わらない）
  * @property {number} [luckUp] 仲間になってから、レベルアップで運が余分に伸びた分（GD 60 章）
  * @property {boolean} shiny 色違いか
+ * @property {import("../data/classes.js").ClassId} [role] 仲間のクラス（仲間になったときに選ぶ。GD 157 章）
+ * @property {number} [picks] 仲間がまだ選んでいないスキルの数（3 つ目からは 2 つの候補から選ぶ。GD 157 章）
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
@@ -172,11 +175,11 @@ export function monsterName(m) {
 
 /**
  * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に（HP・攻撃・防御には power も）掛けて切り捨て、敵の HP にはさらに hpRate を掛けて四捨五入する。
- * @param {Pick<Monster, "species" | "ivs" | "level"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number }} m
+ * @param {Pick<Monster, "species" | "ivs" | "level" | "role"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
-  const stats = computeStats(speciesById(m.species), m.ivs, m.level);
+  const stats = computeStats(speciesById(m.species), m.ivs, m.level, classById(m.role)?.growth);
   const scale = m.scale ?? 1;
   for (const k of STAT_KEYS) {
     const rate = scale * (k === "hp" || k === "atk" || k === "def" ? m.power ?? 1 : 1);

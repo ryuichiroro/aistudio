@@ -18,15 +18,16 @@ export function statValue(base, growth, iv, level) {
 }
 
 /**
- * 全部の能力をまとめて計算する。成長率には GROWTH_RATE を掛ける。
+ * 全部の能力をまとめて計算する。成長率には GROWTH_RATE と、あればクラスの倍率 rate（GD 157 章）を掛ける。
  * @param {{ base: Readonly<Stats>, growth: Readonly<Stats> }} kind 種族またはプレイヤーの定義
  * @param {Readonly<Stats>} ivs
  * @param {number} level
+ * @param {Readonly<Stats>} [rate] 成長率に掛ける倍率（クラス）
  * @returns {Stats}
  */
-export function computeStats(kind, ivs, level) {
+export function computeStats(kind, ivs, level, rate) {
   const out = /** @type {Stats} */ ({});
-  for (const k of STAT_KEYS) out[k] = statValue(kind.base[k], kind.growth[k] * GROWTH_RATE[k] + 1e-9, ivs[k], level);
+  for (const k of STAT_KEYS) out[k] = statValue(kind.base[k], kind.growth[k] * GROWTH_RATE[k] * (rate?.[k] ?? 1) + 1e-9, ivs[k], level);
   return out;
 }
 

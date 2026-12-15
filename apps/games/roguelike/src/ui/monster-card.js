@@ -33,6 +33,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const nameRow = box({ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "8px" });
   nameRow.append(text(m.name, { fontSize: big ? "1.3em" : "1.1em", fontWeight: "bold" }), rankMark(m.rank, big));
   if (m.species) nameRow.append(text(CARD_TEXT.species(m.species), { fontSize: "0.8em", color: THEME.muted }));
+  if (m.role) nameRow.append(text(m.role, { fontSize: "0.8em", padding: "0 5px", color: THEME.accent, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px` })); // クラスの印（GD 157 章）
   for (const b of m.badges) nameRow.append(text(CARD_TEXT.badges[b], { fontSize: "0.8em", padding: "0 5px", color: BADGE_COLORS[b], border: `1px solid ${BADGE_COLORS[b]}`, borderRadius: `${THEME.radius}px` }));
   const sub = box({ display: "flex", flexWrap: "wrap", columnGap: "12px" });
   const total = text(CARD_TEXT.ivTotal(m.total.value), {});
