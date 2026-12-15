@@ -1,5 +1,6 @@
 // スキルの攻撃が相手に当たったときの効果（GD 16・117 章）: ダメージ、吸収・状態異常・押し飛ばしと、連続攻撃・飛び込み・引き寄せ・反動・弱体など。使う判断は skill-ai.js。
 import { addBuff } from "./buffs.js";
+import { ailGuardRate, ailHuntRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
 import { TRICK_TEXT } from "../data/skills3.js";
@@ -74,7 +75,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy) {
   const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge;
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
   const hit = roll.hit;
-  const damage = hit && !isEnemy ? Math.floor(roll.damage * comboRate(draft, /** @type {Monster} */ (t), skill)) : roll.damage;
+  const damage = hit && !isEnemy ? Math.floor(roll.damage * comboRate(draft, /** @type {Monster} */ (t), skill) * ailHuntRate(draft, user, /** @type {Monster} */ (t))) : hit ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t))) : roll.damage; // 状態異常の敵とのダメージ（GD 158 章）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
   if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }

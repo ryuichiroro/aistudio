@@ -13,6 +13,7 @@ import { warpStrayAllies } from "./allies.js";
 import { addMonster, meetBoss } from "./floor.js";
 import { warnLord } from "./lords.js";
 import { openChest } from "./chests.js";
+import { touchShrine } from "./shrines.js";
 import { lightWaypoints } from "./waypoints.js";
 import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
@@ -51,6 +52,7 @@ export function playTurn(state, playerAction) {
   meetBoss(draft);
   lightWaypoints(draft);
   openChest(draft, rng);
+  touchShrine(draft, rng);
   lightCandles(draft);
   checkOmen(draft);
   warnLord(draft);

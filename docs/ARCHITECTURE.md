@@ -185,3 +185,5 @@
 - 2026-12-15 roguelike: 装備の「主人公専用」はアイテムの heroOnly（今は該当なし）。入れ替えの引き継ぎ（inheritEquipment）は着けられるかの判定を引数で受け、テストで差し替える
 - 2026-12-15 roguelike: 仲間のクラス選びとスキルの 2 択は state.allyPick（任意）1 つで待つ。待ちが重なったら ally.picks に数えて、答えるたびに nextAllyPick で次を出す。選ぶ画面はスキルの入れ替え画面（ui/learn.js）を使い回す
 - 2026-12-15 roguelike: タンクの狙われやすさは、敵が相手を選ぶときの距離から taunt を引く（乱数を使わない）。クラスの伸びは成長率の倍率で、Lv1 の能力は変わらない
+- 2026-12-15 roguelike: 授けの石のパッシブ選択は levelChoice を使い回し、level に PASSIVE_FINDS.level（0）を入れて見分ける。レベルアップの選択と重なっても pending の列で続けて出せる
+- 2026-12-15 roguelike: ダンジョンごとの「1 階あたりの平均」は data/passives.js の PASSIVE_FINDS に段（from の階から）で持つ。今の冒険は current のダンジョン。まだ無いダンジョンの値も先に置いておき、作るときに current を切り替える

@@ -13,6 +13,16 @@ import { pushLog } from "./log.js";
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
 
+/**
+ * 状態異常にかかっているか（眠り玉の深い眠り m.sleep は数えない）。
+ * @param {{ ail: Ailments }} unit
+ * @returns {boolean}
+ */
+export function isAiling(unit) {
+  const a = unit.ail;
+  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
+}
+
 /** @returns {Ailments} 状態異常なし */
 export function noAilments() {
   return { sleep: 0, poison: 0, bind: 0 };

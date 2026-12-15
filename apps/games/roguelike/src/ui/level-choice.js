@@ -1,7 +1,7 @@
 // レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 1 つを並べ、1 つ選ぶ。描画のみ。
 import { THEME } from "../data/view.js";
 import { HERO_SKILLS } from "../data/skills.js";
-import { passiveById } from "../data/passives.js";
+import { passiveById, PASSIVE_FINDS, SHRINE_TEXT } from "../data/passives.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { countOf } from "../core/level-choice.js";
 import { card, line } from "./learn.js";
@@ -35,8 +35,8 @@ export function createChoiceDialog(handlers) {
       if (!choice) return;
       const { skills, passives } = state.player;
       element.replaceChildren(
-        line(T.choiceTitle(choice.level), THEME.accent),
-        line(T.choiceHint(choice.pending.length, skills.length >= HERO_SKILLS.max), THEME.muted),
+        line(choice.level === PASSIVE_FINDS.level ? SHRINE_TEXT.title : T.choiceTitle(choice.level), THEME.accent),
+        line(T.choiceHint(choice.pending.length, skills.length >= HERO_SKILLS.max && choice.level !== PASSIVE_FINDS.level), THEME.muted),
         ...choice.options.map((o, i) => {
           const passive = o.kind === "passive" ? passiveById(o.id) : null;
           const facts = passive ? { name: passive.name, lines: [passive.desc, T.choiceRank(countOf(passives, o.id), passive.max)] } : skillFacts(o.id, true);

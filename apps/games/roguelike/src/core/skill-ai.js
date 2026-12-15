@@ -9,7 +9,7 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canEnvenom, noAilments } from "./skills.js";
+import { canEnvenom, isAiling, noAilments } from "./skills.js";
 import { afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
@@ -82,7 +82,7 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
         const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * ai.healBelow);
         targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
       } else if (kind === "cure") {
-        targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && ailing(f)).slice(0, 1);
+        targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && isAiling(f)).slice(0, 1);
       } else if (kind === "hex") {
         targets = seen.filter((f) => distance(user, f) <= range && !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1)).slice(0, 1);
       } else if (kind === "area") {
@@ -230,8 +230,3 @@ function raisesGuard(skill) {
   return (skill.buff?.def ?? 1) > 1;
 }
 
-/** 状態異常にかかっているか @param {Unit} u @returns {boolean} */
-function ailing(u) {
-  const a = u.ail;
-  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
-}

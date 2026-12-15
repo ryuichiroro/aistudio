@@ -1,5 +1,6 @@
 // 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
 import { heroName } from "./hero-name.js";
+import { ailGuardRate, ailHuntRate, harvest, leechHeal } from "./passive-effects.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, centerOf, contact } from "./body.js";
@@ -44,7 +45,7 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(draft.player.equipment), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(draft.player.equipment, target, draft.player.hp / playerPower(draft).hp) * comboRate(draft, target)), heroName(draft)) : 0;
+  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(draft.player.equipment, target, draft.player.hp / playerPower(draft).hp) * comboRate(draft, target) * ailHuntRate(draft, draft.player, target)), heroName(draft)) : 0;
   const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
@@ -152,7 +153,7 @@ export function enemyAttack(draft, rng, m, target) {
   const evaded = roll.hit && rollEvade(draft, rng, target, m);
   const hit = roll.hit && !evaded;
   const guard = guardRate(target.equipment, target.hp / unitPower(draft, target).hp);
-  const damage = hit ? rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard)), name) : 0;
+  const damage = hit ? rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target))), name) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   const allyName = isPlayer ? "" : monsterName(/** @type {Ally} */ (target));
@@ -219,6 +220,7 @@ export function hurtParty(draft, target, damage) {
 export function damageEnemy(draft, rng, target, damage, killer) {
   damage = gateHit(draft, target, absorbHit(draft, target, damage));
   if (damage <= 0) return;
+  leechHeal(draft, killer, Math.min(damage, target.hp), playerPower(draft).hp); // 回復攻撃（GD 158 章）
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;
   if (target.hp > 0) return;
@@ -246,16 +248,6 @@ export function damageEnemy(draft, rng, target, damage, killer) {
   rollRecruit(draft, rng, target);
 }
 
-/** 倒した者の HP を少し回復する: 主人公の勝ちどき（パッシブ）と、暁の聖鎧 @param {GameState} draft @param {Player | Ally} killer */
-function harvest(draft, killer) {
-  const p = killer;
-  const max = unitPower(draft, p).hp;
-  const rate = passiveAmount(p, "harvest") + specialAmount(p.equipment, "killHeal");
-  const amount = rate > 0 && p.hp > 0 ? Math.min(max - p.hp, Math.max(1, Math.floor(max * rate))) : 0;
-  if (amount <= 0) return;
-  p.hp += amount;
-  pushEvent(draft, { kind: "heal", unit: p === draft.player ? "player" : /** @type {Ally} */ (p).id, amount });
-}
 
 /**
  * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手と、誰かが着けた軍師の扇。なければ 1）。

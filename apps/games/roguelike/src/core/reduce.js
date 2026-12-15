@@ -75,6 +75,7 @@ export { createGame };
  * @property {number} [nushiScale] 開発用（?debug=nushi）にぬしの出現率に掛ける倍率（冒険の間ずっと）
  * @property {import("./waypoints.js").Waypoint[]} [waypoints] この階の道しるべ（GD 53 章）
  * @property {import("@kit/grid").Point[]} [chests] この階の、まだ開けていない宝箱（GD 108 章）
+ * @property {import("@kit/grid").Point[]} [shrines] この階の、まだ触れていない授けの石（探索で手に入るパッシブ。GD 158 章）
  * @property {GameState | null} [checkpoint] 最後に触れた道しるべでの冒険（倒れたときに 1 度だけ戻る。GD 96 章）。まだ触れていなければ無く、やり直したあとは null
  * @property {import("./graves.js").Grave[]} [graves] この階の仲間の墓（GD 43 章。階に入ると消える）
  * @property {import("./monster.js").Ally | null} [fallen] いちばん最後に倒れた仲間（帰り鈴で呼び戻す。GD 40 章）

@@ -2,7 +2,7 @@
 import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
-import { LEVEL_CHOICE, PASSIVES, passiveById } from "../data/passives.js";
+import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, passiveById } from "../data/passives.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -13,7 +13,7 @@ import { pushLog } from "./log.js";
 /** @typedef {{ level: number, options: LevelOption[], pending: number[] }} LevelChoice level は上がった先、pending は続けて選ぶ残りの Lv（一度に 2 つ以上上がったとき） */
 
 /**
- * level に上がったときの選択肢: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。足りない分はもう片方で埋める。
+ * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。足りない分はもう片方で埋める。
  * @param {GameState} state
  * @param {Rng} rng 選ぶ数だけ進む
  * @param {number} level
@@ -23,8 +23,10 @@ export function rollOptions(state, rng, level) {
   const p = state.player;
   const skills = HERO_SKILLS.learn.filter((c) => c.level <= level && !p.skills.some((k) => k.id === c.id) && state.skillOffer?.skill !== c.id).map((c) => c.id);
   const passives = PASSIVES.filter((q) => countOf(p.passives, q.id) < q.max).map((q) => q.id);
-  const total = LEVEL_CHOICE.skills + LEVEL_CHOICE.passives;
-  const passiveCount = Math.min(passives.length, Math.max(LEVEL_CHOICE.passives, total - skills.length));
+  const shrine = level === PASSIVE_FINDS.level;
+  if (shrine) skills.length = 0;
+  const total = shrine ? PASSIVE_FINDS.choices : LEVEL_CHOICE.skills + LEVEL_CHOICE.passives;
+  const passiveCount = Math.min(passives.length, Math.max(shrine ? total : LEVEL_CHOICE.passives, total - skills.length));
   const take = (/** @type {string[]} */ pool, /** @type {number} */ n, /** @type {LevelOption["kind"]} */ kind) => {
     /** @type {LevelOption[]} */
     const out = [];

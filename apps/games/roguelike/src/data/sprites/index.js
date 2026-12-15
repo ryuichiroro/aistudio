@@ -1,5 +1,6 @@
 // 絵のまとめ。ui と開発用ページはここから読む。種族・アイテムを増やすときは絵のファイルを足して MONSTER_SPRITES / ITEM_SPRITES に 1 件足す。
 import { TILE } from "../dungeon.js";
+import { SHRINE, SHRINE_PALETTE } from "./shrine.js";
 export { CLOCK_ICON } from "./clock-icon.js";
 export { EFFECT_ICONS } from "./effect-icons.js";
 import { TILE_PALETTE, TILE_SEEN_PALETTE, FLOOR, WALL, STAIRS } from "./tiles.js";
@@ -128,6 +129,9 @@ export const BOSS_TILES = Object.freeze({
 export const GRAVE_SPRITE = Object.freeze({ rows: GRAVE, palettes: Object.freeze({ lit: GRAVE_PALETTE, seen: GRAVE_SEEN_PALETTE }) });
 
 /** 宝箱（GD 108 章） */
+/** 授けの石（GD 158 章） */
+export const SHRINE_SPRITE = Object.freeze({ rows: SHRINE, palettes: Object.freeze({ lit: SHRINE_PALETTE }) });
+
 export const CHEST_SPRITE = Object.freeze({ rows: CHEST, palettes: Object.freeze({ lit: CHEST_PALETTE, seen: CHEST_SEEN_PALETTE }) });
 
 /** 道しるべ（GD 53 章。灯した・まだ・見たことがあるだけ） */

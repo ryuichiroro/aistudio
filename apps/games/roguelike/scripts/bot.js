@@ -120,7 +120,7 @@ function shouldRest(s, style) {
 }
 
 /**
- * 拾いに行く床のアイテム（歩数 style.loot 以内でいちばん近いもの。持てないものは、まだ見ていない所だけを見て回る）。なければ null。
+ * 拾いに行く床のアイテム・宝箱・授けの石（歩数 style.loot 以内でいちばん近いもの。持てないものは、まだ見ていない所だけを見て回る）。なければ null。
  * @param {GameState} s
  * @param {Style} style
  */
@@ -129,7 +129,8 @@ function loot(s, style) {
   const { width, height } = s.map;
   const dist = distanceField(s.player, { width, height, canPass: (from, to) => canStep(s.map, from, to), limit: style.loot });
   const at = (/** @type {{ x: number, y: number }} */ q) => dist[q.y * width + q.x];
-  return [...s.items, ...(s.chests ?? [])].filter((it) => at(it) > 0 && (("kind" in it ? canAdd(s, it.kind) : s.inventory.length < INVENTORY_MAX) || s.seen[it.y * width + it.x] !== 1)).sort((a, b) => at(a) - at(b))[0] ?? null;
+  const shrines = s.shrines ?? []; // 授けの石はいつも取りに行く（GD 158 章）
+  return [...s.items, ...(s.chests ?? []), ...shrines].filter((it) => at(it) > 0 && (shrines.includes(it) || ("kind" in it ? canAdd(s, it.kind) : s.inventory.length < INVENTORY_MAX) || s.seen[it.y * width + it.x] !== 1)).sort((a, b) => at(a) - at(b))[0] ?? null;
 }
 
 /**
