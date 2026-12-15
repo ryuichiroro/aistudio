@@ -32,6 +32,20 @@ test("クラスの伸び方: タンクは HP・防御が高く攻撃・速さが
   assert.deepEqual(monsterStats({ species: "mokori", ivs: IVS, level: 1, role: "tank" }), monsterStats({ species: "mokori", ivs: IVS, level: 1 }), "Lv1 では同じ");
 });
 
+test("クラスは今の Lv までの伸びにもさかのぼって効く: Lv 8 で選んでも、Lv 1 からそのクラスで育ったのと同じ", () => {
+  const s = fromAscii(["#####", "#@M.#", "#####"]);
+  const ally = s.allies[0];
+  ally.level = 8;
+  ally.ivs = { ...IVS };
+  const before = monsterStats(ally);
+  startAllyPicks(s, ally);
+  const tank = reduce(s, { type: "allyPick", index: CLASSES.findIndex((c) => c.id === "tank") }).allies[0];
+  const now = monsterStats(tank);
+  assert.deepEqual(now, monsterStats({ species: ally.species, ivs: IVS, level: 8, role: "tank" }));
+  assert.ok(now.hp > before.hp && now.def > before.def && now.atk < before.atk, JSON.stringify([before, now]));
+  assert.equal(tank.hp, now.hp, "HP は選んだクラスの最大まで");
+});
+
 test("クールタイム: アタッカーは攻撃スキル −2、サポートは補助スキル −3。最低 1 は残り、縮まないスキルとほかの種類は変わらない", () => {
   const unit = (/** @type {string} */ role) => ({ role, equipment: emptyEquipment() });
   assert.equal(cooldownOf(unit("attacker"), 5, false, "strike"), 3);

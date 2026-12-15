@@ -69,6 +69,13 @@ export const CLASS_TEXT = Object.freeze({
   skillHint: "{番号で選ぶ・Esc で覚えない}",
   /** @param {number} i @param {string} name */
   option: (i, name) => `{${i + 1}. }${name}`,
+  /**
+   * クラスを選ぶ前と後の能力（今の Lv まで、選んだクラスで育ったとみなす。装備込み）。変わる能力は矢印で。
+   * @param {Readonly<Record<"hp" | "atk" | "def" | "spd", number>>} before
+   * @param {Readonly<Record<"hp" | "atk" | "def" | "spd", number>>} after
+   */
+  stats: (before, after) => /** @type {const} */ ([["hp", "HP"], ["atk", "攻撃"], ["def", "防御"], ["spd", "速さ"]])
+    .map(([k, label]) => (before[k] === after[k] ? `${label} ${after[k]}` : `${label} ${before[k]}→${after[k]}${after[k] > before[k] ? "▲" : "▼"}`)).join("　"),
   /** @param {string} name */
   cured: (name) => `${name}の体から悪いものが抜けた。`,
 });

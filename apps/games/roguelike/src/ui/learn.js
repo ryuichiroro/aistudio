@@ -8,6 +8,7 @@ import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
 import { CLASSES, CLASS_TEXT } from "../data/classes.js";
+import { allyPower } from "../core/effective.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -108,7 +109,7 @@ function pickRows(state, pick, onPick) {
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "6px" });
   const options = pick.kind === "class"
-    ? CLASSES.map((c, i) => card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc], "button"))
+    ? CLASSES.map((c, i) => card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc, ...(ally ? [CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id }))] : [])], "button")) // 今の Lv までの伸びにも効く（GD 157 章）
     : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
   options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
   grid.append(...options);
