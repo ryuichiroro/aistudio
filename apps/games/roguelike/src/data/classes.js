@@ -65,6 +65,7 @@ export const CLASS_TEXT = Object.freeze({
   /** @param {string} name */
   skillSkipped: (name) => `${name}は新しいスキルを覚えなかった。`,
   skip: "どちらも覚えない",
+  current: "今の能力",
   hint: "{1〜3 で選ぶ}",
   skillHint: "{番号で選ぶ・Esc で覚えない}",
   /** @param {number} i @param {string} name */

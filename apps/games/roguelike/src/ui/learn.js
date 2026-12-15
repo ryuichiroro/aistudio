@@ -9,15 +9,17 @@ import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
 import { CLASSES, CLASS_TEXT } from "../data/classes.js";
 import { allyPower } from "../core/effective.js";
+import { createMonsterCard } from "./monster-card.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
  * 画面を作る。state.skillOffer のときだけ出す（hidden なら出さない）。
  * @param {{ onLearn: (forget: number | null) => void }} handlers forget は忘れる番目、null は覚えない
+ * @param {import("@kit/tooltip").Tooltip} [tooltip] 仲間のカードのスキルの説明（クラスを選ぶ画面。GD 157 章）
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
-export function createLearnDialog(handlers) {
+export function createLearnDialog(handlers, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
@@ -35,7 +37,7 @@ export function createLearnDialog(handlers) {
       if (pick) { // 仲間のクラスかスキルの選択（GD 157 章）
         const key = JSON.stringify(pick);
         element.style.display = "flex";
-        if (key !== shown) { shown = key; element.replaceChildren(...pickRows(state, pick, handlers.onLearn)); element.scrollTop = 0; }
+        if (key !== shown) { shown = key; element.replaceChildren(...pickRows(state, pick, handlers.onLearn, tooltip)); element.scrollTop = 0; }
         return;
       }
       const offer = state.status === "playing" && !hidden ? state.skillOffer : null;
@@ -101,9 +103,10 @@ export function card(title, lines, tag) {
  * @param {GameState} state
  * @param {import("../core/ally-class.js").AllyPick} pick
  * @param {(index: number | null) => void} onPick
+ * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときに仲間の今のカード（能力・スキル・装備）を出す
  * @returns {HTMLElement[]}
  */
-function pickRows(state, pick, onPick) {
+function pickRows(state, pick, onPick, tooltip) {
   const ally = state.allies.find((a) => a.id === pick.who);
   const name = ally ? monsterName(ally) : "";
   const grid = document.createElement("div");
@@ -113,7 +116,8 @@ function pickRows(state, pick, onPick) {
     : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
   options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
   grid.append(...options);
-  const rows = [line(pick.kind === "class" ? CLASS_TEXT.classTitle(name) : CLASS_TEXT.skillTitle(name), THEME.accent), line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
+  const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
+  const rows = [line(pick.kind === "class" ? CLASS_TEXT.classTitle(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
   if (pick.kind === "skill") {
     const skip = card(CLASS_TEXT.skip, [], "button");
     skip.style.textAlign = "center";

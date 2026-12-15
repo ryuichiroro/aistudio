@@ -124,7 +124,7 @@ export function createRenderer(root, handlers) {
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi, tooltip);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
-  const learn = createLearnDialog({ onLearn: handlers.onLearn });
+  const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose });
   const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
