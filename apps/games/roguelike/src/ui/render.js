@@ -25,6 +25,7 @@ import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
+import { TIP_RULES } from "../data/tips.js";
 import { createScreens } from "./screens.js";
 import { createDex } from "./dex.js";
 import { createToolbar, createTouchPad } from "./controls.js";
@@ -33,7 +34,7 @@ import { createSkillBar } from "./skill-bar.js";
 import { createAllyGrowth } from "./ally-growth.js";
 import { createFootDialog } from "./foot.js";
 import { createPanel } from "./panel.js";
-import { initKeyText } from "./key-text.js";
+import { initKeyText, setKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -41,7 +42,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
  * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, facing: import("@kit/grid").Dir }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -106,7 +107,14 @@ export function createRenderer(root, handlers) {
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
-  board.element.append(boss.element, panel.latest, effects.element, growth.element);
+  const tip = document.createElement("div");
+  tip.dataset.bar = "tip";
+  tip.setAttribute("role", "status");
+  Object.assign(tip.style, { padding: "4px 8px", background: THEME.panel, color: THEME.accent, borderLeft: "3px solid " + THEME.accent });
+  const notes = document.createElement("div");
+  Object.assign(notes.style, { position: "absolute", left: "0", right: "0", bottom: "0", pointerEvents: "none" });
+  notes.append(tip, panel.latest);
+  board.element.append(boss.element, notes, effects.element, growth.element);
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
@@ -141,7 +149,7 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp });
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
@@ -224,6 +232,8 @@ export function createRenderer(root, handlers) {
       last = state;
       lastView = view;
       showKeys(view.keys);
+      tip.hidden = !view.tip;
+      if (view.tip) setKeyText(tip, TIP_RULES.label + "　" + view.tip);
       status.update(state);
       boss.update(state, view.foeHp);
       redrawBoard();
@@ -245,6 +255,7 @@ export function createRenderer(root, handlers) {
       toolbar.update(state);
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
+      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null;
       screens.update(state, view, fx.holding(now));
       nameEntry.update(view);
     },

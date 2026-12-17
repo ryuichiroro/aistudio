@@ -15,6 +15,7 @@ import { GUIDE_STORE } from "./data/guide.js";
 import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
+import { createTips } from "./input/tips.js";
 import { createGameSound } from "./ui/sound.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpView } from "./ui/play-text.js";
@@ -30,11 +31,9 @@ import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
-
 /** @typedef {import("./core/reduce.js").Action} Action */
 /** @typedef {import("./data/keys.js").KeyAction} KeyAction */
 /** @typedef {import("./core/highscores.js").ScoreEntry} ScoreEntry */
-
 /**
  * アプリのルート要素を取得する。
  * @returns {HTMLElement}
@@ -44,7 +43,6 @@ function getRoot() {
   if (!root) throw new Error("#app not found");
   return root;
 }
-
 const scores = createStore({
   key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList,
 });
@@ -68,6 +66,7 @@ for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () 
 /** 遊び方を見たか（GD 49 章） */
 const guideStore = createStore({ key: GUIDE_STORE.key, version: GUIDE_STORE.version, defaults: { seen: false }, validate: isGuideSeen });
 
+const tip = createTips();
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
@@ -75,7 +74,7 @@ const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
+  tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 /** 押しっぱなしの判定: 直前の入力とその時刻 */
@@ -137,6 +136,7 @@ const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; r
 
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
+  view.tip = tip(state, view, settings.tips && !start.debug);
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
   sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
@@ -207,7 +207,7 @@ function handleInput(input) {
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
   if (view.naming) { if (input.type === "close") title.name(null); return; } // 名前の画面（文字の入力は画面の中で受け取る）
-  if (input.type === "confirm" && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
+  if (input.type === "confirm" && !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
     if (view.retry) ending.retry();
     else title.confirm();
     return;

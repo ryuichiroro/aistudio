@@ -12,7 +12,7 @@ import { scoreOf } from "../core/progress.js";
 
 /**
  * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。倒れてやり直せるときは「やり直す」で onRetry、「やり直さずに終わる」で onGiveUp（ほかの所を押しても何も起きない）。
- * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
+ * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void, onSettings: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
  * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
 export function createScreens(handlers) {
@@ -46,6 +46,15 @@ export function createScreens(handlers) {
   const guideButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   guideButton.textContent = GUIDE_TEXT.open;
   guideButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpenGuide(); });
+  const settingsButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
+  settingsButton.textContent = TEXT.settingsTitle;
+  settingsButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onSettings(); });
+  const begin = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
+  Object.assign(begin.style, { background: THEME.accent, color: THEME.background, fontWeight: "bold", whiteSpace: "normal" });
+  begin.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
+  const actions = document.createElement("div");
+  Object.assign(actions.style, { flexWrap: "wrap", justifyContent: "center", gap: "0.4em" });
+  actions.append(fresh, guideButton, dexButton, settingsButton);
   const retryButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   Object.assign(retryButton.style, { borderColor: THEME.accent, color: THEME.accent, whiteSpace: "normal" });
   retryButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onRetry(); });
@@ -53,8 +62,8 @@ export function createScreens(handlers) {
   giveUpButton.textContent = TEXT.giveUp;
   giveUpButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onGiveUp(); });
   const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
-  element.append(title, body, record, scores, hint, retryButton, giveUpButton, fresh, guideButton, dexButton, log);
-  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, fresh, guideButton, dexButton]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
+  element.append(title, body, begin, actions, record, scores, hint, retryButton, giveUpButton, log);
+  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, begin, actions]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
 
   let asking = false; // やり直すかを選ぶ間は、ボタンのほかを押しても進めない
@@ -81,12 +90,14 @@ export function createScreens(handlers) {
         title.style.color = THEME.accent;
         body.textContent = TEXT.gameSubtitle;
         record.textContent = "";
-        setKeyText(hint, view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint);
+        setKeyText(begin, view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint);
       }
       retryButton.style.display = giveUpButton.style.display = view.retry ? "inline-block" : "none";
       scores.style.display = view.retry ? "none" : "block"; // まだ記録していない
       fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
-      dexButton.style.display = guideButton.style.display = ended ? "none" : "inline-block";
+      begin.style.display = ended ? "none" : "inline-block";
+      actions.style.display = ended ? "none" : "flex";
+      hint.style.display = ended ? "block" : "none";
       log.style.display = ended ? "none" : "block";
       const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
       scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");

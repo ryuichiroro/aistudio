@@ -31,7 +31,7 @@ export function createPanel(parts) {
   const latest = document.createElement("div");
   latest.dataset.log = "latest";
   Object.assign(latest.style, {
-    position: "absolute", left: "0", right: "0", bottom: "0", padding: "2px 6px", pointerEvents: "none", background: THEME.overlay,
+    padding: "2px 6px", pointerEvents: "none", background: THEME.overlay,
     whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis",
   });
 

@@ -48,8 +48,8 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 /** 仲間のカード: 絵の倍率と HP バーの高さ（px）、余白・カードの間・行の高さ・名前と数字の文字の大きさ、名前の幅の目安（これより狭くなるなら数字を次の行へ）、効果の札の余白（GD 106 章） */
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 3, padding: "2px 4px", gap: "3px", lineHeight: "1.25", fontSize: "0.85em", nameWidth: "5.5em", chipPadding: "0 3px" });
 
-/** 操作の設定の保存と標準: 8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
+/** 操作の設定の保存と標準: 1 階のヒント、8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ tips: true, showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
 
 /** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
 export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });
@@ -258,9 +258,9 @@ export const TEXT = Object.freeze({
   giveUp: "やり直さずに終わる",
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
-  titleHint: "{Enter / }クリック・タップで開始",
+  titleHint: "はじめる{（Enter）}",
   /** @param {{ floor: number, level: number, turn: number }} s */
-  continueHint: (s) => `{Enter / }クリック・タップで続きから（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
+  continueHint: (s) => `続きから{（Enter）}（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
   newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",
