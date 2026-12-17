@@ -74,10 +74,7 @@ export function chooseLevel(draft, index) {
   }
   if (choice.pending.length === 0) return;
   const rng = createRng(draft.rngState);
-  const [next, ...rest] = choice.pending;
-  startChoice(draft, rng, next);
-  const started = /** @type {LevelChoice | null | undefined} */ (draft.levelChoice);
-  if (started) draft.levelChoice = { ...started, pending: rest };
+  for (const level of choice.pending) startChoice(draft, rng, level);
   draft.rngState = rng.getState();
 }
 

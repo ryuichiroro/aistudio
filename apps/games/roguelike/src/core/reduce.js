@@ -1,4 +1,5 @@
 // ゲームの状態遷移。純粋関数: 入力 state を変えず、同じ state と action からは同じ結果を返す。
+import { currentChoice } from "./choices.js";
 import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
 import { isDir, step } from "@kit/grid";
@@ -32,7 +33,6 @@ import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 export { createGame };
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-
 /**
  * プレイヤー。
  * @typedef {object} Player
@@ -51,10 +51,11 @@ export { createGame };
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
-
 /**
  * JSON にできるゲーム状態。
  * @typedef {object} GameState
+ * @property {import("./choices.js").ClassPick[]} [classQueue]
+ * @property {import("./allies.js").Offer[]} [offerQueue]
  * @property {number} seed 冒険のシード
  * @property {number} rngState 乱数の状態（@kit/rng）
  * @property {number} floor 階
@@ -104,7 +105,6 @@ export { createGame };
  * @property {import("./boss-ai.js").Candle[]} candles ボス部屋の燭台（燭台のボスの階だけ。ほかは空。GD 25 章）
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */
-
 /**
  * @typedef {{ type: "move", dir: Dir, pickup?: boolean, bump?: boolean }
  *   | { type: "wait" }
@@ -161,16 +161,17 @@ export function reduce(state, action) {
   if (state.status !== "playing") {
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
-  if (state.skillOffer) {
+  const choice = currentChoice(state);
+  if (choice === "learn") {
     if (action.type !== "learn") return state;
     return instant(state, (draft) => answerLearn(draft, action.forget));
   }
-  if (state.allyPick) return action.type === "allyPick" && canAnswerPick(state, action.index) ? instant(state, (draft) => answerAllyPick(draft, action.index)) : state; // GD 157 章
-  if (state.levelChoice) { // レベルアップの選択肢を選ぶまで、ほかの行動は無効（GD 47 章）
-    if (action.type !== "choose" || !state.levelChoice.options[action.index]) return state;
+  if (choice === "allyPick") return action.type === "allyPick" && canAnswerPick(state, action.index) ? instant(state, (draft) => answerAllyPick(draft, action.index)) : state; // GD 157 章
+  if (choice === "choose") { // レベルアップの選択肢を選ぶまで、ほかの行動は無効（GD 47 章）
+    if (action.type !== "choose" || !state.levelChoice?.options[action.index]) return state;
     return instant(state, (draft) => chooseLevel(draft, action.index));
   }
-  if (state.offer) {
+  if (choice === "recruit") {
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;
     const { replace } = action;
     if (action.eat && action.accept && replace !== undefined) {

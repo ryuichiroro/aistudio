@@ -1,4 +1,5 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
+import { queueOffer } from "./choices.js";
 import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RECRUIT } from "../data/rules.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -47,7 +48,7 @@ export function recruitLevel(playerLevel) {
 
 /**
  * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
- * 大ボス、まだ片割れが残っている中ボス、申し出が残っているときは判定しない（rng を進めない）。
+ * 大ボス、まだ片割れが残っている中ボスは判定しない（rng を進めない）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} m
@@ -56,7 +57,7 @@ export function rollRecruit(draft, rng, m) {
   const normal = recruitChance(m.species, draft.player.level, draft.recruitBonus + partySpecial(draft, "recruit") + passiveAmount(draft.player, "recruit"));
   const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : draft.allies.length === 0 ? Math.min(RECRUIT.max, normal * RECRUIT.aloneRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
   const lord = m.lair !== undefined; // ぬし専用モンスターは必ず（ほかの申し出より先に。GD 91 章）
-  if (!lord && (chance <= 0 || draft.offer || (m.home && draft.monsters.some((o) => o !== m && o.home)))) return;
+  if (!lord && (chance <= 0 || (m.home && draft.monsters.some((o) => o !== m && o.home)))) return;
   const charmed = draft.charm === true && !m.nushi && !m.home; // なつき団子: 次に倒した普通の敵（GD 40 章）
   if (charmed) draft.charm = false;
   if (!rng.chance(charmed || lord ? 1 : chance)) return;
@@ -67,7 +68,7 @@ export function rollRecruit(draft, rng, m) {
     const id = rollLearn(rng, m.species, l, skills);
     if (id) skills.push({ id, cd: 0 });
   }
-  draft.offer = { species: m.species, level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills, ...(m.nushi ? { nushi: true, title: m.title } : {}) };
+  queueOffer(draft, { species: m.species, level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills, ...(m.nushi ? { nushi: true, title: m.title } : {}) }, lord);
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 
@@ -114,7 +115,10 @@ export function canAnswer(state, accept, replaceId) {
 export function answerOffer(draft, accept, replaceId) {
   const offer = draft.offer;
   if (!offer) return;
-  draft.offer = null;
+  const [next, ...rest] = draft.offerQueue ?? [];
+  draft.offer = next ?? null;
+  if (rest.length) draft.offerQueue = rest;
+  else delete draft.offerQueue;
   const ally = allyFromOffer(draft, offer);
   const name = monsterName(ally);
   if (!accept) { pushLog(draft, MESSAGES.recruitDecline(name)); return; }

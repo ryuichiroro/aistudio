@@ -42,6 +42,7 @@ export function createAllyGrowth() {
       if (held || lastHeld) for (const s of shown.values()) s.until = until;
       last = state;
       lastHeld = held;
+      element.style.display = held ? "none" : "flex";
       clean();
     },
   };

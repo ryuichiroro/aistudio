@@ -98,7 +98,7 @@ const screen = createRenderer(root, {
   onAnswer: (accept) => commands.answer(accept),
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => dispatch({ type: "choose", index }),
-  onLearn: (forget) => dispatch(state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
+  onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
   onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
@@ -129,7 +129,7 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !state.skillOffer && !state.levelChoice && !state.allyPick && !view.foot && !view.levelUp,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp,
 });
 const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; controlStore.save(settings); redraw(); }, phone, () => title.rename(), () => { closePanels(); view.soundOpen = false; clock.pause(); title.leave(); });
 
@@ -256,6 +256,7 @@ function handleInput(input) {
     else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
     return;
   }
+  if (state.offer && input.type !== "close" && input.type !== "confirm") return;
   switch (input.type) {
     case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
     case "map": closeMenus(); view.mapOpen = true; redraw(); return;

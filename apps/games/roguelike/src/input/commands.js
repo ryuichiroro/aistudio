@@ -192,7 +192,7 @@ export function createCommands(ctx) {
      * @param {KeyAction} input
      */
     learnInput(input) {
-      if (ctx.state().allyPick) { if (input.type === "slot") ctx.dispatch({ type: "allyPick", index: input.index }); else if (input.type === "close") ctx.dispatch({ type: "allyPick", index: null }); return; } // GD 157 章
+      if (!ctx.state().skillOffer && ctx.state().allyPick) { if (input.type === "slot") ctx.dispatch({ type: "allyPick", index: input.index }); else if (input.type === "close") ctx.dispatch({ type: "allyPick", index: null }); return; } // GD 157 章
       if (!ctx.state().skillOffer) { if (input.type === "slot") ctx.dispatch({ type: "choose", index: input.index }); return; }
       if (input.type === "slot") ctx.dispatch({ type: "learn", forget: input.index });
       else if (input.type === "close") ctx.dispatch({ type: "learn", forget: null });

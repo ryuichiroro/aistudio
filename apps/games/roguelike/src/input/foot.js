@@ -1,4 +1,5 @@
 // 足元の画面の選択肢（GD 26.2・26.3）。DOM を使わない。表示は ui/foot.js、入力の振り分けは main.js。
+import { currentChoice } from "../core/choices.js";
 import { EQUIP_SLOTS, RECRUIT } from "../data/rules.js";
 import { itemById, withCount } from "../data/items.js";
 import { TEXT } from "../data/view.js";
@@ -84,7 +85,7 @@ export function asksFoot(prev, next, action) {
  * @returns {boolean}
  */
 export function awaitsAnswer(state) {
-  return state.skillOffer !== null || Boolean(state.levelChoice) || Boolean(state.allyPick) || state.offer !== null || state.stairsPrompt;
+  return currentChoice(state) !== null;
 }
 
 /**

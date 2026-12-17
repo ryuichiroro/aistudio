@@ -1,4 +1,5 @@
 // 仲間のクラスとスキルの選択（GD 157 章）: 仲間になったときのクラス選び、3 つ目からのスキルの 2 択、タンクの狙われやすさ。draft を書き換える。
+import { advanceClass, queueClass } from "./choices.js";
 import { createRng } from "@kit/rng";
 import { CLASSES, CLASS_RULES, CLASS_TEXT, classById } from "../data/classes.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
@@ -33,7 +34,7 @@ export function startAllyPicks(draft, ally) {
     picks += 1;
   }
   if (picks > 0) ally.picks = picks;
-  draft.allyPick = { who: ally.id, kind: "class" };
+  queueClass(draft, { who: ally.id, kind: "class" });
 }
 
 /**
@@ -68,6 +69,7 @@ export function skillCandidates(rng, ally) {
  * @param {Rng} [rng]
  */
 export function nextAllyPick(draft, rng) {
+  advanceClass(draft);
   if (draft.allyPick || draft.skillOffer) return;
   const own = rng ?? createRng(draft.rngState);
   for (const ally of draft.allies) {

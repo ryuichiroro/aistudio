@@ -1,4 +1,5 @@
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
+import { currentChoice } from "../core/choices.js";
 import { HERO_START_FACING } from "../data/sprites/index.js";
 import { THEME, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
@@ -232,12 +233,13 @@ export function createRenderer(root, handlers) {
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
       levelUp.update(view.levelUp);
-      growth.update(state, held || Boolean(state.levelChoice));
-      offer.update(state, held || view.compare !== null);
+      const front = held ? null : currentChoice(state);
+      growth.update(state, held || front !== null || view.foot !== null);
+      offer.update(state, front !== "recruit" || view.compare !== null);
       overlay.update(state, view);
-      stairs.update(held ? { ...state, stairsPrompt: false } : state);
-      learn.update(state, held);
-      choice.update(state, held);
+      stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
+      learn.update(state, front !== "learn" && front !== "allyPick");
+      choice.update(state, front !== "choose");
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);

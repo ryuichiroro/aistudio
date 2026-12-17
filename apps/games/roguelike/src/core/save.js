@@ -36,6 +36,8 @@ export function isSavedGame(v) {
   if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
   if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => PASSIVES.some((q) => q.id === id))))) return false;
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
+  if (v.classQueue !== undefined && (!v.allyPick || !Array.isArray(v.classQueue) || !v.classQueue.every(p => obj(p) && p.kind === "class" && int(p.who)))) return false;
+  if (v.offerQueue !== undefined && (!v.offer || !Array.isArray(v.offerQueue) || !v.offerQueue.every(o => obj(o) && typeof o.species === "string" && Array.isArray(o.skills) && obj(o.ivs)))) return false;
   if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
   if (!Array.isArray(v.candles) || !v.candles.every((c) => obj(c) && int(c.x) && int(c.y) && typeof c.lit === "boolean")) return false;
   if (!(v.spawned === undefined || (obj(v.spawned) && Object.values(v.spawned).every((n) => typeof n === "number" && n >= 0)))) return false;

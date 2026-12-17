@@ -33,7 +33,7 @@ export function createLearnDialog(handlers, tooltip) {
   return {
     element,
     update(state, hidden) {
-      const pick = state.status === "playing" && !hidden ? state.allyPick : null;
+      const pick = state.status === "playing" && !hidden && !state.skillOffer ? state.allyPick : null;
       if (pick) { // 仲間のクラスかスキルの選択（GD 157 章）
         const key = JSON.stringify(pick);
         element.style.display = "flex";

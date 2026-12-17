@@ -1,4 +1,5 @@
 // 1 ターンの流れ（GD 3 章）: プレイヤーの行動 → 仲間 → 敵 → ターンの終わりの処理。reduce.js から呼ぶ。
+import { nextAllyPick } from "./ally-class.js";
 import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
 import { ALLY, ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
@@ -92,6 +93,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") restockItems(draft, rng);
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
+  if (draft.status === "playing") nextAllyPick(draft, rng);
   draft.rngState = rng.getState();
   keepCheckpoint(draft, state);
   return draft;

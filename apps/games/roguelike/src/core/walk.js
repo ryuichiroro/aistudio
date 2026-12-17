@@ -1,4 +1,5 @@
 // クリックでの自動移動（GD 17.2）: 次の 1 歩の向きと、止まる理由。1 歩ずつ普通の move として進める（ui がくり返す）。
+import { currentChoice } from "./choices.js";
 import { canRest } from "./rest.js";
 import { DIRECTIONS, delta, toIndex } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
@@ -65,7 +66,7 @@ export function walkStep(state, walk) {
  * @returns {WalkStop | null}
  */
 export function walkStop(prev, next, walk) {
-  if (next.status !== "playing" || next.offer || next.skillOffer || next.levelChoice || next.stairsPrompt) return "prompt";
+  if (next.status !== "playing" || currentChoice(next)) return "prompt";
   if (next.player.hp < prev.player.hp) return "damage";
   if (next.events.some((e) => e.kind === "danger")) return "enemy"; // ぬし専用モンスターの住みかが近い（GD 91 章）
   const p = next.player;
