@@ -3,8 +3,10 @@ import { heroName } from "./hero-name.js";
 import { itemById } from "../data/items.js";
 import { RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { allyFromOffer, freeCellNear } from "./allies.js";
-import { playerPower } from "./effective.js";
+import { allyFromOffer, freeCellNear, recruitLevel } from "./allies.js";
+import { queueClass } from "./choices.js";
+import { expForNext } from "./progress.js";
+import { allyPower, playerPower } from "./effective.js";
 import { monsterName } from "./monster.js";
 import { takeOne } from "./bag.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -56,7 +58,21 @@ export function lostAllies(state) {
 }
 
 /**
- * 倒れた仲間 old を、主人公のそばへ HP が最大の rate 倍で戻す（Lv・経験値・スキル・作戦はそのまま、装備なし）。墓は消える。
+ * 復活時は加入と同じ Lv に合わせ、累計経験値をその Lv の下限にする。覚えたスキルは残す。
+ * @param {GameState} draft
+ * @param {import("./monster.js").Ally} ally
+ * @param {number} rate 最大 HP に対する回復割合
+ */
+export function reviveAlly(draft, ally, rate) {
+  delete ally.role;
+  ally.level = recruitLevel(draft.player.level);
+  ally.exp = expForNext(ally.level - 1);
+  ally.hp = Math.max(1, Math.floor(allyPower(ally).hp * rate));
+  queueClass(draft, { who: ally.id, kind: "class", rate, initialHp: ally.hp });
+}
+
+/**
+ * 倒れた仲間 old を、主人公のそばへ HP が最大の rate 倍で戻す（スキル・作戦はそのまま、装備なし）。墓は消える。
  * @param {GameState} draft
  * @param {import("./monster.js").Ally} old
  * @param {number} rate
@@ -66,12 +82,13 @@ export function bringBack(draft, old, rate) {
   const at = freeCellNear(draft, draft.player);
   if (!at) return null;
   const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
-  Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), exp: old.exp, useSkills: old.useSkills, tactic: old.tactic, hp: Math.max(1, Math.floor(ally.hp * rate)) });
+  Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), useSkills: old.useSkills, tactic: old.tactic });
   draft.nextId += 1;
   draft.lost = lostAllies(draft).filter((a) => a.id !== old.id);
   if (draft.fallen?.id === old.id) draft.fallen = null;
   if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id);
   draft.allies.push(ally);
+  reviveAlly(draft, ally, rate);
   pushEvent(draft, { kind: "effect", at, effect: "warp" });
   return ally;
 }

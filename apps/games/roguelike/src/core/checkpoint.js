@@ -1,5 +1,6 @@
 // 倒れたときのやり直し（GD 96 章）: 道しるべに触れるたびに、そのときの冒険を丸ごと覚え、倒れたら 1 回の冒険で 1 度だけそこへ戻れる。
 import { MESSAGES } from "../data/messages.js";
+import { lostAllies, reviveAlly } from "./revive.js";
 import { copyState } from "./copy.js";
 import { distance } from "./body.js";
 import { allyPower, playerPower } from "./effective.js";
@@ -43,7 +44,12 @@ export function retry(state) {
   const { name: _, ...player } = draft.player;
   draft.player = { ...player, ail: noAilments(), ...(state.player.name === undefined ? {} : { name: state.player.name }) };
   draft.player.hp = playerPower(draft).hp;
-  for (const a of draft.allies) { a.ail = noAilments(); a.hp = allyPower(a).hp; }
+  const fallen = lostAllies(state);
+  for (const a of draft.allies) {
+    a.ail = noAilments();
+    if (fallen.some((old) => old.id === a.id)) reviveAlly(draft, a, 1);
+    else a.hp = allyPower(a).hp;
+  }
   draft.checkpoint = null;
   draft.rngState = state.rngState;
   pushLog(draft, MESSAGES.retried);

@@ -2,6 +2,7 @@
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
+import { reviveAlly } from "./revive.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -43,7 +44,9 @@ export function riseAgain(draft, unit, maxHp, name) {
   const rate = talentAmount(unit, "rebirth");
   if (rate === 0 || unit.reborn) return false;
   unit.reborn = true;
-  unit.hp = Math.max(1, Math.floor(maxHp * rate));
+  const ally = draft.allies.find((a) => a === unit);
+  if (ally) reviveAlly(draft, ally, rate);
+  else unit.hp = Math.max(1, Math.floor(maxHp * rate));
   unit.ail = { sleep: 0, poison: 0, bind: 0 };
   pushLog(draft, TALENT_TEXT.rebirth(name));
   pushEvent(draft, { kind: "effect", at: { x: unit.x, y: unit.y }, effect: "boost" });

@@ -54,6 +54,8 @@ test("暁のよみがえり: 1 度だけ半分の HP で立ち上がる。仲間
   assert.deepEqual([d.monsters.length, d.kills], [0, 1]);
   hurtParty(d, ally, 999);
   assert.deepEqual([d.allies.length, ally.hp, ally.reborn], [1, Math.floor(allyPower(ally).hp / 2), true]);
+  assert.equal(d.allyPick?.who, ally.id);
+  assert.equal(ally.level, Math.max(1, d.player.level - 1));
   const next = copyState(d);
   enterFloor(next, createRng(3));
   assert.equal(next.allies[0].reborn, undefined);

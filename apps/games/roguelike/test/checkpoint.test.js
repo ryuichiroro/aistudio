@@ -54,6 +54,30 @@ test("最後に触れた道しるべの時点へ、全回復して戻る。1 度
   assert.equal(canRetry(die(again)), false);
 });
 
+test("道しるべから再開時、倒れた 2 体だけ Lv29 で順にクラスを選び直す", () => {
+  const s = fromAscii(["###########", "#@..MMU...#", "#.........#", "###########"]);
+  s.player.level = 30;
+  for (const a of s.allies) a.role = "tank";
+  const dead = structuredClone(s);
+  dead.checkpoint = s;
+  hurtParty(dead, dead.allies[0], 99999);
+  hurtParty(dead, dead.allies[0], 99999);
+  let back = retry(die(dead));
+  assert.deepEqual(back.allies.map(a => a.level), [29, 29, 1]);
+  assert.deepEqual(back.allies.map(a => a.role), [undefined, undefined, "tank"]);
+  for (const [i, index] of [1, 2].entries()) {
+    assert.equal(back.allyPick?.who, s.allies[i].id);
+    back = reduce(back, { type: "allyPick", index });
+    const a = back.allies[i];
+    const expected = allyPower({ ...s.allies[i], level: 29, role: i === 0 ? "attacker" : "support" });
+    assert.deepEqual(allyPower(a), expected);
+    assert.equal(a.hp, expected.hp);
+    assert.equal(back.turn, s.turn);
+  }
+  assert.ok(!back.allyPick);
+  assert.equal(s.allies[0].role, "tank");
+});
+
 test("乗り直しても覚え直す。乗ったまま待つだけでは変えない", () => {
   const first = move(setup(), "e");
   const waited = reduce(first, { type: "wait" });

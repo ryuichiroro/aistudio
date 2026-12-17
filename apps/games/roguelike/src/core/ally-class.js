@@ -16,7 +16,7 @@ import { allyPower } from "./effective.js";
 /** @typedef {import("@kit/grid").Point} Point */
 /**
  * 仲間の選択待ち（state.allyPick。任意）: class はクラスを選ぶ、skill は options のスキルから 1 つ選ぶ（選ばないこともできる）。
- * @typedef {{ who: number, kind: "class" } | { who: number, kind: "skill", options: string[] }} AllyPick
+ * @typedef {{ who: number, kind: "class", rate?: number, initialHp?: number } | { who: number, kind: "skill", options: string[] }} AllyPick
  */
 
 /**
@@ -84,7 +84,7 @@ export function nextAllyPick(draft, rng) {
 }
 
 /**
- * 選択待ちに答える（ターンを使わない）。class は index 番目のクラスにして HP を満タンに。skill は index 番目を覚える（枠が埋まっていれば忘れるものを選ぶ待ちへ）。
+ * 選択待ちに答える（ターンを使わない）。class は index 番目のクラスにして HP を再計算。skill は index 番目を覚える（枠が埋まっていれば忘れるものを選ぶ待ちへ）。
  * index が null ならスキルを選ばない（クラスは選ぶまで閉じない）。答えたら次の待ちを出す。
  * @param {GameState} draft
  * @param {number | null} index
@@ -96,8 +96,12 @@ export function answerAllyPick(draft, index) {
   if (pick.kind === "class") {
     const role = index === null ? null : CLASSES[index];
     if (!role) return;
+    const full = ally.hp === allyPower(ally).hp;
     ally.role = role.id;
-    ally.hp = allyPower(ally).hp;
+    const max = allyPower(ally).hp;
+    // 復活から選択までの被弾・回復量はそのまま残す。
+    const delta = ally.hp - (pick.initialHp ?? ally.hp);
+    ally.hp = full ? max : Math.min(max, Math.max(1, Math.floor(max * (pick.rate ?? 1)) + delta));
     pushLog(draft, CLASS_TEXT.classChosen(monsterName(ally), role.name));
   } else {
     const id = index === null ? undefined : pick.options[index];

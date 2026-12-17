@@ -9,6 +9,7 @@ import { canPickUp, itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { canRest, needsRest, restAllowed } from "../core/rest.js";
+import { recruitLevel } from "../core/allies.js";
 import { lostAllies } from "../core/revive.js";
 import { canSwap, canWear, footInBag } from "../core/footing.js";
 
@@ -158,7 +159,7 @@ function restOptions(state, step) {
   const lost = lostAllies(state);
   if (step === "revive") {
     return [
-      ...lost.toReversed().map((a) => ({ label: PLAY_TEXT.reviveOption(monsterName(a), a.level, rankOf(a.ivs)), disabled: !restAllowed(state, a.id), action: /** @type {Action} */ ({ type: "rest", ally: a.id }) })),
+      ...lost.toReversed().map((a) => ({ label: PLAY_TEXT.reviveOption(monsterName(a), recruitLevel(state.player.level), rankOf(a.ivs)), disabled: !restAllowed(state, a.id), action: /** @type {Action} */ ({ type: "rest", ally: a.id }) })),
       { label: TEXT.footBack, disabled: false, back: true },
     ];
   }

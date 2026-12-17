@@ -52,13 +52,16 @@ test("回復で満腹度も 30 戻る（最大まで）。HP が減っていな�
   assert.ok(reduce(s, { type: "rest", ally: lostAllies(s)[0].id }).player.satiety <= 20, "よみがえらせるほうでは戻らない");
 });
 
-test("よみがえらせる: Lv とスキルはそのまま、HP は半分で戻り、墓も候補も消える", () => {
+test("よみがえらせる: 最低 Lv 1 でスキルはそのまま、HP は半分で戻り、墓も候補も消える", () => {
   const s = fell(setup());
   const old = lostAllies(s)[0];
+  old.level = 12;
   assert.equal(s.graves?.length, 1);
   const next = reduce(s, { type: "rest", ally: old.id });
   const back = next.allies[0];
-  assert.deepEqual([back.species, back.level, back.ivs, back.skills.map((k) => k.id)], [old.species, old.level, old.ivs, old.skills.map((k) => k.id)]);
+  assert.deepEqual([back.species, back.level, back.ivs, back.skills.map((k) => k.id)], [old.species, 1, old.ivs, old.skills.map((k) => k.id)]);
+  assert.equal(next.allyPick?.kind, "class");
+  assert.equal(back.exp, 0);
   assert.equal(back.hp, Math.max(1, Math.floor(allyPower(back).hp * WAYPOINTS.reviveHp)));
   assert.deepEqual([lostAllies(next), next.fallen, next.graves], [[], null, []]);
   assert.equal(canRest(next), false);

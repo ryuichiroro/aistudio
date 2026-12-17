@@ -55,6 +55,8 @@ export function classById(id) {
 /** クラスとスキルの選択の文言（ログと選ぶ画面） */
 export const CLASS_TEXT = Object.freeze({
   /** @param {string} name */
+  reviveTitle: (name) => `${name}がよみがえった。クラスを選び直してください`,
+  /** @param {string} name */
   classTitle: (name) => `${name}が仲間になった。クラスを選んでください`,
   /** @param {string} name @param {string} cls */
   classChosen: (name, cls) => `${name}は${cls}になった。`,
