@@ -24,6 +24,7 @@
 - `npm test [-- <名前>]` … テスト。成功時 1 行、失敗時は失敗箇所のみ
 - `npm run check` … tsc(checkJs)。出力方針は test と同じ
 - `npm run sync` … import map を生成
+- `npm run ai` … Windows Terminal を 2 画面で開く（左 Claude Code・右 Codex）
 - `npm run balance` … ローグライクの自動プレイで `docs/BALANCE.md` の計測の部分を作り直す
 
 ## 規約
