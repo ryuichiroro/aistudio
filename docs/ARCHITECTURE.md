@@ -187,3 +187,8 @@
 - 2026-12-15 roguelike: タンクの狙われやすさは、敵が相手を選ぶときの距離から taunt を引く（乱数を使わない）。クラスの伸びは成長率の倍率で、Lv1 の能力は変わらない
 - 2026-12-15 roguelike: 授けの石のパッシブ選択は levelChoice を使い回し、level に PASSIVE_FINDS.level（0）を入れて見分ける。レベルアップの選択と重なっても pending の列で続けて出せる
 - 2026-12-15 roguelike: ダンジョンごとの「1 階あたりの平均」は data/passives.js の PASSIVE_FINDS に段（from の階から）で持つ。今の冒険は current のダンジョン。まだ無いダンジョンの値も先に置いておき、作るときに current を切り替える
+- 2026-12-18 roguelike: 選択は既存の保存枠と追加の classQueue・offerQueue を優先キューとして扱い、表示と reduce は currentChoice で同じ先頭を使う。派生した入れ替えを先に解決し、仲間の習得候補は順番が来てから抽選する
+- 2026-12-18 roguelike: 復活は reviveAlly で加入時と同じ Lv・その Lv の累計経験値下限に合わせ、スキルを残す。クラス補正は role を置き換えて再計算し、復活後の HP の増減を引き継ぐ
+- 2026-12-18 roguelike: ヴィンナギの両形態は丸めで 1 減るのを避けるため、種族データの finalHpRate を最大 HP の四捨五入後に掛ける
+- 2026-12-18 roguelike: 通常攻撃と攻撃スキルの直接命中は partyDamage と partyHit を通す。追加・継続ダメージは効果を再判定せず、巻き込みは同じ技で同じ敵に重ならないようにする
+- 2026-12-18 roguelike: 援護は ALLY_MOVE.supportRows の長さを越せる味方の数とし、従来の倍率に列別の倍率を掛ける。通路の遠距離スキルに限って前衛の援護対象も射線判定に渡す
