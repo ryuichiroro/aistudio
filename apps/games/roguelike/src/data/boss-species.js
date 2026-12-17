@@ -87,13 +87,13 @@ export const BOSS_SPECIES = Object.freeze([
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
   Object.freeze({
-    id: "nagihara", name: "嵐翼王ヴィンナギ", lineage: "bird",
+    id: "nagihara", finalHpRate: 2, name: "嵐翼王ヴィンナギ", lineage: "bird",
     base: Object.freeze({ hp: 96, atk: 22, def: 10, spd: 7, luk: 0 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
   Object.freeze({
-    id: "nagihara2", name: "綿雲王ヴィンナギ", lineage: "bird",
+    id: "nagihara2", finalHpRate: 2, name: "綿雲王ヴィンナギ", lineage: "bird",
     base: Object.freeze({ hp: 96, atk: 23, def: 9, spd: 9, luk: 0 }),
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,

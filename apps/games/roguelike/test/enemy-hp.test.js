@@ -27,9 +27,19 @@ test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごと�
   for (const m of foes) {
     const plain = monsterStats({ ...m, hpRate: undefined });
     const now = monsterStats(m);
-    assert.equal(now.hp, Math.round(plain.hp * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 4 : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
+    const final = m.species === "nagihara" ? 2 : 1;
+    assert.equal(now.hp, final * Math.round(plain.hp / final * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 4 : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
     assert.equal(m.hp, now.hp, "満タンで現れる");
     assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
+  }
+});
+
+test("ヴィンナギの両形態は端数処理後の最大 HP と初期 HP が従来の 2 倍", () => {
+  for (const species of ["nagihara", "nagihara2"]) {
+    const m = createBoss({ ...at, species });
+    assert.deepEqual([m.hp, monsterStats(m).hp], [898 * 2, 898 * 2]);
+    const first = species === "nagihara";
+    assert.deepEqual(monsterStats(m), { hp: 1796, atk: first ? 42 : 44, def: first ? 19 : 17, spd: first ? 7 : 9, luk: 0 });
   }
 });
 

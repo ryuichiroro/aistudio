@@ -20,6 +20,7 @@ import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js
  * @property {number} recruitRate 仲間率（0〜1、P4 で使う）
  * @property {number} exp 経験値（P3 で使う）
  * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む。ボスは BOSS の設定で出す）
+ * @property {number} [finalHpRate] 四捨五入後の最大 HP に掛ける倍率
  * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
  * @property {readonly string[]} [themes] 出やすい景色の id（あればその景色にだけ出て、重みは SPAWN.nativeWeight。なければどの景色にも重み 1。GD 28 章）
  * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）

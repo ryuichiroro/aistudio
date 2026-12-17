@@ -179,13 +179,14 @@ export function monsterName(m) {
  * @returns {Stats}
  */
 export function monsterStats(m) {
-  const stats = computeStats(speciesById(m.species), m.ivs, m.level, classById(m.role)?.growth);
+  const species = speciesById(m.species);
+  const stats = computeStats(species, m.ivs, m.level, classById(m.role)?.growth);
   const scale = m.scale ?? 1;
   for (const k of STAT_KEYS) {
     const rate = scale * (k === "hp" || k === "atk" || k === "def" ? m.power ?? 1 : 1);
     if (rate !== 1) stats[k] = Math.floor(stats[k] * rate);
   }
-  stats.hp = Math.round(stats.hp * (m.hpRate ?? 1));
+  stats.hp = Math.round(stats.hp * (m.hpRate ?? 1)) * (species.finalHpRate ?? 1);
   stats.luk += m.luckUp ?? 0;
   return stats;
 }
