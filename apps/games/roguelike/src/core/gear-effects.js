@@ -1,5 +1,8 @@
-// 装備の特殊効果のうち、通常の攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
+// 装備の特殊効果のうち、攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
+import { heroName } from "./hero-name.js";
+import { ailHuntRate } from "./passive-effects.js";
+import { comboRate } from "./combo.js";
 import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { CLASS_RULES, classById } from "../data/classes.js";
 import { itemById } from "../data/items.js";
@@ -28,7 +31,7 @@ export function defFactor(equipment) {
 }
 
 /**
- * 狩人の鉈・王討ちの剣: 通常の攻撃のダメージに掛ける倍率（相手が普通の敵か、中ボス・ボス・ぬしか。着けていなければ 1）。
+ * 狩人の鉈・王討ちの剣: 攻撃のダメージに掛ける倍率（相手が普通の敵か、中ボス・ボス・ぬしか。着けていなければ 1）。
  * 背水の刀（HP が半分以下）と一番槍の羽根飾り（相手の HP が満タン）も掛ける。
  * @param {Equipment} equipment
  * @param {Monster} target
@@ -87,7 +90,7 @@ export function cooldownOf(unit, cooldown, steady = false, kind = "") {
 }
 
 /**
- * 通常の攻撃の会心率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。敵はぬしだけが会心を出す。
+ * 攻撃の会心率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。敵はぬしだけが会心を出す。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 攻撃する者
  * @returns {number} 0〜1
@@ -241,4 +244,14 @@ function specialItem(equipment, special) {
     if (kind && itemById(kind).special === special) return itemById(kind);
   }
   return null;
+}
+
+/** 味方の命中ごとに倍率・会心を一度適用する。
+ * @param {GameState} draft @param {Rng} rng @param {PartyUnit} unit @param {Monster} target
+ * @param {number} base @param {Readonly<import("../data/skills.js").Skill>} [skill]
+ */
+export function partyDamage(draft, rng, unit, target, base, skill) {
+  const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
+  const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target);
+  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft));
 }

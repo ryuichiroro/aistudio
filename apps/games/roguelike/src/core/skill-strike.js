@@ -1,19 +1,20 @@
 // スキルの攻撃が相手に当たったときの効果（GD 16・117 章）: ダメージ、吸収・状態異常・押し飛ばしと、連続攻撃・飛び込み・引き寄せ・反動・弱体など。使う判断は skill-ai.js。
 import { addBuff } from "./buffs.js";
-import { ailGuardRate, ailHuntRate } from "./passive-effects.js";
+import { ailGuardRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
-import { comboRate, skillHitRate } from "./combo.js";
+import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
-import { wardsAilments } from "./gear-effects.js";
+import { leech } from "./talents.js";
+import { defFactor, partyDamage, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
-import { damageEnemy, hurtParty, leadRate } from "./actions.js";
+import { partyHit, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
 
@@ -36,13 +37,14 @@ const HALF = 0.5;
  * @param {Unit} t
  * @param {Skill} skill
  * @param {boolean} isEnemy
+ * @param {Set<object>} [excluded] 巻き込みの対象外
  */
-export function strikeWith(draft, rng, user, t, skill, isEnemy) {
+export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new Set()) {
   if (skill.leap) leapTo(draft, user, t);
   let total = 0;
   let landed = false;
   for (let i = 0; i < (skill.hits ?? 1) && alive(draft, t) && t.hp > 0; i++) {
-    const damage = hitOnce(draft, rng, user, t, skill, isEnemy);
+    const damage = hitOnce(draft, rng, user, t, skill, isEnemy, excluded);
     if (draft.status !== "playing") return;
     if (damage === null) continue;
     landed = true;
@@ -65,23 +67,28 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy) {
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);
 }
 
-/** 1 回打つ。当たればダメージ（守りを数える前）、外れれば null @param {GameState} draft @param {Rng} rng @param {Unit} user @param {Unit} t @param {Skill} skill @param {boolean} isEnemy @returns {number | null} */
-function hitOnce(draft, rng, user, t, skill, isEnemy) {
+/** 1 回打つ。当たればダメージ（守りを数える前）、外れれば null @param {GameState} draft @param {Rng} rng @param {Unit} user @param {Unit} t @param {Skill} skill @param {boolean} isEnemy @param {Set<object>} excluded @returns {number | null} */
+function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const name = nameOf(draft, t);
   const lead = !isEnemy && user !== draft.player ? leadRate(draft) : 1;
   const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
   const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
   const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge;
-  const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), unitPower(draft, t).def, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
+  const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1);
+  const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
   const hit = roll.hit;
-  const damage = hit && !isEnemy ? Math.floor(roll.damage * comboRate(draft, /** @type {Monster} */ (t), skill) * ailHuntRate(draft, user, /** @type {Monster} */ (t))) : hit ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t))) : roll.damage; // 状態異常の敵とのダメージ（GD 158 章）
+  const damage = !hit ? 0 : isEnemy
+    ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t)))
+    : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill);
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
   if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
-  if (isEnemy) hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
-  else damageEnemy(draft, rng, /** @type {Monster} */ (t), damage, /** @type {Ally} */ (user));
+  if (isEnemy) {
+    hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
+    leech(draft, /** @type {Monster} */ (user), damage, unitPower(draft, user).hp, nameOf(draft, user));
+  } else partyHit(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), damage, excluded);
   return damage;
 }
 

@@ -25,11 +25,11 @@ import { LORD_GEAR } from "./lord-gear.js";
  * @typedef {"slowHunger" | "regen" | "recruit" | "drain" | "poisonHit" | "crit" | "armorBreak" | "thorns" | "evade" | "ailWard" | "expUp" | "endure" | "hunter" | "slayer" | "haste"
  *   | "sleepHit" | "bindHit" | "doubleHit" | "desperate" | "cleave" | "shell" | "bindBack" | "resolve" | "counter" | "killHeal" | "potionUp" | "firstStrike" | "leadUp" | "skillUp"} Special
  * 装備の特殊効果（量は amount）。slowHunger: 満腹度の減りが 1/amount（パーティの誰が着けてもよい） / regen: 自然回復 amount 倍 / recruit: 仲間率 +amount /
- * （P16・通常の攻撃だけ）drain: 与えたダメージの amount 倍を回復 / poisonHit: amount の確率で相手を turns ターン毒に / crit: amount の確率でダメージ 2 倍 / armorBreak: 相手の防御を amount 割だけ無視 /
+ * （P16・攻撃スキルも含む）drain: 与えたダメージの amount 倍を回復 / poisonHit: amount の確率で相手を turns ターン毒に / crit: amount の確率でダメージ 2 倍 / armorBreak: 相手の防御を amount 割だけ無視 /
  * （P16・敵の通常の攻撃に）thorns: 受けたダメージの amount 倍を返す / evade: amount の確率でかわす /
  * ailWard: 状態異常にならない / expUp: 得る経験値 ×amount / endure: HP が最大の amount 以上あれば、倒れるほどの一撃を HP 1 で耐える /
- * （P33b。hunter・slayer は通常の攻撃だけ）hunter: 普通の敵へのダメージ ×amount / slayer: 中ボス・大ボス・ぬしへのダメージ ×amount / haste: スキルのクールタイム −amount（最低 1） /
- * （GD 70 章・通常の攻撃だけ）sleepHit・bindHit: amount の確率で相手を turns（強敵は strongTurns）ターン眠り・足止めに / doubleHit: ダメージの amount 倍でもう一度 / desperate: HP が半分以下ならダメージ ×amount /
+ * （P33b。hunter・slayer は攻撃スキルも含む）hunter: 普通の敵へのダメージ ×amount / slayer: 中ボス・大ボス・ぬしへのダメージ ×amount / haste: スキルのクールタイム −amount（最低 1） /
+ * （GD 70 章・攻撃スキルも含む）sleepHit・bindHit: amount の確率で相手を turns（強敵は strongTurns）ターン眠り・足止めに / doubleHit: ダメージの amount 倍でもう一度 / desperate: HP が半分以下ならダメージ ×amount /
  * cleave: 隣のほかの敵にもダメージの amount 倍 / firstStrike: HP が満タンの敵へのダメージ ×amount /
  * （敵の通常の攻撃に）shell: HP が満タンなら受けるダメージ −amount / resolve: HP が半分以下なら −amount / bindBack: 受けると amount の確率で相手を足止め / counter: 外れると攻撃 ×amount で反撃 /
  * killHeal: 敵を倒すと最大 HP の amount 倍を回復 / potionUp: 量の決まった回復アイテム ×amount（誰が着けてもよい） / leadUp: 仲間の攻撃とスキル +amount（誰が着けてもよい） / skillUp: 攻撃するスキル +amount
@@ -93,11 +93,11 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "banishcard", name: "払い札", description: "見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす", effect: "banish", amount: 0, weight: 4, rarity: "legendary" }),
   Object.freeze({ id: "oldnotes", name: "古老の手記", description: "読むと経験値を得る（今の Lv から次の Lv までの幅の 80%。仲間にも使える）", effect: "exp", amount: 0.8, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "growdrop", name: "育ての雫", description: "仲間全員が経験値を得る（それぞれ、今の Lv から次の Lv までの幅の 80%）", effect: "allyExp", amount: 0.8, weight: 3, rarity: "legendary" }),
-  // P16 で足した装備（GD 19 章）。特殊効果は通常の攻撃（と敵の通常の攻撃）にだけ効く
-  Object.freeze({ id: "fangknife", name: "吸い牙の小刀", description: "武器。攻撃 +4。通常の攻撃で与えたダメージの 25% を回復する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 4 }), special: "drain", amount: 0.25, weight: 4, rarity: "rare" }),
-  Object.freeze({ id: "venomsickle", name: "毒草の鎌", description: "武器。攻撃 +5。通常の攻撃が当たると 30% で相手を 4 ターン毒にする", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 5 }), special: "poisonHit", amount: 0.3, turns: 4, weight: 4, rarity: "rare" }),
-  Object.freeze({ id: "thunderspear", name: "雷鳴の槍", description: "武器。攻撃 +8。通常の攻撃が 20% で 2 倍のダメージになる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 8 }), special: "crit", amount: 0.2, weight: 3, rarity: "legendary" }),
-  Object.freeze({ id: "starsplitter", name: "星砕きの斧", description: "武器。攻撃 +16。通常の攻撃で相手の防御を 70% 無視する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 16 }), special: "armorBreak", amount: 0.7, weight: 1, rarity: "epic" }),
+  // P16 で足した装備（GD 19 章）。攻める効果は攻撃スキルにも効く
+  Object.freeze({ id: "fangknife", name: "吸い牙の小刀", description: "武器。攻撃 +4。攻撃で与えたダメージの 25% を回復する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 4 }), special: "drain", amount: 0.25, weight: 4, rarity: "rare" }),
+  Object.freeze({ id: "venomsickle", name: "毒草の鎌", description: "武器。攻撃 +5。攻撃が当たると 30% で相手を 4 ターン毒にする", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 5 }), special: "poisonHit", amount: 0.3, turns: 4, weight: 4, rarity: "rare" }),
+  Object.freeze({ id: "thunderspear", name: "雷鳴の槍", description: "武器。攻撃 +8。攻撃が 20% で 2 倍のダメージになる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 8 }), special: "crit", amount: 0.2, weight: 3, rarity: "legendary" }),
+  Object.freeze({ id: "starsplitter", name: "星砕きの斧", description: "武器。攻撃 +16。攻撃で相手の防御を 70% 無視する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 16 }), special: "armorBreak", amount: 0.7, weight: 1, rarity: "epic" }),
   Object.freeze({ id: "thorncloak", name: "茨の外套", description: "防具。防御 +4。敵の通常の攻撃で受けたダメージの 30% を返す", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 4 }), special: "thorns", amount: 0.3, weight: 4, rarity: "rare" }),
   Object.freeze({ id: "mistrobe", name: "霧織りの衣", description: "防具。防御 +3。敵の通常の攻撃を 15% でかわす", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), special: "evade", amount: 0.15, weight: 4, rarity: "rare" }),
   Object.freeze({ id: "dragonmail", name: "竜骨の鎧", description: "防具。防御 +16、最大 HP +30。状態異常にならない", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 16, hp: 30 }), special: "ailWard", amount: 1, weight: 1, rarity: "epic" }),
@@ -109,8 +109,8 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "charmdango", name: "なつき団子", description: "次に倒した敵が必ず仲間になりたがる（ぬし・中ボス・ボスを除く）", effect: "charm", amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "homebell", name: "帰り鈴", description: "いちばん最後に倒れた仲間を HP 50% で呼び戻す（仲間に空きがあるとき）", effect: "callback", amount: 0.5, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "lifelamp", name: "命つなぎの灯", description: "持っているだけでよい。倒れたとき一度だけ HP 50% で立ち上がる（使うと消える）", effect: "revive", amount: 0.5, weight: 1, rarity: "epic" }),
-  Object.freeze({ id: "hatchet", name: "狩人の鉈", description: "武器。攻撃 +4。通常の攻撃で普通の敵へのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 4 }), special: "hunter", amount: 1.3, weight: 4, rarity: "rare" }),
-  Object.freeze({ id: "kingblade", name: "王討ちの剣", description: "武器。攻撃 +6。通常の攻撃で中ボス・ボス・ぬしへのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), special: "slayer", amount: 1.3, weight: 3, rarity: "legendary" }),
+  Object.freeze({ id: "hatchet", name: "狩人の鉈", description: "武器。攻撃 +4。攻撃で普通の敵へのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 4 }), special: "hunter", amount: 1.3, weight: 4, rarity: "rare" }),
+  Object.freeze({ id: "kingblade", name: "王討ちの剣", description: "武器。攻撃 +6。攻撃で中ボス・ボス・ぬしへのダメージが 1.3 倍になる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), special: "slayer", amount: 1.3, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "swiftsocks", name: "疾風の足袋", description: "装飾。速さ +4（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）", effect: "equip", slot: "accessory", bonus: Object.freeze({ spd: 4 }), amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "hourring", name: "時縮めの指輪", description: "装飾。着けた者のスキルのクールタイムが 1 短くなる（最低 1）", effect: "equip", slot: "accessory", special: "haste", amount: 1, weight: 3, rarity: "legendary" }),
   // 運が上がる装飾（GD 54 章。説明の % は LUCK から）

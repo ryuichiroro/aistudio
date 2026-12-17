@@ -183,6 +183,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   slot.cd = cooldownOf(user, skill.cooldown + foeGuard.cooldown, skill.steady, skill.kind);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
+  const excluded = new Set(/** @type {object[]} */ (choice.targets));
   for (const t of choice.targets) {
     const name = nameOf(draft, t);
     switch (skill.kind) {
@@ -218,7 +219,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
       default: {
         if (!alive(draft, t)) continue; // 先の相手への効果で、もう倒れている
-        strikeWith(draft, rng, user, t, skill, isEnemy);
+        strikeWith(draft, rng, user, t, skill, isEnemy, excluded);
         if (draft.status !== "playing") return;
       }
     }

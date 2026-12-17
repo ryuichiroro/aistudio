@@ -1,11 +1,11 @@
 // 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
 import { heroName } from "./hero-name.js";
-import { ailGuardRate, ailHuntRate, harvest, leechHeal } from "./passive-effects.js";
+import { ailGuardRate, harvest, leechHeal } from "./passive-effects.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
-import { allyMayHit, comboRate } from "./combo.js";
+import { allyMayHit } from "./combo.js";
 import { monsterName } from "./monster.js";
 import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -23,7 +23,7 @@ import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
 import { lostAllies, reviveHero } from "./revive.js";
-import { afterStrike, defFactor, guardRate, inflict, strikeRate, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
+import { afterStrike, defFactor, guardRate, inflict, partyDamage, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -45,18 +45,17 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(draft.player.equipment), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, draft.player, Math.floor(roll.damage * strikeRate(draft.player.equipment, target, draft.player.hp / playerPower(draft).hp) * comboRate(draft, target) * ailHuntRate(draft, draft.player, target)), heroName(draft)) : 0;
+  const damage = hit ? partyDamage(draft, rng, draft.player, target, roll.damage) : 0;
   const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, dealt));
-  damageEnemy(draft, rng, target, damage, draft.player);
-  if (draft.status === "playing") afterStrike(draft, rng, draft.player, playerPower(draft).hp, heroName(draft), target, damage);
-  extraStrikes(draft, rng, draft.player, target, damage);
+  partyHit(draft, rng, draft.player, target, damage);
   mirrorBack(draft, target, draft.player, damage);
 }
 
 /**
+ * @param {Set<object>} [excluded] 範囲攻撃の対象や巻き込み済みの相手はさらに巻き込まない
  * 当てたあとの追い打ち（GD 70 章）: 追い風の双剣は同じ相手にもう一度、旋風の戟は隣のほかの敵すべてに。どちらも与えたダメージの割合で、必ず当たる。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -64,15 +63,21 @@ export function playerAttack(draft, rng, index) {
  * @param {Monster} target 攻撃した相手
  * @param {number} damage 与えたダメージ
  */
-function extraStrikes(draft, rng, unit, target, damage) {
+export function partyHit(draft, rng, unit, target, damage, excluded = new Set()) {
+  damageEnemy(draft, rng, target, damage, unit, true);
+  if (draft.status !== "playing") return;
+  afterStrike(draft, rng, unit, unitPower(draft, unit).hp, "species" in unit ? monsterName(unit) : heroName(draft), target, damage);
   const again = specialAmount(unit.equipment, "doubleHit");
   const sweep = specialAmount(unit.equipment, "cleave");
   /** @type {[Monster, number, (enemy: string, n: number) => string][]} */
   const hits = [
     ...(again > 0 ? [/** @type {[Monster, number, typeof MESSAGES.doubleHit]} */ ([target, again, MESSAGES.doubleHit])] : []),
-    ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && (unit === draft.player ? aimable(m) : allyMayHit(m)) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
+    ...(sweep > 0 ? draft.monsters.filter((m) => m !== target && !excluded.has(m) && (unit === draft.player ? aimable(m) : allyMayHit(m)) && !m.aloft && canReach(draft.map, unit, m)).map((m) => /** @type {[Monster, number, typeof MESSAGES.cleave]} */ ([m, sweep, MESSAGES.cleave])) : []),
   ];
-  for (const [m, rate, text] of hits) sideDamage(draft, rng, unit, m, damage * rate, text, text === MESSAGES.doubleHit);
+  for (const [m, rate, text] of hits) {
+    excluded.add(m);
+    sideDamage(draft, rng, unit, m, damage * rate, text, text === MESSAGES.doubleHit);
+  }
 }
 
 /**
@@ -127,14 +132,12 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
-  const damage = hit ? rollCritical(draft, rng, ally, Math.max(1, Math.floor(roll.damage * rate * leadRate(draft) * strikeRate(ally.equipment, target, ally.hp / allyPower(ally).hp) * comboRate(draft, target))), monsterName(ally)) : 0;
+  const damage = hit ? partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft)) : 0;
   const dealt = realDamage(draft, target, damage);
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), dealt) : MESSAGES.allyHit(monsterName(ally), monsterName(target), dealt));
-  damageEnemy(draft, rng, target, damage, ally);
-  if (draft.status === "playing") afterStrike(draft, rng, ally, allyPower(ally).hp, monsterName(ally), target, damage);
-  extraStrikes(draft, rng, ally, target, damage);
+  partyHit(draft, rng, ally, target, damage);
   mirrorBack(draft, target, ally, damage);
 }
 
@@ -216,11 +219,12 @@ export function hurtParty(draft, target, damage) {
  * @param {Monster} target
  * @param {number} damage
  * @param {Player | Ally} killer 倒した者
+ * @param {boolean} [direct] 攻撃本体だけで回復攻撃が発動する
  */
-export function damageEnemy(draft, rng, target, damage, killer) {
+export function damageEnemy(draft, rng, target, damage, killer, direct = false) {
   damage = gateHit(draft, target, absorbHit(draft, target, damage));
   if (damage <= 0) return;
-  leechHeal(draft, killer, Math.min(damage, target.hp), playerPower(draft).hp); // 回復攻撃（GD 158 章）
+  if (direct) leechHeal(draft, killer, Math.min(damage, target.hp), playerPower(draft).hp); // 回復攻撃（GD 158 章）
   target.hp = Math.max(0, target.hp - damage);
   target.ail.sleep = 0;
   if (target.hp > 0) return;

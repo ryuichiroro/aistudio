@@ -10,7 +10,7 @@ export const TALENTS = Object.freeze({
   rebirth: Object.freeze({ name: "暁のよみがえり", amount: 0.5, desc: "倒れても 1 度だけ、最大 HP の半分で立ち上がる（仲間は階ごとに 1 度）" }),
   mirror: Object.freeze({ name: "鏡の肌", amount: 0.35, desc: "通常の攻撃で受けたダメージの 35% を相手にはね返す" }),
   wrath: Object.freeze({ name: "逆鱗", amount: 1.5, below: 0.5, desc: "HP が半分以下の間、攻撃が 1.5 倍になる" }),
-  leech: Object.freeze({ name: "夜の渇き", amount: 0.35, desc: "通常の攻撃で与えたダメージの 35% だけ HP を回復する" }),
+  leech: Object.freeze({ name: "夜の渇き", amount: 0.35, desc: "攻撃で与えたダメージの 35% だけ HP を回復する" }),
 });
 
 export const TALENT_TEXT = Object.freeze({

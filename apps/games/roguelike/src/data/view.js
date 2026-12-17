@@ -1,9 +1,7 @@
 // 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。色は @kit/styles のトークンだけを使う。
 import { COLOR, FONT, RADIUS } from "@kit/styles";
-
 /** 見たことがないマスの色 */
 export const UNKNOWN_COLOR = COLOR.void;
-
 /**
  * 盤面の表示: 短い辺に少なくとも minCells マス見える最大の整数倍で描く（デバイスピクセル単位なのでぼけない）。
  * 1 マスは CSS で maxCellPx を超えない。盤面はプレイヤー中心にスクロールし、マップが小さければ中央に置く
@@ -195,7 +193,7 @@ export const TEXT = Object.freeze({
   sheetSatiety: (satiety, max) => `満腹度 ${satiety}/${max}`,
   /** @param {Record<"hp" | "atk" | "def" | "spd" | "luk", number>} s 補正込み @param {{ atk: number, def: number, spd: number, luk: number }} bonus 装備の補正 */
   sheetStats: (s, bonus) => `攻撃 ${s.atk}${bonusMark(bonus.atk)}　防御 ${s.def}${bonusMark(bonus.def)}　速さ ${s.spd}${bonusMark(bonus.spd)}　運 ${s.luk}${bonusMark(bonus.luk)}`,
-  /** 通常の攻撃の会心率・命中率（100% を超えた分は相手の回避を減らす）と、敵の通常の攻撃の回避率（運・装備・パッシブの合計） @param {number} crit @param {number} hit @param {number} evade */
+  /** 攻撃の会心率・通常の攻撃の命中率（100% を超えた分は相手の回避を減らす）と、敵の通常の攻撃の回避率（運・装備・パッシブの合計） @param {number} crit @param {number} hit @param {number} evade */
   sheetLuck: (crit, hit, evade) => `会心 ${percent(crit)}　命中 ${percent(hit)}　回避 ${percent(evade)}`,
   sheetEquipTitle: "装備",
   /** 装備の枠の名前（EQUIP_SLOTS と同じキー） */

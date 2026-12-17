@@ -2,7 +2,7 @@
 
 /**
  * @typedef {"atk" | "def" | "hp" | "regen" | "crit" | "evade" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall"} PassiveEffect
- * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / crit: 通常の攻撃が量の確率で 2 倍 / evade: 敵の通常の攻撃を量の確率でかわす /
+ * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / crit: 攻撃が量の確率で 2 倍 / evade: 敵の通常の攻撃を量の確率でかわす /
  * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
  * @typedef {{ id: string, name: string, desc: string, effect: PassiveEffect, amount: number, max: number }} Passive amount は 1 つ分の量、max は重ねられる数
@@ -14,13 +14,13 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "guard", name: "頑丈", desc: "防御 +8%", effect: "def", amount: 0.08, max: 3 },
   { id: "vigor", name: "体力", desc: "最大 HP +10%", effect: "hp", amount: 0.1, max: 3 },
   { id: "recovery", name: "早い治り", desc: "自然回復が 50% 速くなる", effect: "regen", amount: 0.5, max: 2 },
-  { id: "keen", name: "見切りの目", desc: "通常の攻撃が 8% で 2 倍のダメージになる", effect: "crit", amount: 0.08, max: 3 },
+  { id: "keen", name: "見切りの目", desc: "攻撃が 8% で 2 倍のダメージになる", effect: "crit", amount: 0.08, max: 3 },
   { id: "nimble", name: "軽い身のこなし", desc: "敵の通常の攻撃を 5% でかわす", effect: "evade", amount: 0.05, max: 3 },
   { id: "focus", name: "集中", desc: "スキルのクールタイムが 1 短くなる（最低 1）", effect: "haste", amount: 1, max: 1 },
   { id: "kindly", name: "人なつこさ", desc: "仲間になりやすくなる（+5%）", effect: "recruit", amount: 0.05, max: 2 },
   { id: "leader", name: "導き手", desc: "仲間の攻撃とスキルの威力 +10%", effect: "lead", amount: 0.1, max: 3 },
   { id: "harvest", name: "勝ちどき", desc: "自分で敵を倒すと HP を最大の 5% 回復する", effect: "harvest", amount: 0.05, max: 2 },
-  { id: "leech", name: "回復攻撃", desc: "与えたダメージの 15% だけ HP を回復する", effect: "leech", amount: 0.15, max: 3 },
+  { id: "leech", name: "回復攻撃", desc: "攻撃本体で与えたダメージの 15% だけ HP を回復する", effect: "leech", amount: 0.15, max: 3 },
   { id: "ailHunt", name: "弱みを突く", desc: "状態異常の敵へのダメージ +10%", effect: "ailHunt", amount: 0.1, max: 5 },
   { id: "ailGuard", name: "乱れを見切る", desc: "状態異常の敵から受けるダメージ −10%", effect: "ailGuard", amount: 0.1, max: 5 },
   { id: "nushiCall", name: "ぬし寄せ", desc: "ぬしが出やすくなる（1 つで 2 倍、2 つで 3 倍）", effect: "nushiCall", amount: 1, max: 2 },
