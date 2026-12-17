@@ -47,11 +47,11 @@ export const SUPPORT_SKILLS = [
 
 /** 種族ごとの習得候補（補助のスキルだけ。TRICK_LEARNERS には入れない） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
 export const SUPPORT_LEARNSETS = {
-  hotarubina: { learn: [{ id: "soothe", level: 1 }, { id: "clearwater", level: 4 }, { id: "braveflute", level: 6 }, { id: "sunsong", level: 8 }] },
-  tsuyuhami: { learn: [{ id: "clearwater", level: 1 }, { id: "soothe", level: 3 }, { id: "wiltsong", level: 5 }, { id: "stonewall", level: 8 }] },
-  komoridake: { learn: [{ id: "stonewall", level: 2 }, { id: "soothe", level: 3 }, { id: "clearwater", level: 6 }, { id: "sunsong", level: 9 }] },
-  suzunari: { learn: [{ id: "braveflute", level: 2 }, { id: "frayweave", level: 4 }, { id: "stonewall", level: 6 }, { id: "repair", level: 8 }] },
-  kasumimori: { learn: [{ id: "wiltsong", level: 3 }, { id: "frayweave", level: 4 }, { id: "clearwater", level: 6 }, { id: "sunsong", level: 9 }] },
+  hotarubina: { learn: [{ id: "soothe", level: 1 }, { id: "clearwater", level: 4 }, { id: "silverward", level: 6 }, { id: "sunsong", level: 8 }] },
+  tsuyuhami: { learn: [{ id: "clearwater", level: 1 }, { id: "soothe", level: 3 }, { id: "wiltsong", level: 5 }, { id: "braveflute", level: 8 }] },
+  komoridake: { learn: [{ id: "stonewall", level: 2 }, { id: "soothe", level: 3 }, { id: "clearwater", level: 6 }, { id: "wiltsong", level: 9 }] },
+  suzunari: { learn: [{ id: "braveflute", level: 2 }, { id: "frayweave", level: 4 }, { id: "wiltsong", level: 6 }, { id: "repair", level: 8 }] },
+  kasumimori: { learn: [{ id: "wiltsong", level: 3 }, { id: "frayweave", level: 4 }, { id: "clearwater", level: 6 }, { id: "nightdance", level: 9 }] },
 };
 
 /** スキルの id → 属性 @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */

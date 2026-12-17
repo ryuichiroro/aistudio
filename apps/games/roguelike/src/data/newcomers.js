@@ -55,14 +55,14 @@ export const NEWCOMER_SKILLS = [
 
 /** 種族ごとの習得候補（覚えられる Lv。ほかに skills3.js の TRICK_LEARNERS から 1 つずつ） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
 export const NEWCOMER_LEARNSETS = {
-  kokedaruma: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 5 }, { id: "soothe", level: 7 }] },
-  utakata: { learn: [{ id: "dewshot", level: 1 }, { id: "drowse", level: 5 }, { id: "soothe", level: 7 }] },
-  tochirisu: { learn: [{ id: "needle", level: 1 }, { id: "pounce", level: 4 }, { id: "rally", level: 7 }] },
-  kiraragumo: { learn: [{ id: "vines", level: 2 }, { id: "glintshot", level: 4 }, { id: "shell", level: 7 }] },
-  horimaga: { learn: [{ id: "rockbreak", level: 1 }, { id: "darkflame", level: 5 }, { id: "demonroar", level: 8 }] },
-  kasanedake: { learn: [{ id: "venom", level: 3 }, { id: "soothe", level: 5 }, { id: "drowse", level: 7 }] },
-  haigarasu: { learn: [{ id: "sparks", level: 1 }, { id: "pounce", level: 4 }, { id: "firering", level: 8 }] },
-  tokimori: { learn: [{ id: "repair", level: 1 }, { id: "drowse", level: 4 }, { id: "heatray", level: 7 }] },
+  kokedaruma: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 5 }, { id: "drowse", level: 7 }] },
+  utakata: { learn: [{ id: "dewshot", level: 1 }, { id: "drowse", level: 5 }, { id: "clearwater", level: 7 }] },
+  tochirisu: { learn: [{ id: "needle", level: 1 }, { id: "thornshot", level: 4 }, { id: "rally", level: 7 }] },
+  kiraragumo: { learn: [{ id: "vines", level: 2 }, { id: "glintshot", level: 4 }, { id: "venom", level: 7 }] },
+  horimaga: { learn: [{ id: "rockbreak", level: 1 }, { id: "darkflame", level: 5 }, { id: "frayweave", level: 8 }] },
+  kasanedake: { learn: [{ id: "venom", level: 3 }, { id: "soothe", level: 5 }, { id: "stonewall", level: 7 }] },
+  haigarasu: { learn: [{ id: "sparks", level: 1 }, { id: "darkflame", level: 4 }, { id: "firering", level: 8 }] },
+  tokimori: { learn: [{ id: "repair", level: 1 }, { id: "zap", level: 4 }, { id: "heatray", level: 7 }] },
 };
 
 /** スキルの id → 属性 @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */

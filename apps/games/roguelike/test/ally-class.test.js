@@ -81,9 +81,9 @@ test("仲間になると、3 つ目からのスキルを外してクラスを選
   const s = fromAscii(["#####", "#@M.#", "#####"]);
   const ally = s.allies[0];
   ally.level = 9;
-  ally.skills = slots(["whirl", "soothe", "rally"]);
+  ally.skills = slots(["whirl", "clearwater", "rally"]);
   startAllyPicks(s, ally);
-  assert.deepEqual([ally.skills.map((k) => k.id), ally.picks, s.allyPick], [["whirl", "soothe"], 1, { who: ally.id, kind: "class" }]);
+  assert.deepEqual([ally.skills.map((k) => k.id), ally.picks, s.allyPick], [["whirl", "clearwater"], 1, { who: ally.id, kind: "class" }]);
   assert.equal(reduce(s, { type: "allyPick", index: null }), s, "クラスは選ぶまで閉じない");
   assert.equal(reduce(s, { type: "wait" }), s, "選ぶまでほかの行動はできない");
   const chosen = reduce(s, { type: "allyPick", index: CLASSES.findIndex((c) => c.id === "tank") });
@@ -95,7 +95,7 @@ test("仲間になると、3 つ目からのスキルを外してクラスを選
   const skipped = reduce(chosen, { type: "allyPick", index: null });
   assert.deepEqual([skipped.allies[0].skills.length, skipped.allyPick, skipped.allies[0].picks], [2, null, undefined], "選ばないこともできる");
   const learned = reduce(chosen, { type: "allyPick", index: 0 });
-  assert.deepEqual(learned.allies[0].skills.map((k) => k.id), ["whirl", "soothe", pick.options[0]]);
+  assert.deepEqual(learned.allies[0].skills.map((k) => k.id), ["whirl", "clearwater", pick.options[0]]);
 });
 
 test("レベルアップの 3 つ目からは、まだ持っていない習得候補の 2 つから選ぶ（2 つ目までは今までどおり自動）", () => {

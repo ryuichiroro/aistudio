@@ -75,11 +75,11 @@ export const LORD_SKILLS = [
 
 /** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed: readonly string[] }>} */
 export const LORD_LEARNSETS = {
-  bargrea: { learn: [{ id: "rally", level: 8 }], fixed: ["lordFire", "heatray", "tailwhip"] },
-  algadon: { learn: [{ id: "repair", level: 8 }], fixed: ["lordBeam", "bulwark", "steam"] },
-  necrovas: { learn: [{ id: "cursemark", level: 8 }], fixed: ["lordReap", "darkflame", "soulbite"] },
-  abyssgar: { learn: [{ id: "soothe", level: 8 }], fixed: ["lordTide", "perfume", "dewshot"] },
-  diazeal: { learn: [{ id: "cursekiss", level: 8 }], fixed: ["lordStar", "darkflame", "demonroar"] },
+  bargrea: { learn: [{ id: "demonroar", level: 8 }], fixed: ["lordFire", "heatray", "tailwhip"] },
+  algadon: { learn: [{ id: "clearwater", level: 8 }], fixed: ["lordBeam", "bulwark", "steam"] },
+  necrovas: { learn: [{ id: "wiltsong", level: 8 }], fixed: ["lordReap", "darkflame", "soulbite"] },
+  abyssgar: { learn: [{ id: "clearwater", level: 8 }], fixed: ["lordTide", "perfume", "dewshot"] },
+  diazeal: { learn: [{ id: "cursemark", level: 8 }], fixed: ["lordStar", "darkflame", "demonroar"] },
 };
 
 /** 特技 → 属性（演出の見た目） */
