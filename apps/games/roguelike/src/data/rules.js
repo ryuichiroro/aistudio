@@ -42,7 +42,7 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 export const GEAR_RULES = Object.freeze({ lowHp: 0.5 });
 
 /**
- * 運（GD 54・60 章）: 1 につき上がる会心率（通常の攻撃が 2 倍。敵はぬしだけ）・回避率（通常の攻撃をかわす）・命中率（通常の攻撃。100% を超えた分は相手の回避率を減らす）と、運で上がる分の上限。
+ * 運（GD 54・60 章）: 1 につき上がる会心率（味方の攻撃とぬしの通常の攻撃が 2 倍）・回避率（通常の攻撃をかわす）・命中率（通常の攻撃。100% を超えた分は相手の回避率を減らす）と、運で上がる分の上限。
  * growth は主人公と仲間のレベルが 1 上がるたびに、決まった伸びのほかに運が上がる量と、その出やすさ（合計 1）
  */
 export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evadeMax: 0.2, hit: 0.005, hitMax: 0.2, growth: Object.freeze([Object.freeze({ up: 0, rate: 0.5 }), Object.freeze({ up: 1, rate: 0.35 }), Object.freeze({ up: 2, rate: 0.15 })]) });
@@ -116,10 +116,10 @@ export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistanc
 /**
  * 仲間の動き（GD 15 章）: engageRange 主人公からこの距離以内の、仲間か主人公から見えている敵と戦う。
  * chaseLeash 戦うときも主人公からこの距離より離れない。trailLength 主人公の通った跡を覚えるマス数（一列の追従に使う）。
- * supportRate 味方 1 体越しに 2 マス先を攻撃する援護の威力の倍率。
+ * supportRate 従来の援護倍率。supportRows は各列の追加倍率（長さが越せる味方の数）。
  * detourLimit 攻撃できるマスへ回り込む歩数の上限。stuckTurns 誰も敵に近づけないターンがこれだけ続いたらログに出す（GD 39 章）
  */
-export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7, detourLimit: 12, stuckTurns: 2 });
+export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7, supportRows: Object.freeze([0.7, 0.5]), detourLimit: 12, stuckTurns: 2 });
 
 /**
  * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。

@@ -43,20 +43,28 @@ export function canHitFrom(state, p, foes) {
 }
 
 /**
- * 後ろからの援護で狙える敵: a から直線（縦・横・斜め）で 2 マス先にいて、間のマスに味方（主人公か仲間）が 1 体だけいる敵。なければ null。
+ * 直線上で途中がすべて味方なら最も近い援護対象を返す。
  * @param {GameState} state
  * @param {Point} a
  * @param {Ally} [except] 間の味方に数えない仲間（これから動く本人）
  * @returns {Monster | null}
  */
 export function supportTarget(state, a, except) {
-  for (const m of state.monsters.filter(allyMayHit)) for (const c of cellsOf(m)) {
-    const dx = c.x - a.x;
-    const dy = c.y - a.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || (dx !== 0 && Math.abs(dx) !== 2) || (dy !== 0 && Math.abs(dy) !== 2)) continue;
-    const mid = { x: a.x + dx / 2, y: a.y + dy / 2 };
-    const friend = (mid.x === state.player.x && mid.y === state.player.y) || state.allies.some((o) => o !== except && o.x === mid.x && o.y === mid.y);
-    if (friend && canStep(state.map, a, mid) && canStep(state.map, mid, c)) return m;
+  const foes = state.monsters.filter(allyMayHit);
+  for (let range = 2; range <= ALLY_MOVE.supportRows.length + 1; range++) {
+    for (const m of foes) for (const c of cellsOf(m)) {
+      const dx = (c.x - a.x) / range;
+      const dy = (c.y - a.y) / range;
+      if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.max(Math.abs(dx), Math.abs(dy)) !== 1) continue;
+      let from = a;
+      for (let step = 1; step <= range; step++) {
+        const p = { x: from.x + dx, y: from.y + dy };
+        if (!canStep(state.map, from, p)) break;
+        if (step === range) return m;
+        if (!covers(state.player, p) && !state.allies.some((o) => o !== except && covers(o, p))) break;
+        from = p;
+      }
+    }
   }
   return null;
 }
@@ -173,7 +181,7 @@ export function stepToAttack(state, a, ignore) {
 
 /** @param {GameState} state @param {Ally} a @returns {Point | null} 味方越しに援護できるマスへ向かう 1 歩目 */
 function stepToSupport(state, a) {
-  return stepTo(state, a, foesFor(state, a).flatMap((m) => around(m, 2)), (p) => supportTarget(state, p, a) !== null);
+  return stepTo(state, a, foesFor(state, a).flatMap((m) => around(m, ALLY_MOVE.supportRows.length + 1)), (p) => supportTarget(state, p, a) !== null);
 }
 
 /**
@@ -184,7 +192,10 @@ function stepToSupport(state, a) {
  */
 function canFightHere(state, a) {
   const foes = foesFor(state, a);
-  return canHitFrom(state, a, foes) || supportTarget(state, a) !== null || canShootFrom(state, a, a, foes, shotRange(a));
+  // 入口での二列目の援護は一時的。後続が部屋に入れるよう、前の仲間に道をあけてもらう。
+  const target = supportTarget(state, a);
+  const settled = target !== null && (!isDoorway(state, a) || distance(a, target) === 2);
+  return canHitFrom(state, a, foes) || settled || canShootFrom(state, a, a, foes, shotRange(a));
 }
 
 /**

@@ -35,15 +35,16 @@ const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex
  * @param {Rng} rng
  * @param {Ally | Monster} user
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて。HP が減って下がる仲間は ["heal"]）
+ * @param {Monster | null} [support] 通路で前の味方が捉えた援護対象。遠距離攻撃だけに使う
  * @param {boolean} [stay] 今のマスを離れるスキル（飛び込む・飛びのく）を使わないか（予告のそばで待つ仲間。GD 140 章）
  * @returns {boolean}
  */
-export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false) {
+export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, support = null) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
   const foes = isEnemy ? byTaunt([draft.player, ...draft.allies]) : draft.monsters.filter(aimable); // 敵はタンクを先に狙う（GD 157 章）
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
-  const choice = chooseSkill(draft, user, foes, friends, kinds, stay);
+  const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support);
   if (!choice) return false;
   useSkill(draft, rng, user, choice, isEnemy);
   return true;
@@ -60,10 +61,11 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false) {
  * @param {Unit[]} foes
  * @param {Unit[]} friends user を含む
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて）
+ * @param {Monster | null} [support] 通路で前の味方が捉えた援護対象。遠距離攻撃だけに使う
  * @param {boolean} [stay] 今のマスを離れるスキルを除くか
  * @returns {SkillChoice | null}
  */
-export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false) {
+export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false, support = null) {
   const noGuard = state.floor < SKILL_RULES.foeGuardFrom && state.monsters.includes(/** @type {Monster} */ (user)); // 浅い階の敵は、防御の上がるスキルを使わない（GD 103 章）
   const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)) && !(stay && (r.skill.leap || r.skill.retreat)));
   if (ready.length === 0) return null;
@@ -96,8 +98,9 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
       } else if (kind === "strike") {
         targets = adjacent.slice(0, 1);
       } else if (adjacent.length === 0) {
-        targets = prey.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
-        if (r.skill.pierce && targets.length > 0) targets = pierced(state, user, targets[0], range, prey);
+        const shots = support && !prey.includes(support) ? [...prey, support] : prey;
+        targets = shots.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
+        if (r.skill.pierce && targets.length > 0) targets = pierced(state, user, targets[0], range, shots);
       }
       if (targets.length > 0) return { slot: r.slot, targets };
     }

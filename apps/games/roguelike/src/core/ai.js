@@ -23,16 +23,13 @@ import { monsterStats } from "./monster.js";
 import { pushEvent } from "./log.js";
 import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
-
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-
 /** 魅了された者の動き方（GD 83 章） */
 const MOVES = Object.freeze({ nearest: nearestVisible, stepToward: (/** @type {GameState} */ draft, /** @type {any} */ unit, /** @type {Point} */ goal) => stepToward(draft, unit, goal) });
-
 /**
  * 敵 m の 1 回の行動。眠っていれば残りターンを 1 減らして何もしない。最初から眠っている敵は起きるまで動かない。HP が減ると逃げる敵は逃げる。使えるスキルがあれば使う。離れて撃つ敵は狙える間は寄らない（GD 28 章）。見えているプレイヤーか仲間のうち最も近い相手へ向かって攻撃し、いなければ部屋から部屋へ徘徊する。ぬしは、主人公が部屋の外にいる間は入口をあける（doors.js）。
  * @param {GameState} draft
@@ -68,7 +65,6 @@ export function enemyTurn(draft, rng, m) {
   }
   if (!stepToward(draft, m, m.goal, keepOpen(draft, m, open))) m.goal = null;
 }
-
 /**
  * 中ボスの猶予（GD 26.5）: 初めて相手が見えたターンから noticeTurns ターンは動かない。気づいたときに頭上の「！」の事実を出す。動かないなら true。
  * @param {GameState} draft
@@ -128,7 +124,7 @@ function bossTurn(draft, rng, m, room, open = () => true) {
  * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける
  * 1. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 2. 隣に敵がいれば攻撃する
- * 3. 前の味方（主人公か仲間）1 体越しの直線 2 マス先に敵がいれば、後ろから援護する（威力は supportRate 倍）
+ * 3. スキルも隣への攻撃もできなければ直線上の味方越しに援護する
  * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ通り道を空ける
  * 5. それ以外は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
@@ -158,12 +154,16 @@ export function allyTurn(draft, rng, a, index) {
   }
   const aside = help ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
-  if (trySkill(draft, rng, a, undefined, help === "hold")) return "acted";
+  const behind = help ? null : supportTarget(draft, a);
+  if (trySkill(draft, rng, a, undefined, help === "hold", roomAt(draft.map, a) ? null : behind)) return "acted";
   const target = adjacent();
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   if (help) return "idle";
-  const behind = supportTarget(draft, a);
-  if (behind) { allyAttack(draft, rng, a, draft.monsters.indexOf(behind), ALLY_MOVE.supportRate); return "acted"; }
+  if (behind) {
+    const rate = ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[distance(a, behind) - 2];
+    allyAttack(draft, rng, a, draft.monsters.indexOf(behind), rate);
+    return "acted";
+  }
   if (foesFor(draft, a).length === 0) { follow(draft, a, index); return "idle"; }
   if (a.ail.bind) return "idle"; // 足止め中は動けない
   const toward = stepToAttack(draft, a);

@@ -4,6 +4,7 @@ import { chebyshev } from "@kit/grid";
 import { createRng } from "@kit/rng";
 import { reduce } from "../src/core/reduce.js";
 import { supportTarget } from "../src/core/ally-fight.js";
+import { allyTurn } from "../src/core/ai.js";
 import { allyAttack } from "../src/core/actions.js";
 import { ALLY_MOVE } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
@@ -72,13 +73,20 @@ test("敵が見えたら戦闘の動き（近づいて攻撃）、いなくな�
   assert.equal(chebyshev(back.allies[0], back.player), 1, "追従に戻る");
 });
 
-test("後ろからの援護: 味方 1 体越しに直線 2 マス先の敵を攻撃する。間が空・味方 2 体・3 マス先・壁の角では撃たない", () => {
+test("援護は味方 1〜2 体越し。間が空・敵・壁の角・直線外・3 体越しでは撃たない", () => {
   const s = fromAscii(["#######", "#M@k..#", "#######"]);
   assert.equal(supportTarget(s, s.allies[0])?.id, s.monsters[0].id);
   const empty = fromAscii(["#######", "#M.k..#", "#######"]);
   assert.equal(supportTarget(empty, empty.allies[0]), null, "間が空");
   const far = fromAscii(["#######", "#MU@k.#", "#######"]);
-  assert.equal(supportTarget(far, far.allies[0]), null, "3 マス先");
+  assert.equal(supportTarget(far, far.allies[0])?.id, far.monsters[0].id, "3 マス先");
+  for (const row of ["#MUU@k#", "#M.@k.#", "#M#@k.#", "#Mk@k.#"]) {
+    const blocked = fromAscii(["#######", row, "#######"]);
+    if (blocked.monsters.length > 1) blocked.monsters[0].ail.sleep = 1;
+    assert.equal(supportTarget(blocked, blocked.allies[0]), null, row);
+  }
+  const bent = fromAscii(["######", "#M@..#", "#..k.#", "######"]);
+  assert.equal(supportTarget(bent, bent.allies[0]), null);
   assert.equal(supportTarget(far, far.allies[1])?.id, far.monsters[0].id, "前の仲間越し");
   const diag = fromAscii(["#####", "#M..#", "#.@##", "#.#k#", "#####"]);
   assert.equal(supportTarget(diag, diag.allies[0]), null, "壁の角越しには撃たない");
@@ -86,17 +94,32 @@ test("後ろからの援護: 味方 1 体越しに直線 2 マス先の敵を攻
   assert.equal(supportTarget(diagOpen, diagOpen.allies[0])?.id, diagOpen.monsters[0].id, "斜めも撃てる");
 });
 
-test("後ろからの援護は通常の supportRate 倍の威力で、主人公が攻撃しているターンにも行う", () => {
+for (const [row, rate] of /** @type {[string, number][]} */ ([["#M@k..#", 0.7], ["#MU@k.#", 0.5], ["#MUUk@#", 0.5]])) {
+  test("援護の威力は従来の" + rate + "倍 " + row, () => {
+    const s = fromAscii(["#######", row, "#######"], { level: 10 });
+    s.monsters[0].hp = 9999;
+    s.allies[0].tactic = "free";
+    const ref = structuredClone(s);
+    allyAttack(ref, createRng(7), ref.allies[0], 0, ALLY_MOVE.supportRate * rate);
+    allyTurn(s, createRng(7), s.allies[0], 0);
+    assert.ok(ref.monsters[0].hp < 9999);
+    assert.deepEqual(s.events, ref.events);
+  });
+}
+
+for (const [id, cd, shoots] of /** @type {[string, number, boolean][]} */ ([["needle", 0, true], ["needle", 1, false], ["sparks", 0, false]])) {
+  test("一本道で遠距離優先、射程外や冷却中は援護 " + id + cd, () => {
+    const s = fromAscii(["#######", "#MU@k.#", "#######"]);
+    s.allies[0].skills = [{ id, cd }];
+    allyTurn(s, createRng(7), s.allies[0], 0);
+    assert.equal(s.events.some((e) => e.kind === "skill"), shoots);
+    assert.equal(s.events.filter((e) => e.kind === "attack").length, 1);
+  });
+}
+
+test("主人公が攻撃しているターンにも援護する", () => {
   const s = fromAscii(["#######", "#M@k..#", "#######"], { level: 10 });
-  s.monsters[0] = { ...s.monsters[0], hp: 9999 };
-  const full = structuredClone(s);
-  const part = structuredClone(s);
-  const rngA = createRng(7);
-  const rngB = createRng(7);
-  allyAttack(full, rngA, full.allies[0], 0);
-  allyAttack(part, rngB, part.allies[0], 0, ALLY_MOVE.supportRate);
-  const d = (/** @type {GameState} */ x) => x.events.find((e) => e.kind === "attack")?.damage ?? -1;
-  if (d(full) > 0) assert.equal(d(part), Math.max(1, Math.floor(d(full) * ALLY_MOVE.supportRate)));
+  s.monsters[0].hp = 9999;
   const next = reduce(s, { type: "move", dir: "e" });
   assert.ok(next.events.some((e) => e.kind === "attack" && e.attacker === s.allies[0].id), "援護した");
   assert.ok(next.log.some((l) => l.includes("援護")) || next.events.some((e) => e.kind === "attack" && e.attacker === s.allies[0].id && !e.hit));
