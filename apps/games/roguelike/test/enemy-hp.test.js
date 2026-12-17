@@ -74,16 +74,16 @@ test("仲間は主人公の Lv − 1 で加わる（最低 1）。HP の倍率�
 });
 
 test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、速さは変わらない。雑魚・中ボス・大ボスに付く", () => {
-  assert.deepEqual([1, 2, 3, 5, 9].map(foePower), [1.56, 1.755, 1.95, 1.95, 1.95]);
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map(foePower), [1.38, 1.58, 1.75, 1.8, 1.95, 1.95]);
   const foe = createMonster(createRng(1), { ...at, species: "mokori", level: 6, power: foePower(3) });
   const now = monsterStats(foe);
   const plain = monsterStats({ ...foe, power: 1 });
-  assert.equal(now.atk, Math.floor(plain.atk * 1.95));
-  assert.equal(now.def, Math.floor(plain.def * 1.95));
-  assert.ok(now.hp > plain.hp * 1.9);
+  assert.equal(now.atk, Math.floor(plain.atk * foePower(3)));
+  assert.equal(now.def, Math.floor(plain.def * foePower(3)));
+  assert.equal(now.hp, Math.round(Math.floor(monsterStats({ ...foe, power: 1, hpRate: 1 }).hp * foePower(3)) * ENEMY_HP_RATE));
   assert.deepEqual([now.spd, now.luk], [plain.spd, plain.luk]);
   assert.equal(createBoss({ ...at, species: BOSS_CHOICES[0] }).power, 1.95);
-  for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, 1.95 * (m.home || m.shade ? uniqueMidBoss(m.species)?.might ?? 1 : 1), m.species);
+  for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, foePower(3) * (m.home || m.shade ? uniqueMidBoss(m.species)?.might ?? 1 : 1), m.species);
 });
 
 test("中ボスの HP と強さは中ボスごとの倍率（GD 116 章）: HP は 1.5 倍以上、攻撃は弱くならず、速さは変わらない", () => {
