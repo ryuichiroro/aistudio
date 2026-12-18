@@ -28,6 +28,10 @@ import { ALLY_SKILLS } from "./ally-skills.js";
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
  * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged）
  * @property {number} [hits] 続けて打つ回数（1 回ずつ命中を決める。ここから weaken まで GD 117 章）
+ * @property {number} [pierceDef] 相手の防御のこの割合を無視する（攻撃。ここから spread まで GD 163 章）
+ * @property {number} [reach] 2 マス以上離れた相手に、1 マスごとに威力へ足す割合（ranged）
+ * @property {boolean} [all] range 以内の相手すべてに効く（status・hex・heal。無ければ 1 体だけ）
+ * @property {boolean} [spread] 相手の隣の敵 1 体にも広がる（status）
  * @property {number} [finish] 相手の HP が半分以下のときに威力へ掛ける倍率
  * @property {number} [grudge] 自分の HP が半分以下のときに威力へ掛ける倍率
  * @property {number} [recoil] 与えたダメージのこの割合を自分も受ける（HP 1 で止まる）
@@ -45,38 +49,38 @@ import { ALLY_SKILLS } from "./ally-skills.js";
 export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "rockbreak", name: "岩くだき", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵へ力をためた一撃（攻撃 ×1.6）" },
   { id: "mochislam", name: "もち落とし", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵へ重たい体を落とす（攻撃 ×1.5）。ワカレモチ専用" },
-  { id: "toll", name: "しばり鐘", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵を鐘の音で 2 ターン足止めする。ヨビガネ専用" },
+  { id: "toll", name: "しばり鐘", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵 1 体を鐘の音で 2 ターン足止めする。ヨビガネ専用" },
   { id: "shadebolt", name: "影の矢", kind: "ranged", power: 1.0, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵を射る（攻撃 ×1.0）。ユラギ専用" },
-  { id: "silkbind", name: "糸しばり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 5, desc: "3 マス以内の敵に糸を吐き、2 ターン足を止める。イトマキグモ専用" },
+  { id: "silkbind", name: "糸しばり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 5, desc: "3 マス以内の敵 1 体に糸を吐き、2 ターン足を止める。イトマキグモ専用" },
   { id: "lidbite", name: "ふた噛み", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵をふたで挟む（攻撃 ×1.5）。ツヅラバケ専用" },
   { id: "mirrorbeam", name: "鏡の光", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ光を返す（攻撃 ×1.0）。ウツシミ専用" },
   { id: "shellpress", name: "甲羅おし", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵を甲羅で押しつぶす（攻撃 ×1.5）。マルノミガメ専用" },
-  { id: "pollen", name: "花粉まき", kind: "status", ail: "sleep", range: 2, turns: 2, cooldown: 7, desc: "2 マス以内の敵を 2 ターン眠らせる。ハナモリ専用" },
+  { id: "pollen", name: "花粉まき", kind: "status", ail: "sleep", range: 2, turns: 2, cooldown: 7, desc: "2 マス以内の敵 1 体を 2 ターン眠らせる。ハナモリ専用" },
   { id: "dustup", name: "土けむり", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてに土を浴びせる（攻撃 ×1.0）。アシモグリ専用" },
   { id: "shadowpin", name: "影ぬい針", kind: "ranged", power: 1.0, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵へ影の針を飛ばす（攻撃 ×1.0）。フタツカゲ専用" },
   { id: "hammer", name: "鎚打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を鎚で打つ（攻撃 ×1.4）。タメヅチ専用" },
-  { id: "stringpull", name: "糸たぐり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵を糸で 2 ターン足止めする。アヤツリコ専用" },
-  { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。味方越しにも届く" },
+  { id: "stringpull", name: "糸たぐり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵 1 体を糸で 2 ターン足止めする。アヤツリコ専用" },
+  { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, hitRate: 1, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。必ず当たる。味方越しにも届く" },
   { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 3, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
   { id: "whirl", name: "つむじ払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを払う（攻撃 ×1.0）" },
   { id: "soothe", name: "いやしの息", kind: "heal", power: 0.35, range: 2, cooldown: 6, desc: "自分か 2 マス以内の味方の HP を最大の 35% 回復" },
-  { id: "rally", name: "たけり声", kind: "buff", buff: { atk: 1.3, def: 1 }, range: 2, turns: 5, cooldown: 9, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.3 倍" },
+  { id: "rally", name: "たけり声", kind: "buff", buff: { atk: 1.5, def: 1 }, range: 2, turns: 3, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 3 ターンだけ 1.5 倍" },
   { id: "shell", name: "甲羅がため", kind: "buff", buff: { atk: 1, def: 1.5 }, range: 0, turns: 5, cooldown: 8, desc: "自分の防御を 5 ターン 1.5 倍" },
-  { id: "drowse", name: "まどろみ粉", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 7, desc: "2 マス以内の敵を 3 ターン眠らせる（攻撃を受けると起きる）" },
+  { id: "drowse", name: "まどろみ粉", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 7, desc: "2 マス以内の敵 1 体を 3 ターン眠らせる（攻撃を受けると起きる）" },
   { id: "venom", name: "にじみ毒", kind: "status", ail: "poison", range: 1, turns: 5, cooldown: 5, desc: "隣の敵を 5 ターン毒にする（毎ターン HP が減る）" },
-  { id: "vines", name: "つる縛り", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵の足を 3 ターン止める（攻撃はできる）" },
+  { id: "vines", name: "つる縛り", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵 1 体の足を 3 ターン止める（攻撃はできる）" },
   { id: "glintshot", name: "きらめき撃ち", kind: "ranged", power: 0.8, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵へ光を放つ（攻撃 ×0.8）。味方越しにも届く" },
-  { id: "icicle", name: "つらら飛ばし", kind: "ranged", power: 1.0, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へつららを飛ばす（攻撃 ×1.0）。味方越しにも届く" },
+  { id: "icicle", name: "つらら飛ばし", kind: "ranged", power: 1.0, range: 3, prey: "bind", cooldown: 2, desc: "まっすぐ 3 マス先までの敵へつららを飛ばす（攻撃 ×1.0）。味方が使うと、足止め中の敵にはダメージ 1.5 倍。味方越しにも届く" },
   { id: "frostfang", name: "しもがみ", kind: "status", ail: "bind", range: 1, turns: 2, cooldown: 5, desc: "隣の敵にかみつき、冷たさで 2 ターン足を止める（攻撃はできる）" },
-  { id: "thornshot", name: "棘の実とばし", kind: "ranged", power: 0.9, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ棘の実を飛ばす（攻撃 ×0.9）。味方越しにも届く" },
-  { id: "dewshot", name: "露はじき", kind: "ranged", power: 0.8, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ露の玉をはじく（攻撃 ×0.8）。味方越しにも届く" },
-  { id: "bonethrow", name: "骨とばし", kind: "ranged", power: 0.9, range: 3, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ骨を投げる（攻撃 ×0.9）。味方越しにも届く" },
+  { id: "thornshot", name: "棘の実とばし", kind: "ranged", power: 0.9, range: 3, prey: "poison", cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ棘の実を飛ばす（攻撃 ×0.9）。味方が使うと、毒の敵にはダメージ 1.5 倍。味方越しにも届く" },
+  { id: "dewshot", name: "露はじき", kind: "ranged", power: 0.8, range: 3, weaken: { atk: 0.9, def: 1 }, turns: 2, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ露の玉をはじき（攻撃 ×0.8）、攻撃を 2 ターン 0.9 倍に下げる。味方越しにも届く" },
+  { id: "bonethrow", name: "骨とばし", kind: "ranged", power: 0.9, range: 3, finish: 1.5, cooldown: 2, desc: "まっすぐ 3 マス先までの敵へ骨を投げる（攻撃 ×0.9）。相手の HP が半分以下なら威力が 1.5 倍。味方越しにも届く" },
   { id: "torrent", name: "うず潮", kind: "strike", power: 1.2, push: 2, cooldown: 4, desc: "隣の敵に渦をぶつけ、2 マスまで押し流す（攻撃 ×1.2）。中ボス・ボスは動かない" },
-  { id: "drill", name: "ドリル突き", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵を回るドリルで突く（攻撃 ×1.6）" },
+  { id: "drill", name: "ドリル突き", kind: "strike", power: 1.4, pierceDef: 0.5, cooldown: 4, desc: "隣の敵を回るドリルで突く（攻撃 ×1.4）。相手の防御を半分無視する" },
   { id: "heatray", name: "熱線", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵を熱い光で焼く（攻撃 ×1.0）。味方越しにも届く" },
   { id: "repair", name: "つぎはぎ修理", kind: "heal", power: 0.3, range: 2, cooldown: 5, desc: "自分か 2 マス以内の味方の HP を最大の 30% 回復" },
-  { id: "steam", name: "蒸気ふき", kind: "area", power: 1.1, cooldown: 5, desc: "周りの敵すべてに熱い蒸気を吹きつける（攻撃 ×1.1）" },
-  { id: "zap", name: "しびれ放電", kind: "status", ail: "bind", range: 2, turns: 2, cooldown: 6, desc: "2 マス以内の敵をしびれさせ、2 ターン足を止める（攻撃はできる）" },
+  { id: "steam", name: "蒸気ふき", kind: "area", power: 0.9, ail: "haze", turns: 2, cooldown: 5, desc: "周りの敵すべてに熱い蒸気を吹きつけ（攻撃 ×0.9）、2 ターンかすみにする（通常の攻撃が当たりにくい）" },
+  { id: "zap", name: "しびれ放電", kind: "status", ail: "bind", range: 2, turns: 2, spread: true, cooldown: 6, desc: "2 マス以内の敵 1 体と、その隣の敵 1 体をしびれさせ、2 ターン足を止める（攻撃はできる）" },
   // ぬし専用の特技（GD 32 章。data/nushi.js の NUSHI_SKILLS）
   { id: "nMokori", name: "ふわもこ大回転", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてを転がって払う（攻撃 ×1.3）。ぬし専用" },
   { id: "nTsunousa", name: "大角突き", kind: "strike", power: 2.2, cooldown: 3, desc: "隣の敵を大きな角で突き上げる（攻撃 ×2.2）。ぬし専用" },
@@ -84,29 +88,29 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nHibachi", name: "業火の羽音", kind: "ranged", power: 1.6, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵を焼く（攻撃 ×1.6）。ぬし専用" },
   { id: "nTsuchikure", name: "大地ゆすり", kind: "area", power: 1.2, cooldown: 4, desc: "周りの敵すべてを揺さぶる（攻撃 ×1.2）。ぬし専用" },
   { id: "nKazekiri", name: "真空の刃", kind: "ranged", power: 1.8, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で裂く（攻撃 ×1.8）。ぬし専用" },
-  { id: "nNemuritake", name: "深い眠りの胞子", kind: "status", ail: "sleep", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵を 4 ターン眠らせる。ぬし専用" },
-  { id: "nTsutamaki", name: "千年ツタ", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 6, desc: "3 マス以内の敵の足を 4 ターン止める。ぬし専用" },
+  { id: "nNemuritake", name: "深い眠りの胞子", kind: "status", ail: "sleep", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を 4 ターン眠らせる。ぬし専用" },
+  { id: "nTsutamaki", name: "千年ツタ", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 6, desc: "3 マス以内の敵 1 体の足を 4 ターン止める。ぬし専用" },
   { id: "nPotari", name: "大波", kind: "area", power: 1.1, cooldown: 4, desc: "周りの敵すべてを波で押し流す（攻撃 ×1.1）。ぬし専用" },
   { id: "nKaimoguri", name: "真珠の鎧", kind: "buff", buff: { atk: 1, def: 2 }, range: 0, turns: 6, cooldown: 8, desc: "自分の防御を 6 ターン 2 倍。ぬし専用" },
   { id: "nTogemi", name: "棘の嵐", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてに棘を浴びせる（攻撃 ×1.3）。ぬし専用" },
   { id: "nKirabane", name: "極光の矢", kind: "ranged", power: 1.6, range: 5, cooldown: 2, desc: "まっすぐ 5 マス先までの敵を光で射る（攻撃 ×1.6）。ぬし専用" },
-  { id: "nKageboushi", name: "影縫い", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 5, desc: "2 マス以内の敵の影を縫いとめ、3 ターン足を止める。ぬし専用" },
+  { id: "nKageboushi", name: "影縫い", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 5, desc: "2 マス以内の敵 1 体の影を縫いとめ、3 ターン足を止める。ぬし専用" },
   { id: "nYakeiwa", name: "噴火", kind: "area", power: 1.5, cooldown: 5, desc: "周りの敵すべてを溶岩で焼く（攻撃 ×1.5）。ぬし専用" },
   { id: "nHitodamari", name: "鬼火の群れ", kind: "ranged", power: 1.5, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ鬼火を飛ばす（攻撃 ×1.5）。ぬし専用" },
   { id: "nHyougaeru", name: "氷河の舌", kind: "ranged", power: 1.7, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵を凍る舌で打つ（攻撃 ×1.7）。ぬし専用" },
-  { id: "nYukifukuro", name: "吹雪の羽", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵を吹雪で 3 ターン凍えさせる（動けない。攻撃を受けると動ける）。ぬし専用" },
+  { id: "nYukifukuro", name: "吹雪の羽", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵 1 体を吹雪で 3 ターン凍えさせる（動けない。攻撃を受けると動ける）。ぬし専用" },
   { id: "nShimonoke", name: "永久凍土の牙", kind: "strike", power: 2.0, cooldown: 3, desc: "隣の敵に凍てつく牙を立てる（攻撃 ×2.0）。ぬし専用" },
   { id: "nKarayoroi", name: "亡者の大太刀", kind: "strike", power: 2.3, cooldown: 3, desc: "隣の敵を大太刀で斬る（攻撃 ×2.3）。ぬし専用" },
   { id: "nYorubasa", name: "夜の宴", kind: "buff", buff: { atk: 1.6, def: 1 }, range: 2, turns: 5, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.6 倍。ぬし専用" },
   { id: "nNehori", name: "根こそぎ", kind: "area", power: 1.2, cooldown: 4, desc: "周りの敵すべてを大きな爪で掘り返す（攻撃 ×1.2）。ぬし専用" },
   { id: "nNeishi", name: "根の恵み", kind: "heal", power: 0.5, range: 2, cooldown: 7, desc: "根から力を吸い上げ、自分か 2 マス以内の味方の HP を最大の 50% 回復。ぬし専用" },
-  { id: "nShidagakure", name: "太古の胞子", kind: "status", ail: "poison", range: 3, turns: 8, cooldown: 7, desc: "3 マス以内の敵を 8 ターン毒にする。ぬし専用" },
+  { id: "nShidagakure", name: "太古の胞子", kind: "status", ail: "poison", range: 3, turns: 8, cooldown: 7, desc: "3 マス以内の敵 1 体を 8 ターン毒にする。ぬし専用" },
   { id: "nTsuyukurage", name: "朝露の矢", kind: "ranged", power: 1.5, range: 5, cooldown: 2, desc: "まっすぐ 5 マス先までの敵へ光る露を放つ（攻撃 ×1.5）。ぬし専用" },
   { id: "nSunamori", name: "砂の大落とし", kind: "strike", power: 2.4, cooldown: 4, desc: "隣の敵へ砂の塊を落とす（攻撃 ×2.4）。ぬし専用" },
   { id: "nKarehane", name: "枯れ枝の渦", kind: "area", power: 1.4, cooldown: 4, desc: "周りの敵すべてを枝の羽で切り裂く（攻撃 ×1.4）。ぬし専用" },
-  { id: "nKokehiyo", name: "苔むす子守歌", kind: "status", ail: "sleep", range: 3, turns: 3, cooldown: 6, desc: "3 マス以内の敵を歌で 3 ターン眠らせる。ぬし専用" },
+  { id: "nKokehiyo", name: "苔むす子守歌", kind: "status", ail: "sleep", range: 3, turns: 3, cooldown: 6, desc: "3 マス以内の敵 1 体を歌で 3 ターン眠らせる。ぬし専用" },
   { id: "nTomoshimushi", name: "満天の灯り", kind: "heal", power: 0.6, range: 3, cooldown: 7, desc: "自分か 3 マス以内の味方の HP を最大の 60% 回復。ぬし専用" },
-  { id: "nDorome", name: "底なし沼", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵を泥に沈め、4 ターン足を止める。ぬし専用" },
+  { id: "nDorome", name: "底なし沼", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を泥に沈め、4 ターン足を止める。ぬし専用" },
   { id: "nHarisui", name: "水晶の針山", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてを水晶の針で突く（攻撃 ×1.3）。ぬし専用" },
   { id: "nSunabasami", name: "大あごの処刑", kind: "strike", power: 2.0, drain: 0.5, cooldown: 4, desc: "隣の敵を大あごではさみ、与えたダメージの半分だけ回復（攻撃 ×2.0）。ぬし専用" },
   { id: "nHomurao", name: "九重の炎", kind: "ranged", power: 1.7, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ炎の尾を放つ（攻撃 ×1.7）。ぬし専用" },
@@ -218,7 +222,7 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
  * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスと大ボスとぬし専用モンスター。GD 118 章。HP が尽きれば倒れる。ちがう技の毒は max 個まで重なり、1 つごとに減る。GD 123 章）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, min: 2, max: 3 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, min: 2, max: 3, extra: 0.5 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
 
 /**
  * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップの選択肢に出る候補（覚えられる Lv）。候補から外した beckon・venomdrop・shadowstep などは、前に覚えた冒険の続きのために SKILLS には残す。

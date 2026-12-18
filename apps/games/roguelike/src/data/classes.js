@@ -22,11 +22,11 @@ export const CLASSES = Object.freeze([
     growth: { hp: 1.3, atk: 0.8, def: 1.35, spd: 0.8, luk: 1 }, taunt: 2.5, cut: { attack: 0, support: 0 },
   }),
   allyClass({
-    id: "attacker", name: "アタッカー", mark: "剣", desc: "攻撃と速さが伸びやすい。攻撃スキルのクールタイム −2",
-    growth: { hp: 1, atk: 1.3, def: 1, spd: 1.3, luk: 1 }, taunt: 0, cut: { attack: 2, support: 0 },
+    id: "attacker", name: "アタッカー", mark: "剣", desc: "攻撃と速さが伸びやすい。攻撃スキルのクールタイム −1",
+    growth: { hp: 1, atk: 1.3, def: 1, spd: 1.3, luk: 1 }, taunt: 0, cut: { attack: 1, support: 0 },
   }),
   allyClass({
-    id: "support", name: "サポート", mark: "援", desc: "HP と速さが少し伸びやすい。補助スキルのクールタイム −3",
+    id: "support", name: "サポート", mark: "援", desc: "HP と速さが少し伸びやすい。回復・治療・強化・弱体スキルのクールタイム −3",
     growth: { hp: 1.15, atk: 1, def: 1, spd: 1.15, luk: 1 }, taunt: 0, cut: { attack: 0, support: 3 },
   }),
 ]);

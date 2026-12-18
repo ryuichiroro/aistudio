@@ -17,15 +17,17 @@ import { canSee, sightLimit } from "./vision.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * 毒の 1 ターンのダメージ（残りの HP を考える前の量。最大 HP の割合 × 重なっている毒の数）。毒でなければ 0。
+ * 毒の 1 ターンのダメージ（残りの HP を考える前の量。最大 HP の割合。重なった 2 つ目からは extra 倍ずつ足す。GD 163 章）。毒でなければ 0。
  * @param {GameState} state
  * @param {Player | Ally | Monster} unit
  * @returns {number}
  */
 export function poisonLoss(state, unit) {
-  const { foe, party, strong, min } = SKILL_RULES.poison;
+  const { foe, party, strong, min, extra } = SKILL_RULES.poison;
   const enemy = state.monsters.find((m) => m === unit);
-  return Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe))) * venomsOf(unit.ail).length;
+  const one = Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
+  const count = venomsOf(unit.ail).length;
+  return count === 0 ? 0 : Math.round(one * (1 + (count - 1) * extra));
 }
 
 /**

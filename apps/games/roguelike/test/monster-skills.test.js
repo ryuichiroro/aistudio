@@ -58,6 +58,7 @@ test("全種の固定技と習得候補を戦闘で発動できる", () => {
       unit.skills = [{ id: skill, cd: 0 }];
       if (kind === "heal") unit.hp = 1;
       if (kind === "cure") unit.ail.poison = 2;
+      if (skillById(skill).finish) for (const u of [s.player, ...s.allies]) u.hp = 1; // 条件を満たすまで温存する（GD 163 章）
       assert.ok(trySkill(s, createRng(7), unit), id + "/" + skill);
       assert.ok(s.events.some(e => e.kind === "skill" && e.skill === skill), id + "/" + skill);
     }

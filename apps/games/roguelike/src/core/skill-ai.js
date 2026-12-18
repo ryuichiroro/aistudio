@@ -10,7 +10,7 @@ import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canEnvenom, isAiling, noAilments } from "./skills.js";
-import { afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
+import { HALF, afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
 import { byTaunt } from "./ally-class.js";
@@ -54,8 +54,9 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, sup
 
 /**
  * 使うスキルと相手を決める（使えるもの = クールタイム 0）。優先順:
- * 1 回復（HP が healBelow を切った味方がいる） 2 治す（状態異常の味方がいる） 3 範囲（隣の敵が 2 体以上） 4 状態異常（届く敵がまだかかっていない） 5 弱らせる（届く敵がまだ弱っていない）
+ * 1 回復（HP が healBelow を切った味方がいる） 2 治す（状態異常の味方がいる） 3 範囲（届く敵が 2 体以上） 4 状態異常（届く敵がまだかかっていない） 5 弱らせる（届く敵がまだ弱っていない）
  * 6 能力アップ（buffWithin マス以内に敵が見えていて、まだ上がっていない） 7 強い一撃（隣に敵） 8 遠距離（隣に敵がいない＝前が詰まっている・離れている）
+ * 条件つきの攻撃（finish・grudge・prey）は、条件を満たすものから先に使う。満たさない打撃（finish・grudge）は温存して通常の攻撃に任せる（GD 163 章）。
  * サポートの仲間は早めに回復し、敵が見えたらすぐ能力アップする（data/classes.js の CLASS_RULES.ai。GD 157 章）。
  * 仲間は、眠っている敵に攻撃のスキル（2・5・6）を使わない。状態異常は眠りを覚まさないので使う（GD 134 章）。
  * @param {GameState} state
@@ -78,27 +79,34 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
   const maxHp = (u) => unitPower(state, u).hp;
   const ai = CLASS_RULES.ai[/** @type {{ role?: string }} */ (user).role === "support" ? "support" : "normal"];
   for (const kind of KIND_ORDER.filter((k) => kinds.includes(k))) {
-    for (const r of ready.filter((x) => x.skill.kind === kind)) {
+    const eager = (/** @type {typeof ready[number]} */ r) => (kind === "strike" ? adjacent : kind === "ranged" ? prey : []).some((f) => conditionOf(state, user, f, r.skill) === "met");
+    const rows = ready.filter((x) => x.skill.kind === kind);
+    for (const r of [...rows.filter(eager), ...rows.filter((x) => !eager(x))]) {
       const range = r.skill.range ?? 1;
       /** @type {Unit[]} */
       let targets = [];
       if (kind === "heal") {
         const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * ai.healBelow);
         targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
+        if (r.skill.all && targets.length > 0) targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f));
       } else if (kind === "cure") {
         targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && isAiling(f)).slice(0, 1);
       } else if (kind === "hex") {
-        targets = seen.filter((f) => distance(user, f) <= range && !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1)).slice(0, 1);
+        targets = seen.filter((f) => distance(user, f) <= range && !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1)).slice(0, r.skill.all ? undefined : 1);
       } else if (kind === "area") {
-        targets = adjacent.length >= 2 ? adjacent : [];
+        const inside = range > 1 ? prey.filter((f) => distance(user, f) <= range) : adjacent;
+        targets = inside.length >= 2 ? inside : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
-        targets = seen.filter((f) => distance(user, f) <= range && (ail === "poison" ? canEnvenom(f.ail, r.skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f))).slice(0, 1);
+        targets = seen.filter((f) => distance(user, f) <= range && (ail === "poison" ? canEnvenom(f.ail, r.skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f)));
+        const [first] = targets;
+        const next = r.skill.spread && first ? seen.find((f) => f !== first && distance(first, f) === 1 && !f.ail[ail]) : undefined;
+        targets = [first, next].filter((f) => f !== undefined);
       } else if (kind === "buff") {
         const near = seen.some((f) => distance(user, f) <= ai.buffWithin);
         targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];
       } else if (kind === "strike") {
-        targets = adjacent.slice(0, 1);
+        targets = adjacent.filter((f) => conditionOf(state, user, f, r.skill) !== "unmet").slice(0, 1);
       } else if (adjacent.length === 0) {
         const shots = support && !prey.includes(support) ? [...prey, support] : prey;
         targets = shots.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
@@ -108,6 +116,21 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
     }
   }
   return null;
+}
+
+/**
+ * 条件つきの攻撃が、今 target に対して条件を満たすか。prey は足りなくても損がないので、満たさなければ none（GD 163 章）。
+ * @param {GameState} state
+ * @param {Unit} user
+ * @param {Unit} target
+ * @param {Readonly<import("../data/skills.js").Skill>} skill
+ * @returns {"met" | "unmet" | "none"}
+ */
+function conditionOf(state, user, target, skill) {
+  const half = (/** @type {Unit} */ u) => u.hp <= unitPower(state, u).hp * HALF;
+  if (skill.finish) return half(target) ? "met" : "unmet";
+  if (skill.grudge) return half(user) ? "met" : "unmet";
+  return skill.prey && !state.monsters.includes(/** @type {Monster} */ (user)) && (target.ail[skill.prey] ?? 0) > 0 ? "met" : "none";
 }
 
 /**

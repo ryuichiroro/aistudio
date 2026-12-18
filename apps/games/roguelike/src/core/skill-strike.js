@@ -27,7 +27,7 @@ import { realDamage } from "./boss-gate.js";
 /** @typedef {Readonly<import("../data/skills.js").Skill>} Skill */
 
 /** HP がこの割合以下なら「半分以下」（finish・grudge） */
-const HALF = 0.5;
+export const HALF = 0.5;
 
 /**
  * 攻撃のスキルで user が t を打つ（hits 回。途中で相手か自分が倒れたら終わり）。当たれば追加の効果も。draft を書き換える。
@@ -74,8 +74,8 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
   const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
-  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge;
-  const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1);
+  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
+  const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
   const hit = roll.hit;
   const damage = !hit ? 0 : isEnemy

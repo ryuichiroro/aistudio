@@ -123,7 +123,7 @@ test("大ボスの関門は毒でも飛ばせず、守りが固まっている�
   assert.ok(boss.hp > 1 && s.monsters.includes(boss), "最初の関門で止まる");
 });
 
-test("ちがう技の毒は重なって、それぞれダメージが入る。同じ技は残りターンが延びるだけ。3 つまで（GD 123 章）", () => {
+test("ちがう技の毒は重なって、2 つ目からは半分ずつ増える。同じ技は残りターンが延びるだけ。3 つまで（GD 123・163 章）", () => {
   const s = scene();
   const p = s.player;
   p.level = 10;
@@ -133,15 +133,17 @@ test("ちがう技の毒は重なって、それぞれダメージが入る。�
   addAilment(p, "poison", 3, "venom");
   assert.deepEqual([poisonLoss(s, p), p.ail.poison], [one, 5], "同じ技では増えず、縮まない");
   addAilment(p, "poison", 2, "cursemark");
-  assert.equal(poisonLoss(s, p), one * 2);
+  const two = Math.round(one * 1.5);
+  assert.equal(poisonLoss(s, p), two);
   const saved = JSON.parse(JSON.stringify(s));
   assert.deepEqual(saved.player.ail, p.ail, "保存できる形");
   const losses = [0, 0, 0].map(() => { const hp = p.hp; tick(s); return hp - p.hp; });
-  assert.deepEqual(losses, [one * 2, one * 2, one], "短いほうが先に消える");
+  assert.deepEqual(losses, [two, two, one], "短いほうが先に消える");
   assert.match(s.log.join("\n"), /〔毒 ×2〕/);
   assert.ok(!canEnvenom(p.ail, "venom") && canEnvenom(p.ail, "cursemark"));
   for (const id of ["a", "b", "c"]) addAilment(p, "poison", 9, id);
   assert.equal(venomsOf(p.ail).length, 3);
+  assert.equal(poisonLoss(s, p), one * 2);
   assert.ok(!canEnvenom(p.ail, "d"));
   p.ail.poison = 0;
   assert.equal(poisonLoss(s, p), 0);

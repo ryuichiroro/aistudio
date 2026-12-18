@@ -46,9 +46,9 @@ test("クラスは今の Lv までの伸びにもさかのぼって効く: Lv 8 
   assert.equal(tank.hp, now.hp, "HP は選んだクラスの最大まで");
 });
 
-test("クールタイム: アタッカーは攻撃スキル −2、サポートは補助スキル −3。最低 1 は残り、縮まないスキルとほかの種類は変わらない", () => {
+test("クールタイム: アタッカーは攻撃スキル −1、サポートは補助スキル −3。最低 1 は残り、縮まないスキルとほかの種類は変わらない", () => {
   const unit = (/** @type {string} */ role) => ({ role, equipment: emptyEquipment() });
-  assert.equal(cooldownOf(unit("attacker"), 5, false, "strike"), 3);
+  assert.equal(cooldownOf(unit("attacker"), 5, false, "strike"), 4);
   assert.equal(cooldownOf(unit("attacker"), 2, false, "ranged"), CLASS_RULES.minCooldown);
   assert.equal(cooldownOf(unit("attacker"), 6, false, "heal"), 6);
   assert.equal(cooldownOf(unit("support"), 9, false, "buff"), 6);

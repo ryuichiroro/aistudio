@@ -46,11 +46,11 @@ export const NEWCOMER_SKILLS = [
   { id: "nKokedaruma", name: "七転び八起き", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてに体を揺らしてぶつかる（攻撃 ×1.3）。ぬし専用" },
   { id: "nUtakata", name: "千の泡沫", kind: "ranged", power: 1.6, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ数えきれない泡をぶつける（攻撃 ×1.6）。ぬし専用" },
   { id: "nTochirisu", name: "冬じたくの大袋", kind: "ranged", power: 1.6, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へためこんだ木の実を投げつける（攻撃 ×1.6）。ぬし専用" },
-  { id: "nKiraragumo", name: "水晶の千本糸", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵を光る糸で 4 ターン足止めする。ぬし専用" },
+  { id: "nKiraragumo", name: "水晶の千本糸", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を光る糸で 4 ターン足止めする。ぬし専用" },
   { id: "nHorimaga", name: "大鉱脈掘り", kind: "strike", power: 2.2, cooldown: 4, desc: "隣の敵へつるはしを思いきり振り下ろす（攻撃 ×2.2）。ぬし専用" },
   { id: "nKasanedake", name: "百段がさね", kind: "buff", buff: { atk: 1.3, def: 1.5 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.3 倍、防御を 1.5 倍。ぬし専用" },
   { id: "nHaigarasu", name: "降りそそぐ熱灰", kind: "area", power: 1.5, cooldown: 4, desc: "周りの敵すべてに焼けた灰を浴びせる（攻撃 ×1.5）。ぬし専用" },
-  { id: "nTokimori", name: "止まった砂時計", kind: "status", ail: "bind", range: 4, turns: 3, cooldown: 7, desc: "4 マス以内の敵の時をせき止め、3 ターン足止めする。ぬし専用" },
+  { id: "nTokimori", name: "止まった砂時計", kind: "status", ail: "bind", range: 4, turns: 3, cooldown: 7, desc: "4 マス以内の敵 1 体の時をせき止め、3 ターン足止めする。ぬし専用" },
 ];
 
 /** 種族ごとの習得候補（覚えられる Lv。ほかに skills3.js の TRICK_LEARNERS から 1 つずつ） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */

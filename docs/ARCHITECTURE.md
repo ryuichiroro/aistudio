@@ -202,3 +202,4 @@
 - 2026-12-18 roguelike: G00 は fx-lab.html と src/fx-lab・src/data/fx-lab を Pages のコピー対象外にする。戦闘やセーブを動かさず、専用の設定からイベントを作って本編の createFx・actorPainter・drawOverlays・soundCues を使う。保存は roguelike.dev.fx-lab.presets のみ。
 - 2026-12-18 roguelike: G00 の拡張時は再生時計を共有して設定別のステージを並べると A/B 比較ができる。属性・ボスの演出はイベント生成と本編の共通描画、環境光や HD-2D はステージの背景・合成部分に分ける。これらの拡張は未実装。
 - 2026-12-18 roguelike: G01〜G05 は本編と fx-lab で攻撃・被弾・数字・撃破の描画と時刻を共有。会心は攻撃イベントに印がないため既存の会心文と命中文を照合する。撃破は直前の駒の絵と配色を再利用し、ゲーム乱数は使わない。
+- 2026-12-18 roguelike: P47 は技の違いを Skill の任意の項目（pierceDef・reach・all・spread と、既存の prey・finish・hitRate）で表し、技 id による分岐を作らない。条件つきの攻撃の判断は skill-ai.js の conditionOf にまとめ、仲間と敵で共有する。保存の形は変えない

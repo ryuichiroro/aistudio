@@ -36,13 +36,13 @@ export const SUPPORT_SKILLS = [
   { id: "sunsong", name: "ひだまりの歌", kind: "heal", power: 0.5, range: 3, cooldown: 8, desc: "自分か 3 マス以内の味方の HP を最大の 50% 回復" },
   { id: "stonewall", name: "石垣の祈り", kind: "buff", buff: { atk: 1, def: 1.6 }, range: 2, turns: 4, cooldown: 9, desc: "自分と 2 マス以内の味方の防御を 4 ターン 1.6 倍（守りの壁）" },
   { id: "braveflute", name: "勇み笛", kind: "buff", buff: { atk: 1.3, def: 1.1 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.3 倍、防御を 1.1 倍" },
-  { id: "wiltsong", name: "なえ歌", kind: "hex", weaken: { atk: 0.75, def: 1 }, range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵の攻撃を 4 ターン 0.75 倍に下げる" },
-  { id: "frayweave", name: "ほころび糸", kind: "hex", weaken: { atk: 1, def: 0.7 }, range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵の防御を 4 ターン 0.7 倍に下げる" },
+  { id: "wiltsong", name: "なえ歌", kind: "hex", weaken: { atk: 0.75, def: 1 }, range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体の攻撃を 4 ターン 0.75 倍に下げる" },
+  { id: "frayweave", name: "ほころび糸", kind: "hex", weaken: { atk: 1, def: 0.7 }, range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体の防御を 4 ターン 0.7 倍に下げる" },
   { id: "nHotarubina", name: "千のほたる火", kind: "heal", power: 0.7, range: 3, cooldown: 7, desc: "自分か 3 マス以内の味方の HP を最大の 70% 回復。ぬし専用" },
   { id: "nTsuyuhami", name: "朝露のしずく", kind: "cure", power: 0.4, range: 3, cooldown: 6, desc: "自分か 3 マス以内の味方の状態異常を治し、HP を最大の 40% 回復。ぬし専用" },
   { id: "nKomoridake", name: "大傘の守り", kind: "buff", buff: { atk: 1, def: 2 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の防御を 5 ターン 2 倍。ぬし専用" },
   { id: "nSuzunari", name: "鳴りやまぬ鈴", kind: "buff", buff: { atk: 1.5, def: 1.2 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.5 倍、防御を 1.2 倍。ぬし専用" },
-  { id: "nKasumimori", name: "深いかすみ", kind: "hex", weaken: { atk: 0.6, def: 0.8 }, range: 4, turns: 5, cooldown: 7, desc: "4 マス以内の敵の攻撃を 5 ターン 0.6 倍、防御を 0.8 倍に下げる。ぬし専用" },
+  { id: "nKasumimori", name: "深いかすみ", kind: "hex", weaken: { atk: 0.6, def: 0.8 }, range: 4, turns: 5, cooldown: 7, desc: "4 マス以内の敵 1 体の攻撃を 5 ターン 0.6 倍、防御を 0.8 倍に下げる。ぬし専用" },
 ];
 
 /** 種族ごとの習得候補（補助のスキルだけ。TRICK_LEARNERS には入れない） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
