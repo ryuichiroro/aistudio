@@ -6,6 +6,7 @@ import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, passiveById } from "../data/passives.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerPower } from "./effective.js";
+import { offerWeight } from "./hero-synergy.js";
 import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -14,7 +15,7 @@ import { pushLog } from "./log.js";
 /** @typedef {{ level: number, options: LevelOption[], pending: number[] }} LevelChoice level は上がった先、pending は続けて選ぶ残りの Lv（一度に 2 つ以上上がったとき） */
 
 /**
- * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。スキル不足なら選択を見送る。
+ * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。今の技と好相性のものは出やすい（GD 165 章）。スキル不足なら選択を見送る。
  * @param {GameState} state
  * @param {Rng} rng 選ぶ数だけ進む
  * @param {number} level
@@ -25,12 +26,16 @@ export function rollOptions(state, rng, level) {
   const shrine = level === PASSIVE_FINDS.level;
   const skills = shrine ? [] : availableSkills(HERO_SKILLS.learn, level, p.skills, state.skillOffer?.skill);
   if (!shrine && skills.length < LEVEL_CHOICE.skills) return [];
-  const passives = PASSIVES.filter((q) => countOf(p.passives, q.id) < q.max).map((q) => q.id);
+  const passives = PASSIVES.filter((q) => countOf(p.passives, q.id) < q.max && offerWeight(p, q.id) > 0).map((q) => q.id);
   const passiveCount = shrine ? PASSIVE_FINDS.choices : LEVEL_CHOICE.passives;
   const take = (/** @type {string[]} */ pool, /** @type {number} */ n, /** @type {LevelOption["kind"]} */ kind) => {
     /** @type {LevelOption[]} */
     const out = [];
-    while (out.length < n && pool.length > 0) out.push({ kind, id: pool.splice(rng.int(0, pool.length - 1), 1)[0] });
+    while (out.length < n && pool.length > 0) {
+      const weights = pool.map((id) => offerWeight(p, id));
+      let roll = rng.int(1, weights.reduce((a, b) => a + b, 0));
+      out.push({ kind, id: pool.splice(weights.findIndex((w) => (roll -= w) <= 0), 1)[0] });
+    }
     return out;
   };
   return [...take(skills, LEVEL_CHOICE.skills, "skill"), ...take(passives, passiveCount, "passive")];

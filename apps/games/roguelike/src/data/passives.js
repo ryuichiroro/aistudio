@@ -1,10 +1,11 @@
 // 主人公のパッシブ（GD 47 章）: レベルアップで選ぶと、ずっと効く。同じものを max まで重ねられ、量は足し算。足すときは PASSIVES に 1 件足す（新しい効果なら core で passiveAmount を読む）。
 
 /**
- * @typedef {"atk" | "def" | "hp" | "regen" | "crit" | "evade" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall"} PassiveEffect
+ * @typedef {"atk" | "def" | "hp" | "regen" | "crit" | "evade" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
  * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / crit: 攻撃が量の確率で 2 倍 / evade: 敵の通常の攻撃を量の確率でかわす /
  * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
+ * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
  * @typedef {{ id: string, name: string, desc: string, effect: PassiveEffect, amount: number, max: number }} Passive amount は 1 つ分の量、max は重ねられる数
  */
 
@@ -24,6 +25,13 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "ailHunt", name: "弱みを突く", desc: "状態異常の敵へのダメージ +10%", effect: "ailHunt", amount: 0.1, max: 5 },
   { id: "ailGuard", name: "乱れを見切る", desc: "状態異常の敵から受けるダメージ −10%", effect: "ailGuard", amount: 0.1, max: 5 },
   { id: "nushiCall", name: "ぬし寄せ", desc: "ぬしが出やすくなる（1 つで 2 倍、2 つで 3 倍）", effect: "nushiCall", amount: 1, max: 2 },
+  { id: "chain", name: "技つなぎ", desc: "3 ターン以内にちがう技を続けると、攻撃の技のダメージ +20%", effect: "chain", amount: 0.2, max: 3 },
+  { id: "brink", name: "背水", desc: "HP が半分以下の間、与えるダメージ +20%", effect: "brink", amount: 0.2, max: 2 },
+  { id: "plague", name: "毒の連鎖", desc: "毒の敵を自分の攻撃か毒で倒すと、まだ毒でない隣の敵が 5 ターン毒になる", effect: "plague", amount: 1, max: 1 },
+  { id: "slam", name: "壁当て", desc: "突き飛ばした敵が壁や敵にぶつかると、攻撃の 70% のダメージを与える", effect: "slam", amount: 0.7, max: 2 },
+  { id: "bastion", name: "攻防一体", desc: "自分の防御が上がっている間、与えるダメージ +20%", effect: "bastion", amount: 0.2, max: 2 },
+  { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うと、次の攻撃の技のダメージ +40%", effect: "fervor", amount: 0.4, max: 2 },
+  { id: "rhythm", name: "会心の呼吸", desc: "弱った敵への決め技を使うと、ほかの技の待ちが 1 ターン縮む（縮まない技を除く）", effect: "rhythm", amount: 1, max: 1 },
 ]).map((p) => Object.freeze(p)));
 
 /** 重ねたときの限り（GD 158 章）: guardMin 乱れを見切るで受けるダメージの倍率の下限、nushiMax ぬし寄せの倍率の上限 */

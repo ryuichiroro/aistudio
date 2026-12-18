@@ -85,7 +85,7 @@ export const BOARD_TEXT = Object.freeze({
   menuBack: "戻る",
   noSkills: "スキルをまだ覚えていない",
   /** 今がねらい目のスキルの説明に足す行（GD 154 章） */
-  opening: Object.freeze({ prey: "今がねらい目！ 弱った敵に届く（ダメージ 1.5 倍）", pinned: "今がねらい目！ 動けない敵に届く（必ず当たる）" }),
+  opening: Object.freeze({ prey: "今がねらい目！ 弱った敵に届く（ダメージ 1.5 倍）", pinned: "今がねらい目！ 動けない敵に届く（必ず当たる）", synergy: "今がねらい目！ 技の相性が決まる" }),
   /** @param {"range" | "cooldown" | "noTarget"} reason @param {number} cd */
   skillReason: (reason, cd) => (reason === "cooldown" ? `あと ${cd} ターン` : reason === "range" ? "届かない" : "相手がいない"),
   /** 指で範囲を見るとき: 1 回目で範囲を出し、2 回目で使う */

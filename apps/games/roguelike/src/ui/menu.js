@@ -8,7 +8,8 @@ import { bearing } from "../core/body.js";
 import { attackDir, examine } from "../core/command.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { monsterName } from "../core/monster.js";
-import { openingFor } from "../core/combo.js";
+import { heroOpening } from "../core/hero-synergy.js";
+import { heroDesc } from "../data/hero-synergy.js";
 import { createGlow } from "./glow.js";
 import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
 
@@ -98,9 +99,9 @@ export function createMonsterMenu(handlers, tooltip) {
       note.textContent = c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "";
       b.append(note);
       if (!c.ready) Object.assign(b.style, { color: THEME.muted, cursor: "not-allowed" });
-      const opening = c.ready ? openingFor(m, skill) : null; // この敵にねらい目なら光らせる（GD 154 章）
+      const opening = c.ready ? heroOpening(state, m, skill) : null; // この敵にねらい目なら光らせる（GD 154 章）
       if (opening) { b.style.borderColor = THEME.accent; createGlow(b)(true); }
-      tooltip.attach(b, () => CARD_TEXT.skillTip(skill.name, skill.desc, c.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""), { beside: element });
+      tooltip.attach(b, () => CARD_TEXT.skillTip(skill.name, heroDesc(skill), c.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""), { beside: element });
       const area = hasArea(c.id) ? skillArea(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
       b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && area) handlers.onPreview(area); });
       b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && armed < 0) handlers.onPreview(null); });

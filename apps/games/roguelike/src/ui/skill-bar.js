@@ -1,5 +1,6 @@
 // 主人公のスキルのボタン 6 つ（GD 21.1）。常に出し、押すとキーと同じ入力を渡す。クールタイム中は残りのターン数を出す。今がねらい目のスキル（状態異常の決め技）は光る（GD 154 章）。描画のみ。
 import { HERO_SKILLS, skillById } from "../data/skills.js";
+import { heroDesc } from "../data/hero-synergy.js";
 import { SKILL_KEY_LABELS } from "../data/keys.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { THEME, TOUCH, TEXT } from "../data/view.js";
@@ -65,7 +66,7 @@ export function createSkillBar(onInput, tooltip) {
         keyLabel.style.color = s && s.cd > 0 ? THEME.danger : THEME.muted;
         const opening = openings[slot] ?? null;
         glow(opening !== null);
-        tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, skill.desc, s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : "") : TEXT.skillEmptyTip;
+        tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, heroDesc(skill), s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : "") : TEXT.skillEmptyTip;
         button.style.opacity = ready ? "1" : skill ? "0.55" : "0.35"; // 押せなくはしない（説明は見られる。使えないときは core が受け付けない）
         button.style.cursor = ready ? "pointer" : "default";
         button.style.borderColor = aimingSlot === slot || opening ? THEME.accent : THEME.border;

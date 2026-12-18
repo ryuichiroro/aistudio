@@ -18,6 +18,7 @@ import { partyHit, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
 import { shareHit, stanceBack } from "./foe-guard.js";
+import { bumpFoe, drainUp } from "./hero-synergy.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -48,6 +49,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
   if (skill.leap) leapTo(draft, user, t);
   let total = 0;
   let landed = false;
+  const thirst = drainUp(draft, user, t, skill);
   for (let i = 0; i < (skill.hits ?? 1) && alive(draft, t) && t.hp > 0; i++) {
     const damage = hitOnce(draft, rng, user, t, skill, isEnemy, excluded);
     if (draft.status !== "playing") return;
@@ -56,7 +58,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
     total += damage;
   }
   if (landed) {
-    if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain));
+    if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain * thirst));
     if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));
     if (alive(draft, t) && t.hp > 0) {
       if (skill.stagger && !isEnemy) {
@@ -65,7 +67,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       }
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
-      if (skill.push) pushAway(draft, user, t, skill.push);
+      if (skill.push && pushAway(draft, user, t, skill.push) && user === draft.player) bumpFoe(draft, rng, /** @type {Monster} */ (t), skill);
       if (skill.pull) pullNear(draft, user, t, skill.pull);
     }
   }
@@ -132,16 +134,18 @@ function drainHp(draft, user, gain) {
  * @param {Unit} user
  * @param {Unit} t
  * @param {number} cells
+ * @returns {boolean} 途中で壁や駒にぶつかったか
  */
 function pushAway(draft, user, t, cells) {
-  if (rooted(draft, t)) return;
+  if (rooted(draft, t)) return false;
   const v = bearing(user, t);
   for (let i = 0; i < cells; i++) {
     const to = { x: t.x + v.x, y: t.y + v.y };
-    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return true;
     t.x = to.x;
     t.y = to.y;
   }
+  return false;
 }
 
 /**

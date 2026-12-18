@@ -4,6 +4,7 @@ import { MESSAGES, STAT_NAMES } from "../data/messages.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { TEXT } from "../data/view.js";
 import { skillById } from "../data/skills.js";
+import { HERO_SYNERGY, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { itemById } from "../data/items.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
@@ -79,7 +80,8 @@ export function allyNews(events, id) {
  */
 export function skillFacts(id, hero) {
   const s = skillById(id);
-  return { name: s.name, lines: [s.desc, T.range(T.ranges[s.kind](s.range ?? 1, hero)), T.power(powerText(s)), T.cooldown(s.cooldown)] };
+  const note = hero ? HERO_SYNERGY[id]?.note : undefined;
+  return { name: s.name, lines: [s.desc, T.range(T.ranges[s.kind](s.range ?? 1, hero)), T.power(powerText(s)), T.cooldown(s.cooldown), ...(note ? [SYNERGY_TEXT.note(note)] : [])] };
 }
 
 /**

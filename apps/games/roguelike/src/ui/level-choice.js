@@ -6,6 +6,8 @@ import { PLAY_TEXT as T } from "../data/play-text.js";
 import { countOf } from "../core/level-choice.js";
 import { card, line } from "./learn.js";
 import { skillFacts } from "./play-text.js";
+import { pairsFor } from "../core/hero-synergy.js";
+import { SYNERGY_TEXT } from "../data/hero-synergy.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -40,6 +42,8 @@ export function createChoiceDialog(handlers) {
         ...choice.options.map((o, i) => {
           const passive = o.kind === "passive" ? passiveById(o.id) : null;
           const facts = passive ? { name: passive.name, lines: [passive.desc, T.choiceRank(countOf(passives, o.id), passive.max)] } : skillFacts(o.id, true);
+          const pairs = pairsFor(state.player, o.id); // 今持っているものとの好相性（GD 165 章）
+          if (pairs.length > 0) facts.lines.push(SYNERGY_TEXT.pairs(pairs));
           const b = card(passive ? T.choicePassive(i, facts.name) : T.choiceSkill(i, facts.name), facts.lines, "button");
           if (passive) b.style.borderColor = THEME.success;
           b.addEventListener("click", () => handlers.onChoose(i));

@@ -54,8 +54,10 @@ export function tickPoison(draft, rng) {
     else delete unit.ail.venoms;
     if (loss <= 0) continue;
     const dies = loss >= unit.hp;
-    if (dies) dying.push({ unit, loss });
-    else unit.hp -= loss;
+    if (dies) {
+      dying.push({ unit, loss });
+      if (foe) foe.ail.poison = Math.max(1, foe.ail.poison); // 毒で倒れたことを毒の連鎖に伝える（GD 165 章）
+    } else unit.hp -= loss;
     if (foe && !(aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) continue;
     pushEvent(draft, { kind: "venom", at: centerOf(unit), unit: "species" in unit ? unit.id : "player", amount: loss });
     lines.push(POISON_TEXT.part("species" in unit ? monsterName(unit) : heroName(draft), loss, dies ? null : unit.ail.poison, venoms.length));

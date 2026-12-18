@@ -2,7 +2,7 @@
 import { DIRECTIONS, isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { covers, distance } from "./body.js";
-import { openingFor } from "./combo.js";
+import { heroOpening } from "./hero-synergy.js";
 import { canStep, isWalkable } from "./map.js";
 import { heroSight } from "./vision.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
@@ -47,16 +47,16 @@ export function skillChoices(state, monsterId) {
  * 主人公の slot 番目のスキルが、今すぐ使えて、どれかの向きで届く敵の中にねらい目の相手がいるか（GD 154 章）。クールタイム中や届かないときは null。
  * @param {GameState} state
  * @param {number} slot
- * @returns {"prey" | "pinned" | null}
+ * @returns {"prey" | "pinned" | "synergy" | null}
  */
 export function skillOpening(state, slot) {
   const s = state.player.skills[slot];
   const skill = s && skillById(s.id);
-  if (!s || s.cd > 0 || (!skill.prey && !skill.pinned)) return null;
+  if (!s || s.cd > 0) return null;
   for (const dir of skillNeedsDir(s.id) ? DIRECTIONS : [undefined]) {
     for (const t of heroSkillTargets(state, slot, dir) ?? []) {
       const m = state.monsters.find((x) => x === t);
-      const opening = m && openingFor(m, skill);
+      const opening = m && heroOpening(state, m, skill);
       if (opening) return opening;
     }
   }

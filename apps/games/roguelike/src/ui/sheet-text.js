@@ -9,6 +9,7 @@ import { critChance, evadeChance, hitChance } from "../core/gear-effects.js";
 import { expForNext } from "../core/progress.js";
 import { countOf } from "../core/level-choice.js";
 import { passiveById } from "../data/passives.js";
+import { heroDesc } from "../data/hero-synergy.js";
 import { effectLines } from "./effects.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 
@@ -43,7 +44,7 @@ export function playerSheet(state) {
       TEXT.sheetLuck(critChance(state, p), hitChance(state, p), evadeChance(state, p)),
     ],
     details: [
-      ...skillLines(p),
+      ...skillLines(p, true),
       ...passiveLines(p.passives),
       ...effectLines(state, p),
       TEXT.sheetRecord(state),
@@ -64,10 +65,11 @@ export function allyNotes(state, ally) {
 /**
  * スキルの一覧（名前・残りのクールタイム・説明）。
  * @param {{ skills: import("../core/skills.js").SkillSlot[] }} unit
+ * @param {boolean} [hero] 主人公か（相性の説明も足す。GD 165 章）
  * @returns {string[]}
  */
-export function skillLines(unit) {
-  const rows = unit.skills.map((s) => { const k = skillById(s.id); return TEXT.sheetSkill(k.name, k.desc, s.cd); });
+export function skillLines(unit, hero = false) {
+  const rows = unit.skills.map((s) => { const k = skillById(s.id); return TEXT.sheetSkill(k.name, hero ? heroDesc(k) : k.desc, s.cd); });
   return [TEXT.sheetSkillsTitle, ...(rows.length > 0 ? rows : [TEXT.sheetNoSkills])];
 }
 

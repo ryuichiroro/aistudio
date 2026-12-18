@@ -31,8 +31,7 @@ import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 export { createGame };
-/** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {import("@kit/grid").Dir} Dir */
+/** @typedef {import("@kit/grid").Point} Point @typedef {import("@kit/grid").Dir} Dir */
 /**
  * プレイヤー。
  * @typedef {object} Player
@@ -49,6 +48,7 @@ export { createGame };
  * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
  * @property {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
+ * @property {import("./hero-synergy.js").Flow} [flow] 技のつながり（技つなぎ・癒やしの高ぶり。GD 165 章）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 /**

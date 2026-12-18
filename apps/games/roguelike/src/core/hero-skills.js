@@ -15,6 +15,7 @@ import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
+import { afterSkill, beforeSkill } from "./hero-synergy.js";
 import { useSkill } from "./skill-ai.js";
 import { ailTurns } from "./skill-strike.js";
 import { isStrongFoe } from "./monster.js";
@@ -129,8 +130,10 @@ export function useHeroSkill(draft, rng, slot, dir, friend) {
   const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir, friend));
   const s = draft.player.skills[slot];
   const skill = skillById(s.id);
+  const plan = beforeSkill(draft, skill, targets); // 相性（GD 165 章）
   if (!["partyHeal", "summon", "daunt", "dash"].includes(skill.kind)) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
+    afterSkill(draft, skill, targets, plan);
     return;
   }
   s.cd = cooldownOf(draft.player, skill.cooldown, skill.steady);

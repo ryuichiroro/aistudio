@@ -71,6 +71,7 @@ export function isSavedGame(v) {
   if (!(v.marks === undefined || (Array.isArray(v.marks) && v.marks.every((k) => obj(k) && int(k.x) && int(k.y) && int(k.t) && typeof k.kind === "string")))) return false;
   if (![p, .../** @type {{ luckUp?: unknown }[]} */ (v.allies)].every((u) => u.luckUp === undefined || int(u.luckUp))) return false;
   if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
+  if (!(p.flow === undefined || (obj(p.flow) && typeof p.flow.id === "string" && int(p.flow.turn)))) return false;
   if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => PASSIVES.some((q) => q.id === id))))) return false;
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
   if (v.classQueue !== undefined && (!v.allyPick || !Array.isArray(v.classQueue) || !v.classQueue.every(p => obj(p) && p.kind === "class" && int(p.who)))) return false;

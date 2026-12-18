@@ -23,6 +23,7 @@ import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
 import { shareHit, strikeBack } from "./foe-guard.js";
+import { plagueSpread } from "./hero-synergy.js";
 import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, guardRate, inflict, partyDamage, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
@@ -248,6 +249,7 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   const lord = target.lair && lordInfo(target.species);
   if (lord) dropAt(draft, target, lord.gear); // ぬし専用モンスターの装備も（GD 91 章）
   harvest(draft, killer);
+  plagueSpread(draft, target, killer);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));

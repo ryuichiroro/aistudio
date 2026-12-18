@@ -207,3 +207,4 @@
 - 2026-12-18 roguelike: P48 の固有の戦い方は種族の style で決め、敵の番（foe-styles）・受けたとき（foe-guard）・仲間の番（ally-styles）に分けた。予告は大ボスと同じ m.omen、床は state.marks を使い、描画は種族 id でなく状態（fuse・stance・marks）とイベント（guard・counter・crash）で描き分ける
 - 2026-12-18 roguelike: G11 は sprites.html#design で主人公の正面絵 A・B を選び、現行版と同じマス幅で比較する。選択はページ内だけで保持し、本編やセーブには反映しない。
 - 2026-12-18 roguelike: G12 の主人公の姿は名前と同様に端末の独立したキーで保存し、冒険の保存形式を維持。装備の重ね絵はドットと取り付け位置を32ドット用に変換し、姿・向き・ポーズ・装備別に合成結果を再利用する。
+- 2026-12-18 roguelike: P49 の技の相性は主人公だけのものなので、敵・仲間と共有する Skill に入れず data/hero-synergy.js に分けた。好相性の判定・候補の重み・表示は同じ印（gives・wants）から求める。技のつながりは任意の player.flow に持ち、保存版は維持する。
