@@ -212,3 +212,4 @@
 - 2026-12-18 roguelike: P49 の技の相性は主人公だけのものなので、敵・仲間と共有する Skill に入れず data/hero-synergy.js に分けた。好相性の判定・候補の重み・表示は同じ印（gives・wants）から求める。技のつながりは任意の player.flow に持ち、保存版は維持する。
 - 2026-12-18 roguelike: P51 のボスの予告は、何ターンも先に知らせるものを含むので m.omen に打つターン（at）と続きの動き（then）を任意で足した。at があるものだけ仲間が歩数を数えてよける。大ボスの絵の登録は sprites/big-bosses.js に分けた。
 - 2026-12-18 sound・roguelike: P52 で BGM の 1 音の再生を instrument.js に分け、楽器の形（余韻・明るさ・残響・左右）と合成の太鼓を足した。どれも任意なので、指定のない曲は今までどおり鳴る。曲の伴奏は和音の進行と型から作り（roguelike の data/music/arrange.js・backing.js）、手で書くのは旋律と和音だけにした。
+- 2026-12-19 sound・roguelike: BGM の試聴・計測でゲームの音符解釈、楽器、固定ノイズを共有する。WAV は Chromium の OfflineAudioContext で合成する。結果と再現手順は [MUSIC.md](MUSIC.md) に記録する。

@@ -1,6 +1,6 @@
 // Web Audio API の再生部分: 効果音の合成と、先読みで予約してループする BGM。BGM と効果音は別々の音量。
 import { parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
-import { VOICE_GAIN, createMix, playNote } from "./instrument.js";
+import { VOICE_GAIN, createMix, createNoiseBuffer, playNote } from "./instrument.js";
 import { effectiveVolume } from "./settings.js";
 
 /** @typedef {import("./notes.js").Wave} Wave */
@@ -60,14 +60,7 @@ export function createSound(options = {}) {
   };
 
   /** @param {AudioContext} c */
-  const noiseBuffer = (c) => {
-    if (noise) return noise;
-    const buffer = c.createBuffer(1, c.sampleRate, c.sampleRate);
-    const data = buffer.getChannelData(0);
-    let x = 0x2545f491;
-    for (let i = 0; i < data.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; data[i] = ((x >>> 0) / 0xffffffff) * 2 - 1; }
-    return (noise = buffer);
-  };
+  const noiseBuffer = (c) => (noise ??= createNoiseBuffer(c));
 
   /**
    * 1 音を when 秒から length 秒鳴らす。

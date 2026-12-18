@@ -21,7 +21,7 @@ Web Audio API でその場で合成する効果音と、音符データからル
   - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
   - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume?, 楽器の形? }[] }`、wave は square / triangle / sawtooth / sine / noise / drum（太鼓だけのトラック）
   - 楽器の形（どれも省ける）: `attack` `decay` `sustain` `release`（秒・割合）、`cutoff`（明るさ Hz）、`vibrato` `detune`（セント）、`pan`（−1〜1）、`echo`（残響 0〜1）
-- `createMix(ctx, out, tracks, stepSecs)` / `playNote(ctx, out, spec, note, when, length, noiseBuffer)` … 上の曲の 1 音ずつの再生（OfflineAudioContext での確認にも使える）
+- `createMix(ctx, out, tracks, stepSecs)` / `playNote(ctx, out, spec, note, when, length, noiseBuffer)` / `createNoiseBuffer(ctx)` … 上の曲のミックス・音符・固定ノイズ（OfflineAudioContext での確認にも使える）
   - Tone: `{ wave, freq, freqEnd?, at?, duration, volume? }`（時間はミリ秒。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
 
 ## 例

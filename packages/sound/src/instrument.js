@@ -17,6 +17,24 @@ const ECHO = Object.freeze({ steps: 3, feedback: 0.32, cutoff: 2400 });
 const VIBRATO = Object.freeze({ rate: 5.5, delay: 0.18 });
 
 /**
+ * 合成に使う 1 秒の固定ノイズ。再生中は同じバッファを使い回せる。
+ * @param {BaseAudioContext} ctx
+ * @returns {AudioBuffer}
+ */
+export function createNoiseBuffer(ctx) {
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let x = 0x2545f491;
+  for (let i = 0; i < data.length; i++) {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    data[i] = ((x >>> 0) / 0xffffffff) * 2 - 1;
+  }
+  return buffer;
+}
+
+/**
  * 太鼓の音: tone は音程のある胴（from → to Hz）、noise は皮や金物の鳴り（高域だけを通す Hz）、length は秒
  * @type {Readonly<Record<Drum, Readonly<{ length: number, gain: number, tone?: readonly [number, number], noise?: number }>>>}
  */
