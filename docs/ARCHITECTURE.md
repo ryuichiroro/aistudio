@@ -205,3 +205,4 @@
 - 2026-12-18 roguelike: P47 は技の違いを Skill の任意の項目（pierceDef・reach・all・spread と、既存の prey・finish・hitRate）で表し、技 id による分岐を作らない。条件つきの攻撃の判断は skill-ai.js の conditionOf にまとめ、仲間と敵で共有する。保存の形は変えない
 - 2026-12-18 roguelike: G06〜G10 は既存の属性表から着弾・軌跡・波の見た目を選ぶ。回復・強化・弱体はイベント種別から描画し、本編と fx-lab が同じ時刻と描画関数を使う。
 - 2026-12-18 roguelike: P48 の固有の戦い方は種族の style で決め、敵の番（foe-styles）・受けたとき（foe-guard）・仲間の番（ally-styles）に分けた。予告は大ボスと同じ m.omen、床は state.marks を使い、描画は種族 id でなく状態（fuse・stance・marks）とイベント（guard・counter・crash）で描き分ける
+- 2026-12-18 roguelike: G11 は sprites.html#design で主人公の正面絵 A・B を選び、現行版と同じマス幅で比較する。選択はページ内だけで保持し、本編やセーブには反映しない。

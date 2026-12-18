@@ -24,7 +24,10 @@
   }
   </script>
   <!-- importmap:end -->
-  <script type="module" src="./src/ui/sprite-sheet.js"></script>
+  <script type="module">
+    if (location.hash === "#design") await import("./src/ui/hero-preview.js");
+    else await import("./src/ui/sprite-sheet.js");
+  </script>
 </head>
 <body>
   <main id="app"></main>
