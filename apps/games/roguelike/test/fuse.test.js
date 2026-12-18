@@ -49,6 +49,14 @@ test("仲間どうしの合成は素材がいなくなり、装備は持ち物�
   assert.equal(reduce(s, { type: "fuse", base: beast.id, material: same.id, plan: NONE }), s, "上限なら何も起きない");
 });
 
+test("素材の合成値も加わる（上限まで）", () => {
+  const [beast, same, bug] = party().allies;
+  assert.equal(FUSE.max, 99);
+  assert.equal(fusedAlly({ ...beast, fuse: 3 }, { ...bug, fuse: 10 }, NONE).fuse, 14);
+  assert.equal(fusedAlly({ ...beast, fuse: 3 }, { ...same, fuse: 10 }, NONE).fuse, 15);
+  assert.equal(fusedAlly({ ...beast, fuse: 95 }, { ...bug, fuse: 10 }, NONE).fuse, FUSE.max);
+});
+
 test("同じ技は重ねて威力が上がる（2 段階まで）。威力のない技は重ねられず、ぬしの特技は受け継げない", () => {
   const [base, mate] = party().allies;
   const once = fusedAlly(base, mate, { ...NONE, skill: "pounce" }), twice = fusedAlly(once, mate, { ...NONE, skill: "pounce" });

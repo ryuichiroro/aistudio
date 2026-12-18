@@ -2,10 +2,10 @@
 import { COLOR } from "@kit/styles";
 
 /**
- * max 合成値の上限、rate 合成値 1 つごとの全能力の上がり方、gain 合成 1 回で上がる量（sameLineage は同じ系統を素材にしたとき）。
+ * max 合成値の上限、rate 合成値 1 つごとの全能力の上がり方、gain 合成 1 回で上がる量（sameLineage は同じ系統を素材にしたとき。どちらも素材の合成値が加わる）。
  * skillMax 同じ技を重ねて強める段階の上限、skillRate 1 段階ごとの威力の上がり方。
  */
-export const FUSE = Object.freeze({ max: 5, rate: 0.03, gain: 1, sameLineage: 2, skillMax: 2, skillRate: 0.15 });
+export const FUSE = Object.freeze({ max: 99, rate: 0.03, gain: 1, sameLineage: 2, skillMax: 2, skillRate: 0.15 });
 
 /** 選んでいるものの枠の色 */
 export const FUSE_COLORS = Object.freeze({ picked: COLOR.accent });

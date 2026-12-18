@@ -36,9 +36,9 @@ export function sameLineage(base, material) {
   return speciesById(base.species).lineage === speciesById(material.species).lineage;
 }
 
-/** 合成で上がる合成値（上限なら 0） @param {Ally} base @param {Ally} material @returns {number} */
+/** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @returns {number} */
 export function fuseGain(base, material) {
-  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), sameLineage(base, material) ? FUSE.sameLineage : FUSE.gain));
+  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + (sameLineage(base, material) ? FUSE.sameLineage : FUSE.gain)));
 }
 
 /** 素材のほうが高い個体値（差の大きい順） @param {Ally} base @param {Ally} material @returns {import("../data/monsters.js").StatKey[]} */
