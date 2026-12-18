@@ -125,3 +125,40 @@ test("画面: 申し出から相手を選び、決めると合成する。Esc �
   c.handleUi({ type: "back" });
   assert.equal(c.overlayOpen(), false);
 });
+
+/** 育てた仲間がいて満員で、申し出が来ている */
+function crowded() {
+  const s = withOffer({ species: "karatoge", skills: ["venom", "pounce"].map((id) => ({ id, cd: 0 })) });
+  Object.assign(s.allies[0], { fuse: 10, ivs: { ...s.allies[0].ivs, def: 15 }, skills: [{ id: "pounce", cd: 3, plus: 1 }, { id: "drowse", cd: 0 }] });
+  return s;
+}
+
+test("入れ替え: 別れる仲間が素材になり、合成値・個体値・スキルを新しい仲間が受け継ぐ。ターンは使わない（GD 177 章）", () => {
+  const s = crowded(), [old] = s.allies;
+  const next = reduce(s, { type: "recruit", accept: true, replace: old.id, plan: { iv: "def", skill: "drowse", forget: null } });
+  const fresh = next.allies.at(-1);
+  assert.ok(fresh);
+  assert.deepEqual([next.allies.length, fresh.species, fresh.fuse, fresh.ivs.def, fresh.ivs.atk, next.turn, next.offer], [3, "karatoge", 11, 15, 15, 0, null]);
+  assert.deepEqual(fresh.skills.map((k) => k.id), ["venom", "pounce", "drowse"], "選び直しの整理のあとで受け継ぐので消えない");
+  assert.equal(fresh.joinedIvs?.def, 4, "ストックに残るのは合成前の個体値");
+  assert.equal(fresh.hp, monsterStats(fresh).hp);
+  assert.equal(reduce(s, { type: "recruit", accept: true, replace: old.id }).allies.at(-1)?.fuse, 11, "何も選ばなくても合成値は引き継ぐ");
+  assert.equal(reduce(s, { type: "recruit", accept: true, replace: old.id, plan: { iv: "atk", skill: null, forget: null } }), s, "低い個体値は受け継げない");
+});
+
+test("画面: 入れ替えで素材を選ぶと受け継ぐものを選び、決めると迎える。Esc は比較へ戻る", () => {
+  const s = crowded();
+  const view = /** @type {any} */ ({ started: true, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null });
+  /** @type {any[]} */
+  const sent = [];
+  const c = createCommands({ state: () => s, view, dispatch: (a) => sent.push(a), redraw() {}, closeMenus() {} });
+  c.answer(true);
+  c.handleUi({ type: "pick", id: s.allies[0].id });
+  assert.deepEqual([view.fuse.base, view.fuse.material, view.fuse.plan.iv], ["offer", s.allies[0].id, "def"]);
+  c.handleUi({ type: "back" });
+  assert.deepEqual([view.fuse, view.compare], [null, { open: true }]);
+  c.handleUi({ type: "pick", id: s.allies[0].id });
+  c.handleUi({ type: "fuseApply" });
+  assert.deepEqual([view.fuse, view.compare, sent.length, sent[0].type, sent[0].replace], [null, null, 1, "recruit", s.allies[0].id]);
+  assert.equal(reduce(s, sent[0]).allies.at(-1)?.fuse, 11);
+});

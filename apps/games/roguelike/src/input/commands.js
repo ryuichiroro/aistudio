@@ -7,7 +7,7 @@ import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foo
 import { giveView } from "./give.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
-import { defaultPlan, materialOf, planReady } from "../core/fuse.js";
+import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
 import { fuseOptions } from "./fuse.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -77,10 +77,10 @@ export function createCommands(ctx) {
         if (typeof view.sheet?.target === "number") ctx.dispatch({ type: "skillToggle", id: view.sheet.target });
         break;
       case "back":
-        if (view.fuse) view.fuse = view.fuse.plan ? view.fuse.material === "offer" ? { ...view.fuse, base: null, plan: null } : { ...view.fuse, material: null, plan: null } : null; // 選び方 → 相手選び → 元の画面
+        if (view.fuse) view.fuse = view.fuse.plan && view.fuse.base !== "offer" ? view.fuse.material === "offer" ? { ...view.fuse, base: null, plan: null } : { ...view.fuse, material: null, plan: null } : null; // 選び方 → 相手選び → 元の画面
         else if (view.givePick) view.givePick = null;
         else if (view.equipPick !== null) view.equipPick = null;
-        else if (view.compare) view.compare = view.compare.eat ? { pick: view.compare.pick } : view.compare.pick !== null ? { pick: null } : null; // 食べる確認 → 確認 → 比較 → 申し出
+        else if (view.compare) view.compare = null;
         else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: null } : null;
         break;
       case "askFuse": // 申し出の個体を素材にするか、開いている仲間を強くする（GD 176 章）
@@ -90,7 +90,7 @@ export function createCommands(ctx) {
       case "fusePick": {
         if (!view.fuse) break;
         const next = view.fuse.base === null ? { ...view.fuse, base: cmd.id } : { ...view.fuse, material: cmd.id };
-        const base = ctx.state().allies.find((a) => a.id === next.base);
+        const base = next.base === null ? null : baseOf(ctx.state(), next.base);
         const material = next.material === null ? null : materialOf(ctx.state(), next.material);
         if (base && material) view.fuse = { ...next, plan: defaultPlan(base, material) };
         break;
@@ -100,17 +100,17 @@ export function createCommands(ctx) {
         break;
       case "fuseApply": {
         const { base: id, material: from, plan } = view.fuse ?? {};
-        const base = ctx.state().allies.find((a) => a.id === id);
+        const base = id == null ? null : baseOf(ctx.state(), id);
         const material = from == null ? null : materialOf(ctx.state(), from);
-        if (!base || !material || from == null || !plan || !planReady(base, material, plan)) break; // まだ決められない
-        view.fuse = view.sheet = null;
-        ctx.dispatch({ type: "fuse", base: base.id, material: from, plan });
+        if (!base || !material || id == null || from == null || !plan || !planReady(base, material, plan)) break; // まだ決められない
+        view.fuse = view.sheet = view.compare = null;
+        if (id !== "offer") ctx.dispatch({ type: "fuse", base: id, material: from, plan });
+        else if (from !== "offer") ctx.dispatch({ type: "recruit", accept: true, replace: from, plan });
         break;
       }
       case "askFarewell":
       case "askEat":
-        if (cmd.type === "askEat" && view.compare && view.compare.pick !== null) view.compare = { ...view.compare, eat: true }; // 入れ替えで食べる（GD 82 章）
-        else if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: cmd.type === "askEat" ? "eat" : "farewell" };
+        if (view.sheet && typeof view.sheet.target === "number") view.sheet = { ...view.sheet, confirming: cmd.type === "askEat" ? "eat" : "farewell" };
         break;
       case "confirmSheet": {
         const type = view.sheet?.confirming;
@@ -120,19 +120,16 @@ export function createCommands(ctx) {
         break;
       }
       case "pick":
-        if (view.compare) view.compare = { pick: cmd.id };
+        { // 入れ替え: 選んだ仲間を素材にして、申し出の個体を迎える（GD 177 章）
+          const base = baseOf(ctx.state(), "offer");
+          const material = materialOf(ctx.state(), cmd.id);
+          if (view.compare && base && material) view.fuse = { base: "offer", material: cmd.id, plan: defaultPlan(base, material) };
+        }
         break;
       case "giveUp": // 入れ替えずに申し出を断る（GD 38.2）
         view.compare = null;
         ctx.dispatch({ type: "recruit", accept: false });
         break;
-      case "replace": {
-        const id = view.compare?.pick ?? null;
-        const eat = view.compare?.eat === true;
-        view.compare = null;
-        if (id !== null) ctx.dispatch({ type: "recruit", accept: true, replace: id, ...(eat ? { eat } : {}) });
-        break;
-      }
     }
     ctx.redraw();
   }
@@ -145,7 +142,7 @@ export function createCommands(ctx) {
      * @param {boolean} accept
      */
     answer(accept) {
-      if (accept && ctx.state().allies.length >= RECRUIT.maxAllies) { view.compare = { pick: null }; ctx.redraw(); return; }
+      if (accept && ctx.state().allies.length >= RECRUIT.maxAllies) { view.compare = { open: true }; ctx.redraw(); return; }
       ctx.dispatch({ type: "recruit", accept });
     },
     /**

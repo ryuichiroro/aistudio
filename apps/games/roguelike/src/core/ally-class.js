@@ -23,12 +23,11 @@ import { allyPower } from "./effective.js";
  */
 
 /**
- * 仲間になった直後: 3 つ目からのスキル（種族の習得候補のもの）を外して、あとで選ぶ数（picks）にし、クラスを選ぶ待ちにする。
+ * 迎える仲間の 3 つ目からのスキル（種族の習得候補のもの）を外して、あとで選ぶ数（picks）にする。ally を書き換える。
  * ぬし・ボスの特技など、習得候補にないスキルは外さない。
- * @param {GameState} draft
- * @param {Ally} ally 加わったばかりの仲間
+ * @param {Ally} ally
  */
-export function startAllyPicks(draft, ally) {
+export function trimSkills(ally) {
   const learnable = new Set((LEARNSETS[ally.species]?.learn ?? []).map((c) => c.id));
   let picks = 0;
   for (let i = ally.skills.length - 1; i >= 0 && ally.skills.length > CLASS_RULES.freeSkills; i--) {
@@ -37,6 +36,15 @@ export function startAllyPicks(draft, ally) {
     picks += 1;
   }
   if (picks > 0) ally.picks = picks;
+}
+
+/**
+ * 仲間になった直後: スキルを整理し（trimSkills）、クラスを選ぶ待ちにする。
+ * @param {GameState} draft
+ * @param {Ally} ally 加わったばかりの仲間
+ */
+export function startAllyPicks(draft, ally) {
+  trimSkills(ally);
   queueClass(draft, { who: ally.id, kind: "class" });
 }
 

@@ -1,10 +1,11 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
-import { queueOffer } from "./choices.js";
+import { queueClass, queueOffer } from "./choices.js";
 import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RARE_ALLY, RECRUIT } from "../data/rules.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
+import { FUSE_TEXT } from "../data/fuse.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { distance } from "./body.js";
 import { isWalkable } from "./map.js";
@@ -15,7 +16,7 @@ import { pushLog } from "./log.js";
 import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
 import { allyPower, partySpecial, passiveAmount } from "./effective.js";
 import { noAilments, rollLearn } from "./skills.js";
-import { startAllyPicks } from "./ally-class.js";
+import { trimSkills } from "./ally-class.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -134,37 +135,42 @@ export function takeOffer(draft) {
 
 /**
  * 申し出に答える（canAnswer が true のときだけ呼ぶ）。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に置く。
- * 入れ替えなら replaceId の仲間と別れ（装備は新しい仲間が引き継ぐ。着けられないものだけ持ち物へ。GD 156 章）、その場所（空いていなければ近く）に置く。
+ * 入れ替えなら replaceId の仲間を素材にして（GD 177 章。装備は新しい仲間が引き継ぐ。着けられないものだけ持ち物へ。GD 156 章）、その場所（空いていなければ近く）に置く。
  * @param {GameState} draft
  * @param {boolean} accept
  * @param {number} [replaceId]
+ * @param {(fresh: Ally, old: Ally) => Ally} [merge] 入れ替えで、素材の力を新しい仲間に合わせる（fuse.js の mergeWith）
  */
-export function answerOffer(draft, accept, replaceId) {
+export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) {
   const offer = draft.offer;
   if (!offer) return;
   takeOffer(draft);
-  const ally = allyFromOffer(draft, offer);
+  let ally = allyFromOffer(draft, offer);
   const name = monsterName(ally);
   if (!accept) { pushLog(draft, MESSAGES.recruitDecline(name)); return; }
+  trimSkills(ally); // 3 つ目からのスキルはあとで選ぶ（GD 157 章）。受け継ぐ技を外さないよう、合成より先に
+  const joinedIvs = { ...ally.ivs }; // 合成で上がる前の値（GD 12.2）
   /** @type {Point} */
   let origin = offer;
   const old = draft.allies.find((a) => a.id === replaceId);
   if (old) {
     origin = { x: old.x, y: old.y };
     inheritEquipment(draft, old, ally);
+    ally = merge(ally, old);
     ally.hp = allyPower(ally).hp; // 引き継いだ装備の分も満タンで迎える
-    farewell(draft, old.id);
+    draft.allies = draft.allies.filter((a) => a.id !== old.id);
+    pushLog(draft, FUSE_TEXT.done(name, monsterName(old), ally.fuse ?? 0));
   }
   const pos = freeCellNear(draft, origin) ?? freeCellNear(draft, draft.player);
   if (!pos) return;
   ally.x = pos.x;
   ally.y = pos.y;
-  ally.joinedIvs = { ...ally.ivs };
+  ally.joinedIvs = joinedIvs;
   draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;
   pushLog(draft, MESSAGES.recruitJoin(name));
-  startAllyPicks(draft, ally); // クラスと、3 つ目からのスキルを選ぶ（GD 157 章）
+  queueClass(draft, { who: ally.id, kind: "class" });
 }
 
 /**

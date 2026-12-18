@@ -19,9 +19,9 @@ import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
- * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中、eat は別れる代わりに食べる確認中。GD 82 章）。
+ * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（素材にする仲間を選ぶと、上に fuse を開く。GD 177 章）。
  * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）、fuse は合成の画面（GD 176 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null, fuse?: import("../input/fuse.js").FuseView | null }} OverlayView
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { open: true } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null, fuse?: import("../input/fuse.js").FuseView | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -30,7 +30,6 @@ import { giveView } from "../input/give.js";
  *   | { type: "askFarewell" } | { type: "askEat" }
  *   | { type: "confirmSheet" }
  *   | { type: "pick", id: number }
- *   | { type: "replace" }
  *   | { type: "giveUp" }
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "giveTo", target: "player" | number }
@@ -119,22 +118,8 @@ export function createOverlay(onUi, tooltip) {
       }
       if (playing && view.compare && state.offer) {
         const fresh = allyFromOffer(state, state.offer);
-        const pick = state.allies.find((a) => a.id === view.compare?.pick);
-        if (pick && view.compare.eat) {
-          show(PLAY_TEXT.replaceEatConfirm(TEXT.eatConfirm(monsterName(pick), EAT_ALLY), monsterName(fresh)), [], [[PLAY_TEXT.replaceEatYes, { type: "replace" }], [TEXT.cancel, { type: "back" }]]);
-          return;
-        }
-        if (pick) {
-          const canEat = EAT_ALLY.onReplace; // 「食べて迎える」は一旦出さない（GD 98 章）
-          show(TEXT.replaceConfirm(monsterName(pick), monsterName(fresh)), canEat ? [note(PLAY_TEXT.partOrEat)] : [], [
-            [PLAY_TEXT.replacePart, { type: "replace" }],
-            .../** @type {[string, UiCommand][]} */ (canEat ? [[PLAY_TEXT.replaceEat, { type: "askEat" }]] : []),
-            [TEXT.cancel, { type: "back" }],
-          ]);
-          return;
-        }
         const compare = createAllyCompare(fresh, state.allies, tooltip, {
-          decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }),
+          decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }), chooseLabel: FUSE_TEXT.pick,
         });
         show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
         return;

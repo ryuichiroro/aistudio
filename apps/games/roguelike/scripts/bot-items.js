@@ -10,7 +10,7 @@ import { canStep } from "../src/core/map.js";
 import { canSee } from "../src/core/vision.js";
 import { playerPower } from "../src/core/effective.js";
 import { allyFromOffer } from "../src/core/allies.js";
-import { defaultPlan, fuseGain } from "../src/core/fuse.js";
+import { baseOf, defaultPlan, fuseGain } from "../src/core/fuse.js";
 import { monsterStats } from "../src/core/monster.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -129,8 +129,9 @@ export function answerOffer(s) {
   const total = (/** @type {Parameters<typeof monsterStats>[0]} */ m) => { const v = monsterStats(m); return v.hp / 2 + v.atk + v.def + v.spd / 2 + v.luk / 2; };
   const weak = s.allies.reduce((a, b) => (total(a) <= total(b) ? a : b));
   if (!s.offer) return { type: "recruit", accept: false };
-  const fresh = allyFromOffer(s, s.offer);
-  if (total(fresh) > total(weak)) return { type: "recruit", accept: true, replace: weak.id };
+  const fresh = baseOf(s, "offer");
+  if (!fresh) return { type: "recruit", accept: false };
+  if (total(fresh) > total({ ...weak, fuse: 0 })) return { type: "recruit", accept: true, replace: weak.id, plan: defaultPlan(fresh, weak) }; // 合成値は引き継ぐので、数えずに比べる（GD 177 章）
   const base = s.allies.filter((a) => fuseGain(a, fresh) > 0).sort((a, b) => fuseGain(b, fresh) - fuseGain(a, fresh) || total(b) - total(a))[0]; // 迎えないなら合成する（GD 176 章）
   return base ? { type: "fuse", base: base.id, material: "offer", plan: defaultPlan(base, fresh) } : { type: "recruit", accept: false };
 }

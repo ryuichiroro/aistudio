@@ -15,12 +15,16 @@ import { monsterName } from "./monster.js";
 import { slotSkill } from "./skills.js";
 import { rankOf } from "./stats.js";
 import { playTurn } from "./turn.js";
+import { trimSkills } from "./ally-class.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
 /** 受け継ぐもの: 個体値 1 つ、スキル 1 つ（枠が埋まっていれば forget 番目を忘れる）。なしは null @typedef {{ iv: import("../data/monsters.js").StatKey | null, skill: string | null, forget: number | null }} FusePlan */
 /** 素材: 仲間の id か、申し出の個体 @typedef {number | "offer"} Material */
 /** @typedef {{ type: "fuse", base: number, material: Material, plan: FusePlan }} FuseAction */
+
+/** 個体値もスキルも受け継がない @type {Readonly<FusePlan>} */
+const NOTHING = Object.freeze({ iv: null, skill: null, forget: null });
 
 const uniqueSkills = new Set(Object.values(NUSHI_SKILLS));
 /** 受け継げるスキル: だれかがレベルで覚えるもの。ぬしの特技とボスの技は入らない */
@@ -30,6 +34,13 @@ const inheritable = new Set([...Object.values(LEARNSETS).flatMap((l) => (l.learn
 export function materialOf(state, material) {
   if (material === "offer") return state.offer ? allyFromOffer(state, state.offer) : null;
   return state.allies.find((a) => a.id === material) ?? null;
+}
+
+/** 強くする側（"offer" なら、入れ替えで迎える申し出の個体。GD 177 章） @param {GameState} state @param {Material} base @returns {Ally | null} */
+export function baseOf(state, base) {
+  const ally = materialOf(state, base);
+  if (ally && base === "offer") trimSkills(ally); // 迎えたときに残るスキルで考える
+  return ally;
 }
 
 /** @param {Ally} base @param {Ally} material @returns {boolean} 同じ系統か */
@@ -104,6 +115,25 @@ export function fusedAlly(base, material, plan) {
   const next = { ...base, fuse: (base.fuse ?? 0) + fuseGain(base, material), ivs: iv ? { ...base.ivs, [iv]: material.ivs[iv] } : { ...base.ivs }, skills };
   next.hp += Math.max(0, allyPower(next).hp - allyPower(base).hp);
   return next;
+}
+
+/**
+ * 入れ替えで、今の仲間 id を素材にして申し出の個体を迎えられるか（plan がなければ合成値だけを渡す）。
+ * @param {GameState} state
+ * @param {number | undefined} id 入れ替えでなければ undefined
+ * @param {FusePlan} [plan]
+ * @returns {boolean}
+ */
+export function canMerge(state, id, plan = NOTHING) {
+  if (id === undefined) return true;
+  const base = baseOf(state, "offer");
+  const material = materialOf(state, id);
+  return base !== null && material !== null && planReady(base, material, plan);
+}
+
+/** 入れ替えで新しい仲間に素材の力を合わせる関数（answerOffer に渡す） @param {FusePlan} [plan] @returns {(fresh: Ally, old: Ally) => Ally} */
+export function mergeWith(plan = NOTHING) {
+  return (fresh, old) => fusedAlly(fresh, old, plan);
 }
 
 /**

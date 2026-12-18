@@ -55,7 +55,7 @@ test("入れ替え: 選んだ仲間が消え、新しい個体が HP 全快で�
   assert.equal(after.offer, null);
   assert.equal(after.turn, s.turn);
   assert.equal(after.rngState, s.rngState);
-  assert.ok(after.log.some((l) => l.includes("と別れた")));
+  assert.ok(after.log.some((l) => l.includes("に宿った")));
 });
 
 test("満員で断ると仲間は変わらず、ターンを使わない", () => {

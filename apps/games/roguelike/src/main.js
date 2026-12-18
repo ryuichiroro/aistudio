@@ -261,7 +261,7 @@ function handleInput(input) {
   if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
     if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
     else if (input.type === "slot") commands.chooseGive(input.index);
-    else if (input.type === "confirm" && (view.fuse || view.compare?.pick != null)) commands.handleUi({ type: view.fuse ? "fuseApply" : "replace" });
+    else if (input.type === "confirm" && view.fuse) commands.handleUi({ type: "fuseApply" });
     else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
     return;
   }

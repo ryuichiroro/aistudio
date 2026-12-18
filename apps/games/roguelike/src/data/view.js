@@ -184,7 +184,7 @@ export const TEXT = Object.freeze({
   offerAccept: "加える{（Enter）}",
   offerDecline: "断る{（Esc）}", offerReplace: "入れ替える{（Enter）}",
   offerBoost: (/** @type {number} */ hp, /** @type {number} */ power) => `特別な個体: HP ${hp.toFixed(2)} 倍、攻撃と防御 ${power.toFixed(2)} 倍`,
-  offerFullNote: "仲間はいっぱいだ。入れ替えるか断る",
+  offerFullNote: "仲間はいっぱいだ。入れ替えると、素材にした子の力を受け継ぐ",
   /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
   sheetLevel: (level, exp, toNext) => `Lv ${level}　EXP ${exp}（${toNext === null ? "最大レベル" : `次まで ${toNext}`}）`,
   /** @param {number} hp @param {number} max */
@@ -238,9 +238,7 @@ export const TEXT = Object.freeze({
   eatYes: "食べる{（Enter）}",
   farewellYes: "別れる{（Enter）}",
   cancel: "やめる{（Esc）}",
-  compareTitle: "お別れする仲間を選ぶ",
-  /** @param {string} oldName @param {string} newName */
-  replaceConfirm: (oldName, newName) => `${oldName}と別れて${newName}を迎えますか？`,
+  compareTitle: "素材にする仲間を選ぶ",
   menuAttack: "攻撃",
   menuAttackFar: "隣にいないので攻撃できない",
   menuExamine: "調べる",

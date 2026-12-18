@@ -15,6 +15,7 @@ const percent = (/** @type {number} */ n) => Math.round(n * 100);
 export const FUSE_TEXT = Object.freeze({
   open: "合成する",
   sheetOpen: "合成",
+  pick: "この仲間を素材にする",
   /** @param {string} name */
   pickBase: (name) => `${name}を、どの仲間に合成する？`,
   /** @param {string} name */
@@ -37,6 +38,9 @@ export const FUSE_TEXT = Object.freeze({
   forgetHead: "スキルがいっぱい。忘れるものを選ぶ",
   /** @param {string} name */
   confirm: (name) => `${name}を素材にして合成する{（Enter）}`,
+  /** 入れ替え（GD 177 章） @param {string} base @param {string} material */
+  welcome: (base, material) => `${material}を素材にして${base}を迎える{（Enter）}`,
+  welcomeNote: "もう一度押すと選ぶのをやめる。装備は新しい仲間が引き継ぐ。ターンは使わず、素材の子は戻らない",
   turnNote: "もう一度押すと選ぶのをやめる。合成は 1 ターン使い、素材の子は戻らない",
   /** @param {number} fuse */
   badge: (fuse) => `合成 +${fuse}`,

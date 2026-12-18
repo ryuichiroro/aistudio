@@ -6,7 +6,7 @@ import { skillById } from "../data/skills.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { THEME } from "../data/view.js";
 import { allyPower } from "../core/effective.js";
-import { fusedAlly, fuseIvs, fuseSkills, isRare, materialOf, needsForget, planReady, sameLineage } from "../core/fuse.js";
+import { baseOf, fusedAlly, fuseIvs, fuseSkills, isRare, materialOf, needsForget, planReady, sameLineage } from "../core/fuse.js";
 import { monsterName } from "../core/monster.js";
 import { slotSkill } from "../core/skills.js";
 import { fuseOptions } from "../input/fuse.js";
@@ -26,7 +26,7 @@ import { setKeyText } from "./key-text.js";
  * @returns {{ title: string, body: HTMLElement[], confirm: string | null } | null} 開けなければ null。confirm は決めるボタンの文（まだ決められなければ null）
  */
 export function fusePanel(state, view, onUi, tooltip) {
-  const found = state.allies.find((a) => a.id === view.base);
+  const found = view.base === null ? null : baseOf(state, view.base);
   const base = found && withoutBuff(found);
   const material = view.material === null ? null : materialOf(state, view.material);
   if (!base || !material || !view.plan) {
@@ -62,8 +62,9 @@ export function fusePanel(state, view, onUi, tooltip) {
       return b;
     }), ""));
   }
-  body.push(small(FUSE_TEXT.turnNote));
-  return { title: FUSE_TEXT.title(monsterName(base), monsterName(material)), body, confirm: ready ? FUSE_TEXT.confirm(monsterName(material)) : null };
+  const welcome = view.base === "offer"; // 入れ替えで迎える（GD 177 章）
+  body.push(small(welcome ? FUSE_TEXT.welcomeNote : FUSE_TEXT.turnNote));
+  return { title: FUSE_TEXT.title(monsterName(base), monsterName(material)), body, confirm: !ready ? null : welcome ? FUSE_TEXT.welcome(monsterName(base), monsterName(material)) : FUSE_TEXT.confirm(monsterName(material)) };
 }
 
 /** 能力値の前と後 @param {import("../core/stats.js").Stats} before @param {import("../core/stats.js").Stats} after @returns {HTMLElement} */

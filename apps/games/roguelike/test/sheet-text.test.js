@@ -54,7 +54,7 @@ test("入れ替えの印: 新しい仲間より高ければ up、低ければ do
 
 test("「この子をあきらめる」: 比較画面を閉じて申し出を断る", () => {
   const state = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 });
-  const view = /** @type {any} */ ({ started: true, sheet: null, compare: { pick: null }, equipPick: null });
+  const view = /** @type {any} */ ({ started: true, sheet: null, compare: { open: true }, equipPick: null });
   /** @type {unknown[]} */
   const sent = [];
   createCommands({ state: () => state, view, dispatch: (a) => { sent.push(a); }, redraw() {}, closeMenus() {} }).handleUi({ type: "giveUp" });

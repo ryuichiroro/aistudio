@@ -107,27 +107,7 @@ function crowded() {
   return s;
 }
 
-test("入れ替えで食べる: 食べてから迎え、1 ターン使う。倒れたら迎えない（GD 82 章）", () => {
-  const s = crowded();
-  const action = /** @type {const} */ ({ type: "recruit", accept: true, replace: 51, eat: true });
-  let lived = 0;
-  let died = 0;
-  for (let seed = 1; seed <= 200; seed++) {
-    const next = reduce({ ...s, rngState: seed }, action);
-    assert.ok(!next.allies.some((a) => a.id === 51));
-    assert.ok(isMeal(s, next, action));
-    if (next.status === "dead") { died++; assert.ok(next.allies.every((a) => a.species !== "tsunousa")); continue; }
-    lived++;
-    assert.deepEqual([next.allies.length, next.allies.at(-1)?.species, next.offer, next.turn], [3, "tsunousa", null, s.turn + 1]);
-    assert.ok(next.player.hp > 1 && next.player.satiety > 40);
-  }
-  assert.ok(lived > died && died > 0, `${lived} ${died}`);
-  s.player.ail.sleep = 2;
-  const asleep = reduce(s, action);
-  assert.deepEqual([asleep.allies.length, asleep.offer !== null, asleep.player.ail.sleep], [3, true, 1]);
-});
-
-test("別れる確認から食べるへ: ステータス画面でも入れ替えでも選べ、やめると 1 つ前へ戻る（GD 82 章）", () => {
+test("別れる確認から食べるへ: やめると 1 つ前へ戻る（GD 82 章）", () => {
   const s = crowded();
   /** @type {any} */
   const view = { started: true, sheet: { target: 51, confirming: "farewell" }, compare: null, equipPick: null, givePick: null };
@@ -136,15 +116,7 @@ test("別れる確認から食べるへ: ステータス画面でも入れ替え
   const c = createCommands(/** @type {any} */ ({ view, state: () => s, closeMenus() {}, dispatch: (/** @type {any} */ a) => sent.push(a), redraw() {} }));
   c.handleUi({ type: "askEat" });
   assert.equal(view.sheet.confirming, "eat");
-  view.sheet = null;
-  view.compare = { pick: 51 };
-  c.handleUi({ type: "askEat" });
-  assert.deepEqual(view.compare, { pick: 51, eat: true });
   c.handleUi({ type: "back" });
-  assert.deepEqual(view.compare, { pick: 51 });
-  c.handleUi({ type: "askEat" });
-  c.handleUi({ type: "replace" });
-  view.compare = { pick: 52 };
-  c.handleUi({ type: "replace" });
-  assert.deepEqual(sent, [{ type: "recruit", accept: true, replace: 51, eat: true }, { type: "recruit", accept: true, replace: 52 }]);
+  assert.equal(view.sheet.confirming, null);
+  assert.deepEqual(sent, []);
 });

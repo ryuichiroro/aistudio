@@ -5,7 +5,7 @@ import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** 開いている合成の画面。base・material の決まっていないほうを先に選ぶ @typedef {{ base: number | null, material: import("../core/fuse.js").Material | null, plan: import("../core/fuse.js").FusePlan | null }} FuseView */
+/** 開いている合成の画面。base・material の決まっていないほうを先に選ぶ。base が "offer" なら入れ替えで迎える（GD 177 章） @typedef {{ base: import("../core/fuse.js").Material | null, material: import("../core/fuse.js").Material | null, plan: import("../core/fuse.js").FusePlan | null }} FuseView */
 
 /**
  * 相手の候補（並び順に番号キーで選べる）。強くする側か素材の、まだ決まっていないほうを仲間から選ぶ。

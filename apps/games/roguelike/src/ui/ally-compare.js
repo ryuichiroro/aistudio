@@ -24,7 +24,7 @@ export function overlayButton(label, onClick) {
  * 迎えたい仲間と入れ替え候補を並べる。幅が足りないときは上下に並ぶ。
  * @param {Ally} fresh @param {readonly Ally[]} allies
  * @param {import("@kit/tooltip").Tooltip} tooltip
- * @param {{ decline: () => void, choose: (id: number) => void, skipLabel?: string }} actions
+ * @param {{ decline: () => void, choose: (id: number) => void, skipLabel?: string, chooseLabel?: string }} actions
  * @returns {HTMLElement}
  */
 export function createAllyCompare(fresh, allies, tooltip, actions) {
@@ -37,7 +37,7 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
   list.append(...allies.map((ally) => createMonsterCard(withoutBuff(ally), tooltip, {
-    rival: fresh, compact: true, action: overlayButton(CARD_TEXT.pick, () => actions.choose(ally.id)),
+    rival: fresh, compact: true, action: overlayButton(actions.chooseLabel ?? CARD_TEXT.pick, () => actions.choose(ally.id)),
   })));
   cards.append(main, list);
   return cards;
