@@ -1,3 +1,4 @@
+import { HERO_LOOK } from "../data/hero-look.js";
 // プレビューごとに合成用の透明レイヤーを持つ。ゲームの状態や設定には触れない。
 import { STAGE } from "../data/fx-lab/config.js";
 import { MONSTER_SPRITES, SPRITE_SIZE } from "../data/sprites/index.js";
@@ -25,8 +26,8 @@ function surface(canvas) {
   return ctx;
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {readonly Actor[]} actors @param {FxFrame} frame @param {number} elapsed */
-function characters(ctx, actors, frame, elapsed) {
+/** @param {CanvasRenderingContext2D} ctx @param {readonly Actor[]} actors @param {FxFrame} frame @param {number} elapsed @param {import("../data/hero-look.js").HeroLook} lookId */
+function characters(ctx, actors, frame, elapsed, lookId) {
   const painter = actorPainter(ctx, cell, elapsed, frame);
   painter.drawFallen();
   for (const a of actors) {
@@ -34,7 +35,7 @@ function characters(ctx, actors, frame, elapsed) {
     const offset = frame.offsets[key];
     if (a.species === null) {
       const { pose, index } = heroFrame({ x: a.x, y: a.y, movedAt: -Infinity }, elapsed, !!offset);
-      const hero = heroImage(bare, a.facing, pose, index);
+      const hero = heroImage(bare, a.facing, pose, index, lookId);
       painter.drawActor([hero.rows], hero.palette, a.x, a.y, key);
       continue;
     }
@@ -89,12 +90,12 @@ export function createStage(canvas) {
   const layer = surface(document.createElement("canvas"));
   return {
     /** @param {{actors: readonly Actor[]}} scene @param {FxFrame} frame @param {Config} tuning
-     * @param {number} elapsed 再生時刻（ms） @returns {number} 描いた粒の数 */
-    draw(scene, frame, tuning, elapsed) {
+     * @param {number} elapsed 再生時刻（ms） @param {import("../data/hero-look.js").HeroLook} [lookId] @returns {number} 描いた粒の数 */
+    draw(scene, frame, tuning, elapsed, lookId = HERO_LOOK.default) {
       ctx.clearRect(0, 0, width, height);
       ctx.save();
       ctx.translate(Math.round(frame.shake.x * cell * tuning.shake), Math.round(frame.shake.y * cell * tuning.shake));
-      characters(ctx, scene.actors, frame, elapsed);
+      characters(ctx, scene.actors, frame, elapsed, lookId);
       const count = effects(layer, frame, tuning);
       ctx.globalAlpha = tuning.opacity;
       ctx.drawImage(layer.canvas, 0, 0);

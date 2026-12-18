@@ -1,3 +1,4 @@
+import { heroFrameArt } from "../data/sprites/hero-frames.js";
 // 主人公の絵を選んで組み立てる（8 方向の向き、待機・歩き・攻撃のコマ、装備の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
@@ -22,25 +23,44 @@ const cache = new Map();
  * @param {Dir} facing 8 方向
  * @param {HeroPose} pose
  * @param {number} index そのポーズの何コマ目か（0 から）
+ * @param {import("../data/hero-look.js").HeroLook} [look] 未指定は開発用の旧版
  * @returns {{ rows: Pixmap, palette: Palette }}
  */
-export function heroImage(equipment, facing, pose, index) {
-  const key = [facing, pose, index, ...LAYER_ORDER.map((s) => equipment[s] ?? "")].join("|");
+export function heroImage(equipment, facing, pose, index, look) {
+  const key = [look, facing, pose, index, ...LAYER_ORDER.map((s) => equipment[s] ?? "")].join("|");
   const hit = cache.get(key);
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
   const art = PLAYER.views[view];
-  const anchors = art.anchors[pose][index];
+  const hd = look && heroFrameArt(look,view,pose,index,!!equipment.weapon);
+  /** @type {import("../data/sprites/index.js").HeroAnchors} */
+  const anchors = hd ? hd.anchors : art.anchors[pose][index];
   /** @type {import("@kit/pixel").Layer[]} */
-  const layers = [{ rows: art.poses[pose][index], palette: PLAYER.palette }];
+  const layers = [hd || { rows: art.poses[pose][index], palette: PLAYER.palette }];
   for (const slot of LAYER_ORDER) {
     const worn = WORN_GEAR[equipment[slot] ?? ""];
-    if (worn) layers.push(attachLayer(worn.art, anchors[worn.anchor]));
+    if (!worn) continue;
+    const anchor = anchors[worn.anchor];
+    layers.push(hd ? gearLayer(worn.art,anchor) : attachLayer(worn.art,anchor));
   }
   const image = composeLayers(layers);
   const out = flip ? Object.freeze({ rows: flipX(image.rows), palette: image.palette }) : image;
   cache.set(key, out);
   return out;
+}
+
+/** 装備のドットを2倍にし、主人公の色と衝突しない記号に移す。
+ * @param {import("@kit/pixel").Attachment} art @param {import("@kit/pixel").Anchor} anchor */
+export function gearLayer(art, anchor) {
+  const layer = attachLayer(art, { ...anchor, x: 0, y: 0 });
+  /** @param {string} c */
+  const token = c => c === "." ? c : String.fromCharCode(0x100 + c.charCodeAt(0));
+  const palette = Object.fromEntries(Object.entries(layer.palette).map(([c,v]) => [token(c),v]));
+  const rows = layer.rows.flatMap(row => {
+    const line = [...row].map(c => token(c).repeat(2)).join("");
+    return [line,line];
+  });
+  return { rows, palette, x: anchor.x + (layer.x ?? 0)*2, y: anchor.y + (layer.y ?? 0)*2 };
 }
 
 /**

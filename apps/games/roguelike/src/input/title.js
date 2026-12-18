@@ -1,3 +1,4 @@
+import { HERO_LOOK, HERO_CHOICES } from "../data/hero-look.js";
 // タイトル → 名前 → 冒険 → 終了画面 → タイトルの流れ（GD 58 章）。判断だけをして、描画は ui に任せる。
 import { createStore } from "@kit/storage";
 import { HERO_NAME } from "../data/hero-name.js";
@@ -5,7 +6,7 @@ import { HERO_START_FACING } from "../data/sprites/index.js";
 import { cleanHeroName, withHeroName } from "../core/hero-name.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {Pick<import("../ui/render.js").ViewState, "started" | "resumable" | "naming" | "heroName" | "lastRank" | "facing">} TitleView */
+/** @typedef {Pick<import("../ui/render.js").ViewState, "started" | "resumable" | "naming" | "heroName" | "heroLook" | "lastRank" | "facing">} TitleView */
 
 /**
  * 決めた名前の保存先。まだ決めたことがなければ null、空は「あなた」を選んだ。
@@ -13,6 +14,16 @@ import { cleanHeroName, withHeroName } from "../core/hero-name.js";
  */
 export function createHeroNameStore(storage) {
   return createStore({ key: HERO_NAME.key, version: HERO_NAME.version, defaults: /** @type {string | null} */ (null), validate: /** @returns {v is string | null} */ (/** @type {unknown} */ v) => v === null || typeof v === "string", storage });
+}
+
+/** @typedef {import("../data/hero-look.js").HeroLook} HeroLook */
+/** 見た目は冒険データと分け、未選択と選択済みを区別する。
+ * @param {Pick<Storage, "getItem" | "setItem">} [storage] */
+export function createHeroLookStore(storage) {
+  return createStore({ key: HERO_LOOK.key, version: HERO_LOOK.version, storage,
+    defaults: /** @type {HeroLook | null} */ (null),
+    validate: /** @returns {v is HeroLook | null} */ (/** @type {unknown} */ v) => v === null || HERO_CHOICES.some(c => c.id === v),
+  });
 }
 
 /**
@@ -26,10 +37,12 @@ export function createHeroNameStore(storage) {
  * @param {() => void} ctx.keep 今の冒険を保存する（名前を変えた・タイトルに戻る）
  * @param {(resumed: boolean) => void} ctx.onBegin 冒険が始まった
  * @param {{ load: () => string | null, save: (name: string) => unknown }} ctx.names
+ * @param {ReturnType<typeof createHeroLookStore>} [ctx.looks]
  * @param {() => void} ctx.redraw
  */
-export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, names, redraw }) {
+export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, names, looks, redraw }) {
   view.heroName = names.load();
+  view.heroLook = looks?.load() ?? undefined;
   const begin = () => {
     const resumed = view.resumable;
     Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null });
@@ -37,7 +50,7 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
   };
   /** 新しい冒険を始める。名前がまだなら先に聞く（続きがあっても、決めるまでは捨てない） */
   const beginNew = () => {
-    if (view.heroName === null) { view.naming = "first"; return; }
+    if (view.heroName === null || (looks && !view.heroLook)) { view.naming = "first"; return; }
     if (view.resumable) { discard(); setState(fresh()); view.facing = HERO_START_FACING; view.resumable = false; }
     setState(withHeroName(state(), view.heroName));
     begin();
@@ -62,12 +75,14 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
     },
     /** 設定の「主人公の名前」: 名前の画面を開く */
     rename() { view.naming = "rename"; redraw(); },
-    /** 名前の画面の答え。null は戻る @param {string | null} text */
-    name(text) {
+    /** 名前の画面の答え。null は戻る @param {string | null} text @param {HeroLook} [look] */
+    name(text, look = view.heroLook ?? HERO_LOOK.default) {
       const mode = view.naming;
       if (!mode) return;
       view.naming = null;
       if (text !== null) {
+        view.heroLook = look;
+        looks?.save(look);
         view.heroName = cleanHeroName(text);
         names.save(view.heroName);
         if (mode === "first") beginNew();

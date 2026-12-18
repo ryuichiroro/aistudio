@@ -1,13 +1,8 @@
-import { AMBER, SILVER } from "./sprites/designs.js";
-
-export const HERO_CHOICES = [
-  { id: "A", name: "銀髪の剣士", detail: "紺のマントと深紅の襟巻き", sprite: SILVER },
-  { id: "B", name: "若葉の旅人", detail: "栗色の髪と翡翠の旅装", sprite: AMBER },
-];
+export { HERO_CHOICES } from "./hero-look.js";
 
 export const PREVIEW = {
   title: "主人公の姿を選ぶ", subtitle: "CHARACTER DESIGN   /   01", size: 32, zoom: 6,
-  current: "現在の主人公", selected: "選択中", sample: "ダンジョンでの見え方",
+  current: "旧デザイン", selected: "選択中", sample: "ダンジョンでの見え方",
   note: "正面の試作です。ここでの選択は冒険やセーブに影響しません。", sizes: [32,48,64],
   markup: `
   <style>

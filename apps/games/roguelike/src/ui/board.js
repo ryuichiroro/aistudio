@@ -1,3 +1,4 @@
+import { HERO_LOOK } from "../data/hero-look.js";
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
 import { monsterLook } from "./nushi-look.js";
 import { drawEffectMarks, unitEffects } from "./effects.js";
@@ -38,7 +39,7 @@ import { cellHash } from "./scenery.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
  * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）。
  * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
@@ -62,7 +63,7 @@ export function createBoard(onResize) {
 
   return {
     element,
-    draw(state, timeMs, fx, facing, reduced = false, foeHp = true) {
+    draw(state, timeMs, fx, facing, reduced = false, foeHp = true, heroLook = HERO_LOOK.default) {
       const { width, height } = state.map;
       const ratio = window.devicePixelRatio || 1;
       const w = Math.max(1, Math.floor(element.clientWidth * ratio));
@@ -203,7 +204,7 @@ export function createBoard(onResize) {
       const lunge = fx?.offsets.player;
       motion = nextMotion(motion, state.player, timeMs);
       const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
-      const hero = heroImage(state.player.equipment, facing, pose, index);
+      const hero = heroImage(state.player.equipment, facing, pose, index, heroLook);
       const heroEpic = wearsEpic(state.player.equipment);
       const step = lunge ?? { x: 0, y: 0 };
       if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);

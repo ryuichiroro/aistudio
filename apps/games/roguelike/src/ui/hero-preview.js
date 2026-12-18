@@ -17,6 +17,7 @@ for (const [tag, text] of Object.entries({ small:T.subtitle, h1:T.title, h2:T.sa
 const current = heroImage({weapon:null,armor:null,accessory:null},"s","idle",0);
 const size = /** @type {HTMLSelectElement} */ (root.querySelector("select"));
 for (const px of T.sizes) size.add(new Option(px + " px", String(px)));
+/** @type {typeof HERO_CHOICES[number]} */
 let choice = HERO_CHOICES[0];
 
 /** @param {HTMLCanvasElement} canvas @param {typeof current} art */

@@ -1,3 +1,4 @@
+import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { ELEMENT_NAMES } from "../data/element-fx.js";
 import { QUALITY } from "../data/fx.js";
 import { COLOR, FONT } from "@kit/styles";
@@ -16,6 +17,9 @@ const main = /** @type {HTMLElement} */ (document.querySelector("main"));
 main.innerHTML = VIEW;
 const stage = createStage(/** @type {HTMLCanvasElement} */ (document.querySelector("canvas")));
 const audio = createAudio();
+const heroSelect = select("hero-look");
+for (const { id, name } of HERO_CHOICES) heroSelect.add(new Option(id + "　" + name, id));
+heroSelect.onchange = () => draw();
 /** @type {Config} */
 let config = { ...DEFAULTS };
 let scene = buildScene(config);
@@ -116,7 +120,7 @@ function draw() {
   const start = performance.now();
   const frame = fx.frame(elapsed);
   const actors = scene.actors.filter(a => a.defeatAt > elapsed);
-  const particles = stage.draw({ actors }, frame, config, elapsed);
+  const particles = stage.draw({ actors }, frame, config, elapsed, HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default);
   const time = elapsed * config.duration;
   const end = scene.duration * config.duration;
   seek.max = String(end);

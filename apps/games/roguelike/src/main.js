@@ -24,7 +24,7 @@ import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
-import { createHeroNameStore, createTitle } from "./input/title.js";
+import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
@@ -113,12 +113,12 @@ const screen = createRenderer(root, {
   onRetry: () => ending.retry(),
   onGiveUp: () => ending.giveUp(),
   onNewGame: () => title.restart(),
-  onName: (name) => title.name(name),
+  onName: (name, look) => title.name(name, look),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: createHeroNameStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
+  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
   onBegin(resumed) {
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
@@ -139,7 +139,7 @@ function redraw() {
   view.tip = tip(state, view, settings.tips && !start.debug);
   screen.draw(state, view);
   const menus = [view.inventoryOpen, view.alliesOpen, view.mapOpen, view.sheet !== null, view.compare !== null, view.equipPick !== null, view.givePick !== null].map(Number).join("");
-  sound.update(state, view.started && state.status === "playing", menus, view.soundOpen);
+  sound.update(state, view.started && state.status === "playing", menus, view.soundOpen && !view.naming);
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
 }
 
