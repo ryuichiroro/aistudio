@@ -7,6 +7,7 @@ import { poisonLoss, tickPoison } from "../src/core/poison.js";
 import { addAilment, canEnvenom, venomsOf } from "../src/core/skills.js";
 import { chooseSkill } from "../src/core/skill-ai.js";
 import { createBoss, monsterStats } from "../src/core/monster.js";
+import { SKILL_RULES } from "../src/data/skills.js";
 import { effectChip, effectTip, unitEffects } from "../src/ui/effects.js";
 import { eventTimes } from "../src/ui/fx-timing.js";
 import { fromAscii } from "./helpers.js";
@@ -105,6 +106,16 @@ test("毒で HP が尽きると倒れる。敵なら倒した数と経験値が�
   lamp.player.ail.poison = 1;
   tick(lamp);
   assert.ok(lamp.status === "playing" && lamp.player.hp > 1, "命つなぎの灯は毒でも効く");
+});
+
+test("毒の減りは大ボスだけ少ない（GD 166 章）", () => {
+  const s = scene();
+  const boss = createBoss({ id: 60, species: "ooguro", x: 4, y: 1 });
+  s.monsters = [boss];
+  boss.ail.poison = 3;
+  const { strong, boss: rate } = SKILL_RULES.poison;
+  assert.ok(rate < strong);
+  assert.equal(poisonLoss(s, boss), Math.round(monsterStats(boss).hp * rate));
 });
 
 test("大ボスの関門は毒でも飛ばせず、守りが固まっている間は HP 1 で止まる", () => {

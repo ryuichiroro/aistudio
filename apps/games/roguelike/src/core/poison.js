@@ -1,4 +1,5 @@
 // 毒のダメージ（GD 118・121・122 章）: ターンの終わりに減らし、HP が尽きたら倒す。draft を書き換える。毒にするのは skill-strike.js・hero-skills.js・item-effects.js・gear-effects.js。
+import { speciesById } from "../data/monsters.js";
 import { POISON_TEXT } from "../data/effects.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { damageEnemy, hurtParty } from "./actions.js";
@@ -23,9 +24,9 @@ import { canSee, sightLimit } from "./vision.js";
  * @returns {number}
  */
 export function poisonLoss(state, unit) {
-  const { foe, party, strong, min, extra } = SKILL_RULES.poison;
+  const { foe, party, strong, boss, min, extra } = SKILL_RULES.poison;
   const enemy = state.monsters.find((m) => m === unit);
-  const one = Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : isStrongFoe(enemy) ? strong : foe)));
+  const one = Math.max(min, Math.round(unitPower(state, unit).hp * (!enemy ? party : speciesById(enemy.species).boss ? boss : isStrongFoe(enemy) ? strong : foe)));
   const count = venomsOf(unit.ail).length;
   return count === 0 ? 0 : Math.round(one * (1 + (count - 1) * extra));
 }

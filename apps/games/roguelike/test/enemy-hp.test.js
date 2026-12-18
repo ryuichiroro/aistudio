@@ -5,16 +5,16 @@ import { createRng } from "@kit/rng";
 import { allyFromOffer, recruitLevel, rollRecruit } from "../src/core/allies.js";
 import { createBoss, createMidBoss, createMonster, enemyHpRate, foePower, monsterStats } from "../src/core/monster.js";
 import { makeNushi } from "../src/core/nushi.js";
-import { BOSS_CHOICES } from "../src/data/bosses.js";
+import { BOSS_CHOICES, bossInfo, formsOf } from "../src/data/bosses.js";
 import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../src/data/midbosses.js";
-import { ENEMY_HP_RATE, MIDBOSS } from "../src/data/rules.js";
+import { BOSS, ENEMY_HP_RATE, MIDBOSS } from "../src/data/rules.js";
 import { SKILL_RULES } from "../src/data/skills.js";
 import { createGame } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
 const at = { id: 1, x: 2, y: 1 };
 
-test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごとの倍率、大ボスはさらに 2 倍 × 最後の階の 2 倍。ほかの能力は変わらない", () => {
+test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごとの倍率、大ボスはさらにボスごとの倍率 × 最後の階の 2 倍。ほかの能力は変わらない", () => {
   assert.equal(ENEMY_HP_RATE, 1.2);
   const nushi = createMonster(createRng(2), { ...at, species: "mokori", level: 3 });
   makeNushi(nushi, 0);
@@ -28,18 +28,31 @@ test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごと�
     const plain = monsterStats({ ...m, hpRate: undefined });
     const now = monsterStats(m);
     const final = m.species === "nagihara" ? 2 : 1;
-    assert.equal(now.hp, final * Math.round(plain.hp / final * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 4 : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
+    assert.equal(now.hp, final * Math.round(plain.hp / final * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 2 * (bossInfo(m.species)?.hpRate ?? BOSS.hpRate) : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
     assert.equal(m.hp, now.hp, "満タンで現れる");
     assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
   }
 });
 
-test("ヴィンナギの両形態は端数処理後の最大 HP と初期 HP が従来の 2 倍", () => {
+test("ヴィンナギの両形態は、端数処理後の最大 HP と初期 HP が 2 倍", () => {
   for (const species of ["nagihara", "nagihara2"]) {
     const m = createBoss({ ...at, species });
-    assert.deepEqual([m.hp, monsterStats(m).hp], [898 * 2, 898 * 2]);
-    const first = species === "nagihara";
-    assert.deepEqual(monsterStats(m), { hp: 1796, atk: first ? 42 : 44, def: first ? 19 : 17, spd: first ? 7 : 9, luk: 0 });
+    const half = Math.round(Math.floor(96 * (m.power ?? 1)) * (m.hpRate ?? 1));
+    assert.deepEqual([m.hp, monsterStats(m).hp], [half * 2, half * 2]);
+  }
+});
+
+test("大ボスの強さはボスごとの倍率（GD 166 章）: 最初の姿に書き、進化しても続く", () => {
+  for (const species of BOSS_CHOICES) {
+    const info = bossInfo(species);
+    assert.ok((info?.might ?? 0) > 1 && (info?.hpRate ?? 0) >= BOSS.hpRate, species);
+    const m = createBoss({ ...at, species });
+    assert.equal(m.hpRate, enemyHpRate(5) * (info?.hpRate ?? 0), species);
+    for (const form of formsOf(species)) {
+      assert.ok(form === species || (bossInfo(form)?.might === undefined && bossInfo(form)?.hpRate === undefined), form);
+      const plain = monsterStats({ ...m, species: form, power: foePower(5) });
+      assert.ok(monsterStats({ ...m, species: form }).atk > plain.atk, form);
+    }
   }
 });
 
@@ -82,7 +95,7 @@ test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、�
   assert.equal(now.def, Math.floor(plain.def * foePower(3)));
   assert.equal(now.hp, Math.round(Math.floor(monsterStats({ ...foe, power: 1, hpRate: 1 }).hp * foePower(3)) * ENEMY_HP_RATE));
   assert.deepEqual([now.spd, now.luk], [plain.spd, plain.luk]);
-  assert.equal(createBoss({ ...at, species: BOSS_CHOICES[0] }).power, 1.95);
+  for (const species of BOSS_CHOICES) assert.equal(createBoss({ ...at, species }).power, foePower(5) * (bossInfo(species)?.might ?? 1), species);
   for (const m of createGame(7, { startFloor: 3 }).monsters) assert.equal(m.power, foePower(3) * (m.home || m.shade ? uniqueMidBoss(m.species)?.might ?? 1 : 1), m.species);
 });
 

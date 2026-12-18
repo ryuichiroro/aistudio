@@ -3,6 +3,7 @@ import { DIRECTIONS, step, toIndex } from "@kit/grid";
 import { classById } from "../data/classes.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
+import { bossInfo } from "../data/bosses.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -160,8 +161,9 @@ export function foePower(floor) {
  */
 export function createBoss(spec) {
   const ivs = uniformIvs(BOSS.iv);
+  const own = bossInfo(spec.species);
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * BOSS.hpRate, power: foePower(FLOORS.last), home: null,
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * (own?.hpRate ?? BOSS.hpRate), power: foePower(FLOORS.last) * (own?.might ?? 1), home: null,
     skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
