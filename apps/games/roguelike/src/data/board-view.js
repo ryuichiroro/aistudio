@@ -66,6 +66,7 @@ export const FORM_AURA = Object.freeze({
   mayunonushi2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.success, moteColor: COLOR.text }),
   mayuqueen: Object.freeze({ ...MIGHTY_AURA, color: COLOR.rare, moteColor: COLOR.accent }),
   sumikui2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.blood, moteColor: COLOR.rare }),
+  mergoa2: Object.freeze({ ...MIGHTY_AURA, color: COLOR.cold, moteColor: COLOR.success }),
   bargrea: Object.freeze({ ...MIGHTY_AURA, color: COLOR.blood, moteColor: COLOR.accent }),
   algadon: Object.freeze({ ...MIGHTY_AURA, color: COLOR.cold, moteColor: COLOR.accent }),
   necrovas: Object.freeze({ ...MIGHTY_AURA, color: COLOR.success, moteColor: COLOR.rare }),
@@ -102,6 +103,12 @@ export const BOARD_TEXT = Object.freeze({
   lit: (name, turns) => `${name}（点火中。あと ${turns} ターンで爆発）`,
   /** @param {string} name */
   stance: (name) => `${name}（反撃の構え。隣から打つとはね返される）`,
+  mask: Object.freeze({
+    /** @param {string} name */
+    anger: (name) => `${name}（怒りの面。通常の攻撃が通りにくい）`,
+    /** @param {string} name */
+    smile: (name) => `${name}（笑いの面。技が通りにくい）`,
+  }),
   egg: "卵（育つと雑魚がかえる。踏むとつぶせる）",
   /** @param {string} name @param {number} armor */
   armored: (name, armor) => `${name}（鎧 ${armor} 層）`,
@@ -147,10 +154,11 @@ export const MIDBOSS_MARKS = Object.freeze({
 
 /**
  * 固有の戦い方の印（GD 164 章。描くのは ui/foe-marks.js）。slime 床の粘液: blobs は [横, 縦, 半径]（マスに対する割合）、flat つぶれ具合、ours 味方のもの、残り fadeTurns から薄くなる。
- * fuse 点火: 残りターンの数だけ頭上に並ぶ四角（ドット）。stance 構え: 体のまわりの針（inner〜outer は体に対する割合）
+ * fuse 点火: 残りターンの数だけ頭上に並ぶ四角（ドット）。stance 構え: 体のまわりの針（inner〜outer は体に対する割合）。mask 付けている面: 頭上の四角（anger・smile の色。GD 167 章）
  */
 export const FOE_MARKS = Object.freeze({
   slime: Object.freeze({ color: COLOR.rare, ours: COLOR.success, alpha: 0.55, fadeAlpha: 0.28, fadeTurns: 3, flat: 0.65, blobs: Object.freeze([Object.freeze([0.45, 0.55, 0.3]), Object.freeze([0.72, 0.4, 0.14]), Object.freeze([0.24, 0.32, 0.11]), Object.freeze([0.7, 0.76, 0.12])]) }),
   fuse: Object.freeze({ color: COLOR.danger, rim: COLOR.void, size: 3, gap: 2 }),
   stance: Object.freeze({ color: COLOR.accent, width: 1, spikes: 16, inner: 0.46, outer: 0.62 }),
+  mask: Object.freeze({ anger: COLOR.danger, smile: COLOR.success, rim: COLOR.void, size: 5 }),
 });

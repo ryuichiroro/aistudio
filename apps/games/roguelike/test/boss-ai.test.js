@@ -37,8 +37,8 @@ function arena(species, at, player) {
   return s;
 }
 
-test("大ボスは 4 体。冒険ごとにゲームの乱数で選ぶ（同じシードなら同じ）。開発用の指定も効く", () => {
-  assert.equal(BOSS_CHOICES.length, 4);
+test("大ボスは 5 体。冒険ごとにゲームの乱数で選ぶ（同じシードなら同じ）。開発用の指定も効く", () => {
+  assert.equal(BOSS_CHOICES.length, 5);
   for (const id of BOSS_CHOICES) assert.ok(speciesById(id).boss && bossInfo(id), id);
   const seen = new Set();
   for (let seed = 1; seed <= 200; seed++) {
@@ -46,7 +46,7 @@ test("大ボスは 4 体。冒険ごとにゲームの乱数で選ぶ（同じ�
     assert.equal(pickBoss(createRng(seed)), a);
     seen.add(a);
   }
-  assert.equal(seen.size, 4, "どれも選ばれる");
+  assert.equal(seen.size, 5, "どれも選ばれる");
   const boss = (/** @type {GameState} */ g) => g.monsters.find((m) => speciesById(m.species).boss)?.species;
   assert.equal(boss(createGame(5, { startFloor: FLOORS.last })), boss(createGame(5, { startFloor: FLOORS.last })));
   for (const id of BOSS_CHOICES) assert.equal(boss(createGame(5, { startFloor: FLOORS.last, boss: id })), id);

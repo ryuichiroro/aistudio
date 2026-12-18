@@ -17,7 +17,7 @@ test("全部の種族（ボス・中ボスも）に、一覧にある系統が 1
 
 test("雑魚は全部で 98 種（サポート向け 5 種を含む）。系統は 9 つで、どの系統も 5〜12 種", () => {
   assert.equal(zako.length, 98);
-  assert.equal(SPECIES.filter((s) => !s.lord).length, 119, "中ボス・大ボスも入れて 119 種（ぬし専用モンスターは別）");
+  assert.equal(SPECIES.filter((s) => !s.lord).length, 125, "中ボス・大ボスも入れて 125 種（ぬし専用モンスターは別）");
   assert.equal(LINEAGES.length, 9);
   const counts = LINEAGES.map((l) => zako.filter((s) => s.lineage === l.id).length);
   assert.ok(counts.every((n) => n >= 5 && n <= 12), counts.join(","));

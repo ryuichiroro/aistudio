@@ -15,7 +15,7 @@ import { pushEvent, pushLog } from "./log.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 中ボスの種族を選ぶ: その階の専用の中ボス 3 体から重みで（GD 34 章）。forced があればそれ（開発用）。rng は進む。
+ * 中ボスの種族を選ぶ: その階の専用の中ボス 4 体から重みで（GD 34 章）。forced があればそれ（開発用）。rng は進む。
  * @param {Rng} rng
  * @param {number} floor
  * @param {string} [forced] 種族 id

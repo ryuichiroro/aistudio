@@ -31,7 +31,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   claymantle: "earth", hushbell: "sound", rootcircle: "leaf", twinspur: "blade", emberarc: "fire", shellsplit: "earth",
   reedshaft: "leaf", duskseed: "dark", starfall: "light", buddew: "leaf", brookchime: "water", dawnsong: "sound",
   rockbreak: "earth", mochislam: "earth", toll: "sound", shadebolt: "dark", silkbind: "blade", lidbite: "dark", mirrorbeam: "light",
-  shellpress: "earth", pollen: "spore", dustup: "earth", shadowpin: "dark", hammer: "earth", stringpull: "blade",
+  shellpress: "earth", pollen: "spore", dustup: "earth", shadowpin: "dark", hammer: "earth", stringpull: "blade", bellybump: "sound", strawsweep: "leaf", maskcurse: "dark", cardthrow: "blade",
   needle: "blade", sparks: "fire", whirl: "wind", soothe: "light", rally: "sound", shell: "earth", drowse: "spore", venom: "spore", vines: "leaf",
   glintshot: "light", icicle: "ice", frostfang: "ice", thornshot: "leaf", dewshot: "water",
   nMokori: "wind", nTsunousa: "blade", nKaratoge: "earth", nHibachi: "fire", nTsuchikure: "earth", nKazekiri: "wind", nNemuritake: "spore",

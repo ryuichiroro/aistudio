@@ -1,7 +1,7 @@
-// 大ボス（GD 25・33 章）: 冒険ごとにゲームの乱数で 1 体。4 体とも「◯◯王」のギミックボスで、HP の関門（2/3・1/3）があり、HP が半分になると第二形態に進化する（GD 57 章）。
+// 大ボス（GD 25・33 章）: 冒険ごとにゲームの乱数で 1 体。5 体とも「◯◯王」のギミックボスで、HP の関門（2/3・1/3）があり、HP が半分になると第二形態に進化する（GD 57 章）。
 // 戦い方・台詞・曲・ボス部屋の絨毯の色・ギミックの数値。能力値と絵は data/monsters.js・data/sprites。状態は state に持つ（core/boss-ai.js・boss-gimmicks.js・boss-gate.js）。
 
-/** @typedef {"armor" | "gale" | "brood" | "dark"} BossStyle armor: 鎧と突進 / gale: 風と舞い上がり / brood: 3 形態と卵 / dark: 暗闇と燭台 */
+/** @typedef {"armor" | "gale" | "brood" | "dark" | "tide"} BossStyle armor: 鎧と突進 / gale: 風と舞い上がり / brood: 3 形態と卵 / dark: 暗闇と燭台 / tide: 大波と満ち潮 */
 /**
  * 大ボス。line 部屋に入ったとき（進化した姿では進化したとき）の台詞、song 曲（data/music/boss.js の id）、carpet ボス部屋の絨毯の色（BOSS_TILE の r・R・q・m を上書き。lit 見えている / seen 覚えている）。
  * awaken HP が半分になったら進化する姿、element 進化の演出の属性（進化した姿に書く）、gates HP の関門（無ければ BOSS_GATES）。
@@ -10,10 +10,12 @@
  * gale: interval・range・radius・power 予告つきの範囲攻撃（25 章のまま。volley 仲間の足元も狙う・swift 予告したターンにも動く・allyRate よけられない仲間が受ける割合）、windEvery 風の間隔・push 押し流すマス数・lead 舞い上がっている間の突風を知らせてから吹くまでのターン・stormPower 突風の倍率・stun 降りてきて動けないターン。
  * brood: forms 関門ごとに変わる種族、every 卵を産む間隔（0 なら産まない）・hatch かえるまで・eggs 同時に置ける卵、blink 飛び回る間隔（0 なら飛ばない）、sight 視界の上限（0 なら狭めない）。
  * dark: sight 暗闇の視界（灯った燭台 1 つごとに +1）・dimRate ひるんでいないときに受けるダメージの倍率・flinch ひるむターン・exposedRate ひるんでいる間の倍率・interval 燭台を 1 つ消す間隔
+ * tide: interval 大波の間隔・radius 波の幅（主人公から何マスまで）・lead 知らせてから来るまでのターン・cross 縦と横の十字・floodLead 満ち潮までのターン・floodPower 倍率・islands 残る島の数・holds しのぐ回数・stun 潮が引いたあと動けないターン。
  * @typedef {Readonly<{ species: string, style: BossStyle, line: string, song: string, awaken?: string, element?: import("./skill-fx.js").Element, gates?: readonly number[], hpRate?: number, might?: number, carpet?: Readonly<{ lit: Readonly<Record<string, string>>, seen: Readonly<Record<string, string>> }>,
  *   interval?: number, range?: number, radius?: number, power?: number, volley?: boolean, swift?: boolean, allyRate?: number, ward?: number,
  *   layers?: number, armorRate?: number, every?: number, lockedEvery?: number, combo?: number, rocks?: number, rockPower?: number, stun?: number, windEvery?: number, push?: number, lead?: number, stormPower?: number,
- *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number }>} BossInfo
+ *   forms?: readonly string[], hatch?: number, eggs?: number, blink?: number, sight?: number, dimRate?: number, flinch?: number, exposedRate?: number,
+ *   cross?: boolean, floodLead?: number, floodPower?: number, islands?: number, holds?: number }>} BossInfo
  */
 
 /**
@@ -42,6 +44,8 @@ const GREEN_CARPET = Object.freeze({ lit: Object.freeze({ r: "#2e5a2a", R: "#1e3
 /** ヴィンナギとノクスミの部屋の絨毯（進化しても同じ） */
 const BLUE_CARPET = Object.freeze({ lit: Object.freeze({ r: "#1e3c6e", R: "#122a4e", q: "#2a4c84", m: "#10204a" }), seen: Object.freeze({ r: "#121a2c", R: "#0c121f", q: "#161f33", m: "#0b1226" }) });
 const SOOT_CARPET = Object.freeze({ lit: Object.freeze({ r: "#3a2a44", R: "#281c30", q: "#4a3656", m: "#1c1224" }), seen: Object.freeze({ r: "#18121c", R: "#110c14", q: "#1d1622", m: "#0c080f" }) });
+/** メルゴアの部屋の絨毯（進化しても同じ） */
+const TIDE_CARPET = Object.freeze({ lit: Object.freeze({ r: "#17525c", R: "#0e3a44", q: "#216874", m: "#0b2c36" }), seen: Object.freeze({ r: "#0e2228", R: "#09181d", q: "#122a31", m: "#071318" }) });
 const MAYU_FORMS = Object.freeze(["mayunonushi2", "mayuqueen"]);
 
 /** @type {readonly BossInfo[]} */
@@ -77,10 +81,20 @@ export const BOSSES = Object.freeze([
     species: "sumikui2", style: "dark", song: "sootDanceRise", element: "dark", interval: 8, sight: 2, dimRate: 0.35, flinch: 6, exposedRate: 1.8,
     line: "タリナイ……灯リモ、オマエモ、ゼンブ喰ウ", carpet: SOOT_CARPET,
   }),
+  Object.freeze({
+    species: "mergoa", might: 2.2, hpRate: 3.3, style: "tide", song: "abyssTide", interval: 4, radius: 2, lead: 3, power: 1.5, allyRate: 0.4, floodLead: 5, floodPower: 2, islands: 3, holds: 2, stun: 4,
+    line: "沈め。静かな底で、ゆっくり眠るがよい",
+    awaken: "mergoa2", carpet: TIDE_CARPET,
+  }),
+  // 怖い: 光の届かない底の姿。灯りで誘い、波が縦と横から同時に来る
+  Object.freeze({
+    species: "mergoa2", style: "tide", song: "abyssTideRise", element: "water", interval: 3, radius: 1, lead: 3, cross: true, power: 1.5, allyRate: 0.4, floodLead: 5, floodPower: 2, islands: 2, holds: 2, stun: 4,
+    line: "底の底まで来い。光など、わたしの灯ひとつで足りる", carpet: TIDE_CARPET,
+  }),
 ]);
 
 /** 冒険の最初に選ばれうる大ボス（形態が変わったあとの姿は除く） */
-export const BOSS_CHOICES = Object.freeze(["ooguro", "nagihara", "mayunonushi", "sumikui"]);
+export const BOSS_CHOICES = Object.freeze(["ooguro", "nagihara", "mayunonushi", "sumikui", "mergoa"]);
 
 /**
  * 種族の大ボスの設定。大ボスでなければ null。
@@ -124,6 +138,8 @@ export const BOSS_TEXT = Object.freeze({
     armor: (left) => `鎧が硬い: 突進をよけて壁に当てよう（残り ${left} 層）`,
     /** @param {number} held @param {number} all @param {string} dir 次の突風の向き @param {number} wait 吹くまでのターン */
     gale: (held, all, dir, wait) => `柱の陰で突風をしのごう（${held}/${all}）${dir && `${dir}へ あと ${wait}`}`,
+    /** @param {number} held @param {number} all @param {number} wait */
+    tide: (held, all, wait) => `赤くない島で満ち潮をしのごう（${held}/${all}）${wait > 0 ? ` あと ${wait}` : ""}`,
     brood: "卵は、かえる前に踏みつぶそう",
     /** @param {boolean} locked @param {number} lit @param {number} all */
     dark: (locked, lit, all) => `${locked ? "守りが固い" : "暗くて通りにくい"}: 燭台を全部灯そう（${lit}/${all}）`,
@@ -174,6 +190,17 @@ export const BOSS_TEXT = Object.freeze({
   blowOut: (name) => `${name}が煤の息を吹いた！ 燭台がすべて消えた。`,
   /** @param {string} name */
   snuffOne: (name) => `${name}が燭台の火を吸い込んだ！ 闇が深くなる。`,
+  /** @param {string} name @param {number} lead */
+  waveOmen: (name, lead) => `${name}が大波を呼んだ。${lead} ターン後に来る！ 赤いマスから離れよう。`,
+  /** @param {string} name */
+  wave: (name) => `${name}の大波が部屋を駆け抜けた！`,
+  /** @param {number} lead */
+  floodOmen: (lead) => `潮が満ちてくる……${lead} ターン後に沈む！ 赤くない島へ急ごう。`,
+  flood: "満ち潮が部屋を飲み込んだ！",
+  /** @param {number} n @param {number} all */
+  floodHeld: (n, all) => `島の上で満ち潮をしのいだ！（${n}/${all}）`,
+  /** @param {string} name */
+  ebb: (name) => `潮が引き、${name}が打ち上げられた！ 今なら攻撃が通る。`,
   /** 風の向きの名前 */
   dirs: Object.freeze({ n: "北", e: "東", s: "南", w: "西", ne: "北東", se: "南東", sw: "南西", nw: "北西" }),
 });

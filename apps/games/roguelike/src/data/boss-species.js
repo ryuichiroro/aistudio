@@ -128,4 +128,40 @@ export const BOSS_SPECIES = Object.freeze([
     growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
     recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
   }),
+  Object.freeze({
+    id: "haratsuzumi", name: "ハラツヅミ", lineage: "beast",
+    base: Object.freeze({ hp: 20, atk: 5, def: 4, spd: 4, luk: 3 }),
+    growth: Object.freeze({ hp: 3, atk: 1, def: 1, spd: 0.4, luk: 0.4 }),
+    recruitRate: 0, exp: 12, floors: Object.freeze({ min: 1, max: 1 }), unique: true,
+  }),
+  Object.freeze({
+    id: "kakashigama", name: "カカシガマ", lineage: "plant",
+    base: Object.freeze({ hp: 18, atk: 6, def: 5, spd: 4, luk: 2 }),
+    growth: Object.freeze({ hp: 3, atk: 1, def: 1, spd: 0.4, luk: 0.3 }),
+    recruitRate: 0, exp: 13, floors: Object.freeze({ min: 2, max: 2 }), unique: true,
+  }),
+  Object.freeze({
+    id: "omotegae", name: "オモテガエ", lineage: "spirit",
+    base: Object.freeze({ hp: 18, atk: 7, def: 5, spd: 5, luk: 4 }),
+    growth: Object.freeze({ hp: 3, atk: 1, def: 1, spd: 0.4, luk: 0.5 }),
+    recruitRate: 0, exp: 14, floors: Object.freeze({ min: 3, max: 3 }), unique: true,
+  }),
+  Object.freeze({
+    id: "irekawari", name: "イレカワリ", lineage: "machine",
+    base: Object.freeze({ hp: 18, atk: 8, def: 5, spd: 5, luk: 4 }),
+    growth: Object.freeze({ hp: 3, atk: 1, def: 1, spd: 0.4, luk: 0.5 }),
+    recruitRate: 0, exp: 16, floors: Object.freeze({ min: 4, max: 4 }), unique: true,
+  }),
+  Object.freeze({
+    id: "mergoa", name: "渦潮王メルゴア", lineage: "water",
+    base: Object.freeze({ hp: 92, atk: 15, def: 9, spd: 6, luk: 0 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
+  Object.freeze({
+    id: "mergoa2", name: "深淵王メルゴア", lineage: "water",
+    base: Object.freeze({ hp: 92, atk: 17, def: 8, spd: 8, luk: 0 }),
+    growth: Object.freeze({ hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }),
+    recruitRate: 0, exp: 60, floors: Object.freeze({ min: 5, max: 5 }), boss: true,
+  }),
 ]);

@@ -33,10 +33,10 @@ function withBoss(species, at, rows = ["############", "#@.........#", "#.......
 }
 const heal = (/** @type {GameState} */ s) => ({ ...s, player: { ...s.player, hp: 999 } });
 
-test("専用の中ボスは 12 体（1〜4 階に 3 体ずつ）: 通常の出現には出ず、色違いにならず、専用スキルを持つ", () => {
-  assert.equal(UNIQUE_MIDBOSSES.length, 12);
-  assert.equal(new Set(UNIQUE_MIDBOSSES.map((u) => u.style)).size, 12, "戦い方はみな違う");
-  for (let f = 1; f <= 4; f++) assert.equal(UNIQUE_MIDBOSSES.filter((u) => u.floors.min === f && u.floors.max === f).length, 3, `${f}F に 3 体`);
+test("専用の中ボスは 16 体（1〜4 階に 4 体ずつ）: 通常の出現には出ず、色違いにならず、専用スキルを持つ", () => {
+  assert.equal(UNIQUE_MIDBOSSES.length, 16);
+  assert.equal(new Set(UNIQUE_MIDBOSSES.map((u) => u.style)).size, 16, "戦い方はみな違う");
+  for (let f = 1; f <= 4; f++) assert.equal(UNIQUE_MIDBOSSES.filter((u) => u.floors.min === f && u.floors.max === f).length, 4, `${f}F に 4 体`);
   for (const u of UNIQUE_MIDBOSSES) {
     const sp = SPECIES.find((s) => s.id === u.species);
     assert.ok(sp?.unique && sp.recruitRate === 0, u.species);
@@ -47,7 +47,7 @@ test("専用の中ボスは 12 体（1〜4 階に 3 体ずつ）: 通常の出�
   }
 });
 
-test("選ばれ方: 同じ乱数なら同じ。その階の 3 体だけから選ばれ、3 体とも出る（雑魚の強化版は出ない）", () => {
+test("選ばれ方: 同じ乱数なら同じ。その階の 4 体だけから選ばれ、4 体とも出る（雑魚の強化版は出ない）", () => {
   for (let floor = 1; floor <= 4; floor++) {
     const picks = new Set();
     for (let seed = 1; seed <= 300; seed++) {
@@ -57,7 +57,7 @@ test("選ばれ方: 同じ乱数なら同じ。その階の 3 体だけから選
       assert.ok(u && floor >= u.floors.min && floor <= u.floors.max, `${floor}F に ${a}`);
       picks.add(a);
     }
-    assert.equal(picks.size, 3, `${floor}F で 3 体とも選ばれる`);
+    assert.equal(picks.size, 4, `${floor}F で 4 体とも選ばれる`);
   }
   const g = createGame(4, { startFloor: 3, midboss: "yuragi", nearMidboss: true });
   assert.equal(g.monsters.find((m) => m.home)?.species, "yuragi", "開発用の指定");

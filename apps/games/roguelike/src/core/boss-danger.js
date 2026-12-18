@@ -1,5 +1,6 @@
 // 大ボス・ぬしの予告つきの攻撃で共通に使うもの: よけられるかの判定、予告したマスへのダメージ、突進と一緒に落ちてくる岩のマス（GD 115 章）。
 import { DIRECTIONS, step } from "@kit/grid";
+import { distanceField } from "@kit/pathfinding";
 import { ROCKFALL } from "../data/bosses.js";
 import { TILE } from "../data/dungeon.js";
 import { MESSAGES } from "../data/messages.js";
@@ -8,7 +9,7 @@ import { contact, covers, distance } from "./body.js";
 import { rollDamage } from "./combat.js";
 import { allyPower, monsterPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canStep, tileAt } from "./map.js";
+import { canStep, isWalkable, tileAt } from "./map.js";
 import { monsterName } from "./monster.js";
 import { isOccupied } from "./units.js";
 
@@ -28,6 +29,35 @@ export function canDodge(draft, cells) {
   const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
   const me = draft.player;
   return !inside(me) || DIRECTIONS.some((d) => { const p = step(me, d); return canStep(draft.map, me, p) && !isOccupied(draft, p) && !inside(p); });
+}
+
+/**
+ * 主人公が駒をよけて歩いたときの歩数（limit 歩まで。届かなければ −1）。
+ * @param {GameState} draft
+ * @param {number} limit
+ * @returns {(p: Point) => number}
+ */
+export function walkSteps(draft, limit) {
+  const { width, height } = draft.map;
+  const field = distanceField(draft.player, { width, height, canPass: (from, to) => canStep(draft.map, from, to) && !isOccupied(draft, to), limit });
+  return (p) => field[p.y * width + p.x];
+}
+
+/**
+ * 主人公が cells の外にいるか、turns 歩以内に外へ出られるか（足止め・眠りの間は出られない）。
+ * @param {GameState} draft
+ * @param {readonly Point[]} cells
+ * @param {number} turns
+ * @returns {boolean}
+ */
+export function escapable(draft, cells, turns) {
+  const { x, y, ail } = draft.player;
+  const inside = (/** @type {Point} */ p) => cells.some((c) => c.x === p.x && c.y === p.y);
+  if (!inside({ x, y })) return true;
+  if (ail.bind > 0 || ail.sleep > 0) return false;
+  const steps = walkSteps(draft, turns);
+  for (let qy = y - turns; qy <= y + turns; qy++) for (let qx = x - turns; qx <= x + turns; qx++) if (isWalkable(draft.map, { x: qx, y: qy }) && !inside({ x: qx, y: qy }) && steps({ x: qx, y: qy }) > 0) return true;
+  return false;
 }
 
 /**

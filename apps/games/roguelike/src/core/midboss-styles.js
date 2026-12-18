@@ -12,6 +12,7 @@ import { allyPower, playerPower } from "./effective.js";
 import { rollAttack } from "./combat.js";
 import { pushEvent, pushLog } from "./log.js";
 import { burrowTurn, powerAttack } from "./midboss-burrow.js";
+import { drumTurn, maskTurn, swapTurn, tossTurn } from "./midboss-styles2.js";
 import { dirToward, reveal, spawnShade, spitOut } from "./midboss-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -58,6 +59,10 @@ export function styleTurn(draft, rng, m) {
     case "charge": return chargeTurn(draft, rng, m, u, foes);
     case "puppet": return every(m, u, () => pullStrings(draft, m, u));
     case "shade": return !draft.monsters.some((x) => x.shade && x.by === m.id) && every(m, u, () => recallShade(draft, m));
+    case "drum": return drumTurn(draft, rng, m, u);
+    case "toss": return tossTurn(draft, rng, m, u);
+    case "swap": return swapTurn(draft, rng, m, u);
+    case "mask": maskTurn(draft, m, u); return false;
     default: return false;
   }
 }

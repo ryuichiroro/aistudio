@@ -81,7 +81,7 @@ function offTheTrack(state, a, cells, rocks) {
  */
 function offTheOmen(state, a) {
   /** @type {{ cells: readonly Point[], left: number }[]} left は打たれるまでに動ける回数（今の番を含む） */
-  const omens = state.monsters.flatMap((m) => [{ cells: riseCells(state, m), left: 1 }, ...((m.lair || styleOf(m)) && m.omen ? [{ cells: m.omen.cells, left: m.fuse ?? m.omen.turn - state.turn + 2 }] : [])]);
+  const omens = state.monsters.flatMap((m) => [{ cells: riseCells(state, m), left: 1 }, ...((m.lair || styleOf(m) || m.omen?.at !== undefined) && m.omen ? [{ cells: m.omen.cells, left: m.fuse ?? (m.omen.at !== undefined ? m.omen.at - state.turn + 1 : m.omen.turn - state.turn + 2) }] : [])]);
   const red = (/** @type {Point} */ p) => omens.some((o) => o.cells.some((c) => same(c, p)));
   if (!red(a)) return omens.some((o) => o.cells.some((c) => distance(c, a) <= 1)) ? "hold" : null;
   const left = Math.min(...omens.filter((o) => o.cells.some((c) => same(c, a))).map((o) => o.left));

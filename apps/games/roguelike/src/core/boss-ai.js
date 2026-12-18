@@ -6,6 +6,7 @@ import { monsterName } from "./monster.js";
 import { isWalkable } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { galeTurn } from "./boss-gale.js";
+import { tideTurn } from "./boss-tide.js";
 import { canDodge, strikeCells } from "./boss-danger.js";
 import { armorTurn, broodTurn, darkTurn, flinchBoss } from "./boss-gimmicks.js";
 
@@ -79,6 +80,7 @@ export function bossAction(draft, rng, m) {
     case "gale": return galeTurn(draft, rng, m, info, () => omenTurn(draft, rng, m, info), (cells, power) => strikeCells(draft, rng, m, cells, power, info.allyRate));
     case "brood": return broodTurn(draft, rng, m, info);
     case "dark": return darkTurn(draft, m, info);
+    case "tide": return tideTurn(draft, rng, m, info);
     default: return false;
   }
 }

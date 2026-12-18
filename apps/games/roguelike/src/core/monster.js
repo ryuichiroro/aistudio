@@ -58,13 +58,14 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  * @property {boolean} [enraged] 怒ったことを知らせたか
  * @property {boolean} [diagonal] 次の光線が斜めか
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
- * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], rocks?: import("@kit/grid").Point[], turn: number }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。rocks は cells のうち岩が落ちるマス。path は突進で体の左上が通るマス
+ * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], rocks?: import("@kit/grid").Point[], turn: number, at?: number, then?: "again" | "swap" | "back" }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。at は打つターン、then は続きの動き（GD 167 章）。rocks は cells のうち岩が落ちるマス。path は突進で体の左上が通るマス
  * @property {number} [fuse] 点火した敵が爆発するまでの残りターン（GD 164 章。下の 2 つも。戦い方のクールタイムは charge）
  * @property {number} [stance] 反撃の構えの残りターン
  * @property {number} [aim] 狙撃する仲間が狙いをつけたターン
  * @property {number} [ward] 燭台のボスの、消えている燭台の数（守りが上がる）
  * @property {boolean} [disguised] アイテムに化けて隠れている（GD 34 章: ツヅラバケ）
  * @property {import("@kit/grid").Dir} [facing] 鏡の向き（ウツシミ）
+ * @property {"anger" | "smile"} [mask] 付けている面（オモテガエ。GD 167 章）
  * @property {number} [under] 土の中にいる残りターン（アシモグリ。0 か無しなら地上）
  * @property {Point} [rise] 次のターンに浮かび上がるマス（アシモグリ）
  * @property {boolean} [shade] 倒せない影か（フタツカゲ。by が本体の id）

@@ -1,4 +1,4 @@
-// 固有の戦い方の印（GD 164 章）: 床の粘液、点火した敵の残りターン、反撃の構え。種族ではなく状態（marks・fuse・stance）で描き分ける。canvas に描くだけ。
+// 固有の戦い方の印（GD 164 章）: 床の粘液、点火した敵の残りターン、反撃の構え、付けている面。種族ではなく状態（marks・fuse・stance・mask）で描き分ける。canvas に描くだけ。
 import { sizeOf } from "../core/body.js";
 import { FOE_MARKS } from "../data/board-view.js";
 
@@ -24,7 +24,7 @@ export function drawSlime(ctx, mark, cell) {
 }
 
 /**
- * 敵 m の点火（頭上に残りターンの数だけ火の印）と、構え（体のまわりの針）。どちらでもなければ何も描かない。
+ * 敵 m の点火（頭上に残りターンの数だけ火の印）・構え（体のまわりの針）・付けている面（頭上の色）。どれでもなければ何も描かない。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Monster} m
  * @param {number} cell
@@ -45,6 +45,14 @@ export function drawFoeState(ctx, m, cell, scale) {
       ctx.lineTo(cx + Math.cos(a) * body * s.outer, cy + Math.sin(a) * body * s.outer);
     }
     ctx.stroke();
+  }
+  if (m.mask) { // 面の印: 怒りは赤、笑いは緑
+    const k = FOE_MARKS.mask;
+    const size = k.size * scale;
+    ctx.fillStyle = k.rim;
+    ctx.fillRect(cx - size / 2 - scale, m.y * cell - size - scale, size + scale * 2, size + scale * 2);
+    ctx.fillStyle = k[m.mask];
+    ctx.fillRect(cx - size / 2, m.y * cell - size, size, size);
   }
   if (m.fuse) {
     const f = FOE_MARKS.fuse;

@@ -1,6 +1,7 @@
 // 自動プレイの頭脳（GD 4・6 章の調整の目安）。simulate.js と balance.js から使う。core だけを使い、地図は知っている前提。
 // 近い敵を倒しながら、育ったら中ボス・階段・ボスへ向かう。燭台があれば先に灯し、大ボスの予告したマスからはよける。
 // 主人公のスキル（GD 21 章）は、HP が減ったら回復系、隣に敵がいれば攻撃系・ひるませるもの・能力アップを使う。6 つ埋まったら最初のスキルを忘れる。
+import { dodgeOmen, keepOff } from "./bot-omen.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { around, canReach, contact, covers, distance } from "../src/core/body.js";
 import { distanceField, findPath } from "@kit/pathfinding";
@@ -75,7 +76,7 @@ export function decide(s, style = STYLES.basic) {
   if (blessing) return blessing;
   const item = style.items ? battleItem(s, style.danger) ?? quietItem(s) : null;
   if (item) return item;
-  const skill = heroSkill(s, style);
+  const skill = s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style); // 笑いの面には技が通りにくい
   if (skill) return skill;
   const gear = style.items ? -1 : s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
@@ -90,7 +91,7 @@ export function decide(s, style = STYLES.basic) {
   const goal = target && "facing" in target && target.facing ? flank(s, target) : target;
   if (!goal) return { type: "wait" };
   if (goal.x === p.x && goal.y === p.y) return s.bossMet ? { type: "wait" } : { type: "descend" };
-  return stepTo(s, goal);
+  return keepOff(s, stepTo(s, goal));
 }
 
 /** 自動プレイが持つスキルの数（これだけ持つまではスキル、あとはパッシブを選ぶ） */
@@ -210,19 +211,6 @@ function objective(s, style) {
 function flank(s, m) {
   const cells = around(m).filter((q) => !isFrontal(m, q) && canReach(s.map, m, q) && (!isOccupied(s, q) || (q.x === s.player.x && q.y === s.player.y)));
   return cells.sort((a, b) => distance(a, s.player) - distance(b, s.player))[0] ?? m;
-}
-
-/**
- * 大ボスが予告したマスに立っていたら、予告の外の空いた隣へよける（なければ null）。
- * @param {GameState} s
- * @returns {Action | null}
- */
-function dodgeOmen(s) {
-  const cells = s.monsters.flatMap((m) => m.omen?.cells ?? []);
-  const inOmen = (/** @type {{ x: number, y: number }} */ q) => cells.some((c) => c.x === q.x && c.y === q.y);
-  if (!inOmen(s.player)) return null;
-  const dir = DIRECTIONS.find((d) => { const v = delta(d); const q = { x: s.player.x + v.x, y: s.player.y + v.y }; return canStep(s.map, s.player, q) && !isOccupied(s, q) && !inOmen(q); });
-  return dir ? { type: "move", dir } : null;
 }
 
 /**

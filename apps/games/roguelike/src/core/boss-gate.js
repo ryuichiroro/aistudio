@@ -120,6 +120,7 @@ function reachGate(draft, m, info, gate) {
   m.locked = true;
   pushLog(draft, BOSS_TEXT.gateLock(monsterName(m)));
   pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.gateBanner });
+  if (info.style === "tide") m.omen = undefined; // 大波をやめて満ち潮へ
   if (info.style !== "gale" || !draft.bossRoom) return;
   m.aloft = true;
   m.omen = undefined;

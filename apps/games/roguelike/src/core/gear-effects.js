@@ -7,6 +7,7 @@ import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { CLASS_RULES, classById } from "../data/classes.js";
 import { itemById } from "../data/items.js";
 import { synergyRate } from "./hero-synergy.js";
+import { toughRate } from "./midboss-styles2.js";
 import { talentAmount } from "./talents.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
@@ -253,6 +254,6 @@ function specialItem(equipment, special) {
  */
 export function partyDamage(draft, rng, unit, target, base, skill) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
-  const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill);
+  const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * toughRate(target, skill);
   return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft));
 }

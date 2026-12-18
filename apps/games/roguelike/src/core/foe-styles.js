@@ -29,7 +29,7 @@ const same = (/** @type {Point} */ a, /** @type {Point} */ b) => a.x === b.x && 
  * @param {Monster} m
  */
 export function calmStyle(draft, m) {
-  if (!styleOf(m) || !(m.sleep > 0 || m.ail.sleep > 0 || m.stagger === draft.turn)) return;
+  if (!(styleOf(m) || (m.home && m.omen)) || !(m.sleep > 0 || m.ail.sleep > 0 || m.stagger === draft.turn)) return;
   delete m.omen;
   delete m.fuse;
   delete m.stance;

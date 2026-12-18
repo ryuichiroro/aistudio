@@ -36,6 +36,12 @@ export function bossHint(state, m) {
       const left = state.candles.filter((c) => !c.lit).length;
       return isExposed(state, m) ? null : { text: H.dark(locked, state.candles.length - left, state.candles.length), locked, left };
     }
+    case "tide": {
+      const all = bossInfo(m.species)?.holds ?? 1;
+      const held = m.held ?? 0;
+      const wait = m.omen?.at === undefined ? 0 : Math.max(0, m.omen.at - state.turn + 1);
+      return locked ? { text: H.tide(held, all, wait), locked, left: all - held } : null;
+    }
     default: {
       const left = marks("egg");
       return left > 0 ? { text: H.brood, locked, left } : null;

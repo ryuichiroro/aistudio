@@ -33,7 +33,7 @@ export function cellNames(state, cell) {
   const effects = (/** @type {import("../core/monster.js").Monster} */ u) => { const list = unitEffects(state, u); if (list.length > 0) names.push(`　${list.map(effectChip).join("・")}`); };
   if (visible) {
     for (const m of state.monsters) if (at(m)) {
-      names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : m.fuse ? BOARD_TEXT.lit(monsterName(m), m.fuse) : m.stance ? BOARD_TEXT.stance(monsterName(m)) : monsterName(m));
+      names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : m.fuse ? BOARD_TEXT.lit(monsterName(m), m.fuse) : m.stance ? BOARD_TEXT.stance(monsterName(m)) : m.mask ? BOARD_TEXT.mask[m.mask](monsterName(m)) : monsterName(m));
       if (!m.disguised && !m.under) effects(m);
     }
     for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);

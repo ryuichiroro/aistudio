@@ -60,6 +60,10 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "shadowpin", name: "影ぬい針", kind: "ranged", power: 1.0, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵へ影の針を飛ばす（攻撃 ×1.0）。フタツカゲ専用" },
   { id: "hammer", name: "鎚打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を鎚で打つ（攻撃 ×1.4）。タメヅチ専用" },
   { id: "stringpull", name: "糸たぐり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵 1 体を糸で 2 ターン足止めする。アヤツリコ専用" },
+  { id: "bellybump", name: "腹打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を腹ではじく（攻撃 ×1.4）。ハラツヅミ専用" },
+  { id: "strawsweep", name: "わら払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを腕で払う（攻撃 ×1.0）。カカシガマ専用" },
+  { id: "maskcurse", name: "面の呪い", kind: "ranged", power: 0.9, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵をにらみつける（攻撃 ×0.9）。オモテガエ専用" },
+  { id: "cardthrow", name: "からくり札", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ札を飛ばす（攻撃 ×1.0）。イレカワリ専用" },
   { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, hitRate: 1, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。必ず当たる。味方越しにも届く" },
   { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 3, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
   { id: "whirl", name: "つむじ払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを払う（攻撃 ×1.0）" },
@@ -204,6 +208,8 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
   mayuqueen: { learn: [], fixed: ["perfume", "drowse", "whirl"] },
   sumikui: { learn: [], fixed: ["venom", "soulbite"] },
   sumikui2: { learn: [], fixed: ["darkflame", "rockbreak"] },
+  mergoa: { learn: [], fixed: ["tailwhip", "bubblestream"] },
+  mergoa2: { learn: [], fixed: ["rockbreak", "chillwave"] },
   wakaremochi: { learn: [{ id: "soothe", level: 4 }, { id: "stonewall", level: 6 }], fixed: ["mochislam"] },
   yobigane: { learn: [{ id: "shell", level: 4 }, { id: "braveflute", level: 6 }], fixed: ["toll"] },
   yuragi: { learn: [{ id: "drowse", level: 5 }, { id: "cursemark", level: 7 }], fixed: ["shadebolt"] },
@@ -216,6 +222,10 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
   futatsukage: { learn: [{ id: "pounce", level: 6 }, { id: "drowse", level: 8 }], fixed: ["shadowpin"] },
   tamezuchi: { learn: [{ id: "rally", level: 6 }, { id: "allout", level: 8 }], fixed: ["hammer"] },
   ayatsuriko: { learn: [{ id: "drowse", level: 6 }, { id: "wiltsong", level: 8 }], fixed: ["stringpull"] },
+  haratsuzumi: { learn: [{ id: "rally", level: 4 }, { id: "rockbreak", level: 6 }], fixed: ["bellybump"] },
+  kakashigama: { learn: [{ id: "windblade", level: 4 }, { id: "thornshot", level: 6 }], fixed: ["strawsweep"] },
+  omotegae: { learn: [{ id: "drowse", level: 5 }, { id: "cursemark", level: 7 }], fixed: ["maskcurse"] },
+  irekawari: { learn: [{ id: "sparks", level: 6 }, { id: "allout", level: 8 }], fixed: ["cardthrow"] },
 }));
 
 /**

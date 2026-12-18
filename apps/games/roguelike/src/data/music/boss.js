@@ -52,6 +52,16 @@ const sootDance = {
   ],
 };
 
+/** 満ちる潮（嬰ヘ短調、うねる低音と寄せては返す旋律） @type {Song} */
+const abyssTide = {
+  bpm: 132,
+  tracks: [
+    { wave: "square", volume: 0.48, notes: "F#4:2 A4 C#5 F#5:4 E5:2 C#5:2 D5:4 | B4:2 D5 F#5 B5:4 A5:2 F#5:2 G#5:4 | A5:2 G#5 F#5 E5:2 C#5:2 D5:2 E5:2 F#5:4 | D5:2 C#5 B4 A4:2 G#4:2 F#4:8" },
+    { wave: "triangle", volume: 0.9, notes: "F#1:2 F#2 C#2 F#2:2 C#2:2 D2:2 D3 A2 E2:2 E3:2" },
+    { wave: "noise", volume: 0.32, notes: "x:3 r x:2 r:2 x:3 r x x x:2" },
+  ],
+};
+
 /** 大物の影（イ短調、速く鳴りやまない警報。ぬしがいる階で流す。GD 32 章） @type {Song} */
 const nushiAlarm = {
   bpm: 176,
@@ -82,5 +92,5 @@ const rise = (song, rate) => {
 };
 
 /** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
-export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, nushiAlarm, gatekeeper,
-  ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16) });
+export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, abyssTide, nushiAlarm, gatekeeper,
+  ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });
