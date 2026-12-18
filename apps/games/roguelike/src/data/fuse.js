@@ -2,10 +2,10 @@
 import { COLOR } from "@kit/styles";
 
 /**
- * max 合成値の上限、rate 合成値 1 つごとの全能力の上がり方、gain 合成 1 回で上がる量（sameLineage は同じ系統を素材にしたとき。どちらも素材の合成値が加わる）。
+ * max 合成値の上限、rate 合成値 1 つごとの全能力の上がり方、gain 合成 1 回で上がる量。同じ系統なら sameLineage、珍しい素材（ボス・ぬし・S ランク・色違い）なら rare を足す。素材の合成値も加わる。
  * skillMax 同じ技を重ねて強める段階の上限、skillRate 1 段階ごとの威力の上がり方。
  */
-export const FUSE = Object.freeze({ max: 99, rate: 0.03, gain: 1, sameLineage: 2, skillMax: 2, skillRate: 0.15 });
+export const FUSE = Object.freeze({ max: 99, rate: 0.03, gain: 1, sameLineage: 1, rare: 1, skillMax: 2, skillRate: 0.15 });
 
 /** 選んでいるものの枠の色 */
 export const FUSE_COLORS = Object.freeze({ picked: COLOR.accent });
@@ -24,8 +24,8 @@ export const FUSE_TEXT = Object.freeze({
   option: (name, level, rank, gain, fuse) => `${name}　Lv ${level}　ランク ${rank}　${gain > 0 ? `合成 +${fuse} → +${fuse + gain}` : "合成は上限"}`,
   /** @param {string} base @param {string} material */
   title: (base, material) => `${base} ← ${material}`,
-  /** @param {number} before @param {number} after @param {boolean} same 同じ系統か */
-  value: (before, after, same) => `合成 +${before} → +${after}（上限 +${FUSE.max}）${same ? "　同じ系統なので多く上がる" : ""}`,
+  /** @param {number} before @param {number} after @param {boolean} same 同じ系統か @param {boolean} rare 珍しい素材か */
+  value: (before, after, same, rare) => `合成 +${before} → +${after}（上限 +${FUSE.max}）${same || rare ? `　${[...(same ? ["同じ系統"] : []), ...(rare ? ["珍しい素材"] : [])].join("・")}なので多く上がる` : ""}`,
   ivHead: "受け継ぐ個体値（1 つ）",
   ivNone: "素材のほうが高い個体値はない",
   /** @param {string} label @param {number} before @param {number} after */

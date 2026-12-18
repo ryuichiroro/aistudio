@@ -6,7 +6,7 @@ import { skillById } from "../data/skills.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { THEME } from "../data/view.js";
 import { allyPower } from "../core/effective.js";
-import { fusedAlly, fuseIvs, fuseSkills, materialOf, needsForget, planReady, sameLineage } from "../core/fuse.js";
+import { fusedAlly, fuseIvs, fuseSkills, isRare, materialOf, needsForget, planReady, sameLineage } from "../core/fuse.js";
 import { monsterName } from "../core/monster.js";
 import { slotSkill } from "../core/skills.js";
 import { fuseOptions } from "../input/fuse.js";
@@ -48,7 +48,7 @@ export function fusePanel(state, view, onUi, tooltip) {
     return { id, b, text: `${name} — ${desc}（クールタイム ${cooldown}）` };
   });
   const body = [
-    small(FUSE_TEXT.value(base.fuse ?? 0, next.fuse ?? 0, sameLineage(base, material))),
+    small(FUSE_TEXT.value(base.fuse ?? 0, next.fuse ?? 0, sameLineage(base, material), isRare(material))),
     statRows(allyPower(base), allyPower(next)),
     section(FUSE_TEXT.ivHead, ivs, FUSE_TEXT.ivNone),
     section(FUSE_TEXT.skillHead, skills.map((s) => s.b), FUSE_TEXT.skillNone),

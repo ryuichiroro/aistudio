@@ -12,6 +12,8 @@ import { createCommands } from "../src/input/commands.js";
 import { NUSHI_SKILLS } from "../src/data/nushi.js";
 import { skillById } from "../src/data/skills.js";
 import { FUSE } from "../src/data/fuse.js";
+import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
+import { speciesById } from "../src/data/monsters.js";
 import { STAT_KEYS } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
@@ -42,9 +44,9 @@ test("申し出の個体を合成すると 1 ターン使って合成値・個�
 test("仲間どうしの合成は素材がいなくなり、装備は持ち物へ。同じ系統は多く上がり、上限で止まる", () => {
   const s = party(), [beast, same, bug] = s.allies;
   same.equipment.weapon = "club";
-  assert.deepEqual([fuseGain(beast, same), fuseGain(beast, bug), fuseGain({ ...beast, fuse: FUSE.max - 1 }, same), fuseGain({ ...beast, fuse: FUSE.max }, same)], [FUSE.sameLineage, FUSE.gain, 1, 0]);
+  assert.deepEqual([fuseGain(beast, same), fuseGain(beast, bug), fuseGain({ ...beast, fuse: FUSE.max - 1 }, same), fuseGain({ ...beast, fuse: FUSE.max }, same)], [2, 1, 1, 0]);
   const next = reduce(s, { type: "fuse", base: beast.id, material: same.id, plan: NONE });
-  assert.deepEqual([next.allies.map((a) => a.id), next.inventory, next.allies[0].fuse, next.graves?.length ?? 0], [[beast.id, bug.id], ["club"], FUSE.sameLineage, 0]);
+  assert.deepEqual([next.allies.map((a) => a.id), next.inventory, next.allies[0].fuse, next.graves?.length ?? 0], [[beast.id, bug.id], ["club"], 2, 0]);
   beast.fuse = FUSE.max;
   assert.equal(reduce(s, { type: "fuse", base: beast.id, material: same.id, plan: NONE }), s, "上限なら何も起きない");
 });
@@ -55,6 +57,14 @@ test("素材の合成値も加わる（上限まで）", () => {
   assert.equal(fusedAlly({ ...beast, fuse: 3 }, { ...bug, fuse: 10 }, NONE).fuse, 14);
   assert.equal(fusedAlly({ ...beast, fuse: 3 }, { ...same, fuse: 10 }, NONE).fuse, 15);
   assert.equal(fusedAlly({ ...beast, fuse: 95 }, { ...bug, fuse: 10 }, NONE).fuse, FUSE.max);
+});
+
+test("ボス・ぬし・S ランク・色違いを素材にすると +2（重ねても同じ）。同じ系統なら +3", () => {
+  const [beast, same, bug] = party().allies, top = { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 };
+  const rare = [{ ...bug, shiny: true }, { ...bug, nushi: true }, { ...bug, ivs: top }, { ...bug, species: UNIQUE_MIDBOSSES.filter((u) => speciesById(u.species).lineage !== "beast")[0].species }, { ...bug, shiny: true, nushi: true, ivs: top }];
+  assert.deepEqual(rare.map((m) => fuseGain(beast, m)), rare.map(() => 2));
+  assert.equal(fuseGain(beast, { ...same, shiny: true }), 3);
+  assert.equal(fuseGain({ ...beast, shiny: true }, bug), 1, "強くする側が珍しくても変わらない");
 });
 
 test("同じ技は重ねて威力が上がる（2 段階まで）。威力のない技は重ねられず、ぬしの特技は受け継げない", () => {

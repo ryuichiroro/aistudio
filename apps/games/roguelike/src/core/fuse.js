@@ -13,6 +13,7 @@ import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { slotSkill } from "./skills.js";
+import { rankOf } from "./stats.js";
 import { playTurn } from "./turn.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -36,9 +37,15 @@ export function sameLineage(base, material) {
   return speciesById(base.species).lineage === speciesById(material.species).lineage;
 }
 
+/** 珍しい素材か: ボス・ぬし・S ランク・色違い（いくつ当てはまっても同じ） @param {Ally} material @returns {boolean} */
+export function isRare(material) {
+  const { boss, unique, lord } = speciesById(material.species);
+  return Boolean(boss || unique || lord || material.nushi || material.shiny) || rankOf(material.ivs) === "S";
+}
+
 /** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @returns {number} */
 export function fuseGain(base, material) {
-  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + (sameLineage(base, material) ? FUSE.sameLineage : FUSE.gain)));
+  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + FUSE.gain + (sameLineage(base, material) ? FUSE.sameLineage : 0) + (isRare(material) ? FUSE.rare : 0)));
 }
 
 /** 素材のほうが高い個体値（差の大きい順） @param {Ally} base @param {Ally} material @returns {import("../data/monsters.js").StatKey[]} */
