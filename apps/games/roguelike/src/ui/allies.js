@@ -10,6 +10,7 @@ import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { monsterLook } from "./nushi-look.js";
+import { allyBoost } from "../core/allies.js";
 import { allyPower } from "../core/effective.js";
 import { makePixelated } from "./sprite-cache.js";
 import { cardGlow } from "./rank-aura.js";
@@ -227,7 +228,8 @@ export function createOfferDialog(handlers) {
       title.textContent = TEXT.offerTitle(monsterName(m));
       const full = state.allies.length >= RECRUIT.maxAllies;
       setKeyText(accept, full ? TEXT.offerReplace : TEXT.offerAccept);
-      note.textContent = full ? TEXT.offerFullNote : "";
+      const boost = allyBoost(offer);
+      note.textContent = [...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(full ? [TEXT.offerFullNote] : [])].join("　");
       const skills = m.skills.map((s) => skillById(s.id).name);
       info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
     },

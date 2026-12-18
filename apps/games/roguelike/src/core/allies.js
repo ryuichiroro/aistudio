@@ -1,7 +1,7 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
 import { queueOffer } from "./choices.js";
 import { speciesById } from "../data/monsters.js";
-import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RECRUIT } from "../data/rules.js";
+import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RARE_ALLY, RECRUIT } from "../data/rules.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { NUSHI } from "../data/nushi.js";
 import { MESSAGES } from "../data/messages.js";
@@ -73,19 +73,34 @@ export function rollRecruit(draft, rng, m) {
 }
 
 /**
- * 申し出の個体を仲間として作る（HP 全快、経験値 0、装備なし）。中ボスは能力が高め（MIDBOSS_ALLY。GD 155 章）。位置は申し出の場所、id は state.nextId。
+ * 仲間になるときの能力の倍率: 専用の中ボス（GD 155 章）・色違い・ぬし（GD 169 章）。重なれば掛け合わせる。ふつうの仲間は 1。
+ * @param {Pick<Offer, "species" | "shiny" | "nushi">} offer
+ * @returns {{ power: number, hpRate: number }}
+ */
+export function allyBoost(offer) {
+  const boosts = [
+    ...(uniqueMidBoss(offer.species) ? [MIDBOSS_ALLY] : []),
+    ...(offer.shiny ? [RARE_ALLY.shiny] : []),
+    ...(offer.nushi && !speciesById(offer.species).lord ? [RARE_ALLY.nushi] : []),
+  ];
+  return boosts.reduce((a, b) => ({ power: a.power * b.power, hpRate: a.hpRate * b.hpRate }), { power: 1, hpRate: 1 });
+}
+
+/**
+ * 申し出の個体を仲間として作る（HP 全快、経験値 0、装備なし）。中ボス・色違い・ぬしは能力が高め（allyBoost）。位置は申し出の場所、id は state.nextId。
  * @param {Pick<GameState, "nextId">} state
  * @param {Offer} offer
  * @returns {Ally}
  */
 export function allyFromOffer(state, offer) {
+  const boost = allyBoost(offer);
   /** @type {Ally} */
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
     skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
     ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
-    ...(uniqueMidBoss(offer.species) ? MIDBOSS_ALLY : {}),
+    ...(boost.hpRate > 1 ? boost : {}),
   };
   ally.hp = monsterStats(ally).hp;
   return ally;

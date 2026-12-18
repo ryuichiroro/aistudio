@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce, createGame } from "../src/core/reduce.js";
-import { allyFromOffer, recruitChance } from "../src/core/allies.js";
+import { allyBoost, allyFromOffer, recruitChance } from "../src/core/allies.js";
 import { uniformIvs } from "../src/core/stats.js";
 import { scoreOf } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
 import { tickSurvival } from "../src/core/survival.js";
-import { RECRUIT, ALLY, EXP_SHARE, MIDBOSS_ALLY } from "../src/data/rules.js";
+import { RECRUIT, ALLY, EXP_SHARE, MIDBOSS_ALLY, RARE_ALLY } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
 import { fromAscii, onOpenStairs } from "./helpers.js";
 
@@ -147,4 +147,22 @@ test("仲間になった中ボスは、HP がとくに高く、攻撃と防御�
   }
   assert.equal(boss.hp, monsterStats(boss).hp, "満タンで加わる");
   assert.deepEqual(monsterStats(allyFromOffer({ nextId: 1 }, offer("iwaguma"))), monsterStats({ species: "iwaguma", ivs: uniformIvs(8), level: 4 }));
+});
+
+test("色違いとぬしは仲間になると HP・攻撃・防御が高い（重なれば掛け合わせ）。速さと運は同じ。ぬし専用モンスターにはぬしの分が付かない（GD 169 章）", () => {
+  const ivs = { hp: 9, atk: 9, def: 9, spd: 9, luk: 9 };
+  const join = (/** @type {object} */ more) => allyFromOffer({ nextId: 9 }, { species: "mokori", level: 10, ivs, shiny: false, x: 0, y: 0, skills: [], ...more });
+  const plain = monsterStats(join({}));
+  const { shiny, nushi } = RARE_ALLY;
+  for (const [more, power, hpRate] of /** @type {[object, number, number][]} */ ([[{ shiny: true }, shiny.power, shiny.hpRate], [{ nushi: true, title: 0 }, nushi.power, nushi.hpRate], [{ shiny: true, nushi: true, title: 0 }, shiny.power * nushi.power, shiny.hpRate * nushi.hpRate]])) {
+    const ally = join(more);
+    const now = monsterStats(ally);
+    assert.equal(now.hp, Math.round(Math.floor(plain.hp * power) * hpRate));
+    assert.equal(now.atk, Math.floor(plain.atk * power));
+    assert.equal(now.def, Math.floor(plain.def * power));
+    assert.deepEqual([now.spd, now.luk], [plain.spd, plain.luk]);
+    assert.equal(ally.hp, now.hp, "満タンで加わる");
+    assert.ok(monsterStats({ ...ally, level: 11 }).hp >= now.hp, "Lv が上がっても続く");
+  }
+  assert.deepEqual(allyBoost({ species: "bargrea", shiny: false, nushi: true }), { power: 1, hpRate: 1 });
 });

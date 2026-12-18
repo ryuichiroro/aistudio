@@ -165,6 +165,12 @@ export const MIDBOSS = Object.freeze({ ivTries: 2, levelBonus: 1, statScale: 1.2
 /** 仲間になった中ボスの能力の倍率（GD 155 章）: power は HP・攻撃・防御、hpRate はさらに HP だけに掛ける */
 export const MIDBOSS_ALLY = Object.freeze({ power: 1.2, hpRate: 1.3 });
 
+/** 仲間になった色違いとぬしの能力の倍率（GD 169 章。意味は MIDBOSS_ALLY と同じ）。色違いのぬしは両方を掛ける。もともと強いぬし専用モンスターには、ぬしの分を付けない */
+export const RARE_ALLY = Object.freeze({
+  shiny: Object.freeze({ power: 1.15, hpRate: 1.3 }),
+  nushi: Object.freeze({ power: 1.25, hpRate: 1.4 }),
+});
+
 /**
  * 中ボスの置き場所と予兆（GD 26.5）: 中ボスは部屋の入口から doorDistance マス以上（チェビシェフ）、壁から wallMargin マス以上離す。
  * 置けなければ部屋を 1 マスずつ広げる（最大 growSteps 回）。予兆は中ボスの部屋まで道のりで omenDistance マス以内に近づいたとき。

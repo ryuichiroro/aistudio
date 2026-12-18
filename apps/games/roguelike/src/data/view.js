@@ -182,8 +182,8 @@ export const TEXT = Object.freeze({
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
   offerAccept: "加える{（Enter）}",
-  offerDecline: "断る{（Esc）}",
-  offerReplace: "入れ替える{（Enter）}",
+  offerDecline: "断る{（Esc）}", offerReplace: "入れ替える{（Enter）}",
+  offerBoost: (/** @type {number} */ hp, /** @type {number} */ power) => `特別な個体: HP ${hp.toFixed(2)} 倍、攻撃と防御 ${power.toFixed(2)} 倍`,
   offerFullNote: "仲間はいっぱいだ。入れ替えるか断る",
   /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
   sheetLevel: (level, exp, toNext) => `Lv ${level}　EXP ${exp}（${toNext === null ? "最大レベル" : `次まで ${toNext}`}）`,
