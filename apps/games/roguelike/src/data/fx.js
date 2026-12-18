@@ -114,6 +114,9 @@ export const FX_TEXT = Object.freeze({
   haze: "かすみ",
   weaken: "弱体",
   notice: "！",
+  guard: "かばう！",
+  counter: "反撃！",
+  crash: "激突！",
   nushi: "ただならぬ気配……",
   /** @param {number} stars ぬし専用モンスターの危険度（5 まで。GD 91 章） */
   danger: (stars) => `⚠ 危険 ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`,

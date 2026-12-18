@@ -71,8 +71,8 @@ export function createFx(options) {
       const times = eventTimes(next.events);
       let lastShake = -Infinity;
       next.events.forEach((e, i) => {
-        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast"].includes(e.kind)) return;
-        if (e.kind === "attack" || e.kind === "throw") {
+        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash"].includes(e.kind)) return;
+        if (e.kind === "attack" || e.kind === "throw" || e.kind === "guard" || e.kind === "counter") {
           if (!visible(e.from) || !visible(e.to)) return;
         } else if ("at" in e && !visible(e.at)) return;
         if (e.kind === "effect" && e.from && !visible(e.from)) return;
@@ -235,6 +235,13 @@ export function createFx(options) {
             break;
           case "notice": // 中ボスが気づいた: 頭上に「！」（GD 26.5）
             add({ kind: "popup", at: e.at, text: FX_TEXT.notice, color: FX_COLORS.notice }, FX.notice.duration);
+            break;
+          case "guard": case "counter": // かばった・反撃した者の頭上に出す（GD 164 章）
+            add({ kind: "popup", at: e.from, text: FX_TEXT[e.kind], color: FX_COLORS.skill }, FX.notice.duration);
+            break;
+          case "crash": // 壁にぶつかった
+            add({ kind: "popup", at: e.at, text: FX_TEXT.crash, color: FX_COLORS.notice }, FX.notice.duration);
+            add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             break;
           case "skill": // スキルの名前を使った者の上に出し、光らせる（効果は続く attack・heal・effect の演出）
             add({ kind: "popup", at: e.at, text: FX_TEXT.skill(skillById(e.skill).name), color: FX_COLORS.skill }, FX.popup.duration);

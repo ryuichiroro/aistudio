@@ -5,6 +5,7 @@ import { MIDBOSS_MARKS } from "../data/board-view.js";
 import { riseCells } from "../core/midboss-burrow.js";
 import { galeShelter } from "../core/pillars.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
+import { drawSlime } from "./foe-marks.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Monster} Monster */
@@ -20,7 +21,8 @@ import { uniqueMidBoss } from "../data/midbosses.js";
  */
 export function drawFloorMarks(ctx, state, isVisible, cell, scale, timeMs) {
   for (const k of state.marks ?? []) {
-    if (k.kind === "pillar" || !isVisible(k.x, k.y)) continue; // 柱は床の絵と一緒に描く（boss-room.js）
+    if (k.kind === "slime" && isVisible(k.x, k.y)) drawSlime(ctx, k, cell);
+    if (k.kind === "pillar" || k.kind === "slime" || !isVisible(k.x, k.y)) continue; // 柱は床の絵と一緒に描く（boss-room.js）
     const cx = k.x * cell + cell / 2;
     const cy = k.y * cell + cell / 2;
     if (k.kind === "web") {

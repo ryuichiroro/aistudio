@@ -98,6 +98,10 @@ export const BOARD_TEXT = Object.freeze({
   slime: "粘液（踏むと 1 ターン動けない。しばらくすると消える）",
   bud: "花の芽（咲くと中ボスが回復する。踏むと摘める）",
   pillar: "柱（風下に隠れると、突風をしのげる）",
+  /** @param {string} name @param {number} turns */
+  lit: (name, turns) => `${name}（点火中。あと ${turns} ターンで爆発）`,
+  /** @param {string} name */
+  stance: (name) => `${name}（反撃の構え。隣から打つとはね返される）`,
   egg: "卵（育つと雑魚がかえる。踏むとつぶせる）",
   /** @param {string} name @param {number} armor */
   armored: (name, armor) => `${name}（鎧 ${armor} 層）`,
@@ -139,4 +143,14 @@ export const MIDBOSS_MARKS = Object.freeze({
   shelter: Object.freeze({ color: COLOR.success, alpha: 0.3, line: 0.9, length: 0.28, width: 2 }),
   egg: Object.freeze({ color: COLOR.text, rim: COLOR.muted, ripe: COLOR.danger, width: 0.22, height: 0.28 }),
   aloftAlpha: 0.4,
+});
+
+/**
+ * 固有の戦い方の印（GD 164 章。描くのは ui/foe-marks.js）。slime 床の粘液: blobs は [横, 縦, 半径]（マスに対する割合）、flat つぶれ具合、ours 味方のもの、残り fadeTurns から薄くなる。
+ * fuse 点火: 残りターンの数だけ頭上に並ぶ四角（ドット）。stance 構え: 体のまわりの針（inner〜outer は体に対する割合）
+ */
+export const FOE_MARKS = Object.freeze({
+  slime: Object.freeze({ color: COLOR.rare, ours: COLOR.success, alpha: 0.55, fadeAlpha: 0.28, fadeTurns: 3, flat: 0.65, blobs: Object.freeze([Object.freeze([0.45, 0.55, 0.3]), Object.freeze([0.72, 0.4, 0.14]), Object.freeze([0.24, 0.32, 0.11]), Object.freeze([0.7, 0.76, 0.12])]) }),
+  fuse: Object.freeze({ color: COLOR.danger, rim: COLOR.void, size: 3, gap: 2 }),
+  stance: Object.freeze({ color: COLOR.accent, width: 1, spikes: 16, inner: 0.46, outer: 0.62 }),
 });

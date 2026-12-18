@@ -55,6 +55,7 @@ export function soundCues(prev, next, action, speed) {
         cue("hit", e.again ? hit : base);
         break;
       case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", base); break;
+      case "crash": cue("hit", base); break;
       case "bossRoom": cue("bossAppear", base); break;
       case "danger": cue("bossAppear", base); break; // ぬし専用モンスターの住みかが近い（GD 91 章）
       case "phase": if (e.evolve) cue("evolve", base); break;

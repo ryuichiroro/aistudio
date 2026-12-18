@@ -21,6 +21,7 @@ import { drawGearMarks } from "./gear-marks.js";
 import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
+import { drawFoeState } from "./foe-marks.js";
 import { SEEN_SHADE, CHARGE_AURA, CROWN_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
@@ -129,7 +130,7 @@ export function createBoard(onResize) {
         if (back) drawAuraGlow(ctx, x * cell, y * cell, cell, timeMs, reduced, style);
         else drawMotes(ctx, auraMotes(seed, timeMs, reduced, style), x * cell, y * cell, cell, scale, style);
       };
-      if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
+      drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       /** @param {import("@kit/grid").Point} p */
       const visibleFx = p => visible.has(Math.round(p.y) * width + Math.round(p.x));
       drawFallen(visibleFx);
@@ -182,6 +183,7 @@ export function createBoard(onResize) {
         ctx.globalAlpha = 1;
         if (seen) { drawRank(m, false, aura); drawShiny(m); }
         if (seen && m.facing) drawMirror(ctx, m, cell, scale);
+        if (seen) drawFoeState(ctx, m, cell, scale);
       }
       for (const a of state.allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         const look = monsterLook(a);
