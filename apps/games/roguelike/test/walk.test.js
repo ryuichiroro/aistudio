@@ -96,6 +96,33 @@ test("クリック: 床で自動移動が始まり、歩いている途中にも
   assert.equal(directionTo({ x: 2, y: 2 }, { x: 0, y: 5 }), "sw", "投げる向きはクリックしたマスの方向");
 });
 
+test("自分のメニューのスキル: 一覧から選ぶとスキルのボタンと同じ入力になり、クールタイム中は選べず、戻れる", () => {
+  const s = hall("#@......#");
+  s.player.skills = [{ id: "rockbreak", cd: 0 }, { id: "rockbreak", cd: 3 }];
+  /** @type {unknown[]} */
+  const inputs = [];
+  /** @type {import("../src/ui/popup.js").PopupItem[]} */
+  let items = [];
+  const clicks = createClicks({
+    state: () => s, canAct: () => true, aiming: () => false, chooseItem: () => {}, face: () => {}, dispatch: () => {}, input: (i) => { inputs.push(i); },
+    screen: /** @type {any} */ ({ menu: { close() {} }, popup: { close() {}, open: (/** @type {string} */ _, /** @type {typeof items} */ list) => { items = list; } } }),
+  });
+  const pick = (/** @type {string} */ label) => items.find((i) => i.label === label)?.onClick();
+  clicks.board({ x: 1, y: 1 }, 0, 0);
+  const main = items.map((i) => i.label);
+  pick("スキル");
+  assert.deepEqual(items.map((i) => i.disabled ?? false), [false, true, false]);
+  assert.match(items[1].label, /あと 3 ターン/);
+  pick("戻る");
+  assert.deepEqual(items.map((i) => i.label), main);
+  pick("スキル");
+  items[0].onClick();
+  assert.deepEqual(inputs, [{ type: "skill", slot: 0 }]);
+  s.player.skills = [];
+  clicks.board({ x: 1, y: 1 }, 0, 0);
+  assert.equal(items.find((i) => i.label === "スキル")?.disabled, true);
+});
+
 test("足元を拾う・置く: どちらもターンを使う。足元に物があるときは置けず、いっぱいなら拾えない", () => {
   const s = hall("#@......#");
   s.inventory = ["herb", "bread"];

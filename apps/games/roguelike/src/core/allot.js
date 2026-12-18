@@ -24,11 +24,11 @@ export function pointsLeft(player) {
  * @returns {boolean}
  */
 export function canAllot(player, stat) {
-  return STAT_KEYS.includes(stat) && pointsLeft(player) > 0 && (player.allot?.[stat] ?? 0) < ALLOT.cap;
+  return STAT_KEYS.includes(stat) && pointsLeft(player) > 0;
 }
 
 /**
- * 残りをおまかせで振った結果（ALLOT.auto の比に近づける。上限まで振ったら残りは振らない）。
+ * 残りをおまかせで振った結果（ALLOT.auto の比に近づける）。
  * @param {{ level: number, allot?: Allot }} player
  * @returns {Allot}
  */
@@ -63,7 +63,7 @@ export function autoPlan(player) {
 }
 
 /**
- * points をまとめて振れるか（1 つ以上あり、残りと上限を超えない）。
+ * points をまとめて振れるか（1 つ以上あり、残りを超えない）。
  * @param {{ level: number, allot?: Allot }} player
  * @param {Allot} points
  * @returns {boolean}
@@ -84,7 +84,7 @@ export function applyAllot(draft, points) {
 }
 
 /**
- * 途中セーブの値として正しいか（なくてもよい。上限と Lv の分を超えない）。
+ * 途中セーブの値として正しいか（なくてもよい。Lv の分を超えない）。
  * @param {unknown} v
  * @param {number} level
  * @returns {boolean}
@@ -93,6 +93,6 @@ export function isAllot(v, level) {
   if (v === undefined) return true;
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
   const counts = Object.entries(v);
-  return counts.every(([k, n]) => STAT_KEYS.includes(/** @type {StatKey} */ (k)) && Number.isInteger(n) && n >= 0 && n <= ALLOT.cap)
+  return counts.every(([k, n]) => STAT_KEYS.includes(/** @type {StatKey} */ (k)) && Number.isInteger(n) && n >= 0)
     && counts.reduce((sum, [, n]) => sum + n, 0) <= (level - 1) * ALLOT.perLevel;
 }

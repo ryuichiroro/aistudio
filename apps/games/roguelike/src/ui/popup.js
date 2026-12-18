@@ -1,14 +1,16 @@
-// 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
+// 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・スキル・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
 import { THEME, MENU_WIDTH } from "../data/view.js";
+import { createGlow } from "./glow.js";
 
-/** @typedef {{ label: string, onClick: () => void, disabled?: boolean }} PopupItem */
+/** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean }} PopupItem */
 
 /**
  * 盤面の上に重ねるメニューを作る。中のクリックは外へ伝えない（外のクリックで閉じる処理と分ける）。項目を選ぶと閉じてから onClick。
+ * @param {import("@kit/tooltip").Tooltip} tooltip
  * @returns {{ element: HTMLElement, open: (title: string, items: PopupItem[], left: number, top: number) => void, close: () => void, isOpen: () => boolean }}
  * open の left・top は置く要素の中の位置（右端・下端からはみ出さないように寄せる）
  */
-export function createPopupMenu() {
+export function createPopupMenu(tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: "2",
@@ -17,7 +19,7 @@ export function createPopupMenu() {
   element.dataset.menu = "popup";
   element.addEventListener("click", (e) => e.stopPropagation());
   let open = false;
-  const close = () => { open = false; element.style.display = "none"; };
+  const close = () => { if (open) tooltip.hide(); open = false; element.style.display = "none"; };
   return {
     element,
     open(title, items, left, top) {
@@ -28,13 +30,18 @@ export function createPopupMenu() {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = item.label;
-        b.disabled = item.disabled ?? false;
+        const off = item.disabled ?? false;
+        if (item.tip) b.setAttribute("aria-disabled", String(off)); // 本当に押せなくすると、説明も出なくなる
+        else b.disabled = off;
         Object.assign(b.style, {
-          font: "inherit", textAlign: "left", color: b.disabled ? THEME.muted : THEME.text, background: "transparent",
+          font: "inherit", textAlign: "left", color: off ? THEME.muted : THEME.text, background: "transparent",
           border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 8px", minHeight: "36px",
-          cursor: b.disabled ? "not-allowed" : "pointer", touchAction: "manipulation",
+          cursor: off ? "not-allowed" : "pointer", touchAction: "manipulation",
         });
-        b.addEventListener("click", () => { if (!b.disabled) { close(); item.onClick(); } });
+        const tip = item.tip;
+        if (tip) tooltip.attach(b, () => tip, { beside: element });
+        if (item.glow) { b.style.borderColor = THEME.accent; createGlow(b)(true); }
+        b.addEventListener("click", () => { if (!off) { close(); item.onClick(); } });
         return b;
       }));
       open = true;

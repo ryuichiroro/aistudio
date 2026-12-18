@@ -4,11 +4,10 @@ import { STAT_NAMES } from "./messages.js";
 /** @typedef {import("./monsters.js").StatKey} StatKey */
 
 /**
- * gain 1 ポイントで上がる量、cap 1 つの能力に振れる数、perLevel 1 レベルでもらえる数、auto おまかせで振る割合（書いた能力だけに、この比に近づくように振る）
+ * gain 1 ポイントで上がる量、perLevel 1 レベルでもらえる数、auto おまかせで振る割合（書いた能力だけに、この比に近づくように振る）
  */
 export const ALLOT = Object.freeze({
   perLevel: 1,
-  cap: 10,
   gain: Object.freeze(/** @type {Record<StatKey, number>} */ ({ hp: 5, atk: 1, def: 1, spd: 1, luk: 1 })),
   auto: Object.freeze(/** @type {Partial<Record<StatKey, number>>} */ ({ atk: 2, def: 2, hp: 1 })),
 });
@@ -17,11 +16,11 @@ export const ALLOT = Object.freeze({
 export const ALLOT_TEXT = Object.freeze({
   /** @param {number} left */
   title: (left) => `能力ポイント　残り ${left}`,
-  note: `＋ − で仮に振り、「反映する」で決まる。決めたあとの振り直しはできない。1 つの能力に ${ALLOT.cap} まで`,
+  note: `＋ − で仮に振り、「反映する」で決まる。決めたあとの振り直しはできない`,
   /** @param {StatKey} stat @param {number} now 今の値 @param {number} next 仮に振ったあとの値 */
   row: (stat, now, next) => `${STAT_NAMES[stat]} ${now}${next === now ? "" : ` → ${next}`}`,
   /** @param {number} used 仮の分も入れた数 */
-  used: (used) => `${used}/${ALLOT.cap}`,
+  used: (used) => `${used} pt`,
   minus: "−",
   plus: "＋",
   /** 読み上げ用 @param {StatKey} stat @param {boolean} up */

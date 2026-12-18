@@ -128,7 +128,7 @@ export function createRenderer(root, handlers) {
     const names = cellNames(last, cell);
     return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
   });
-  const popup = createPopupMenu();
+  const popup = createPopupMenu(tooltip);
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });

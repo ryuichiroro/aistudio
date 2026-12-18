@@ -9,6 +9,11 @@ import { isWalkable } from "../core/map.js";
 import { walkStep, walkStop } from "../core/walk.js";
 import { isAimed, itemById, withCount } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
+import { BOARD_TEXT } from "../data/board-view.js";
+import { CARD_TEXT } from "../data/monster-card.js";
+import { heroDesc } from "../data/hero-synergy.js";
+import { skillById } from "../data/skills.js";
+import { skillOpening } from "../core/skill-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -53,6 +58,34 @@ export function createClicks(ctx) {
   /** @param {Walk} w */
   const start = (w) => { stop(); walk = w; stepWalk(); };
 
+  /** 自分のメニュー @param {number} left @param {number} top */
+  const openSelf = (left, top) => {
+    const state = ctx.state();
+    ctx.screen.popup.open(heroName(state), [
+      { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
+      { label: BOARD_TEXT.menuSkill, onClick: () => openSkills(left, top), disabled: state.player.skills.length === 0 },
+      { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFoot(state) },
+      { label: TEXT.menuTurn, onClick: () => ctx.input({ type: "turn" }) },
+      { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
+    ], left, top);
+  };
+  /** 自分のスキルの一覧。選んだあとはスキルのボタンと同じ（向き・相手が要るものは、続けて選ぶ） @param {number} left @param {number} top */
+  const openSkills = (left, top) => {
+    const state = ctx.state();
+    ctx.screen.popup.open(`${heroName(state)}: ${BOARD_TEXT.menuSkill}`, [
+      ...state.player.skills.map((s, slot) => {
+        const skill = skillById(s.id);
+        const opening = skillOpening(state, slot);
+        return {
+          label: s.cd > 0 ? `${skill.name}（${BOARD_TEXT.skillReason("cooldown", s.cd)}）` : skill.name, disabled: s.cd > 0, glow: opening !== null,
+          tip: CARD_TEXT.skillTip(skill.name, heroDesc(skill), s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""),
+          onClick: () => ctx.input({ type: "skill", slot }),
+        };
+      }),
+      { label: BOARD_TEXT.menuBack, onClick: () => openSelf(left, top) },
+    ], left, top);
+  };
+
   return {
     /** 自動移動を止める（キー入力・もう一度のクリック） */
     stop,
@@ -76,12 +109,7 @@ export function createClicks(ctx) {
       }
       ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
-        ctx.screen.popup.open(heroName(state), [
-          { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
-          { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFoot(state) },
-          { label: TEXT.menuTurn, onClick: () => ctx.input({ type: "turn" }) },
-          { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
-        ], left, top);
+        openSelf(left, top);
         return;
       }
       const m = visibleMonsterAt(state, cell);

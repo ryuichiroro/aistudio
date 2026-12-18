@@ -25,27 +25,26 @@ test("1 レベルごとに 1 ポイント。振ると能力が上がり、ター
   }
 });
 
-test("残りがない・上限まで振った・知らない能力なら何もしない", () => {
+test("残りがない・足りない・知らない能力なら何もしない。1 つの能力に全部振れる", () => {
   const none = at(1);
   assert.equal(reduce(none, { type: "allot", points: { atk: 1 } }), none);
   assert.equal(reduce(none, { type: "allot", points: {} }), none);
   let s = at(20);
-  assert.equal(reduce(s, { type: "allot", points: { atk: ALLOT.cap + 1 } }), s);
+  assert.equal(reduce(s, { type: "allot", points: { atk: 20 } }), s, "残りより多い");
   assert.equal(reduce(s, { type: "allot", points: { atk: 10, def: 10 } }), s, "残りより多い");
-  s = reduce(s, { type: "allot", points: { atk: ALLOT.cap } });
-  assert.equal(reduce(s, { type: "allot", points: { atk: 1 } }), s);
   assert.equal(reduce(s, { type: "allot", points: { atk: -1, def: 2 } }), s, "振ったものは戻せない");
-  assert.equal(s.player.allot?.atk, ALLOT.cap);
-  assert.equal(pointsLeft(s.player), 19 - ALLOT.cap);
   // @ts-expect-error 知らない能力
   assert.equal(reduce(s, { type: "allot", points: { toString: 1 } }), s);
+  s = reduce(s, { type: "allot", points: { atk: 19 } });
+  assert.deepEqual([s.player.allot, pointsLeft(s.player)], [{ atk: 19 }, 0]);
+  assert.ok(isSavedGame(JSON.parse(JSON.stringify(s))));
+  assert.equal(reduce(s, { type: "allot", points: { atk: 1 } }), s);
 });
 
-test("おまかせは残りを攻撃・防御・HP に振り、上限を超えない。決まった伸びを減らした分とほぼ同じになる", () => {
+test("おまかせは残りを攻撃・防御・HP に振る。決まった伸びを減らした分とほぼ同じになる", () => {
   for (let level = 1; level <= 30; level++) {
     const allot = autoAllot({ level });
     assert.equal(pointsLeft({ level, allot }), 0, String(level));
-    assert.ok(Object.values(allot).every((n) => n <= ALLOT.cap));
   }
   const s = reduce(at(20), { type: "allot", points: autoPlan(at(20).player) });
   const { hp, atk, def } = playerPower(s);
