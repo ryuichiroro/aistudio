@@ -2,6 +2,7 @@
 import { LORD_ELEMENTS, LORD_LEARNSETS, LORD_SKILLS } from "./lords.js";
 import { NEWCOMER_ELEMENTS, NEWCOMER_LEARNSETS, NEWCOMER_NUSHI_SKILLS, NEWCOMER_SKILLS } from "./newcomers.js";
 import { NEWCOMER2_ELEMENTS, NEWCOMER2_LEARNSETS, NEWCOMER2_NUSHI_SKILLS, NEWCOMER2_SKILLS } from "./newcomers2.js";
+import { NEWCOMER3_ELEMENTS, NEWCOMER3_LEARNSETS, NEWCOMER3_NUSHI_SKILLS, NEWCOMER3_SKILLS } from "./newcomers3.js";
 import { SUPPORT_ELEMENTS, SUPPORT_LEARNSETS, SUPPORT_NUSHI_SKILLS, SUPPORT_SKILLS } from "./supporters.js";
 
 /** @type {import("./skills.js").Skill[]} */
@@ -9,6 +10,7 @@ export const NEW_SKILLS = [
   ...LORD_SKILLS,
   ...NEWCOMER_SKILLS,
   ...NEWCOMER2_SKILLS,
+  ...NEWCOMER3_SKILLS,
   ...SUPPORT_SKILLS,
   { id: "pounce", name: "とびかかり", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵へ勢いよく飛びかかる（攻撃 ×1.4）" },
   { id: "tailwhip", name: "しっぽ払い", kind: "area", power: 1.0, push: 1, cooldown: 5, desc: "周りの敵すべてをしっぽで打ち、1 マス押し出す（攻撃 ×1.0）。中ボス・ボスは動かない" },
@@ -75,6 +77,7 @@ export const NEW_LEARNSETS = {
   ...LORD_LEARNSETS,
   ...NEWCOMER_LEARNSETS,
   ...NEWCOMER2_LEARNSETS,
+  ...NEWCOMER3_LEARNSETS,
   ...SUPPORT_LEARNSETS,
   akenotori: { learn: [{ id: "dawnwing", level: 1 }, { id: "clearwater", level: 4 }, { id: "soothe", level: 7 }] },
   ginkagami: { learn: [{ id: "mirrorbeam", level: 1 }, { id: "silverward", level: 4 }, { id: "glintshot", level: 7 }] },
@@ -121,6 +124,7 @@ export const NEW_ELEMENTS = Object.freeze({
   ...LORD_ELEMENTS,
   ...NEWCOMER_ELEMENTS,
   ...NEWCOMER2_ELEMENTS,
+  ...NEWCOMER3_ELEMENTS,
   ...SUPPORT_ELEMENTS,
   dawnwing: "fire", silverward: "light", gemfang: "earth", batflight: "dark",
   nAkenotori: "fire",
@@ -169,6 +173,7 @@ export const NEW_ELEMENTS = Object.freeze({
 export const NEW_NUSHI_SKILLS = Object.freeze({
   ...NEWCOMER_NUSHI_SKILLS,
   ...NEWCOMER2_NUSHI_SKILLS,
+  ...NEWCOMER3_NUSHI_SKILLS,
   ...SUPPORT_NUSHI_SKILLS,
   akenotori: "nAkenotori",
   ginkagami: "nGinkagami",

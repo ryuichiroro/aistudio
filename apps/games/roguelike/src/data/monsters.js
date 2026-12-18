@@ -4,6 +4,7 @@ import { LORD_SPECIES } from "./lords.js";
 import { MORE_SPECIES } from "./monsters2.js";
 import { NEWCOMER_SPECIES } from "./newcomers.js";
 import { NEWCOMER2_SPECIES } from "./newcomers2.js";
+import { NEWCOMER3_SPECIES } from "./newcomers3.js";
 import { SUPPORT_SPECIES } from "./supporters.js";
 import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js";
 
@@ -215,6 +216,7 @@ export const SPECIES = Object.freeze([
   ...TALENTED_SPECIES,
   ...NEWCOMER_SPECIES,
   ...NEWCOMER2_SPECIES,
+  ...NEWCOMER3_SPECIES,
   ...SUPPORT_SPECIES,
   ...BOSS_SPECIES,
   ...LORD_SPECIES,
