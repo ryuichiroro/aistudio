@@ -1,6 +1,6 @@
 // アイテムと装備品（GD 9 章・9.1）。増やすときはここに 1 件足し、絵を data/sprites に足す。効果の種類ごとの処理は core/items.js・core/equipment.js。
 
-import { LUCK_GEAR, MORE_GEAR, TRADE_GEAR } from "./gear-more.js";
+import { GUARD_GEAR, LUCK_GEAR, MORE_GEAR, TRADE_GEAR } from "./gear-more.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
 import { LORD_GEAR } from "./lord-gear.js";
 
@@ -23,7 +23,7 @@ import { LORD_GEAR } from "./lord-gear.js";
  */
 /**
  * @typedef {"slowHunger" | "regen" | "recruit" | "drain" | "poisonHit" | "crit" | "armorBreak" | "thorns" | "evade" | "ailWard" | "expUp" | "endure" | "hunter" | "slayer" | "haste"
- *   | "sleepHit" | "bindHit" | "doubleHit" | "desperate" | "cleave" | "shell" | "bindBack" | "resolve" | "counter" | "killHeal" | "potionUp" | "firstStrike" | "leadUp" | "skillUp"} Special
+ *   | "sleepHit" | "bindHit" | "doubleHit" | "desperate" | "cleave" | "shell" | "bindBack" | "resolve" | "counter" | "killHeal" | "potionUp" | "firstStrike" | "leadUp" | "skillUp" | "retaliate"} Special
  * 装備の特殊効果（量は amount）。slowHunger: 満腹度の減りが 1/amount（パーティの誰が着けてもよい） / regen: 自然回復 amount 倍 / recruit: 仲間率 +amount /
  * （P16・攻撃スキルも含む）drain: 与えたダメージの amount 倍を回復 / poisonHit: amount の確率で相手を turns ターン毒に / crit: amount の確率でダメージ 2 倍 / armorBreak: 相手の防御を amount 割だけ無視 /
  * （P16・敵の通常の攻撃に）thorns: 受けたダメージの amount 倍を返す / evade: amount の確率でかわす /
@@ -31,7 +31,7 @@ import { LORD_GEAR } from "./lord-gear.js";
  * （P33b。hunter・slayer は攻撃スキルも含む）hunter: 普通の敵へのダメージ ×amount / slayer: 中ボス・大ボス・ぬしへのダメージ ×amount / haste: スキルのクールタイム −amount（最低 1） /
  * （GD 70 章・攻撃スキルも含む）sleepHit・bindHit: amount の確率で相手を turns（強敵は strongTurns）ターン眠り・足止めに / doubleHit: ダメージの amount 倍でもう一度 / desperate: HP が半分以下ならダメージ ×amount /
  * cleave: 隣のほかの敵にもダメージの amount 倍 / firstStrike: HP が満タンの敵へのダメージ ×amount /
- * （敵の通常の攻撃に）shell: HP が満タンなら受けるダメージ −amount / resolve: HP が半分以下なら −amount / bindBack: 受けると amount の確率で相手を足止め / counter: 外れると攻撃 ×amount で反撃 /
+ * （敵の通常の攻撃に）shell: HP が満タンなら受けるダメージ −amount / resolve: HP が半分以下なら −amount / bindBack: 受けると amount の確率で相手を足止め / counter: 外れると攻撃 ×amount で反撃 / retaliate: 当たると自分の防御 ×amount のダメージで反撃（GD 171 章） /
  * killHeal: 敵を倒すと最大 HP の amount 倍を回復 / potionUp: 量の決まった回復アイテム ×amount（誰が着けてもよい） / leadUp: 仲間の攻撃とスキル +amount（誰が着けてもよい） / skillUp: 攻撃するスキル +amount
  */
 
@@ -119,6 +119,7 @@ export const ITEMS = Object.freeze([
   ...TRADE_GEAR, // 何かを犠牲にするコモンの装備（GD 151 章）
   ...MORE_GEAR, // 個性のある装備（GD 70 章）
   ...LUCK_GEAR, // 運を伸ばす武器と防具（GD 170 章）
+  ...GUARD_GEAR, // 鉄壁反撃の防具（GD 171 章）
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
   ...LORD_GEAR, // ぬし専用モンスターが落とす装備（GD 91 章）
 ]);

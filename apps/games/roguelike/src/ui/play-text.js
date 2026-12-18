@@ -1,4 +1,5 @@
 // レベルアップ・スキルの入れ替え・アイテムの確認に出す中身（GD 35 章）。DOM を使わない。
+import { ALLOT, ALLOT_TEXT } from "../data/allot.js";
 import { EQUIP_SLOTS, STAT_KEYS } from "../data/rules.js";
 import { MESSAGES, STAT_NAMES } from "../data/messages.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
@@ -35,7 +36,7 @@ export function levelUpView(events) {
   const last = ups[ups.length - 1];
   return {
     from: first.level - 1, to: last.level,
-    rows: STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => T.statRow(STAT_NAMES[k], first.before[k], last.after[k])),
+    rows: [...STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => T.statRow(STAT_NAMES[k], first.before[k], last.after[k])), ALLOT_TEXT.gained(ups.length * ALLOT.perLevel)],
   };
 }
 

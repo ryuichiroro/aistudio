@@ -12,6 +12,7 @@ import { createMonsterCard } from "./monster-card.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
+import { createAllotPanel } from "./allot-panel.js";
 import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -32,6 +33,7 @@ import { giveView } from "../input/give.js";
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
+ *   | { type: "allot", stat: import("../data/monsters.js").StatKey | "auto" }
  *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
@@ -159,7 +161,7 @@ export function createOverlay(onUi, tooltip) {
       const ally = typeof target === "number" ? state.allies.find((a) => a.id === target) : undefined;
       if (target === "player") {
         const sheet = playerSheet(state);
-        show(sheet.title, [lines(sheet.lines), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
+        show(sheet.title, [lines(sheet.lines), createAllotPanel(state.player, (stat) => onUi({ type: "allot", stat })), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));

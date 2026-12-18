@@ -1,4 +1,6 @@
 // 盤面の上の表示（GD 58 章）: 1 行目に主人公の名前・Lv・HP の数字とバー、2 行目に階・満腹度と EXP のメーター・ターン・プレイ時間（GD 65 章）。描画のみ。
+import { ALLOT_TEXT } from "../data/allot.js";
+import { pointsLeft } from "../core/allot.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLOCK_ICON } from "../data/sprites/index.js";
 import { makePixelated } from "./sprite-cache.js";
@@ -75,10 +77,14 @@ export function createStatusBar(onOpen, playTime) {
   Object.assign(name.style, { color: THEME.accent, fontWeight: "bold", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
   const level = document.createElement("span");
   level.style.flex = "none";
+  const points = document.createElement("span"); // まだ振っていない能力ポイント（GD 172 章）
+  points.dataset.status = "points";
+  points.title = ALLOT_TEXT.badgeTip;
+  Object.assign(points.style, { color: THEME.accent, fontWeight: "bold", flex: "none" });
   const hp = document.createElement("span");
   hp.style.flex = "none";
   const { bar, fill } = createBar("hp", HERO_BAR);
-  hero.append(name, level, hp, bar);
+  hero.append(name, level, points, hp, bar);
   const detail = document.createElement("div");
   Object.assign(detail.style, { display: "flex", alignItems: "center", gap: "0.5em", height: `${PANEL.statusLine}px`, whiteSpace: "nowrap", overflow: "hidden" });
   const time = document.createElement("span");
@@ -113,6 +119,9 @@ export function createStatusBar(onOpen, playTime) {
       const { percent, danger } = hpBar(p.hp, maxHp);
       name.textContent = heroName(state);
       level.textContent = TEXT.allyCardLevel(p.level);
+      const left = pointsLeft(p);
+      points.textContent = left > 0 ? ALLOT_TEXT.badge(left) : "";
+      points.style.display = left > 0 ? "" : "none";
       hp.textContent = TEXT.allyCardHp(p.hp, maxHp);
       hp.style.color = danger ? THEME.danger : THEME.text;
       fill.style.width = `${percent}%`;

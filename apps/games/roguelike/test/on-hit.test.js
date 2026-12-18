@@ -2,7 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { useSkill } from "../src/core/skill-ai.js";
-import { playerAttack } from "../src/core/actions.js";
+import { enemyAttack, playerAttack } from "../src/core/actions.js";
+import { playerPower } from "../src/core/effective.js";
+import { itemById } from "../src/data/items.js";
+import { passiveById } from "../src/data/passives.js";
 import { tickPoison } from "../src/core/poison.js";
 import { fromAscii } from "./helpers.js";
 
@@ -78,4 +81,28 @@ test("巻き込みは多段でも隣の敵ごとに一度。範囲技の対象�
     useSkill(s, rng(), s.player, { slot: 0, targets }, false);
     assert.equal(s.events.filter(e => e.kind === "damage").length, id === "firering" ? 0 : 1);
   }
+});
+
+test("報いの鋼鎧: 通常の攻撃が当たると自分の防御の割合で反撃し、外れると反撃しない（GD 171 章）", () => {
+  for (const hit of [true, false]) {
+    const s = scene();
+    const [p, m] = [s.player, s.monsters[0]];
+    p.level = 20;
+    p.hp = 100;
+    p.equipment.armor = "vengemail";
+    p.passives = ["guard", "guard"];
+    enemyAttack(s, { ...createRng(1), chance: (/** @type {number} */ rate) => hit && rate >= 0.5 }, m, p);
+    assert.equal(500 - m.hp, hit ? Math.floor(playerPower(s).def * itemById("vengemail").amount) : 0);
+  }
+});
+
+test("盾の心得: 防御（装備とパッシブ込み）の割合だけ攻撃が上がる（GD 171 章）", () => {
+  const s = scene();
+  s.player.level = 20;
+  const base = playerPower(s);
+  s.player.equipment.armor = "ironmail";
+  s.player.passives = ["shieldcraft", "shieldcraft", "guard"];
+  const now = playerPower(s);
+  assert.ok(now.def > base.def);
+  assert.equal(now.atk, base.atk + Math.floor(now.def * 2 * passiveById("shieldcraft").amount + 1e-9));
 });

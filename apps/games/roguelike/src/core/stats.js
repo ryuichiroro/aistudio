@@ -1,4 +1,5 @@
 // 能力値・個体値・ランク・色違い（GD 5 章, 6.2, 6.3）。
+import { ALLOT } from "../data/allot.js";
 import { GROWTH_RATE, IV_BONUS, IV_RANGE, LUCK, PLAYER, RANKS, SHINY, STAT_KEYS } from "../data/rules.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -35,10 +36,12 @@ export function computeStats(kind, ivs, level, rate) {
  * プレイヤーの能力値（個体値は固定）。
  * @param {number} level
  * @param {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
+ * @param {import("./allot.js").Allot} [allot] 能力ポイントを振った数（GD 172 章）
  * @returns {Stats}
  */
-export function playerStats(level, luckUp = 0) {
+export function playerStats(level, luckUp = 0, allot = {}) {
   const stats = computeStats(PLAYER, uniformIvs(PLAYER.iv), level);
+  for (const k of STAT_KEYS) stats[k] += (allot[k] ?? 0) * ALLOT.gain[k];
   return { ...stats, luk: stats.luk + luckUp };
 }
 

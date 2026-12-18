@@ -42,3 +42,8 @@ export const LUCK_GEAR = Object.freeze([
   gear({ id: "dicedagger", name: "賽の目の短剣", description: "武器。攻撃 +5、運 +10（会心と回避 +10%、命中 +5%）", slot: "weapon", bonus: { atk: 5, luk: 10 }, amount: 0, weight: 3, rarity: "legendary" }),
   gear({ id: "luckcoat", name: "福招きの半纏", description: "防具。防御 +3、運 +6（会心と回避 +6%、命中 +3%）", slot: "armor", bonus: { def: 3, luk: 6 }, amount: 0, weight: 3, rarity: "rare" }),
 ]);
+
+/** 防御で戦う構成の防具（GD 171 章） @type {readonly Readonly<ItemKind>[]} */
+export const GUARD_GEAR = Object.freeze([
+  gear({ id: "vengemail", name: "報いの鋼鎧", description: "防具。防御 +8。敵の通常の攻撃を受けるたびに、自分の防御の 80% のダメージで反撃する", slot: "armor", bonus: { def: 8 }, special: "retaliate", amount: 0.8, weight: 2, rarity: "legendary" }),
+]);

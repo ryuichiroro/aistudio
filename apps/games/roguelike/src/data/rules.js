@@ -7,7 +7,7 @@ export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def"
 export const PLAYER = Object.freeze({
   name: "あなた",
   base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 6, luk: 2 }),
-  growth: Object.freeze({ hp: 5, atk: 1.4, def: 1.1, spd: 0.5, luk: 0.3 }),
+  growth: Object.freeze({ hp: 4, atk: 1.1, def: 0.8, spd: 0.5, luk: 0.3 }), // 減らした分は能力ポイントで振る（GD 172 章。data/allot.js）
   iv: 8,
   startLevel: 1,
   /** 冒険の開始時に持っているアイテムの id（同じものは重なる。GD 156 章） */

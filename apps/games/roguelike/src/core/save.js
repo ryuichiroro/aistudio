@@ -4,6 +4,8 @@ import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } 
 import { CLASS_RULES } from "../data/classes.js";
 import { nextAllyPick } from "./ally-class.js";
 import { advanceLevel } from "./level-choice.js";
+import { isAllot } from "./allot.js";
+import { playerPower } from "./effective.js";
 
 /** 外したパッシブを置き換え先に読み替える。重ねられる数を超えた分は消える（GD 170 章） @param {readonly string[]} ids @returns {string[]} */
 function currentPassives(ids) {
@@ -21,6 +23,7 @@ function currentPassives(ids) {
 export function resumeChoices(draft) {
   if (draft.checkpoint) resumeChoices(draft.checkpoint);
   if (draft.player.passives) draft.player.passives = currentPassives(draft.player.passives);
+  draft.player.hp = Math.min(draft.player.hp, playerPower(draft).hp); // 自然な伸びを減らす前のセーブ（GD 172 章）
   if (draft.levelChoice) {
     const options = draft.levelChoice.options.map((o) => (o.kind === "passive" ? { ...o, id: RETIRED_PASSIVES[o.id] ?? o.id } : o));
     draft.levelChoice = { ...draft.levelChoice, options: options.filter((o, i) => options.findIndex((q) => q.kind === o.kind && q.id === o.id) === i) };
@@ -87,6 +90,7 @@ export function isSavedGame(v) {
   if (!(v.marks === undefined || (Array.isArray(v.marks) && v.marks.every((k) => obj(k) && int(k.x) && int(k.y) && int(k.t) && typeof k.kind === "string")))) return false;
   if (![p, .../** @type {{ luckUp?: unknown }[]} */ (v.allies)].every((u) => u.luckUp === undefined || int(u.luckUp))) return false;
   if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
+  if (!isAllot(p.allot, /** @type {number} */ (p.level))) return false;
   if (!(p.flow === undefined || (obj(p.flow) && typeof p.flow.id === "string" && int(p.flow.turn)))) return false;
   if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => Object.hasOwn(RETIRED_PASSIVES, id) || PASSIVES.some((q) => q.id === id))))) return false;
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;

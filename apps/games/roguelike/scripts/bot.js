@@ -1,6 +1,8 @@
 // 自動プレイの頭脳（GD 4・6 章の調整の目安）。simulate.js と balance.js から使う。core だけを使い、地図は知っている前提。
 // 近い敵を倒しながら、育ったら中ボス・階段・ボスへ向かう。燭台があれば先に灯し、大ボスの予告したマスからはよける。
 // 主人公のスキル（GD 21 章）は、HP が減ったら回復系、隣に敵がいれば攻撃系・ひるませるもの・能力アップを使う。6 つ埋まったら最初のスキルを忘れる。
+import { ALLOT } from "../src/data/allot.js";
+import { canAllot, pointsLeft } from "../src/core/allot.js";
 import { dodgeOmen, keepOff } from "./bot-omen.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { around, canReach, contact, covers, distance } from "../src/core/body.js";
@@ -63,6 +65,7 @@ export function decide(s, style = STYLES.basic) {
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
+  if (pointsLeft(s.player) > 0 && Object.keys(ALLOT.auto).some((k) => canAllot(s.player, /** @type {import("../src/data/monsters.js").StatKey} */ (k)))) return { type: "allot", stat: "auto" }; // 能力ポイントはおまかせで振る（GD 172 章）
   if (s.stairsPrompt) return stairsSealed(s) ? { type: "stay" } : { type: "descend" };
   const p = s.player;
   const find = (/** @type {string[]} */ effects) => s.inventory.findIndex((k) => effects.includes(itemById(k).effect));

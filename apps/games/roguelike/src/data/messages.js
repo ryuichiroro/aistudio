@@ -233,6 +233,8 @@ export const MESSAGES = Object.freeze({
   counter: (enemy, damage) => `すきをついて${enemy}に反撃。${damage} のダメージ。`,
   /** @param {string} enemy @param {number} damage */
   thorns: (enemy, damage) => `茨が${enemy}を刺した。${damage} のダメージ。`,
+  /** @param {string} enemy @param {number} damage */
+  retaliate: (enemy, damage) => `受け止めて${enemy}へ打ち返した。${damage} のダメージ。`,
   /** @param {string} name */
   endured: (name) => `${name}は踏みとどまった！`,
   /** @param {string} name */

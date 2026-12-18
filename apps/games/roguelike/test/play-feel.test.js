@@ -1,6 +1,7 @@
 // 遊び心地の調整（GD 35 章）: 移動で攻撃しない、アイテムの確認、レベルアップの表示、スキルの入れ替え画面の中身。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ALLOT_TEXT } from "../src/data/allot.js";
 import { reduce } from "../src/core/reduce.js";
 import { expForNext } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
@@ -169,7 +170,7 @@ test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つに
   assert.equal((next.levelChoice?.pending.length ?? 0) + 1, ups.length, "上がった回数だけ選ぶ");
   assert.equal(levelUpView([]), null);
   const flat = { hp: 10, atk: 5, def: 3, spd: 5, luk: 3 };
-  assert.deepEqual(levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }])?.rows, ["防御 3 → 4（+1）"]);
+  assert.deepEqual(levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }])?.rows, ["防御 3 → 4（+1）", ALLOT_TEXT.gained(1)]);
 });
 
 test("仲間のレベルアップ: 上がった能力をログに 1 行、カードに短い文を出す", () => {

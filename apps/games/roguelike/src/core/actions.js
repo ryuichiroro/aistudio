@@ -173,9 +173,9 @@ export function enemyAttack(draft, rng, m, target) {
   }
   pushLog(draft, isPlayer ? MESSAGES.enemyHit(name, damage) : MESSAGES.enemyHitAlly(name, allyName, damage));
   hurtParty(draft, target, damage);
-  const back = thornsDamage(target.equipment, damage);
+  const back = thornsDamage(target.equipment, damage, def);
   if (back > 0 && draft.status === "playing" && draft.monsters.includes(m)) {
-    pushLog(draft, MESSAGES.thorns(name, back));
+    pushLog(draft, specialAmount(target.equipment, "retaliate") > 0 ? MESSAGES.retaliate(name, back) : MESSAGES.thorns(name, back));
     pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: back });
     damageEnemy(draft, rng, m, back, target);
   }

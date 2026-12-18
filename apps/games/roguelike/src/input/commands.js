@@ -60,6 +60,9 @@ export function createCommands(ctx) {
       case "unequip":
         ctx.dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
         break;
+      case "allot":
+        ctx.dispatch({ type: "allot", stat: cmd.stat });
+        break;
       case "toggleSkills":
         if (typeof view.sheet?.target === "number") ctx.dispatch({ type: "skillToggle", id: view.sheet.target });
         break;

@@ -17,7 +17,7 @@ import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { answerLearn } from "./skills.js";
-import { chooseLevel } from "./level-choice.js";
+import { chooseLevel } from "./level-choice.js"; import { allotPoint, canAllot, pointsLeft } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
@@ -47,6 +47,7 @@ export { createGame };
  * @property {import("./skills.js").Buff | null} buff 仲間のスキルによる能力アップ
  * @property {import("./skills.js").SkillSlot[]} skills 主人公のスキル（最大 HERO_SKILLS.max。GD 21 章）
  * @property {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
+ * @property {import("./allot.js").Allot} [allot] 能力ポイントを振った数（GD 172 章）
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
  * @property {import("./hero-synergy.js").Flow} [flow] 技のつながり（技つなぎ・癒やしの高ぶり。GD 165 章）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
@@ -118,7 +119,7 @@ export { createGame };
  *   | { type: "recruit", accept: boolean, replace?: number, eat?: boolean }
  *   | { type: "farewell", id: number } | { type: "eat", id: number }
  *   | { type: "stay" }
- *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allyPick", index: number | null }
+ *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", stat: import("../data/monsters.js").StatKey | "auto" } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
  *   | { type: "warp", index: number }
@@ -138,7 +139,6 @@ export { createGame };
  */
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
 const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat", "warp", "rest"]);
-
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
  * @param {GameState} state
@@ -150,7 +150,6 @@ function instant(state, change) {
   change(draft);
   return draft;
 }
-
 /**
  * action を適用した次の状態。行えない action や不明な action は同じ state をそのまま返す（ターンを消費しない）。
  * @param {GameState} state
@@ -198,6 +197,7 @@ export function reduce(state, action) {
     return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); });
   }
   switch (action.type) {
+    case "allot": return (action.stat === "auto" ? pointsLeft(state.player) > 0 : canAllot(state.player, action.stat)) ? instant(state, (draft) => allotPoint(draft, action.stat)) : state;
     case "move": {
       if (!isDir(action.dir) || !canMove(state.map, state.player, action.dir)) return state;
       const to = step(state.player, action.dir);

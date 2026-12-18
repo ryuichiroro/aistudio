@@ -53,6 +53,7 @@ export const PASSIVE_SYNERGY = Object.freeze({
   plague: { wants: ["poison"], core: true },
   slam: { wants: ["push"], core: true },
   bastion: { wants: ["guard"], core: true },
+  shieldcraft: { wants: ["guard"] },
   fervor: { wants: ["heal"], core: true },
   rhythm: { wants: AILS, core: true },
 });

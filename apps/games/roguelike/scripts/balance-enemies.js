@@ -1,4 +1,5 @@
 // docs/BALANCE.md の敵・個体値・スキルの表（自動プレイではなく data の数値から計算する）。
+import { autoAllot } from "../src/core/allot.js";
 import { SPECIES, speciesById } from "../src/data/monsters.js";
 import { COMBAT, DOUBLE_ACTION_RATIO, FLOORS } from "../src/data/rules.js";
 import { LEARNSETS, skillById } from "../src/data/skills.js";
@@ -43,7 +44,7 @@ function roleOf(id) {
 export function enemyTables(levels) {
   const floors = Array.from({ length: FLOORS.last }, (_, i) => i + 1);
   const rows = floors.map((f) => {
-    const hero = playerStats(Math.max(1, Math.round(levels[f - 1])));
+    const hero = averageHero(Math.max(1, Math.round(levels[f - 1])));
     const ids = speciesForFloor(f);
     const all = ids.map((id) => statsOf(id, f, floorScale(f)));
     const avg = (/** @type {"hp" | "atk" | "def" | "spd"} */ k) => mean(all.map((s) => s[k]));
@@ -67,3 +68,6 @@ ${table(["種族", "階", "HP / 攻 / 防 / 速", "経験値", "割の良さ", "
 ### 個体値の効き方（HP / 攻 / 防）
 ${table(["種族", "個体値 0", "個体値 8", "個体値 15", "0 と 15 の攻撃の差"], iv)}`;
 }
+
+/** その Lv の主人公の能力値（能力ポイントはおまかせで振ったもの） @param {number} level */
+const averageHero = (level) => playerStats(level, 0, autoAllot({ level }));

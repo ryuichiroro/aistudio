@@ -51,7 +51,7 @@ export function applyExp(unit, amount, maxHpAt) {
 export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
   const p = draft.player;
-  const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l, p.luckUp), draft.player.equipment), draft.player.passives);
+  const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l, p.luckUp, p.allot), draft.player.equipment), draft.player.passives);
   for (const level of applyExp(draft.player, gained, (l) => at(l).hp)) {
     const before = at(level - 1);
     p.luckUp = (p.luckUp ?? 0) + rollLuckUp(rng);

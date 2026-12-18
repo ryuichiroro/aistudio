@@ -199,14 +199,16 @@ export function rollEvade(state, rng, unit, attacker) {
 }
 
 /**
- * 反撃のダメージ（受けたダメージ × 割合、最低 1）。着けていなければ 0。
+ * 通常の攻撃を受けたときの反撃のダメージ: 受けたダメージ × 割合（最低 1）＋ 自分の防御 × 割合（報いの鋼鎧。GD 171 章）。着けていなければ 0。
  * @param {Equipment} equipment
  * @param {number} damage 受けたダメージ
+ * @param {number} def 受けた者の防御（能力アップ込み）
  * @returns {number}
  */
-export function thornsDamage(equipment, damage) {
+export function thornsDamage(equipment, damage, def) {
   const rate = specialAmount(equipment, "thorns");
-  return rate > 0 && damage > 0 ? Math.max(1, Math.floor(damage * rate)) : 0;
+  if (damage <= 0) return 0;
+  return (rate > 0 ? Math.max(1, Math.floor(damage * rate)) : 0) + Math.floor(def * specialAmount(equipment, "retaliate"));
 }
 
 /**
