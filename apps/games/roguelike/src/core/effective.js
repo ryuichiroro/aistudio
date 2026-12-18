@@ -62,7 +62,7 @@ export function passiveAmount(unit, effect) {
 }
 
 /**
- * パッシブの補正（攻撃・防御・最大 HP の割合）を掛けた能力値（切り捨て）。
+ * パッシブの補正（攻撃・防御・最大 HP の割合と、幸運で増える運）を入れた能力値（切り捨て）。
  * @param {Stats} stats
  * @param {string[]} [passives]
  * @returns {Stats}
@@ -70,7 +70,7 @@ export function passiveAmount(unit, effect) {
 export function withPassives(stats, passives) {
   if (!passives || passives.length === 0) return stats;
   const up = (/** @type {"atk" | "def" | "hp"} */ k) => Math.floor(stats[k] * (1 + passiveAmount({ passives }, k)) + 1e-9);
-  return { ...stats, hp: up("hp"), atk: up("atk"), def: up("def") };
+  return { ...stats, hp: up("hp"), atk: up("atk"), def: up("def"), luk: stats.luk + passiveAmount({ passives }, "fortune") };
 }
 
 /**

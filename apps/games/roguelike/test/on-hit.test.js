@@ -41,7 +41,7 @@ test("双爪は命中ごとに追撃と吸収。追撃による再発動はな�
   assert.ok(s.player.hp > 1);
 });
 
-test("風きり刃に見切りの目と弱みを突くを一度ずつ適用", () => {
+test("風きり刃に幸運の会心と弱みを突くを一度ずつ適用", () => {
   function damage(passives = /** @type {string[]} */ ([])) {
     const s = scene();
     s.player.skills = [{ id: "windblade", cd: 0 }];
@@ -50,7 +50,7 @@ test("風きり刃に見切りの目と弱みを突くを一度ずつ適用", ()
     useSkill(s, rng(), s.player, { slot: 0, targets: [s.monsters[0]] }, false);
     return 500 - s.monsters[0].hp;
   }
-  assert.equal(damage(["keen", "ailHunt"]), Math.floor(damage() * 1.1) * 2);
+  assert.equal(damage(["fortune", "ailHunt"]), Math.floor(damage() * 1.1) * 2);
 });
 
 test("回復・補助・毒による撃破では攻撃時効果を再発動しない", () => {

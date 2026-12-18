@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
-import { critChance, evadeChance, hitChance, rollEvade } from "../src/core/gear-effects.js";
+import { activeLuck, critChance, evadeChance, hitChance, rollEvade } from "../src/core/gear-effects.js";
 import { enemyAttack, playerAttack } from "../src/core/actions.js";
 import { createGame } from "../src/core/reduce.js";
 import { copyState } from "../src/core/copy.js";
@@ -10,7 +10,10 @@ import { monsterStats } from "../src/core/monster.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
 import { playerSheet } from "../src/ui/sheet-text.js";
 import { gainExp, allyGainExp } from "../src/core/progress.js";
-import { isSavedGame } from "../src/core/save.js";
+import { offerWeight } from "../src/core/hero-synergy.js";
+import { isSavedGame, resumeChoices } from "../src/core/save.js";
+import { useSkill } from "../src/core/skill-ai.js";
+import { strikeCells } from "../src/core/boss-danger.js";
 import { playerStats, rollLuckUp } from "../src/core/stats.js";
 import { COMBAT, LUCK } from "../src/data/rules.js";
 import { ITEMS } from "../src/data/items.js";
@@ -24,24 +27,89 @@ const room = () => {
   return s;
 };
 
-test("主人公: Lv 1 は運 3、Lv 10 は運 8。1 につき会心 1%・回避 0.5%", () => {
+test("主人公: Lv 1 は運 3、Lv 10 は運 8。1 につき会心 1%・回避 1%", () => {
   const s = room();
   assert.equal(playerPower(s).luk, 3);
   s.player.level = 10;
   assert.equal(playerPower(s).luk, 8);
   near(critChance(s, s.player), 0.08);
-  near(evadeChance(s, s.player), 0.04);
-  assert.match(playerSheet(s).lines.join("\n"), /運 8[\s\S]*会心 8%　命中 99%　回避 4%/);
+  near(evadeChance(s, s.player), 0.08);
+  assert.match(playerSheet(s).lines.join("\n"), /運 8[\s\S]*会心 8%　命中 99%　回避 8%/);
 });
 
-test("運で上がる分には上限がある。装備とパッシブの効果はその上に足す", () => {
+test("会心と回避に効く運は 30 まで。装備の効果はその上に足す", () => {
   const s = room();
   s.allies[0].level = 30;
   s.allies[0].scale = 20;
-  near(critChance(s, s.allies[0]), LUCK.critMax);
-  near(evadeChance(s, s.allies[0]), LUCK.evadeMax);
+  near(critChance(s, s.allies[0]), 0.3);
+  near(evadeChance(s, s.allies[0]), 0.3);
   s.allies[0].equipment.weapon = "thunderspear";
-  near(critChance(s, s.allies[0]), LUCK.critMax + 0.2);
+  near(critChance(s, s.allies[0]), 0.5);
+});
+
+test("幸運 5 個と運の装備で、Lv 20 の運が 90 になる。上限は 99 まで伸び、会心は 100%・回避は 90% で止まる（GD 170 章）", () => {
+  const s = room();
+  const p = s.player;
+  p.level = 20;
+  p.luckUp = 12; // レベルアップで伸びる分の平均
+  p.equipment = { weapon: "dicedagger", armor: "tumblersuit", accessory: "starshard" };
+  assert.equal(activeLuck(s, p), 30, "幸運がなければ 30 まで");
+  p.passives = Array.from({ length: 5 }, () => "fortune");
+  assert.equal(playerPower(s).luk, 90);
+  near(critChance(s, p), 0.9);
+  near(evadeChance(s, p), 0.9);
+  p.luckUp = 999;
+  assert.equal(activeLuck(s, p), LUCK.capMax);
+  near(critChance(s, p), 0.99);
+  near(evadeChance(s, p), LUCK.evadeMax);
+  p.equipment.weapon = "nushiclaw";
+  near(critChance(s, p), LUCK.critMax);
+});
+
+test("回避は攻める側の運の分だけ下がり、装備の分は下がらない", () => {
+  const s = room();
+  const [p, m] = [s.player, s.monsters[0]];
+  p.level = 10;
+  const [mine, foe] = [activeLuck(s, p), activeLuck(s, m)];
+  assert.ok(mine > foe && foe > 0);
+  near(evadeChance(s, p, m), (mine - foe) * LUCK.evade);
+  assert.equal(evadeChance(s, m, p), 0);
+  m.level = 30;
+  p.equipment.armor = "mistrobe";
+  near(evadeChance(s, p, m), 0.15);
+});
+
+test("味方は敵のスキルもかわす（付く効果も受けない）。敵はスキルをかわさず、予告攻撃は必ず当たる", () => {
+  const s = room();
+  s.player.equipment.armor = "lordmantle";
+  s.player.passives = Array.from({ length: 5 }, () => "fortune");
+  s.player.luckUp = 999;
+  const always = () => ({ ...createRng(1), chance: (/** @type {number} */ p) => p > 0 });
+  const skilled = copyState(s);
+  skilled.monsters[0].skills = [{ id: "windblade", cd: 0 }];
+  useSkill(skilled, always(), skilled.monsters[0], { slot: 0, targets: [skilled.player] }, true);
+  assert.equal(skilled.player.hp, 9999);
+  assert.ok(skilled.log.some((l) => l.startsWith("あなたはひらり")));
+  const mine = copyState(s);
+  mine.player.luckUp = -99;
+  mine.player.skills = [{ id: "windblade", cd: 0 }];
+  useSkill(mine, always(), mine.player, { slot: 0, targets: [mine.monsters[0]] }, false);
+  assert.ok(mine.monsters[0].hp < 9999);
+  strikeCells(s, always(), s.monsters[0], [{ x: s.player.x, y: s.player.y }], 1);
+  assert.ok(s.player.hp < 9999);
+});
+
+test("幸運は 1 つ取ると次が出やすい。前の見切りの目・軽い身のこなしは、途中セーブを読むと幸運になる", () => {
+  const p = room().player;
+  assert.equal(offerWeight(p, "fortune"), 1);
+  assert.ok(offerWeight({ ...p, passives: ["fortune"] }, "fortune") > 1);
+  const game = createGame(3);
+  const old = { ...game, player: { ...game.player, passives: ["keen", "might", "nimble", "keen", "keen", "nimble", "nimble"] }, levelChoice: { level: 0, options: ["keen", "nimble", "guard"].map((id) => ({ kind: /** @type {const} */ ("passive"), id })), pending: [] } };
+  assert.ok(isSavedGame(old));
+  resumeChoices(old);
+  assert.deepEqual(old.player.passives, ["fortune", "might", "fortune", "fortune", "fortune", "fortune"]);
+  assert.deepEqual(old.levelChoice.options.map((o) => o.id), ["fortune", "guard"]);
+  assert.equal(isSavedGame({ ...game, player: { ...game.player, passives: ["toString"] } }), false);
 });
 
 test("敵は回避だけ。ぬしは会心も出す。眠っている敵は運でかわせない", () => {
@@ -65,6 +133,7 @@ test("実際の攻撃: ぬしの会心、敵がかわす、ふつうの敵は会
     const logs = [];
     for (let seed = 1; seed <= 400; seed++) {
       const d = copyState(s);
+      d.player.luckUp = seed % 2 ? 20 : -5; // 運は差し引きなので、上回るほうだけがかわす
       enemyAttack(d, createRng(seed), d.monsters[0], d.player);
       playerAttack(d, createRng(seed + 1000), 0);
       logs.push(...d.log);
@@ -85,7 +154,7 @@ test("どの種族も運を持つ（大ボスは 0）。運の装飾の説明は
   for (const i of gear) {
     const luk = i.bonus?.luk ?? 0;
     const sign = (/** @type {number} */ n) => (n < 0 ? `−${-n}` : `+${n}`);
-    assert.ok(i.description.includes(`会心 ${sign(luk * LUCK.crit * 100)}%、命中と回避 ${sign(luk * LUCK.evade * 100)}%`), i.id);
+    assert.ok(i.description.includes(`会心と回避 ${sign(luk * LUCK.crit * 100)}%、命中 ${sign(luk * LUCK.hit * 100)}%`), i.id);
     const s = room();
     const before = allyPower(s.allies[0]).luk;
     s.allies[0].equipment[/** @type {"weapon" | "armor" | "accessory"} */ (i.slot)] = i.id;
@@ -93,8 +162,8 @@ test("どの種族も運を持つ（大ボスは 0）。運の装飾の説明は
   }
 });
 
-test("命中率は運で上がり、100% を超えた分は相手の回避を減らす（GD 60 章）", () => {
-  assert.equal(LUCK.hit, LUCK.evade, "装飾の説明は命中と回避をまとめて書いている");
+test("命中率は運で 100% まで上がり、運の差が大きければかわされない（GD 60・170 章）", () => {
+  assert.equal(LUCK.crit, LUCK.evade, "装備の説明は会心と回避をまとめて書いている");
   const s = room();
   near(hitChance(s, s.player), COMBAT.hitRate + 3 * LUCK.hit);
   s.player.luckUp = 999;

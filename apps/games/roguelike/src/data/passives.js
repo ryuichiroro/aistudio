@@ -1,8 +1,8 @@
 // 主人公のパッシブ（GD 47 章）: レベルアップで選ぶと、ずっと効く。同じものを max まで重ねられ、量は足し算。足すときは PASSIVES に 1 件足す（新しい効果なら core で passiveAmount を読む）。
 
 /**
- * @typedef {"atk" | "def" | "hp" | "regen" | "crit" | "evade" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
- * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / crit: 攻撃が量の確率で 2 倍 / evade: 敵の通常の攻撃を量の確率でかわす /
+ * @typedef {"atk" | "def" | "hp" | "regen" | "fortune" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
+ * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） /
  * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
  * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
@@ -15,8 +15,7 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "guard", name: "頑丈", desc: "防御 +8%", effect: "def", amount: 0.08, max: 3 },
   { id: "vigor", name: "体力", desc: "最大 HP +10%", effect: "hp", amount: 0.1, max: 3 },
   { id: "recovery", name: "早い治り", desc: "自然回復が 50% 速くなる", effect: "regen", amount: 0.5, max: 2 },
-  { id: "keen", name: "見切りの目", desc: "攻撃が 8% で 2 倍のダメージになる", effect: "crit", amount: 0.08, max: 3 },
-  { id: "nimble", name: "軽い身のこなし", desc: "敵の通常の攻撃を 5% でかわす", effect: "evade", amount: 0.05, max: 3 },
+  { id: "fortune", name: "幸運", desc: "運 +6（会心と回避 +6%）。運で上がる会心と回避の上限も 14% ずつ伸びる", effect: "fortune", amount: 6, max: 5 },
   { id: "focus", name: "集中", desc: "スキルのクールタイムが 1 短くなる（最低 1）", effect: "haste", amount: 1, max: 1 },
   { id: "kindly", name: "人なつこさ", desc: "仲間になりやすくなる（+5%）", effect: "recruit", amount: 0.05, max: 2 },
   { id: "leader", name: "導き手", desc: "仲間の攻撃とスキルの威力 +10%", effect: "lead", amount: 0.1, max: 3 },
@@ -33,6 +32,9 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うと、次の攻撃の技のダメージ +40%", effect: "fervor", amount: 0.4, max: 2 },
   { id: "rhythm", name: "会心の呼吸", desc: "弱った敵への決め技を使うと、ほかの技の待ちが 1 ターン縮む（縮まない技を除く）", effect: "rhythm", amount: 1, max: 1 },
 ]).map((p) => Object.freeze(p)));
+
+/** 外したパッシブ → 置き換え先（途中セーブの読み込みで使う。GD 170 章） @type {Readonly<Record<string, string>>} */
+export const RETIRED_PASSIVES = Object.freeze({ keen: "fortune", nimble: "fortune" });
 
 /** 重ねたときの限り（GD 158 章）: guardMin 乱れを見切るで受けるダメージの倍率の下限、nushiMax ぬし寄せの倍率の上限 */
 export const PASSIVE_LIMITS = Object.freeze({ guardMin: 0.5, nushiMax: 3 });

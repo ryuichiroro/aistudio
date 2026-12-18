@@ -1,6 +1,6 @@
 // アイテムと装備品（GD 9 章・9.1）。増やすときはここに 1 件足し、絵を data/sprites に足す。効果の種類ごとの処理は core/items.js・core/equipment.js。
 
-import { MORE_GEAR, TRADE_GEAR } from "./gear-more.js";
+import { LUCK_GEAR, MORE_GEAR, TRADE_GEAR } from "./gear-more.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
 import { LORD_GEAR } from "./lord-gear.js";
 
@@ -99,7 +99,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "thunderspear", name: "雷鳴の槍", description: "武器。攻撃 +8。攻撃が 20% で 2 倍のダメージになる", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 8 }), special: "crit", amount: 0.2, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "starsplitter", name: "星砕きの斧", description: "武器。攻撃 +16。攻撃で相手の防御を 70% 無視する", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 16 }), special: "armorBreak", amount: 0.7, weight: 1, rarity: "epic" }),
   Object.freeze({ id: "thorncloak", name: "茨の外套", description: "防具。防御 +4。敵の通常の攻撃で受けたダメージの 30% を返す", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 4 }), special: "thorns", amount: 0.3, weight: 4, rarity: "rare" }),
-  Object.freeze({ id: "mistrobe", name: "霧織りの衣", description: "防具。防御 +3。敵の通常の攻撃を 15% でかわす", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), special: "evade", amount: 0.15, weight: 4, rarity: "rare" }),
+  Object.freeze({ id: "mistrobe", name: "霧織りの衣", description: "防具。防御 +3。敵の通常の攻撃とスキルを 15% でかわす", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 3 }), special: "evade", amount: 0.15, weight: 4, rarity: "rare" }),
   Object.freeze({ id: "dragonmail", name: "竜骨の鎧", description: "防具。防御 +16、最大 HP +30。状態異常にならない", effect: "equip", slot: "armor", bonus: Object.freeze({ def: 16, hp: 30 }), special: "ailWard", amount: 1, weight: 1, rarity: "epic" }),
   Object.freeze({ id: "anklet", name: "健脚の足輪", description: "装飾。最大 HP +20", effect: "equip", slot: "accessory", bonus: Object.freeze({ hp: 20 }), amount: 0, weight: 4, rarity: "rare" }),
   Object.freeze({ id: "earring", name: "学びの耳飾り", description: "装飾。着けた者が得る経験値が 1.5 倍になる", effect: "equip", slot: "accessory", special: "expUp", amount: 1.5, weight: 3, rarity: "legendary" }),
@@ -114,10 +114,11 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "swiftsocks", name: "疾風の足袋", description: "装飾。速さ +4（素早い敵に 2 回動かれにくい。仲間なら 2 回動きやすい）", effect: "equip", slot: "accessory", bonus: Object.freeze({ spd: 4 }), amount: 0, weight: 3, rarity: "legendary" }),
   Object.freeze({ id: "hourring", name: "時縮めの指輪", description: "装飾。着けた者のスキルのクールタイムが 1 短くなる（最低 1）", effect: "equip", slot: "accessory", special: "haste", amount: 1, weight: 3, rarity: "legendary" }),
   // 運が上がる装飾（GD 54 章。説明の % は LUCK から）
-  Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心 +6%、命中と回避 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, rarity: "rare" }),
-  Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心 +12%、命中と回避 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, rarity: "legendary" }),
+  Object.freeze({ id: "cloverclasp", name: "四つ葉の留め具", description: "装飾。運 +6（会心と回避 +6%、命中 +3%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 6 }), amount: 0, weight: 3, rarity: "rare" }),
+  Object.freeze({ id: "starshard", name: "流れ星のかけら", description: "装飾。運 +12（会心と回避 +12%、命中 +6%）", effect: "equip", slot: "accessory", bonus: Object.freeze({ luk: 12 }), amount: 0, weight: 3, rarity: "legendary" }),
   ...TRADE_GEAR, // 何かを犠牲にするコモンの装備（GD 151 章）
   ...MORE_GEAR, // 個性のある装備（GD 70 章）
+  ...LUCK_GEAR, // 運を伸ばす武器と防具（GD 170 章）
   ...Object.values(NUSHI_GEAR), // ぬしだけが落とす装備（GD 53 章）
   ...LORD_GEAR, // ぬし専用モンスターが落とす装備（GD 91 章）
 ]);

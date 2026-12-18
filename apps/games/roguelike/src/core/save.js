@@ -1,14 +1,30 @@
 // 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { cleanHeroName } from "./hero-name.js";
-import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES } from "../data/passives.js";
+import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
 import { CLASS_RULES } from "../data/classes.js";
 import { nextAllyPick } from "./ally-class.js";
 import { advanceLevel } from "./level-choice.js";
 
-/** 旧セーブの不足した選択だけを読み込み時に見送る。習得済みの技や入れ替え待ちはそのまま残す。
+/** 外したパッシブを置き換え先に読み替える。重ねられる数を超えた分は消える（GD 170 章） @param {readonly string[]} ids @returns {string[]} */
+function currentPassives(ids) {
+  /** @type {string[]} */
+  const out = [];
+  for (const old of ids) {
+    const id = RETIRED_PASSIVES[old] ?? old;
+    if (out.filter((k) => k === id).length < passiveById(id).max) out.push(id);
+  }
+  return out;
+}
+
+/** 旧セーブの外したパッシブを読み替え、不足した選択だけを読み込み時に見送る。習得済みの技や入れ替え待ちはそのまま残す。
  * @param {GameState} draft */
 export function resumeChoices(draft) {
   if (draft.checkpoint) resumeChoices(draft.checkpoint);
+  if (draft.player.passives) draft.player.passives = currentPassives(draft.player.passives);
+  if (draft.levelChoice) {
+    const options = draft.levelChoice.options.map((o) => (o.kind === "passive" ? { ...o, id: RETIRED_PASSIVES[o.id] ?? o.id } : o));
+    draft.levelChoice = { ...draft.levelChoice, options: options.filter((o, i) => options.findIndex((q) => q.kind === o.kind && q.id === o.id) === i) };
+  }
   const pick = draft.allyPick;
   if (pick?.kind === "skill") {
     const ally = draft.allies.find(a => a.id === pick.who);
@@ -72,7 +88,7 @@ export function isSavedGame(v) {
   if (![p, .../** @type {{ luckUp?: unknown }[]} */ (v.allies)].every((u) => u.luckUp === undefined || int(u.luckUp))) return false;
   if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
   if (!(p.flow === undefined || (obj(p.flow) && typeof p.flow.id === "string" && int(p.flow.turn)))) return false;
-  if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => PASSIVES.some((q) => q.id === id))))) return false;
+  if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => Object.hasOwn(RETIRED_PASSIVES, id) || PASSIVES.some((q) => q.id === id))))) return false;
   if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
   if (v.classQueue !== undefined && (!v.allyPick || !Array.isArray(v.classQueue) || !v.classQueue.every(p => obj(p) && p.kind === "class" && int(p.who)))) return false;
   if (v.offerQueue !== undefined && (!v.offer || !Array.isArray(v.offerQueue) || !v.offerQueue.every(o => obj(o) && typeof o.species === "string" && Array.isArray(o.skills) && obj(o.ivs)))) return false;

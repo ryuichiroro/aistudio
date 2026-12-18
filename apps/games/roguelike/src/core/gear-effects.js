@@ -92,7 +92,18 @@ export function cooldownOf(unit, cooldown, steady = false, kind = "") {
 }
 
 /**
- * 攻撃の会心率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。敵はぬしだけが会心を出す。
+ * 会心と回避に効く運: 能力値の運を、上限（幸運のパッシブで上がる）で止めた値。負にもなる（GD 170 章）。
+ * @param {GameState} state
+ * @param {PartyUnit | Monster} unit
+ * @returns {number}
+ */
+export function activeLuck(state, unit) {
+  const stacks = "passives" in unit ? (unit.passives ?? []).filter((id) => id === "fortune").length : 0;
+  return Math.min(LUCK.capMax, LUCK.cap + LUCK.capUp * stacks, unitPower(state, unit).luk);
+}
+
+/**
+ * 攻撃の会心率: 自分の運（上限つき）＋ 装備。敵はぬしだけが会心を出す。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 攻撃する者
  * @returns {number} 0〜1
@@ -100,26 +111,27 @@ export function cooldownOf(unit, cooldown, steady = false, kind = "") {
 export function critChance(state, unit) {
   const inParty = "equipment" in unit;
   if (!inParty && !unit.nushi) return 0;
-  return Math.max(0, Math.min(LUCK.critMax, unitPower(state, unit).luk * LUCK.crit) + (inParty ? specialAmount(unit.equipment, "crit") : 0) + passiveAmount(unit, "crit")); // 運が負なら、ほかの会心率も減る（GD 151 章）
+  return Math.max(0, Math.min(LUCK.critMax, activeLuck(state, unit) * LUCK.crit + (inParty ? specialAmount(unit.equipment, "crit") : 0))); // 運が負なら、ほかの会心率も減る（GD 151 章）
 }
 
 /**
- * 通常の攻撃の回避率: 運（上限つき）＋ 装備 ＋ 主人公のパッシブ。眠っている者は運ではかわせない。
+ * 回避率: 守る側と攻める側の運（上限つき）の差（0 より下がらない）＋ 装備。眠っている者は運ではかわせない。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 守る側
- * @returns {number} 0〜1
+ * @param {PartyUnit | Monster} [attacker] 攻撃する者（省けば運 0 の相手として数える）
+ * @returns {number} 0〜LUCK.evadeMax
  */
-export function evadeChance(state, unit) {
+export function evadeChance(state, unit, attacker) {
   const asleep = unit.ail.sleep > 0 || ("sleep" in unit && (unit.sleep > 0 || unit.dormant === true));
-  const luck = asleep ? 0 : Math.min(LUCK.evadeMax, unitPower(state, unit).luk * LUCK.evade);
-  return Math.max(0, luck + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0) + passiveAmount(unit, "evade"));
+  const luck = asleep ? 0 : Math.max(0, activeLuck(state, unit) - (attacker ? activeLuck(state, attacker) : 0));
+  return Math.min(LUCK.evadeMax, luck * LUCK.evade + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0));
 }
 
 /**
- * 通常の攻撃の命中率: 基本 ＋ 運（上限つき）。1 を超えた分は相手の回避率を減らす（rollEvade）。
+ * 通常の攻撃の命中率: 基本 ＋ 運（上限つき）。相手の回避は別に判定する（rollEvade）。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 攻撃する者
- * @returns {number} 0〜1 + LUCK.hitMax
+ * @returns {number} 0〜1
  */
 export function hitChance(state, unit) {
   return COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit) - (unit.ail.haze ? SKILL_RULES.hazeHit : 0); // かすみ（GD 83 章）
@@ -174,7 +186,7 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
 }
 
 /**
- * 回避: evadeChance の確率で、通常の攻撃をかわす。攻撃した者の命中率が 1 を超えていれば、その分だけかわしにくい。
+ * 回避: evadeChance の確率で、通常の攻撃か敵のスキルをかわす。
  * @param {GameState} state
  * @param {Rng} rng
  * @param {PartyUnit | Monster} unit 守る側
@@ -182,7 +194,7 @@ export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
  * @returns {boolean} かわしたか
  */
 export function rollEvade(state, rng, unit, attacker) {
-  const chance = evadeChance(state, unit) - (attacker ? Math.max(0, hitChance(state, attacker) - 1) : 0);
+  const chance = evadeChance(state, unit, attacker);
   return chance > 0 && rng.chance(chance);
 }
 

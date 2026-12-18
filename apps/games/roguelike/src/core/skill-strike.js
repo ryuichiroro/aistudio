@@ -9,7 +9,7 @@ import { rollAttack } from "./combat.js";
 import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
 import { leech } from "./talents.js";
-import { defFactor, partyDamage, wardsAilments } from "./gear-effects.js";
+import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -84,7 +84,8 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
-  const hit = roll.hit;
+  const evaded = roll.hit && isEnemy && rollEvade(draft, rng, t, user); // 味方は敵のスキルもかわす。敵はスキルをかわさない（GD 170 章）
+  const hit = roll.hit && !evaded;
   const result = { critical: false };
   const full = !hit ? 0 : isEnemy
     ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t)))
@@ -92,7 +93,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result });
-  if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }
+  if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
   if (isEnemy) {
     hurtParty(draft, /** @type {Player | Ally} */ (t), damage);

@@ -42,10 +42,11 @@ export const COMBAT = Object.freeze({ hitRate: 0.95, atkScale: 1.3, varianceMin:
 export const GEAR_RULES = Object.freeze({ lowHp: 0.5 });
 
 /**
- * 運（GD 54・60 章）: 1 につき上がる会心率（味方の攻撃とぬしの通常の攻撃が 2 倍）・回避率（通常の攻撃をかわす）・命中率（通常の攻撃。100% を超えた分は相手の回避率を減らす）と、運で上がる分の上限。
+ * 運（GD 54・60・170 章）: 1 につき上がる会心率（味方の攻撃とぬしの通常の攻撃が 2 倍）・回避率（守る側と攻める側の運の差に掛ける。通常の攻撃と、味方なら敵のスキルもかわす）・命中率（通常の攻撃）。
+ * critMax・evadeMax は装備も足した合計の上限、hitMax は運で上がる分の上限。cap は会心と回避に効く運の上限で、パッシブの幸運 1 つごとに capUp 上がり、capMax まで。
  * growth は主人公と仲間のレベルが 1 上がるたびに、決まった伸びのほかに運が上がる量と、その出やすさ（合計 1）
  */
-export const LUCK = Object.freeze({ crit: 0.01, critMax: 0.3, evade: 0.005, evadeMax: 0.2, hit: 0.005, hitMax: 0.2, growth: Object.freeze([Object.freeze({ up: 0, rate: 0.5 }), Object.freeze({ up: 1, rate: 0.35 }), Object.freeze({ up: 2, rate: 0.15 })]) });
+export const LUCK = Object.freeze({ crit: 0.01, critMax: 1, evade: 0.01, evadeMax: 0.9, hit: 0.005, hitMax: 0.05, cap: 30, capUp: 14, capMax: 99, growth: Object.freeze([Object.freeze({ up: 0, rate: 0.5 }), Object.freeze({ up: 1, rate: 0.35 }), Object.freeze({ up: 2, rate: 0.15 })]) });
 
 /** 素早さがプレイヤーのこの倍率以上なら 1 ターンに 2 回行動（GD 3 章） */
 export const DOUBLE_ACTION_RATIO = 1.5;

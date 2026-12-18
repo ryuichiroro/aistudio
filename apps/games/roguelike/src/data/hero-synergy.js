@@ -57,6 +57,9 @@ export const PASSIVE_SYNERGY = Object.freeze({
   rhythm: { wants: AILS, core: true },
 });
 
+/** 1 つ取ると、次も候補に出やすくなる（重み SYNERGY_RULES.weight）パッシブ（GD 170 章） */
+export const STACKING_PASSIVES = Object.freeze(["fortune"]);
+
 /**
  * 決まり。weight 好相性のものが候補に出る重み（ほかは 1）、chainTurns 技つなぎが続くターン、brinkHp 背水の HP の割合、plagueTurns 毒の連鎖の毒のターン、strongTurns 広がる毒の中ボス・ボスへの上限、rhythmCut 決め技で縮む待ち
  */

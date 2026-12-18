@@ -1,5 +1,5 @@
 // 主人公の技とパッシブの相性（GD 165 章）: ダメージの倍率、ぶつけ・毒の広がり・技つなぎ・決め技のあとの待ち、候補の重み。数値と組み合わせは data/hero-synergy.js。
-import { HERO_SYNERGY, PASSIVE_SYNERGY, SYNERGY_RULES, SYNERGY_TEXT } from "../data/hero-synergy.js";
+import { HERO_SYNERGY, PASSIVE_SYNERGY, STACKING_PASSIVES, SYNERGY_RULES, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { passiveById } from "../data/passives.js";
 import { skillById } from "../data/skills.js";
 import { damageEnemy } from "./actions.js";
@@ -203,12 +203,12 @@ export function pairsFor(p, id) {
 }
 
 /**
- * 候補に出る重み: 好相性なら weight、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
+ * 候補に出る重み: 好相性か、もう持っている重ねるパッシブ（幸運）なら weight、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
  * @param {Pick<Player, "skills" | "passives">} p
  * @param {string} id
  * @returns {number}
  */
 export function offerWeight(p, id) {
-  if (pairsFor(p, id).length > 0) return SYNERGY_RULES.weight;
+  if (pairsFor(p, id).length > 0 || (STACKING_PASSIVES.includes(id) && p.passives?.includes(id))) return SYNERGY_RULES.weight;
   return PASSIVE_SYNERGY[id]?.core ? 0 : 1;
 }

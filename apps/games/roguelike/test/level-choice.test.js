@@ -122,7 +122,7 @@ test("ほかのパッシブ: 会心・回避・クールタイム・仲間率・
   const rng = createRng(1);
   const [crit, evade] = [critChance(s, p), evadeChance(s, p)];
   assert.equal(cooldownOf(p, 5), 5);
-  p.passives = ["keen", "nimble", "focus", "kindly", "leader", "leader", "harvest"];
+  p.passives = ["fortune", "fortune", "focus", "kindly", "leader", "leader", "harvest"];
   const rolls = Array.from({ length: 400 }, () => [rollCritical(s, rng, p, 10, "a") === 20, rollEvade(s, rng, p)]);
   assert.ok(critChance(s, p) > crit && evadeChance(s, p) > evade);
   assert.ok(rolls.some((r) => r[0]) && rolls.some((r) => !r[0]) && rolls.some((r) => r[1]) && rolls.some((r) => !r[1]));
@@ -142,7 +142,7 @@ test("ほかのパッシブ: 会心・回避・クールタイム・仲間率・
 
 test("ステータス画面のパッシブ: 重ねた数をまとめて出す", () => {
   assert.equal(passiveLines().length, 2);
-  const rows = passiveLines(["might", "keen", "might"]);
+  const rows = passiveLines(["might", "fortune", "might"]);
   assert.equal(rows.length, 3);
   assert.match(rows[1], /腕力（2\/3）/);
 });
