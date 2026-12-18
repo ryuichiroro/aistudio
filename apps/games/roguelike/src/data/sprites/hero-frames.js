@@ -14,7 +14,7 @@ const faces = {
   side: [
     "kshddhdhhdhddsdsk", "kdddsddhssdhddssk", "kbsddsdsttssdtfsk",
     "kbsbdsstfftstkkk", "kbsbbssktftfkhwk", ".kbbssbktfffkwkfk",
-    "..kbbbsktffffffk", "...kkbbkttffftk",
+    "..kbbbsktfffftk", "...kkbbkttftk",
   ],
   upSide: [
     "kshddhdhhdddsdsk", "kddhddshdddsddsdk", "ksdhddsdhddssddsk",
@@ -47,6 +47,10 @@ export function heroFrameArt(look, view, pose, index, armed) {
   const back = view === "up" || view === "upSide";
   const side = view === "side";
   const straight = view === "up" || view === "down";
+  // 横・斜めは頭を胴の中心に寄せ、足を肩の下に置く。
+  const headOffset = side ? -2 : straight ? 0 : -1;
+  const bodyOffset = side ? 1 : 0;
+  const feetOffset = straight ? 0 : 1;
   const attack = pose === "attack";
   const walk = pose === "walk";
   const bob = attack ? 1 : index;
@@ -61,12 +65,12 @@ export function heroFrameArt(look, view, pose, index, armed) {
   // 靴は歩くと交互に上げ、攻撃時には足を開く。
   for (const foot of [-1,1]) {
     const stride = walk ? (index ? 1 : -1) : 0;
-    const dx = attack ? foot : side ? foot * (stride || -1) : walk ? -foot : 0;
+    const dx = attack ? foot : walk ? foot * (side ? stride : -1) : 0;
     const dy = stride === foot ? -2 : 0;
     const x = silver ? 14 : 13;
     for (let y = 25; y < 31; y++) {
       const start = foot < 0 ? x - 7 : x;
-      put(start + shift + dx, y + dy, sprite.rows[y].slice(start,start + 7));
+      put(start + shift + feetOffset + dx, y + dy, sprite.rows[y].slice(start,start + 7));
     }
   }
   const flutter = walk || attack ? -2 : -index;
@@ -78,20 +82,21 @@ export function heroFrameArt(look, view, pose, index, armed) {
   }
   if (back || side) {
     const art = back ? cape : profile;
-    for (const [i,row] of art.entries()) put((side ? 7 : 9) + lean + (i > 5 ? flutter : 0),16+i+bob,row);
+    for (const [i,row] of art.entries()) put((side ? 7 : 9) + bodyOffset + lean + (i > 5 ? flutter : 0),16+i+bob,row);
   }
+  if (!straight && !back) put(13 + lean, 16 + bob, "krrttRk");
   // 顔の輪郭と後ろ髪。上半分には選択した髪型をそのまま使う。
   for (let y = 0; y < 16; y++) {
     const row = sprite.rows[y];
     const cut = view === "down" || y < 8 ? 32 : silver ? 8 : 6;
-    put(shift + lean + (side ? 1 : 0), y+bob, row.slice(0,cut));
+    put(shift + lean + (side ? 1 : 0) + headOffset, y+bob, row.slice(0,cut));
   }
   if (view !== "down") {
-    for (const [i,row] of faces[view].entries()) put((side ? 10 : 8)+lean,8+i+bob,row);
+    for (const [i,row] of faces[view].entries()) put((side ? 10 : 8) + lean + headOffset,8+i+bob,row);
   }
   if (back && silver) {
     for (const [i,row] of ["kgggk","ksssdk","kdhhdk","ksdhhsk","kbsdhdk",".ksdhk","..ksk"].entries()) {
-      put((straight ? 12 : 9) + (i > 3 ? flutter : 0),13+i+bob,row);
+      put((straight ? 12 : 9) + headOffset + (i > 3 ? flutter : 0),13+i+bob,row);
     }
   }
   const handX = attack ? 25 : side ? 20 : back ? 22 : silver ? 21 : 19;
@@ -118,7 +123,7 @@ export function heroFrameArt(look, view, pose, index, armed) {
     rows: grid.map(row => row.join("")), palette: sprite.palette,
     anchors: {
       hand: { x: handX, y: handY, pose: attack ? straight ? "overhead" : "raise" : straight ? "down" : "default" },
-      body: { x: (straight ? 10 : 11) + lean, y: 18 + bob, pose: back ? "back" : straight ? "front" : "default" },
+      body: { x: (straight ? 10 : 11) + bodyOffset + lean, y: 18 + bob, pose: back ? "back" : straight ? "front" : "default" },
     },
   };
 }
