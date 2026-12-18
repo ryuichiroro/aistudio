@@ -87,6 +87,8 @@ export const MIDBOSS_TEXT = Object.freeze({
   webbed: (name) => `${name}は糸に絡まった！`,
   /** @param {string} name */
   reveal: (name) => `アイテムだと思ったら、${name}だった！`,
+  /** @param {string} hero 大きくなった体に場所をゆずった */
+  shoved: (hero) => `ふくらんだ体に、${hero}は押しのけられた`,
   /** @param {string} name */
   turn: (name) => `${name}はこちらへ鏡を向けた。`,
   /** @param {string} name @param {string} who @param {number} damage */

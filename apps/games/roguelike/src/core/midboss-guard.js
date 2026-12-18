@@ -119,8 +119,10 @@ export function absorbHit(draft, target, damage) {
  */
 export function reveal(draft, m) {
   delete m.disguised;
-  enlarge(draft, m); // 化けている間は 1 マス、正体を現すと 4 マス
+  const { x, y } = draft.player;
+  enlarge(draft, m, true); // 化けている間は 1 マス、正体を現すと 4 マス。囲まれていたら押しのける
   pushLog(draft, MIDBOSS_TEXT.reveal(monsterName(m)));
+  if (draft.player.x !== x || draft.player.y !== y) pushLog(draft, MIDBOSS_TEXT.shoved(heroName(draft)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
 }
 

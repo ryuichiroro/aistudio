@@ -140,6 +140,21 @@ test("大物は体ごと近づき、届く所から攻撃する。通路には�
   }
 });
 
+test("囲まれて正体を現しても、まわりを押しのけて 4 マスになる。重ならず、はさまれた仲間だけが動くなら主人公は動かない", () => {
+  for (const ring of [[[-1, 0], [1, 0]], [[0, -1], [0, 1]], [[-1, -1], [1, 1], [1, -1], [-1, 1]]]) {
+    const { s, m } = hall(4, 2);
+    Object.assign(m, { size: undefined, disguised: true });
+    const [hero, ...friends] = ring.map(([x, y]) => ({ x: m.x + x, y: m.y + y }));
+    Object.assign(s.player, hero);
+    s.allies = friends.map((p, i) => /** @type {any} */ ({ ...createMidBoss(createRng(3), { id: 80 + i, species: m.species, floor: 1, ...p }), size: undefined, home: null, scale: 1, equipment: {} }));
+    reveal(s, m);
+    assert.equal(sizeOf(m), BIG_SIZE, JSON.stringify(ring));
+    assert.equal(m.cramped, undefined);
+    checkBodies(s, JSON.stringify(ring));
+    if (ring.length === 2) assert.deepEqual([s.player.x, s.player.y], [hero.x, hero.y]);
+  }
+});
+
 test("化けた中ボスは正体を現すと 4 マス。狭ければ 1 マスのまま、空いたら広がる", () => {
   const { s, m } = hall(4, 2);
   Object.assign(m, { size: undefined, disguised: true });

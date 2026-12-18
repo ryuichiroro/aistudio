@@ -1,8 +1,9 @@
 // 盤面の駒（プレイヤー・仲間・敵）の位置の問い合わせと、大物を 4 マスにする処理（GD 51 章）。
+import { DIRECTIONS, delta, toIndex } from "@kit/grid";
 import { BIG_SIZE } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
 import { cellsOf, covers, distance } from "./body.js";
-import { isWalkable, tileAt } from "./map.js";
+import { canStep, isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -66,24 +67,59 @@ export function canStand(state, unit, at) {
 /**
  * 大物 m を 4 マスにする（m を書き換える）。今のマスを含む、床だけの空いた 4 マスへ広がり、持ち場も合わせて動かす。階段には重ならない。
  * 場所がなければ 1 マスのまま cramped を付け、あとで敵の番に試し直す（ai.js）。
+ * push なら、場所をふさぐ駒を近くの空いた床へ押しのけて広がる（動かす数が少ない場所を選び、同じなら主人公を動かさない）。
  * @param {Board} state
  * @param {Monster} m
+ * @param {boolean} [push]
  * @returns {boolean} 広がったか
  */
-export function enlarge(state, m) {
+export function enlarge(state, m, push = false) {
+  const units = [state.player, ...state.allies, ...state.monsters].filter((u) => u !== m);
+  /** @type {{ body: { x: number, y: number, size: number }, inside: typeof units }[]} */
+  const spots = [];
   for (let dy = 0; dy > -BIG_SIZE; dy--) {
     for (let dx = 0; dx > -BIG_SIZE; dx--) {
       const body = { x: m.x + dx, y: m.y + dy, size: BIG_SIZE };
       if (!cellsOf(body).every((p) => tileAt(state.map, p) === TILE.floor)) continue;
-      if ([state.player, ...state.allies, ...state.monsters].some((u) => u !== m && distance(u, body) === 0)) continue;
-      if (m.home && m.home.x === m.x && m.home.y === m.y) m.home = { x: body.x, y: body.y };
-      Object.assign(m, body);
-      delete m.cramped;
-      return true;
+      spots.push({ body, inside: units.filter((u) => distance(u, body) === 0) });
     }
+  }
+  const cost = (/** @type {typeof units} */ inside) => inside.length * 2 + Number(inside.includes(state.player));
+  for (const { body, inside } of spots.sort((a, b) => cost(a.inside) - cost(b.inside))) {
+    if (inside.length > 0 && !push) break;
+    const { x, y, size } = m;
+    const from = inside.map((u) => ({ u, x: u.x, y: u.y }));
+    Object.assign(m, body);
+    const moved = inside.every((u) => { const to = besideFloor(state, u); if (to) Object.assign(u, { x: to.x, y: to.y }); return to !== null; });
+    if (!moved) { Object.assign(m, { x, y, size }); for (const o of from) Object.assign(o.u, { x: o.x, y: o.y }); continue; }
+    if (m.home && m.home.x === x && m.home.y === y) m.home = { x: body.x, y: body.y };
+    delete m.cramped;
+    return true;
   }
   m.cramped = true;
   return false;
+}
+
+/**
+ * 押しのけられた unit の行き先: 歩いてつながる床（階段は除く）のうち、いちばん近い空いたマス。なければ null。
+ * @param {Board} state
+ * @param {Body} unit
+ * @returns {Point | null}
+ */
+function besideFloor(state, unit) {
+  const queue = [{ x: unit.x, y: unit.y }];
+  const seen = new Set([toIndex(unit, state.map.width)]);
+  for (const p of queue) {
+    if (tileAt(state.map, p) === TILE.floor && canStand(state, unit, p)) return p;
+    for (const d of DIRECTIONS) {
+      const v = delta(d);
+      const to = { x: p.x + v.x, y: p.y + v.y };
+      if (seen.has(toIndex(to, state.map.width)) || !canStep(state.map, p, to)) continue;
+      seen.add(toIndex(to, state.map.width));
+      queue.push(to);
+    }
+  }
+  return null;
 }
 
 /**
