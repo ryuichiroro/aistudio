@@ -2,9 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildScene, createSceneFx } from "../src/fx-lab/scene.js";
 import { DEFAULTS } from "../src/data/fx-lab/config.js";
-import { COMBAT, FX_COLORS } from "../src/data/fx.js";
+import { COMBAT, CRITICAL_FX, FX, FX_COLORS } from "../src/data/fx.js";
 import { createFx } from "../src/ui/fx.js";
-import { criticalHits, visibleAt } from "../src/ui/combat-fx.js";
+import { visibleAt } from "../src/ui/combat-fx.js";
+import { drawCritical } from "../src/ui/combat-draw.js";
+import { drawOverlays } from "../src/ui/fx-draw.js";
 import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
@@ -34,19 +36,86 @@ test("本編の会心判定と演出が一致し、乱数と座標を変更し�
     const prev = { ...base, rngState: seed };
     const next = reduce(prev, { type: "attack", dir: "e" });
     const crit = next.log.some(line => line.includes("会心"));
-    assert.equal(criticalHits(next,prev).size > 0,crit);
+    assert.equal(next.events.some(e => e.kind === "attack" && e.attacker === "player" && e.critical),crit);
     if (!crit) continue;
     seen = true;
     const before = structuredClone(next);
     const fx = createFx({ reduced: () => false, visibility: visibleAt });
-    fx.play(next,0,1,prev);
+    fx.play({ ...next, log: [] },0,1,prev);
     const frame = fx.frame(100);
     assert.ok(frame.overlays.some(o => o.effect.kind === "popup" && o.effect.color === COMBAT.gold && o.effect.critical));
-    assert.ok(frame.overlays.some(o => o.effect.kind === "strike" && o.effect.critical));
-    assert.ok(Math.hypot(frame.shake.x,frame.shake.y) > 0);
+    assert.ok(frame.overlays.some(o => o.effect.kind === "critical"));
+    assert.ok(frame.overlays.some(o => o.effect.kind === "blood"));
+    assert.deepEqual(frame.shake, { x: 0, y: 0 });
     assert.deepEqual(next, before);
   }
   assert.ok(seen);
+});
+
+test("会心の斬光には縦と斜めの筋、攻撃方向の帯があり、軽量表示では火花が減る", () => {
+  function draw(t, angle, light) {
+    const dots = [];
+    const ctx = {
+      beginPath() {}, fill() {}, arc() {}, stroke() {}, fillRect() {},
+      rect(x, y, w, h) { dots.push([x + w / 2, y + h / 2]); },
+    };
+    const sparks = drawCritical(ctx, { kind: "critical", at: { x: 0, y: 0 }, angle, seed: 5, light }, t, 32);
+    return { dots, sparks };
+  }
+  const early = draw(0.1, 0, false);
+  const full = draw(0.4, 0, false);
+  const west = draw(0.4, Math.PI, false);
+  const light = draw(0.4, 0, true);
+  const extent = (dots) => Math.max(...dots.map(([x, y]) => Math.hypot(x, y)));
+  assert.ok(extent(full.dots) > extent(early.dots));
+  assert.ok(light.dots.some(([x, y]) => Math.abs(x) < 2 && y < -8));
+  assert.ok(light.dots.some(([x, y]) => x > 8 && y < -8));
+  assert.ok(full.dots.some(([x, y]) => x > 35 && Math.abs(y) < 2));
+  assert.ok(west.dots.some(([x, y]) => x < -35 && Math.abs(y) < 2));
+  assert.ok(light.sparks < full.sparks);
+});
+
+test("会心の盤面は命中から60ms止まり、早送り・動きの軽減・通常攻撃に対応する", () => {
+  const critical = buildScene({ ...config, result: "critical" });
+  const hit = FX.lunge.duration / 2;
+  const resume = hit + CRITICAL_FX.stop;
+  const fx = createSceneFx(critical);
+  assert.equal(fx.boardTime(hit - 1), hit - 1);
+  assert.deepEqual(fx.frame(hit).offsets, fx.frame(resume - 1).offsets);
+  assert.equal(fx.boardTime(resume - 1), hit);
+  assert.equal(fx.boardTime(resume), resume);
+  assert.ok(fx.frame(resume + 25).shake.x > 0);
+  assert.deepEqual(fx.frame(resume + CRITICAL_FX.shake.duration).shake, { x: 0, y: 0 });
+  assert.equal(fx.busy(hit + CRITICAL_FX.duration), false);
+
+  for (const current of [createSceneFx(critical, "light"), createSceneFx(critical, "normal", true), createSceneFx(buildScene(config))]) {
+    assert.equal(current.boardTime(hit + 10), hit + 10);
+    assert.deepEqual(current.frame(resume + 25).shake, { x: 0, y: 0 });
+  }
+
+  const fast = createFx({ reduced: () => false });
+  const speed = FX.fastForward.speed;
+  const state = fromAscii(["#####", "#@m.#", "#####"]);
+  fast.play({ ...state, events: critical.events }, 0, speed);
+  assert.equal(fast.boardTime((resume - 1) / speed), hit / speed);
+  assert.equal(fast.boardTime(resume / speed), resume / speed);
+  assert.equal(fast.busy((hit + CRITICAL_FX.duration) / speed), false);
+});
+
+test("本編の会心の火花と血しぶきはG00の粒子速度3倍と同じ位置に描く", () => {
+  const fx = createSceneFx(buildScene({ ...config, result: "critical" }));
+  const overlays = fx.frame(150).overlays.filter(({ effect }) => effect.kind === "critical" || effect.kind === "blood");
+  function dots(velocity) {
+    const positions = [];
+    const ctx = {
+      save() {}, restore() {}, translate() {}, beginPath() {}, rect() {}, fill() {},
+      fillRect(x, y, w, h) { positions.push([x, y, w, h]); },
+    };
+    drawOverlays(ctx, overlays, 32, velocity === undefined ? undefined : { count: 1, velocity });
+    return positions;
+  }
+  assert.deepEqual(dots(undefined), dots(3));
+  assert.notDeepEqual(dots(undefined), dots(1));
 });
 
 test("3体の撃破は同時に始まり、それぞれの絵を保持する", () => {

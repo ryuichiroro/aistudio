@@ -99,7 +99,7 @@ function applyResult(c, source, target, events) {
   const hit = c.result !== "miss";
   const damage = hit && c.result !== "blocked" ? c.amount : 0;
   for (let n = 0; n < (skill?.hits ?? 1); n++) {
-    events.push({ kind: "attack", attacker: source.id, target: target.id, from, to, hit, damage, skill: skill?.id });
+    events.push({ kind: "attack", attacker: source.id, target: target.id, from, to, hit, damage, skill: skill?.id, critical: c.result === "critical" });
   }
   if (auto && skill?.ail) events.push({ kind: "effect", at: to, from, skill: skill.id, effect: skill.ail });
   if (auto && skill?.weaken) events.push({ kind: "effect", at, effect: "weaken" });
@@ -123,9 +123,9 @@ function viewOf(actors, events) {
 }
 
 /** 本編と同じタイムラインを先頭から作る。巻き戻し時にも呼ぶ。
- * @param {{actors:Actor[], events:GameEvent[],critical?:boolean}} scene @param {string} [quality] */
-export function createSceneFx(scene, quality = "normal") {
-  const fx = createFx({ reduced: () => quality === "light", off: () => quality === "off", previewCritical: scene.critical });
+ * @param {{actors:Actor[], events:GameEvent[]}} scene @param {string} [quality] @param {boolean} [reduced] */
+export function createSceneFx(scene, quality = "normal", reduced = false) {
+  const fx = createFx({ reduced: () => reduced || quality === "light", off: () => quality === "off" });
   fx.play(viewOf(scene.actors, scene.events), 0, 1);
   return fx;
 }
@@ -162,7 +162,6 @@ export function buildScene(config) {
   });
   const view = viewOf(actors, events);
   const cues = soundCues(view, view, { type: "wait" }, 1);
-  const critical = config.result === "critical";
-  const duration = durationOf(createSceneFx({ actors, events, critical }));
-  return { actors, events, critical, duration, cues, defeatAt: Math.min(...targets.map(a => a.defeatAt)) };
+  const duration = durationOf(createSceneFx({ actors, events }));
+  return { actors, events, duration, cues, defeatAt: Math.min(...targets.map(a => a.defeatAt)) };
 }

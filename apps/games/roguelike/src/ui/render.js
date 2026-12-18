@@ -143,6 +143,7 @@ export function createRenderer(root, handlers) {
   /** @type {keyof typeof import("../data/fx.js").QUALITY} */
   let quality = "normal";
   const fx = createFx({ visibility: visibleAt, reduced: () => motion.matches || quality === "light", off: () => quality === "off" });
+  motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
   const banner = document.createElement("div");
   Object.assign(banner.style, {
     position: "absolute", left: "0", right: "0", top: "38%", textAlign: "center", pointerEvents: "none", display: "none",
@@ -192,7 +193,7 @@ export function createRenderer(root, handlers) {
     if (!last) return;
     const now = performance.now();
     const frame = fx.frame(now);
-    board.draw(last, now, frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook);
+    board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook);
     banner.style.display = frame.banner ? "block" : "none";
     if (frame.banner) {
       banner.textContent = frame.banner.text;

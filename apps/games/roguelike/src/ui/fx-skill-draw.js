@@ -42,7 +42,8 @@ export function drawSkillEffect(ctx, e, t, cell, scale) {
       const b = SKILL_FX.blood;
       ctx.fillStyle = e.color;
       const n = Math.round(e.count * (scale?.count ?? 1));
-      for (const p of spray(e.seed, n, t, e.dx, e.dy, b.distance * cell * (scale?.velocity ?? 1))) dot(ctx, cx + p.x, cy + p.y, b.size * cell * p.size, p.alpha);
+      const distance = b.distance * cell * (scale?.velocity ?? e.velocity ?? 1);
+      for (const p of spray(e.seed, n, t, e.dx, e.dy, distance)) dot(ctx, cx + p.x, cy + p.y, b.size * cell * p.size, p.alpha);
       return n;
     }
   }

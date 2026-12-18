@@ -132,11 +132,14 @@ export function hitChance(state, unit) {
  * @param {PartyUnit | Monster} unit 攻撃した者
  * @param {number} damage
  * @param {string} name 攻撃した者の名前
+ * @param {{ critical: boolean }} [result] 今回の判定結果を攻撃イベントに渡すための出力先
  * @returns {number} 最終のダメージ
  */
-export function rollCritical(draft, rng, unit, damage, name) {
+export function rollCritical(draft, rng, unit, damage, name, result) {
   const chance = critChance(draft, unit);
-  if (chance <= 0 || !rng.chance(chance)) return damage;
+  const critical = chance > 0 && rng.chance(chance);
+  if (result) result.critical = critical;
+  if (!critical) return damage;
   pushLog(draft, MESSAGES.critical(name));
   return damage * 2;
 }
@@ -251,9 +254,10 @@ function specialItem(equipment, special) {
 /** 味方の命中ごとに倍率・会心を一度適用する。
  * @param {GameState} draft @param {Rng} rng @param {PartyUnit} unit @param {Monster} target
  * @param {number} base @param {Readonly<import("../data/skills.js").Skill>} [skill]
+ * @param {{ critical: boolean }} [result] 今回の判定結果を攻撃イベントに渡すための出力先
  */
-export function partyDamage(draft, rng, unit, target, base, skill) {
+export function partyDamage(draft, rng, unit, target, base, skill, result) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
   const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * toughRate(target, skill);
-  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft));
+  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft), result);
 }

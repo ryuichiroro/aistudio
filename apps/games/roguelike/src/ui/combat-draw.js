@@ -1,5 +1,5 @@
-import { easeOut } from "@kit/fx";
-import { COMBAT as C, FX_COLORS } from "../data/fx.js";
+import { drawSparks, drawTaper, easeOut, progress } from "@kit/fx";
+import { COMBAT as C, CRITICAL_FX, FX_COLORS } from "../data/fx.js";
 import { monsterLook } from "./nushi-look.js";
 import { spriteCanvas, whitePalette } from "./sprite-cache.js";
 
@@ -11,9 +11,8 @@ import { spriteCanvas, whitePalette } from "./sprite-cache.js";
  * @param {Context} ctx @param {Extract<import("./fx.js").Effect,{kind:"strike"}>} e
  * @param {number} t @param {number} cell @param {Scale} [scale] */
 export function drawStrike(ctx, e, t, cell, scale) {
-  const gold = !!e.critical;
-  const rim = gold ? C.gold : e.slash ? C.rim : FX_COLORS.impact;
-  const unit = cell / 16 * (gold ? C.criticalScale : 1);
+  const rim = e.slash ? C.rim : FX_COLORS.impact;
+  const unit = cell / 16;
   const u = easeOut(t), fade = 1 - t * t;
   const cos = Math.cos(e.angle), sin = Math.sin(e.angle);
   /** @param {number} x @param {number} y @param {number} width */
@@ -36,7 +35,7 @@ export function drawStrike(ctx, e, t, cell, scale) {
       }
     }
   }
-  if (gold || !e.slash) {
+  if (!e.slash) {
     ctx.fillStyle = rim;
     ctx.globalAlpha = fade * 0.86;
     const r = 2 + u * 9;
@@ -52,7 +51,7 @@ export function drawStrike(ctx, e, t, cell, scale) {
     dot(i, 0, 3 - Math.abs(i) * 0.5);
     dot(0, i * 0.8, 2 - Math.abs(i) * 0.3);
   }
-  const count = Math.round((gold ? C.criticalSparks : C.sparks) * (e.light ? C.lightRatio : 1) * (scale?.count ?? 1));
+  const count = Math.round(C.sparks * (e.light ? C.lightRatio : 1) * (scale?.count ?? 1));
   for (let i = 0; i < count; i++) {
     const a = Math.sin(i * 2.4) * 1.5;
     const r = (6 + i * 7 % 9) * u * (scale?.velocity ?? 1);
@@ -63,6 +62,54 @@ export function drawStrike(ctx, e, t, cell, scale) {
       ctx.globalAlpha *= 0.45;
       dot(r * Math.cos(a) * 0.8, r * Math.sin(a) * 0.8 + t * t * 3, 1);
     }
+  }
+  return count;
+}
+
+/** 会心の帯と縦・斜めの筋を重ね、命中点に芯と火花を描く。
+ * @param {Context} ctx @param {Extract<import("./fx.js").Effect,{kind:"critical"}>} effect
+ * @param {number} t @param {number} cell @param {Scale} [scale] @returns {number} 火花の数
+ */
+export function drawCritical(ctx, { angle, seed, light }, t, cell, scale) {
+  const { band, core, rays, sparks, growth, reduced, duration } = CRITICAL_FX;
+  const unit = cell / 16 * (light ? reduced.size : 1);
+  const alpha = light ? reduced.alpha : 1;
+  const glow = scale?.glow ?? 1;
+  const extent = growth.headStart + (1 - growth.headStart) * easeOut(Math.min(1, t * growth.speed));
+
+  const start = -band.back + band.reach * t;
+  const end = band.reach * extent;
+  const thickness = 1 - t;
+  ctx.globalAlpha = alpha * (1 - t) ** band.decay;
+  ctx.fillStyle = band.color;
+  drawTaper(ctx, { angle, start, end, unit, peak: band.peak, width: band.width * thickness });
+  ctx.fillStyle = band.edge;
+  drawTaper(ctx, { angle, start, end, unit, peak: band.peak, width: band.edgeWidth * thickness });
+
+  ctx.globalAlpha = alpha * (1 - t) ** rays.decay;
+  for (const [i, direction] of rays.angles.entries()) {
+    const ray = { angle: direction, start: 0, end: rays.lengths[i] * extent, unit };
+    ctx.fillStyle = rays.color;
+    drawTaper(ctx, { ...ray, width: rays.width * thickness });
+    ctx.fillStyle = rays.edge;
+    drawTaper(ctx, { ...ray, width: rays.edgeWidth * thickness });
+  }
+
+  const count = drawSparks(ctx, {
+    seed, count: Math.round(sparks.count * (light ? C.lightRatio : 1) * (scale?.count ?? 1)), t,
+    distance: sparks.reach * unit * (scale?.velocity ?? CRITICAL_FX.particleVelocity),
+    size: sparks.size * unit, alpha: sparks.alpha * alpha, colors: sparks.colors,
+  });
+  const impact = 1 - progress(core.hold, core.duration - core.hold, t * duration);
+  if (impact > 0) {
+    ctx.globalAlpha = alpha * Math.min(1, impact * glow);
+    const flare = { start: -core.flare * impact, end: core.flare * impact, width: core.width * impact, peak: 0.5, unit };
+    ctx.fillStyle = core.rim;
+    drawTaper(ctx, { ...flare, angle });
+    drawTaper(ctx, { ...flare, angle: angle + Math.PI / 2 });
+    ctx.fillStyle = core.color;
+    const width = Math.max(1, Math.round(core.size * unit * impact));
+    ctx.fillRect(-Math.floor(width / 2), -Math.floor(width / 2), width, width);
   }
   return count;
 }

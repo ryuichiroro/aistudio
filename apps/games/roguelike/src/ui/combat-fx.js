@@ -1,50 +1,13 @@
 import { centerOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { BLOOD_COLORS } from "../data/skill-fx.js";
-import { lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
-import { MESSAGES } from "../data/messages.js";
-import { COMBAT, FX_COLORS } from "../data/fx.js";
-import { heroName } from "../core/hero-name.js";
-import { monsterName } from "../core/monster.js";
+import { lungeOffset, shakeOffset, impactOffset, flashAlpha, blinkOn } from "@kit/fx";
+import { COMBAT, CRITICAL_FX, FX_COLORS } from "../data/fx.js";
 import { partyView } from "../core/vision.js";
 
 /** @typedef {import("../core/reduce.js").GameState} State */
 /** @typedef {import("../core/log.js").UnitRef} Ref */
 /** @typedef {import("@kit/grid").Point} Point */
-
-/** 会心はログだけに記録される。命中文を末尾から一度ずつ消費し、直前の会心文と照合する。
- * @param {State} state @param {State} prev */
-export function criticalHits(state, prev) {
-  const hits = new Set();
-  if (state === prev || !state.log?.length) return hits;
-  const log = state.log;
-  let overlap = Math.min(prev.log.length, log.length);
-  while (overlap && !prev.log.slice(-overlap).every((v,i) => v === log[i])) overlap--;
-  const units = [...prev.allies, ...prev.monsters, ...state.allies, ...state.monsters];
-  /** @param {Ref} id */
-  const name = id => {
-    if (id === "player") return heroName(state);
-    const unit = units.find(u => u.id === id);
-    return unit ? monsterName(unit) : null;
-  };
-  let end = state.log.length;
-  for (let i = state.events.length - 1; i >= 0 && end > overlap; i--) {
-    const e = state.events[i];
-    if (e.kind !== "attack" || !e.hit) continue;
-    const a = name(e.attacker), b = name(e.target);
-    if (!a || !b) continue;
-    const d = e.damage;
-    const lines = e.skill ? [MESSAGES.skillHit(b, d)] : e.attacker === "player" ? [MESSAGES.playerHit(b, d)]
-      : e.target === "player" ? [MESSAGES.enemyHit(a, d)]
-      : [MESSAGES.allyHit(a, b, d), MESSAGES.allySupport(a, b, d), MESSAGES.enemyHitAlly(a, b, d)];
-    let j = end - 1;
-    while (j >= overlap && !lines.includes(state.log[j])) j--;
-    if (j < overlap) continue;
-    if (j > overlap && state.log[j - 1] === MESSAGES.critical(a)) hits.add(i);
-    end = j;
-  }
-  return hits;
-}
 
 /** 視界は本編の盤面と同じ。プレビューにはマップがない。
  * @param {State} state @returns {(at: Point) => boolean} */
@@ -86,7 +49,7 @@ export function stackLabels(frame) {
   for (const o of labels) {
     const e = o.effect;
     if (e.kind !== "popup") continue;
-    const x = e.at.x, w = (e.critical ? COMBAT.criticalScale : 1) * (0.15 + e.text.length * 0.18);
+    const x = e.at.x, w = (e.critical ? CRITICAL_FX.popup.scale : 1) * (0.15 + e.text.length * 0.18);
     let y = e.at.y - (lanes.get(e) ?? 0);
     while (!lanes.has(e) && occupied.some(p => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < COMBAT.lane * 0.99)) y -= COMBAT.lane;
     lanes.set(e, e.at.y - y);
@@ -131,7 +94,11 @@ export function frameOf(active) {
           out.recoil[String(e.unit)] = { x: e.push.x * k, y: e.push.y * k };
         }
         if (blinkOn(t, e.times)) out.blinks[String(e.unit)] = true; break;
-      case "shake": { const s = shakeOffset(t, e.amplitude); out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y }; break; }
+      case "shake": {
+        const s = e.angle === undefined ? shakeOffset(t, e.amplitude) : impactOffset(t, e.amplitude, e.angle);
+        out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y };
+        break;
+      }
       case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
       case "banner": out.banner = { text: e.text, t, color: e.color }; break;
       case "hold": break;

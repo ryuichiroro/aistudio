@@ -85,12 +85,13 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
   const hit = roll.hit;
+  const result = { critical: false };
   const full = !hit ? 0 : isEnemy
     ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t)))
-    : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill);
+    : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill, result);
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
-  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
+  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result });
   if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
   if (isEnemy) {

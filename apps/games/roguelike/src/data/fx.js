@@ -66,9 +66,25 @@ export const QUALITY = Object.freeze({ normal: "通常", light: "軽量", off: "
 export const COMBAT = Object.freeze({
   setting: "戦闘演出", gold: COLOR.accent, rim: COLOR.cold, white: COLOR.text,
   recoil: { base: 0.08, extra: 0.16, full: 50, duration: 155 },
-  shake: { amplitude: 0.075, duration: 115 },
-  sparks: 7, criticalSparks: 14, fragments: 40, lightRatio: 0.35,
-  criticalScale: 1.45, lane: 0.72, pop: 0.32, echo: 0.38,
+  sparks: 7, fragments: 40, lightRatio: 0.35,
+  lane: 0.72, pop: 0.32, echo: 0.38,
+});
+
+/** 会心の命中後の演出。時間はミリ秒、図形は 16 ドットの 1 マスを基準に指定する。 */
+export const CRITICAL_FX = Object.freeze({
+  duration: 230, stop: 60, shake: { duration: 90, amplitude: 0.15 },
+  particleVelocity: 3,
+  reduced: { alpha: 0.45, size: 0.7 },
+  core: { duration: 67, hold: 24, size: 7, flare: 11, width: 4, color: COLOR.white, rim: COLOR.accent },
+  rays: {
+    angles: [-Math.PI / 2, Math.PI / 2, -Math.PI / 4, 3 * Math.PI / 4], lengths: [23, 17, 27, 22],
+    width: 4, edgeWidth: 1.5, decay: 1.9, color: COLOR.blood, edge: COLOR.danger,
+  },
+  band: { back: 17, reach: 34, width: 8, peak: 0.38, decay: 1.65, color: COLOR.blood, edge: COLOR.danger, edgeWidth: 4 },
+  sparks: { count: 24, reach: 19, size: 2.1, alpha: 0.95, colors: /** @type {const} */ ([COLOR.accent, COLOR.danger, COLOR.white]) },
+  blood: { duration: 210, intensity: 1.35 },
+  popup: { scale: 1.8, height: 0.82, rise: 0.42, bounce: 0.23, punch: 0.15, beat: 0.46, outline: 1.45 },
+  growth: { headStart: 0.68, speed: 3 },
 });
 
 export const FX_COLORS = Object.freeze({

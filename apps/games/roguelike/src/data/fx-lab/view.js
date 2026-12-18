@@ -11,7 +11,7 @@ export const TEXT = {
   overwrite: "同じ名前のプリセットを上書きしますか？", manual: "コピー欄から手動でコピーしてください",
   heroDown: "主人公の撃破専用演出は未実装", pause: "Ⅱ　一時停止", resume: "▷　再開", running: "再生中", paused: "一時停止", ready: "待機中", ended: "再生終了",
   sound: "効果音", cycle: "全技を順番に再生中", random: "ランダム再生中", loop: "ループ再生中",
-  single: "単発再生", cd: "待機", turns: "ターン", amount: "ダメージ / 回復量", sec: "s", ms: "ms",
+  single: "単発再生", compare: "通常攻撃と会心", cd: "待機", turns: "ターン", amount: "ダメージ / 回復量", sec: "s", ms: "ms",
   counts: (/** @type {number} */ n, /** @type {number} */ total) => n + " / " + total,
   frames: (/** @type {number} */ n) => n + " F",
   scaled: (/** @type {number} */ x) => x.toFixed(2) + "×",
@@ -45,9 +45,11 @@ export const VIEW = `
 <section class="center">
 <div class="panel preview">
 <div class="preview-head"><strong id="name"></strong><span id="type" class="tag"></span><span id="status"></span></div>
-<div class="arena"><canvas aria-label="戦闘プレビュー"></canvas>
+<div class="arenas"><div class="arena"><canvas aria-label="戦闘プレビュー"></canvas>
+<span class="arena-label" id="normal-label" hidden>通常攻撃</span>
 <div class="legend"><span id="a-name"></span><b> / </b><span id="b-name"></span></div>
 <span id="frame"></span><span id="warning"></span></div>
+<div class="arena" id="critical-arena" hidden><canvas aria-label="会心のプレビュー"></canvas><span class="arena-label">会心</span></div></div>
 <div class="metrics"><span>FPS <b id="fps">—</b></span><span>描画 <b id="cost">—</b> ms</span><span>演出 <b id="fx">0</b></span><span>粒子 <b id="particles">0</b></span><span>経過 <b id="time">0</b> ms</span></div>
 </div>
 <div class="panel simulation"><h2><i>03</i>戦闘シミュレーション</h2>
@@ -67,6 +69,7 @@ export const VIEW = `
 <footer class="panel"><div class="timeline"><output id="now"></output><input id="seek" type="range" min="0" step="any" aria-label="再生位置"><output id="end"></output></div>
 <div class="transport">
 <button id="play" class="primary">▶　単発再生</button><button id="pause">Ⅱ　一時停止</button>
+<button id="compare-critical">通常攻撃と会心を再生</button>
 <button id="step">1F 送り</button><button id="reset">リセット</button>
 <div class="modes"><button id="loop">ループ</button><button id="cycle">全技連続</button><button id="random">ランダム</button></div>
 <label>再生速度<select id="speed">${SPEEDS.map(x=>`<option value="${x}">${x}×</option>`).join("")}</select></label></div></footer>

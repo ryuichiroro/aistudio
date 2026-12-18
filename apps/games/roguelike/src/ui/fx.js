@@ -1,8 +1,8 @@
 import { SUPPORT, ELEMENT_FX } from "../data/element-fx.js";
-import { criticalHits, damageColor, recoil, frameOf, unitAt, bloodOf, visibleAt } from "./combat-fx.js";
+import { damageColor, recoil, frameOf, unitAt, bloodOf, visibleAt } from "./combat-fx.js";
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
-import { createTimeline, reduceMotion } from "@kit/fx";
-import { FX, COMBAT, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
+import { createHitStop, createTimeline, reduceMotion } from "@kit/fx";
+import { FX, COMBAT, CRITICAL_FX, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
 import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
@@ -15,22 +15,23 @@ import { eventTimes, isShot } from "./fx-timing.js";
 /**
  * タイムラインに入れる演出 1 つ。位置はマス。
  * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
- *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean, angle: number, critical?: boolean, light: boolean }
+ *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean, angle: number, light: boolean }
+ *   | { kind: "critical", at: Point, angle: number, seed: number, light: boolean }
  *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
- *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean }
+ *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean, light?: boolean }
  *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean }, light?:boolean }
  *   | { kind: "glow", at: Point, color?: string }
  *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, shiny?:boolean, nushi?:boolean }
  *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
  *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }
- *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number }
- *   | { kind: "shake", amplitude: number }
+ *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number, velocity?: number }
+ *   | { kind: "shake", amplitude: number, angle?: number }
  *   | { kind: "flash", peak: number }
  *   | { kind: "banner", text: string, color: string }
  *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
-/** @typedef {Extract<Effect, { kind: "strike" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
+/** @typedef {Extract<Effect, { kind: "strike" | "critical" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**
  * ある時刻の描き方。
  * @typedef {object} FxFrame
@@ -44,11 +45,14 @@ import { eventTimes, isShot } from "./fx-timing.js";
  */
 /**
  * 演出の管理を作る。reduced() が true のときは揺れ・フラッシュ・踏み込みを弱く短く、点滅を 1 回にする。
- * @param {{ reduced: () => boolean, off?: () => boolean, previewCritical?: boolean, visibility?: typeof visibleAt }} options
+ * @param {{ reduced: () => boolean, off?: () => boolean, visibility?: typeof visibleAt }} options
  */
 export function createFx(options) {
   /** @type {ReturnType<typeof createTimeline<Effect>>} */
   const timeline = createTimeline();
+  /** @type {ReturnType<typeof createTimeline<Effect>>} */
+  const actors = createTimeline();
+  const hitStop = createHitStop();
   /**
    * @template {{ duration: number, amplitude?: number, peak?: number, times?: number }} S
    * @param {S} spec
@@ -67,9 +71,8 @@ export function createFx(options) {
       if (!next.events.length) return;
       const visible = options.visibility?.(next) ?? (() => true);
       const light = options.reduced();
-      const crits = criticalHits(next, prev);
       const times = eventTimes(next.events);
-      let lastShake = -Infinity;
+      let lastCritical = -Infinity;
       next.events.forEach((e, i) => {
         if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash"].includes(e.kind)) return;
         if (e.kind === "attack" || e.kind === "throw" || e.kind === "guard" || e.kind === "counter") {
@@ -81,13 +84,16 @@ export function createFx(options) {
         /** @type {(effect: Effect, duration: number, delay?: number) => void} */
         const add = (effect, duration, delay = 0) => {
           if (light && (effect.kind === "burst" || effect.kind === "wave" || effect.kind === "shot")) effect.light = true;
-          timeline.add(effect, duration, now, { delay: start + delay, speed });
+          const track = effect.kind === "blink" || effect.kind === "lunge" ? actors : timeline;
+          track.add(effect, duration, now, { delay: start + delay, speed });
         };
-        /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point) => void} */
-        const bleed = (target, at, damage, from = at) => {
+        /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point, critical?: boolean) => void} */
+        const bleed = (target, at, damage, from = at, critical = false) => {
           const b = SKILL_FX.blood;
-          const count = Math.ceil(Math.min(b.max, b.base + damage * b.perDamage) * (options.reduced() ? b.reduced : 1));
-          add({ kind: "blood", at, dx: at.x - from.x, dy: at.y - from.y, color: bloodOf(next, prev, target), count, seed: at.x * 31 + at.y * 17 + next.turn * 7 + i }, b.duration, e.kind === "attack" || (e.kind === "damage" && e.again) ? hit - start : 0);
+          const count = Math.ceil(Math.min(b.max, b.base + damage * b.perDamage) * (light ? b.reduced : 1) * (critical ? CRITICAL_FX.blood.intensity : 1));
+          const duration = critical ? CRITICAL_FX.blood.duration : b.duration;
+          const velocity = critical ? CRITICAL_FX.particleVelocity : undefined;
+          add({ kind: "blood", at, dx: at.x - from.x, dy: at.y - from.y, color: bloodOf(next, prev, target), count, seed: at.x * 31 + at.y * 17 + next.turn * 7 + i, velocity }, duration, e.kind === "attack" || (e.kind === "damage" && e.again) ? hit - start : 0);
         };
         switch (e.kind) {
           case "attack": {
@@ -95,10 +101,26 @@ export function createFx(options) {
             add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
             const hitAt = hit - start;
             const look = e.skill ? lookOf(e.skill) : null;
-            const critical = e.hit && (options.previewCritical || crits.has(i));
-            const epic = epicWeaponOf(e, next, prev);
             if (look && isShot(e)) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
+            const angle = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x);
+            if (e.critical) {
+              const { duration } = tune(CRITICAL_FX);
+              const { stop, shake } = CRITICAL_FX;
+              const seed = e.to.x * 31 + e.to.y + next.turn * 7 + i;
+              if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from, true);
+              add({ kind: "critical", at: e.to, angle, seed, light }, duration, hitAt);
+              if (!light && hit - lastCritical >= stop + shake.duration) {
+                lastCritical = hit;
+                hitStop.add(now + hit / speed, stop / speed);
+                add({ kind: "shake", amplitude: shake.amplitude, angle }, shake.duration, hitAt + stop);
+              }
+              add({ kind: "blink", unit: e.target, times: 0, push: recoil(e.to, e.from, e.damage, light) }, tune(COMBAT.recoil).duration, hitAt);
+              const dealt = e.damage > 0;
+              add({ kind: "popup", at: e.to, critical: dealt, light, text: dealt ? FX_TEXT.damage(e.damage) : FX_TEXT.blocked, color: dealt ? damageColor(e.target, true) : FX_COLORS.miss }, duration, hitAt);
+              break;
+            }
+            const epic = epicWeaponOf(e, next, prev);
             if (epic) { // エピックの武器: 大きな赤い当たりが 2 つ重なり、輪が広がって画面が揺れる（GD 71 章）。スキルなら、その上にスキルの当たりも重ねる（GD 107 章）
               const red = epicLook(epic);
               const seed = e.to.x * 31 + e.to.y + i;
@@ -113,20 +135,14 @@ export function createFx(options) {
               }
             }
             if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
-            if (!look || critical) {
-              const slash = critical || e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
-              const angle = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x);
-              add({ kind: "strike", at: e.to, slash, angle, critical, light }, FX.strike.duration, hitAt);
-              if (critical && !epic && hit - lastShake >= COMBAT.shake.duration) {
-                lastShake = hit;
-                const shake = tune(COMBAT.shake);
-                add({ kind: "shake", amplitude: shake.amplitude }, shake.duration, hitAt);
-              }
+            if (!look) {
+              const slash = e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
+              add({ kind: "strike", at: e.to, slash, angle, light }, FX.strike.duration, hitAt);
             }
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: tune(FX.blink).times, push: recoil(e.to, e.from, e.damage, light) }, tune(COMBAT.recoil).duration, hitAt);
-            const color = damageColor(e.target, critical);
-            add({ kind: "popup", at: e.to, critical, text: e.damage > 0 ? FX_TEXT.damage(e.damage) : FX_TEXT.blocked, color: e.damage > 0 ? color : FX_COLORS.miss }, FX.popup.duration, hitAt);
+            const color = damageColor(e.target, false);
+            add({ kind: "popup", at: e.to, text: e.damage > 0 ? FX_TEXT.damage(e.damage) : FX_TEXT.blocked, color: e.damage > 0 ? color : FX_COLORS.miss }, FX.popup.duration, hitAt);
             break;
           }
           case "throw":
@@ -283,14 +299,16 @@ export function createFx(options) {
      * @returns {FxFrame}
      */
     frame(now) {
-      return frameOf(timeline.active(now));
+      return frameOf([...actors.active(hitStop.time(now)), ...timeline.active(now)]);
     },
+    /** @param {number} now @returns {number} ヒットストップを反映した盤面の描画時刻 */
+    boardTime: (now) => hitStop.time(now),
     /** @param {number} now @returns {boolean} 動いている演出があるか */
-    busy: (now) => timeline.busy(now),
+    busy: (now) => timeline.busy(now) || actors.busy(now),
     /** @param {number} now 現在時刻 @returns {number} 表示中の演出数 */
-    count: (now) => timeline.active(now).filter(a => a.data.kind !== "hold").length,
+    count: (now) => actors.active(hitStop.time(now)).length + timeline.active(now).filter(a => a.data.kind !== "hold").length,
     /** @param {number} now @returns {boolean} 終了画面を出すのを待っているか */
     holding: (now) => timeline.active(now).some((a) => a.data.kind === "hold"),
-    clear: () => timeline.clear(),
+    clear() { timeline.clear(); actors.clear(); hitStop.clear(); },
   };
 }

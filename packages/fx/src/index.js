@@ -2,3 +2,4 @@
 export { progress, easeOut, shakeOffset, flashAlpha, blinkOn, lungeOffset, popupState, particles, spray, glowState } from "./curves.js";
 export { createTimeline } from "./timeline.js";
 export { reduceMotion } from "./motion.js";
+export { impactOffset, createHitStop, drawTaper, drawSparks } from "./impact.js";

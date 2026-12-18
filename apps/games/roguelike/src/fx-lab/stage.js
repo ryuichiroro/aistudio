@@ -12,9 +12,24 @@ import { makePixelated } from "../ui/sprite-cache.js";
 /** @typedef {import("../ui/fx.js").FxFrame} FxFrame */
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
 /** @typedef {import("./scene.js").Actor} Actor */
+/** @typedef {{ x: number, y: number, width: number, height: number }} StageView */
 
 const { cell, width, height } = STAGE;
 const bare = { weapon: null, armor: null, accessory: null };
+/** @type {StageView} */
+const full = { x: 0, y: 0, width, height };
+
+/** 左右で同じ範囲を使い、駒と周囲の演出が見える大きさまで寄る。
+ * @param {readonly Actor[]} actors @returns {StageView} */
+export function compareView(actors) {
+  if (!actors.length) return full;
+  const margin = STAGE.compareMargin * cell;
+  const x = Math.max(0, Math.min(...actors.map(a => a.x * cell)) - margin);
+  const y = Math.max(0, Math.min(...actors.map(a => a.y * cell)) - margin);
+  const right = Math.min(width, Math.max(...actors.map(a => (a.x + a.size) * cell)) + margin);
+  const bottom = Math.min(height, Math.max(...actors.map(a => (a.y + a.size) * cell)) + margin);
+  return { x, y, width: right - x, height: bottom - y };
+}
 
 /** @param {HTMLCanvasElement} canvas */
 function surface(canvas) {
@@ -88,19 +103,31 @@ function effects(layer, frame, tuning) {
 export function createStage(canvas) {
   const ctx = surface(canvas);
   const layer = surface(document.createElement("canvas"));
+  let view = full;
   return {
+    /** @param {StageView} [area] マップ座標での表示範囲（px） */
+    resize(area = full) {
+      view = area;
+      if (canvas.width === area.width && canvas.height === area.height) return;
+      canvas.width = area.width;
+      canvas.height = area.height;
+      canvas.style.setProperty("--aspect", String(area.width / area.height));
+      canvas.style.setProperty("--columns", String(area.width / cell));
+      canvas.style.setProperty("--rows", String(area.height / cell));
+    },
     /** @param {{actors: readonly Actor[]}} scene @param {FxFrame} frame @param {Config} tuning
      * @param {number} elapsed 再生時刻（ms） @param {import("../data/hero-look.js").HeroLook} [lookId] @returns {number} 描いた粒の数 */
     draw(scene, frame, tuning, elapsed, lookId = HERO_LOOK.default) {
-      ctx.clearRect(0, 0, width, height);
+      ctx.clearRect(0, 0, view.width, view.height);
+      ctx.imageSmoothingEnabled = false;
       ctx.save();
-      ctx.translate(Math.round(frame.shake.x * cell * tuning.shake), Math.round(frame.shake.y * cell * tuning.shake));
+      ctx.translate(Math.round(frame.shake.x * cell * tuning.shake) - view.x, Math.round(frame.shake.y * cell * tuning.shake) - view.y);
       characters(ctx, scene.actors, frame, elapsed, lookId);
       const count = effects(layer, frame, tuning);
       ctx.globalAlpha = tuning.opacity;
       ctx.drawImage(layer.canvas, 0, 0);
       ctx.restore();
-      drawFlash(ctx, Math.min(1, frame.flash * tuning.glow * tuning.opacity), width, height);
+      drawFlash(ctx, Math.min(1, frame.flash * tuning.glow * tuning.opacity), view.width, view.height);
       return count;
     },
   };

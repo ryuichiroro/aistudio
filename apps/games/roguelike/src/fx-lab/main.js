@@ -7,7 +7,7 @@ import { TEXT, VIEW } from "../data/fx-lab/view.js";
 import { SKILL_ELEMENTS, lookOf } from "../data/skill-fx.js";
 import { buildScene, createSceneFx } from "./scene.js";
 import { createAudio } from "./audio.js";
-import { createStage } from "./stage.js";
+import { compareView, createStage } from "./stage.js";
 import { el, input, select, settings, notify } from "./settings.js";
 
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
@@ -16,6 +16,10 @@ for (const [key, value] of Object.entries({ ...COLOR, ...FONT })) document.docum
 const main = /** @type {HTMLElement} */ (document.querySelector("main"));
 main.innerHTML = VIEW;
 const stage = createStage(/** @type {HTMLCanvasElement} */ (document.querySelector("canvas")));
+const criticalStage = createStage(/** @type {HTMLCanvasElement} */ (document.querySelector("#critical-arena canvas")));
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+/** @param {ReturnType<typeof buildScene>} current */
+const previewFx = current => createSceneFx(current, select("quality").value, motion.matches);
 const audio = createAudio();
 const heroSelect = select("hero-look");
 for (const { id, name } of HERO_CHOICES) heroSelect.add(new Option(id + "　" + name, id));
@@ -23,7 +27,10 @@ heroSelect.onchange = () => draw();
 /** @type {Config} */
 let config = { ...DEFAULTS };
 let scene = buildScene(config);
-let fx = createSceneFx(scene, select("quality").value);
+let fx = previewFx(scene);
+/** @type {ReturnType<typeof buildScene> | null} */
+let comparison = null;
+let comparisonFx = fx;
 let elapsed = scene.duration * SAMPLE_RATIO;
 let running = false, last = 0, lastMetric = 0, frames = 0;
 /** @type {Mode} */
@@ -52,7 +59,7 @@ for (const k of new Set(CATALOG.map(s => s.kind))) kind.add(new Option(KINDS[k] 
 
 function highlight() {
   for (const button of catalog.querySelectorAll("button")) {
-    const active = button.value === config.skill;
+    const active = button.value === (comparison ? "" : config.skill);
     button.setAttribute("aria-pressed", String(active));
     if (active) button.scrollIntoView({ block: "nearest" });
   }
@@ -81,8 +88,9 @@ query.oninput = filter;
 kind.onchange = element.onchange = filter;
 
 function describe() {
-  const s = skill();
-  el("name").textContent = s.name;
+  const s = comparison ? CATALOG.find(s => !s.id) ?? CATALOG[0] : skill();
+  el("name").textContent = comparison ? TEXT.compare : s.name;
+  el("type").hidden = comparison !== null;
   el("type").textContent = KINDS[s.kind] ?? s.kind;
   el("desc").textContent = s.desc;
   el("cd").textContent = s.cooldown ? TEXT.cd + " " + s.cooldown + " " + TEXT.turns : "";
@@ -120,7 +128,9 @@ function draw() {
   const start = performance.now();
   const frame = fx.frame(elapsed);
   const actors = scene.actors.filter(a => a.defeatAt > elapsed);
-  const particles = stage.draw({ actors }, frame, config, elapsed, HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default);
+  const lookId = HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default;
+  let particles = stage.draw({ actors }, frame, config, fx.boardTime(elapsed), lookId);
+  if (comparison) particles += criticalStage.draw(comparison, comparisonFx.frame(elapsed), config, comparisonFx.boardTime(elapsed), lookId);
   const time = elapsed * config.duration;
   const end = scene.duration * config.duration;
   seek.max = String(end);
@@ -134,10 +144,19 @@ function draw() {
   el("end").textContent = (end / 1000).toFixed(3) + TEXT.sec;
   el("cost").textContent = (performance.now() - start).toFixed(2);
 }
-function rebuild() {
-  scene = buildScene(config);
-  fx = createSceneFx(scene, select("quality").value);
+function rebuild(compare = comparison !== null) {
+  scene = buildScene(compare ? { ...config, skill: "", result: "hit" } : config);
+  comparison = compare ? buildScene({ ...config, skill: "", result: "critical" }) : null;
+  const area = comparison ? compareView(scene.actors) : undefined;
+  stage.resize(area);
+  criticalStage.resize(area);
+  el("critical-arena").hidden = el("normal-label").hidden = !compare;
+  resetFx();
   describe();
+}
+function resetFx() {
+  fx = previewFx(scene);
+  if (comparison) comparisonFx = previewFx(comparison);
 }
 function pause() {
   running = false;
@@ -147,14 +166,14 @@ function pause() {
 }
 /** @param {number} pos */
 function jump(pos) {
-  if (pos < elapsed) fx = createSceneFx(scene, select("quality").value);
+  if (pos < elapsed) resetFx();
   elapsed = Math.min(scene.duration, Math.max(0,pos));
   pause();
   draw();
 }
 function resume() {
   if (config.sound) audio.unlock();
-  if (elapsed >= scene.duration) { elapsed = 0; fx = createSceneFx(scene, select("quality").value); }
+  if (elapsed >= scene.duration) { elapsed = 0; resetFx(); }
   if (config.sound && elapsed === 0) audio.play(scene, -1, 0);
   last = lastMetric = performance.now();
   frames = 0;
@@ -163,7 +182,7 @@ function resume() {
   draw();
 }
 /** @param {Mode} next */
-function play(next) {
+function play(next, compare = false) {
   mode = next;
   if (mode === "cycle" || mode === "random") {
     query.value = kind.value = element.value = "";
@@ -172,7 +191,7 @@ function play(next) {
   }
   audio.stop();
   sync();
-  rebuild();
+  rebuild(compare);
   elapsed = 0;
   resume();
 }
@@ -185,7 +204,7 @@ function advance() {
     config.skill = CATALOG[(index + step) % CATALOG.length].id;
     if (!config.color) input("color").value = lookOf(config.skill).colors[0];
     rebuild();
-  } else fx = createSceneFx(scene, select("quality").value);
+  } else resetFx();
   elapsed = 0;
   if (config.sound) audio.play(scene, -1, 0);
 }
@@ -208,6 +227,7 @@ function tick(now) {
 }
 
 el("play").onclick = () => play("single");
+el("compare-critical").onclick = () => play("single", true);
 el("pause").onclick = () => running ? pause() : resume();
 el("step").onclick = () => jump(elapsed + FRAME_MS / config.duration);
 el("reset").onclick = () => { mode = "single"; jump(0); };
@@ -230,7 +250,7 @@ for (const key of Object.keys(DEFAULTS)) {
       else draw();
     } else {
       const fraction = elapsed / scene.duration;
-      rebuild();
+      rebuild(key !== "result" && comparison !== null);
       if (running) { elapsed = 0; if (config.sound) audio.play(scene, -1, 0); }
       else jump(scene.duration * (fraction >= 1 ? SAMPLE_RATIO : fraction));
     }
@@ -239,8 +259,9 @@ for (const key of Object.keys(DEFAULTS)) {
 }
 el("original").onclick = () => { config.color = ""; sync(); draw(); };
 el("restore").onclick = () => {
-  for (const k of Object.keys(RANGES)) Object.assign(config, { [k]: 1 });
-  config.color = "";
+  const rangeKeys = /** @type {(keyof typeof RANGES)[]} */ (Object.keys(RANGES));
+  for (const key of rangeKeys) config[key] = DEFAULTS[key];
+  config.color = DEFAULTS.color;
   config.sound = DEFAULTS.sound;
   audio.stop();
   sync(); draw(); notify(TEXT.reset);
@@ -249,10 +270,11 @@ settings(() => config, c => {
   config = { ...c };
   mode = "single";
   query.value = kind.value = element.value = "";
-  filter(); sync(); rebuild(); jump(scene.duration * SAMPLE_RATIO);
+  filter(); sync(); rebuild(false); jump(scene.duration * SAMPLE_RATIO);
 }, pause);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 filter(); sync(); describe(); state(); draw();
 requestAnimationFrame(tick);
 
-select("quality").onchange = () => play("single");
+select("quality").onchange = () => play("single", comparison !== null);
+motion.addEventListener("change", () => { resetFx(); draw(); });

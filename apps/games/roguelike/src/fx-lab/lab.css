@@ -48,9 +48,14 @@ aside { display:flex; flex-direction:column }
 #status { color:var(--accent); font-size:12px }
 #status.live { color:var(--success) }
 .arena { position:relative; overflow:hidden; background:radial-gradient(ellipse,color-mix(in srgb,var(--cold) 10%,var(--background)),var(--background) 80%); border-block:1px solid var(--line); display:grid; place-items:center; container-type:size }
-canvas { width:min(100cqw,150cqh); height:auto; position:absolute; image-rendering:pixelated;
+.arenas { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
+.arena[hidden] { display:none }
+.arena+.arena { border-inline-start:1px solid var(--line) }
+.arena-label { position:absolute; top:10px; left:10px; padding:4px 8px; border-radius:4px; background:var(--overlay); color:var(--text); font-size:12px }
+#critical-arena .arena-label { color:var(--accent) }
+canvas { width:min(100cqw,calc(var(--aspect,1.5) * 100cqh)); height:auto; position:absolute; image-rendering:pixelated;
   background-image:linear-gradient(to bottom,var(--line) 1px,transparent 1px),linear-gradient(to right,var(--line) 1px,transparent 1px);
-  background-size:calc(100% / 15) 10%; outline:1px solid var(--line) }
+  background-size:calc(100% / var(--columns,15)) calc(100% / var(--rows,10)); outline:1px solid var(--line) }
 .legend,#frame,#warning { position:absolute; left:12px; bottom:10px; font-size:12px; padding:4px 8px; border-radius:4px; background:var(--overlay); pointer-events:none }
 .legend b { color:var(--muted); padding:0 4px }
 #a-name { color:var(--cold) }

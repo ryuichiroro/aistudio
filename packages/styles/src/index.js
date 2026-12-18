@@ -12,6 +12,7 @@ export const COLOR = Object.freeze({
   surface: "#1e2230",
   border: "#3a4054",
   text: "#c9ccd6",
+  white: "#fff9ea",
   muted: "#7a7f8c",
   accent: "#ffd36b",
   danger: "#ff6b6b",

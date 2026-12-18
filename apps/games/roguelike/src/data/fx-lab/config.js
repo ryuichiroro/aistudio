@@ -3,7 +3,7 @@ import { SPECIES } from "../monsters.js";
 import { SKILLS } from "../skills.js";
 import { DIRECTIONS } from "@kit/grid";
 
-export const STAGE = Object.freeze({ cell: 64, width: 960, height: 640 });
+export const STAGE = Object.freeze({ cell: 64, width: 960, height: 640, compareMargin: 2 });
 export const FRAME_MS = 1000 / 60;
 export const SAMPLE_RATIO = 0.47;
 export const NOTIFY_MS = 2400;
@@ -34,7 +34,7 @@ const ids = new Set(Object.values(GROUPS).flat().map(a => a.id));
 export const DEFAULTS = Object.freeze({
   attacker: "player", target: "enemy:ooguro", skill: "frostlance", result: "auto",
   amount: 128, targets: 1, distance: 4, direction: "e", formation: "row",
-  size: 1, glow: 1, opacity: 1, duration: 1, count: 1, velocity: 1, shake: 1, color: "", sound: false, speed: 1,
+  size: 1, glow: 1, opacity: 1, duration: 1, count: 1, velocity: 3, shake: 1, color: "", sound: false, speed: 1,
 });
 /** [下限, 上限, 刻み, 表示名] @satisfies {Record<string,[number,number,number,string]>} */
 export const RANGES = {
