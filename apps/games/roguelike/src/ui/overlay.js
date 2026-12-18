@@ -9,6 +9,7 @@ import { EAT_ALLY } from "../data/rules.js";
 import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
+import { withoutBuff } from "./card-model.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
@@ -85,7 +86,7 @@ export function createOverlay(onUi, tooltip) {
     main.style.flex = `1 1 ${size.freshMin}px`;
     const list = document.createElement("div");
     Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
-    list.append(...allies.map((a) => createMonsterCard(a, tooltip, { rival: fresh, compact: true, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
+    list.append(...allies.map((a) => createMonsterCard(withoutBuff(a), tooltip, { rival: fresh, compact: true, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
     cards.append(main, list);
     return cards;
   };

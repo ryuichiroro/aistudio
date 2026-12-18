@@ -41,6 +41,15 @@ function diff(mine, other) {
 }
 
 /**
+ * 入れ替えの比較に使う仲間: スキルの一時的な能力アップ・ダウンを外したもの（新しい仲間と同じ条件で比べる）。元の仲間は変えない。
+ * @param {Ally} ally
+ * @returns {Ally}
+ */
+export function withoutBuff(ally) {
+  return { ...ally, buff: null };
+}
+
+/**
  * 仲間（か、申し出から作った新しい仲間）のカードの中身を作る。能力値は装備と能力アップを含み、HP は最大値で比べる。
  * @param {Ally} ally
  * @param {Ally} [rival] 比べる相手（新しい仲間）。なければ印を付けない

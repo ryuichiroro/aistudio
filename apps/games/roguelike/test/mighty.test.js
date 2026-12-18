@@ -12,7 +12,7 @@ import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../src/data/skills.js";
 import { SFX } from "../src/data/sound.js";
 import { cardGlow, drawCrown, isCrowned, isMighty } from "../src/ui/rank-aura.js";
-import { cardModel } from "../src/ui/card-model.js";
+import { cardModel, withoutBuff } from "../src/ui/card-model.js";
 import { soundCues } from "../src/ui/sound-cues.js";
 import { fromAscii } from "./helpers.js";
 
@@ -121,4 +121,16 @@ test("ランク S の中ボスだけが派手なオーラ: 仲間になっても
   for (const reduced of [false, true]) drawCrown(ctx, 0, 0, 64, 4, 1234, reduced);
   assert.ok(calls.includes("arc") && calls.includes("fill"));
   assert.equal(calls.filter((c) => c === "save").length, calls.filter((c) => c === "restore").length);
+});
+
+test("入れ替えの比較: スキルの一時的な能力アップ・ダウンを含めず、元の仲間は変えない", () => {
+  const s = lair(UNIQUE_MIDBOSSES[0].species);
+  const ally = { ...s.monsters[0], equipment: {}, buff: null };
+  const plain = cardModel(/** @type {any} */ (ally));
+  for (const mult of [1.5, 0.5]) {
+    const buffed = /** @type {any} */ ({ ...ally, buff: { atk: mult, def: mult, turns: 5 } });
+    assert.notDeepEqual(cardModel(buffed).stats, plain.stats, "ステータス画面は込みの値");
+    assert.deepEqual(cardModel(withoutBuff(buffed)), plain);
+    assert.equal(buffed.buff.turns, 5);
+  }
 });

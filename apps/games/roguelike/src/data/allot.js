@@ -28,7 +28,6 @@ export const ALLOT_TEXT = Object.freeze({
   step: (stat, up) => `${STAT_NAMES[stat]}を 1 ポイント${up ? "増やす" : "減らす"}`,
   apply: "反映する",
   later: "あとで振る{（Enter / Esc）}",
-  reset: "仮の分を戻す",
   auto: "おまかせ",
   /** 状態の欄の、Lv の横の印 @param {number} left */
   badge: (left) => `＋${left}`,

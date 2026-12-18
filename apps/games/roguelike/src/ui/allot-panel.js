@@ -39,7 +39,6 @@ export function createAllotPanel(state, plan, onUi) {
   Object.assign(actions.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
   actions.append(
     button(T.apply, ready, () => onUi({ type: "allotApply" })),
-    button(T.reset, ready, () => set({})),
     button(T.auto, Object.keys(auto).length > 0, () => set(addAllot(plan, auto))),
   );
   el.append(title, note, grid, actions);
