@@ -27,7 +27,11 @@ export function createMusicSheet() {
     b.type = "button";
     b.textContent = label;
     Object.assign(b.style, { font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.buttonRadius}px`, padding: "4px 10px", cursor: "pointer" });
-    b.addEventListener("click", () => { sound.unlock(); onClick(); });
+    b.addEventListener("click", () => {
+      sound.unlock();
+      onClick();
+      for (const o of row.children) if (o instanceof HTMLElement) o.style.borderColor = o === b ? THEME.accent : THEME.border; // 流している曲に印
+    });
     return b;
   };
   row.append(

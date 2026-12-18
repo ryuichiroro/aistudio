@@ -6,15 +6,15 @@
 
 /** 楽器の形（音量は曲で決める） @type {Readonly<Record<string, Readonly<Omit<TrackSpec, "notes">>>>} */
 export const VOICES = Object.freeze({
-  reed: Object.freeze({ wave: "square", cutoff: 2600, attack: 0.012, decay: 0.35, sustain: 0.6, release: 0.12, vibrato: 9, echo: 0.28, pan: -0.08 }), // 主旋律。やわらかい管
-  flute: Object.freeze({ wave: "triangle", cutoff: 4200, attack: 0.03, decay: 0.4, sustain: 0.75, release: 0.18, vibrato: 12, echo: 0.35, pan: -0.08 }), // 静かな曲の主旋律
-  brass: Object.freeze({ wave: "sawtooth", cutoff: 2300, attack: 0.02, decay: 0.3, sustain: 0.7, release: 0.1, vibrato: 7, detune: 6, echo: 0.2, pan: -0.06 }), // 戦いの主旋律
+  reed: Object.freeze({ wave: "square", cutoff: 4800, attack: 0.004, decay: 0.22, sustain: 0.6, release: 0.06, vibrato: 6, echo: 0.16, pan: -0.08 }), // 主旋律。張りのある管
+  flute: Object.freeze({ wave: "triangle", cutoff: 7000, attack: 0.008, decay: 0.3, sustain: 0.7, release: 0.1, vibrato: 8, detune: 4, echo: 0.22, pan: -0.08 }), // 澄んだ曲の主旋律
+  brass: Object.freeze({ wave: "sawtooth", cutoff: 4200, attack: 0.007, decay: 0.2, sustain: 0.68, release: 0.06, vibrato: 6, detune: 8, echo: 0.12, pan: -0.06 }), // 戦いの主旋律
   bell: Object.freeze({ wave: "sine", attack: 0.004, decay: 0.5, sustain: 0.12, release: 0.5, echo: 0.45, pan: 0.3 }), // 澄んだ分散和音
-  harp: Object.freeze({ wave: "triangle", cutoff: 3600, attack: 0.004, decay: 0.28, sustain: 0.15, release: 0.25, echo: 0.3, pan: 0.32 }), // はじく伴奏
-  pluck: Object.freeze({ wave: "square", cutoff: 1700, attack: 0.004, decay: 0.14, sustain: 0.2, release: 0.08, echo: 0.15, pan: 0.35 }), // 戦いの刻み
-  strings: Object.freeze({ wave: "sawtooth", cutoff: 1200, attack: 0.09, decay: 0.5, sustain: 0.8, release: 0.3, detune: 8, echo: 0.3, pan: -0.35 }), // 広がる対の声
-  bass: Object.freeze({ wave: "triangle", attack: 0.006, decay: 0.3, sustain: 0.6, release: 0.06 }),
-  drive: Object.freeze({ wave: "sawtooth", cutoff: 620, attack: 0.005, decay: 0.18, sustain: 0.5, release: 0.05 }), // 唸る低音
+  harp: Object.freeze({ wave: "triangle", cutoff: 6000, attack: 0.003, decay: 0.2, sustain: 0.15, release: 0.12, echo: 0.18, pan: 0.32 }), // はじく伴奏
+  pluck: Object.freeze({ wave: "square", cutoff: 3200, attack: 0.003, decay: 0.11, sustain: 0.22, release: 0.05, echo: 0.1, pan: 0.35 }), // 戦いの刻み
+  strings: Object.freeze({ wave: "sawtooth", cutoff: 2000, attack: 0.03, decay: 0.4, sustain: 0.75, release: 0.15, detune: 9, echo: 0.18, pan: -0.35 }), // 広がる対の声
+  bass: Object.freeze({ wave: "triangle", attack: 0.004, decay: 0.2, sustain: 0.55, release: 0.04 }),
+  drive: Object.freeze({ wave: "sawtooth", cutoff: 1100, attack: 0.003, decay: 0.14, sustain: 0.5, release: 0.03 }), // 唸る低音
   kit: Object.freeze({ wave: "drum" }),
   hat: Object.freeze({ wave: "drum", pan: 0.15 }),
 });

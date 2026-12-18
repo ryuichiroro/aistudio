@@ -9,7 +9,7 @@ import { MORE_NORMAL_SONGS } from "./normal2.js";
 
 /** 石の回廊（イ短調、歩く速さ） @type {Song} */
 const corridor = compose({
-  bpm: 110,
+  bpm: 132,
   chords: "Am G | Am F | C E | Am | Am G | Am F | C E | Am | F | G | C | Am | Dm | Am | Dm E | E",
   lead: {
     voice: "reed", volume: 0.5,
@@ -21,12 +21,12 @@ const corridor = compose({
   ...BACKING.walk,
 });
 
-/** 地下の泉（ニ調のドリア、ゆったり） @type {Song} */
+/** 地下の泉（ニ調のドリア、流れるように） @type {Song} */
 const spring = compose({
-  bpm: 92,
+  bpm: 118,
   chords: "Dm C | Dm C | Dm F | G Dm | Dm C | Dm C | Dm F | G Dm | F | C | G | Dm | F | C | G | Am",
   lead: {
-    voice: "flute", volume: 0.75,
+    voice: "reed", volume: 0.46,
     notes: "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:4 A5:8 | "
       + "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:2 E5:2 D5:8 | "
       + "C6:6 A5:2 F5:4 A5:4 | G5:6 E5:2 C5:4 E5:4 | D5:4 G5:4 B5:6 A5:2 | A5:8 F5:4 D5:4 | "
@@ -37,7 +37,7 @@ const spring = compose({
 
 /** 風の抜け道（ホ短調、軽快） @type {Song} */
 const draft = compose({
-  bpm: 132,
+  bpm: 148,
   chords: "Em C | Em Am | Am D | Em | Em C | Em Am | Am D | Em | C | D | G | Em | C | D | Am | B",
   lead: {
     voice: "reed", volume: 0.46,
@@ -49,12 +49,12 @@ const draft = compose({
   ...BACKING.run,
 });
 
-/** 眠る遺跡（ト短調、静か） @type {Song} */
+/** 眠る遺跡（ト短調、忍び寄る足どり） @type {Song} */
 const ruins = compose({
-  bpm: 80,
+  bpm: 108,
   chords: "Gm | Gm | Eb Cm | D7 Gm | Gm | Gm | Eb Cm | D7 Gm | Eb | Bb | Cm | Gm | Eb | F | Cm | D7",
   lead: {
-    voice: "flute", volume: 0.75,
+    voice: "flute", volume: 0.5,
     notes: "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 F#4:4 G4:8 | "
       + "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 C5:4 Bb4:4 G4:4 | "
       + "G4:4 Bb4:4 Eb5:8 | D5:6 C5:2 Bb4:4 F4:4 | Eb5:6 D5:2 C5:4 G4:4 | Bb4:4 A4:4 G4:8 | "
@@ -65,10 +65,10 @@ const ruins = compose({
 
 /** 水晶のきらめき（ロ短調、澄んだ分散和音） @type {Song} */
 const crystal = compose({
-  bpm: 100,
+  bpm: 126,
   chords: "Bm | G | Em | F#7 | Bm | G | Em | F#7 | G | A | Bm | F#m | G | A | Em | F#7",
   lead: {
-    voice: "flute", volume: 0.6,
+    voice: "flute", volume: 0.46,
     notes: "F#5:6 E5:2 D5:4 B4:4 | B4:4 D5:4 G5:8 | G5:6 F#5:2 E5:4 B4:4 | C#5:4 E5:4 F#5:8 | "
       + "F#5:6 E5:2 D5:4 B4:4 | B4:4 D5:4 G5:8 | G5:6 F#5:2 E5:4 B4:4 | C#6:6 A#5:2 F#5:8 | "
       + "B5:8 A5:4 G5:4 | A5:6 C#6:2 E5:8 | D6:6 C#6:2 B5:4 F#5:4 | A5:8 C#5:4 F#5:4 | "
@@ -79,7 +79,7 @@ const crystal = compose({
 
 /** 灼ける裂け目（ハ短調、速く激しい） @type {Song} */
 const ember = compose({
-  bpm: 150,
+  bpm: 166,
   chords: "Cm G | Fm G | Cm Fm | Cm G | Cm G | Fm G | Cm Fm | G Cm | Ab | Bb | Cm | Cm | Fm | Cm | Ab | G",
   lead: {
     voice: "brass", volume: 0.42,
@@ -93,7 +93,7 @@ const ember = compose({
 
 /** 木漏れ日の小径（ト長調、明るく歩く。苔むす洞の 2 曲目） @type {Song} */
 const grove = compose({
-  bpm: 100,
+  bpm: 126,
   chords: "G | C D | G C | D G | G | C D | G C | D G | Em | Bm | C | G | Em | Am | C | D",
   lead: {
     voice: "reed", volume: 0.48,
@@ -105,12 +105,12 @@ const grove = compose({
   ...BACKING.walk,
 });
 
-/** 満ち引きの間（ホ短調、波のようにゆっくり。沈みの遺跡の 2 曲目） @type {Song} */
+/** 満ち引きの間（ホ短調、寄せては返す波。沈みの遺跡の 2 曲目） @type {Song} */
 const tide = compose({
-  bpm: 84,
+  bpm: 114,
   chords: "Em | C G | Em G | B Em | Em | C G | Em G | B Em | G | D | Am | Em | C | D | Am | B",
   lead: {
-    voice: "flute", volume: 0.75,
+    voice: "reed", volume: 0.46,
     notes: "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 D#5:4 E5:8 | "
       + "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 B4:4 E5:8 | "
       + "B5:6 A5:2 G5:4 D5:4 | F#5:6 E5:2 D5:4 A5:4 | C6:6 B5:2 A5:4 E5:4 | G5:4 F#5:4 E5:8 | "
@@ -121,7 +121,7 @@ const tide = compose({
 
 /** きらめく鉱脈（ロ短調、細かな分散和音。水晶の坑道の 2 曲目） @type {Song} */
 const glimmer = compose({
-  bpm: 120,
+  bpm: 138,
   chords: "Bm G | A F#m | G Em | F#7 | Bm G | A F#m | G Em | F#7 Bm | G | A | F#m | Bm | G | A | Em | F#7",
   lead: {
     voice: "reed", volume: 0.44,

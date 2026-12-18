@@ -204,10 +204,10 @@ test("曲の組み立て: 和音の音を名前にし、型を当てる。半分
   assert.throws(() => chordNote("H", 1, 2));
 });
 
-test("どの曲も 1 周 20〜50 秒で、どのトラックも小節（16 ステップ）にそろう。太鼓は太鼓のトラックだけ", () => {
+test("どの曲も 1 周 18〜50 秒で、どのトラックも小節（16 ステップ）にそろう。太鼓は太鼓のトラックだけ", () => {
   for (const [id, song] of Object.entries({ ...NORMAL_SONGS, ...BOSS_SONGS })) {
     const ms = songMs(song);
-    assert.ok(ms >= 20000 && ms <= 50000, `${id} ${ms}`);
+    assert.ok(ms >= 18000 && ms <= 50000, `${id} ${ms}`);
     for (const t of song.tracks) {
       for (const bar of t.notes.split("|")) assert.equal(16 % parseTrack(bar).length, 0, `${id} ${bar}`);
       for (const n of parseTrack(t.notes).notes) assert.equal(n.drum !== undefined, t.wave === "drum", id);

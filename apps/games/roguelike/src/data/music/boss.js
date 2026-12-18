@@ -7,7 +7,7 @@ import { BACKING } from "./backing.js";
 
 /** 鉄の主（ハ短調、速い） @type {Song} */
 const ironLord = compose({
-  bpm: 150,
+  bpm: 166,
   chords: "Cm | Cm | Ab Bb | Eb G | Cm | Cm | Ab Bb | G Cm | Ab | Eb | Fm | G | Ab | Bb | Cm | G",
   lead: {
     voice: "brass", volume: 0.42,
@@ -21,7 +21,7 @@ const ironLord = compose({
 
 /** 最下層の鼓動（ニ調のフリギア、重い） @type {Song} */
 const deepPulse = compose({
-  bpm: 140,
+  bpm: 156,
   chords: "Dm | Dm Gm | Gm Cm | Dm | Dm | Dm Gm | Gm Cm | Eb Dm | Eb | Dm | Eb | Dm | Gm | Cm | Bb | A7",
   lead: {
     voice: "brass", volume: 0.42,
@@ -35,7 +35,7 @@ const deepPulse = compose({
 
 /** 吹きすさぶ羽（ホ短調、跳ねる 6 連の風） @type {Song} */
 const galeSong = compose({
-  bpm: 156,
+  bpm: 168,
   chords: "Em | Em G | C Em | Am Em | Em | Em G | C Em | B Em | C | D | G | Em | Am | Em | C | B",
   lead: {
     voice: "reed", volume: 0.46,
@@ -49,7 +49,7 @@ const galeSong = compose({
 
 /** 羽ばたく主（ト短調、速く明るい刻み） @type {Song} */
 const wingSong = compose({
-  bpm: 168,
+  bpm: 176,
   chords: "Gm Cm | F7 Bb | Eb D7 | Cm D7 | Gm Cm | F7 Bb | Eb D7 | D7 Gm | Eb | F | Bb | Gm | Eb | Cm | Cm | D7",
   lead: {
     voice: "reed", volume: 0.46,
@@ -61,9 +61,9 @@ const wingSong = compose({
   ...BACKING.rush,
 });
 
-/** 煤の舞（イ短調、遅く引きずる） @type {Song} */
+/** 煤の舞（イ短調、足を引きずる踊り） @type {Song} */
 const sootDance = compose({
-  bpm: 112,
+  bpm: 138,
   chords: "Am | Am | Am | E Am | Am | Am | Am | E Am | F | C | Dm | Am | Bb | Am | Dm | E",
   lead: {
     voice: "reed", volume: 0.48,
@@ -77,7 +77,7 @@ const sootDance = compose({
 
 /** 満ちる潮（嬰ヘ短調、うねる低音と寄せては返す旋律） @type {Song} */
 const abyssTide = compose({
-  bpm: 132,
+  bpm: 152,
   chords: "F#m D | Bm E | A D | Bm F#m | F#m D | Bm E | A D | C#7 F#m | D | E | C#m | F#m | D | E | Bm | C#7",
   lead: {
     voice: "brass", volume: 0.42,
@@ -91,7 +91,7 @@ const abyssTide = compose({
 
 /** 大物の影（イ短調、速く鳴りやまない警報。ぬしがいる階で流す。GD 32 章） @type {Song} */
 const nushiAlarm = compose({
-  bpm: 176,
+  bpm: 184,
   chords: "Am | Am | F C | E | Am | Am | F C | E Am | Dm | Am | Bb | E | F | Dm | Bb | E",
   lead: {
     voice: "reed", volume: 0.46,
@@ -105,7 +105,7 @@ const nushiAlarm = compose({
 
 /** 門番の足音（中ボスと戦っている間。ホ短調。突き刺す出だし、刻み続ける低音、3・3・2 の太鼓、途中で明るく開ける決戦の曲） @type {Song} */
 const gatekeeper = dress({
-  bpm: 168,
+  bpm: 176,
   tracks: [
     { wave: "square", volume: 0.42, notes: "E5:3 E5:3 E5:2 G5:3 E5:3 D5:2 | E5:3 E5:3 E5:2 B5:4 r:4 | E5:2 G5:2 B5:6 A5:2 G5:2 F#5:2 | G5:6 E5:2 C5:4 E5:4 | F#5:2 A5:2 D6:6 C6:2 B5:2 A5:2 | B5:8 G5:4 E5:4 | E5:2 G5:2 B5:6 C6:2 B5:2 A5:2 | G5:4 C6:4 E6:6 D6:2 | C6:4 A5:4 E5:2 A5:2 C6:4 | B5:6 A5:2 F#5:4 D#5:4 | D5:4 G5:4 B5:8 | A5:6 G5:2 F#5:4 D5:4 | E5:4 G5:4 C6:6 B5:2 | B5:4 A5:2 G5:2 D5:8 | C6:6 B5:2 A5:4 E5:4 | B5:6 A5:2 G5:4 E5:4 | G5:2 A5:2 B5:2 C6:2 D6:2 C6:2 B5:2 A5:2 | F#5:4 A5:4 D6:8 | D#5 F#5 B5 F#5 D#5 F#5 B5 F#5 A5:3 B5:3 C6:2 | B5:3 A5:3 F#5:2 D#5:4 B4:4" },
     { wave: "sawtooth", volume: 0.17, notes: "G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | C5:3 C5:3 C5:2 r:4 C5:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4 | B4:3 B4:3 B4:2 r:4 B4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | B4:3 B4:3 B4:2 r:4 B4:4 | C5:3 C5:3 C5:2 r:4 C5:4 | G4:3 G4:3 G4:2 r:4 G4:4 | E4:3 E4:3 E4:2 r:4 E4:4 | F#4:3 F#4:3 F#4:2 r:4 F#4:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4 | D#4:3 D#4:3 D#4:2 r:4 D#4:4" },

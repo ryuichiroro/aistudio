@@ -26,6 +26,7 @@
   <!-- importmap:end -->
   <script type="module">
     if (location.hash === "#design") await import("./src/ui/hero-preview.js");
+    else if (location.search === "?music") await import("./src/ui/music-page.js");
     else await import("./src/ui/sprite-sheet.js");
   </script>
 </head>

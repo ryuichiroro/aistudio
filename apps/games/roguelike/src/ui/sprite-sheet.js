@@ -4,7 +4,7 @@ import { THEMES, lookCount, themeById, themeKey } from "../data/themes/index.js"
 import { STAIRS } from "../data/sprites/tiles.js";
 import { TILE } from "../data/dungeon.js";
 import { themeTileLayers } from "./scenery.js";
-import { createMusicSheet } from "./music-sheet.js";
+import { MUSIC_SHEET } from "../data/sound.js";
 import { createCompareSheet } from "./compare-sheet.js";
 import { SPECIES } from "../data/monsters.js";
 import { nushiLook } from "./nushi-look.js";
@@ -182,9 +182,12 @@ function themeSection(t) {
   ]);
 }
 
+const musicLink = Object.assign(document.createElement("a"), { href: "?music", textContent: MUSIC_SHEET.title }); // 曲の試聴は軽い別ページ（GD 168 章）
+musicLink.style.color = THEME.accent;
+
 root.replaceChildren(
   h1,
-  createMusicSheet(),
+  musicLink,
   createCompareSheet(),
   ...THEMES.flatMap((t) => Array.from({ length: lookCount(t.id) }, (_, i) => themeSection(themeById(themeKey(t.id, i))))),
   section(T.tiles, tileItems),
