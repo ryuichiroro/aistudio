@@ -10,7 +10,7 @@ export const NOTIFY_MS = 2400;
 export const METRIC_MS = 400;
 export const STORE_KEY = "roguelike.dev.fx-lab.presets";
 export const SPEEDS = [0.1, 0.25, 0.5, 1, 1.5, 2, 3];
-export const RESULTS = { auto: "技に合わせる", hit: "通常ヒット", critical: "クリティカル", venom: "毒ダメージ", miss: "ミス", blocked: "無効", defeat: "撃破", heal: "回復", blast: "大ボスの範囲攻撃" };
+export const RESULTS = { auto: "技に合わせる", hit: "通常ヒット", critical: "クリティカル", venom: "毒ダメージ", miss: "ミス", blocked: "無効", defeat: "撃破", heal: "回復", boost: "強化", weaken: "弱体", blast: "大ボスの範囲攻撃" };
 export const FORMS = { row: "横並び", line: "縦列", fan: "扇形" };
 export const DIRS = Object.fromEntries(DIRECTIONS.map((d, i) => [d, ["↑ 上", "↗ 右上", "→ 右", "↘ 右下", "↓ 下", "↙ 左下", "← 左", "↖ 左上"][i]]));
 /** @type {Record<string,string>} */

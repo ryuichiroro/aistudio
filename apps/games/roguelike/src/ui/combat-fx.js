@@ -1,3 +1,7 @@
+import { centerOf } from "../core/body.js";
+import { speciesById } from "../data/monsters.js";
+import { BLOOD_COLORS } from "../data/skill-fx.js";
+import { lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
 import { MESSAGES } from "../data/messages.js";
 import { COMBAT, FX_COLORS } from "../data/fx.js";
 import { heroName } from "../core/hero-name.js";
@@ -89,4 +93,51 @@ export function stackLabels(frame) {
     occupied.push({ x, y, w });
     frame.overlays.push({ ...o, effect: { ...e, lane: e.at.y - y } });
   }
+}
+
+/**
+ * 駒の今の位置。いなければ null。
+ * @param {State} state
+ * @param {Ref} unit
+ * @returns {Point | null}
+ */
+export function unitAt(state, unit) {
+  if (unit === "player") return state.player;
+  const u = state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit);
+  return u ? centerOf(u) : null;
+}
+/**
+ * 血しぶきの色（系統ごと）。このターンに倒れた者は前の state から探す。
+ * @param {State} next
+ * @param {State} prev
+ * @param {Ref} unit
+ * @returns {string}
+ */
+export function bloodOf(next, prev, unit) {
+  const found = [...next.monsters, ...next.allies, ...prev.monsters, ...prev.allies].find((u) => u.id === unit);
+  return BLOOD_COLORS[unit === "player" || !found ? "player" : speciesById(found.species).lineage];
+}
+
+/** 現在の描画指示を組み立てる。 @param {readonly {data:import("./fx.js").Effect,t:number}[]} active */
+export function frameOf(active) {
+  /** @type {import("./fx.js").FxFrame} */
+  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, overlays: [], banner: null };
+  for (const { data: e, t } of active) {
+    switch (e.kind) {
+      case "lunge": out.offsets[String(e.unit)] = lungeOffset(t, e.dx, e.dy, e.amplitude); break;
+      case "blink":
+        if (e.push) {
+          const k = Math.sin(Math.sqrt(t) * Math.PI) * (1 - t);
+          out.recoil[String(e.unit)] = { x: e.push.x * k, y: e.push.y * k };
+        }
+        if (blinkOn(t, e.times)) out.blinks[String(e.unit)] = true; break;
+      case "shake": { const s = shakeOffset(t, e.amplitude); out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y }; break; }
+      case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
+      case "banner": out.banner = { text: e.text, t, color: e.color }; break;
+      case "hold": break;
+      default: out.overlays.push({ effect: e, t });
+    }
+  }
+  stackLabels(out);
+  return out;
 }

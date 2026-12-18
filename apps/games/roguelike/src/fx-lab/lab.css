@@ -34,7 +34,7 @@ aside { display:flex; flex-direction:column }
 .actor { margin:0 0 8px; font-size:13px; color:var(--dim) }
 .actor span { min-width:44px }
 .divider,.detail { border-top:1px solid var(--border); padding-top:15px; margin-top:10px }
-#query,#kind { margin-bottom:8px }
+#query,#element,#kind { margin-bottom:8px }
 #catalog,.right { overflow:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent }
 #catalog { margin:2px -6px 0; padding:0 3px; flex:1 }
 #catalog button { width:100%; display:flex; align-items:center; text-align:left; padding:9px 8px; border:0; font-weight:500; gap:8px; margin-bottom:1px }

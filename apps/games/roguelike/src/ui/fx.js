@@ -1,15 +1,13 @@
-import { criticalHits, damageColor, recoil, stackLabels, visibleAt } from "./combat-fx.js";
+import { SUPPORT, ELEMENT_FX } from "../data/element-fx.js";
+import { criticalHits, damageColor, recoil, frameOf, unitAt, bloodOf, visibleAt } from "./combat-fx.js";
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
-import { createTimeline, reduceMotion, lungeOffset, shakeOffset, flashAlpha, blinkOn } from "@kit/fx";
+import { createTimeline, reduceMotion } from "@kit/fx";
 import { FX, COMBAT, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
 import { skillById } from "../data/skills.js";
-import { BLOOD_COLORS, ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
-import { centerOf } from "../core/body.js";
-import { speciesById } from "../data/monsters.js";
+import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
 import { eventTimes, isShot } from "./fx-timing.js";
-
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -23,9 +21,9 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean }, light?:boolean }
  *   | { kind: "glow", at: Point, color?: string }
  *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, shiny?:boolean, nushi?:boolean }
- *   | { kind: "shot", at: Point, to: Point, look?: Look, item?: string }
- *   | { kind: "wave", at: Point, look: Look, radius: number }
- *   | { kind: "burst", at: Point, look: Look, seed: number, size?: number }
+ *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
+ *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
+ *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }
  *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number }
  *   | { kind: "shake", amplitude: number }
  *   | { kind: "flash", peak: number }
@@ -44,7 +42,6 @@ import { eventTimes, isShot } from "./fx-timing.js";
  * @property {{ effect: Overlay, t: number }[]} overlays
  * @property {{ text: string, t: number, color: string } | null} banner 大きな名前の表示
  */
-
 /**
  * 演出の管理を作る。reduced() が true のときは揺れ・フラッシュ・踏み込みを弱く短く、点滅を 1 回にする。
  * @param {{ reduced: () => boolean, off?: () => boolean, previewCritical?: boolean, visibility?: typeof visibleAt }} options
@@ -58,7 +55,6 @@ export function createFx(options) {
    * @returns {S}
    */
   const tune = (spec) => reduceMotion(spec, options.reduced(), FX.reduced);
-
   return {
     /**
      * next の事実から演出を足す。speed は早送りの倍率。
@@ -83,7 +79,10 @@ export function createFx(options) {
         if (e.kind === "blast" && !e.cells.some(visible)) return;
         const { start, hit } = times[i];
         /** @type {(effect: Effect, duration: number, delay?: number) => void} */
-        const add = (effect, duration, delay = 0) => timeline.add(effect, duration, now, { delay: start + delay, speed });
+        const add = (effect, duration, delay = 0) => {
+          if (light && (effect.kind === "burst" || effect.kind === "wave" || effect.kind === "shot")) effect.light = true;
+          timeline.add(effect, duration, now, { delay: start + delay, speed });
+        };
         /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point) => void} */
         const bleed = (target, at, damage, from = at) => {
           const b = SKILL_FX.blood;
@@ -156,7 +155,9 @@ export function createFx(options) {
           }
           case "heal": {
             const at = unitAt(next, e.unit) ?? unitAt(prev, e.unit);
-            if (at && visible(at)) add({ kind: "popup", at, text: FX_TEXT.heal(e.amount), color: FX_COLORS.heal }, FX.popup.duration);
+            if (!at || !visible(at)) break;
+            add({ kind: "burst", at, look: SUPPORT.heal, seed: i }, ELEMENT_FX.supportMs);
+            add({ kind: "popup", at, text: FX_TEXT.heal(e.amount), color: FX_COLORS.heal }, FX.popup.duration);
             break;
           }
           case "damage": {
@@ -181,13 +182,17 @@ export function createFx(options) {
             break;
           }
           case "effect":
+            if (e.effect === "boost") {
+              add({ kind: "burst", at: e.at, look: SUPPORT.boost, seed: i }, ELEMENT_FX.supportMs);
+              break;
+            }
             if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze" || e.effect === "weaken") {
               const wait = isShot(e) ? hit - start : 0;
               if (isShot(e)) add({ kind: "shot", at: e.from, to: e.at, look: lookOf(e.skill) }, wait);
-              if (e.skill) add({ kind: "burst", at: e.at, look: lookOf(e.skill), seed: e.at.x * 31 + e.at.y + i }, SKILL_FX.hit.duration, wait);
+              if (e.effect === "weaken") add({ kind: "burst", at: e.at, look: SUPPORT.weaken, seed: i }, ELEMENT_FX.supportMs, wait);
+              else if (e.skill) add({ kind: "burst", at: e.at, look: lookOf(e.skill), seed: e.at.x * 31 + e.at.y + i }, SKILL_FX.hit.duration, wait);
               add({ kind: "popup", at: e.at, text: FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration, wait);
             }
-            else if (e.effect === "boost") add({ kind: "glow", at: e.at }, FX.levelUp.duration);
             else if (e.effect === "warp") add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             else {
               const near = next.events.some((x) => x.kind === "throw"); // はぜ玉は当たった所だけ、轟きの札は広く
@@ -271,26 +276,7 @@ export function createFx(options) {
      * @returns {FxFrame}
      */
     frame(now) {
-      /** @type {FxFrame} */
-      const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, overlays: [], banner: null };
-      for (const { data: e, t } of timeline.active(now)) {
-        switch (e.kind) {
-          case "lunge": out.offsets[String(e.unit)] = lungeOffset(t, e.dx, e.dy, e.amplitude); break;
-          case "blink":
-            if (e.push) {
-              const k = Math.sin(Math.sqrt(t) * Math.PI) * (1 - t);
-              out.recoil[String(e.unit)] = { x: e.push.x * k, y: e.push.y * k };
-            }
-            if (blinkOn(t, e.times)) out.blinks[String(e.unit)] = true; break;
-          case "shake": { const s = shakeOffset(t, e.amplitude); out.shake = { x: out.shake.x + s.x, y: out.shake.y + s.y }; break; }
-          case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
-          case "banner": out.banner = { text: e.text, t, color: e.color }; break;
-          case "hold": break;
-          default: out.overlays.push({ effect: e, t });
-        }
-      }
-      stackLabels(out);
-      return out;
+      return frameOf(timeline.active(now));
     },
     /** @param {number} now @returns {boolean} 動いている演出があるか */
     busy: (now) => timeline.busy(now),
@@ -300,28 +286,4 @@ export function createFx(options) {
     holding: (now) => timeline.active(now).some((a) => a.data.kind === "hold"),
     clear: () => timeline.clear(),
   };
-}
-
-/**
- * 駒の今の位置。いなければ null。
- * @param {GameState} state
- * @param {UnitRef} unit
- * @returns {Point | null}
- */
-function unitAt(state, unit) {
-  if (unit === "player") return state.player;
-  const u = state.allies.find((a) => a.id === unit) ?? state.monsters.find((m) => m.id === unit);
-  return u ? centerOf(u) : null;
-}
-
-/**
- * 血しぶきの色（系統ごと）。このターンに倒れた者は前の state から探す。
- * @param {GameState} next
- * @param {GameState} prev
- * @param {UnitRef} unit
- * @returns {string}
- */
-function bloodOf(next, prev, unit) {
-  const found = [...next.monsters, ...next.allies, ...prev.monsters, ...prev.allies].find((u) => u.id === unit);
-  return BLOOD_COLORS[unit === "player" || !found ? "player" : speciesById(found.species).lineage];
 }

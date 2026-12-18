@@ -1,3 +1,4 @@
+import { ELEMENT_NAMES } from "../data/element-fx.js";
 import { QUALITY } from "../data/fx.js";
 import { COLOR, FONT } from "@kit/styles";
 import { CATALOG, DEFAULTS, DIRS, FORMS, FRAME_MS, GROUPS, KINDS, LIMITS, METRIC_MS, RANGES, RESULTS, SAMPLE_RATIO } from "../data/fx-lab/config.js";
@@ -27,6 +28,8 @@ const seek = input("seek");
 const catalog = el("catalog");
 const query = input("query");
 const kind = select("kind");
+const element = select("element");
+for (const [id,name] of Object.entries(ELEMENT_NAMES)) element.add(new Option(name,id));
 const skill = () => CATALOG.find(s => s.id === config.skill) ?? CATALOG[0];
 
 for (const id of ["attacker", "target"]) {
@@ -52,7 +55,7 @@ function highlight() {
 }
 function filter() {
   const term = query.value.trim().normalize("NFKC").toLowerCase();
-  const list = CATALOG.filter(s => (!kind.value || s.kind === kind.value) &&
+  const list = CATALOG.filter(s => (!element.value || SKILL_ELEMENTS[s.id] === element.value) && (!kind.value || s.kind === kind.value) &&
     (s.name + " " + s.id).normalize("NFKC").toLowerCase().includes(term));
   catalog.replaceChildren();
   el("total").textContent = TEXT.counts(list.length, CATALOG.length);
@@ -71,7 +74,7 @@ function filter() {
   highlight();
 }
 query.oninput = filter;
-kind.onchange = filter;
+kind.onchange = element.onchange = filter;
 
 function describe() {
   const s = skill();
@@ -159,7 +162,7 @@ function resume() {
 function play(next) {
   mode = next;
   if (mode === "cycle" || mode === "random") {
-    query.value = kind.value = "";
+    query.value = kind.value = element.value = "";
     filter();
     config.skill = CATALOG[mode === "cycle" ? 0 : Math.floor(Math.random() * CATALOG.length)].id;
   }
@@ -241,7 +244,7 @@ el("restore").onclick = () => {
 settings(() => config, c => {
   config = { ...c };
   mode = "single";
-  query.value = kind.value = "";
+  query.value = kind.value = element.value = "";
   filter(); sync(); rebuild(); jump(scene.duration * SAMPLE_RATIO);
 }, pause);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });

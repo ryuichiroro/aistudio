@@ -28,7 +28,7 @@ function numeric(id) {
 }
 export const VIEW = `
 <header><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M15 1h2v6h3v4h4v3h7v3h-7v3h-4v4h-3v7h-2v-7h-3v-4H8v-3H1v-3h7v-3h4V7h3z"/><path fill="var(--background)" d="M13 13h6v6h-6z"/></svg></div>
-<h1>戦闘エフェクト検証室</h1><span class="tag">G05</span><span class="local">LOCAL</span>
+<h1>戦闘エフェクト検証室</h1><span class="tag">G10</span><span class="local">LOCAL</span>
 <div class="tools"><button id="copy">JSON コピー</button><button id="import">インポート</button><button id="presets">プリセット</button></div></header>
 <div class="workspace">
 <aside class="left panel">
@@ -37,6 +37,7 @@ export const VIEW = `
 <label class="actor"><span>対象</span><select id="target"></select></label>
 <h2 class="divider"><i>02</i>スキル <small id="total"></small></h2>
 <input type="search" id="query" placeholder="スキル名を検索" aria-label="スキル名を検索">
+<select id="element" aria-label="属性フィルター"><option value="">すべての属性</option></select>
 <select id="kind" aria-label="種類別フィルター"></select>
 <div id="catalog" aria-label="スキル一覧"></div>
 </aside>

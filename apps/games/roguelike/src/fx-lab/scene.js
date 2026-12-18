@@ -69,6 +69,10 @@ function applyResult(c, source, target, events) {
   const skill = c.skill ? skillById(c.skill) : null;
   const at = centerOf(target);
   const { from, to } = contact(source, target);
+  if (c.result === "boost" || c.result === "weaken") {
+    events.push({ kind: "effect", at, effect: c.result });
+    return;
+  }
   if (c.result === "venom") {
     events.push({ kind: "venom", unit: target.id, at, amount: c.amount });
     return;

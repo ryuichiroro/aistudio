@@ -1,3 +1,5 @@
+import { elementHit } from "./element-draw.js";
+import { ELEMENT_FX, styleOf } from "../data/element-fx.js";
 // スキル・飛び道具・血しぶきを canvas に描く（GD 46 章）。fx-draw.js から呼ぶ。描画のみ。
 import { easeOut, particles, spray } from "@kit/fx";
 import { FX_COLORS } from "../data/fx.js";
@@ -9,7 +11,7 @@ import { spriteCanvas } from "./sprite-cache.js";
 /** @typedef {import("../data/skill-fx.js").Look} Look */
 /** @typedef {Extract<import("./fx.js").Effect, { kind: "shot" | "wave" | "burst" | "blood" }>} SkillEffect */
 
-/** @typedef {{ count: number, velocity: number }} ParticleScale */
+/** @typedef {{ count: number, velocity: number, light?: boolean, glow?: number }} ParticleScale */
 
 /** 絵の 1 辺のドット数 */
 const SPRITE = 16;
@@ -25,10 +27,17 @@ const SPRITE = 16;
 export function drawSkillEffect(ctx, e, t, cell, scale) {
   const cx = (e.at.x + 0.5) * cell;
   const cy = (e.at.y + 0.5) * cell;
+  if (e.kind !== "blood" && e.light) scale = { count: 1, velocity: 1, ...scale, light: true };
   switch (e.kind) {
-    case "shot": drawShot(ctx, e, t, cell); return 0;
+    case "shot": return drawShot(ctx, e, t, cell, scale);
     case "wave": return drawWave(ctx, e.look, cx, cy, e.radius * cell, t, cell, scale);
-    case "burst": return drawBurst(ctx, e.look, e.seed, cx, cy, t, cell * (e.size ?? 1), scale);
+    case "burst": {
+      ctx.translate(cx, cy);
+      const count = elementHit(ctx, e.look, e.seed, t, cell * (e.size ?? 1), scale);
+      if (count !== null) return count;
+      ctx.translate(-cx, -cy);
+      return drawBurst(ctx, e.look, e.seed, cx, cy, t, cell * (e.size ?? 1), scale);
+    }
     case "blood": {
       const b = SKILL_FX.blood;
       ctx.fillStyle = e.color;
@@ -52,8 +61,9 @@ function dot(ctx, x, y, size, alpha) {
  * @param {Extract<SkillEffect, { kind: "shot" }>} e
  * @param {number} t
  * @param {number} cell
+ * @param {ParticleScale} [scale]
  */
-function drawShot(ctx, e, t, cell) {
+function drawShot(ctx, e, t, cell, scale) {
   const dx = (e.to.x - e.at.x) * cell;
   const dy = (e.to.y - e.at.y) * cell;
   const cx = (e.at.x + 0.5) * cell;
@@ -64,16 +74,29 @@ function drawShot(ctx, e, t, cell) {
     const image = spriteCanvas(sprite.rows, sprite.palette, Math.max(1, Math.round(cell / SPRITE)));
     ctx.rotate(t * Math.PI * 4);
     ctx.drawImage(image, -cell * 0.35, -cell * 0.35, cell * 0.7, cell * 0.7);
-    return;
+    return 0;
   }
   const look = e.look ?? ELEMENTS.blade;
   const size = SKILL_FX.shot.size * cell;
   ctx.rotate(Math.atan2(dy, dx));
   ctx.fillStyle = look.colors[1];
   const room = Math.hypot(dx, dy) * t; // 尾は出た所より後ろへ伸ばさない
-  for (let i = 1; i <= SKILL_FX.shot.trail; i++) {
+  const kind = styleOf(look);
+  const tail = scale?.light ? 2 : SKILL_FX.shot.trail;
+  let drawn = 0;
+  for (let i = 1; i <= tail; i++) {
     const back = i * size * 1.1;
-    if (back < room) dot(ctx, -back, 0, size * (1 - i / (SKILL_FX.shot.trail + 1)), 0.8 - i * 0.12);
+    if (back >= room) break;
+    const sway = Math.sin(t * 16 - i * 1.4) * size;
+    const y = kind === "thunder" ? (i % 2 ? -1 : 1) * size * 0.6 :
+      kind === "fire" || kind === "wind" || kind === "water" ? sway * 0.64 : 0;
+    ctx.fillStyle = look.colors[i % 2];
+    dot(ctx, -back, y, size * (1 - i / (tail + 1)), 0.9 - i * 0.12);
+    drawn++;
+    if (!scale?.light && (kind === "ice" || kind === "dark" || kind === "wind")) {
+      dot(ctx, -back, -sway, size * 0.45, 0.6 - i * 0.09);
+      drawn++;
+    }
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = look.colors[0];
@@ -88,6 +111,7 @@ function drawShot(ctx, e, t, cell) {
     ctx.fillStyle = look.colors[1];
     dot(ctx, 0, 0, size * 0.8, 1);
   }
+  return drawn;
 }
 
 /**
@@ -112,12 +136,20 @@ function drawWave(ctx, look, cx, cy, radius, t, cell, scale) {
     ctx.stroke();
   });
   ctx.fillStyle = look.colors[0];
-  const n = Math.round(SKILL_FX.wave.specks * (scale?.count ?? 1));
+  const kind = styleOf(look);
+  const n = Math.round(SKILL_FX.wave.specks * (scale?.count ?? 1) * (scale?.light ? ELEMENT_FX.lightRatio : 1));
   const spread = r * 0.86 * (scale?.velocity ?? 1);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + t * 2.4;
-    dot(ctx, cx + Math.cos(a) * spread, cy + Math.sin(a) * spread, cell * SKILL_FX.hit.size, 1 - t);
+    const x = cx + Math.cos(a) * spread, y = cy + Math.sin(a) * spread;
+    const size = cell * SKILL_FX.hit.size;
+    ctx.fillStyle = look.colors[i % 2];
+    dot(ctx, x, y, size, 1 - t);
+    if (scale?.light) continue;
+    if (kind === "fire") dot(ctx, x, y - cell * t * 0.6, size * 0.7, 1 - t);
+    if (kind === "ice" || kind === "thunder") dot(ctx, x + Math.cos(a) * size, y + Math.sin(a) * size, size * 0.8, 1 - t);
   }
+  if (!scale?.light && (kind === "fire" || kind === "ice" || kind === "thunder")) return n * 2;
   return n;
 }
 
