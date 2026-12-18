@@ -1,10 +1,16 @@
-// 音符データの解釈（純粋関数）。1 トラックは空白区切りの音符の並び: 「C4」「F#3:2」「Bb5:4」「r:2」（休符）「x」（ノイズを鳴らす）。
+// 音符データの解釈（純粋関数）。1 トラックは空白区切りの音符の並び: 「C4」「F#3:2」「Bb5:4」「r:2」（休符）「x」（ノイズを鳴らす）・太鼓「k」（大太鼓）「s」（小太鼓）「t」（低い太鼓）「h」（閉じた金物）「o」（開いた金物）。
 // 「:数」は長さ（ステップ数、既定 1）。「|」は小節の区切りの目印で無視する。
 
-/** @typedef {"square" | "triangle" | "sawtooth" | "sine" | "noise"} Wave */
-/** @typedef {{ wave: Wave, notes: string, volume?: number }} TrackSpec volume は 0〜1（既定 1） */
+/** @typedef {"square" | "triangle" | "sawtooth" | "sine" | "noise" | "drum"} Wave drum は太鼓だけのトラック */
+/** @typedef {"k" | "s" | "t" | "h" | "o"} Drum */
+/**
+ * トラック。volume は 0〜1（既定 1）。ほかは楽器の形で、なければまっすぐ伸びる音になる。
+ * attack 立ち上がり・decay 減衰（秒。0 より大きければ sustain の割合まで小さくなる）・release 余韻（秒）・cutoff 明るさ（これより高い音を削る Hz）・
+ * vibrato 長い音の音程の揺れ（セント）・detune 2 つの音をずらして重ねる厚み（セント）・pan 左右の位置（−1〜1）・echo 残響へ送る割合（0〜1）
+ * @typedef {{ wave: Wave, notes: string, volume?: number, attack?: number, decay?: number, sustain?: number, release?: number, cutoff?: number, vibrato?: number, detune?: number, pan?: number, echo?: number }} TrackSpec
+ */
 /** @typedef {{ bpm: number, stepsPerBeat?: number, tracks: readonly TrackSpec[] }} Song stepsPerBeat の既定は 4（1 ステップ = 16 分音符） */
-/** @typedef {{ step: number, length: number, freq: number }} Note freq は Hz（ノイズは 0） */
+/** @typedef {{ step: number, length: number, freq: number, drum?: Drum }} Note freq は Hz（ノイズと太鼓は 0） */
 /** @typedef {{ notes: Note[], length: number }} ParsedTrack length は休符を含む全体のステップ数 */
 
 const SEMITONE = Object.freeze({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 });
@@ -35,7 +41,8 @@ export function parseTrack(text) {
     const [name, len = "1"] = token.split(":");
     const length = Number(len);
     if (!Number.isInteger(length) || length < 1) throw new Error(`parseTrack: 長さが正しくありません ${token}`);
-    if (name !== "r") notes.push({ step, length, freq: name === "x" ? 0 : noteFrequency(name) });
+    if (/^[kstho]$/.test(name)) notes.push({ step, length, freq: 0, drum: /** @type {Drum} */ (name) });
+    else if (name !== "r") notes.push({ step, length, freq: name === "x" ? 0 : noteFrequency(name) });
     step += length;
   }
   return { notes, length: step };

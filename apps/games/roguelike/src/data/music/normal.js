@@ -1,98 +1,137 @@
+import { compose } from "./arrange.js";
+import { BACKING } from "./backing.js";
 import { MORE_NORMAL_SONGS } from "./normal2.js";
 
-// 通常の BGM（足した 5 曲は normal2.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。短いトラック（ドラムなど）は曲の中で繰り返す。
+// 通常の BGM（足した 5 曲は normal2.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。
+// 1 ステップ = 16 分音符、1 小節 = 16 ステップ。16 小節 = 主題・主題のくり返し（終わり方を変える）・中間部 8 小節（GD 168 章）。伴奏は和音の進行から作る（arrange.js・backing.js）。
 
 /** @typedef {import("@kit/sound").Song} Song */
 
 /** 石の回廊（イ短調、歩く速さ） @type {Song} */
-const corridor = {
+const corridor = compose({
   bpm: 110,
-  tracks: [
-    { wave: "square", volume: 0.5, notes: "A4:2 C5:2 E5:4 D5:2 C5:2 B4:4 | C5:2 E5:2 A5:4 G5:2 E5:2 F5:4 | E5:2 D5:2 C5:4 B4:2 A4:2 G#4:4 | A4:4 E4:4 A4:8" },
-    { wave: "triangle", volume: 0.8, notes: "A2:4 E3:4 A2:4 E3:4 | F2:4 C3:4 F2:4 C3:4 | G2:4 D3:4 E2:4 B2:4 | A2:4 E3:4 A2:8" },
-    { wave: "noise", volume: 0.25, notes: "x r r r x r x r" },
-  ],
-};
+  chords: "Am G | Am F | C E | Am | Am G | Am F | C E | Am | F | G | C | Am | Dm | Am | Dm E | E",
+  lead: {
+    voice: "reed", volume: 0.5,
+    notes: "A4:2 C5:2 E5:4 D5:2 C5:2 B4:4 | C5:2 E5:2 A5:4 G5:2 E5:2 F5:4 | E5:2 D5:2 C5:4 B4:2 A4:2 G#4:4 | A4:4 E4:4 A4:8 | "
+      + "A4:2 C5:2 E5:4 D5:2 C5:2 B4:4 | C5:2 E5:2 A5:4 G5:2 E5:2 F5:4 | E5:2 D5:2 C5:4 B4:2 A4:2 G#4:4 | E5:2 D5:2 C5:2 B4:2 A4:8 | "
+      + "A5:6 G5:2 F5:4 C5:4 | B4:2 D5:2 G5:4 F5:2 E5:2 D5:4 | E5:6 F5:2 G5:4 E5:4 | C5:2 B4:2 A4:4 E5:8 | "
+      + "F5:6 E5:2 D5:4 A4:4 | C5:2 D5:2 E5:4 C5:4 A4:4 | D5:4 F5:4 E5:4 G#5:4 | B5:4 G#5:2 E5:2 B4:4 r:4",
+  },
+  ...BACKING.walk,
+});
 
 /** 地下の泉（ニ調のドリア、ゆったり） @type {Song} */
-const spring = {
+const spring = compose({
   bpm: 92,
-  tracks: [
-    { wave: "square", volume: 0.45, notes: "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:4 A5:8" },
-    { wave: "triangle", volume: 0.8, notes: "D3:8 C3:8 | G2:8 C3:8 | D3:8 G2:8 | A2:8 D3:8" },
-    { wave: "noise", volume: 0.2, notes: "x:4 r:2 x:2" },
-  ],
-};
+  chords: "Dm C | Dm C | Dm F | G Dm | Dm C | Dm C | Dm F | G Dm | F | C | G | Dm | F | C | G | Am",
+  lead: {
+    voice: "flute", volume: 0.75,
+    notes: "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:4 A5:8 | "
+      + "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:2 E5:2 D5:8 | "
+      + "C6:6 A5:2 F5:4 A5:4 | G5:6 E5:2 C5:4 E5:4 | D5:4 G5:4 B5:6 A5:2 | A5:8 F5:4 D5:4 | "
+      + "F5:2 G5:2 A5:4 C6:6 A5:2 | G5:4 C6:4 E5:4 G5:4 | B5:4 A5:2 G5:2 D5:4 G5:4 | E5:6 C5:2 A4:4 r:4",
+  },
+  ...BACKING.calm,
+});
 
 /** 風の抜け道（ホ短調、軽快） @type {Song} */
-const draft = {
+const draft = compose({
   bpm: 132,
-  tracks: [
-    { wave: "square", volume: 0.45, notes: "E5 r E5 G5 r B5:2 A5 G5:2 F#5 E5:3 D5:2 | E5 r E5 G5 r B5:2 D6 C6:2 B5 A5:3 B5:2 | C6:2 B5:2 A5:2 G5:2 F#5:2 G5:2 A5:4 | B5:2 G5:2 E5:4 E5:8" },
-    { wave: "triangle", volume: 0.8, notes: "E2:2 E3:2 E2:2 E3:2 C2:2 C3:2 D2:2 D3:2 | E2:2 E3:2 E2:2 E3:2 C2:2 C3:2 D2:2 D3:2 | A2:2 A3:2 A2:2 A3:2 C3:2 C4:2 D3:2 D4:2 | B2:2 B3:2 B2:2 B3:2 E2:2 E3:2 E2:4" },
-    { wave: "noise", volume: 0.25, notes: "x r x x r r x r" },
-  ],
-};
+  chords: "Em C | Em Am | Am D | Em | Em C | Em Am | Am D | Em | C | D | G | Em | C | D | Am | B",
+  lead: {
+    voice: "reed", volume: 0.46,
+    notes: "E5 r E5 G5 r B5:2 A5 G5:2 F#5 E5:3 D5:2 | E5 r E5 G5 r B5:2 D6 C6:2 B5 A5:3 B5:2 | C6:2 B5:2 A5:2 G5:2 F#5:2 G5:2 A5:4 | B5:2 G5:2 E5:4 E5:8 | "
+      + "E5 r E5 G5 r B5:2 A5 G5:2 F#5 E5:3 D5:2 | E5 r E5 G5 r B5:2 D6 C6:2 B5 A5:3 B5:2 | C6:2 B5:2 A5:2 G5:2 F#5:2 G5:2 A5:4 | B5:2 D6:2 B5:2 G5:2 E5:4 r:4 | "
+      + "G5:6 E5:2 G5:4 C6:4 | A5:6 F#5:2 D5:8 | B5:6 A5:2 G5:4 D5:4 | E5:2 F#5:2 G5:4 B5:8 | "
+      + "C6:6 B5:2 A5:2 G5:2 E5:4 | F#5:2 G5:2 A5:4 D6:8 | C6:4 A5:4 E5:4 C5:4 | D#5:4 F#5:4 B5:6 r:2",
+  },
+  ...BACKING.run,
+});
 
 /** 眠る遺跡（ト短調、静か） @type {Song} */
-const ruins = {
+const ruins = compose({
   bpm: 80,
-  tracks: [
-    { wave: "triangle", volume: 0.7, notes: "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 F#4:4 G4:8" },
-    { wave: "square", volume: 0.25, notes: "G2:8 D2:8 | Eb2:8 D2:8" },
-    { wave: "noise", volume: 0.15, notes: "x:8 r:4 x:4" },
-  ],
-};
+  chords: "Gm | Gm | Eb Cm | D7 Gm | Gm | Gm | Eb Cm | D7 Gm | Eb | Bb | Cm | Gm | Eb | F | Cm | D7",
+  lead: {
+    voice: "flute", volume: 0.75,
+    notes: "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 F#4:4 G4:8 | "
+      + "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 C5:4 Bb4:4 G4:4 | "
+      + "G4:4 Bb4:4 Eb5:8 | D5:6 C5:2 Bb4:4 F4:4 | Eb5:6 D5:2 C5:4 G4:4 | Bb4:4 A4:4 G4:8 | "
+      + "Bb4:4 Eb5:4 G5:8 | F5:6 Eb5:2 C5:4 A4:4 | C5:4 Eb5:4 G5:4 Eb5:4 | D5:6 C5:2 A4:4 F#4:4",
+  },
+  ...BACKING.still,
+});
 
 /** 水晶のきらめき（ロ短調、澄んだ分散和音） @type {Song} */
-const crystal = {
+const crystal = compose({
   bpm: 100,
-  tracks: [
-    { wave: "triangle", volume: 0.6, notes: "B4 D5 F#5 B5 A5 F#5 D5 F#5 | G4 B4 D5 G5 F#5 D5 B4 D5 | E4 G4 B4 E5 D5 B4 G4 B4 | F#4 A#4 C#5 F#5 E5 C#5 A#4 C#5" },
-    { wave: "sine", volume: 0.5, notes: "F#6:8 r:8 D6:8 r:8 | E6:8 r:8 C#6:12 r:4" },
-    { wave: "square", volume: 0.25, notes: "B2:8 G2:8 E2:8 F#2:8" },
-  ],
-};
+  chords: "Bm | G | Em | F#7 | Bm | G | Em | F#7 | G | A | Bm | F#m | G | A | Em | F#7",
+  lead: {
+    voice: "flute", volume: 0.6,
+    notes: "F#5:6 E5:2 D5:4 B4:4 | B4:4 D5:4 G5:8 | G5:6 F#5:2 E5:4 B4:4 | C#5:4 E5:4 F#5:8 | "
+      + "F#5:6 E5:2 D5:4 B4:4 | B4:4 D5:4 G5:8 | G5:6 F#5:2 E5:4 B4:4 | C#6:6 A#5:2 F#5:8 | "
+      + "B5:8 A5:4 G5:4 | A5:6 C#6:2 E5:8 | D6:6 C#6:2 B5:4 F#5:4 | A5:8 C#5:4 F#5:4 | "
+      + "G5:4 B5:4 D6:8 | C#6:6 B5:2 A5:4 E5:4 | G5:4 E5:4 B5:6 A5:2 | A#5:6 C#6:2 F#5:4 r:4",
+  },
+  ...BACKING.glass,
+});
 
 /** 灼ける裂け目（ハ短調、速く激しい） @type {Song} */
-const ember = {
+const ember = compose({
   bpm: 150,
-  tracks: [
-    { wave: "square", volume: 0.45, notes: "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | Eb5 D5 C5 B4 C5 D5 Eb5 F5 G5:4 G4:4" },
-    { wave: "sawtooth", volume: 0.35, notes: "C2 C2 C3 C2 C2 C3 C2 C3 | Ab1 Ab1 Ab2 Ab1 Ab1 Ab2 Ab1 Ab2 | F1 F1 F2 F1 F1 F2 F1 F2 | G1 G1 G2 G1 G1 G2 B1 D2" },
-    { wave: "noise", volume: 0.3, notes: "x r x r x x x r" },
-  ],
-};
+  chords: "Cm G | Fm G | Cm Fm | Cm G | Cm G | Fm G | Cm Fm | G Cm | Ab | Bb | Cm | Cm | Fm | Cm | Ab | G",
+  lead: {
+    voice: "brass", volume: 0.42,
+    notes: "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | Eb5 D5 C5 B4 C5 D5 Eb5 F5 G5:4 G4:4 | "
+      + "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | D5 C5 B4 C5 D5:2 G5:2 C5:4 r:4 | "
+      + "C6:6 Bb5:2 Ab5:4 Eb5:4 | D6:6 C6:2 Bb5:4 F5:4 | Eb6:6 D6:2 C6:4 G5:4 | G5:2 Ab5:2 G5:2 F5:2 Eb5:4 C5:4 | "
+      + "Ab5:6 G5:2 F5:4 C5:4 | Eb5:2 F5:2 G5:4 C6:8 | C6:2 Bb5:2 Ab5:4 F5:2 Eb5:2 Ab5:4 | B5:4 D6:4 G5:6 r:2",
+  },
+  ...BACKING.battle,
+});
 
 /** 木漏れ日の小径（ト長調、明るく歩く。苔むす洞の 2 曲目） @type {Song} */
-const grove = {
+const grove = compose({
   bpm: 100,
-  tracks: [
-    { wave: "square", volume: 0.45, notes: "G4:2 B4:2 D5:4 E5:2 D5:2 B4:4 | C5:2 E5:2 G5:4 F#5:2 E5:2 D5:4 | B4:2 D5:2 G5:4 A5:2 G5:2 E5:4 | D5:4 F#5:4 G5:8" },
-    { wave: "triangle", volume: 0.8, notes: "G2:4 D3:4 G2:4 D3:4 | C3:4 G3:4 C3:4 G3:4 | E2:4 B2:4 E2:4 B2:4 | D3:4 A2:4 G2:8" },
-    { wave: "noise", volume: 0.2, notes: "x r r r r r x r" },
-  ],
-};
+  chords: "G | C D | G C | D G | G | C D | G C | D G | Em | Bm | C | G | Em | Am | C | D",
+  lead: {
+    voice: "reed", volume: 0.48,
+    notes: "G4:2 B4:2 D5:4 E5:2 D5:2 B4:4 | C5:2 E5:2 G5:4 F#5:2 E5:2 D5:4 | B4:2 D5:2 G5:4 A5:2 G5:2 E5:4 | D5:4 F#5:4 G5:8 | "
+      + "G4:2 B4:2 D5:4 E5:2 D5:2 B4:4 | C5:2 E5:2 G5:4 F#5:2 E5:2 D5:4 | B4:2 D5:2 G5:4 A5:2 G5:2 E5:4 | D5:2 E5:2 F#5:4 G5:8 | "
+      + "G5:6 F#5:2 E5:4 B4:4 | D5:4 F#5:4 B5:6 A5:2 | G5:4 E5:4 C5:4 E5:4 | D5:8 B4:4 D5:4 | "
+      + "E5:2 F#5:2 G5:4 B5:8 | C6:6 B5:2 A5:4 E5:4 | E5:4 G5:4 C6:4 G5:4 | A5:6 F#5:2 D5:4 r:4",
+  },
+  ...BACKING.walk,
+});
 
 /** 満ち引きの間（ホ短調、波のようにゆっくり。沈みの遺跡の 2 曲目） @type {Song} */
-const tide = {
+const tide = compose({
   bpm: 84,
-  tracks: [
-    { wave: "square", volume: 0.4, notes: "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 D#5:4 E5:8" },
-    { wave: "triangle", volume: 0.8, notes: "E3:8 C3:8 | A2:8 B2:8 | E3:8 G2:8 | B2:8 E3:8" },
-    { wave: "sine", volume: 0.3, notes: "E4 B4 G4 B4" },
-  ],
-};
+  chords: "Em | C G | Em G | B Em | Em | C G | Em G | B Em | G | D | Am | Em | C | D | Am | B",
+  lead: {
+    voice: "flute", volume: 0.75,
+    notes: "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 D#5:4 E5:8 | "
+      + "E5:4 G5:2 F#5:2 E5:4 B4:4 | C5:4 D5:2 E5:2 D5:4 r:4 | E5:4 G5:2 A5:2 B5:4 A5:2 G5:2 | F#5:4 B4:4 E5:8 | "
+      + "B5:6 A5:2 G5:4 D5:4 | F#5:6 E5:2 D5:4 A5:4 | C6:6 B5:2 A5:4 E5:4 | G5:4 F#5:4 E5:8 | "
+      + "E5:4 G5:4 C6:6 B5:2 | A5:6 G5:2 F#5:4 D5:4 | E5:4 A5:4 C5:4 E5:4 | D#5:6 F#5:2 B4:4 r:4",
+  },
+  ...BACKING.calm,
+});
 
 /** きらめく鉱脈（ロ短調、細かな分散和音。水晶の坑道の 2 曲目） @type {Song} */
-const glimmer = {
+const glimmer = compose({
   bpm: 120,
-  tracks: [
-    { wave: "square", volume: 0.45, notes: "B4 D5 F#5 B5 A5 F#5 D5 F#5 G5:2 F#5:2 E5:2 D5:2 | A4 C#5 E5 A5 G5 E5 C#5 E5 F#5:4 r:4 | G4 B4 D5 G5 F#5 D5 B4 D5 E5:2 D5:2 C#5:2 B4:2 | F#4:2 A#4:2 C#5:2 E5:2 F#5:8" },
-    { wave: "triangle", volume: 0.8, notes: "B2:4 F#3:4 B2:4 F#3:4 | A2:4 E3:4 A2:4 E3:4 | G2:4 D3:4 G2:4 D3:4 | F#2:4 C#3:4 F#2:8" },
-    { wave: "noise", volume: 0.2, notes: "x r x r" },
-  ],
-};
+  chords: "Bm G | A F#m | G Em | F#7 | Bm G | A F#m | G Em | F#7 Bm | G | A | F#m | Bm | G | A | Em | F#7",
+  lead: {
+    voice: "reed", volume: 0.44,
+    notes: "B4 D5 F#5 B5 A5 F#5 D5 F#5 G5:2 F#5:2 E5:2 D5:2 | A4 C#5 E5 A5 G5 E5 C#5 E5 F#5:4 r:4 | G4 B4 D5 G5 F#5 D5 B4 D5 E5:2 D5:2 C#5:2 B4:2 | F#4:2 A#4:2 C#5:2 E5:2 F#5:8 | "
+      + "B4 D5 F#5 B5 A5 F#5 D5 F#5 G5:2 F#5:2 E5:2 D5:2 | A4 C#5 E5 A5 G5 E5 C#5 E5 F#5:4 r:4 | G4 B4 D5 G5 F#5 D5 B4 D5 E5:2 D5:2 C#5:2 B4:2 | F#5:2 E5:2 C#5:2 A#4:2 B4:8 | "
+      + "D6:6 C#6:2 B5:4 G5:4 | C#6:6 B5:2 A5:4 E5:4 | A5:4 F#5:4 C#6:8 | B5:2 C#6:2 D6:4 F#5:8 | "
+      + "B4 D5 G5 B5 D6:4 B5:4 G5:4 | A4 C#5 E5 A5 C#6:4 A5:4 E5:4 | G5:4 B5:4 E6:6 D6:2 | C#6:4 A#5:4 F#5:4 r:4",
+  },
+  ...BACKING.spark,
+});
 
 /** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song と songs（data/themes） @type {Readonly<Record<string, Song>>} */
 export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer, ...MORE_NORMAL_SONGS });

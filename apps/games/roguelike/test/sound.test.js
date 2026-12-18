@@ -1,3 +1,4 @@
+import { chordNote, follow } from "../src/data/music/arrange.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseTrack, songLength } from "@kit/sound";
@@ -193,4 +194,23 @@ test("仲間を食べたとき: 噛む音だけで回復の音は鳴らさず、
   assert.ok(ms > 10000 && ms < 20000, String(ms));
   s.player.ail.sleep = 2;
   assert.ok(!isMeal(s, reduce(s, action), action));
+});
+
+test("曲の組み立て: 和音の音を名前にし、型を当てる。半分ずつの和音では、またぐ音を弾き直す（GD 168 章）", () => {
+  assert.deepEqual([1, 3, 5, 8, 10].map((d) => chordNote("Am", d, 2)), ["A2", "C3", "E3", "A3", "C4"]);
+  assert.deepEqual([1, 3, 5, 7].map((d) => chordNote("F#7", d, 3)), ["F#3", "A#3", "C#4", "E4"]);
+  assert.equal(follow(["Am F"], ["1:16"], 2), "A2:8 F2:8");
+  assert.equal(follow(["C", "G"], ["1:4 r:4 5:8"], 3), "C3:4 r:4 G3:8 | G3:4 r:4 D4:8");
+  assert.throws(() => chordNote("H", 1, 2));
+});
+
+test("どの曲も 1 周 20〜50 秒で、どのトラックも小節（16 ステップ）にそろう。太鼓は太鼓のトラックだけ", () => {
+  for (const [id, song] of Object.entries({ ...NORMAL_SONGS, ...BOSS_SONGS })) {
+    const ms = songMs(song);
+    assert.ok(ms >= 20000 && ms <= 50000, `${id} ${ms}`);
+    for (const t of song.tracks) {
+      for (const bar of t.notes.split("|")) assert.equal(16 % parseTrack(bar).length, 0, `${id} ${bar}`);
+      for (const n of parseTrack(t.notes).notes) assert.equal(n.drum !== undefined, t.wave === "drum", id);
+    }
+  }
 });

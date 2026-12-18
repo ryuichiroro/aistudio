@@ -3,7 +3,7 @@
 Web Audio API でその場で合成する効果音と、音符データからループ再生する BGM（音声ファイルを使わない）。
 
 - 音符データ（純粋関数）
-  - トラックは空白区切りの音符: `C4`・`F#3:2`・`Bb5:4`・`r:2`（休符）・`x`（ノイズ）。`:数` は長さ（ステップ、既定 1）、`|` は無視
+  - トラックは空白区切りの音符: `C4`・`F#3:2`・`Bb5:4`・`r:2`（休符）・`x`（ノイズ）・太鼓 `k` 大太鼓 `s` 小太鼓 `t` 低い太鼓 `h` 閉じた金物 `o` 開いた金物。`:数` は長さ（ステップ、既定 1）、`|` は無視
   - `noteFrequency(name): number` … 音名 → Hz（A4 = 440）
   - `parseTrack(text): { notes: { step, length, freq }[], length }` … 解釈（ノイズの freq は 0）
   - `songLength(parsedTracks): number` … 曲 1 周のステップ数（最長のトラック。短いトラックは曲の中で繰り返す）
@@ -19,7 +19,9 @@ Web Audio API でその場で合成する効果音と、音符データからル
   - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song, { fadeMs? })` / `stopMusic({ fadeMs? })` / `ready()` … fadeMs で前の曲をフェードアウトしつつ次の曲をフェードイン
 - `fadeLevel(elapsedMs, fadeMs, "in" | "out"): number` … フェードの音量（0〜1、直線。fadeMs ≤ 0 なら終わった値）
   - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
-  - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume? }[] }`、wave は square / triangle / sawtooth / sine / noise
+  - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume?, 楽器の形? }[] }`、wave は square / triangle / sawtooth / sine / noise / drum（太鼓だけのトラック）
+  - 楽器の形（どれも省ける）: `attack` `decay` `sustain` `release`（秒・割合）、`cutoff`（明るさ Hz）、`vibrato` `detune`（セント）、`pan`（−1〜1）、`echo`（残響 0〜1）
+- `createMix(ctx, out, tracks, stepSecs)` / `playNote(ctx, out, spec, note, when, length, noiseBuffer)` … 上の曲の 1 音ずつの再生（OfflineAudioContext での確認にも使える）
   - Tone: `{ wave, freq, freqEnd?, at?, duration, volume? }`（時間はミリ秒。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
 
 ## 例

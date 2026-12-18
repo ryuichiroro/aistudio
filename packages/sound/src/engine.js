@@ -1,5 +1,6 @@
 // Web Audio API の再生部分: 効果音の合成と、先読みで予約してループする BGM。BGM と効果音は別々の音量。
 import { parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
+import { VOICE_GAIN, createMix, playNote } from "./instrument.js";
 import { effectiveVolume } from "./settings.js";
 
 /** @typedef {import("./notes.js").Wave} Wave */
@@ -8,12 +9,12 @@ import { effectiveVolume } from "./settings.js";
 /** @typedef {import("./settings.js").SoundSettings} SoundSettings */
 /**
  * 効果音の 1 音。時間はミリ秒。freqEnd があれば鳴っている間に周波数を滑らせる（ノイズは低域通過の周波数）。
- * @typedef {{ wave: Wave, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number }} Tone
+ * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number }} Tone
  */
 
 /** 先読みの間隔と先読みする長さ（秒） */
 const LOOKAHEAD = Object.freeze({ intervalMs: 50, aheadSec: 0.25 });
-/** 音の立ち上がりと BGM の音の切れ目（秒） */
+/** 効果音の立ち上がりと音の切れ目（秒） */
 const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03 });
 /**
  * フェードの音量（0〜1、直線）。elapsedMs は始まってからの時間、fadeMs が 0 以下なら即座に終わった値。
@@ -26,9 +27,6 @@ export function fadeLevel(elapsedMs, fadeMs, direction) {
   const t = fadeMs <= 0 ? 1 : Math.max(0, Math.min(1, elapsedMs / fadeMs));
   return direction === "in" ? t : 1 - t;
 }
-
-/** 1 音あたりの音量（重なっても割れにくく） */
-const VOICE_GAIN = 0.25;
 
 /**
  * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
@@ -47,8 +45,8 @@ export function createSound(options = {}) {
   /** @type {Song | null} */
   let song = null;
   /**
-   * 流している曲。bus はこの曲だけの音量（フェード用）、voices は予約した音
-   * @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval>, bus: GainNode, voices: Set<AudioScheduledSourceNode> } | null}
+   * 流している曲。bus はこの曲だけの音量（フェード用）、inputs はトラックごとの入口、voices は予約した音
+   * @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval>, bus: GainNode, inputs: AudioNode[], voices: Set<AudioScheduledSourceNode> } | null}
    */
   let playing = null;
   let paused = false;
@@ -73,7 +71,7 @@ export function createSound(options = {}) {
 
   /**
    * 1 音を when 秒から length 秒鳴らす。
-   * @param {GainNode} out @param {Wave} wave @param {number} freq @param {number | undefined} freqEnd
+   * @param {GainNode} out @param {Exclude<Wave, "drum">} wave @param {number} freq @param {number | undefined} freqEnd
    * @param {number} when @param {number} length @param {number} volume
    * @returns {AudioScheduledSourceNode | null}
    */
@@ -112,17 +110,20 @@ export function createSound(options = {}) {
   };
 
   const schedule = () => {
-    if (!ctx || !gains || !playing || !song) return;
-    const [now, out] = [playing, playing.bus];
+    const c = ctx;
+    if (!c || !playing || !song) return;
+    const now = playing;
+    const buffer = noiseBuffer(c);
     const secs = stepSeconds(song.bpm, song.stepsPerBeat);
-    const until = Math.floor((ctx.currentTime + LOOKAHEAD.aheadSec - now.start) / secs) + 1;
+    const until = Math.floor((c.currentTime + LOOKAHEAD.aheadSec - now.start) / secs) + 1;
     if (until <= now.nextStep) return;
-    song.tracks.forEach((spec, i) => {
+    const { tracks } = song;
+    tracks.forEach((spec, i) => {
       for (const n of notesBetween(now.tracks[i], now.loop, now.nextStep, until)) {
-        const v = voice(out, spec.wave, n.freq, undefined, now.start + n.step * secs, n.length * secs, spec.volume ?? 1);
-        if (!v) continue;
-        now.voices.add(v);
-        v.onended = () => now.voices.delete(v);
+        for (const v of playNote(c, now.inputs[i], spec, n, now.start + n.step * secs, n.length * secs, buffer)) {
+          now.voices.add(v);
+          v.onended = () => now.voices.delete(v);
+        }
       }
     });
     now.nextStep = until;
@@ -137,7 +138,8 @@ export function createSound(options = {}) {
     bus.connect(gains.bgm);
     bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), ctx.currentTime);
     if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeMs / 1000);
-    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, voices: new Set() };
+    const inputs = createMix(ctx, bus, song.tracks, stepSeconds(song.bpm, song.stepsPerBeat));
+    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
     schedule();
   };
 
