@@ -67,11 +67,7 @@ import { TETSUMORI_SPRITE } from "./tetsumori.js";
 import { HERB_SPRITE, HIGHHERB_SPRITE, HONEYCAKE_SPRITE, DOZEBALL_SPRITE, BREAD_SPRITE, FLUTE_SPRITE, CHART_SPRITE } from "./items.js";
 import { MORE_MONSTER_SPRITES } from "./more-monsters.js";
 import { ENCHANTER_SPRITES, TALENTED_SPRITES } from "./more-monsters3.js";
-import { NEWCOMER_SPRITES } from "./newcomers.js";
-import { NEWCOMER2_SPRITES } from "./newcomers2.js";
-import { NEWCOMER3_SPRITES } from "./newcomers3.js";
-import { NEWCOMER4_SPRITES } from "./newcomers4.js";
-import { NEWCOMER5_SPRITES } from "./newcomers5.js";
+import { ALL_NEWCOMER_SPRITES } from "./newcomers-all.js";
 import { SUPPORT_SPRITES } from "./supporters.js";
 import { LORD_SPRITES } from "./lords.js";
 import { LORD_GEAR_SPRITES, LORD_GEAR_WORN } from "./lord-gear.js";
@@ -169,11 +165,7 @@ export const MONSTER_SPRITES = Object.freeze({
   ...MORE_MONSTER_SPRITES2,
   ...ENCHANTER_SPRITES,
   ...TALENTED_SPRITES,
-  ...NEWCOMER_SPRITES,
-  ...NEWCOMER2_SPRITES,
-  ...NEWCOMER3_SPRITES,
-  ...NEWCOMER4_SPRITES,
-  ...NEWCOMER5_SPRITES,
+  ...ALL_NEWCOMER_SPRITES,
   ...SUPPORT_SPRITES,
   ...LORD_SPRITES,
   mokori: MOKORI_SPRITE,

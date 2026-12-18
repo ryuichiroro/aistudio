@@ -1,0 +1,17 @@
+// あとから足した雑魚の絵をまとめる（種族は data/newcomers*.js）。
+import { NEWCOMER_SPRITES } from "./newcomers.js";
+import { NEWCOMER2_SPRITES } from "./newcomers2.js";
+import { NEWCOMER3_SPRITES } from "./newcomers3.js";
+import { NEWCOMER4_SPRITES } from "./newcomers4.js";
+import { NEWCOMER5_SPRITES } from "./newcomers5.js";
+import { NEWCOMER6_SPRITES } from "./newcomers6.js";
+
+/** 種族 id → 絵 @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
+export const ALL_NEWCOMER_SPRITES = Object.freeze({
+  ...NEWCOMER_SPRITES,
+  ...NEWCOMER2_SPRITES,
+  ...NEWCOMER3_SPRITES,
+  ...NEWCOMER4_SPRITES,
+  ...NEWCOMER5_SPRITES,
+  ...NEWCOMER6_SPRITES,
+});
