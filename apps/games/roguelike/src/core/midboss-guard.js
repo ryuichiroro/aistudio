@@ -8,6 +8,8 @@ import { canStand, enlarge } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
 import { BOSS_TEXT } from "../data/bosses.js";
+import { STYLE_TEXT } from "../data/newcomers2.js";
+import { stanceBack, styleOf } from "./foe-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -16,7 +18,7 @@ import { BOSS_TEXT } from "../data/bosses.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: "web" | "bud" | "pillar" | "egg", x: number, y: number, t: number }} Mark 床の糸・柱（t は使わない。柱は pillars.js）と、花の芽・卵（t は咲く・かえるまでのターン） */
+/** @typedef {{ kind: "web" | "bud" | "pillar" | "egg" | "slime", x: number, y: number, t: number, ours?: boolean }} Mark slime は粘液（t は消えるまでのターン。ours なら敵だけを止める。foe-styles.js）。床の糸・柱（t は使わない。柱は pillars.js）と、花の芽・卵（t は咲く・かえるまでのターン） */
 
 /**
  * 仲間が狙う相手か（影・化けた姿・土の中・天井の上・休んでいるぬし専用モンスターは狙わない。仲間は見分けて本体を狙う）。
@@ -53,7 +55,7 @@ export function isFrontal(m, from) {
 
 /**
  * 直接の攻撃を受ける前の処理。null ならふつうに当たる。数なら攻撃はそこで終わり、攻撃した者がその数のダメージを受ける（0 なら何も起きない）。
- * 土の中のアシモグリには届かない。ウツシミの正面からの攻撃ははね返る（攻撃した者の攻撃 vs 守り）。rng ははね返すときだけ進む。
+ * 反撃の構え（GD 164 章）も同じ。土の中のアシモグリには届かない。ウツシミの正面からの攻撃ははね返る（攻撃した者の攻撃 vs 守り）。rng ははね返すときだけ進む。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Monster} target
@@ -67,6 +69,8 @@ export function parryAttack(draft, rng, target, attacker, atk, def) {
     pushLog(draft, MIDBOSS_TEXT.untouchable(monsterName(target)));
     return 0;
   }
+  const countered = stanceBack(draft, rng, target, attacker, def);
+  if (countered !== null) return countered;
   if (target.disguised || !isFrontal(target, attacker)) return null;
   const damage = rollDamage(rng, atk, def);
   const who = attacker === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (attacker));
@@ -169,14 +173,14 @@ export function freePuppets(draft) {
 export function stepOnMarks(draft) {
   if (!draft.marks?.length) return;
   for (const u of [draft.player, ...draft.allies]) {
-    const i = draft.marks.findIndex((k) => k.x === u.x && k.y === u.y);
+    const i = draft.marks.findIndex((k) => k.x === u.x && k.y === u.y && !k.ours && !(k.kind === "slime" && styleOf(u) === "slime"));
     if (i < 0) continue;
     const mark = draft.marks[i];
     draft.marks.splice(i, 1);
     const who = u === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (u));
-    if (mark.kind === "web") {
+    if (mark.kind === "web" || mark.kind === "slime") {
       u.ail.bind = Math.max(u.ail.bind, 2); // このターンの終わりに 1 減るので、次のターンだけ動けない
-      pushLog(draft, MIDBOSS_TEXT.webbed(who));
+      pushLog(draft, mark.kind === "web" ? MIDBOSS_TEXT.webbed(who) : STYLE_TEXT.slimed(who));
       pushEvent(draft, { kind: "effect", at: { x: u.x, y: u.y }, effect: "bind" });
     } else {
       pushLog(draft, mark.kind === "bud" ? MIDBOSS_TEXT.pick(who) : BOSS_TEXT.crush(who));

@@ -22,6 +22,7 @@ import { lordInfo } from "../data/lords.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
+import { shareHit, strikeBack } from "./foe-guard.js";
 import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, guardRate, inflict, partyDamage, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
@@ -45,7 +46,7 @@ export function playerAttack(draft, rng, index) {
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(draft.player.equipment), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
-  const damage = hit ? partyDamage(draft, rng, draft.player, target, roll.damage) : 0;
+  const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, draft.player, target, roll.damage), draft.player) : 0;
   const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
   pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
@@ -132,7 +133,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
-  const damage = hit ? partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft)) : 0;
+  const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft)), ally) : 0;
   const dealt = realDamage(draft, target, damage);
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
@@ -156,7 +157,7 @@ export function enemyAttack(draft, rng, m, target) {
   const evaded = roll.hit && rollEvade(draft, rng, target, m);
   const hit = roll.hit && !evaded;
   const guard = guardRate(target.equipment, target.hp / unitPower(draft, target).hp);
-  const damage = hit ? rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target))), name) : 0;
+  const damage = hit ? shareHit(draft, rng, target, rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target))), name), m) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage });
   const allyName = isPlayer ? "" : monsterName(/** @type {Ally} */ (target));
@@ -177,6 +178,7 @@ export function enemyAttack(draft, rng, m, target) {
   const mirror = talentAmount(target, "mirror"); // 特性（GD 86 章）
   if (mirror > 0) sideDamage(draft, rng, target, m, damage * mirror, TALENT_TEXT.mirror);
   if (draft.monsters.includes(m)) leech(draft, m, damage, monsterPower(m).hp, name);
+  strikeBack(draft, rng, m, target);
   if (draft.status === "playing") inflict(draft, rng, target.equipment, "bindBack", m);
 }
 

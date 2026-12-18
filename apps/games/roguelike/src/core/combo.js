@@ -6,12 +6,12 @@ import { pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
 
 /**
- * 仲間が攻撃してよい敵か: 狙えて、攻撃で覚める眠り（ail.sleep）に入っていない。眠りの隙は主人公に残す（GD 134 章）。
+ * 仲間が攻撃してよい敵か: 狙えて、反撃の構えをとっておらず（GD 164 章）、攻撃で覚める眠り（ail.sleep）に入っていない。眠りの隙は主人公に残す（GD 134 章）。
  * @param {import("./monster.js").Monster} m
  * @returns {boolean}
  */
 export function allyMayHit(m) {
-  return aimable(m) && !(m.ail.sleep > 0);
+  return aimable(m) && !(m.ail.sleep > 0) && !m.stance;
 }
 
 /**

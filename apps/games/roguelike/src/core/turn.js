@@ -26,6 +26,7 @@ import { tickSurvival } from "./survival.js";
 import { restockItems } from "./restock.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
+import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -69,18 +70,24 @@ export function playTurn(state, playerAction) {
     for (const a of draft.allies.slice().sort((p, q) => (rank[p.id] ?? 0) - (rank[q.id] ?? 0))) { // 列の前から動く
       if (draft.status !== "playing") break;
       if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
+      const was = { x: a.x, y: a.y };
       results.push(allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a)));
+      leaveSlime(draft, a, was);
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
       if ((second && !fastIds.has(m.id)) || !draft.monsters.includes(m)) continue;
+      const was = { x: m.x, y: m.y };
       enemyTurn(draft, rng, m);
+      leaveSlime(draft, m, was);
+      if (m.x !== was.x || m.y !== was.y) stickFoe(draft, m);
     }
   }
 
   stepOnMarks(draft);
   if (draft.status === "playing") warpStrayAllies(draft);
   tickStuck(draft, results);
+  tickStyles(draft);
   draft.turn += 1;
   tickRetreat(draft);
   if (draft.status === "playing") tickSurvival(draft);

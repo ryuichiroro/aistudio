@@ -17,6 +17,7 @@ import { addAilment } from "./skills.js";
 import { partyHit, hurtParty, leadRate } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
+import { shareHit, stanceBack } from "./foe-guard.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -40,6 +41,10 @@ export const HALF = 0.5;
  * @param {Set<object>} [excluded] 巻き込みの対象外
  */
 export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new Set()) {
+  if (!isEnemy && skill.kind === "strike") { // 反撃の構え（GD 164 章）: 隣を打つ技は届かない
+    const back = stanceBack(draft, rng, /** @type {Monster} */ (t), /** @type {Player | Ally} */ (user), unitPower(draft, user).def);
+    if (back !== null) { hurtParty(draft, /** @type {Player | Ally} */ (user), back); return; }
+  }
   if (skill.leap) leapTo(draft, user, t);
   let total = 0;
   let landed = false;
@@ -78,9 +83,10 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
   const hit = roll.hit;
-  const damage = !hit ? 0 : isEnemy
+  const full = !hit ? 0 : isEnemy
     ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t)))
     : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill);
+  const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id });
   if (!hit) { pushLog(draft, MESSAGES.skillMiss(name)); return null; }

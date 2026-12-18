@@ -95,6 +95,7 @@ export const BOARD_TEXT = Object.freeze({
   disguised: "？？？",
   burrowed: "盛り上がった土",
   web: "糸（踏むと 1 ターン動けない）",
+  slime: "粘液（踏むと 1 ターン動けない。しばらくすると消える）",
   bud: "花の芽（咲くと中ボスが回復する。踏むと摘める）",
   pillar: "柱（風下に隠れると、突風をしのげる）",
   egg: "卵（育つと雑魚がかえる。踏むとつぶせる）",

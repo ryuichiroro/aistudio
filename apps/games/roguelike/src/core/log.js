@@ -30,10 +30,12 @@ export function pushLog(draft, text) {
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "weaken", from?: Point, skill?: string }
  *   | { kind: "venom", at: Point, unit: UnitRef, amount: number }
+ *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point }
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章。name はぬし専用モンスターの名前）。danger はその住みかに近づいた（stars は危険度。GD 91 章）。floor は階に入った（景色の名前を出す）。
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき仲間が覚えたスキルの id（主人公は選ぶので null。GD 47 章）。GD 35.1）。
  * allyDown は仲間が倒れた（GD 43 章）。waypoint は道しるべを灯した（GD 53 章）。hunger は満腹度の警告（GD 67 章）。
+ * guard は from の者が to の者をかばった、counter は from の者が to の者へ反撃した、crash は突進して（突き飛ばされて）壁にぶつかった（GD 164 章。ダメージは attack・damage で続く）。
  * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
  * venom は毒で HP が減った（ターンの終わり。倒れるなら defeat などが続く。GD 121 章）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所

@@ -25,6 +25,7 @@ import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js
  * @property {readonly string[]} [themes] 出やすい景色の id（あればその景色にだけ出て、重みは SPAWN.nativeWeight。なければどの景色にも重み 1。GD 28 章）
  * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）
  * @property {import("./talents.js").TalentId} [talent] 特性（いつも働く力。GD 86 章）
+ * @property {import("./newcomers2.js").FoeStyle} [style] 固有の戦い方（予告の突進・かばうなど。GD 164 章）
  * @property {boolean} [unique] 専用の中ボスなら true（通常の出現の対象外。中ボスとしてだけ出る。GD 24 章。戦い方は data/midbosses.js）
  * @property {boolean} [lord] ぬし専用モンスターなら true（unique も true。GD 91 章。戦い方は data/lords.js）
  */

@@ -23,6 +23,8 @@ import { lordTurn } from "./lords.js";
 import { monsterStats } from "./monster.js";
 import { pushEvent } from "./log.js";
 import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
+import { allyStyleTurn } from "./ally-styles.js";
+import { calmStyle, foeStyleTurn } from "./foe-styles.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -39,6 +41,7 @@ const MOVES = Object.freeze({ nearest: nearestVisible, stepToward: (/** @type {G
  */
 export function enemyTurn(draft, rng, m) {
   if (m.cramped) enlarge(draft, m); // 狭くて 1 マスのままだった大物（GD 51 章）
+  calmStyle(draft, m);
   if (m.stagger === draft.turn) return; // 足払いのひるみ（GD 144 章）。速い敵の 2 回目も動けない
   if (m.sleep > 0) { m.sleep -= 1; return; }
   if (m.ail.sleep > 0) { m.ail.sleep -= 1; return; }
@@ -52,6 +55,7 @@ export function enemyTurn(draft, rng, m) {
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;
   const open = m.nushi ? roomToOpen(draft, m) : null;
   if (open && leaveDoor(draft, m, open, stepToward) === "moved") return;
+  if (foeStyleTurn(draft, rng, m)) return; // 予告の突進・狙撃・点火・構え（GD 164 章）
   if (!m.home && fleeTurn(draft, m)) return;
   if (trySkill(draft, rng, m)) return;
   if (m.home) { guardTurn(draft, rng, m, m.home); return; }
@@ -158,6 +162,7 @@ export function allyTurn(draft, rng, a, index) {
   }
   const aside = help || a.role === "tank" ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
+  if (!help && allyStyleTurn(draft, rng, a)) return "acted";
   const behind = help ? null : supportTarget(draft, a);
   if (trySkill(draft, rng, a, undefined, help === "hold", roomAt(draft.map, a) ? null : behind)) return "acted";
   const target = adjacent();
