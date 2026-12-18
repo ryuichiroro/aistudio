@@ -1,4 +1,4 @@
-// 新顔 25 種（GD 173 章）。
+// 新顔 30 種（GD 173・174 章）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
@@ -12,8 +12,8 @@ import { skillById } from "../src/data/skills.js";
 import { MONSTER_SPRITES } from "../src/data/sprites/index.js";
 import { themesForFloor } from "../src/data/themes/index.js";
 
-test("25 種とも、出る階のすべてで住みかの景色に出る。どの階にも新顔がいて、無駄な景色の指定はない", () => {
-  assert.equal(NEWCOMER3_SPECIES.length, 25);
+test("30 種とも、出る階のすべてで住みかの景色に出る。どの階にも新顔がいて、無駄な景色の指定はない", () => {
+  assert.equal(NEWCOMER3_SPECIES.length, 30);
   const floors = new Set();
   for (const s of NEWCOMER3_SPECIES) {
     const used = new Set();

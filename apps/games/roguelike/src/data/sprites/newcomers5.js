@@ -1,4 +1,4 @@
-// ダークファンタジーの新顔 5 種の絵（GD 173 章）。左半分だけを描く（mirror.js で左右対称にする）。
+// ダークファンタジーの 5 種（GD 173 章）とポップな 5 種（GD 174 章）の絵。左半分だけを描く（mirror.js で左右対称にする）。
 import { mirrored } from "./mirror.js";
 
 /** 種族 id → 絵 @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
@@ -93,4 +93,94 @@ export const NEWCOMER5_SPRITES = Object.freeze({
     ..k.k.kr
     ..k.k.kk
   `, 5),
+  dongryuu: mirrored({ t: "#6c4420", c: "#b87838", C: "#885020", y: "#fff0a0", g: "#88d860", w: "#ffffff", p: "#ff9ca8", G: "#58a840", b: "#fff0c0" }, { c: "#e070a0", C: "#b04878", g: "#70d0e8", G: "#4098b8" }, `
+    ......kk
+    ......kt
+    ..k.kkkk
+    .kykcccc
+    .kkcCcCc
+    .kcccccc
+    kcCcCcCc
+    kkkkkkkk
+    .kgggggg
+    .kgwkggg
+    .kgkkggg
+    .kpggggk
+    .kkggggg
+    kgkkbbbb
+    kgGkbbbb
+    .kkkgkkk
+  `, 12),
+  karamenya: mirrored({ r: "#ff4860", c: "#a85820", p: "#ffa8b0", C: "#783810", y: "#ffe078", Y: "#e8b048", w: "#ffffff" }, { c: "#f078a8", C: "#c04c80", y: "#fff0f0", Y: "#e8c0d0", r: "#68c848" }, `
+    ......kk
+    .kk..krr
+    kcck.krr
+    kcpckkkk
+    kccccccc
+    kcCccccc
+    kccccccc
+    kcyccycc
+    kyyccyyy
+    kyyyyyyy
+    kykwyyyy
+    kykkyyyk
+    kpyyyyky
+    kYyyyyyy
+    .kYYYYYY
+    kkkkkkkk
+  `, 9),
+  konpeigoro: mirrored({ p: "#ff98c8", P: "#d8609c", w: "#ffffff", c: "#ffd0e0" }, { p: "#88e0d8", P: "#48a8b0", c: "#d8fff0" }, `
+    ......kk
+    .....kpp
+    ..kk.kpw
+    .kppkkpp
+    .kpppppp
+    ..kppppp
+    .kkppppp
+    kppkwppp
+    kppkkppp
+    kpppppkp
+    .kkcpppk
+    ..kppppp
+    .kPppppp
+    .kPPkkPP
+    ..kk..kP
+    ......kk
+  `, 5),
+  hoshikujira: mirrored({ y: "#ffe860", b: "#4860c0", w: "#f0f4ff", W: "#b8c4e8", p: "#ff98b8" }, { y: "#ff90c0", b: "#9058b8", w: "#fff0f8", W: "#e0b8d8" }, `
+    .......k
+    ......ky
+    ....kkyy
+    .....kyy
+    .....kkk
+    ...kkbbb
+    ..kbbbbb
+    .kbbybbb
+    .kbkwbbb
+    kkbkkbbb
+    kbpbbbbk
+    kbbwwwww
+    kkkwwWww
+    .kkwwwww
+    ..kkwwWw
+    ...kkkkk
+  `, 6, { 0: ".......y", 1: "........", 2: "......ky", 3: "....kkyy", 4: ".....kyy" }),
+  tejinapen: mirrored({ h: "#584078", r: "#ff4860", b: "#3c5078", B: "#283858", w: "#ffffff", y: "#ffb838" }, { h: "#c04060", r: "#48c0f0", b: "#58a090", B: "#387068" }, `
+    ....kkkk
+    ....khhh
+    ....khhh
+    ....krrr
+    ..kkkkkk
+    ...kbbbb
+    ..kbwwbb
+    ..kbwkwb
+    ..kbwkwy
+    ..kbwwyy
+    .kkkwwkr
+    kbbkrrkr
+    kbBkwwkk
+    .kkkwwwk
+    ...kwwww
+    ...kyykk
+  `, 14),
 });

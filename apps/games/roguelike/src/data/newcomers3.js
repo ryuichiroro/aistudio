@@ -1,4 +1,4 @@
-// 雑魚の種族の追加（7 回目。P57。GD 173 章）: 9 系統に 25 種。見た目は、かわいい（マルモグ・ハネダネ・ワタスズメ・アワガニ・ユキズキン）、強そう（ヨロイムシ・キバアザラ・ヒクイムシ・ハカモリ・ヨロイマガ）、かっこいい（テツキバ・ツルギイワ・ホムラユリ・コオリジカ・ホネドリ）、ミステリアス（コダマビ・カンテラマ・オドリギヌ・オルゴリン・ツキヨマガ）、ダークファンタジー（クチハキシ・コガネイバラ・ハイノミコ・ムクロリュウ・トムライガネ）の 5 種ずつ。種族・ぬし専用の特技・習得候補・属性・図鑑の文をまとめて持つ。絵は sprites/newcomers3.js〜newcomers5.js。
+// 雑魚の種族の追加（7・8 回目。P57・P58。GD 173・174 章）: 9 系統に 30 種。見た目は、かわいい（マルモグ・ハネダネ・ワタスズメ・アワガニ・ユキズキン）、強そう（ヨロイムシ・キバアザラ・ヒクイムシ・ハカモリ・ヨロイマガ）、かっこいい（テツキバ・ツルギイワ・ホムラユリ・コオリジカ・ホネドリ）、ミステリアス（コダマビ・カンテラマ・オドリギヌ・オルゴリン・ツキヨマガ）、ダークファンタジー（クチハキシ・コガネイバラ・ハイノミコ・ムクロリュウ・トムライガネ）、ポップ（ドングリュウ・カラメニャ・コンペイゴロ・ホシクジラ・テジナペン）の 5 種ずつ。種族・ぬし専用の特技・習得候補・属性・図鑑の文をまとめて持つ。絵は sprites/newcomers3.js〜newcomers5.js。
 
 /** @typedef {import("./monsters.js").Species} Species */
 
@@ -107,6 +107,26 @@ export const NEWCOMER3_SPECIES = Object.freeze([
     id: "tomuraigane", name: "トムライガネ", lineage: "stone", trait: "sleeper", base: { hp: 22, atk: 6, def: 8, spd: 1, luk: 3 }, growth: { hp: 3.6, atk: 1.1, def: 1.4, spd: 0.1, luk: 0.4 },
     recruitRate: 0.1, exp: 7, floors: { min: 3, max: 4 }, themes: ["frozenHollow", "boneVale"],
   }),
+  species({
+    id: "dongryuu", name: "ドングリュウ", lineage: "plant", base: { hp: 12, atk: 5, def: 4, spd: 4, luk: 4 }, growth: { hp: 2.7, atk: 1.1, def: 0.9, spd: 0.4, luk: 0.5 },
+    recruitRate: 0.26, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave"],
+  }),
+  species({
+    id: "karamenya", name: "カラメニャ", lineage: "beast", style: "slime", base: { hp: 13, atk: 5, def: 3, spd: 6, luk: 5 }, growth: { hp: 2.7, atk: 1.2, def: 0.7, spd: 0.6, luk: 0.6 },
+    recruitRate: 0.2, exp: 4, floors: { min: 2, max: 3 }, themes: ["mushroomGrotto", "sunkenRuins"],
+  }),
+  species({
+    id: "konpeigoro", name: "コンペイゴロ", lineage: "stone", trait: "pack", base: { hp: 10, atk: 5, def: 5, spd: 4, luk: 6 }, growth: { hp: 2.4, atk: 1.1, def: 1, spd: 0.4, luk: 0.6 },
+    recruitRate: 0.18, exp: 4, floors: { min: 2, max: 4 }, themes: ["crystalMine"],
+  }),
+  species({
+    id: "hoshikujira", name: "ホシクジラ", lineage: "water", trait: "sleeper", base: { hp: 22, atk: 6, def: 5, spd: 2, luk: 6 }, growth: { hp: 3.6, atk: 1.1, def: 1, spd: 0.2, luk: 0.6 },
+    recruitRate: 0.12, exp: 6, floors: { min: 3, max: 4 }, themes: ["frozenHollow", "crystalMine"],
+  }),
+  species({
+    id: "tejinapen", name: "テジナペン", lineage: "bird", trait: "shooter", base: { hp: 15, atk: 7, def: 5, spd: 5, luk: 8 }, growth: { hp: 2.6, atk: 1.3, def: 0.9, spd: 0.5, luk: 0.8 },
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle"],
+  }),
 ]);
 
 /** ぬし専用の特技（GD 32 章） @type {import("./skills.js").Skill[]} */
@@ -136,6 +156,11 @@ export const NEWCOMER3_SKILLS = [
   { id: "nHainomiko", name: "灰降る祈り", kind: "ranged", power: 1.7, range: 4, cooldown: 4, desc: "まっすぐ 4 マス先までの敵を、祈りの残り火で焼く（攻撃 ×1.7）。ぬし専用" },
   { id: "nMukuroryuu", name: "朽ちた竜の咆哮", kind: "buff", buff: { atk: 1.6, def: 1.2 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.6 倍、防御を 1.2 倍。ぬし専用" },
   { id: "nTomuraigane", name: "終わりを告げる鐘", kind: "status", ail: "bind", range: 4, turns: 4, cooldown: 7, desc: "4 マス以内の敵 1 体を重い鐘の音で 4 ターン足止めする。ぬし専用" },
+  { id: "nDongryuu", name: "どんぐり大合唱", kind: "buff", buff: { atk: 1.4, def: 1.3 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.4 倍、防御を 1.3 倍。ぬし専用" },
+  { id: "nKaramenya", name: "とろける大カラメル", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体をあまいカラメルで 4 ターン足止めする。ぬし専用" },
+  { id: "nKonpeigoro", name: "きらきら砂糖星", kind: "area", power: 1.5, cooldown: 4, desc: "周りの敵すべてに星の砂糖菓子を降らせる（攻撃 ×1.5）。ぬし専用" },
+  { id: "nHoshikujira", name: "天の川の潮吹き", kind: "ranged", power: 1.7, range: 4, cooldown: 4, desc: "まっすぐ 4 マス先までの敵へ星まじりの潮を浴びせる（攻撃 ×1.7）。ぬし専用" },
+  { id: "nTejinapen", name: "種もしかけもない奇跡", kind: "ranged", power: 1.8, range: 4, cooldown: 4, desc: "まっすぐ 4 マス先までの敵へ帽子の中身をぶちまける（攻撃 ×1.8）。ぬし専用" },
 ];
 
 /** 種族ごとの習得候補（ほかに skills3.js の TRICK_LEARNERS から 1 つずつ） @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
@@ -165,6 +190,11 @@ export const NEWCOMER3_LEARNSETS = {
   hainomiko: { learn: [{ id: "sparks", level: 1 }, { id: "wiltsong", level: 4 }, { id: "firering", level: 8 }] },
   mukuroryuu: { learn: [{ id: "soulbite", level: 2 }, { id: "darkflame", level: 5 }, { id: "demonroar", level: 8 }] },
   tomuraigane: { learn: [{ id: "shell", level: 2 }, { id: "wiltsong", level: 5 }, { id: "cursemark", level: 8 }] },
+  dongryuu: { learn: [{ id: "thornshot", level: 2 }, { id: "pounce", level: 4 }, { id: "rally", level: 7 }] },
+  karamenya: { learn: [{ id: "pounce", level: 2 }, { id: "perfume", level: 5 }, { id: "soothe", level: 7 }] },
+  konpeigoro: { learn: [{ id: "glintshot", level: 2 }, { id: "shell", level: 4 }, { id: "sunsong", level: 7 }] },
+  hoshikujira: { learn: [{ id: "dewshot", level: 2 }, { id: "lullsong", level: 5 }, { id: "clearwater", level: 8 }] },
+  tejinapen: { learn: [{ id: "glintshot", level: 1 }, { id: "beguile", level: 5 }, { id: "braveflute", level: 7 }] },
 };
 
 /** スキルの id → 属性 @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */
@@ -194,6 +224,11 @@ export const NEWCOMER3_ELEMENTS = Object.freeze({
   nHainomiko: "fire",
   nMukuroryuu: "dark",
   nTomuraigane: "sound",
+  nDongryuu: "leaf",
+  nKaramenya: "water",
+  nKonpeigoro: "light",
+  nHoshikujira: "water",
+  nTejinapen: "light",
 });
 
 /** 種族 id → ぬしの特技 @type {Readonly<Record<string, string>>} */
@@ -223,6 +258,11 @@ export const NEWCOMER3_NUSHI_SKILLS = Object.freeze({
   hainomiko: "nHainomiko",
   mukuroryuu: "nMukuroryuu",
   tomuraigane: "nTomuraigane",
+  dongryuu: "nDongryuu",
+  karamenya: "nKaramenya",
+  konpeigoro: "nKonpeigoro",
+  hoshikujira: "nHoshikujira",
+  tejinapen: "nTejinapen",
 });
 
 /** 図鑑の文 @type {Readonly<Record<string, string>>} */
@@ -252,4 +292,9 @@ export const NEWCOMER3_DESC = Object.freeze({
   hainomiko: "燃えつきた神に仕える巫女の姿をした悪魔。顔をおおう布の奥で、残り火だけが光っている。",
   mukuroryuu: "骨と破れた翼だけになった竜。死んだことに気づかず、傷つくほど怒りを燃やす。",
   tomuraigane: "泣き顔の浮いた弔いの鐘。静かに眠っているが、近くで騒ぐと、鎖を引きずって起きあがる。",
+  dongryuu: "どんぐりの帽子をかぶったちび竜。火は吹けないが、吹けるつもりで胸を張っている。",
+  karamenya: "頭にさくらんぼをのせたプリンの猫。歩いたあとのカラメルは、踏むと足がくっつく。",
+  konpeigoro: "星の形の砂糖菓子が動きだしたもの。仲間とならんで、ころころ転がるのが好き。",
+  hoshikujira: "夜空の色をした小さなクジラ。潮のかわりに星を吹く。眠っている間は、いい夢を見ているらしい。",
+  tejinapen: "シルクハットの手品師ペンギン。失敗すると、赤い蝶ネクタイを直してごまかす。",
 });
