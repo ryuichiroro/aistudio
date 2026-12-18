@@ -62,8 +62,14 @@ export const FLOOR_BANNER = Object.freeze({ duration: 1800 });
 /** 満腹度の警告の大きな文字（GD 67 章）: 出ている時間（ms） */
 export const HUNGER_BANNER = Object.freeze({ duration: 2000 });
 
-/** 与えたダメージの数字の色（GD 87 章）: over を超えたらその色。大きい順 */
-export const DAMAGE_COLORS = Object.freeze([Object.freeze({ over: 50, color: COLOR.danger }), Object.freeze({ over: 30, color: COLOR.accent })]);
+export const QUALITY = Object.freeze({ normal: "通常", light: "軽量", off: "OFF" });
+export const COMBAT = Object.freeze({
+  setting: "戦闘演出", gold: COLOR.accent, rim: COLOR.cold, white: COLOR.text,
+  recoil: { base: 0.08, extra: 0.16, full: 50, duration: 155 },
+  shake: { amplitude: 0.075, duration: 115 },
+  sparks: 7, criticalSparks: 14, fragments: 40, lightRatio: 0.35,
+  criticalScale: 1.45, lane: 0.72, pop: 0.32, echo: 0.38,
+});
 
 export const FX_COLORS = Object.freeze({
   floorBanner: COLOR.text,

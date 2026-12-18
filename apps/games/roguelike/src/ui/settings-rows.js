@@ -1,3 +1,4 @@
+import { QUALITY, COMBAT } from "../data/fx.js";
 // 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・敵の HP バー（GD 92 章）・キーの表示（GD 37.1）・主人公の名前（GD 58 章）・セーブしてタイトルへ（GD 90 章）。押すと切り替える。描画と入力の受け取りのみ。
 import { TIP_RULES } from "../data/tips.js";
 import { THEME, TEXT } from "../data/view.js";
@@ -26,6 +27,7 @@ export function createSettingRows(onChange, phone, onRename, onLeave) {
     return { element: r.element, update: (/** @type {ControlSettings} */ s) => { r.button.textContent = text(s); } };
   };
   const rows = [
+    row(COMBAT.setting, s => QUALITY[s.quality ?? "normal"], s => ({ quality: s.quality === "light" ? "off" : s.quality === "off" ? "normal" : "light" })),
     row(TIP_RULES.setting, (s) => TEXT.onOff(s.tips), (s) => ({ tips: !s.tips })),
     row(TEXT.padSetting, (s) => TEXT.padState(s.showPad), (s) => ({ showPad: !s.showPad })),
     row(PLAY_TEXT.bumpSetting, (s) => TEXT.onOff(s.bumpAttack), (s) => ({ bumpAttack: !s.bumpAttack })),

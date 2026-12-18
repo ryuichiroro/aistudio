@@ -32,8 +32,43 @@ export function eventTimes(events) {
   let thrown = null;
   /** @type {number | null} 毒のダメージの時刻（全員いっしょに出す） */
   let venom = null;
-  return events.map((e, i) => {
-    if (thrown && (e.kind === "attack" || e.kind === "skill")) { lag += thrown.full; thrown = null; } // ここからは次の者の行動
+  // 同じ攻撃の別の対象は並列。連撃は対象ごとの順番を維持する。
+  /** @type {Map<string|number,number>} */
+  const rounds = new Map();
+  /** @type {Map<string|number,number>} */
+  const impacts = new Map();
+  let group = "", origin = 0, pending = 0, beat = 0;
+  return events.map((e) => {
+    if (e.kind === "defeat" && impacts.has(e.id)) {
+      const hit = Math.max(FX.lunge.duration / 2, impacts.get(e.id) ?? 0);
+      return { start: hit - FX.lunge.duration / 2, hit };
+    }
+    if (e.kind === "attack") {
+      const key = String(e.attacker) + "/" + (e.skill ?? "");
+      if (group !== key) {
+        group = key;
+        rounds.clear();
+        origin = Math.max(beat * FX.stagger + lag + (thrown?.full ?? 0), pending);
+        thrown = null;
+      }
+      const count = rounds.get(e.target) ?? 0;
+      rounds.set(e.target, count + 1);
+      const flight = isShot(e) ? flightMs(e.from, e.to) : 0;
+      const start = origin + count * (FX.stagger + flight);
+      const hit = start + (flight || FX.lunge.duration / 2);
+      impacts.set(e.target, hit);
+      pending = Math.max(pending, start + flight + FX.stagger);
+      return { start, hit };
+    }
+    if (e.kind === "defeat" && venom !== null) return { start: venom, hit: venom + FX.lunge.duration / 2 };
+    if (group) {
+      lag = pending;
+      beat = 0;
+      group = "";
+      impacts.clear();
+    }
+    const i = beat++;
+    if (thrown && e.kind === "skill") { lag += thrown.full; thrown = null; } // ここからは次の者の行動
     if (e.kind === "venom") { // ほかの出来事のあとに、全員いっしょに（GD 121 章）
       if (venom === null) {
         lag += FX.venom.delay; // 毒で倒れる演出は、数字のあと（GD 122 章）
@@ -48,7 +83,7 @@ export function eventTimes(events) {
       return { start, hit: start + thrown.full };
     }
     if (!isShot(e)) return { start, hit: start + FX.lunge.duration / 2 };
-    const flight = flightMs(e.from, e.kind === "attack" ? e.to : e.at);
+    const flight = flightMs(e.from, e.at);
     lag += flight;
     return { start, hit: start + flight };
   });

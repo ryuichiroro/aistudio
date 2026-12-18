@@ -1,11 +1,10 @@
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
 import { monsterLook } from "./nushi-look.js";
-import { NUSHI_PAD } from "../data/nushi-look.js";
 import { drawEffectMarks, unitEffects } from "./effects.js";
 import { themeKey } from "../data/themes/index.js";
-import { pickFrame } from "@kit/pixel";
+import { actorPainter } from "./actor-draw.js";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, IDLE_FRAME_MS, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -13,7 +12,7 @@ import { inCells, sizeOf } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
-import { dotScale, spriteCanvas, makePixelated, whitePalette } from "./sprite-cache.js";
+import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
@@ -32,8 +31,6 @@ import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {import("@kit/pixel").Pixmap} Pixmap */
-/** @typedef {import("@kit/pixel").Palette} Palette */
 /** @typedef {import("./fx.js").FxFrame} FxFrame */
 
 /**
@@ -104,22 +101,7 @@ export function createBoard(onResize) {
         }
       }
 
-      /**
-       * 駒を描く。演出の踏み込みでずらし、点滅中は白く描く。
-       * @param {readonly Pixmap[]} frames @param {Palette} palette @param {number} x @param {number} y @param {string} key @param {number} [size] 体の一辺のマス数（大物は 2 倍で描き、占める 4 マスとぴったり重なる）
-       */
-      const drawActor = (frames, palette, x, y, key, size = 1) => {
-        const o = fx?.offsets[key] ?? { x: 0, y: 0 };
-        const pal = fx?.blinks[key] ? whitePalette(palette) : palette;
-        const px = Math.round((x + o.x) * cell);
-        const py = Math.round((y + o.y) * cell);
-        const rows = pickFrame(frames, timeMs, IDLE_FRAME_MS);
-        if (rows.length === SPRITE_SIZE + NUSHI_PAD.top) { // ぬしの絵は、角の分だけ体のマスの外へはみ出す（GD 88 章）
-          ctx.drawImage(spriteCanvas(rows, pal, scale * size), px - NUSHI_PAD.side * scale * size, py - NUSHI_PAD.top * scale * size);
-          return;
-        }
-        ctx.drawImage(spriteCanvas(rows, pal, dotScale(rows, scale * size)), px, py, cell * size, cell * size);
-      };
+      const { drawActor, drawFallen } = actorPainter(ctx, cell, timeMs, fx);
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
       const drawShiny = (m) => {
         if (!m.shiny) return;
@@ -148,12 +130,9 @@ export function createBoard(onResize) {
         else drawMotes(ctx, auraMotes(seed, timeMs, reduced, style), x * cell, y * cell, cell, scale, style);
       };
       if (state.bossRoom) drawBossMarks(ctx, state, visible, cell, scale, timeMs);
-      for (const fallen of fx?.overlays ?? []) { // 倒れた大ボス（やられのコマ）
-        const e = fallen.effect;
-        if (e.kind !== "fallen") continue;
-        const down = MONSTER_SPRITES[e.species]?.down;
-        if (down) ctx.drawImage(spriteCanvas(down, MONSTER_SPRITES[e.species].palette, dotScale(down, scale * e.size)), (e.at.x - (e.size - 1) / 2) * cell, (e.at.y - (e.size - 1) / 2) * cell, cell * e.size, cell * e.size);
-      }
+      /** @param {import("@kit/grid").Point} p */
+      const visibleFx = p => visible.has(Math.round(p.y) * width + Math.round(p.x));
+      drawFallen(visibleFx);
       for (const w of state.waypoints ?? []) {
         const i = w.y * width + w.x;
         const look = WAYPOINT_SPRITE.palettes;
@@ -242,7 +221,7 @@ export function createBoard(onResize) {
       ctx.globalAlpha = 1;
       if (!fx) return;
       ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
-      drawOverlays(ctx, fx.overlays, cell);
+      drawOverlays(ctx, fx.overlays.filter(({effect}) => visibleFx(effect.at) && (effect.kind !== "shot" || visibleFx(effect.to))), cell);
       drawFlash(ctx, fx.flash, w, h);
     },
     setPreview(cells) { preview = cells && cells.length > 0 ? cells : null; },

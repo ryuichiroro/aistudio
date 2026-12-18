@@ -9,7 +9,7 @@ const OUT = join(ROOT, "_site");
 /** 載せない名前（どの階層でも） */
 const SKIP_NAMES = new Set([
   "node_modules", ".git", ".github", ".claude", "_site", "test", "docs", "scripts",
-  "package.json", "package-lock.json", "tsconfig.json", "sprites.html",
+  "package.json", "package-lock.json", "tsconfig.json", "sprites.html", "fx-lab.html", "fx-lab",
 ]);
 
 /**

@@ -9,6 +9,8 @@ import { spriteCanvas } from "./sprite-cache.js";
 /** @typedef {import("../data/skill-fx.js").Look} Look */
 /** @typedef {Extract<import("./fx.js").Effect, { kind: "shot" | "wave" | "burst" | "blood" }>} SkillEffect */
 
+/** @typedef {{ count: number, velocity: number }} ParticleScale */
+
 /** 絵の 1 辺のドット数 */
 const SPRITE = 16;
 
@@ -17,19 +19,22 @@ const SPRITE = 16;
  * @param {SkillEffect} e
  * @param {number} t
  * @param {number} cell
+ * @param {ParticleScale} [scale]
+ * @returns {number} 描いた粒の数
  */
-export function drawSkillEffect(ctx, e, t, cell) {
+export function drawSkillEffect(ctx, e, t, cell, scale) {
   const cx = (e.at.x + 0.5) * cell;
   const cy = (e.at.y + 0.5) * cell;
   switch (e.kind) {
-    case "shot": drawShot(ctx, e, t, cell); break;
-    case "wave": drawWave(ctx, e.look, cx, cy, e.radius * cell, t, cell); break;
-    case "burst": drawBurst(ctx, e.look, e.seed, cx, cy, t, cell * (e.size ?? 1)); break;
+    case "shot": drawShot(ctx, e, t, cell); return 0;
+    case "wave": return drawWave(ctx, e.look, cx, cy, e.radius * cell, t, cell, scale);
+    case "burst": return drawBurst(ctx, e.look, e.seed, cx, cy, t, cell * (e.size ?? 1), scale);
     case "blood": {
       const b = SKILL_FX.blood;
       ctx.fillStyle = e.color;
-      for (const p of spray(e.seed, e.count, t, e.dx, e.dy, b.distance * cell)) dot(ctx, cx + p.x, cy + p.y, b.size * cell * p.size, p.alpha);
-      break;
+      const n = Math.round(e.count * (scale?.count ?? 1));
+      for (const p of spray(e.seed, n, t, e.dx, e.dy, b.distance * cell * (scale?.velocity ?? 1))) dot(ctx, cx + p.x, cy + p.y, b.size * cell * p.size, p.alpha);
+      return n;
     }
   }
 }
@@ -94,8 +99,9 @@ function drawShot(ctx, e, t, cell) {
  * @param {number} radius px
  * @param {number} t
  * @param {number} cell
+ * @param {ParticleScale} [scale]
  */
-function drawWave(ctx, look, cx, cy, radius, t, cell) {
+function drawWave(ctx, look, cx, cy, radius, t, cell, scale) {
   const r = radius * easeOut(t);
   look.colors.forEach((color, i) => {
     ctx.globalAlpha = (1 - t) * (i ? 0.5 : 0.9);
@@ -106,11 +112,13 @@ function drawWave(ctx, look, cx, cy, radius, t, cell) {
     ctx.stroke();
   });
   ctx.fillStyle = look.colors[0];
-  const n = SKILL_FX.wave.specks;
+  const n = Math.round(SKILL_FX.wave.specks * (scale?.count ?? 1));
+  const spread = r * 0.86 * (scale?.velocity ?? 1);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + t * 2.4;
-    dot(ctx, cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86, cell * SKILL_FX.hit.size, 1 - t);
+    dot(ctx, cx + Math.cos(a) * spread, cy + Math.sin(a) * spread, cell * SKILL_FX.hit.size, 1 - t);
   }
+  return n;
 }
 
 /**
@@ -122,10 +130,10 @@ function drawWave(ctx, look, cx, cy, radius, t, cell) {
  * @param {number} cy
  * @param {number} t
  * @param {number} cell
+ * @param {ParticleScale} [scale]
  */
-function drawBurst(ctx, look, seed, cx, cy, t, cell) {
+function drawBurst(ctx, look, seed, cx, cy, t, cell, scale) {
   const { count, distance, size } = SKILL_FX.hit;
-  const specks = particles(seed, count, t, distance * cell);
   const color = (/** @type {number} */ i) => look.colors[i % 2];
   if (look.hit === "slash") {
     ctx.lineCap = "round";
@@ -140,8 +148,9 @@ function drawBurst(ctx, look, seed, cx, cy, t, cell) {
       ctx.lineTo(cx + ox + cell * (0.45 - 0.9 * reach), cy + cell * (-0.45 + 0.9 * reach));
       ctx.stroke();
     }
-    return;
+    return 0;
   }
+  const specks = particles(seed, Math.round(count * (scale?.count ?? 1)), t, distance * cell * (scale?.velocity ?? 1));
   if (look.hit === "smash") { // 割れ目が走り、破片が落ちる
     ctx.globalAlpha = 1 - t;
     ctx.strokeStyle = look.colors[0];
@@ -169,8 +178,9 @@ function drawBurst(ctx, look, seed, cx, cy, t, cell) {
       ctx.fill();
     }
   });
-  if (look.hit !== "smash") return;
+  if (look.hit !== "smash") return specks.length;
   ctx.globalAlpha = (1 - t) * 0.6;
   ctx.fillStyle = FX_COLORS.flash;
   dot(ctx, cx, cy, cell * 0.3 * (1 - t), (1 - t) * 0.6);
+  return specks.length;
 }
