@@ -1,6 +1,39 @@
 // 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { cleanHeroName } from "./hero-name.js";
-import { PASSIVES } from "../data/passives.js";
+import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES } from "../data/passives.js";
+import { CLASS_RULES } from "../data/classes.js";
+import { nextAllyPick } from "./ally-class.js";
+import { advanceLevel } from "./level-choice.js";
+
+/** 旧セーブの不足した選択だけを読み込み時に見送る。習得済みの技や入れ替え待ちはそのまま残す。
+ * @param {GameState} draft */
+export function resumeChoices(draft) {
+  if (draft.checkpoint) resumeChoices(draft.checkpoint);
+  const pick = draft.allyPick;
+  if (pick?.kind === "skill") {
+    const ally = draft.allies.find(a => a.id === pick.who);
+    const ids = [...new Set(pick.options.filter(id => !ally?.skills.some(k => k.id === id)))];
+    if (!ally || ids.length < CLASS_RULES.choices) {
+      if (ally) delete ally.picks;
+      draft.allyPick = null;
+      nextAllyPick(draft);
+    } else draft.allyPick = { ...pick, options: ids.slice(0, CLASS_RULES.choices) };
+  }
+  const choice = draft.levelChoice;
+  if (choice && choice.level !== PASSIVE_FINDS.level) {
+    const skills = choice.options.filter(o => o.kind === "skill" && !draft.player.skills.some(k => k.id === o.id));
+    const ids = [...new Set(skills.map(o => o.id))];
+    if (ids.length < LEVEL_CHOICE.skills) {
+      draft.levelChoice = null;
+      advanceLevel(draft, choice.pending);
+    } else {
+      draft.levelChoice = { ...choice, options: [
+        ...ids.slice(0, LEVEL_CHOICE.skills).map(id => ({ kind: /** @type {const} */ ("skill"), id })),
+        ...choice.options.filter(o => o.kind === "passive"),
+      ] };
+    }
+  }
+}
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -22,6 +55,8 @@ const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string")
  */
 export function isSavedGame(v) {
   if (!obj(v) || v.status !== "playing") return false;
+  if (v.tankSwapTurn !== undefined && !int(v.tankSwapTurn)) return false;
+  if (obj(v.allyPick) && v.allyPick.kind === "skill" && !strings(v.allyPick.options)) return false;
   if (![v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) || /** @type {number} */ (v.floor) < 1) return false;
   const map = v.map;
   if (!obj(map) || !int(map.width) || !int(map.height) || !Array.isArray(map.tiles) || !Array.isArray(map.rooms)) return false;

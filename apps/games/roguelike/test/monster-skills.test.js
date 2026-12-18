@@ -70,7 +70,9 @@ test("モコリは味方の毒を清め水で治す。以前の冒険で覚え�
   const rng = createRng(3);
   ally.level = 5;
   ally.skills = ["whirl", "wildcharge", "soothe"].map(id => ({ id, cd: 0 }));
-  assert.deepEqual(skillCandidates(rng, ally), ["clearwater"]);
+  const choices = skillCandidates(rng, ally);
+  assert.ok(choices.includes("clearwater"));
+  assert.equal(new Set(choices).size, 2);
   ally.skills.push({ id: "clearwater", cd: 0 });
   s.player.ail.poison = 2;
   assert.ok(trySkill(s, rng, ally));

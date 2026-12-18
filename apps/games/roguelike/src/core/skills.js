@@ -108,8 +108,7 @@ export function initialSkills(rng, species, level) {
 }
 
 /**
- * 仲間 ally が level に上がったときの習得。空きがあれば覚え、4 つ埋まっていれば忘れるものを選ぶ返事待ち（skillOffer）にする。
- * 返事待ちがすでにあれば、この回は覚えない。
+ * 仲間の最初の2枠は自動習得。以降は選択を経て、満員なら answerAllyPick で入れ替えを尋ねる。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {import("./monster.js").Ally} ally
@@ -118,17 +117,12 @@ export function initialSkills(rng, species, level) {
  * @returns {string | null} その場で覚えたスキルの id（覚えなかった・返事待ちなら null）
  */
 export function allyLearn(draft, rng, ally, level, name) {
+  if (deferLearn(draft, rng, ally, level)) return null;
   const id = rollLearn(rng, ally.species, level, ally.skills);
-  if (!id || deferLearn(draft, rng, ally)) return null; // 3 つ目からは 2 つの候補から選ぶ（GD 157 章）
-  if (ally.skills.length < SKILL_RULES.max) {
-    ally.skills.push({ id, cd: 0 });
-    pushLog(draft, MESSAGES.learned(name, skillById(id).name));
-    return id;
-  }
-  if (draft.skillOffer) return null;
-  draft.skillOffer = { who: ally.id, skill: id };
-  pushLog(draft, MESSAGES.learnFull(name, skillById(id).name));
-  return null;
+  if (!id) return null;
+  ally.skills.push({ id, cd: 0 });
+  pushLog(draft, MESSAGES.learned(name, skillById(id).name));
+  return id;
 }
 
 /**

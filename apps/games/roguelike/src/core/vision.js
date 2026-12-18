@@ -1,8 +1,7 @@
 // 視界と既知マップ（GD 4 章）。部屋の中は部屋全体（周りの壁まで）、通路では周囲 1 マス。壁の裏は見えない。
 import { computeFov } from "@kit/fov";
-import { inBounds, toIndex } from "@kit/grid";
+import { chebyshev, fromIndex, inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
-import { chebyshev } from "@kit/grid";
 import { cellsOf, inCells } from "./body.js";
 import { isSeeThrough, isWalkable } from "./map.js";
 import { speciesById } from "../data/monsters.js";
@@ -131,6 +130,66 @@ function knownAround(map, seen, origin) {
 }
 
 /**
+ * 通路の短い軸を幅とする。直交する一本道の交差点を除くため、隣の列と床が連続していることも確認する。
+ * @param {DungeonMap} map
+ * @param {Point} p
+ */
+function wideStrip(map, p) {
+  /** @param {Point} q */
+  const floor = q => isWalkable(map, q) && !roomAt(map, q);
+  /** @param {number} dx @param {number} dy */
+  function span(dx, dy) {
+    let n = 0;
+    while (floor({ x: p.x + dx * (n + 1), y: p.y + dy * (n + 1) })) n++;
+    return n;
+  }
+  const left = span(-1, 0), right = span(1, 0);
+  if (!left && !right) return null;
+  const up = span(0, -1), down = span(0, 1);
+  if (!up && !down) return null;
+  if (![-1, 1].some(dx => (dx < 0 ? left : right) && [-1, 1].some(dy =>
+    (dy < 0 ? up : down) && floor({ x: p.x + dx, y: p.y + dy })))) return null;
+  return left + right < up + down
+    ? { along: /** @type {const} */ ("y"), lo: p.x - left, hi: p.x + right }
+    : { along: /** @type {const} */ ("x"), lo: p.y - up, hi: p.y + down };
+}
+
+/**
+ * 広い通路では見通せる既知の奥行きだけ横幅を補う。手前に壁があればその先や角の裏を含めない。
+ * @param {DungeonMap} map
+ * @param {Point} p
+ * @param {number[]} near
+ * @param {Set<number>} known
+ * @param {NonNullable<ReturnType<typeof wideStrip>>} strip
+ */
+function across(map, p, near, known, { along, lo, hi }) {
+  /** @param {Point} q */
+  function clear(q) {
+    for (let y = Math.min(p.y, q.y); y <= Math.max(p.y, q.y); y++) {
+      for (let x = Math.min(p.x, q.x); x <= Math.max(p.x, q.x); x++) {
+        if ((x !== q.x || y !== q.y) && !isSeeThrough(map, { x, y })) return false;
+      }
+    }
+    return true;
+  }
+  /** @type {Set<number>} */
+  const visible = new Set();
+  /** @type {Set<number>} */
+  const depths = new Set();
+  for (const i of [...near, ...known]) {
+    const q = fromIndex(i, map.width);
+    if (!clear(q)) continue;
+    visible.add(i);
+    if (isWalkable(map, q) && !roomAt(map, q)) depths.add(q[along]);
+  }
+  for (const d of depths) for (let w = lo; w <= hi; w++) {
+    const q = along === "x" ? { x: d, y: w } : { x: w, y: d };
+    if (isWalkable(map, q) && !roomAt(map, q) && clear(q)) visible.add(toIndex(q, map.width));
+  }
+  return [...visible];
+}
+
+/**
  * 主人公から見えるマスの添字（視界の上限込み）。通路では、知っている所の少し先まで見える（GD 76 章）。
  * @param {{ map: DungeonMap, seen: readonly number[], player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
  * @returns {number[]}
@@ -139,7 +198,9 @@ export function partyView(state) {
   const limit = sightLimit(state);
   const near = visibleIndices(state.map, state.player, limit);
   if (limit !== undefined || roomAt(state.map, state.player)) return near;
-  return [...new Set([...near, ...knownAround(state.map, state.seen, state.player)])];
+  const known = knownAround(state.map, state.seen, state.player);
+  const strip = wideStrip(state.map, state.player);
+  return strip ? across(state.map, state.player, near, known, strip) : [...new Set([...near, ...known])];
 }
 
 /**
@@ -161,7 +222,10 @@ export function heroSight(state) {
  * @returns {number[]}
  */
 export function revealFrom(seen, map, origin, limit) {
-  const fresh = visibleIndices(map, origin, limit).filter((i) => seen[i] !== 1);
+  const near = visibleIndices(map, origin, limit);
+  const strip = limit === undefined && !roomAt(map, origin) && wideStrip(map, origin);
+  const view = strip ? across(map, origin, near, knownAround(map, seen, origin), strip) : near;
+  const fresh = view.filter((i) => seen[i] !== 1);
   if (fresh.length === 0) return /** @type {number[]} */ (seen);
   const next = seen.slice();
   for (const i of fresh) next[i] = 1;

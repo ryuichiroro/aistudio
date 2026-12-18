@@ -1,8 +1,11 @@
 // 仲間のクラスとスキルの選択（GD 157 章）: 仲間になったときのクラス選び、3 つ目からのスキルの 2 択、タンクの狙われやすさ。draft を書き換える。
-import { advanceClass, queueClass } from "./choices.js";
+import { advanceClass, availableSkills, queueClass } from "./choices.js";
 import { createRng } from "@kit/rng";
 import { CLASSES, CLASS_RULES, CLASS_TEXT, classById } from "../data/classes.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
+import { ALLY_SKILLS, ALLY_SKILL_LEVEL } from "../data/ally-skills.js";
+import { speciesById } from "../data/monsters.js";
+import { SUPPORT_LEARNSETS } from "../data/supporters.js";
 import { MESSAGES } from "../data/messages.js";
 import { distance } from "./body.js";
 import { canSee } from "./vision.js";
@@ -38,17 +41,34 @@ export function startAllyPicks(draft, ally) {
 }
 
 /**
- * レベルアップで覚えるとき、すでに freeSkills 個以上持っていれば、自動では覚えずに 2 択の待ちを足す。
+ * 3枠目以降は種族の技が無くても習得判定し、2択が成立した回だけ待ちを足す。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally} ally
- * @returns {boolean} 選ぶ待ちにしたか（false ならいつもどおり覚える）
+ * @param {number} [level] 今回の判定の Lv（複数 Lv 上がる場合を含む）
+ * @returns {boolean} 自動習得を止めるか（候補不足で見送る場合も true）
  */
-export function deferLearn(draft, rng, ally) {
+export function deferLearn(draft, rng, ally, level = ally.level) {
   if (ally.skills.length < CLASS_RULES.freeSkills) return false;
+  if (!rng.chance(SKILL_RULES.learnChance)) return true;
+  const { native, extra } = pools(ally, level);
+  if (native.length + extra.length < CLASS_RULES.choices) return true;
   ally.picks = (ally.picks ?? 0) + 1;
   nextAllyPick(draft, rng);
   return true;
+}
+
+/** 種族の候補を優先。補助専門の種族はクラスにかかわらず補助技、射撃型の攻撃役は射撃技を補う。
+ * @param {Ally} ally @param {number} level */
+function pools(ally, level) {
+  const native = availableSkills(LEARNSETS[ally.species]?.learn ?? [], level, ally.skills);
+  const role = ally.role ?? "attacker";
+  const group = ally.species in SUPPORT_LEARNSETS ? "support"
+    : role === "attacker" && speciesById(ally.species).trait === "shooter" ? "shooter" : role;
+  const extra = level >= ALLY_SKILL_LEVEL && ally.skills.length >= CLASS_RULES.freeSkills
+    && ally.skills.length < SKILL_RULES.max && native.length < CLASS_RULES.choices
+    ? ALLY_SKILLS[group].map(s => s.id).filter(id => !ally.skills.some(k => k.id === id)) : [];
+  return { native, extra };
 }
 
 /**
@@ -58,12 +78,12 @@ export function deferLearn(draft, rng, ally) {
  * @returns {string[]}
  */
 export function skillCandidates(rng, ally) {
-  const all = (LEARNSETS[ally.species]?.learn ?? []).filter((c) => c.level <= ally.level && !ally.skills.some((k) => k.id === c.id)).map((c) => c.id);
-  return rng.shuffle(all).slice(0, CLASS_RULES.choices);
+  const { native, extra } = pools(ally, ally.level);
+  return [...rng.shuffle(native), ...rng.shuffle(extra)].slice(0, CLASS_RULES.choices);
 }
 
 /**
- * ほかの返事待ちがなければ、選ぶスキルの残っている仲間（並び順）の 2 択を出す。候補がなければその仲間の残りは捨てる。
+ * ほかの返事待ちがなければ、選ぶスキルの残っている仲間（並び順）の 2 択を出す。候補が足りなければその仲間の残りは捨てる。
  * rng がなければ state の乱数を使って進める（ターンを使わない返事のあと）。
  * @param {GameState} draft
  * @param {Rng} [rng]
@@ -75,7 +95,7 @@ export function nextAllyPick(draft, rng) {
   for (const ally of draft.allies) {
     if (!ally.picks) continue;
     const options = skillCandidates(own, ally);
-    if (options.length === 0) { delete ally.picks; continue; }
+    if (options.length < CLASS_RULES.choices) { delete ally.picks; continue; }
     draft.allyPick = { who: ally.id, kind: "skill", options };
     pushLog(draft, CLASS_TEXT.skillAsk(monsterName(ally)));
     break;

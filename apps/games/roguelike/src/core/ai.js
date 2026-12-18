@@ -13,10 +13,11 @@ import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
 import { helpStep } from "./ally-gimmick.js";
 import { allyMode, retreatSpot } from "./tactics.js";
+import { advanceTank, rankThreats } from "./tank.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { allyMayHit } from "./combo.js";
-import { canHitFrom, foesFor, holdsPlace, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
+import { canHitFrom, foesFor, holdsPlace, moveTo, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
 import { bossAction } from "./boss-ai.js";
 import { lordTurn } from "./lords.js";
 import { monsterStats } from "./monster.js";
@@ -124,7 +125,7 @@ function bossTurn(draft, rng, m, room, open = () => true) {
  * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける
  * 1. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 2. 隣に敵がいれば攻撃する
- * 3. スキルも隣への攻撃もできなければ直線上の味方越しに援護する
+ * 3. タンクは前進・交換を試す。その場に残る仲間は直線上の味方越しに援護する
  * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ通り道を空ける
  * 5. それ以外は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
@@ -139,7 +140,10 @@ export function allyTurn(draft, rng, a, index) {
   const help = helpStep(draft, a);
   if (help && help !== "hold") return moveTo(a, help);
   const mode = help ? "fight" : allyMode(draft, a); // ギミックのために動かない間（GD 105 章）は、その場で戦う
-  const adjacent = () => draft.monsters.find((m) => allyMayHit(m) && canHitFrom(draft, a, [m]));
+  const adjacent = () => {
+    const foes = draft.monsters.filter(m => allyMayHit(m) && canHitFrom(draft, a, [m]));
+    return a.role === "tank" ? rankThreats(draft, a, foes)[0] : foes[0];
+  };
   if (mode !== "fight") {
     if ((mode === "fallBack" || mode === "stay") && trySkill(draft, rng, a, ["heal"])) return "idle";
     const from = { x: a.x, y: a.y };
@@ -152,13 +156,14 @@ export function allyTurn(draft, rng, a, index) {
     allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
     return "acted";
   }
-  const aside = help ? null : stepAside(draft, a);
+  const aside = help || a.role === "tank" ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
   const behind = help ? null : supportTarget(draft, a);
   if (trySkill(draft, rng, a, undefined, help === "hold", roomAt(draft.map, a) ? null : behind)) return "acted";
   const target = adjacent();
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   if (help) return "idle";
+  if (a.role === "tank" && advanceTank(draft, a)) return "moved";
   if (behind) {
     const rate = ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[distance(a, behind) - 2];
     allyAttack(draft, rng, a, draft.monsters.indexOf(behind), rate);
@@ -172,18 +177,6 @@ export function allyTurn(draft, rng, a, index) {
   if (back) { moveTo(a, back.step); return back.support ? "moved" : "stuck"; }
   if (!holdsPlace(draft, a)) follow(draft, a, index);
   return "stuck";
-}
-
-/**
- * 隣の空きマスへ動く。
- * @param {Ally} a 書き換える（x, y）
- * @param {Point} p
- * @returns {"moved"}
- */
-function moveTo(a, p) {
-  a.x = p.x;
-  a.y = p.y;
-  return "moved";
 }
 
 /**

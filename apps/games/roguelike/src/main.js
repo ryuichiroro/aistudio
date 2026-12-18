@@ -9,7 +9,7 @@ import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
 import { tidyBag } from "./core/bag.js";
-import { isSavedGame } from "./core/save.js";
+import { isSavedGame, resumeChoices } from "./core/save.js";
 import { HIGH_SCORES, SAVE } from "./data/rules.js";
 import { GUIDE_STORE } from "./data/guide.js";
 import { FX } from "./data/fx.js";
@@ -58,7 +58,7 @@ const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** 
 const useSave = !start.debug && !start.hasSeed;
 const loaded = useSave ? saves.load() : null;
 const saved = loaded && tidyBag(loaded); // 重ねられなかったころの持ち物をまとめる（GD 109 章）
-
+if (saved) resumeChoices(saved);
 /** ダンジョン時間（GD 56 章）: 冒険中の操作のたびに進める */
 const clock = createRunClock({ persist: useSave });
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });

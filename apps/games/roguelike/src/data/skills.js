@@ -2,6 +2,7 @@
 
 import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
+import { ALLY_SKILLS } from "./ally-skills.js";
 
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
@@ -120,6 +121,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nTetsumori", name: "炉心解放", kind: "area", power: 1.6, cooldown: 5, desc: "周りの敵すべてを胸の炉の熱で焼く（攻撃 ×1.6）。ぬし専用" },
   ...NEW_SKILLS,
   ...TRICK_SKILLS, // GD 75 章
+  ...Object.values(ALLY_SKILLS).flat(),
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },

@@ -53,14 +53,14 @@ test("選択肢はスキル 2 つとパッシブ 1 つで、重ならず、持�
   }
 });
 
-test("スキルが足りなければパッシブで、パッシブが上限ならスキルで埋める。どちらもなければ選択は出ない", () => {
+test("スキル不足なら見送り、パッシブが上限でもスキルは 2 択", () => {
   const s = fresh();
   s.player.skills = HERO_SKILLS.learn.map((c) => ({ id: c.id, cd: 0 }));
-  assert.deepEqual(rollOptions(s, createRng(1), 20).map((o) => o.kind), ["passive", "passive", "passive"]);
+  assert.deepEqual(rollOptions(s, createRng(1), 20).map((o) => o.kind), []);
   s.player.passives = PASSIVES.flatMap((p) => Array(p.max).fill(p.id));
   assert.deepEqual(rollOptions(s, createRng(1), 20), []);
   s.player.skills = [];
-  assert.deepEqual(rollOptions(s, createRng(1), 20).map((o) => o.kind), ["skill", "skill", "skill"]);
+  assert.deepEqual(rollOptions(s, createRng(1), 20).map((o) => o.kind), ["skill", "skill"]);
 });
 
 test("選ぶまで動けず、選ぶと身につく。ターンは進まず、一度に 2 つ以上上がればその回数だけ選ぶ", () => {

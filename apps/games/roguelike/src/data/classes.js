@@ -36,6 +36,8 @@ export const CLASSES = Object.freeze([
  * choices スキルの候補の数、attackKinds・supportKinds クールタイムの短縮で攻撃・補助とみなすスキルの種類
  */
 export const CLASS_RULES = Object.freeze({
+  tankSwapInterval: 2, // 交換した次のターンも再交換しない（全タンク共通）
+  tankDangerRange: 2, // 1歩で接敵できる敵
   minCooldown: 1, freeSkills: 2, choices: 2,
   attackKinds: Object.freeze(["strike", "ranged", "area"]),
   supportKinds: Object.freeze(["heal", "buff", "cure", "hex"]),

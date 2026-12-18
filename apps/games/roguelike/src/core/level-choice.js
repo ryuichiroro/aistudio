@@ -1,4 +1,5 @@
 // 主人公のレベルアップの選択（GD 47 章）: スキル 2 つとパッシブ 1 つから 1 つを選ぶ。選ぶまでほかの行動はできない（ターンは使わない）。
+import { availableSkills } from "./choices.js";
 import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
@@ -13,7 +14,7 @@ import { pushLog } from "./log.js";
 /** @typedef {{ level: number, options: LevelOption[], pending: number[] }} LevelChoice level は上がった先、pending は続けて選ぶ残りの Lv（一度に 2 つ以上上がったとき） */
 
 /**
- * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。足りない分はもう片方で埋める。
+ * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。スキル不足なら選択を見送る。
  * @param {GameState} state
  * @param {Rng} rng 選ぶ数だけ進む
  * @param {number} level
@@ -21,19 +22,18 @@ import { pushLog } from "./log.js";
  */
 export function rollOptions(state, rng, level) {
   const p = state.player;
-  const skills = HERO_SKILLS.learn.filter((c) => c.level <= level && !p.skills.some((k) => k.id === c.id) && state.skillOffer?.skill !== c.id).map((c) => c.id);
-  const passives = PASSIVES.filter((q) => countOf(p.passives, q.id) < q.max).map((q) => q.id);
   const shrine = level === PASSIVE_FINDS.level;
-  if (shrine) skills.length = 0;
-  const total = shrine ? PASSIVE_FINDS.choices : LEVEL_CHOICE.skills + LEVEL_CHOICE.passives;
-  const passiveCount = Math.min(passives.length, Math.max(shrine ? total : LEVEL_CHOICE.passives, total - skills.length));
+  const skills = shrine ? [] : availableSkills(HERO_SKILLS.learn, level, p.skills, state.skillOffer?.skill);
+  if (!shrine && skills.length < LEVEL_CHOICE.skills) return [];
+  const passives = PASSIVES.filter((q) => countOf(p.passives, q.id) < q.max).map((q) => q.id);
+  const passiveCount = shrine ? PASSIVE_FINDS.choices : LEVEL_CHOICE.passives;
   const take = (/** @type {string[]} */ pool, /** @type {number} */ n, /** @type {LevelOption["kind"]} */ kind) => {
     /** @type {LevelOption[]} */
     const out = [];
     while (out.length < n && pool.length > 0) out.push({ kind, id: pool.splice(rng.int(0, pool.length - 1), 1)[0] });
     return out;
   };
-  return [...take(skills, total - passiveCount, "skill"), ...take(passives, passiveCount, "passive")];
+  return [...take(skills, LEVEL_CHOICE.skills, "skill"), ...take(passives, passiveCount, "passive")];
 }
 
 /**
@@ -72,9 +72,15 @@ export function chooseLevel(draft, index) {
     draft.skillOffer = { who: "player", skill: option.id };
     pushLog(draft, MESSAGES.learnFull(heroName(draft), skillById(option.id).name));
   }
-  if (choice.pending.length === 0) return;
+  advanceLevel(draft, choice.pending);
+}
+
+/** 残りの Lv を順に処理する。候補不足の回は飛ばす。
+ * @param {GameState} draft @param {number[]} pending */
+export function advanceLevel(draft, pending) {
+  if (pending.length === 0) return;
   const rng = createRng(draft.rngState);
-  for (const level of choice.pending) startChoice(draft, rng, level);
+  for (const level of pending) startChoice(draft, rng, level);
   draft.rngState = rng.getState();
 }
 

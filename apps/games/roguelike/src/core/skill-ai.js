@@ -14,6 +14,7 @@ import { afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strik
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
 import { byTaunt } from "./ally-class.js";
+import { rankThreats } from "./tank.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -42,7 +43,8 @@ const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex
 export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, support = null) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
-  const foes = isEnemy ? byTaunt([draft.player, ...draft.allies]) : draft.monsters.filter(aimable); // 敵はタンクを先に狙う（GD 157 章）
+  const foes = isEnemy ? byTaunt([draft.player, ...draft.allies])
+    : user.role === "tank" ? rankThreats(draft, user, draft.monsters.filter(aimable)) : draft.monsters.filter(aimable);
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
   const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support);
   if (!choice) return false;

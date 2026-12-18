@@ -3,6 +3,18 @@
 /** @typedef {Extract<import("./ally-class.js").AllyPick, {kind:"class"}>} ClassPick */
 /** @typedef {import("./allies.js").Offer} Offer */
 
+/**
+ * 解禁済みで未習得の異なる技を習得表の順で返す。
+ * @param {readonly {id:string, level:number}[]} learn
+ * @param {number} level
+ * @param {readonly {id:string}[]} known
+ * @param {string} [pending] 入れ替え待ちの技
+ */
+export function availableSkills(learn, level, known, pending) {
+  const ids = learn.filter(c => c.level <= level && c.id !== pending && !known.some(k => k.id === c.id));
+  return [...new Set(ids.map(c => c.id))];
+}
+
 /** 表示と入力で共通の先頭。
  * @param {GameState} state */
 export function currentChoice(state) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { visibleIndices, canSee, revealFrom, partyView } from "../src/core/vision.js";
+import { visibleIndices, canSee, heroSight, revealFrom, partyView } from "../src/core/vision.js";
 import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
@@ -69,4 +69,31 @@ test("曲がり角の先でも、歩いた通路の敵は見える", () => {
   const i = 3 * 6 + 4;
   assert.ok(!partyView({ ...s, seen: seen.map(() => 0) }).includes(i));
   assert.ok(partyView({ ...s, seen }).includes(i));
+});
+
+for (const width of [2, 3]) for (const vertical of [false, true]) {
+  test(`${vertical ? "縦" : "横"}の幅${width}通路は探索済みの奥行きまで両端が見え、未知の奥は暗い`, () => {
+    const rows = ["##########", "#@.......#", ...(width === 3 ? ["#........#"] : []), "#....m...#", "##########"];
+    const s = fromAscii(vertical ? [...rows[0]].map((_, x) => rows.map(r => r[x]).join("")) : rows);
+    const index = (/** @type {number} */ d, /** @type {number} */ w) =>
+      vertical ? d * s.map.width + w : w * s.map.width + d;
+    for (let d = 1; d <= 5; d++) s.seen[index(d, 1)] = 1;
+    const view = partyView(s);
+    assert.ok(heroSight(s)(s.monsters[0]));
+    const seen = revealFrom(s.seen, s.map, s.player);
+    for (let w = 1; w <= width; w++) {
+      assert.ok(view.includes(index(5, w)));
+      assert.equal(seen[index(5, w)], 1);
+      assert.ok(!view.includes(index(6, w)));
+      assert.equal(seen[index(6, w)], 0);
+    }
+  });
+}
+
+test("広い通路では既知でも壁の裏や曲がり角の先は見えない", () => {
+  const s = fromAscii(["#########", "#@..#m..#", "#.......#", "######..#", "######m.#", "#########"]);
+  s.seen.fill(1);
+  const sees = heroSight(s);
+  for (const m of s.monsters) assert.ok(!sees(m));
+  assert.ok(sees({ x: 3, y: 2 }));
 });

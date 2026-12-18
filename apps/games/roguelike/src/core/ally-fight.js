@@ -89,13 +89,24 @@ export function isChoke(state, p) {
   return isDoorway(state, p) || (roomAt(state.map, p) !== null && besides(p).some((q) => isDoorway(state, q)));
 }
 
+/** 隣の空きマスへ動く。
+ * @param {Ally} a 書き換える（x, y）
+ * @param {Point} p
+ * @returns {"moved"}
+ */
+export function moveTo(a, p) {
+  a.x = p.x;
+  a.y = p.y;
+  return "moved";
+}
+
 /** @param {Point} p @returns {Point[]} 縦と横の隣 */
 function besides(p) {
   return [{ x: p.x, y: p.y - 1 }, { x: p.x + 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x - 1, y: p.y }];
 }
 
 /** @param {Point} p @param {number} r @returns {Point[]} p を中心にした r マス以内（p を除く。上の行・左から） */
-function around(p, r) {
+export function around(p, r) {
   /** @type {Point[]} */
   const out = [];
   const far = r + sizeOf(p) - 1;
@@ -137,7 +148,7 @@ function canShootFrom(state, a, p, foes, range) {
  * @param {Ally} [ignore] いないものとして考える仲間
  * @returns {Point | null}
  */
-function stepTo(state, a, cells, ok, ignore) {
+export function stepTo(state, a, cells, ok, ignore) {
   const { width, height } = state.map;
   const world = ignore ? { ...state, allies: state.allies.filter((o) => o !== ignore) } : state;
   /** @param {Point} from @param {Point} to */
@@ -157,8 +168,8 @@ function stepTo(state, a, cells, ok, ignore) {
 }
 
 /** @param {GameState} state @param {Ally} a @param {Point} p @returns {boolean} 主人公から離れすぎないマスか（farDistance まで離れると追従に切り替わって行き来するので、その手前まで） */
-function allowed(state, a, p) {
-  return a.tactic === "free" || distance(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
+export function allowed(state, a, p) {
+  return (a.tactic === "free" && a.role !== "tank") || distance(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
 }
 
 /**

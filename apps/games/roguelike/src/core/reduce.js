@@ -93,6 +93,7 @@ export { createGame };
  * @property {boolean} omen
  * @property {import("./tactics.js").Retreat} retreat 主人公が敵から遠ざかった連続の数と撤退モードの残り（GD 26.6）
  * @property {number} [stuck] 仲間が誰も敵に近づけないターンが続いた数（GD 39 章）
+ * @property {number} [tankSwapTurn] タンクが仲間と位置を交換した直近のターン
  * @property {boolean} stairsPrompt 階段に乗った直後の確認（進む / とどまる）を出しているか
  * @property {import("./buffs.js").Boost | null} boost 奮い立ち（残りターンと攻撃の倍率。自分と仲間に効く）
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
@@ -135,7 +136,6 @@ export { createGame };
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
  * descend は中ボスがいる間（階段の封印中）はログを出すだけでターンを使わない。stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
-
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
 const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat", "warp", "rest"]);
 

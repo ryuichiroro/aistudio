@@ -10,6 +10,16 @@ import { fromAscii } from "./helpers.js";
 
 const room = [{ x: 1, y: 1, w: 6, h: 1 }];
 
+test("広い通路の反対側にも敵・仲間・品の名前が出て、未探索の奥の品は出ない", () => {
+  const s = fromAscii(["########", "#@.....#", "#..mM..#", "########"]);
+  for (let x = 1; x <= 5; x++) s.seen[s.map.width + x] = 1;
+  s.items.push({ x: 5, y: 2, kind: "herb" }, { x: 6, y: 2, kind: "herb" });
+  assert.ok(cellNames(s, s.monsters[0]).includes(speciesById("mokori").name));
+  assert.ok(cellNames(s, s.allies[0]).some(name => name.includes("仲間")));
+  assert.ok(cellNames(s, s.items[0]).includes(itemById("herb").name));
+  assert.deepEqual(cellNames(s, s.items[1]), []);
+});
+
 test("見えているマス: 敵・仲間・アイテム・階段の名前。主人公と何もない床は出さない", () => {
   const s = fromAscii(["########", "#@mM..>#", "########"], { rooms: room });
   s.items.push({ x: 4, y: 1, kind: "herb" });

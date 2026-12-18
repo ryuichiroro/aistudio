@@ -28,6 +28,8 @@ export const ELEMENTS = Object.freeze({
 
 /** スキルの id → 属性 @type {Readonly<Record<string, Element>>} */
 export const SKILL_ELEMENTS = Object.freeze({
+  claymantle: "earth", hushbell: "sound", rootcircle: "leaf", twinspur: "blade", emberarc: "fire", shellsplit: "earth",
+  reedshaft: "leaf", duskseed: "dark", starfall: "light", buddew: "leaf", brookchime: "water", dawnsong: "sound",
   rockbreak: "earth", mochislam: "earth", toll: "sound", shadebolt: "dark", silkbind: "blade", lidbite: "dark", mirrorbeam: "light",
   shellpress: "earth", pollen: "spore", dustup: "earth", shadowpin: "dark", hammer: "earth", stringpull: "blade",
   needle: "blade", sparks: "fire", whirl: "wind", soothe: "light", rally: "sound", shell: "earth", drowse: "spore", venom: "spore", vines: "leaf",
