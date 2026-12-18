@@ -6,10 +6,9 @@ import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
 import { EAT_ALLY } from "../data/rules.js";
-import { setKeyText } from "./key-text.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
-import { withoutBuff } from "./card-model.js";
+import { createAllyCompare, overlayButton as button } from "./ally-compare.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
@@ -76,25 +75,6 @@ export function createOverlay(onUi, tooltip) {
   };
 
   /**
-   * 入れ替え画面のカード（GD 38.2）: 新しい仲間を 1 枚と、同じ大きさにそろえた今の仲間。幅が足りなければ上下に並ぶ。
-   * @param {import("../core/monster.js").Ally} fresh
-   * @param {readonly import("../core/monster.js").Ally[]} allies
-   * @returns {HTMLElement}
-   */
-  const compareCards = (fresh, allies) => {
-    const cards = document.createElement("div");
-    const size = MONSTER_CARD.compact; // 1 画面に収まるよう、文字と絵を少し小さく（GD 156 章）
-    Object.assign(cards.style, { display: "flex", gap: "6px", flexWrap: "wrap", fontSize: size.font });
-    const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh, action: button(CARD_TEXT.giveUp, () => onUi({ type: "giveUp" })) });
-    main.style.flex = `1 1 ${size.freshMin}px`;
-    const list = document.createElement("div");
-    Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
-    list.append(...allies.map((a) => createMonsterCard(withoutBuff(a), tooltip, { rival: fresh, compact: true, action: button(CARD_TEXT.pick, () => onUi({ type: "pick", id: a.id })) })));
-    cards.append(main, list);
-    return cards;
-  };
-
-  /**
    * 相手を選ぶボタンを縦に並べる（番号キーの案内つき）。extra はボタンの中に足す行。
    * @param {{ target: "player" | number, label: string, disabled: boolean, extra?: HTMLElement }[]} options
    * @param {"equipTo" | "giveTo"} type
@@ -153,7 +133,10 @@ export function createOverlay(onUi, tooltip) {
           ]);
           return;
         }
-        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compareCards(fresh, state.allies)], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
+        const compare = createAllyCompare(fresh, state.allies, tooltip, {
+          decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }),
+        });
+        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
         return;
       }
       const pickIndex = playing ? view.equipPick : null;
@@ -216,21 +199,4 @@ function note(text) {
   el.textContent = text;
   Object.assign(el.style, { color: THEME.muted, fontSize: "0.85em" });
   return el;
-}
-
-/**
- * @param {string} label
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
- */
-function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  setKeyText(b, label);
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", cursor: "pointer",
-  });
-  b.addEventListener("click", onClick);
-  return b;
 }

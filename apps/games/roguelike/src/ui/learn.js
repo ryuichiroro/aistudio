@@ -100,13 +100,13 @@ export function card(title, lines, tag) {
 
 /**
  * 仲間の選択の中身: 見出しと、クラス（3 つ）かスキルの候補（＋覚えない）のボタン。
- * @param {GameState} state
+ * @param {Pick<GameState, "allies">} state
  * @param {import("../core/ally-class.js").AllyPick} pick
  * @param {(index: number | null) => void} onPick
  * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときに仲間の今のカード（能力・スキル・装備）を出す
  * @returns {HTMLElement[]}
  */
-function pickRows(state, pick, onPick, tooltip) {
+export function pickRows(state, pick, onPick, tooltip) {
   const ally = state.allies.find((a) => a.id === pick.who);
   const name = ally ? monsterName(ally) : "";
   const grid = document.createElement("div");

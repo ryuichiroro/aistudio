@@ -26,6 +26,7 @@ import { createClicks } from "./input/clicks.js";
 import { guideStep, isGuideSeen } from "./input/guide.js";
 import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
+import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -72,6 +73,7 @@ const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
+const expeditions = createExpeditionFlow({ store: createExpeditionStore(), state: () => state, redraw, enabled: !start.debug });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
@@ -112,6 +114,7 @@ const screen = createRenderer(root, {
   onConfirm: () => handleInput({ type: "confirm" }),
   onRetry: () => ending.retry(),
   onGiveUp: () => ending.giveUp(),
+  expeditions,
   onNewGame: () => title.restart(),
   onName: (name, look) => title.name(name, look),
 });
@@ -119,12 +122,17 @@ const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
   view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
+  beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
+    if (!start.debug && !state.adventureId) {
+      state = { ...state, adventureId: adventureId() };
+      if (useSave) saves.save(state);
+    }
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
 });
-const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = s; }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores });
+const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = s; }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores, onClear: expeditions.cleared });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
@@ -166,7 +174,7 @@ function dispatch(action) {
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
   state = next;
   clock.tick();
-  if (useSave) saves.save(state.status === "playing" ? state : null);
+  if (useSave && state.status === "playing") saves.save(state);
   if (ended) {
     ending.ended();
     closePanels();
@@ -206,6 +214,7 @@ function handleInput(input) {
   const now = performance.now();
   view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
   lastInput = { key, at: now };
+  if (expeditions.isOpen()) { expeditions.input(input); return; }
   if (view.naming) { if (input.type === "close") title.name(null); return; } // 名前の画面（文字の入力は画面の中で受け取る）
   if (input.type === "confirm" && !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
     if (view.retry) ending.retry();

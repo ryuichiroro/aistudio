@@ -1,0 +1,164 @@
+// クリア後・冒険前の選択と、冒険とは別の保存（GD 12.2）。
+import { createStore } from "@kit/storage";
+import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
+import { CLASSES } from "../data/classes.js";
+import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockIvs } from "../core/expeditions.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/expeditions.js").Expeditions} Expeditions */
+/** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
+/** @typedef {import("../data/classes.js").ClassId} ClassId */
+/** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
+/** @typedef {"history" | "stock" | "register"} OpenPanel */
+/** @typedef {{ kind: OpenPanel | "departure" } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
+
+/** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
+export function createExpeditionStore(storage) {
+  return createStore({ key: EXPEDITIONS.key, version: EXPEDITIONS.version, defaults: emptyExpeditions(), validate: isExpeditions, storage });
+}
+
+/** @returns {string} 同じシードで始めても冒険ごとに異なる ID */
+export function adventureId() {
+  return crypto.getRandomValues(new Uint32Array(4)).join("-");
+}
+
+/**
+ * ストックの操作と、クリア記録・出発の選択を管理する。
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean }} options
+ */
+export function createExpeditionFlow({ store, state, redraw, enabled }) {
+  let data = store.load();
+  /** @type {Panel | null} */
+  let panel = null;
+  /** @type {Begin | null} */
+  let begin = null;
+  /** @type {ClearEntry | null} */
+  let current = null;
+  let notice = "";
+  let clearNotice = "";
+
+  /** @param {Panel | null} next */
+  function show(next) {
+    panel = next;
+    notice = "";
+    redraw();
+  }
+
+  /** @param {Expeditions} next */
+  function save(next) {
+    if (!store.save(next)) { notice = T.saveFailed; redraw(); return false; }
+    data = next;
+    return true;
+  }
+
+  /** @param {number} id @param {number} [replaceId] */
+  function register(id, replaceId) {
+    const stored = store.load();
+    const next = registerStock(stored, state(), id, replaceId);
+    if (next === stored) { data = stored; show(null); return; }
+    if (!save(next)) return;
+    clearNotice = T.saved;
+    show(null);
+  }
+
+  const flow = {
+    view: () => ({ panel, data, current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
+      !data.clears.find((entry) => entry.run === current?.run)?.registered &&
+      data.clears.some((entry) => entry.run === current?.run) && state().allies.length > 0 }),
+    isOpen: () => panel !== null,
+    /** @param {import("../data/keys.js").KeyAction} input */
+    input(input) {
+      if (input.type === "close") flow.close();
+      else if (input.type === "slot" && panel?.kind === "class" && CLASSES[input.index]) flow.depart(CLASSES[input.index].id);
+      else if (input.type === "confirm" && panel?.kind === "farewell") flow.farewell();
+    },
+    /** @param {number | null} time */
+    cleared(time) {
+      if (!enabled) return;
+      current = clearEntry(state(), time, Date.now());
+      clearNotice = "";
+      if (!current) return;
+      data = store.load();
+      const next = recordClear(data, current);
+      if (next === data || store.save(next)) data = next;
+      else clearNotice = T.historySaveFailed;
+    },
+    /** @param {OpenPanel} kind */
+    open(kind) {
+      if (kind === "register" && (!enabled || state().status !== "cleared")) return;
+      data = store.load();
+      show({ kind });
+    },
+    close() {
+      if (panel?.kind === "details") show({ kind: "stock" });
+      else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
+      else if (panel?.kind === "class") show({ kind: "departure" });
+      else if (panel?.kind === "replace" && panel.target !== undefined) show({ kind: "replace", ally: panel.ally });
+      else if (panel?.kind === "replace") show({ kind: "register" });
+      else { begin = null; show(null); }
+    },
+    skipRegistration() {
+      if (panel?.kind === "register" || panel?.kind === "replace") show(null);
+    },
+    /** @param {Begin} start @returns {boolean} 同行者選びを開いたか */
+    beforeNew(start) {
+      if (!enabled) return false;
+      data = store.load();
+      if (data.stock.length === 0) return false;
+      begin = start;
+      panel = { kind: "departure" };
+      notice = "";
+      return true;
+    },
+    /** @param {number} id */
+    inspect(id) {
+      if (panel?.kind === "stock" && data.stock.some((entry) => entry.id === id)) show({ kind: "details", id });
+    },
+    askFarewell() {
+      if (enabled && panel?.kind === "details") show({ kind: "farewell", id: panel.id });
+    },
+    farewell() {
+      if (!enabled || panel?.kind !== "farewell") return;
+      const stored = store.load();
+      const next = releaseStock(stored, panel.id);
+      if (next === stored) data = stored;
+      else if (!save(next)) return;
+      show({ kind: "stock" });
+    },
+    /** @param {number} id */
+    pickDeparture(id) {
+      if (panel?.kind === "departure" && data.stock.some((entry) => entry.id === id)) show({ kind: "class", id });
+    },
+    /** @param {ClassId} [role] */
+    depart(role) {
+      if (!begin) return;
+      const id = panel?.kind === "class" ? panel.id : undefined;
+      const entry = data.stock.find((candidate) => candidate.id === id);
+      if (role !== undefined && !entry) return;
+      const started = begin(role !== undefined && entry ? (next) => {
+        const moved = startWithStock(next, entry, role);
+        return next === moved ? null : moved;
+      } : undefined);
+      if (!started) { notice = T.cannotPlace; redraw(); return; }
+      begin = null;
+      show(null);
+    },
+    /** @param {number} id */
+    pickRegistration(id) {
+      if (panel?.kind !== "register") return;
+      const ally = state().allies.find((entry) => entry.id === id);
+      if (!ally || !stockIvs(ally)) return;
+      data = store.load();
+      if (data.stock.length >= EXPEDITIONS.stockLimit && !data.stock.some((entry) => entry.id === ally.stockId)) show({ kind: "replace", ally: id });
+      else register(id);
+    },
+    /** @param {number} id */
+    pickReplacement(id) {
+      if (panel?.kind === "replace" && data.stock.some((entry) => entry.id === id)) show({ ...panel, target: id });
+    },
+    replace() {
+      if (panel?.kind === "replace" && panel.target !== undefined) register(panel.ally, panel.target);
+    },
+  };
+  return flow;
+}

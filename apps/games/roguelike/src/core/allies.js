@@ -22,7 +22,7 @@ import { startAllyPicks } from "./ally-class.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title">} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
+/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title"> & { name?: string }} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
 
 /**
  * 仲間になる確率 = 種族の仲間率（専用の中ボスは MIDBOSS.recruitRate）+ プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。大ボスは 0。
@@ -99,6 +99,7 @@ export function allyFromOffer(state, offer) {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
     skills: offer.skills.map((s) => ({ id: s.id, cd: 0, ...(s.plus ? { plus: s.plus } : {}) })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
+    ...(offer.name === undefined ? {} : { name: offer.name }),
     ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
     ...(boost.hpRate > 1 ? boost : {}),
   };
@@ -158,6 +159,7 @@ export function answerOffer(draft, accept, replaceId) {
   if (!pos) return;
   ally.x = pos.x;
   ally.y = pos.y;
+  ally.joinedIvs = { ...ally.ivs };
   draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;

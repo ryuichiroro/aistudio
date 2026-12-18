@@ -83,6 +83,8 @@ export function bringBack(draft, old, rate) {
   if (!at) return null;
   const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
   Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), ...(old.fuse ? { fuse: old.fuse } : {}), useSkills: old.useSkills, tactic: old.tactic });
+  if (old.joinedIvs) ally.joinedIvs = { ...old.joinedIvs };
+  if (old.stockId !== undefined) ally.stockId = old.stockId;
   draft.nextId += 1;
   draft.lost = lostAllies(draft).filter((a) => a.id !== old.id);
   if (draft.fallen?.id === old.id) draft.fallen = null;

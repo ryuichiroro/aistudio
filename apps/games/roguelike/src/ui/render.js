@@ -28,6 +28,7 @@ import { createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { TIP_RULES } from "../data/tips.js";
 import { createScreens } from "./screens.js";
+import { createExpeditionPanel } from "./expeditions.js";
 import { createDex } from "./dex.js";
 import { createToolbar, createTouchPad } from "./controls.js";
 import { createInventory } from "./inventory.js";
@@ -72,6 +73,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => number | null} playTime 今の冒険のプレイ時間（秒。GD 65 章）
  * @property {() => void} onRetry 倒れて、最後に触れた道しるべからやり直す（GD 96 章）
  * @property {() => void} onGiveUp やり直さずに終わる
+ * @property {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} expeditions クリア記録とストックの操作
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
@@ -153,11 +155,12 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp });
+  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open });
+  const expeditions = createExpeditionPanel(handlers.expeditions, tooltip);
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element, nameEntry.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element);
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -209,7 +212,7 @@ export function createRenderer(root, handlers) {
     if (last && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
-    if (wasHolding && !holding && last && lastView) screens.update(last, lastView, false);
+    if (wasHolding && !holding && last && lastView) screens.update(last, lastView, false, handlers.expeditions.view());
     wasHolding = holding;
     requestAnimationFrame(tick);
   };
@@ -263,8 +266,9 @@ export function createRenderer(root, handlers) {
       toolbar.update(state);
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
-      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null;
-      screens.update(state, view, fx.holding(now));
+      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || handlers.expeditions.isOpen();
+      screens.update(state, view, fx.holding(now), handlers.expeditions.view());
+      expeditions.update(state, view.dex);
       nameEntry.update(view);
     },
   };

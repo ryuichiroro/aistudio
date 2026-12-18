@@ -36,11 +36,12 @@ export function createHeroLookStore(storage) {
  * @param {() => void} ctx.discard 保存した続きを捨てる
  * @param {() => void} ctx.keep 今の冒険を保存する（名前を変えた・タイトルに戻る）
  * @param {(resumed: boolean) => void} ctx.onBegin 冒険が始まった
+ * @param {(start: import("./expeditions.js").Begin) => boolean} [ctx.beforeNew] 新しい冒険の前に同行者を選ぶ画面を開いたか
  * @param {{ load: () => string | null, save: (name: string) => unknown }} ctx.names
  * @param {ReturnType<typeof createHeroLookStore>} [ctx.looks]
  * @param {() => void} ctx.redraw
  */
-export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, names, looks, redraw }) {
+export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, beforeNew, names, looks, redraw }) {
   view.heroName = names.load();
   view.heroLook = looks?.load() ?? undefined;
   const begin = () => {
@@ -48,12 +49,19 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
     Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null });
     onBegin(resumed);
   };
-  /** 新しい冒険を始める。名前がまだなら先に聞く（続きがあっても、決めるまでは捨てない） */
+  /** @type {import("./expeditions.js").Begin} */
+  const startNew = (prepare = (next) => next) => {
+    const next = prepare(withHeroName(view.resumable ? fresh() : state(), view.heroName ?? ""));
+    if (!next) return false;
+    if (view.resumable) { discard(); view.facing = HERO_START_FACING; view.resumable = false; }
+    setState(next);
+    begin();
+    return true;
+  };
+  /** 新しい冒険を始める。名前と同行者を決めるまで、保存した続きは残す。 */
   const beginNew = () => {
     if (view.heroName === null || (looks && !view.heroLook)) { view.naming = "first"; return; }
-    if (view.resumable) { discard(); setState(fresh()); view.facing = HERO_START_FACING; view.resumable = false; }
-    setState(withHeroName(state(), view.heroName));
-    begin();
+    if (!beforeNew?.(startNew)) startNew();
   };
   return {
     /** 決定: 終了画面 → タイトル、続きがあれば続きから、なければ新しい冒険 */

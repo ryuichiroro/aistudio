@@ -1,0 +1,142 @@
+// クリア記録とストックの保存データ、冒険開始時の仲間。純粋関数（GD 12.2）。
+import { createRng } from "@kit/rng";
+import { BOSS_CHOICES, formsOf } from "../data/bosses.js";
+import { EXPEDITIONS } from "../data/expeditions.js";
+import { MESSAGES } from "../data/messages.js";
+import { SPECIES, speciesById } from "../data/monsters.js";
+import { IV_RANGE, RECRUIT, STAT_KEYS } from "../data/rules.js";
+import { allyFromOffer, freeCellNear } from "./allies.js";
+import { classById } from "../data/classes.js";
+import { allyPower } from "./effective.js";
+import { monsterName } from "./monster.js";
+import { pushLog } from "./log.js";
+import { initialSkills } from "./skills.js";
+
+/** @typedef {import("./reduce.js").GameState} GameState */
+/** @typedef {import("./monster.js").Ally} Ally */
+/** @typedef {import("./stats.js").Stats} Stats */
+/** @typedef {import("../data/classes.js").ClassId} ClassId */
+/** @typedef {{ id: number, species: string, ivs: Stats, shiny: boolean, nushi?: boolean, title?: number, name: string }} StockEntry */
+/** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean }} ClearEntry */
+/** @typedef {{ stock: StockEntry[], clears: ClearEntry[], nextId: number }} Expeditions */
+
+/** @returns {Expeditions} 新しい保存データ */
+export function emptyExpeditions() {
+  return { stock: [], clears: [], nextId: 1 };
+}
+
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+/** @param {unknown} n @returns {n is number} */
+const nonnegative = (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+/** @param {unknown} ids @returns {ids is string[]} */
+const strings = (ids) => Array.isArray(ids) && ids.every((id) => typeof id === "string");
+/** @param {unknown} ivs @returns {ivs is Stats} */
+const validIvs = (ivs) => object(ivs) && STAT_KEYS.every((key) => nonnegative(ivs[key]) && ivs[key] >= IV_RANGE.min && ivs[key] <= IV_RANGE.max);
+
+/** @param {unknown} value @returns {value is StockEntry} */
+function isStock(value) {
+  return object(value) && nonnegative(value.id) && value.id > 0 && typeof value.species === "string" &&
+    SPECIES.some((species) => species.id === value.species && !species.boss) &&
+    typeof value.name === "string" && validIvs(value.ivs) && typeof value.shiny === "boolean" &&
+    (value.nushi === undefined || typeof value.nushi === "boolean") && (value.title === undefined || nonnegative(value.title));
+}
+
+/** @param {unknown} value @returns {value is ClearEntry} */
+function isClear(value) {
+  return object(value) && typeof value.run === "string" && value.run.length > 0 && nonnegative(value.at) &&
+    (value.boss === null || BOSS_CHOICES.some((boss) => boss === value.boss)) &&
+    [value.level, value.turns, value.seed].every(nonnegative) && (value.time === null || nonnegative(value.time)) &&
+    (value.registered === undefined || typeof value.registered === "boolean") && strings(value.equipment) &&
+    Array.isArray(value.party) && value.party.every((ally) => object(ally) && typeof ally.name === "string" && strings(ally.equipment));
+}
+
+/** @param {unknown} value @returns {value is Expeditions} */
+export function isExpeditions(value) {
+  return object(value) && nonnegative(value.nextId) && value.nextId > 0 &&
+    Array.isArray(value.stock) && value.stock.length <= EXPEDITIONS.stockLimit && value.stock.every(isStock) &&
+    value.stock.every((entry) => entry.id < /** @type {number} */ (value.nextId)) &&
+    new Set(value.stock.map((entry) => entry.id)).size === value.stock.length &&
+    Array.isArray(value.clears) && value.clears.every(isClear) && new Set(value.clears.map((entry) => entry.run)).size === value.clears.length;
+}
+
+/** 元の個体値が分かるか。旧セーブは未合成なら現在値が加入時の値。 @param {Ally} ally @returns {Stats | null} */
+export function stockIvs(ally) {
+  const ivs = ally.joinedIvs ?? (ally.fuse ? null : ally.ivs);
+  return validIvs(ivs) ? ivs : null;
+}
+
+/** @param {import("./equipment.js").Equipment} gear */
+const equipped = (gear) => Object.values(gear).filter((id) => typeof id === "string");
+
+/** @param {GameState} state @param {number | null} time @param {number} at @returns {ClearEntry | null} */
+export function clearEntry(state, time, at) {
+  if (state.status !== "cleared" || !state.adventureId) return null;
+  const defeat = state.events.find((event) => event.kind === "defeat" && event.boss);
+  const boss = defeat?.kind === "defeat" && defeat.species ? formsOf(defeat.species)[0] : null;
+  return { run: state.adventureId, at, boss, level: state.player.level, turns: state.turn, time, seed: state.seed,
+    equipment: equipped(state.player.equipment),
+    party: state.allies.map((ally) => ({ name: monsterName(ally), equipment: equipped(ally.equipment) })),
+  };
+}
+
+/** @param {Expeditions} data @param {ClearEntry} clear @returns {Expeditions} */
+export function recordClear(data, clear) {
+  return data.clears.some((entry) => entry.run === clear.run) ? data : { ...data, clears: [clear, ...data.clears] };
+}
+
+/**
+ * クリア時の同行者を1体登録する。満員なら入れ替える個体の ID が必要。無効な選択は元の値を返す。
+ * @param {Expeditions} data @param {GameState} state @param {number} allyId @param {number} [replaceId]
+ * @returns {Expeditions}
+ */
+export function registerStock(data, state, allyId, replaceId) {
+  const clear = state.status === "cleared" && data.clears.find((entry) => entry.run === state.adventureId);
+  const ally = state.allies.find((member) => member.id === allyId);
+  const ivs = ally && stockIvs(ally);
+  if (!clear || clear.registered || !ally || !ivs) return data;
+  const existing = ally.stockId !== undefined && data.stock.some((entry) => entry.id === ally.stockId);
+  const full = data.stock.length >= EXPEDITIONS.stockLimit;
+  if (!existing && (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined)) return data;
+
+  const stock = existing ? data.stock : [...data.stock.filter((entry) => entry.id !== replaceId), {
+    id: data.nextId, species: ally.species, ivs: { ...ivs }, shiny: ally.shiny,
+    name: ally.name ?? speciesById(ally.species).name,
+    ...(ally.nushi ? { nushi: true, title: ally.title } : {}),
+  }];
+  return { stock, nextId: data.nextId + Number(!existing), clears: data.clears.map((entry) => entry === clear ? { ...entry, registered: true } : entry) };
+}
+
+/** @param {Expeditions} data @param {number} id @returns {Expeditions} */
+export function releaseStock(data, id) {
+  return data.stock.some((entry) => entry.id === id) ? { ...data, stock: data.stock.filter((entry) => entry.id !== id) } : data;
+}
+
+/**
+ * ストックから Lv1 の仲間を作る。カードのプレビューと冒険で初期スキルをそろえる。
+ * @param {StockEntry} entry @param {number} [id] @param {import("@kit/grid").Point} [position]
+ * @returns {Ally}
+ */
+export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }) {
+  const level = EXPEDITIONS.startLevel;
+  const ally = allyFromOffer({ nextId: id }, { ...entry, ...position, level, skills: initialSkills(createRng(entry.id), entry.species, level) });
+  return { ...ally, stockId: entry.id, joinedIvs: { ...entry.ivs } };
+}
+
+/** @param {GameState} state @param {StockEntry} entry @param {ClassId} role @returns {GameState} */
+export function startWithStock(state, entry, role) {
+  if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || state.allies.some((ally) => ally.stockId !== undefined)) return state;
+  const position = freeCellNear(state, state.player);
+  if (!position || !classById(role)) return state;
+  const ally = stockAlly(entry, state.nextId, position);
+  ally.role = role;
+  ally.hp = allyPower(ally).hp;
+  const result = { ...state, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };
+  pushLog(result, MESSAGES.recruitJoin(monsterName(ally)));
+  return result;
+}
+
+/** @param {import("./dex.js").Dex} dex @returns {number} 形態違いをまとめた大ボスの撃破数 */
+export function bossesCleared(dex) {
+  return BOSS_CHOICES.filter((boss) => formsOf(boss).some((form) => (dex.bosses[form]?.defeated ?? 0) > 0)).length;
+}

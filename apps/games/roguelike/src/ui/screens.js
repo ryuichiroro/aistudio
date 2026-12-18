@@ -5,15 +5,18 @@ import { GUIDE_TEXT } from "../data/guide.js";
 import { createChangelog } from "./changelog.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
+import { EXPEDITION_TEXT } from "../data/expeditions.js";
+import { clearSummary } from "./expeditions.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
+/** @typedef {ReturnType<ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>["view"]>} ExpeditionView */
 /** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, runTime: number | null, resumable: boolean, retry: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。runTime は直前の冒険の時間（秒）。resumable はタイトルの state が保存した続きか、retry は倒れて、やり直すかを選ぶところか（GD 96 章） */
 
 /**
  * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。倒れてやり直せるときは「やり直す」で onRetry、「やり直さずに終わる」で onGiveUp（ほかの所を押しても何も起きない）。
- * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void, onSettings: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
- * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
+ * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void, onSettings: () => void, onRetry: () => void, onGiveUp: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void }} handlers
+ * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean, progress: ExpeditionView) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
 export function createScreens(handlers) {
   const element = document.createElement("div");
@@ -54,7 +57,19 @@ export function createScreens(handlers) {
   begin.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
   const actions = document.createElement("div");
   Object.assign(actions.style, { flexWrap: "wrap", justifyContent: "center", gap: "0.4em" });
-  actions.append(fresh, guideButton, dexButton, settingsButton);
+  /** @param {string} label @param {import("../input/expeditions.js").OpenPanel} kind */
+  const expeditionButton = (label, kind) => {
+    const b = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
+    b.textContent = label;
+    b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onExpedition(kind); });
+    return b;
+  };
+  actions.append(fresh, guideButton, dexButton, expeditionButton(EXPEDITION_TEXT.stock, "stock"),
+    expeditionButton(EXPEDITION_TEXT.history, "history"), settingsButton);
+  const register = expeditionButton(EXPEDITION_TEXT.register, "register");
+  const progressStatus = document.createElement("div");
+  progressStatus.style.color = THEME.accent;
+  progressStatus.setAttribute("role", "status");
   const retryButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   Object.assign(retryButton.style, { borderColor: THEME.accent, color: THEME.accent, whiteSpace: "normal" });
   retryButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onRetry(); });
@@ -62,26 +77,31 @@ export function createScreens(handlers) {
   giveUpButton.textContent = TEXT.giveUp;
   giveUpButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onGiveUp(); });
   const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
-  element.append(title, body, begin, actions, record, scores, hint, retryButton, giveUpButton, log);
-  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, begin, actions]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
+  element.append(title, body, begin, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log);
+  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, begin, actions, register, progressStatus]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
 
   let asking = false; // やり直すかを選ぶ間は、ボタンのほかを押しても進めない
 
   return {
     element,
-    update(state, view, hold) {
+    update(state, view, hold, progress) {
       const ended = state.status !== "playing";
       const shown = !view.started || (ended && !hold);
       element.style.display = shown ? "flex" : "none";
       element.dataset.screen = !shown ? "" : ended ? state.status : "title";
       asking = shown && view.retry;
       if (!shown) return;
+      const clear = state.status === "cleared" ? progress.current : null;
+      register.style.display = clear && progress.canRegister ? "inline-block" : "none";
+      progressStatus.textContent = clear ? progress.clearNotice : "";
+      progressStatus.style.display = progressStatus.textContent ? "block" : "none";
       if (ended) {
         const cleared = state.status === "cleared";
         title.textContent = cleared ? TEXT.clearTitle : TEXT.gameOverTitle;
         title.style.color = cleared ? THEME.accent : THEME.danger;
-        body.textContent = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state), time: view.runTime }).join("\n");
+        const result = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state), time: view.runTime });
+        body.textContent = [...result, ...(clear ? clearSummary(clear) : [])].join("\n");
         record.textContent = view.lastRank >= 0 ? TEXT.newRecord(view.lastRank) : "";
         setKeyText(hint, view.retry ? TEXT.retryHint : TEXT.endHint);
         if (state.checkpoint) retryButton.textContent = TEXT.retry({ ...state.checkpoint, level: state.checkpoint.player.level });

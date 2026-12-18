@@ -52,6 +52,7 @@ export function retry(state) {
   }
   draft.checkpoint = null;
   draft.rngState = state.rngState;
+  if (state.adventureId) draft.adventureId = state.adventureId;
   pushLog(draft, MESSAGES.retried);
   return draft;
 }

@@ -6,6 +6,7 @@ import { nextAllyPick } from "./ally-class.js";
 import { advanceLevel } from "./level-choice.js";
 import { isAllot } from "./allot.js";
 import { playerPower } from "./effective.js";
+import { lostAllies } from "./revive.js";
 
 /** 外したパッシブを置き換え先に読み替える。重ねられる数を超えた分は消える（GD 170 章） @param {readonly string[]} ids @returns {string[]} */
 function currentPassives(ids) {
@@ -22,6 +23,9 @@ function currentPassives(ids) {
  * @param {GameState} draft */
 export function resumeChoices(draft) {
   if (draft.checkpoint) resumeChoices(draft.checkpoint);
+  for (const ally of [...draft.allies, ...lostAllies(draft)]) {
+    if (!ally.joinedIvs && !ally.fuse) ally.joinedIvs = { ...ally.ivs }; // 旧セーブでも、未合成のうちに加入時の個体値を控える
+  }
   if (draft.player.passives) draft.player.passives = currentPassives(draft.player.passives);
   draft.player.hp = Math.min(draft.player.hp, playerPower(draft).hp); // 自然な伸びを減らす前のセーブ（GD 172 章）
   if (draft.levelChoice) {

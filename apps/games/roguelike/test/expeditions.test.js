@@ -1,0 +1,175 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { createStore } from "@kit/storage";
+import { createGame } from "../src/core/reduce.js";
+import { answerOffer } from "../src/core/allies.js";
+import { hurtParty } from "../src/core/actions.js";
+import { retry } from "../src/core/checkpoint.js";
+import { emptyDex, isDex } from "../src/core/dex.js";
+import { fusedAlly } from "../src/core/fuse.js";
+import { bringBack } from "../src/core/revive.js";
+import { initialSkills } from "../src/core/skills.js";
+import { isSavedGame, resumeChoices } from "../src/core/save.js";
+import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockIvs } from "../src/core/expeditions.js";
+import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
+import { DEX_STORE } from "../src/data/dex.js";
+import { EXPEDITIONS } from "../src/data/expeditions.js";
+import { SAVE } from "../src/data/rules.js";
+import { fromAscii } from "./helpers.js";
+
+const ivs = { hp: 8, atk: 9, def: 10, spd: 11, luk: 12 };
+
+/** @param {string} [id] */
+function victory(id = "victory") {
+  const state = fromAscii(["#######", "#@....#", "#######"]);
+  state.offer = { species: "karatoge", level: 7, ivs, shiny: true, nushi: true, title: 2, name: "こがね", x: 3, y: 1, skills: [{ id: "venom", cd: 0 }] };
+  answerOffer(state, true);
+  state.adventureId = id;
+  state.status = "cleared";
+  state.events = [{ kind: "defeat", at: state.player, id: 99, boss: true, species: "ooguro2" }];
+  return state;
+}
+
+/** @param {import("../src/core/reduce.js").GameState} state */
+function recorded(state) {
+  return recordClear(emptyExpeditions(), assertClear(state));
+}
+
+/** @param {import("../src/core/reduce.js").GameState} state */
+function assertClear(state) {
+  const entry = clearEntry(state, 123, 42);
+  assert.ok(entry);
+  return entry;
+}
+
+function memory() {
+  const data = new Map();
+  return { getItem: (/** @type {string} */ key) => data.get(key) ?? null, setItem: (/** @type {string} */ key, /** @type {string} */ value) => data.set(key, value) };
+}
+
+test("強化合成・復活を経ても、名前と姿と加入時の個体値でLv1の仲間を作り直す", () => {
+  const state = victory();
+  const ally = state.allies[0];
+  const material = { ...ally, ivs: { ...ivs, atk: 15 }, skills: [{ id: "pounce", cd: 0 }] };
+  const fused = fusedAlly(ally, material, { iv: "atk", skill: "pounce", forget: null });
+  assert.equal(fused.ivs.atk, 15);
+  assert.deepEqual(fused.joinedIvs, ivs);
+  const beforeRevival = { ...state, allyPick: null, allies: [] };
+  const returned = bringBack(beforeRevival, fused, 0.5);
+  assert.ok(returned);
+  assert.deepEqual(returned.joinedIvs, ivs);
+  assert.equal(returned.name, "こがね");
+  returned.exp = 900;
+  returned.level = 12;
+  returned.role = "tank";
+  returned.equipment.weapon = "club";
+  returned.skills = [{ id: "pounce", cd: 3, plus: 2 }];
+
+  const profile = registerStock(recorded(beforeRevival), beforeRevival, returned.id);
+  assert.deepEqual(profile.stock[0], { id: 1, species: "karatoge", ivs, shiny: true, nushi: true, title: 2, name: "こがね" });
+  const start = createGame(42);
+  const next = startWithStock(start, profile.stock[0], "support");
+  assert.equal(start.allies.length, 0);
+  assert.equal(next.allies.length, 1);
+  const [mate] = next.allies;
+  assert.equal(mate.id, start.nextId);
+  assert.equal(next.nextId, start.nextId + 1);
+  assert.deepEqual([mate.level, mate.exp, mate.role, mate.fuse], [1, 0, "support", undefined]);
+  assert.ok(Object.values(mate.equipment).every((item) => item === null));
+  assert.deepEqual(mate.skills, initialSkills(createRng(profile.stock[0].id), mate.species, 1));
+  assert.deepEqual([mate.ivs, mate.shiny, mate.nushi, mate.title, mate.name], [ivs, true, true, 2, "こがね"]);
+  assert.equal(startWithStock(next, profile.stock[0], "tank"), next, "1体同行済みなら追加しない");
+  assert.ok(isSavedGame(JSON.parse(JSON.stringify(next))));
+});
+
+test("同じクリアで登録できるのは1体。満員なら入れ替えの確定でだけ内容を変える", () => {
+  let data = emptyExpeditions();
+  for (let i = 0; i < EXPEDITIONS.stockLimit; i++) {
+    const state = victory(`run-${i}`);
+    data = registerStock(recordClear(data, assertClear(state)), state, state.allies[0].id);
+    assert.equal(registerStock(data, state, state.allies[0].id), data);
+  }
+  const state = victory("eleventh");
+  const finished = recordClear(data, assertClear(state));
+  assert.equal(recordClear(finished, assertClear(state)), finished, "同じ冒険の記録を二重に足さない");
+  assert.equal(registerStock(finished, state, state.allies[0].id), finished);
+  assert.equal(registerStock(finished, state, state.allies[0].id, -1), finished);
+  const replaced = registerStock(finished, state, state.allies[0].id, data.stock[1].id);
+  assert.equal(replaced.stock.length, EXPEDITIONS.stockLimit);
+  assert.deepEqual(replaced.stock.map((entry) => entry.id), [1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.ok(isExpeditions(replaced));
+});
+
+test("持ち出して育てた仲間が倒れても、保存済みストックには手を加えない", () => {
+  const state = victory();
+  const data = registerStock(recorded(state), state, state.allies[0].id);
+  const store = createExpeditionStore(memory());
+  assert.equal(store.save(data), true);
+  const start = startWithStock(createGame(8), store.load().stock[0], "tank");
+  const ally = start.allies[0];
+  ally.ivs.atk = 15;
+  ally.skills[0].plus = 2;
+  hurtParty(start, ally, ally.hp + 1);
+  assert.equal(start.allies.length, 0);
+  assert.deepEqual(store.load(), data);
+  assert.deepEqual(startWithStock(createGame(9), store.load().stock[0], "attacker").allies[0].ivs, ivs);
+});
+
+test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独立に読み直せる", () => {
+  const storage = memory();
+  const state = createGame(12);
+  const saved = createStore({ ...SAVE, defaults: null, storage, validate: (v) => v === null || isSavedGame(v) });
+  const dex = createStore({ ...DEX_STORE, defaults: emptyDex(), storage, validate: isDex });
+  assert.equal(saved.save(state), true);
+  const oldDex = { ...emptyDex(), bosses: { ooguro2: { met: 1, defeated: 1, bestTurns: 5 } } };
+  assert.equal(dex.save(oldDex), true);
+  const dropped = createExpeditionStore(storage);
+  assert.deepEqual(dropped.load(), emptyExpeditions());
+  assert.deepEqual(saved.load(), state);
+  assert.deepEqual(dex.load(), oldDex);
+  assert.equal(bossesCleared(oldDex), 1);
+  assert.equal(assertClear(victory()).boss, "ooguro");
+  const result = retry({ ...state, adventureId: "kept", status: "dead", checkpoint: state });
+  assert.equal(result.adventureId, "kept");
+  const ally = victory().allies[0];
+  delete ally.joinedIvs;
+  assert.deepEqual(stockIvs(ally), ivs);
+  assert.equal(stockIvs({ ...ally, fuse: 1 }), null, "旧版の合成済み個体の加入時の値は推測しない");
+  const legacy = { ...state, allies: [ally], lost: [{ ...ally, fuse: 1 }] };
+  resumeChoices(legacy);
+  assert.deepEqual(stockIvs({ ...legacy.allies[0], fuse: 1, ivs: { ...ivs, atk: 15 } }), ivs);
+  assert.equal(legacy.lost[0].joinedIvs, undefined);
+});
+
+test("クリア結果の確定、見送り、出発前のクラス選びが画面の操作を通って保存・開始につながる", () => {
+  const state = victory();
+  const store = createExpeditionStore(memory());
+  const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true });
+  flow.cleared(20);
+  flow.cleared(20);
+  flow.open("register");
+  flow.skipRegistration();
+  assert.equal(store.load().clears.length, 1);
+  assert.equal(store.load().stock.length, 0);
+  flow.open("register");
+  flow.pickRegistration(state.allies[0].id);
+  assert.equal(store.load().stock.length, 1);
+  assert.equal(flow.view().canRegister, false);
+  /** @type {import("../src/core/reduce.js").GameState | null} */
+  let started = null;
+  assert.equal(flow.beforeNew((prepare) => { const fresh = createGame(16); started = prepare ? prepare(fresh) : fresh; return started !== null; }), true);
+  flow.pickDeparture(store.load().stock[0].id);
+  assert.equal(started, null);
+  flow.input({ type: "slot", index: 2 });
+  assert.equal(/** @type {import("../src/core/reduce.js").GameState | null} */ (started)?.allies[0].role, "support");
+  flow.open("stock");
+  flow.inspect(store.load().stock[0].id);
+  flow.askFarewell();
+  flow.close();
+  assert.equal(store.load().stock.length, 1);
+  flow.askFarewell();
+  flow.farewell();
+  assert.equal(store.load().stock.length, 0);
+  assert.equal(store.load().clears.length, 1);
+});

@@ -13,13 +13,15 @@ import { canRetry, retry } from "../core/checkpoint.js";
  * @param {(state: GameState | null) => void} ctx.save 途中セーブ（null は消す）
  * @param {Pick<ReturnType<typeof import("./run-clock.js").createRunClock>, "seconds" | "finish">} ctx.clock
  * @param {{ load: () => ScoreEntry[], save: (list: ScoreEntry[]) => unknown } | null} ctx.scores null なら記録しない（開発用）
+ * @param {(time: number | null) => void} [ctx.onClear] クリアの確定時に記録する
  * @param {() => void} ctx.redraw
  */
-export function createEnding({ view, state, setState, save, clock, scores, redraw }) {
+export function createEnding({ view, state, setState, save, clock, scores, redraw, onClear }) {
   /** 本当の終わり: 時計を止めて記録する */
   const finish = () => {
     view.retry = false;
     view.runTime = clock.finish();
+    if (state().status === "cleared") onClear?.(view.runTime);
     if (!scores) return;
     const result = addHighScore(scores.load(), scoreEntry(state(), view.runTime));
     scores.save(result.list);
@@ -29,7 +31,7 @@ export function createEnding({ view, state, setState, save, clock, scores, redra
   return {
     /** 倒れたか、クリアした。やり直せるなら、選ぶまで記録しない。選ばずに閉じても、やり直しから続けられるように保存しておく */
     ended() {
-      if (!canRetry(state())) { finish(); return; }
+      if (!canRetry(state())) { finish(); save(null); return; }
       view.retry = true;
       view.lastRank = -1;
       view.runTime = clock.seconds();

@@ -58,6 +58,7 @@ export { createGame };
  * @property {import("./choices.js").ClassPick[]} [classQueue]
  * @property {import("./allies.js").Offer[]} [offerQueue]
  * @property {number} seed 冒険のシード
+ * @property {string} [adventureId] 結果を重複登録しないための冒険の識別子（GD 12.2）
  * @property {number} rngState 乱数の状態（@kit/rng）
  * @property {number} floor 階
  * @property {number} turn 経過ターン
