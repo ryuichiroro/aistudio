@@ -203,12 +203,13 @@ export function pairsFor(p, id) {
 }
 
 /**
- * 候補に出る重み: 好相性か、もう持っている重ねるパッシブ（幸運）なら weight、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
+ * 候補に出る重み: 好相性なら weight、もう持っている重ねるパッシブ（幸運）なら STACKING_PASSIVES の値、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
  * @param {Pick<Player, "skills" | "passives">} p
  * @param {string} id
  * @returns {number}
  */
 export function offerWeight(p, id) {
-  if (pairsFor(p, id).length > 0 || (STACKING_PASSIVES.includes(id) && p.passives?.includes(id))) return SYNERGY_RULES.weight;
+  if (pairsFor(p, id).length > 0) return SYNERGY_RULES.weight;
+  if (p.passives?.includes(id) && STACKING_PASSIVES[id]) return STACKING_PASSIVES[id];
   return PASSIVE_SYNERGY[id]?.core ? 0 : 1;
 }

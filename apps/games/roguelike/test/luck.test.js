@@ -102,7 +102,7 @@ test("味方は敵のスキルもかわす（付く効果も受けない）。�
 test("幸運は 1 つ取ると次が出やすい。前の見切りの目・軽い身のこなしは、途中セーブを読むと幸運になる", () => {
   const p = room().player;
   assert.equal(offerWeight(p, "fortune"), 1);
-  assert.ok(offerWeight({ ...p, passives: ["fortune"] }, "fortune") > 1);
+  assert.equal(offerWeight({ ...p, passives: ["fortune"] }, "fortune"), 2);
   const game = createGame(3);
   const old = { ...game, player: { ...game.player, passives: ["keen", "might", "nimble", "keen", "keen", "nimble", "nimble"] }, levelChoice: { level: 0, options: ["keen", "nimble", "guard"].map((id) => ({ kind: /** @type {const} */ ("passive"), id })), pending: [] } };
   assert.ok(isSavedGame(old));

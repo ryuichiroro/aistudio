@@ -1,4 +1,4 @@
-// レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 1 つを並べ、1 つ選ぶ。描画のみ。
+// レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 2 つを並べ、1 つ選ぶ。描画のみ。
 import { THEME } from "../data/view.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { passiveById, PASSIVE_FINDS, SHRINE_TEXT } from "../data/passives.js";

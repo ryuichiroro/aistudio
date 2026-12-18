@@ -75,7 +75,7 @@ export function passivesPerFloor(dungeon, floor) {
 }
 
 /** レベルアップの選択肢の数: スキルとパッシブ（足りなければ、もう片方で埋める） */
-export const LEVEL_CHOICE = Object.freeze({ skills: 2, passives: 1 });
+export const LEVEL_CHOICE = Object.freeze({ skills: 2, passives: 2 });
 
 /**
  * id からパッシブを引く。

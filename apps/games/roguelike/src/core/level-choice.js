@@ -1,4 +1,4 @@
-// 主人公のレベルアップの選択（GD 47 章）: スキル 2 つとパッシブ 1 つから 1 つを選ぶ。選ぶまでほかの行動はできない（ターンは使わない）。
+// 主人公のレベルアップの選択（GD 47・170 章）: スキル 2 つとパッシブ 2 つから 1 つを選ぶ。選ぶまでほかの行動はできない（ターンは使わない）。
 import { availableSkills } from "./choices.js";
 import { heroName } from "./hero-name.js";
 import { createRng } from "@kit/rng";
@@ -15,7 +15,7 @@ import { pushLog } from "./log.js";
 /** @typedef {{ level: number, options: LevelOption[], pending: number[] }} LevelChoice level は上がった先、pending は続けて選ぶ残りの Lv（一度に 2 つ以上上がったとき） */
 
 /**
- * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 1 つ。今の技と好相性のものは出やすい（GD 165 章）。スキル不足なら選択を見送る。
+ * level に上がったときの選択肢（level が PASSIVE_FINDS.level なら授けの石: パッシブだけ choices 個。GD 158 章）: まだ覚えていない level 以下のスキルから 2 つ、上限まで重ねていないパッシブから 2 つ。今の技と好相性のものは出やすい（GD 165 章）。スキル不足なら選択を見送る。
  * @param {GameState} state
  * @param {Rng} rng 選ぶ数だけ進む
  * @param {number} level

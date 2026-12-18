@@ -41,13 +41,13 @@ function useHit(s, dir) {
   throw new Error("当たらなかった");
 }
 
-test("選択肢はスキル 2 つとパッシブ 1 つで、重ならず、持っているものは出ない", () => {
+test("選択肢はスキル 2 つとパッシブ 2 つで、重ならず、持っているものは出ない", () => {
   for (let seed = 1; seed <= 60; seed++) {
     const s = fresh();
     s.player.skills = [{ id: "needle", cd: 0 }];
     const options = rollOptions(s, createRng(seed), 5);
-    assert.deepEqual(options.map((o) => o.kind), ["skill", "skill", "passive"]);
-    assert.equal(new Set(options.map((o) => o.id)).size, 3);
+    assert.deepEqual(options.map((o) => o.kind), ["skill", "skill", "passive", "passive"]);
+    assert.equal(new Set(options.map((o) => o.id)).size, 4);
     assert.ok(!options.some((o) => o.id === "needle"));
     for (const o of options.slice(0, 2)) assert.ok(HERO_SKILLS.learn.some((c) => c.id === o.id && c.level <= 5));
   }
