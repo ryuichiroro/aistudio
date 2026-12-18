@@ -2,6 +2,7 @@
 import { createSpriteCanvas } from "@kit/pixel";
 import { THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
+import { FUSE_TEXT } from "../data/fuse.js";
 import { monsterLook } from "./nushi-look.js";
 import { cardModel } from "./card-model.js";
 import { makePixelated } from "./sprite-cache.js";
@@ -38,7 +39,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const sub = box({ display: "flex", flexWrap: "wrap", columnGap: "12px" });
   const total = text(CARD_TEXT.ivTotal(m.total.value), {});
   total.append(diffMark(m.total.diff));
-  sub.append(text(CARD_TEXT.level(m.level), {}), total);
+  sub.append(text(CARD_TEXT.level(m.level), {}), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
   titles.append(nameRow, sub);
   head.append(picture(ally, big ? size.bigScale : size.spriteScale), titles);
 

@@ -98,7 +98,7 @@ export function allyFromOffer(state, offer) {
   const ally = {
     id: state.nextId, species: offer.species, level: offer.level, ivs: { ...offer.ivs }, shiny: offer.shiny,
     x: offer.x, y: offer.y, hp: 0, goal: null, sleep: 0, scale: 1, home: null, exp: 0, regen: 0, hidden: 0, equipment: emptyEquipment(),
-    skills: offer.skills.map((s) => ({ id: s.id, cd: 0 })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
+    skills: offer.skills.map((s) => ({ id: s.id, cd: 0, ...(s.plus ? { plus: s.plus } : {}) })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
     ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
     ...(boost.hpRate > 1 ? boost : {}),
   };
@@ -121,6 +121,17 @@ export function canAnswer(state, accept, replaceId) {
 }
 
 /**
+ * 今の申し出を片付け、次の申し出があれば出す。
+ * @param {GameState} draft
+ */
+export function takeOffer(draft) {
+  const [next, ...rest] = draft.offerQueue ?? [];
+  draft.offer = next ?? null;
+  if (rest.length) draft.offerQueue = rest;
+  else delete draft.offerQueue;
+}
+
+/**
  * 申し出に答える（canAnswer が true のときだけ呼ぶ）。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に置く。
  * 入れ替えなら replaceId の仲間と別れ（装備は新しい仲間が引き継ぐ。着けられないものだけ持ち物へ。GD 156 章）、その場所（空いていなければ近く）に置く。
  * @param {GameState} draft
@@ -130,10 +141,7 @@ export function canAnswer(state, accept, replaceId) {
 export function answerOffer(draft, accept, replaceId) {
   const offer = draft.offer;
   if (!offer) return;
-  const [next, ...rest] = draft.offerQueue ?? [];
-  draft.offer = next ?? null;
-  if (rest.length) draft.offerQueue = rest;
-  else delete draft.offerQueue;
+  takeOffer(draft);
   const ally = allyFromOffer(draft, offer);
   const name = monsterName(ally);
   if (!accept) { pushLog(draft, MESSAGES.recruitDecline(name)); return; }

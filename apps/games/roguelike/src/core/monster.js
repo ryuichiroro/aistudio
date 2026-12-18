@@ -5,6 +5,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
 import { bossInfo } from "../data/bosses.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
+import { FUSE } from "../data/fuse.js";
 import { randomPointInRoom } from "./dungeon.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { computeStats, rollIvs, rollShiny, uniformIvs } from "./stats.js";
@@ -88,8 +89,8 @@ import { NUSHI_TITLES } from "../data/nushi.js";
  */
 
 /**
- * 仲間。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
- * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic }} Ally
+ * 仲間。fuse は合成値（GD 176 章）。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number }} Ally
  */
 
 /**
@@ -181,7 +182,7 @@ export function monsterName(m) {
 
 /**
  * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に（HP・攻撃・防御には power も）掛けて切り捨て、敵の HP にはさらに hpRate を掛けて四捨五入する。
- * @param {Pick<Monster, "species" | "ivs" | "level" | "role"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number }} m
+ * @param {Pick<Monster, "species" | "ivs" | "level" | "role"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number, fuse?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
@@ -193,6 +194,7 @@ export function monsterStats(m) {
     if (rate !== 1) stats[k] = Math.floor(stats[k] * rate);
   }
   stats.hp = Math.round(stats.hp * (m.hpRate ?? 1)) * (species.finalHpRate ?? 1);
+  if (m.fuse) for (const k of STAT_KEYS) stats[k] = Math.round(stats[k] * (1 + FUSE.rate * m.fuse)); // 合成値（GD 176 章）
   stats.luk += m.luckUp ?? 0;
   return stats;
 }

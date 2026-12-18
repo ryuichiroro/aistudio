@@ -1,7 +1,7 @@
 // スキルを使う判断と効果（GD 16 章）。判断は乱数を使わない決まった順。効果の命中とダメージは通常の攻撃と同じ式。
 import { addBuff, buffParts, wantsBuff } from "./buffs.js";
 import { CLASS_RULES, CLASS_TEXT } from "../data/classes.js";
-import { SKILL_RULES, skillById } from "../data/skills.js";
+import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, cellsOf, centerOf, contact, covers, distance } from "./body.js";
 import { unitPower } from "./effective.js";
@@ -9,7 +9,7 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canEnvenom, isAiling, noAilments } from "./skills.js";
+import { canEnvenom, isAiling, noAilments, slotSkill } from "./skills.js";
 import { HALF, afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
@@ -70,7 +70,7 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, sup
  */
 export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false, support = null) {
   const noGuard = state.floor < SKILL_RULES.foeGuardFrom && state.monsters.includes(/** @type {Monster} */ (user)); // 浅い階の敵は、防御の上がるスキルを使わない（GD 103 章）
-  const ready = user.skills.map((s, slot) => ({ slot, skill: skillById(s.id), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)) && !(stay && (r.skill.leap || r.skill.retreat)));
+  const ready = user.skills.map((s, slot) => ({ slot, skill: slotSkill(s), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)) && !(stay && (r.skill.leap || r.skill.retreat)));
   if (ready.length === 0) return null;
   const seen = foes.filter((f) => canSee(state.map, user, f));
   const prey = state.monsters.includes(/** @type {Monster} */ (user)) ? seen : seen.filter((f) => allyMayHit(/** @type {Monster} */ (f)));
@@ -206,7 +206,7 @@ function clearLine(state, from, to, range, foes) {
  */
 export function useSkill(draft, rng, user, choice, isEnemy) {
   const slot = user.skills[choice.slot];
-  const skill = skillById(slot.id);
+  const skill = slotSkill(slot);
   const foeGuard = isEnemy && raisesGuard(skill) ? SKILL_RULES.foeGuard : { turns: 0, cooldown: 0 }; // 敵の防御アップは短く、間もあく（GD 104 章）
   slot.cd = cooldownOf(user, skill.cooldown + foeGuard.cooldown, skill.steady, skill.kind);
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));

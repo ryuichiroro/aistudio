@@ -19,6 +19,8 @@ import { RECRUIT } from "../data/rules.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { skillById } from "../data/skills.js";
+import { slotSkill } from "../core/skills.js";
+import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -170,7 +172,7 @@ function skillChips(a, tooltip) {
     row.append(chip);
   }
   row.append(...a.skills.map((s) => {
-    const skill = skillById(s.id);
+    const skill = slotSkill(s);
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
     Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
@@ -196,7 +198,7 @@ function smallButton(label, onClick) {
 
 /**
  * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。満員なら「入れ替える」/「断る」。hidden なら出さない（比較画面を開いているとき）。
- * @param {{ onAnswer: (accept: boolean) => void }} handlers
+ * @param {{ onAnswer: (accept: boolean) => void, onFuse: () => void }} handlers onFuse は合成の画面を開く（GD 176 章）
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createOfferDialog(handlers) {
@@ -215,7 +217,8 @@ export function createOfferDialog(handlers) {
   Object.assign(buttons.style, { display: "flex", gap: "8px" });
   const accept = button(TEXT.offerAccept, () => handlers.onAnswer(true));
   const decline = button(TEXT.offerDecline, () => handlers.onAnswer(false));
-  buttons.append(accept, decline);
+  const fuse = button(FUSE_TEXT.open, () => handlers.onFuse());
+  buttons.append(accept, fuse, decline);
   element.append(title, info, note, buttons);
   element.addEventListener("click", (e) => e.stopPropagation());
   return {
@@ -228,6 +231,7 @@ export function createOfferDialog(handlers) {
       title.textContent = TEXT.offerTitle(monsterName(m));
       const full = state.allies.length >= RECRUIT.maxAllies;
       setKeyText(accept, full ? TEXT.offerReplace : TEXT.offerAccept);
+      fuse.style.display = state.allies.some((a) => (a.fuse ?? 0) < FUSE.max) ? "" : "none";
       const boost = allyBoost(offer);
       note.textContent = [...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(full ? [TEXT.offerFullNote] : [])].join("　");
       const skills = m.skills.map((s) => skillById(s.id).name);

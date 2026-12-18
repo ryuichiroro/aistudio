@@ -10,6 +10,7 @@ import { canStep } from "../src/core/map.js";
 import { canSee } from "../src/core/vision.js";
 import { playerPower } from "../src/core/effective.js";
 import { allyFromOffer } from "../src/core/allies.js";
+import { defaultPlan, fuseGain } from "../src/core/fuse.js";
 import { monsterStats } from "../src/core/monster.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -119,7 +120,7 @@ function worth(id) {
 }
 
 /**
- * 仲間の申し出への返事: 空きがあれば加え、満員なら能力の合計が今いちばん弱い仲間より高いときだけ入れ替える。
+ * 仲間の申し出への返事: 空きがあれば加え、満員なら能力の合計が今いちばん弱い仲間より高いときだけ入れ替え、そうでなければ多く上がる（同じなら強い）仲間に合成する。
  * @param {GameState} s
  * @returns {Action}
  */
@@ -127,7 +128,11 @@ export function answerOffer(s) {
   if (s.allies.length < RECRUIT.maxAllies) return { type: "recruit", accept: true };
   const total = (/** @type {Parameters<typeof monsterStats>[0]} */ m) => { const v = monsterStats(m); return v.hp / 2 + v.atk + v.def + v.spd / 2 + v.luk / 2; };
   const weak = s.allies.reduce((a, b) => (total(a) <= total(b) ? a : b));
-  return s.offer && total(allyFromOffer(s, s.offer)) > total(weak) ? { type: "recruit", accept: true, replace: weak.id } : { type: "recruit", accept: false };
+  if (!s.offer) return { type: "recruit", accept: false };
+  const fresh = allyFromOffer(s, s.offer);
+  if (total(fresh) > total(weak)) return { type: "recruit", accept: true, replace: weak.id };
+  const base = s.allies.filter((a) => fuseGain(a, fresh) > 0).sort((a, b) => fuseGain(b, fresh) - fuseGain(a, fresh) || total(b) - total(a))[0]; // 迎えないなら合成する（GD 176 章）
+  return base ? { type: "fuse", base: base.id, material: "offer", plan: defaultPlan(base, fresh) } : { type: "recruit", accept: false };
 }
 
 /** 道しるべの加護で回復したくなる HP の割合 */

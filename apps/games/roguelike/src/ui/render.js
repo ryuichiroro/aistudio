@@ -131,7 +131,7 @@ export function createRenderer(root, handlers) {
   const popup = createPopupMenu(tooltip);
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
-  const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
+  const offer = createOfferDialog({ onAnswer: handlers.onAnswer, onFuse: () => handlers.onUi({ type: "askFuse" }) });
   const overlay = createOverlay(handlers.onUi, tooltip);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
@@ -253,7 +253,7 @@ export function createRenderer(root, handlers) {
       levelUp.update(view.levelUp, state);
       const front = held ? null : currentChoice(state);
       growth.update(state, held || front !== null || view.foot !== null);
-      offer.update(state, front !== "recruit" || view.compare !== null);
+      offer.update(state, front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
       learn.update(state, front !== "learn" && front !== "allyPick");

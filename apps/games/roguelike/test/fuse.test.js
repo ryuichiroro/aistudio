@@ -1,0 +1,109 @@
+// 強化合成（GD 176 章）
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { reduce } from "../src/core/reduce.js";
+import { defaultPlan, fusedAlly, fuseGain, fuseSkills } from "../src/core/fuse.js";
+import { monsterStats } from "../src/core/monster.js";
+import { slotSkill } from "../src/core/skills.js";
+import { bringBack } from "../src/core/revive.js";
+import { isSavedGame } from "../src/core/save.js";
+import { copyState } from "../src/core/copy.js";
+import { createCommands } from "../src/input/commands.js";
+import { NUSHI_SKILLS } from "../src/data/nushi.js";
+import { skillById } from "../src/data/skills.js";
+import { FUSE } from "../src/data/fuse.js";
+import { STAT_KEYS } from "../src/data/rules.js";
+import { fromAscii } from "./helpers.js";
+
+const NONE = { iv: null, skill: null, forget: null };
+/** モコリ（獣）・ツノウサ（獣）・カラトゲ（虫）を連れた状態 */
+function party() {
+  const s = fromAscii(["#######", "#@MUK.#", "#######"], { rooms: [{ x: 1, y: 1, w: 5, h: 1 }], level: 10, ivs: 3 });
+  for (const a of s.allies) a.skills = [{ id: "pounce", cd: 0 }];
+  return s;
+}
+/** 虫の申し出 @param {Partial<import("../src/core/allies.js").Offer>} [part] */
+function withOffer(part = {}) {
+  const s = party();
+  s.offer = { species: "karatoge", level: 5, ivs: { hp: 1, atk: 15, def: 4, spd: 1, luk: 1 }, shiny: false, x: 5, y: 1, skills: [{ id: "venom", cd: 0 }], ...part };
+  return s;
+}
+
+test("申し出の個体を合成すると 1 ターン使って合成値・個体値・スキルが上がり、申し出は片付く", () => {
+  const s = withOffer(), [base] = s.allies;
+  const next = reduce(s, { type: "fuse", base: base.id, material: "offer", plan: { iv: "atk", skill: "venom", forget: null } });
+  const a = next.allies[0];
+  assert.deepEqual([a.fuse, a.ivs.atk, a.ivs.def, a.skills.map((k) => k.id), next.offer, next.turn, next.allies.length], [1, 15, 3, ["pounce", "venom"], null, 1, 3]);
+  assert.equal(s.allies[0].fuse, undefined, "入力の state は変えない");
+  for (const k of STAT_KEYS) assert.ok(monsterStats(a)[k] >= monsterStats(base)[k], k);
+  assert.ok(isSavedGame(JSON.parse(JSON.stringify(next))));
+});
+
+test("仲間どうしの合成は素材がいなくなり、装備は持ち物へ。同じ系統は多く上がり、上限で止まる", () => {
+  const s = party(), [beast, same, bug] = s.allies;
+  same.equipment.weapon = "club";
+  assert.deepEqual([fuseGain(beast, same), fuseGain(beast, bug), fuseGain({ ...beast, fuse: FUSE.max - 1 }, same), fuseGain({ ...beast, fuse: FUSE.max }, same)], [FUSE.sameLineage, FUSE.gain, 1, 0]);
+  const next = reduce(s, { type: "fuse", base: beast.id, material: same.id, plan: NONE });
+  assert.deepEqual([next.allies.map((a) => a.id), next.inventory, next.allies[0].fuse, next.graves?.length ?? 0], [[beast.id, bug.id], ["club"], FUSE.sameLineage, 0]);
+  beast.fuse = FUSE.max;
+  assert.equal(reduce(s, { type: "fuse", base: beast.id, material: same.id, plan: NONE }), s, "上限なら何も起きない");
+});
+
+test("同じ技は重ねて威力が上がる（2 段階まで）。威力のない技は重ねられず、ぬしの特技は受け継げない", () => {
+  const [base, mate] = party().allies;
+  const once = fusedAlly(base, mate, { ...NONE, skill: "pounce" }), twice = fusedAlly(once, mate, { ...NONE, skill: "pounce" });
+  const power = skillById("pounce").power ?? 0;
+  assert.deepEqual([once.skills.length, slotSkill(twice.skills[0]).power], [1, power * (1 + FUSE.skillRate * 2)]);
+  assert.deepEqual([fuseSkills(once, mate), fuseSkills(twice, mate)], [[{ id: "pounce", up: true }], []]);
+  const plain = "drowse";
+  assert.equal(skillById(plain).power, undefined);
+  assert.deepEqual(fuseSkills({ ...base, skills: [{ id: plain, cd: 0 }] }, { ...mate, skills: [{ id: plain, cd: 0 }, { id: Object.values(NUSHI_SKILLS)[0], cd: 0 }] }), []);
+});
+
+test("枠がいっぱいなら、忘れるスキルを選ばないと合成できない", () => {
+  const s = withOffer(), [base] = s.allies;
+  base.skills = ["pounce", "drowse", "whirl", "rally"].map((id) => ({ id, cd: 0 }));
+  const go = (/** @type {number | null} */ forget) => reduce(s, { type: "fuse", base: base.id, material: "offer", plan: { iv: null, skill: "venom", forget } });
+  assert.equal(go(null), s);
+  assert.equal(go(9), s);
+  assert.deepEqual(go(1).allies[0].skills.map((k) => k.id), ["pounce", "venom", "whirl", "rally"]);
+  assert.equal(defaultPlan(base, { ...base, id: 99, skills: [{ id: "venom", cd: 0 }] }).skill, null, "はじめは何も忘れない");
+});
+
+test("できない組み合わせは無視する。申し出の間は申し出だけが素材。眠っていればターンだけ過ぎる", () => {
+  const s = withOffer(), [a, b] = s.allies;
+  assert.equal(reduce(s, { type: "fuse", base: a.id, material: b.id, plan: NONE }), s);
+  assert.equal(reduce(s, { type: "fuse", base: a.id, material: "offer", plan: { ...NONE, iv: "hp" } }), s, "低い個体値は受け継げない");
+  const p = party();
+  assert.equal(reduce(p, { type: "fuse", base: p.allies[0].id, material: p.allies[0].id, plan: NONE }), p);
+  assert.equal(reduce(p, { type: "fuse", base: p.allies[0].id, material: "offer", plan: NONE }), p);
+  s.player.ail.sleep = 2;
+  const slept = reduce(s, { type: "fuse", base: a.id, material: "offer", plan: NONE });
+  assert.deepEqual([slept.turn, slept.allies[0].fuse, slept.offer !== null], [1, undefined, true]);
+});
+
+test("倒れてよみがえっても、合成値と強めた技は残る", () => {
+  const s = copyState(party()), old = { ...s.allies[0], fuse: 3, skills: [{ id: "pounce", cd: 2, plus: 1 }] };
+  s.allies = [];
+  const back = bringBack(s, old, 1);
+  assert.deepEqual([back?.fuse, back?.skills], [3, [{ id: "pounce", cd: 0, plus: 1 }]]);
+});
+
+test("画面: 申し出から相手を選び、決めると合成する。Esc は 1 つ前に戻る", () => {
+  const s = withOffer();
+  const view = /** @type {any} */ ({ started: true, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null });
+  /** @type {any[]} */
+  const sent = [];
+  const c = createCommands({ state: () => s, view, dispatch: (a) => sent.push(a), redraw() {}, closeMenus() {} });
+  c.handleUi({ type: "askFuse" });
+  c.chooseGive(0);
+  assert.deepEqual([view.fuse.base, view.fuse.material, view.fuse.plan], [s.allies[0].id, "offer", { iv: "atk", skill: "venom", forget: null }]);
+  c.handleUi({ type: "back" });
+  assert.deepEqual(view.fuse, { base: null, material: "offer", plan: null });
+  c.chooseGive(1);
+  c.handleUi({ type: "fuseApply" });
+  assert.deepEqual([view.fuse, sent.length, sent[0].type, sent[0].base], [null, 1, "fuse", s.allies[1].id]);
+  c.handleUi({ type: "askFuse" });
+  c.handleUi({ type: "back" });
+  assert.equal(c.overlayOpen(), false);
+});

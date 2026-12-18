@@ -110,7 +110,7 @@ function record(r, before, s, action, met) {
   else for (const it of before.items) if (it.x === s.player.x && it.y === s.player.y && !s.items.some((o) => o.x === it.x && o.y === it.y)) count(r.picked, it.kind);
   if (s.offer && !before.offer) r.offers[s.floor - 1] += 1;
   const swallowed = s.monsters.flatMap((m) => (m.swallowed ? [m.swallowed.ally.id] : []));
-  if (action.type !== "recruit") r.alliesLost += before.allies.filter((a) => !s.allies.some((b) => b.id === a.id) && !swallowed.includes(a.id)).length;
+  if (action.type !== "recruit" && action.type !== "fuse") r.alliesLost += before.allies.filter((a) => !s.allies.some((b) => b.id === a.id) && !swallowed.includes(a.id)).length;
   const [low, , zero] = SATIETY.warnAt;
   if (before.player.satiety > low && s.player.satiety <= low) r.lowSatiety += 1;
   if (before.player.satiety > zero && s.player.satiety <= zero) r.starved += 1;

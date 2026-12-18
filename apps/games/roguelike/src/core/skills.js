@@ -2,12 +2,13 @@
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
+import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { tickBuff } from "./buffs.js";
 import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
-/** @typedef {{ id: string, cd: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える） */
+/** @typedef {{ id: string, cd: number, plus?: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える）、plus は合成で重ねて強めた段階（GD 176 章） */
 /** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[] }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
 /** @typedef {{ id: string, turns: number }} Venom 毒 1 つ: かけたスキルか装備・アイテムの id と、残りターン（GD 123 章） */
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
@@ -21,6 +22,17 @@ import { pushLog } from "./log.js";
 export function isAiling(unit) {
   const a = unit.ail;
   return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
+}
+
+/**
+ * 枠のスキル。合成で強めてあれば、威力・名前・説明に段階を足したもの（GD 176 章）。
+ * @param {SkillSlot} slot
+ * @returns {Readonly<import("../data/skills.js").Skill>}
+ */
+export function slotSkill(slot) {
+  const skill = skillById(slot.id);
+  if (!slot.plus || skill.power === undefined) return skill;
+  return { ...skill, power: skill.power * (1 + FUSE.skillRate * slot.plus), name: FUSE_TEXT.skillName(skill.name, slot.plus), desc: FUSE_TEXT.skillDesc(skill.desc, slot.plus) };
 }
 
 /** @returns {Ailments} 状態異常なし */

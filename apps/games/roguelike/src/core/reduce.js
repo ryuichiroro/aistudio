@@ -12,7 +12,7 @@ import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
 import { answerOffer, canAnswer, farewell } from "./allies.js";
 import { canEquip, equip, unequip, wearerOf } from "./equipment.js";
-import { eatAlly } from "./eat.js";
+import { eatAlly } from "./eat.js"; import { fuseAction } from "./fuse.js";
 import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
@@ -117,7 +117,7 @@ export { createGame };
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
  *   | { type: "recruit", accept: boolean, replace?: number, eat?: boolean }
- *   | { type: "farewell", id: number } | { type: "eat", id: number }
+ *   | { type: "farewell", id: number } | { type: "eat", id: number } | import("./fuse.js").FuseAction
  *   | { type: "stay" }
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", points: import("./allot.js").Allot } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
@@ -172,6 +172,7 @@ export function reduce(state, action) {
     return instant(state, (draft) => chooseLevel(draft, action.index));
   }
   if (choice === "recruit") {
+    if (action.type === "fuse") return fuseAction(state, action); // 申し出の個体を仲間に合成する（GD 176 章）
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace)) return state;
     const { replace } = action;
     if (action.eat && action.accept && replace !== undefined) {
@@ -247,8 +248,7 @@ export function reduce(state, action) {
       if (isQuick(bag, index)) return instant(bag, (draft) => useItem(draft, createRng(draft.rngState), index));
       return playTurn(bag, (draft, rng) => useItem(draft, rng, index, action.dir, action.target));
     }
-    case "pickup":
-      return canPickUp(state) ? playTurn(state, pickUp) : state;
+    case "pickup": return canPickUp(state) ? playTurn(state, pickUp) : state;
     case "swap":
       return canSwap(state, action.give) ? playTurn(state, (draft) => swapItem(draft, action.give)) : state;
     case "wear":
@@ -271,8 +271,8 @@ export function reduce(state, action) {
       if (!state.allies.some((a) => a.id === action.id)) return state;
       return instant(state, (draft) => farewell(draft, action.id));
     }
-    case "eat":
-      return state.allies.some((a) => a.id === action.id) ? playTurn(state, (draft, rng) => eatAlly(draft, rng, action.id)) : state;
+    case "fuse": return fuseAction(state, action);
+    case "eat": return state.allies.some((a) => a.id === action.id) ? playTurn(state, (draft, rng) => eatAlly(draft, rng, action.id)) : state;
     case "warp": {
       const why = warpBlocked(state, action.index);
       return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft) => warpToWaypoint(draft, action.index));

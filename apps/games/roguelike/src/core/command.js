@@ -5,7 +5,7 @@ import { canStep } from "./map.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 import { monsterName } from "./monster.js";
-import { skillById } from "../data/skills.js";
+import { slotSkill } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -46,7 +46,7 @@ export function attackDir(state, id) {
  * @returns {{ name: string, level: number, rank: string, shiny: boolean, skills: { name: string, desc: string, cd: number }[] }}
  */
 export function examine(m) {
-  const skills = m.skills.map((s) => { const k = skillById(s.id); return { name: k.name, desc: k.desc, cd: s.cd }; });
+  const skills = m.skills.map((s) => { const k = slotSkill(s); return { name: k.name, desc: k.desc, cd: s.cd }; });
   return { name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills };
 }
 

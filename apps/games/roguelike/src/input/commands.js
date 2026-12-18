@@ -7,6 +7,8 @@ import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foo
 import { giveView } from "./give.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
+import { defaultPlan, materialOf, planReady } from "../core/fuse.js";
+import { fuseOptions } from "./fuse.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -29,7 +31,7 @@ import { nextTactic } from "../core/tactics.js";
 export function createCommands(ctx) {
   const { view } = ctx;
   /** @returns {boolean} ステータス画面・比較画面・装備や使う相手選びが開いているか（その間はターンを進めない） */
-  const overlayOpen = () => view.sheet !== null || view.compare !== null || view.equipPick !== null || view.givePick !== null;
+  const overlayOpen = () => view.sheet !== null || view.compare !== null || view.equipPick !== null || view.givePick !== null || Boolean(view.fuse);
   /** @returns {boolean} 冒険中か */
   const playing = () => view.started && ctx.state().status === "playing";
 
@@ -75,11 +77,36 @@ export function createCommands(ctx) {
         if (typeof view.sheet?.target === "number") ctx.dispatch({ type: "skillToggle", id: view.sheet.target });
         break;
       case "back":
-        if (view.givePick) view.givePick = null;
+        if (view.fuse) view.fuse = view.fuse.plan ? view.fuse.material === "offer" ? { ...view.fuse, base: null, plan: null } : { ...view.fuse, material: null, plan: null } : null; // 選び方 → 相手選び → 元の画面
+        else if (view.givePick) view.givePick = null;
         else if (view.equipPick !== null) view.equipPick = null;
         else if (view.compare) view.compare = view.compare.eat ? { pick: view.compare.pick } : view.compare.pick !== null ? { pick: null } : null; // 食べる確認 → 確認 → 比較 → 申し出
         else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: null } : null;
         break;
+      case "askFuse": // 申し出の個体を素材にするか、開いている仲間を強くする（GD 176 章）
+        if (ctx.state().offer) view.fuse = { base: null, material: "offer", plan: null };
+        else if (typeof view.sheet?.target === "number") view.fuse = { base: view.sheet.target, material: null, plan: null };
+        break;
+      case "fusePick": {
+        if (!view.fuse) break;
+        const next = view.fuse.base === null ? { ...view.fuse, base: cmd.id } : { ...view.fuse, material: cmd.id };
+        const base = ctx.state().allies.find((a) => a.id === next.base);
+        const material = next.material === null ? null : materialOf(ctx.state(), next.material);
+        if (base && material) view.fuse = { ...next, plan: defaultPlan(base, material) };
+        break;
+      }
+      case "fusePlan":
+        if (view.fuse) view.fuse = { ...view.fuse, plan: cmd.plan };
+        break;
+      case "fuseApply": {
+        const { base: id, material: from, plan } = view.fuse ?? {};
+        const base = ctx.state().allies.find((a) => a.id === id);
+        const material = from == null ? null : materialOf(ctx.state(), from);
+        if (!base || !material || from == null || !plan || !planReady(base, material, plan)) break; // まだ決められない
+        view.fuse = view.sheet = null;
+        ctx.dispatch({ type: "fuse", base: base.id, material: from, plan });
+        break;
+      }
       case "askFarewell":
       case "askEat":
         if (cmd.type === "askEat" && view.compare && view.compare.pick !== null) view.compare = { ...view.compare, eat: true }; // 入れ替えで食べる（GD 82 章）
@@ -150,6 +177,11 @@ export function createCommands(ctx) {
      * @param {number} index 0 は自分、1 からは仲間の並び順
      */
     chooseGive(index) {
+      if (view.fuse) {
+        const option = view.fuse.plan ? undefined : fuseOptions(ctx.state(), view.fuse)[index];
+        if (option && !option.disabled) handleUi({ type: "fusePick", id: option.id });
+        return;
+      }
       if (view.equipPick !== null && !view.givePick) {
         const target = index === 0 ? "player" : ctx.state().allies[index - 1]?.id;
         if (target !== undefined) handleUi({ type: "equipTo", target });

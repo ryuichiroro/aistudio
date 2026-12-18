@@ -14,13 +14,15 @@ import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
 import { createAllotPanel } from "./allot-panel.js";
+import { fusePanel } from "./fuse-panel.js";
+import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中、eat は別れる代わりに食べる確認中。GD 82 章）。
- * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
+ * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）、fuse は合成の画面（GD 176 章）。
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null, fuse?: import("../input/fuse.js").FuseView | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -35,6 +37,7 @@ import { giveView } from "../input/give.js";
  *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
  *   | { type: "allotPlan", plan: import("../core/allot.js").Allot } | { type: "allotApply" }
+ *   | { type: "askFuse" } | { type: "fusePick", id: number } | { type: "fusePlan", plan: import("../core/fuse.js").FusePlan } | { type: "fuseApply" }
  *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
@@ -120,14 +123,20 @@ export function createOverlay(onUi, tooltip) {
   return {
     element,
     update(state, view) {
-      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick]);
+      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse]);
       if (state === lastState && key === lastView) return;
-      const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
+      const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick, view.fuse && { ...view.fuse, plan: null }]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
       if (place !== lastPlace) { tooltip.hide(); element.scrollTop = 0; }
       lastPlace = place;
       lastState = state;
       lastView = key;
       const playing = state.status === "playing";
+      const fuse = playing && view.fuse ? fusePanel(state, view.fuse, onUi, tooltip) : null;
+      if (fuse) {
+        tooltip.hide();
+        show(fuse.title, fuse.body, [.../** @type {[string, UiCommand][]} */ (fuse.confirm ? [[fuse.confirm, { type: "fuseApply" }]] : []), [TEXT.cancel, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
+        return;
+      }
       if (playing && view.compare && state.offer) {
         const fresh = allyFromOffer(state, state.offer);
         const pick = state.allies.find((a) => a.id === view.compare?.pick);
@@ -180,6 +189,7 @@ export function createOverlay(onUi, tooltip) {
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
+        if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
         show("", [card], [...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
       } else {

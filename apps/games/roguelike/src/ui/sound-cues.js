@@ -70,6 +70,7 @@ export function soundCues(prev, next, action, speed) {
   if (next.floor > prev.floor) cue("stairs");
   if (sameFloor && stairsSealed(prev) && !stairsSealed(next)) cue("unseal", FX.defeat.duration);
   if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
+  if (action.type === "fuse" && fuseTotal(next) > fuseTotal(prev)) cue("levelUp"); // 合成（GD 176 章）
   if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
   if ((action.type === "equip" || action.type === "wear" || action.type === "unequip") && gearKey(next) !== gearKey(prev)) cue("equip");
   const picked = choiceSound(prev, next, action);
@@ -197,4 +198,9 @@ export function isMeal(prev, next, action) {
  */
 export function songMs(song) {
   return songLength(song.tracks.map((t) => parseTrack(t.notes))) * stepSeconds(song.bpm, song.stepsPerBeat) * 1000;
+}
+
+/** @param {GameState} state @returns {number} 仲間の合成値の合計 */
+function fuseTotal(state) {
+  return state.allies.reduce((n, a) => n + (a.fuse ?? 0), 0);
 }
