@@ -19,7 +19,7 @@ import { giveView } from "../input/give.js";
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（pick は別れる仲間を選んで確認中、eat は別れる代わりに食べる確認中。GD 82 章）。
  * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { pick: number | null, eat?: boolean } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -33,7 +33,7 @@ import { giveView } from "../input/give.js";
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
- *   | { type: "allot", stat: import("../data/monsters.js").StatKey | "auto" }
+ *   | { type: "allotPlan", plan: import("../core/allot.js").Allot } | { type: "allotApply" }
  *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
@@ -115,12 +115,15 @@ export function createOverlay(onUi, tooltip) {
   /** @type {GameState | null} */
   let lastState = null;
   let lastView = "";
+  let lastPlace = "";
   return {
     element,
     update(state, view) {
       const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick]);
       if (state === lastState && key === lastView) return;
-      if (key !== lastView) { tooltip.hide(); element.scrollTop = 0; }
+      const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
+      if (place !== lastPlace) { tooltip.hide(); element.scrollTop = 0; }
+      lastPlace = place;
       lastState = state;
       lastView = key;
       const playing = state.status === "playing";
@@ -161,7 +164,7 @@ export function createOverlay(onUi, tooltip) {
       const ally = typeof target === "number" ? state.allies.find((a) => a.id === target) : undefined;
       if (target === "player") {
         const sheet = playerSheet(state);
-        show(sheet.title, [lines(sheet.lines), createAllotPanel(state.player, (stat) => onUi({ type: "allot", stat })), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
+        show(sheet.title, [lines(sheet.lines), createAllotPanel(state, view.sheet?.plan ?? {}, onUi), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));

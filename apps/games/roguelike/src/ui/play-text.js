@@ -13,7 +13,7 @@ import { monsterName } from "../core/monster.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
 /** @typedef {Extract<GameEvent, { kind: "levelUp" }>} LevelUpEvent */
-/** @typedef {{ from: number, to: number, rows: string[] }} LevelUpView 上がる前と後の Lv、上がった能力の行 */
+/** @typedef {{ from: number, to: number, rows: string[], plan?: import("../core/allot.js").Allot }} LevelUpView 上がる前と後の Lv、上がった能力の行、仮に振った能力ポイント */
 
 /**
  * @param {readonly GameEvent[]} events

@@ -60,9 +60,17 @@ export function createCommands(ctx) {
       case "unequip":
         ctx.dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
         break;
-      case "allot":
-        ctx.dispatch({ type: "allot", stat: cmd.stat });
+      case "allotPlan": // 仮の割り振り。反映するまで能力は変わらない（GD 172 章）
+        if (view.levelUp) view.levelUp = { ...view.levelUp, plan: cmd.plan };
+        else if (view.sheet?.target === "player") view.sheet = { ...view.sheet, plan: cmd.plan };
         break;
+      case "allotApply": {
+        const points = view.levelUp ? view.levelUp.plan : view.sheet?.plan;
+        if (view.levelUp) view.levelUp = null; // 振ったら、身につけるものの選択へ進む
+        else if (view.sheet) view.sheet = { target: view.sheet.target, confirming: view.sheet.confirming };
+        if (points) ctx.dispatch({ type: "allot", points });
+        break;
+      }
       case "toggleSkills":
         if (typeof view.sheet?.target === "number") ctx.dispatch({ type: "skillToggle", id: view.sheet.target });
         break;

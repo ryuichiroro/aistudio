@@ -17,13 +17,22 @@ export const ALLOT = Object.freeze({
 export const ALLOT_TEXT = Object.freeze({
   /** @param {number} left */
   title: (left) => `能力ポイント　残り ${left}`,
-  note: `振り直しはできない。1 つの能力に ${ALLOT.cap} ポイントまで`,
-  /** @param {StatKey} stat @param {number} used */
-  row: (stat, used) => `${STAT_NAMES[stat]} +${ALLOT.gain[stat]}（${used}/${ALLOT.cap}）`,
-  auto: "残りをおまかせで振る",
+  note: `＋ − で仮に振り、「反映する」で決まる。決めたあとの振り直しはできない。1 つの能力に ${ALLOT.cap} まで`,
+  /** @param {StatKey} stat @param {number} now 今の値 @param {number} next 仮に振ったあとの値 */
+  row: (stat, now, next) => `${STAT_NAMES[stat]} ${now}${next === now ? "" : ` → ${next}`}`,
+  /** @param {number} used 仮の分も入れた数 */
+  used: (used) => `${used}/${ALLOT.cap}`,
+  minus: "−",
+  plus: "＋",
+  /** 読み上げ用 @param {StatKey} stat @param {boolean} up */
+  step: (stat, up) => `${STAT_NAMES[stat]}を 1 ポイント${up ? "増やす" : "減らす"}`,
+  apply: "反映する",
+  later: "あとで振る{（Enter / Esc）}",
+  reset: "仮の分を戻す",
+  auto: "おまかせ",
   /** 状態の欄の、Lv の横の印 @param {number} left */
   badge: (left) => `＋${left}`,
   badgeTip: "まだ振っていない能力ポイントがある。ここを押してステータス画面で振る",
   /** レベルアップの画面の行 @param {number} n */
-  gained: (n) => `能力ポイント +${n}（ステータス画面で振る）`,
+  gained: (n) => `能力ポイント +${n}`,
 });

@@ -136,7 +136,7 @@ export function createRenderer(root, handlers) {
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose });
-  const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp });
+  const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp, onUi: handlers.onUi });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -250,7 +250,7 @@ export function createRenderer(root, handlers) {
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
-      levelUp.update(view.levelUp);
+      levelUp.update(view.levelUp, state);
       const front = held ? null : currentChoice(state);
       growth.update(state, held || front !== null || view.foot !== null);
       offer.update(state, front !== "recruit" || view.compare !== null);

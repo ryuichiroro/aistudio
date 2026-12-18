@@ -17,7 +17,7 @@ import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { answerLearn } from "./skills.js";
-import { chooseLevel } from "./level-choice.js"; import { allotPoint, canAllot, pointsLeft } from "./allot.js";
+import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
@@ -119,7 +119,7 @@ export { createGame };
  *   | { type: "recruit", accept: boolean, replace?: number, eat?: boolean }
  *   | { type: "farewell", id: number } | { type: "eat", id: number }
  *   | { type: "stay" }
- *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", stat: import("../data/monsters.js").StatKey | "auto" } | { type: "allyPick", index: number | null }
+ *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", points: import("./allot.js").Allot } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
  *   | { type: "warp", index: number }
@@ -160,6 +160,7 @@ export function reduce(state, action) {
   if (state.status !== "playing") {
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
+  if (action.type === "allot") return canApply(state.player, action.points) ? instant(state, (draft) => applyAllot(draft, action.points)) : state; // レベルアップの選択より先でもよい（GD 172 章）
   const choice = currentChoice(state);
   if (choice === "learn") {
     if (action.type !== "learn") return state;
@@ -197,7 +198,6 @@ export function reduce(state, action) {
     return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); });
   }
   switch (action.type) {
-    case "allot": return (action.stat === "auto" ? pointsLeft(state.player) > 0 : canAllot(state.player, action.stat)) ? instant(state, (draft) => allotPoint(draft, action.stat)) : state;
     case "move": {
       if (!isDir(action.dir) || !canMove(state.map, state.player, action.dir)) return state;
       const to = step(state.player, action.dir);

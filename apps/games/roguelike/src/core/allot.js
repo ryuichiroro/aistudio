@@ -43,15 +43,44 @@ export function autoAllot(player) {
 }
 
 /**
- * ポイントを振る（stat が "auto" なら残りをおまかせで）。増えた最大 HP の分だけ HP も増える。draft を書き換える。
- * @param {GameState} draft
- * @param {StatKey | "auto"} stat 振れるもの（canAllot）か "auto"
+ * 2 つの割り振りを足す。
+ * @param {Allot | undefined} a
+ * @param {Allot | undefined} b
+ * @returns {Allot}
  */
-export function allotPoint(draft, stat) {
-  const p = draft.player;
+export function addAllot(a, b) {
+  return Object.fromEntries(STAT_KEYS.map((k) => [k, (a?.[k] ?? 0) + (b?.[k] ?? 0)]).filter(([, n]) => n !== 0));
+}
+
+/**
+ * 残りを全部おまかせで振るときに足す分（なければ空）。
+ * @param {{ level: number, allot?: Allot }} player
+ * @returns {Allot}
+ */
+export function autoPlan(player) {
+  const all = autoAllot(player);
+  return Object.fromEntries(STAT_KEYS.map((k) => [k, (all[k] ?? 0) - (player.allot?.[k] ?? 0)]).filter(([, n]) => n !== 0));
+}
+
+/**
+ * points をまとめて振れるか（1 つ以上あり、残りと上限を超えない）。
+ * @param {{ level: number, allot?: Allot }} player
+ * @param {Allot} points
+ * @returns {boolean}
+ */
+export function canApply(player, points) {
+  return points !== undefined && isAllot(points, player.level) && Object.values(points).some((n) => n > 0) && isAllot(addAllot(player.allot, points), player.level);
+}
+
+/**
+ * points をまとめて振る（canApply のもの）。増えた最大 HP の分だけ HP も増える。draft を書き換える。
+ * @param {GameState} draft
+ * @param {Allot} points
+ */
+export function applyAllot(draft, points) {
   const before = playerPower(draft).hp;
-  p.allot = stat === "auto" ? autoAllot(p) : { ...p.allot, [stat]: (p.allot?.[stat] ?? 0) + 1 };
-  p.hp += playerPower(draft).hp - before;
+  draft.player.allot = addAllot(draft.player.allot, points);
+  draft.player.hp += playerPower(draft).hp - before;
 }
 
 /**
