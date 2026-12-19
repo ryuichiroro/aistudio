@@ -9,6 +9,7 @@ import { emptyEquipment } from "../src/core/equipment.js";
 import { byTaunt, recommendedClass, startAllyPicks, tauntedTarget } from "../src/core/ally-class.js";
 import { chooseSkill } from "../src/core/skill-ai.js";
 import { allyGainExp, expForNext } from "../src/core/progress.js";
+import { BOSS_ALLY_SPECIES } from "../src/data/boss-allies.js";
 import { CLASSES, CLASS_RULES, RECOMMENDED_CLASS } from "../src/data/classes.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { LEARNSETS, skillById } from "../src/data/skills.js";
@@ -147,7 +148,7 @@ test("サポート向けの 5 種は補助のスキルだけを覚え、仲間�
 });
 
 test("おすすめの表は全種をちょうど埋め、どれも実在するクラス", () => {
-  assert.deepEqual(Object.keys(RECOMMENDED_CLASS).sort(), SPECIES.map((s) => s.id).sort());
+  assert.deepEqual(Object.keys(RECOMMENDED_CLASS).sort(), [...SPECIES, ...BOSS_ALLY_SPECIES].map((s) => s.id).sort());
   const ids = CLASSES.map((c) => c.id);
   for (const [species, id] of Object.entries(RECOMMENDED_CLASS)) assert.ok(ids.includes(id), `${species}: ${id}`);
 });

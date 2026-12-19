@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
+import { BOSS_ALLY_SPECIES } from "../src/data/boss-allies.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../src/data/skills.js";
 import { initialSkills, rollLearn } from "../src/core/skills.js";
@@ -8,9 +9,12 @@ import { trySkill } from "../src/core/skill-ai.js";
 import { skillCandidates } from "../src/core/ally-class.js";
 import { fromAscii } from "./helpers.js";
 
+/** 仲間になった大ボス（GD 182 章）も同じ検証にかける */
+const ALL = [...SPECIES, ...BOSS_ALLY_SPECIES];
+
 test("固定技と習得技に重複がなく、並べ方だけ違う種族や主人公専用の行動がない", () => {
   const sets = new Map();
-  for (const { id, trait } of SPECIES) {
+  for (const { id, trait } of ALL) {
     const { fixed = [], learn } = LEARNSETS[id];
     const ids = [...fixed, ...learn.map(c => c.id)];
     assert.equal(new Set(ids).size, ids.length, id);
@@ -27,7 +31,7 @@ test("固定技と習得技に重複がなく、並べ方だけ違う種族や�
 });
 
 test("全種の出現技は枠内。固定技は維持し、各習得候補は解禁 Lv から一度だけ覚えられる", () => {
-  for (const { id } of SPECIES) {
+  for (const { id } of ALL) {
     const { fixed, learn } = LEARNSETS[id];
     const rng = createRng(7);
     const slots = initialSkills(rng, id, 12);
@@ -45,7 +49,7 @@ test("全種の出現技は枠内。固定技は維持し、各習得候補は�
 });
 
 test("全種の固定技と習得候補を戦闘で発動できる", () => {
-  for (const { id } of SPECIES) {
+  for (const { id } of ALL) {
     const { fixed = [], learn } = LEARNSETS[id];
     for (const skill of [...fixed, ...learn.map(c => c.id)]) {
       const kind = skillById(skill).kind;

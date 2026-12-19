@@ -1,6 +1,7 @@
 // モンスターの追加（4 回目）と悪魔の系統（GD 75 章）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { BOSS_ALLY_SPECIES } from "../src/data/boss-allies.js";
 import { createRng } from "@kit/rng";
 import { pickSpecies, speciesForFloor } from "../src/core/monster.js";
 import { initialSkills } from "../src/core/skills.js";
@@ -47,6 +48,7 @@ test("離れて撃つ種族は、出たときから遠距離スキルを持つ�
 });
 
 test("絵はほかの種族と重ならない（形か色が違う）", () => {
-  const seen = new Set(Object.values(MONSTER_SPRITES).map((m) => m.frames[0].join("")));
-  assert.equal(seen.size, Object.keys(MONSTER_SPRITES).length);
+  const ids = Object.keys(MONSTER_SPRITES).filter((id) => !BOSS_ALLY_SPECIES.some((s) => s.id === id)); // 仲間になった大ボスは、ボスと同じ絵
+  const seen = new Set(ids.map((id) => MONSTER_SPRITES[id].frames[0].join("")));
+  assert.equal(seen.size, ids.length);
 });

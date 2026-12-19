@@ -57,6 +57,7 @@ export const RECOMMENDED_CLASS = Object.freeze({
   utsushimi: "tank", // 防御がいちばん高く、守りの陣を使う
   algadon: "tank", // HP と防御の伸びが最大級で、守りの陣を使う
   abyssgar: "tank", // HP の伸びが全種で最大
+  ooguroAlly: "tank", mayunonushiAlly: "tank", // 仲間になった大ボス（GD 182 章）。ほかの姿は下のアタッカー
   // アタッカー: 攻撃か速さが伸び、攻撃の技が中心の種
   tsunousa: "attacker", hibachi: "attacker", kazekiri: "attacker", potari: "attacker", kirabane: "attacker", hitodamari: "attacker",
   hyougaeru: "attacker", yorubasa: "attacker", togemi: "attacker", kageboushi: "attacker", yukifukuro: "attacker", nehori: "attacker",
@@ -73,6 +74,8 @@ export const RECOMMENDED_CLASS = Object.freeze({
   nagihara: "attacker", nagihara2: "attacker", mayunonushi2: "attacker", mayuqueen: "attacker", sumikui: "attacker", sumikui2: "attacker",
   kakashigama: "attacker", omotegae: "attacker", irekawari: "attacker", mergoa: "attacker", mergoa2: "attacker", bargrea: "attacker",
   necrovas: "attacker", diazeal: "attacker",
+  ooguro2Ally: "attacker", nagiharaAlly: "attacker", nagihara2Ally: "attacker", mayunonushi2Ally: "attacker", mayuqueenAlly: "attacker",
+  sumikuiAlly: "attacker", sumikui2Ally: "attacker", mergoaAlly: "attacker", mergoa2Ally: "attacker",
   ginkagami: "attacker", // 防御も高いが、撃つ種で攻撃の技が 3 つ
   houryuu: "attacker", // 防御も高いが、攻撃がそれ以上に伸びる
   oomaga: "attacker", // HP と防御も高いが、攻撃の伸びが最大級

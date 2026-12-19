@@ -3,6 +3,7 @@
 import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 import { ALLY_SKILLS } from "./ally-skills.js";
+import { BOSS_ALLY_LEARNSETS } from "./boss-allies.js";
 
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
@@ -199,6 +200,7 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
   miharime: { learn: [{ id: "heatray", level: 1 }, { id: "zap", level: 7 }, { id: "cannon", level: 8 }] },
   tetsumori: { learn: [{ id: "steam", level: 1 }, { id: "heatray", level: 6 }, { id: "shell", level: 8 }] },
   ...NEW_LEARNSETS,
+  ...BOSS_ALLY_LEARNSETS, // GD 182 章
   ooguro: { learn: [], fixed: ["rockbreak", "tailwhip", "shell"] },
   ooguro2: { learn: [], fixed: ["rockbreak", "steam", "sparks"] },
   nagihara: { learn: [], fixed: ["whirl", "windblade"] },

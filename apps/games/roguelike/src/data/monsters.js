@@ -1,4 +1,5 @@
 // モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/newcomers.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
+import { BOSS_ALLY_SPECIES } from "./boss-allies.js";
 import { BOSS_SPECIES } from "./boss-species.js";
 import { LORD_SPECIES } from "./lords.js";
 import { MORE_SPECIES } from "./monsters2.js";
@@ -225,12 +226,12 @@ export const SPECIES = Object.freeze([
 ]);
 
 /**
- * id から種族を引く。
+ * id から種族を引く（SPECIES にない、仲間になった大ボスの種族も。GD 182 章）。
  * @param {string} id
  * @returns {Readonly<Species>}
  */
 export function speciesById(id) {
-  const found = SPECIES.find((s) => s.id === id);
+  const found = SPECIES.find((s) => s.id === id) ?? BOSS_ALLY_SPECIES.find((s) => s.id === id);
   if (!found) throw new Error(`speciesById: 不明な種族 ${id}`);
   return found;
 }
