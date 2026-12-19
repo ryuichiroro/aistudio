@@ -23,14 +23,16 @@ function run(s, n) {
   }
 }
 
-test("満腹度は 10 ターンごとに 1 減り、20 と 0 で警告する", () => {
+test("満腹度は data の decayInterval ターンごとにちょうど 1 減り、20 で警告する", () => {
   const s = room();
-  run(s, 9);
-  assert.equal(s.player.satiety, SATIETY.start);
+  run(s, SATIETY.decayInterval - 1);
+  assert.equal(s.player.satiety, SATIETY.start, "間隔の手前では減らない");
   run(s, 1);
   assert.equal(s.player.satiety, SATIETY.start - 1);
+  run(s, SATIETY.decayInterval * 9);
+  assert.equal(s.player.satiety, SATIETY.start - 10, "間隔 10 回分で 10 減る");
   s.player.satiety = 21;
-  run(s, 10);
+  run(s, SATIETY.decayInterval);
   assert.equal(s.player.satiety, 20);
   assert.equal(s.log.at(-1), "お腹が空いてきた。");
 });
@@ -83,7 +85,8 @@ test("組み合わせ 3: 満腹度 0 → 回復せず毎ターン HP が 1 減�
   s.player.hp = 10;
   s.player.regen = 37;
   run(s, 3);
-  assert.equal(s.player.hp, 7);
+  assert.equal(s.player.hp, 10 - SATIETY.starveDamage * 3);
+  assert.equal(s.player.satiety, 0, "0 より下には減らない");
   assert.equal(s.player.regen, 37);
   run(s, 20);
   assert.equal(s.player.hp, 0);

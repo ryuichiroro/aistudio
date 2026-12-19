@@ -47,10 +47,10 @@ test("運が下がると命中が落ちる。会心と回避は 0% より下が�
   for (const id of ["stonemaul", "platevest", "weightband"]) assert.equal(itemById(id).bonus?.spd, -2);
 });
 
-test("1〜2 階だけに出る。コモンの装備全体の量は増えていない（1 階で 15%）", () => {
+test("1〜2 階だけに出る。コモンの装備全体の量は増えていない（1 階で約 17%。P64 で食べ物が減った分だけ 15% から上がった）", () => {
   for (const g of TRADE_GEAR) for (let f = 1; f <= 5; f++) assert.equal(itemOdds(g, f) > 0, f <= 2, `${g.id} ${f}F`);
   const all = ITEMS.filter((i) => i.effect === "equip" && !i.rarity && i.weight > 0).reduce((n, i) => n + itemOdds(i, 1), 0);
-  assert.ok(Math.abs(all - 0.15) < 0.001, `${all}`);
+  assert.ok(Math.abs(all - 0.166) < 0.001, `${all}`);
 });
 
 test("階に置くコモンの装備は 2 倍: いつも偶数個で、重ならない床に置かれる。3 階からは増えない（GD 152 章）", () => {

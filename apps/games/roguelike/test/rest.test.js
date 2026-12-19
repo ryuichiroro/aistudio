@@ -46,7 +46,7 @@ test("回復で満腹度も 30 戻る（最大まで）。HP が減っていな�
   const eat = (/** @type {number} */ satiety) => { const s = setup(); s.player.satiety = satiety; return reduce(s, { type: "rest" }).player.satiety; };
   assert.equal(WAYPOINTS.satiety, 30);
   assert.ok(Math.abs(eat(20) - 50) <= 1, "1 ターンぶんは減ってもよい");
-  assert.ok(eat(90) <= SATIETY.max && eat(90) >= SATIETY.max - 1);
+  assert.ok(eat(SATIETY.max - 10) <= SATIETY.max && eat(SATIETY.max - 10) >= SATIETY.max - 1);
   const s = fell(setup());
   s.player.satiety = 20;
   assert.ok(reduce(s, { type: "rest", ally: lostAllies(s)[0].id }).player.satiety <= 20, "よみがえらせるほうでは戻らない");
