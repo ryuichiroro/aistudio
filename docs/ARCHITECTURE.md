@@ -223,3 +223,4 @@
 - 2026-12-20 roguelike: 仲間になった大ボスは、ボスとは別 id の種族にする（data/boss-allies.js）。同じ id ではボス戦の AI・HP 倍率・成長 0 が仲間にも効くため。SPECIES には入れず、speciesById と LEARNSETS からだけ引く（GD 182 章）。
 - 2026-12-20 roguelike: 大ボスの固有特性は、形態ごとに量の違う特性を TALENTS に並べ、kind で効き目をまとめる（core/boss-talents.js）。種族の talent に id を 1 つ書く形と、カード・図鑑の表示をそのまま使える（GD 183 章）。
 - 2026-12-20 roguelike: 大ボスの申し出は、クリアしたあとの state に bossOffer として持ち、status は cleared のまま答える。遊びの途中の offer・隊・途中セーブに触れず、ストックの登録は候補を並べた state を既存の registerStock に渡す（GD 184 章）。
+- 2026-12-20 roguelike: P67 の持ち帰りでは、既存の stockId を持つ仲間を core で登録不可と判定する。強化合成ではベース個体の出自を保ち、入れ替えで迎えた別個体には素材の出自を引き継がない（GD 12.2・176・177 章）。

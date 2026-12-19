@@ -5,6 +5,7 @@ export const EXPEDITION_TEXT = Object.freeze({
   history: "クリア記録",
   stock: "モンスターのストック",
   register: "仲間をストックに入れる",
+  alreadyStocked: "すでにストックにいます",
   registerTitle: "残しておきたい仲間を1体選ぶ",
   registerHint: "次の冒険には、仲間になったときの個体値とLv1の状態で連れて行けます。",
   registerUnknownIvs: "仲間になった時点の個体値の記録がないため、今回は登録できません。",

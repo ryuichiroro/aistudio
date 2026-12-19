@@ -1,6 +1,6 @@
 // クリア記録とストックの表示。選択の結果は input/expeditions.js に渡す。
 import { withBossMate } from "../core/boss-recruit.js";
-import { bossesCleared, stockAlly, stockIvs } from "../core/expeditions.js";
+import { bossesCleared, stockAlly, stockRegistration } from "../core/expeditions.js";
 import { monsterName } from "../core/monster.js";
 import { BOSS_CHOICES } from "../data/bosses.js";
 import { CLASSES } from "../data/classes.js";
@@ -104,9 +104,10 @@ export function createExpeditionPanel(flow, tooltip) {
         selecting ? [button(T.departAlone, () => flow.depart()), back] : [back]);
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
-          const choose = button(T.register, () => flow.pickRegistration(ally.id));
-          choose.disabled = stockIvs(ally) === null;
-          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: choose.disabled ? [T.registerUnknownIvs] : [] });
+          const { kind } = stockRegistration(ally);
+          const choose = button(kind === "alreadyStocked" ? T.alreadyStocked : T.register, () => flow.pickRegistration(ally.id));
+          choose.disabled = kind !== "available";
+          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: kind === "unknownIvs" ? [T.registerUnknownIvs] : [] });
         });
         show(T.registerTitle, [line(T.registerHint, THEME.muted), grid(cards)], [button(T.skipRegister, flow.skipRegistration)]);
       } else if (panel.kind === "replace") {

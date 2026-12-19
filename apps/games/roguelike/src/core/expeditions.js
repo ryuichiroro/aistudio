@@ -67,6 +67,13 @@ export function stockIvs(ally) {
   return validIvs(ivs) ? ivs : null;
 }
 
+/** @param {Ally} ally @returns {{ kind: "alreadyStocked" } | { kind: "unknownIvs" } | { kind: "available", ivs: Stats }} */
+export function stockRegistration(ally) {
+  if (ally.stockId !== undefined) return { kind: "alreadyStocked" };
+  const ivs = stockIvs(ally);
+  return ivs ? { kind: "available", ivs } : { kind: "unknownIvs" };
+}
+
 /** @param {import("./equipment.js").Equipment} gear */
 const equipped = (gear) => Object.values(gear).filter((id) => typeof id === "string");
 
@@ -94,18 +101,18 @@ export function recordClear(data, clear) {
 export function registerStock(data, state, allyId, replaceId) {
   const clear = state.status === "cleared" && data.clears.find((entry) => entry.run === state.adventureId);
   const ally = state.allies.find((member) => member.id === allyId);
-  const ivs = ally && stockIvs(ally);
-  if (!clear || clear.registered || !ally || !ivs) return data;
-  const existing = ally.stockId !== undefined && data.stock.some((entry) => entry.id === ally.stockId);
+  if (!clear || clear.registered || !ally) return data;
+  const registration = stockRegistration(ally);
+  if (registration.kind !== "available") return data;
   const full = data.stock.length >= EXPEDITIONS.stockLimit;
-  if (!existing && (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined)) return data;
+  if (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined) return data;
 
-  const stock = existing ? data.stock : [...data.stock.filter((entry) => entry.id !== replaceId), {
-    id: data.nextId, species: ally.species, ivs: { ...ivs }, shiny: ally.shiny,
+  const stock = [...data.stock.filter((entry) => entry.id !== replaceId), {
+    id: data.nextId, species: ally.species, ivs: { ...registration.ivs }, shiny: ally.shiny,
     name: ally.name ?? speciesById(ally.species).name,
     ...(ally.nushi ? { nushi: true, title: ally.title } : {}),
   }];
-  return { stock, nextId: data.nextId + Number(!existing), clears: data.clears.map((entry) => entry === clear ? { ...entry, registered: true } : entry) };
+  return { stock, nextId: data.nextId + 1, clears: data.clears.map((entry) => entry === clear ? { ...entry, registered: true } : entry) };
 }
 
 /** @param {Expeditions} data @param {number} id @returns {Expeditions} */

@@ -11,7 +11,7 @@ import { fusedAlly } from "../src/core/fuse.js";
 import { bringBack } from "../src/core/revive.js";
 import { initialSkills } from "../src/core/skills.js";
 import { isSavedGame, resumeChoices } from "../src/core/save.js";
-import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockIvs } from "../src/core/expeditions.js";
+import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockAlly, stockIvs, stockRegistration } from "../src/core/expeditions.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 import { DEX_STORE } from "../src/data/dex.js";
 import { EXPEDITIONS } from "../src/data/expeditions.js";
@@ -116,6 +116,40 @@ test("持ち出して育てた仲間が倒れても、保存済みストック�
   assert.deepEqual(startWithStock(createGame(9), store.load().stock[0], "attacker").allies[0].ivs, ivs);
 });
 
+test("ストック由来の仲間はクリア時に登録できず、見送ってもLv1と個体値を保つ", () => {
+  const first = victory();
+  const [recruit] = first.allies;
+  assert.equal(stockRegistration(recruit).kind, "available");
+  const data = registerStock(recorded(first), first, recruit.id);
+  const store = createExpeditionStore(memory());
+  assert.equal(store.save(data), true);
+  const [entry] = store.load().stock;
+  const state = startWithStock(createGame(8), entry, "tank");
+  const [ally] = state.allies;
+  assert.equal(ally.stockId, entry.id);
+  assert.equal(stockRegistration(ally).kind, "alreadyStocked");
+  ally.level = 12;
+  ally.ivs.atk = 15;
+  state.adventureId = "with-stock";
+  state.status = "cleared";
+
+  const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true });
+  flow.cleared(20);
+  const cleared = store.load();
+  assert.equal(registerStock(cleared, state, ally.id), cleared);
+  assert.equal(flow.view().canRegister, true, "全員が登録不可でも候補画面を開ける");
+  flow.open("register");
+  flow.pickRegistration(ally.id);
+  assert.equal(flow.view().panel?.kind, "register");
+  flow.skipRegistration();
+  assert.equal(flow.isOpen(), false);
+  const saved = store.load();
+  assert.deepEqual(saved, cleared);
+  assert.deepEqual(saved.stock, data.stock);
+  const storedAlly = stockAlly(saved.stock[0]);
+  assert.deepEqual([storedAlly.level, storedAlly.ivs], [1, ivs]);
+});
+
 test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独立に読み直せる", () => {
   const storage = memory();
   const state = createGame(12);
@@ -135,8 +169,10 @@ test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独
   const ally = victory().allies[0];
   delete ally.joinedIvs;
   assert.deepEqual(stockIvs(ally), ivs);
+  assert.equal(stockRegistration(ally).kind, "available", "出自の印がない旧個体も登録できる");
   assert.equal(stockIvs({ ...ally, fuse: 1 }), null, "旧版の合成済み個体の加入時の値は推測しない");
   const legacy = { ...state, allies: [ally], lost: [{ ...ally, fuse: 1 }] };
+  assert.ok(isSavedGame(JSON.parse(JSON.stringify(legacy))));
   resumeChoices(legacy);
   assert.deepEqual(stockIvs({ ...legacy.allies[0], fuse: 1, ivs: { ...ivs, atk: 15 } }), ivs);
   assert.equal(legacy.lost[0].joinedIvs, undefined);

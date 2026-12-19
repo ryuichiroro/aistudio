@@ -3,7 +3,7 @@ import { createStore } from "@kit/storage";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CLASSES } from "../data/classes.js";
 import { withBossMate } from "../core/boss-recruit.js";
-import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockIvs } from "../core/expeditions.js";
+import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockRegistration } from "../core/expeditions.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/expeditions.js").Expeditions} Expeditions */
@@ -150,9 +150,9 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
     pickRegistration(id) {
       if (panel?.kind !== "register") return;
       const ally = withBossMate(state()).allies.find((entry) => entry.id === id);
-      if (!ally || !stockIvs(ally)) return;
+      if (!ally || stockRegistration(ally).kind !== "available") return;
       data = store.load();
-      if (data.stock.length >= EXPEDITIONS.stockLimit && !data.stock.some((entry) => entry.id === ally.stockId)) show({ kind: "replace", ally: id });
+      if (data.stock.length >= EXPEDITIONS.stockLimit) show({ kind: "replace", ally: id });
       else register(id);
     },
     /** @param {number} id */
