@@ -84,6 +84,9 @@ export const SFX_LIMIT = Object.freeze({ maxSame: 2 });
 /** 曲を切り替えるとき、前の曲をフェードアウトしつつ次の曲をフェードインする長さ（ミリ秒。GD 23 章） */
 export const MUSIC_FADE_MS = 700;
 
+/** 中ボス・大ボス・ぬしの曲との切り替え（GD 186 章）: 前の曲を outMs で消してから、次の曲を fadeMs で立ち上げる（重ねない） */
+export const BOSS_MUSIC_FADE = Object.freeze({ outMs: 1000, fadeMs: 300 });
+
 /** 音の設定: 保存先のキー・形の版・既定値・音量の刻み */
 export const SOUND_SETTINGS = Object.freeze({
   storeKey: "roguelike.sound",

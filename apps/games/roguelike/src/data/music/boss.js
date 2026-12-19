@@ -103,6 +103,21 @@ const nushiAlarm = compose({
   ...BACKING.alarm,
 });
 
+/** 牙の間合い（ニ短調、3・3・2 で踏み込む一騎打ち。ぬしのいる部屋で流す。GD 187 章） @type {Song} */
+const nushiDuel = compose({
+  bpm: 172,
+  chords: "Dm | Dm | Bb C | Dm | Dm | Dm | Bb C | A7 | Bb | C | Am | Dm | Gm | Dm | Bb | A7",
+  lead: {
+    voice: "brass", volume: 0.42,
+    notes: "D5:3 D5:3 F5:2 A5:4 G#5:2 A5:2 | D5:3 D5:3 F5:2 C6:2 A5:2 G5:2 F5:2 | Bb5:3 A5:3 F5:2 G5:3 E5:3 C5:2 | D5:4 A4:2 D5:2 F5:4 E5:2 C#5:2 | "
+      + "D5:3 D5:3 F5:2 A5:4 G#5:2 A5:2 | D5:3 D5:3 F5:2 C6:2 A5:2 G5:2 F5:2 | Bb5:3 A5:3 Bb5:2 C6:3 Bb5:3 G5:2 | A5:4 C#6:4 E6:6 r:2 | "
+      + "D6:6 C6:2 Bb5:4 F5:4 | E6:6 D6:2 C6:4 G5:4 | C6:3 C6:3 B5:2 A5:4 E5:4 | F5:2 A5:2 D6:4 F6:6 E6:2 | "
+      + "D6:3 D6:3 Bb5:2 G5:4 Bb5:4 | A5:3 A5:3 F5:2 D5:4 F5:4 | G5:2 F5:2 Bb5:4 D6:2 C6:2 Bb5:4 | A5 C#6 E6 C#6 A5 C#6 E6 C#6 G6:4 E6:2 C#6:2",
+  },
+  ...BACKING.battle,
+  parts: [BACKING.wave.parts[0], ...BACKING.battle.parts.slice(1)], // 低音だけ 3・3・2 にして旋律とそろえる
+});
+
 /** 門番の足音（中ボスと戦っている間。ホ短調。突き刺す出だし、刻み続ける低音、3・3・2 の太鼓、途中で明るく開ける決戦の曲） @type {Song} */
 const gatekeeper = dress({
   bpm: 176,
@@ -122,6 +137,6 @@ const rise = (song, rate) => {
   return { bpm: Math.round(song.bpm * rate), tracks: [...song.tracks, { wave: "triangle", volume: (lead.volume ?? 1) * 0.5, notes: higher }] };
 };
 
-/** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲（data/nushi.js の NUSHI_SONG） @type {Readonly<Record<string, Song>>} */
-export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, abyssTide, nushiAlarm, gatekeeper,
+/** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲と対決の曲（data/nushi.js） @type {Readonly<Record<string, Song>>} */
+export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, abyssTide, nushiAlarm, nushiDuel, gatekeeper, nushiDuelRise: rise(nushiDuel, 1.08),
   ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });

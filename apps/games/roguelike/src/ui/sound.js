@@ -3,7 +3,7 @@
 import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { MUSIC_FADE_MS, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../data/music/index.js";
-import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
+import { chooseMusic, musicFade, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -50,19 +50,19 @@ export function createGameSound(root, handlers) {
   });
   root.append(panel.element);
 
-  /** current の曲を流す（止めるなら止める） */
-  const playCurrent = () => {
+  /** current の曲を流す（止めるなら止める） @param {{ fadeMs: number, outMs?: number }} [fade] */
+  const playCurrent = (fade = { fadeMs: MUSIC_FADE_MS }) => {
     const fadeMs = eventTimer !== null ? MUSIC_FADE_MS : 0;
     if (eventTimer !== null) clearTimeout(eventTimer);
     eventTimer = null;
     if (!current || current.kind === "stop") engine.stopMusic({ fadeMs });
-    else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
+    else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], fade); // 階を移るときは重ね、ボスの曲とは重ねない（GD 23・186 章）
   };
   /** 出来事の曲を 1 周流し、終わったら current に戻す @param {import("@kit/sound").Song} song */
   const playEvent = (song) => {
     if (eventTimer !== null) clearTimeout(eventTimer);
     engine.playMusic(song, { fadeMs: MUSIC_FADE_MS });
-    eventTimer = setTimeout(playCurrent, songMs(song));
+    eventTimer = setTimeout(() => playCurrent(), songMs(song));
   };
 
   return {
@@ -85,8 +85,9 @@ export function createGameSound(root, handlers) {
       const choice = chooseMusic(seen, state, playing, current);
       seen = state;
       if (choice) {
+        const fade = musicFade(current, choice);
         current = choice;
-        if (choice.kind !== "stop" || eventTimer === null) playCurrent(); // 食べて倒れたときは、不気味な曲が終わってから止める
+        if (choice.kind !== "stop" || eventTimer === null) playCurrent(fade); // 食べて倒れたときは、不気味な曲が終わってから止める
       }
       if (menus !== menuKey) { if (menuKey !== "") engine.playEffect(SFX.menu); menuKey = menus; }
       panelOpen = soundOpen;

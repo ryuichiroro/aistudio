@@ -3,13 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
-import { NUSHI_SONG } from "../src/data/nushi.js";
+import { chooseMusic, createSoundSettingsStore, isMeal, musicFade, songMs, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
+import { NUSHI_DUEL, NUSHI_SONG } from "../src/data/nushi.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
 import { MORE_NORMAL_SONGS } from "../src/data/music/normal2.js";
 import { MIDBOSS_MUSIC } from "../src/data/midbosses.js";
 import { THEMES, floorSong, themeById } from "../src/data/themes/index.js";
-import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
+import { SFX, SFX_LIMIT, SOUND_SETTINGS, BOSS_MUSIC_FADE, MUSIC_FADE_MS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
 import { fromAscii, onOpenStairs } from "./helpers.js";
 import { BOSS_CHOICES, bossInfo } from "../src/data/bosses.js";
@@ -21,9 +21,9 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 14・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+test("曲は通常 14・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 14);
-  assert.equal(Object.keys(BOSS_SONGS).length, 13);
+  assert.equal(Object.keys(BOSS_SONGS).length, 15);
   for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
@@ -55,10 +55,16 @@ test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同
   assert.deepEqual(chooseMusic(moss, { ...moss, floor: 2 }, true, chooseMusic(s, moss, true, first)), { kind: "normal", song: "grove" }, "2 曲の景色は階で交互");
   assert.equal(chooseMusic(s, { ...s, bossMet: true }, true, first), null, "ボスのいない階では曲を変えない");
   const last = createGame(5, { startFloor: 5, boss: "mayunonushi" });
-  const met = { ...last, bossMet: true };
+  const room = last.bossRoom;
+  assert.ok(room);
+  const met = { ...last, bossMet: true, player: { ...last.player, x: room.x, y: room.y } };
   const bossSong = chooseMusic(last, met, true, first);
   assert.deepEqual(bossSong, { kind: "boss", song: bossInfo("mayunonushi")?.song }, "ボス部屋ではそのボスの曲");
   assert.equal(chooseMusic(met, { ...met, turn: met.turn + 1 }, true, bossSong), null);
+  const left = { ...met, player: { ...met.player, y: room.y + room.h } };
+  assert.deepEqual(chooseMusic(met, left, true, bossSong), { kind: "normal", song: floorSong(themeById(left.theme), left.floor) }, "部屋を出たら階の曲");
+  assert.deepEqual(chooseMusic(left, met, true, { kind: "normal", song: "spring" }), bossSong, "戻ればボスの曲");
+  assert.deepEqual([musicFade(first, bossSong), musicFade(bossSong, first), musicFade(first, first)], [BOSS_MUSIC_FADE, BOSS_MUSIC_FADE, { fadeMs: MUSIC_FADE_MS }]);
   const hatched = { ...met, monsters: met.monsters.map((m) => (m.species === "mayunonushi" ? { ...m, species: "mayunonushi2" } : m)) };
   assert.deepEqual(chooseMusic(met, hatched, true, bossSong), { kind: "boss", song: bossInfo("mayunonushi2")?.song }, "形態が変わったら曲も変わる");
   for (const b of BOSS_CHOICES) assert.ok(BOSS_SONGS[/** @type {string} */ (bossInfo(b)?.song)], b);
@@ -131,12 +137,31 @@ test("効果音: 歩く・階段・倒れる・クリア", () => {
 test("ぬしがいる階では緊急の曲、いなくなったら景色の曲に戻す（GD 32 章）", () => {
   const s = createGame(3);
   const normal = chooseMusic(null, s, true, null);
-  const withNushi = { ...s, monsters: s.monsters.map((m, i) => (i === 0 ? { ...m, nushi: true } : m)) };
+  const far = s.map.rooms.find((r) => s.player.x < r.x || s.player.x >= r.x + r.w || s.player.y < r.y || s.player.y >= r.y + r.h);
+  assert.ok(far);
+  const withNushi = { ...s, monsters: s.monsters.map((m, i) => (i === 0 ? { ...m, nushi: true, x: far.x, y: far.y } : m)) };
   const alarm = chooseMusic(s, withNushi, true, normal);
   assert.deepEqual(alarm, { kind: "boss", song: NUSHI_SONG });
   assert.ok(BOSS_SONGS[NUSHI_SONG]);
   assert.equal(chooseMusic(withNushi, { ...withNushi, turn: withNushi.turn + 1 }, true, alarm), null, "いる間はそのまま");
   assert.deepEqual(chooseMusic(withNushi, { ...s, turn: s.turn + 2 }, true, alarm), normal, "倒したら戻る");
+});
+
+test("ぬしと同じ部屋では対決の曲。部屋を出たら緊急の曲、倒したら景色の曲（別のぬしが残っていれば緊急の曲）に戻す（GD 187 章）", () => {
+  const s = fromAscii(["####################", "#@..m..............#", "#..................#", "####################"], { rooms: [{ x: 1, y: 1, w: 8, h: 2 }, { x: 13, y: 1, w: 6, h: 2 }] });
+  const song = (/** @type {string} */ id) => /** @type {const} */ ({ kind: "boss", song: id });
+  const floor = chooseMusic(null, s, true, null);
+  const nushi = { ...s.monsters[0], nushi: true, size: 2 };
+  const duel = { ...s, monsters: [nushi] };
+  const out = { ...duel, player: { ...s.player, x: 10 } }; // すぐ外の通路
+  assert.deepEqual(chooseMusic(out, duel, true, song(NUSHI_SONG)), song(NUSHI_DUEL.nushi));
+  assert.deepEqual(chooseMusic(duel, out, true, song(NUSHI_DUEL.nushi)), song(NUSHI_SONG), "出たら緊急の曲");
+  assert.deepEqual(chooseMusic(duel, { ...s, monsters: [] }, true, song(NUSHI_DUEL.nushi)), floor, "倒したら景色の曲");
+  const other = { ...nushi, id: 60, x: 15 };
+  assert.deepEqual(chooseMusic(duel, { ...s, monsters: [other] }, true, song(NUSHI_DUEL.nushi)), song(NUSHI_SONG), "別のぬしが残っていれば緊急の曲");
+  assert.equal(chooseMusic(duel, { ...s, monsters: [{ ...nushi, x: 8 }] }, true, song(NUSHI_DUEL.nushi)), null, "体の一部でも部屋にあれば続ける");
+  assert.deepEqual(chooseMusic(s, { ...s, monsters: [nushi, { ...other, x: 6, lair: s.map.rooms[0] }] }, true, floor), song(NUSHI_DUEL.lord), "ぬし専用を先に");
+  for (const id of Object.values(NUSHI_DUEL)) assert.ok(BOSS_SONGS[id], id);
 });
 
 test("足した曲は 1 周 20〜35 秒で、どの小節も 16 ステップ", () => {
@@ -150,8 +175,8 @@ test("足した曲は 1 周 20〜35 秒で、どの小節も 16 ステップ", (
   }
 });
 
-test("中ボスに気づかれて近くにいる間は中ボス戦の曲。離れるか倒すと階の曲に戻る（ぬしより優先）", () => {
-  const s = fromAscii(["####################", "#@..m..............#", "####################"], { rooms: [{ x: 1, y: 1, w: 18, h: 1 }] });
+test("気づかれた中ボスの部屋にいる間だけ中ボス戦の曲。部屋を出る（近くでも）か倒すと階の曲に戻る（ぬしより優先）", () => {
+  const s = fromAscii(["####################", "#@..m..............#", "####################"], { rooms: [{ x: 1, y: 1, w: 12, h: 1 }, { x: 15, y: 1, w: 4, h: 1 }] });
   const normal = chooseMusic(null, s, true, null);
   const mid = { ...s.monsters[0], home: { x: 4, y: 1 } };
   const at = (/** @type {number} */ x, /** @type {object} */ more = {}) => ({ ...s, monsters: [{ ...mid, alert: 0, x, ...more }] });
@@ -159,13 +184,17 @@ test("中ボスに気づかれて近くにいる間は中ボス戦の曲。離�
   assert.equal(chooseMusic(s, { ...s, monsters: [mid] }, true, normal), null, "気づかれる前は階の曲");
   assert.deepEqual(chooseMusic(s, at(4), true, normal), fight);
   assert.equal(chooseMusic(s, at(4, { shade: true }), true, normal), null, "影だけでは流さない");
-  assert.equal(chooseMusic(at(4), at(11), true, /** @type {any} */ (fight)), null, "少し離れただけでは変えない");
-  assert.equal(chooseMusic(s, at(11), true, normal), null, "遠ければ流し始めない");
-  assert.deepEqual(chooseMusic(at(4), at(18), true, /** @type {any} */ (fight)), normal);
+  assert.equal(chooseMusic(at(4), at(12), true, /** @type {any} */ (fight)), null, "同じ部屋なら離れても続ける");
+  for (const x of [13, 15]) { // 出てすぐの通路と、となりの部屋
+    const out = { ...at(12), player: { ...s.player, x } };
+    assert.deepEqual(chooseMusic(at(12), out, true, /** @type {any} */ (fight)), normal, "部屋を出れば、隣にいても階の曲に戻す");
+    assert.equal(chooseMusic(out, out, true, normal), null, "外から近づいても流さない");
+    assert.deepEqual(chooseMusic(out, at(12), true, normal), fight, "部屋に戻ればまた流す");
+  }
   assert.deepEqual(chooseMusic(at(4), { ...s, monsters: [] }, true, /** @type {any} */ (fight)), normal);
   const both = { ...at(4), monsters: [...at(4).monsters, { ...s.monsters[0], id: 50, x: 8, nushi: true }] };
   assert.deepEqual(chooseMusic(s, both, true, { kind: "boss", song: NUSHI_SONG }), fight);
-  assert.deepEqual(chooseMusic(both, { ...both, monsters: both.monsters.slice(1) }, true, /** @type {any} */ (fight)), { kind: "boss", song: NUSHI_SONG });
+  assert.deepEqual(chooseMusic(both, { ...both, monsters: both.monsters.slice(1) }, true, /** @type {any} */ (fight)), { kind: "boss", song: NUSHI_DUEL.nushi }, "中ボスを倒して同じ部屋にぬしが残れば、ぬしとの対決の曲");
 });
 
 test("化けている中ボス: 隠れている間は階の曲、隣に来て正体を現したその手で中ボス戦の曲", () => {

@@ -7,12 +7,12 @@ import { FX } from "../data/fx.js";
 import { eventTimes } from "./fx-timing.js";
 import { bagTotal } from "../core/bag.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
-import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
+import { BOSS_MUSIC_FADE, MUSIC_FADE_MS, SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
-import { NUSHI_SONG } from "../data/nushi.js";
+import { NUSHI_DUEL, NUSHI_SONG } from "../data/nushi.js";
 import { MIDBOSS_MUSIC, uniqueMidBoss } from "../data/midbosses.js";
-import { distance } from "../core/body.js";
+import { cellsOf } from "../core/body.js";
 import { floorSong, themeById } from "../data/themes/index.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -103,9 +103,22 @@ function choiceSound(prev, next, action) {
 /** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */
 const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) => a.equipment)]);
 
+/** マスが部屋の中か @param {import("../core/dungeon.js").Room} r @param {import("@kit/grid").Point} p */
+const inside = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+
+/**
+ * 曲の切り替え方（GD 186 章）: どちらかが中ボス・大ボス・ぬしの曲なら、前の曲が消えてから次を始める。階の曲どうしは重ねて切り替える。
+ * @param {MusicChoice} from
+ * @param {MusicChoice} to
+ * @returns {{ fadeMs: number, outMs?: number }}
+ */
+export function musicFade(from, to) {
+  return from?.kind === "boss" || to?.kind === "boss" ? BOSS_MUSIC_FADE : { fadeMs: MUSIC_FADE_MS };
+}
+
 /**
  * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
- * ボス部屋に入ったらそのボスの曲（GD 25 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲で、いなくなったら景色の曲に戻す（GD 32 章）。中ボスと戦っている間は、ぬしがいても中ボスの曲（GD 55 章）。state は読むだけ（ゲームの乱数を使わない）。
+ * ボス部屋にいる間はそのボスの曲（GD 25・186 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲、同じ部屋にいる間は対決の曲で、いなくなったら景色の曲に戻す（GD 32・187 章）。中ボスと戦っている間は、ぬしがいても中ボスの曲（GD 55 章）。state は読むだけ（ゲームの乱数を使わない）。
  * @param {GameState | null} prev 前に見た state（初めてなら null）
  * @param {GameState} next
  * @param {boolean} playing 冒険の画面か（タイトル・終了画面なら false）
@@ -115,11 +128,11 @@ const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) =
 export function chooseMusic(prev, next, playing, current) {
   if (!playing || next.status !== "playing") return current?.kind === "stop" ? null : { kind: "stop" };
   const fresh = !prev || prev.seed !== next.seed || next.turn < prev.turn || current === null || current.kind === "stop";
-  const boss = next.bossMet ? next.monsters.find((m) => speciesById(m.species).boss) : undefined;
+  const boss = next.bossMet && (!next.bossRoom || inside(next.bossRoom, next.player)) ? next.monsters.find((m) => speciesById(m.species).boss) : undefined;
   const bossSong = boss && bossInfo(boss.species)?.song;
   if (bossSong) return current?.kind === "boss" && current.song === bossSong ? null : { kind: "boss", song: bossSong };
   const special = current?.kind === "boss" ? current.song : null;
-  const wanted = fightsMidBoss(next, special === MIDBOSS_MUSIC.song) ? MIDBOSS_MUSIC.song : next.monsters.some((m) => m.nushi) ? NUSHI_SONG : null;
+  const wanted = fightsMidBoss(next) ? MIDBOSS_MUSIC.song : nushiSong(next);
   if (wanted) return special === wanted ? null : { kind: "boss", song: wanted };
   if (!fresh && special === null && prev.floor === next.floor) return null;
   const song = floorSong(themeById(next.theme), next.floor);
@@ -127,14 +140,25 @@ export function chooseMusic(prev, next, playing, current) {
 }
 
 /**
- * 中ボスと戦っている間か: 気づいた中ボス（影は除く）がそばにいる。化ける中ボスは、正体を現した瞬間から（気づくのは次のターンなので待たない）。曲が細かく切り替わらないよう、流し始める距離より、やめる距離を遠くする。
+ * ぬしの曲（GD 187 章）: 同じ部屋にいれば対決の曲（ぬし専用モンスターを先に）、階のどこかにいるだけなら緊急の曲、いなければ null。ふつうのぬしは部屋を移ることがあるので、今いる部屋で決める。
  * @param {GameState} state
- * @param {boolean} already もう中ボスの曲を流しているか
+ * @returns {string | null}
+ */
+function nushiSong(state) {
+  const foes = state.monsters.filter((m) => m.nushi);
+  const here = state.map.rooms.filter((r) => inside(r, state.player));
+  const near = foes.filter((m) => here.some((r) => cellsOf(m).some((p) => inside(r, p))));
+  if (near.length > 0) return near.some((m) => m.lair) ? NUSHI_DUEL.lord : NUSHI_DUEL.nushi;
+  return foes.length > 0 ? NUSHI_SONG : null;
+}
+
+/**
+ * 中ボスと戦っている間か: 気づいた中ボス（影は除く）の部屋に主人公がいる（GD 186 章。部屋の外では、近くにいても流さない）。化ける中ボスは、正体を現した瞬間から（気づくのは次のターンなので待たない）。
+ * @param {GameState} state
  * @returns {boolean}
  */
-function fightsMidBoss(state, already) {
-  const reach = already ? MIDBOSS_MUSIC.far : MIDBOSS_MUSIC.near;
-  return state.monsters.some((m) => m.home !== null && !m.shade && !m.disguised && (m.alert !== undefined || uniqueMidBoss(m.species)?.style === "mimic") && distance(m, state.player) <= reach);
+function fightsMidBoss(state) {
+  return state.monsters.some(({ home, ...m }) => home !== null && !m.shade && !m.disguised && (m.alert !== undefined || uniqueMidBoss(m.species)?.style === "mimic") && state.map.rooms.some((r) => inside(r, home) && inside(r, state.player)));
 }
 
 /**

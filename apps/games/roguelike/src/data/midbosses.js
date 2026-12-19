@@ -154,5 +154,5 @@ export const MIDBOSS_TEXT = Object.freeze({
   puppetHit: (ally, damage) => `操られた${ally}の攻撃！ ${damage} のダメージ`,
 });
 
-/** 中ボス戦の曲（GD 55 章。data/music/boss.js の名前）: 気づいた中ボスが near マス以内に来たら流し、far マスより離れるか倒したら階の曲に戻す */
-export const MIDBOSS_MUSIC = Object.freeze({ song: "gatekeeper", near: 8, far: 12 });
+/** 中ボス戦の曲（GD 55 章。data/music/boss.js の名前）: 気づいた中ボスの部屋に主人公がいる間だけ流す（GD 186 章） */
+export const MIDBOSS_MUSIC = Object.freeze({ song: "gatekeeper" });

@@ -4,7 +4,7 @@ import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "./music/index.js";
 import { VOICES } from "./music/arrange.js";
 import { BOSSES } from "./bosses.js";
 import { MIDBOSS_MUSIC } from "./midbosses.js";
-import { NUSHI_SONG } from "./nushi.js";
+import { NUSHI_DUEL, NUSHI_SONG } from "./nushi.js";
 import { speciesById } from "./monsters.js";
 import { THEMES, floorSong } from "./themes/index.js";
 
@@ -17,7 +17,7 @@ const TITLES = {
   ember: "灼ける裂け目", grove: "木漏れ日の小径", tide: "満ち引きの間", glimmer: "きらめく鉱脈",
   rootbeat: "根の鼓動", lantern: "茸のともしび", mirage: "砂の蜃気楼", marrow: "骨鳴り", frost: "霜の子守歌",
   ironLord: "鉄の主", deepPulse: "最下層の鼓動", galeSong: "吹きすさぶ羽", wingSong: "羽ばたく主",
-  sootDance: "煤の舞", abyssTide: "満ちる潮", nushiAlarm: "大物の影", gatekeeper: "門番の足音", darkMeal: "口の中の闇",
+  sootDance: "煤の舞", abyssTide: "満ちる潮", nushiAlarm: "大物の影", nushiDuel: "牙の間合い", gatekeeper: "門番の足音", darkMeal: "口の中の闇",
 };
 
 const VOICE_SHAPES = Object.entries(VOICES);
@@ -46,8 +46,10 @@ const normalScenes = new Map(THEMES.flatMap((theme) => [theme.song, ...(theme.so
   return [id, `${theme.name}（${floors.join("・")}）`];
 })));
 const bossScenes = new Map(BOSSES.map((boss) => [boss.song, speciesById(boss.species).name]));
-bossScenes.set(MIDBOSS_MUSIC.song, "中ボスに気づかれ、近くで戦う間");
-bossScenes.set(NUSHI_SONG, "ぬしの個体が同じ階にいる間");
+bossScenes.set(MIDBOSS_MUSIC.song, "中ボスに気づかれ、その部屋にいる間");
+bossScenes.set(NUSHI_SONG, "ぬしの個体が同じ階にいる間（同じ部屋にいる間を除く）");
+bossScenes.set(NUSHI_DUEL.nushi, "ふつうのぬしと同じ部屋にいる間");
+bossScenes.set(NUSHI_DUEL.lord, "ぬし専用モンスターと同じ部屋にいる間");
 const eventScenes = new Map([["darkMeal", "仲間を食べた後（ゲームでは1周）"]]);
 
 /** @param {Record<string, Song>} songs @param {Map<string, string>} scenes @param {string} group */
@@ -56,7 +58,7 @@ function catalog(songs, scenes, group) {
     const base = id.replace(/Rise$/, "");
     const title = TITLES[base] ?? id;
     const seconds = songLength(song.tracks.map((track) => parseTrack(track.notes))) * stepSeconds(song.bpm, song.stepsPerBeat);
-    return { id, title: base === id ? title : `${title}（進化）`, group, scene: scenes.get(id) ?? "使用箇所なし", seconds,
+    return { id, title: base === id ? title : `${title}（${id === NUSHI_DUEL.lord ? "ぬし専用" : "進化"}）`, group, scene: scenes.get(id) ?? "使用箇所なし", seconds,
       song, parts: song.tracks.map((track, index) => describePart(track, index, id)) };
   });
 }

@@ -12,6 +12,9 @@ export const NUSHI = Object.freeze({ rate: 1 / 370, perFloor: 0.15, statScale: 1
 /** ぬしがその階にいる間に流す緊急の曲（data/music/boss.js の BOSS_SONGS の名前） */
 export const NUSHI_SONG = "nushiAlarm";
 
+/** ぬしのいる部屋に入っている間の対決の曲（GD 187 章）: nushi ふつうのぬし / lord ぬし専用モンスター（同じ曲を速くしたもの） */
+export const NUSHI_DUEL = Object.freeze({ nushi: "nushiDuel", lord: "nushiDuelRise" });
+
 /** 二つ名（名前の前に付ける）。どれになるかはぬしになったときに乱数で選び、個体には並びの番号を持つ */
 export const NUSHI_TITLES = Object.freeze([
   "いかずちの", "くれないの", "しろがねの", "こがねの", "あらしの", "つきよの", "ほむらの", "こおりの",

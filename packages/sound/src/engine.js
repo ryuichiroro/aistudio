@@ -122,17 +122,18 @@ export function createSound(options = {}) {
     now.nextStep = until;
   };
 
-  /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする */
-  const startMusic = (fadeMs = 0) => {
+  /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする @param {number} [delayMs] 始めるまで待つ時間 */
+  const startMusic = (fadeMs = 0, delayMs = 0) => {
     if (!ctx || !gains || !song) return;
     let tracks = parsed.get(song);
     if (!tracks) { tracks = song.tracks.map((t) => parseTrack(t.notes)); parsed.set(song, tracks); }
     const bus = ctx.createGain();
     bus.connect(gains.bgm);
-    bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), ctx.currentTime);
-    if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeMs / 1000);
+    const from = ctx.currentTime + delayMs / 1000;
+    bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), from);
+    if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, from + fadeMs / 1000);
     const inputs = createMix(ctx, bus, song.tracks, stepSeconds(song.bpm, song.stepsPerBeat));
-    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
+    playing = { tracks, loop: songLength(tracks), start: from + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
     schedule();
   };
 
@@ -199,15 +200,17 @@ export function createSound(options = {}) {
     /**
      * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。
      * fadeMs を渡すと、前の曲をフェードアウトしながら次の曲をフェードインする（重ねて切り替える）。
+     * outMs も渡すと、前の曲を outMs でフェードアウトし終えてから、次の曲を始める（重ねない）。
      * @param {Song} next
-     * @param {{ fadeMs?: number }} [options]
+     * @param {{ fadeMs?: number, outMs?: number }} [options]
      */
     playMusic(next, options = {}) {
       if (song === next && playing) return;
       const fade = playing ? options.fadeMs ?? 0 : 0;
-      haltMusic(fade);
+      const out = playing ? options.outMs ?? 0 : 0;
+      haltMusic(out || fade);
       song = next;
-      startMusic(fade);
+      startMusic(fade, out);
     },
     /**
      * BGM を止める。fadeMs を渡すとフェードアウトしてから止める。
