@@ -2,6 +2,7 @@
 import { THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
+import { heroPortrait } from "./hero.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { allyFromOffer } from "../core/allies.js";
 import { itemAt } from "../core/items.js";
@@ -145,7 +146,8 @@ export function createOverlay(onUi, tooltip) {
       if (target === "player") {
         const sheet = playerSheet(state);
         const choice = HERO_CHOICES.find(({ id }) => id === view.heroLook) ?? HERO_CHOICES[0];
-        const portrait = createSpriteCanvas(choice.sprite.rows, choice.sprite.palette, HERO_LOOK.scale);
+        const { rows, palette } = heroPortrait(state.player.equipment, choice.id);
+        const portrait = createSpriteCanvas(rows, palette, HERO_LOOK.scale);
         portrait.style.imageRendering = "pixelated";
         portrait.setAttribute("role", "img");
         portrait.setAttribute("aria-label", choice.name);

@@ -292,7 +292,7 @@ export const SPRITE_SHEET = Object.freeze({
   poseName: (/** @type {string} */ pose, /** @type {number} */ n) => `${({ idle: "待機", walk: "歩き", attack: "攻撃", down: "やられ" })[pose] ?? pose} ${n}`,
   /** 8 方向の名前 */
   dirNames: Object.freeze({ s: "下", sw: "左下", w: "左", nw: "左上", n: "上", ne: "右上", e: "右", se: "右下" }),
-  heroGear: "主人公 × 装備（向き × コマ）",
-  heroCombos: "主人公 × 装備の組み合わせ（全部の向きとコマを順に）",
+  heroGear: "主人公 × 武器（向き × コマ）",
+  heroCombos: "主人公 × 武器（全部の向きとコマを順に）",
   bare: "装備なし",
 });

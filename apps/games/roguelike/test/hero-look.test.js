@@ -4,11 +4,14 @@ import { DIRECTIONS } from "@kit/grid";
 import { checkSprite, flipX, spriteSize } from "@kit/pixel";
 import { HERO_CHOICES } from "../src/data/hero-look.js";
 import { ITEMS } from "../src/data/items.js";
+import { EPIC_GEAR } from "../src/data/epic-gear.js";
 import { HERO_FACING, SPRITE_SIZE, WORN_GEAR } from "../src/data/sprites/index.js";
 import { heroPixelArt, HERO_BOARD_SIZE } from "../src/data/sprites/hero-pixel.js";
-import { heroImage, gearLayer } from "../src/ui/hero.js";
+import { heroImage, heroPortrait, gearLayer } from "../src/ui/hero.js";
+import { createBoard } from "../src/ui/board.js";
 import { createHeroLookStore, createTitle } from "../src/input/title.js";
 import { createGame } from "../src/core/reduce.js";
+import { fromAscii } from "./helpers.js";
 
 const bare = { weapon: null, armor: null, accessory: null };
 const frames = /** @type {const} */ ([["idle",0],["idle",1],["walk",0],["walk",1],["attack",0]]);
@@ -69,14 +72,14 @@ test("元絵から銀髪とマント、緑のリボンと手持ち品が盤面�
   }
 });
 
-test("全装備の色と取り付け位置は8方向・全ポーズで維持される", () => {
+test("全武器の色と取り付け位置は8方向・全ポーズで維持される", () => {
   for (const {id} of HERO_CHOICES) for (const dir of DIRECTIONS) for (const [pose,index] of frames) {
     const {view,flip} = HERO_FACING[dir];
-    for (const item of ITEMS.filter(i => i.slot)) {
+    for (const item of ITEMS.filter(i => i.slot === "weapon")) {
       const gear = WORN_GEAR[item.id];
-      const {anchors} = heroPixelArt(id,view,pose,index,item.slot === "weapon");
+      const {anchors} = heroPixelArt(id,view,pose,index,true);
       const layer = gearLayer(gear.art,anchors[gear.anchor]);
-      const img = heroImage({...bare,[item.slot]:item.id},dir,pose,index,id);
+      const img = heroImage({...bare,weapon:item.id},dir,pose,index,id);
       const rows = flip ? flipX(img.rows) : img.rows;
       layer.rows.forEach((row,y) => [...row].forEach((k,x) => {
         if (layer.palette[k] === null) return;
@@ -84,6 +87,58 @@ test("全装備の色と取り付け位置は8方向・全ポーズで維持さ�
         assert.equal(img.palette[sym], layer.palette[k], [id,dir,pose,index,item.id,x,y].join(" "));
       }));
     }
+  }
+});
+
+test("武器以外の装備を付け替えても、盤面とステータスの主人公の絵が変わらない", () => {
+  const nonWeapons = ITEMS.filter(it => it.slot && it.slot !== "weapon");
+  for (const { id, sprite } of HERO_CHOICES) {
+    const armed = { ...bare, weapon: "dagger" };
+    assert.equal(heroPortrait(bare, id), sprite);
+    assert.notDeepEqual(heroPortrait(armed, id).rows, sprite.rows);
+    for (const equipment of [bare, armed]) for (const it of nonWeapons) {
+      const switched = { ...equipment, [it.slot]: it.id };
+      assert.deepEqual(heroPortrait(switched, id), heroPortrait(equipment, id), it.id);
+      for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
+        assert.equal(heroImage(switched, dir, pose, index, id), heroImage(equipment, dir, pose, index, id), it.id);
+      }
+    }
+  }
+});
+
+test("武器と武器以外のエピック装備は盤面に赤いオーラを出す", t => {
+  const aura = EPIC_GEAR.wornAura;
+  const fills = [];
+  const ctx = new Proxy({
+    createRadialGradient() {
+      return { color: "", addColorStop(at, color) { if (at === 0) this.color = color; } };
+    },
+    fillRect() {
+      if (this.fillStyle?.color === aura.color) fills.push("glow");
+      if (this.fillStyle === aura.moteColor) fills.push("mote");
+    },
+  }, { get: (obj, key) => Reflect.get(obj, key) ?? (() => {}) });
+  const globals = {
+    document: { createElement: () => ({ style: {}, clientWidth: 192, clientHeight: 192, append() {}, getContext: () => ctx }) },
+    window: { devicePixelRatio: 1 },
+    ResizeObserver: class { observe() {} },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : Reflect.deleteProperty(globalThis, key));
+  }
+  const board = createBoard(() => {});
+  const state = fromAscii(["#####", "#...#", "#.@.#", "#...#", "#####"]);
+  board.draw(state, 0, null, "s");
+  assert.deepEqual(fills, []);
+  for (const slot of ["weapon", "armor", "accessory"]) {
+    const epic = ITEMS.find(it => it.slot === slot && it.rarity === "epic");
+    assert.ok(epic, slot);
+    fills.length = 0;
+    const equipment = { ...bare, [slot]: epic.id };
+    board.draw({ ...state, player: { ...state.player, equipment } }, 0, null, "s");
+    assert.deepEqual(fills, ["glow", ...Array(aura.motes.count).fill("mote")], slot);
   }
 });
 

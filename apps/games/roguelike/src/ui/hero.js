@@ -1,7 +1,8 @@
 import { heroPixelArt } from "../data/sprites/hero-pixel.js";
-// 主人公の絵を選んで組み立てる（8 方向の向き、待機・歩き・攻撃のコマ、装備の重ね絵）。DOM を使わない。
+// 主人公の絵を選んで組み立てる（8 方向、待機・歩き・攻撃のコマ、武器の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
+import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
@@ -10,15 +11,12 @@ import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../d
 /** @typedef {Readonly<Record<"weapon" | "armor" | "accessory", string | null>>} Worn 枠 → 装備 id */
 /** @typedef {{ x: number, y: number, movedAt: number }} HeroMotion 最後に見た位置と、動いた時刻（ミリ秒） */
 
-/** 重ねる順（後ほど上）。武器がいちばん上 */
-const LAYER_ORDER = /** @type {const} */ (["armor", "accessory", "weapon"]);
-
 /** @type {Map<string, { rows: Pixmap, palette: Palette }>} */
 const cache = new Map();
 
 /**
- * 主人公の 1 コマに装備を重ねた絵。同じ組み合わせには同じオブジェクトを返す（描画のキャッシュが効く）。
- * 向きは HERO_FACING で描く向きと左右反転に変わる。重ね絵の無い装備は無視する。
+ * 主人公の 1 コマに武器を重ねた絵。キャッシュは向き・コマ・姿と武器だけで引く。
+ * 向きは HERO_FACING で描く向きと左右反転に変わる。
  * @param {Worn} equipment
  * @param {Dir} facing 8 方向
  * @param {HeroPose} pose
@@ -27,21 +25,18 @@ const cache = new Map();
  * @returns {{ rows: Pixmap, palette: Palette }}
  */
 export function heroImage(equipment, facing, pose, index, look) {
-  const key = [look, facing, pose, index, ...LAYER_ORDER.map((s) => equipment[s] ?? "")].join("|");
+  const key = [look, facing, pose, index, equipment.weapon].join("|");
   const hit = cache.get(key);
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
   const art = PLAYER.views[view];
-  const chosen = look && heroPixelArt(look, view, pose, index, !!equipment.weapon);
-  /** @type {import("../data/sprites/index.js").HeroAnchors} */
-  const anchors = chosen ? chosen.anchors : art.anchors[pose][index];
+  const weapon = WORN_GEAR[equipment.weapon ?? ""];
+  const chosen = look && heroPixelArt(look, view, pose, index, !!weapon);
   /** @type {import("@kit/pixel").Layer[]} */
   const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
-  for (const slot of LAYER_ORDER) {
-    const worn = WORN_GEAR[equipment[slot] ?? ""];
-    if (!worn) continue;
-    const anchor = anchors[worn.anchor];
-    layers.push(chosen ? gearLayer(worn.art, anchor) : attachLayer(worn.art, anchor));
+  if (weapon) {
+    const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
+    layers.push(chosen ? gearLayer(weapon.art, hand) : attachLayer(weapon.art, hand));
   }
   const image = composeLayers(layers);
   const out = flip ? Object.freeze({ rows: flipX(image.rows), palette: image.palette }) : image;
@@ -49,15 +44,36 @@ export function heroImage(equipment, facing, pose, index, look) {
   return out;
 }
 
-/** 装備を盤面の等倍で重ねる。色記号を主人公と衝突しない範囲へ移す。
- * @param {import("@kit/pixel").Attachment} art @param {import("@kit/pixel").Anchor} anchor */
-export function gearLayer(art, anchor) {
-  const layer = attachLayer(art, anchor);
+/**
+ * ステータスに表示する元の正面絵。武器を持つときだけ、手持ち品を武器に置き換える。
+ * @param {Worn} equipment
+ * @param {import("../data/hero-look.js").HeroLook} [look]
+ */
+export function heroPortrait(equipment, look = HERO_LOOK.default) {
+  const choice = HERO_CHOICES.find(c => c.id === look) ?? HERO_CHOICES[0];
+  const weapon = WORN_GEAR[equipment.weapon ?? ""];
+  if (!weapon) return choice.sprite;
+  const { hand, firstRow, cutFrom } = choice.weapon;
+  const rows = choice.sprite.rows.map((row, y) => {
+    const cut = cutFrom[y - firstRow];
+    return cut === undefined ? row : row.slice(0, cut).padEnd(row.length, ".");
+  });
+  return composeLayers([{ rows, palette: choice.sprite.palette }, gearLayer(weapon.art, hand, 2)]);
+}
+
+/** 武器の色記号を主人公と衝突しない範囲へ移し、表示する絵の基準ドット幅で重ねる。
+ * @param {import("@kit/pixel").Attachment} art @param {import("@kit/pixel").Anchor} anchor
+ * @param {number} [scale] */
+export function gearLayer(art, anchor, scale = 1) {
+  const layer = attachLayer(art, { ...anchor, x: 0, y: 0 });
   /** @param {string} c */
   const token = c => c === "." ? c : String.fromCharCode(0x100 + c.charCodeAt(0));
   const palette = Object.fromEntries(Object.entries(layer.palette).map(([c,v]) => [token(c),v]));
-  const rows = layer.rows.map(row => [...row].map(token).join(""));
-  return { ...layer, rows, palette };
+  const rows = layer.rows.flatMap(row => {
+    const line = [...row].map(c => token(c).repeat(scale)).join("");
+    return Array.from({ length: scale }, () => line);
+  });
+  return { rows, palette, x: anchor.x + (layer.x ?? 0) * scale, y: anchor.y + (layer.y ?? 0) * scale };
 }
 
 /**

@@ -2,19 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkSprite, spriteSize, attachLayer } from "@kit/pixel";
 import { ITEMS } from "../src/data/items.js";
-import { EQUIP_SLOTS } from "../src/data/rules.js";
 import { DIRECTIONS } from "@kit/grid";
 import { PLAYER, WORN_GEAR, SPRITE_SIZE, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../src/data/sprites/index.js";
 import { heroImage, heroFrame, nextMotion } from "../src/ui/hero.js";
 
-const GEAR = ITEMS.filter((it) => it.effect === "equip");
+const WEAPONS = ITEMS.filter(it => it.slot === "weapon");
 const VIEWS = /** @type {(keyof typeof PLAYER.views)[]} */ (Object.keys(PLAYER.views));
 const POSES = /** @type {const} */ (["idle", "walk", "attack"]);
 const FRAMES = POSES.flatMap((pose) => PLAYER.views.side.poses[pose].map((_, index) => ({ pose, index })));
 const NONE = { weapon: null, armor: null, accessory: null };
 
-test("全装備に主人公へ重ねる絵があり、付け根の向きに default がある", () => {
-  for (const it of GEAR) {
+test("全武器に主人公へ重ねる絵があり、付け根の向きに default がある", () => {
+  for (const it of WEAPONS) {
     const worn = WORN_GEAR[it.id];
     assert.ok(worn, `${it.id} の重ね絵がない`);
     assert.ok(worn.art.poses.default, it.id);
@@ -30,20 +29,19 @@ test("描く向きは 5 種類で、どれも待機 2・歩き 2・攻撃 1 コ�
 });
 
 test("すべての向きのすべてのコマに、重ね絵が使う取り付け位置がある", () => {
-  const names = new Set(Object.values(WORN_GEAR).map((w) => w.anchor));
   for (const v of VIEWS) for (const p of POSES) {
     const art = PLAYER.views[v];
     assert.equal(art.anchors[p].length, art.poses[p].length, `${v}.${p}`);
     art.anchors[p].forEach((a, i) => {
-      for (const n of names) assert.ok(a[n] && Number.isInteger(a[n].x) && Number.isInteger(a[n].y), `${v}.${p}[${i}].${n}`);
+      assert.ok(a.hand && Number.isInteger(a.hand.x) && Number.isInteger(a.hand.y), `${v}.${p}[${i}].hand`);
     });
   }
 });
 
-test("装備を 1 つ着けた絵は、8 方向のすべてのコマで 16×16 に収まり、重ね絵の全ドットが取り付け位置に付いてくる", () => {
-  for (const it of GEAR) for (const v of VIEWS) {
+test("武器を持つ絵は、8 方向のすべてのコマで 16×16 に収まり、重ね絵の全ドットが取り付け位置に付いてくる", () => {
+  for (const it of WEAPONS) for (const v of VIEWS) {
     const worn = WORN_GEAR[it.id];
-    const equipment = { ...NONE, [/** @type {string} */ (it.slot)]: it.id };
+    const equipment = { ...NONE, weapon: it.id };
     const right = /** @type {import("@kit/grid").Dir} */ (DIRECTIONS.find((d) => HERO_FACING[d].view === v && !HERO_FACING[d].flip));
     const left = DIRECTIONS.find((d) => HERO_FACING[d].view === v && HERO_FACING[d].flip);
     for (const { pose, index } of FRAMES) {
@@ -63,10 +61,9 @@ test("装備を 1 つ着けた絵は、8 方向のすべてのコマで 16×16 �
   }
 });
 
-test("全部の組み合わせで合成でき、同じ組み合わせには同じ絵を返す", () => {
-  const choices = Object.fromEntries(EQUIP_SLOTS.map((s) => [s, [null, ...GEAR.filter((it) => it.slot === s).map((it) => it.id)]]));
-  for (const weapon of choices.weapon) for (const armor of choices.armor) for (const accessory of choices.accessory) {
-    for (const d of DIRECTIONS) for (const { pose, index } of FRAMES) heroImage({ weapon, armor, accessory }, d, pose, index);
+test("全武器と全コマを合成でき、同じ組み合わせには同じ絵を返す", () => {
+  for (const weapon of [null, ...WEAPONS.map(it => it.id)]) {
+    for (const d of DIRECTIONS) for (const { pose, index } of FRAMES) heroImage({ ...NONE, weapon }, d, pose, index);
   }
   assert.equal(heroImage(NONE, "e", "idle", 0), heroImage({ ...NONE }, "e", "idle", 0));
   assert.deepEqual(heroImage(NONE, "e", "walk", 1).rows, PLAYER.views.side.poses.walk[1]);

@@ -11,7 +11,6 @@ import { nushiLook } from "./nushi-look.js";
 import { LINEAGES } from "../data/lineages.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
-import { EQUIP_SLOTS } from "../data/rules.js";
 import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, WORN_GEAR, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES } from "../data/sprites/index.js";
 import { THEME, SPRITE_SHEET as T } from "../data/view.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
@@ -77,7 +76,7 @@ const HERO_FRAMES = /** @type {const} */ (["idle", "walk", "attack"]).flatMap((p
 const FACINGS = Object.freeze(["s", "sw", "w", "nw", "n", "ne", "e", "se"]);
 
 /**
- * 主人公の全部の向き × コマに装備を重ねた絵（向きごとに 1 行）。
+ * 主人公の全部の向き × コマに武器を重ねた絵（向きごとに 1 行）。
  * @param {string} title
  * @param {import("./hero.js").Worn} worn
  * @returns {HTMLElement[]}
@@ -90,18 +89,17 @@ function heroSections(title, worn) {
 }
 
 /**
- * 装備の組み合わせ 1 つを、全部の向きとコマを順に見せるアニメにする。
+ * 武器 1 種を、全部の向きとコマを順に見せるアニメにする。
  * @param {import("./hero.js").Worn} worn
+ * @param {string} label
  * @returns {HTMLElement}
  */
-function comboFigure(worn) {
+function comboFigure(worn, label) {
   const images = FACINGS.flatMap((facing) => HERO_FRAMES.map(({ pose, index }) => heroImage(worn, facing, pose, index)));
-  const names = EQUIP_SLOTS.map((slot) => worn[slot]).filter((id) => id !== null).map((id) => ITEMS.find((it) => it.id === id)?.name ?? id);
-  return figure(names.join("・") || T.bare, images.map((i) => i.rows), images[0].palette);
+  return figure(label, images.map((i) => i.rows), images[0].palette);
 }
 
-/** @param {"weapon" | "armor" | "accessory"} slot @returns {(string | null)[]} 何も着けないを含む、その枠の装備 id */
-const choices = (slot) => [null, ...ITEMS.filter((it) => it.slot === slot && WORN_GEAR[it.id]).map((it) => it.id)];
+const WEAPONS = ITEMS.filter(it => it.slot === "weapon" && WORN_GEAR[it.id]);
 const NONE = Object.freeze({ weapon: null, armor: null, accessory: null });
 
 /**
@@ -193,8 +191,8 @@ root.replaceChildren(
   section(T.tiles, tileItems),
   section(T.bossRoom, bossItems),
   ...heroSections(`${T.player} ${T.bare}`, NONE),
-  ...ITEMS.filter((it) => it.slot && WORN_GEAR[it.id]).flatMap((it) => heroSections(`${T.heroGear} ${it.name}`, { ...NONE, [/** @type {string} */ (it.slot)]: it.id })),
-  section(T.heroCombos, choices("weapon").flatMap((weapon) => choices("armor").flatMap((armor) => choices("accessory").map((accessory) => comboFigure({ weapon, armor, accessory }))))),
+  ...WEAPONS.flatMap(it => heroSections(`${T.heroGear} ${it.name}`, { ...NONE, weapon: it.id })),
+  section(T.heroCombos, [comboFigure(NONE, T.bare), ...WEAPONS.map(it => comboFigure({ ...NONE, weapon: it.id }, it.name))]),
   section(T.items, ITEMS.map((it) => figure(it.name, [ITEM_SPRITES[it.id].rows], ITEM_SPRITES[it.id].palette))),
   ...LINEAGES.flatMap((l) => SPECIES.filter((s) => s.lineage === l.id)).map((s) => { // 系統ごとに並べる（GD 30 章）
     const sprite = MONSTER_SPRITES[s.id];
