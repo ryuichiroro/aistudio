@@ -1,7 +1,7 @@
 // 図鑑の画面（GD 31 章）: 一覧（見つけていない種族はシルエットと ？？？）・系統の絞り込み・達成率と、種族ごとの詳しいページ。描画のみ。
 import { THEME } from "../data/view.js";
 import { DEX_DESC, DEX_TEXT } from "../data/dex.js";
-import { SPECIES, speciesById } from "../data/monsters.js";
+import { speciesById } from "../data/monsters.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
@@ -9,7 +9,7 @@ import { LORD_TEXT } from "../data/lords.js";
 import { monsterLook } from "./nushi-look.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
-import { dexProgress, hasSeen, themesOf } from "../core/dex.js";
+import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
 import { itemDetail, itemList } from "./dex-items.js";
 import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, dexPicture, LIST_SCALE } from "./dex-parts.js";
 
@@ -101,14 +101,21 @@ export function createDex(handlers) {
       if (l === lineage) b.style.borderColor = THEME.accent;
       filters.append(b);
     }
-    const grid = dexGrid();
-    for (const s of SPECIES.filter((x) => lineage === null || x.lineage === lineage)) {
-      const seen = hasSeen(dex, s.id);
-      const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
-      card.dataset.species = s.id;
-      grid.append(card);
-    }
-    return [progress, filters, grid];
+    const sections = dexSections(lineage ?? undefined).flatMap(({ id, species }) => {
+      const heading = document.createElement("div");
+      heading.dataset.section = id;
+      heading.textContent = DEX_TEXT.section(DEX_TEXT.sections[id] ?? lineageById(id).name, species.filter((s) => hasSeen(dex, s.id)).length, species.length);
+      Object.assign(heading.style, { color: THEME.accent, borderBottom: `1px solid ${THEME.border}` });
+      const grid = dexGrid();
+      for (const s of species) {
+        const seen = hasSeen(dex, s.id);
+        const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
+        card.dataset.species = s.id;
+        grid.append(card);
+      }
+      return [heading, grid];
+    });
+    return [progress, filters, ...sections];
   }
 
   /** @param {Dex} dex @param {string} id @returns {HTMLElement[]} */

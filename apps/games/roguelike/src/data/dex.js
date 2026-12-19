@@ -169,6 +169,10 @@ export const DEX_TEXT = Object.freeze({
   /** @param {string | null} rank */
   bestRank: (rank) => `仲間にした中での最高ランク: ${rank ?? "－"}`,
   bossTag: "ボス",
+  /** 一覧の見出し（系統のほか。GD 185 章） @type {Readonly<Record<string, string>>} */
+  sections: Object.freeze({ midboss: "中ボス", lord: "ぬし専用", boss: "大ボス" }),
+  /** @param {string} name @param {number} seen @param {number} total */
+  section: (name, seen, total) => `${name}　${seen} / ${total}`,
   /** @param {number} met @param {number} defeated @param {number | null} best */
   bossRow: (met, defeated, best) => `出会った ${met} 回　倒した ${defeated} 回　いちばん短い撃破 ${best === null ? "－" : `${best} ターン`}`,
   /** 一覧の項目の名前（見つけていない種族は ？？？） @param {string} name @param {boolean} seen */

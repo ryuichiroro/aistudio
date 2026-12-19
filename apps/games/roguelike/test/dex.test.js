@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "@kit/storage";
 import { reduce } from "../src/core/reduce.js";
-import { dexProgress, emptyDex, hasSeen, isDex, markMet, themesOf, updateDex } from "../src/core/dex.js";
+import { dexProgress, dexSections, emptyDex, hasSeen, isDex, markMet, themesOf, updateDex } from "../src/core/dex.js";
 import { monsterStats } from "../src/core/monster.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { LINEAGES } from "../src/data/lineages.js";
@@ -123,5 +123,21 @@ test("項目は種族のデータから: 達成率の分母は全種族の数、
   for (const sp of SPECIES) {
     assert.ok(DEX_DESC[sp.id], `${sp.id} の説明文`);
     assert.ok(themesOf(sp.id).length > 0, `${sp.id} の景色`);
+  }
+});
+
+test("一覧の並び: 全種族が 1 回ずつ、系統 → 中ボス → ぬし専用 → 大ボスの順に入り、中は浅い階から。大ボスは形態の順", () => {
+  const all = dexSections();
+  assert.deepEqual(all.map((g) => g.id), [...LINEAGES.map((l) => l.id), "midboss", "lord", "boss"]);
+  assert.deepEqual(all.flatMap((g) => g.species.map((s) => s.id)).sort(), SPECIES.map((s) => s.id).sort());
+  for (const { id, species } of all) {
+    species.forEach((s, i) => assert.ok(i === 0 || species[i - 1].floors.min <= s.floors.min, s.id));
+    if (id === "boss") assert.deepEqual(species, SPECIES.filter((s) => s.boss));
+    else if (!["midboss", "lord"].includes(id)) assert.ok(species.every((s) => s.lineage === id && !s.unique));
+  }
+  for (const l of LINEAGES) {
+    const part = dexSections(l.id);
+    assert.ok(part.every((g) => g.species.length > 0 && g.species.every((s) => s.lineage === l.id)));
+    assert.equal(part.flatMap((g) => g.species).length, dexProgress(emptyDex(), l.id).total);
   }
 });

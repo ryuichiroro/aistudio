@@ -1,6 +1,7 @@
 // 図鑑の記録（GD 31 章）。冒険の state とは別のデータで、1 手ごとに前後の state とそのターンの出来事から更新する。純粋（保存は main.js が @kit/storage で行う）。
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { formsOf } from "../data/bosses.js";
+import { LINEAGES } from "../data/lineages.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
 import { inCells } from "./body.js";
@@ -183,6 +184,23 @@ export function hasSeen(dex, id) {
 export function dexProgress(dex, lineage) {
   const list = SPECIES.filter((s) => lineage === undefined || s.lineage === lineage);
   return { seen: list.filter((s) => hasSeen(dex, s.id)).length, total: list.length };
+}
+
+/** @typedef {import("../data/monsters.js").Species} Species */
+/** 図鑑の一覧のまとまり: 系統の id か、中ボス・ぬし専用・大ボス @typedef {{ id: string, species: readonly Species[] }} DexSection */
+
+/**
+ * 図鑑の一覧の並び（GD 185 章）: ふつうの種族を系統ごとに、そのあとに中ボス・ぬし専用・大ボス。中は、出はじめる階 → 出なくなる階 → 経験値の小さい順（大ボスは形態の順のまま）。
+ * 種族のデータの並びは出現の抽選に使うので変えない。空のまとまりは出さない。
+ * @param {string} [lineage] 系統で絞る
+ * @returns {DexSection[]}
+ */
+export function dexSections(lineage) {
+  const groupOf = (/** @type {Species} */ s) => (s.boss ? "boss" : s.lord ? "lord" : s.unique ? "midboss" : s.lineage);
+  const list = SPECIES.filter((s) => lineage === undefined || s.lineage === lineage);
+  return [...LINEAGES.map((l) => l.id), "midboss", "lord", "boss"].map((id) => ({
+    id, species: list.filter((s) => groupOf(s) === id).sort((a, b) => a.floors.min - b.floors.min || a.floors.max - b.floors.max || a.exp - b.exp),
+  })).filter((g) => g.species.length > 0);
 }
 
 /**
