@@ -2,7 +2,7 @@
 
 /**
  * @typedef {"atk" | "def" | "hp" | "regen" | "fortune" | "shieldcraft" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
- * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） / shieldcraft: 攻撃 +防御（装備とパッシブ込み）×量（GD 171 章） /
+ * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） / shieldcraft: 攻撃 +防御（装備・パッシブ・一時効果込み）×量（GD 171 章） /
  * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
  * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
@@ -16,7 +16,7 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "vigor", name: "体力", desc: "最大 HP +10%", effect: "hp", amount: 0.1, max: 3 },
   { id: "recovery", name: "早い治り", desc: "自然回復が 50% 速くなる", effect: "regen", amount: 0.5, max: 2 },
   { id: "fortune", name: "幸運", desc: "運 +6（会心と回避 +6%）。運で上がる会心と回避の上限も 14% ずつ伸びる", effect: "fortune", amount: 6, max: 5 },
-  { id: "shieldcraft", name: "盾の心得", desc: "防御の 10% を攻撃に足す", effect: "shieldcraft", amount: 0.1, max: 3 },
+  { id: "shieldcraft", name: "盾の心得", desc: "現在の防御（能力アップ・ダウン込み）の 10% を攻撃に足す", effect: "shieldcraft", amount: 0.1, max: 3 },
   { id: "focus", name: "集中", desc: "スキルのクールタイムが 1 短くなる（最低 1）", effect: "haste", amount: 1, max: 1 },
   { id: "kindly", name: "人なつこさ", desc: "仲間になりやすくなる（+5%）", effect: "recruit", amount: 0.05, max: 2 },
   { id: "leader", name: "導き手", desc: "仲間の攻撃とスキルの威力 +10%", effect: "lead", amount: 0.1, max: 3 },

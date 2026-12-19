@@ -62,16 +62,17 @@ export function passiveAmount(unit, effect) {
 }
 
 /**
- * パッシブの補正（攻撃・防御・最大 HP の割合と、幸運で増える運、盾の心得で防御から足す攻撃）を入れた能力値（切り捨て）。
+ * パッシブと、指定された一時効果を反映した能力値（切り捨て）。盾の心得は一時効果込みの防御を参照する。
  * @param {Stats} stats
  * @param {string[]} [passives]
+ * @param {import("./skills.js").Buff | null} [buff]
  * @returns {Stats}
  */
-export function withPassives(stats, passives) {
-  if (!passives || passives.length === 0) return stats;
+export function withPassives(stats, passives, buff = null) {
+  if (!passives || passives.length === 0) return withBuff(stats, buff);
   const up = (/** @type {"atk" | "def" | "hp"} */ k) => Math.floor(stats[k] * (1 + passiveAmount({ passives }, k)) + 1e-9);
-  const def = up("def");
-  return { ...stats, hp: up("hp"), atk: up("atk") + Math.floor(def * passiveAmount({ passives }, "shieldcraft") + 1e-9), def, luk: stats.luk + passiveAmount({ passives }, "fortune") };
+  const adjusted = { ...stats, hp: up("hp"), atk: up("atk"), def: up("def"), luk: stats.luk + passiveAmount({ passives }, "fortune") };
+  return withBuff(adjusted, buff, passiveAmount({ passives }, "shieldcraft"));
 }
 
 /**
@@ -81,7 +82,7 @@ export function withPassives(stats, passives) {
  */
 export function playerPower(state) {
   const p = state.player;
-  return withBuff(withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives), p.buff);
+  return withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives, p.buff);
 }
 
 /**
@@ -125,10 +126,14 @@ export function partySpecial(state, special) {
 }
 
 /**
- * 能力アップの倍率を掛ける（切り捨て）。
+ * 一時効果の倍率を掛ける（切り捨て）。盾の心得の加算にも攻撃の倍率を掛ける。
+ * @param {Stats} stats @param {import("./skills.js").Buff | null} buff @param {number} [defToAtk]
  */
-function withBuff(/** @type {Stats} */ stats, /** @type {import("./skills.js").Buff | null} */ buff) {
-  return buff ? { ...stats, atk: Math.floor(stats.atk * buff.atk), def: Math.floor(stats.def * buff.def) } : stats;
+function withBuff(stats, buff, defToAtk = 0) {
+  if (!buff && !defToAtk) return stats;
+  const def = Math.floor(stats.def * (buff?.def ?? 1));
+  const atk = stats.atk + Math.floor(def * defToAtk + 1e-9);
+  return { ...stats, atk: Math.floor(atk * (buff?.atk ?? 1)), def };
 }
 
 /**

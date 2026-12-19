@@ -4,6 +4,7 @@ import { createRng } from "@kit/rng";
 import { useSkill } from "../src/core/skill-ai.js";
 import { enemyAttack, playerAttack } from "../src/core/actions.js";
 import { playerPower } from "../src/core/effective.js";
+import { addBuff, tickBuff } from "../src/core/buffs.js";
 import { itemById } from "../src/data/items.js";
 import { passiveById } from "../src/data/passives.js";
 import { tickPoison } from "../src/core/poison.js";
@@ -105,4 +106,32 @@ test("盾の心得: 防御（装備とパッシブ込み）の割合だけ攻撃
   const now = playerPower(s);
   assert.ok(now.def > base.def);
   assert.equal(now.atk, base.atk + Math.floor(now.def * 2 * passiveById("shieldcraft").amount + 1e-9));
+});
+
+test("盾の心得: 防御の一時効果と効果切れを攻撃に反映する", () => {
+  const s = scene();
+  const p = s.player;
+  p.level = 20;
+  p.equipment.armor = "ironmail";
+  const baseAtk = playerPower(s).atk;
+  p.passives = ["shieldcraft"];
+  const normal = playerPower(s);
+  const rate = passiveById("shieldcraft").amount;
+
+  p.skills = [{ id: "shell", cd: 0 }];
+  useSkill(s, rng(), p, { slot: 0, targets: [p] }, false);
+  const guarded = playerPower(s);
+  assert.ok(guarded.atk > normal.atk);
+  assert.equal(guarded.atk, baseAtk + Math.floor(guarded.def * rate));
+  for (let turns = p.buff?.turns ?? 0; turns > 0; turns--) p.buff = tickBuff(p.buff);
+  assert.deepEqual(playerPower(s), normal);
+
+  addBuff(p, { atk: 1, def: 0.5, turns: 1 });
+  const weakened = playerPower(s);
+  assert.ok(weakened.atk < normal.atk);
+  assert.equal(weakened.atk, baseAtk + Math.floor(weakened.def * rate));
+  addBuff(p, { atk: 1.5, def: 1, turns: 1 });
+  assert.equal(playerPower(s).atk, Math.floor(weakened.atk * 1.5));
+  p.buff = tickBuff(p.buff);
+  assert.deepEqual(playerPower(s), normal);
 });
