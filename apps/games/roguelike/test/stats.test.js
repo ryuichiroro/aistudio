@@ -36,10 +36,20 @@ test("ランクの境界値", () => {
     return ivs;
   };
   /** @type {[number, string][]} */
-  const cases = [[75, "S"], [62, "S"], [61, "A"], [51, "A"], [50, "B"], [38, "B"], [37, "C"], [24, "C"], [23, "D"], [0, "D"]];
+  const cases = [[75, "SS"], [74, "S"], [62, "S"], [61, "A"], [51, "A"], [50, "B"], [38, "B"], [37, "C"], [24, "C"], [23, "D"], [0, "D"]];
   for (const [total, rank] of cases) {
     assert.equal(ivTotal(ivsOf(total)), total);
     assert.equal(rankOf(ivsOf(total)), rank, `合計 ${total}`);
+  }
+});
+
+test("SS は個体値が 5 つとも最大のときだけ。どれか 1 つでも欠けたら S 以下（GD 178 章）", () => {
+  const { max } = IV_RANGE;
+  const full = { hp: max, atk: max, def: max, spd: max, luk: max };
+  assert.equal(rankOf(full), "SS");
+  for (const k of STAT_KEYS) {
+    for (let v = IV_RANGE.min; v < max; v++) assert.notEqual(rankOf({ ...full, [k]: v }), "SS", `${k} が ${v}`);
+    assert.equal(rankOf({ ...full, [k]: max - 1 }), "S", `${k} だけ 1 足りない`);
   }
 });
 

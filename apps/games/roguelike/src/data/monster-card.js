@@ -1,8 +1,8 @@
 // モンスターのカード（GD 38 章）の色・大きさ・文言。入れ替え画面と仲間のステータス画面で使う。
 import { COLOR } from "@kit/styles";
 
-/** ランクの印の色（S〜D） @type {Readonly<Record<string, string>>} */
-export const RANK_COLORS = Object.freeze({ S: COLOR.accent, A: COLOR.rare, B: COLOR.success, C: COLOR.text, D: COLOR.muted });
+/** ランクの印の色（SS〜D） @type {Readonly<Record<string, string>>} */
+export const RANK_COLORS = Object.freeze({ SS: COLOR.hot, S: COLOR.accent, A: COLOR.rare, B: COLOR.success, C: COLOR.text, D: COLOR.muted });
 
 /** 個体の印（色違い・ぬし・中ボス）の色 */
 export const BADGE_COLORS = Object.freeze({ shiny: COLOR.accent, nushi: COLOR.rare, boss: COLOR.danger });

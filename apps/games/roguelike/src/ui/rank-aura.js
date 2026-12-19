@@ -2,19 +2,19 @@
 import { CROWN_AURA, MIGHTY_AURA, RANK_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { speciesById } from "../data/monsters.js";
-import { rankOf } from "../core/stats.js";
+import { isTopRank } from "../core/stats.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {Readonly<{ color: string, moteColor: string, glow: Readonly<Record<"periodMs" | "minAlpha" | "maxAlpha" | "radius" | "swell" | "inner" | "y", number>>, motes: Readonly<Record<"count" | "riseMs" | "bottom" | "rise" | "size", number>> }>} AuraStyle 光と粒の色・大きさ・速さ（data/board-view.js） */
 /** @typedef {{ x: number, y: number, size: number, alpha: number }} Mote x・y はマスに対する割合（左上が 0）、size は 1 辺（ドット） */
 
 /**
- * オーラをまとう個体か（ランクが S）。
+ * オーラをまとう個体か（ランクが S か SS）。
  * @param {{ ivs: Readonly<import("../core/stats.js").Stats> }} m
  * @returns {boolean}
  */
 export function hasAura(m) {
-  return rankOf(m.ivs) === RANK_AURA.rank;
+  return isTopRank(m.ivs);
 }
 
 /**

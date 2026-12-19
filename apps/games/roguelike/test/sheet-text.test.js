@@ -36,8 +36,8 @@ test("モンスターのカード: 種族名は名前と違うときだけ、印
   assert.equal(m.equipment.length, 1);
   assert.match(m.stats[1].bonus, /^\(\+\d+\)$/);
   for (const s of m.skills) assert.ok(s.tip.startsWith(s.name) && s.tip.includes("\n"));
-  assert.deepEqual(Object.keys(RANK_COLORS), ["S", "A", "B", "C", "D"]);
-  assert.equal(new Set(Object.values(RANK_COLORS)).size, 5, "ランクごとに色が違う");
+  assert.deepEqual(Object.keys(RANK_COLORS), ["SS", "S", "A", "B", "C", "D"]);
+  assert.equal(new Set(Object.values(RANK_COLORS)).size, 6, "ランクごとに色が違う");
 });
 
 test("入れ替えの印: 新しい仲間より高ければ up、低ければ down、同じなら付けない", () => {

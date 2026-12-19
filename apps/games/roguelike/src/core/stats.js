@@ -100,7 +100,7 @@ export function ivTotal(ivs) {
 }
 
 /**
- * 個体値の合計からランク（S〜D）。
+ * 個体値の合計からランク（SS〜D）。
  * @param {Readonly<Stats>} ivs
  * @returns {string}
  */
@@ -108,4 +108,13 @@ export function rankOf(ivs) {
   const total = ivTotal(ivs);
   const found = RANKS.find((r) => total >= r.min);
   return found ? found.rank : RANKS[RANKS.length - 1].rank;
+}
+
+/**
+ * S ランク以上か（S と SS）。
+ * @param {Readonly<Stats>} ivs
+ * @returns {boolean}
+ */
+export function isTopRank(ivs) {
+  return ["S", "SS"].includes(rankOf(ivs));
 }

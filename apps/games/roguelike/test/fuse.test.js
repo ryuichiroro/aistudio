@@ -14,6 +14,9 @@ import { skillById } from "../src/data/skills.js";
 import { FUSE } from "../src/data/fuse.js";
 import { UNIQUE_MIDBOSSES } from "../src/data/midbosses.js";
 import { speciesById } from "../src/data/monsters.js";
+import { emptyDex, updateDex } from "../src/core/dex.js";
+import { rankOf } from "../src/core/stats.js";
+import { hasAura } from "../src/ui/rank-aura.js";
 import { STAT_KEYS } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
@@ -161,4 +164,17 @@ test("画面: 入れ替えで素材を選ぶと受け継ぐものを選び、決
   c.handleUi({ type: "fuseApply" });
   assert.deepEqual([view.fuse, view.compare, sent.length, sent[0].type, sent[0].replace], [null, null, 1, "recruit", s.allies[0].id]);
   assert.equal(reduce(s, sent[0]).allies.at(-1)?.fuse, 11);
+});
+
+test("合成で個体値が全部最大になると SS ランク。オーラと素材の価値は S と同じで、図鑑の最高ランクにも残る（GD 178 章）", () => {
+  const s = withOffer(), [base] = s.allies;
+  base.ivs = { hp: 15, atk: 14, def: 15, spd: 15, luk: 15 };
+  assert.equal(rankOf(base.ivs), "S");
+  const next = reduce(s, { type: "fuse", base: base.id, material: "offer", plan: { iv: "atk", skill: null, forget: null } });
+  const a = next.allies[0];
+  assert.equal(rankOf(a.ivs), "SS");
+  assert.ok(hasAura(a));
+  assert.equal(fuseGain(s.allies[2], { ...a, fuse: 0 }), 2);
+  const dex = updateDex(emptyDex(), s, next);
+  assert.deepEqual([dex.species.mokori.bestRank, dex.species.mokori.recruited.normal], ["SS", 0], "仲間にした数は増えない");
 });

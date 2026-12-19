@@ -26,8 +26,9 @@ export const IV_RANGE = Object.freeze({ min: 0, max: 15 });
 /** 色違い: 出現率と個体値の下限 */
 export const SHINY = Object.freeze({ rate: 1 / 64, ivMin: 8 });
 
-/** ランク（個体値の合計の下限、上から順に判定） */
+/** ランク（個体値の合計の下限、上から順に判定）。SS は 5 つとも最大（GD 178 章） */
 export const RANKS = Object.freeze([
+  Object.freeze({ rank: "SS", min: 75 }),
   Object.freeze({ rank: "S", min: 62 }),
   Object.freeze({ rank: "A", min: 51 }),
   Object.freeze({ rank: "B", min: 38 }),

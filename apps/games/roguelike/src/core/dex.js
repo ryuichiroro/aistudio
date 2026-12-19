@@ -130,10 +130,13 @@ export function updateDex(dex, prev, next) {
     }
   }
   for (const a of next.allies) {
-    if (prev.allies.some((p) => p.id === a.id)) continue;
+    const before = prev.allies.find((p) => p.id === a.id);
+    if (before && before.fuse === a.fuse) continue;
     const en = entry(a.species);
-    en.recruited[formOf(a)] += 1;
-    en.seen[formOf(a)] = 1;
+    if (!before) {
+      en.recruited[formOf(a)] += 1;
+      en.seen[formOf(a)] = 1;
+    } // 合成で上がったランクも、最高ランクに残す（GD 178 章）
     const rank = rankOf(a.ivs);
     if (en.bestRank === null || rankIndex(rank) < rankIndex(en.bestRank)) en.bestRank = rank;
   }

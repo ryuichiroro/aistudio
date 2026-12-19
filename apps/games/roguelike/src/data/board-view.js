@@ -35,7 +35,7 @@ export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, 
  * motes 立ちのぼる粒（数、上がりきるまで、足元 bottom から rise だけ上がる、大きさはドット）
  */
 export const RANK_AURA = Object.freeze({
-  rank: "S", color: COLOR.accent, moteColor: COLOR.accent, cardBlur: 1.5,
+  color: COLOR.accent, moteColor: COLOR.accent, cardBlur: 1.5,
   glow: Object.freeze({ periodMs: 1800, minAlpha: 0.5, maxAlpha: 0.85, radius: 0.64, swell: 0.1, inner: 0.3, y: 0.55 }),
   motes: Object.freeze({ count: 8, riseMs: 1500, bottom: 0.95, rise: 0.95, size: 2 }),
 });

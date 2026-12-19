@@ -13,7 +13,7 @@ import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { slotSkill } from "./skills.js";
-import { rankOf } from "./stats.js";
+import { isTopRank } from "./stats.js";
 import { playTurn } from "./turn.js";
 import { trimSkills } from "./ally-class.js";
 
@@ -48,10 +48,10 @@ export function sameLineage(base, material) {
   return speciesById(base.species).lineage === speciesById(material.species).lineage;
 }
 
-/** 珍しい素材か: ボス・ぬし・S ランク・色違い（いくつ当てはまっても同じ） @param {Ally} material @returns {boolean} */
+/** 珍しい素材か: ボス・ぬし・S ランク以上・色違い（いくつ当てはまっても同じ） @param {Ally} material @returns {boolean} */
 export function isRare(material) {
   const { boss, unique, lord } = speciesById(material.species);
-  return Boolean(boss || unique || lord || material.nushi || material.shiny) || rankOf(material.ivs) === "S";
+  return Boolean(boss || unique || lord || material.nushi || material.shiny) || isTopRank(material.ivs);
 }
 
 /** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @returns {number} */

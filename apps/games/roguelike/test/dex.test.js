@@ -60,9 +60,9 @@ test("仲間にした: 増えた仲間を姿ごとに数え、最高ランクは
   assert.deepEqual([dex.species.mokori.recruited.normal, dex.species.mokori.seen.normal, dex.species.mokori.bestRank], [1, 1, "D"]);
   const high = { ...prev, allies: [{ ...ally, id: 200, ivs: { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 } }] };
   dex = updateDex(dex, prev, high);
-  assert.equal(dex.species.mokori.bestRank, "S");
+  assert.equal(dex.species.mokori.bestRank, "SS");
   dex = updateDex(dex, prev, { ...low, allies: [{ ...low.allies[0], id: 201 }] });
-  assert.equal(dex.species.mokori.bestRank, "S", "低いランクでは下がらない");
+  assert.equal(dex.species.mokori.bestRank, "SS", "低いランクでは下がらない");
   assert.equal(dex.species.mokori.recruited.normal, 3);
 });
 
