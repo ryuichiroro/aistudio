@@ -7,7 +7,7 @@ import { FX } from "../data/fx.js";
 import { eventTimes } from "./fx-timing.js";
 import { bagTotal } from "../core/bag.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
-import { BOSS_MUSIC_FADE, MUSIC_FADE_MS, SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
+import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 import { NUSHI_DUEL, NUSHI_SONG } from "../data/nushi.js";
@@ -105,16 +105,6 @@ const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) =
 
 /** マスが部屋の中か @param {import("../core/dungeon.js").Room} r @param {import("@kit/grid").Point} p */
 const inside = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
-
-/**
- * 曲の切り替え方（GD 186 章）: どちらかが中ボス・大ボス・ぬしの曲なら、前の曲が消えてから次を始める。階の曲どうしは重ねて切り替える。
- * @param {MusicChoice} from
- * @param {MusicChoice} to
- * @returns {{ fadeMs: number, outMs?: number }}
- */
-export function musicFade(from, to) {
-  return from?.kind === "boss" || to?.kind === "boss" ? BOSS_MUSIC_FADE : { fadeMs: MUSIC_FADE_MS };
-}
 
 /**
  * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
