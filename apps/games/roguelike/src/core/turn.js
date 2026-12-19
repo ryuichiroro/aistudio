@@ -24,6 +24,7 @@ import { tickStatus } from "./skills.js";
 import { allyPower, playerPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
 import { restockItems } from "./restock.js";
+import { rollBossRecruit } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
 import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
@@ -101,6 +102,7 @@ export function playTurn(state, playerAction) {
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
   if (draft.status === "playing") nextAllyPick(draft, rng);
+  rollBossRecruit(draft, rng);
   draft.rngState = rng.getState();
   keepCheckpoint(draft, state);
   return draft;

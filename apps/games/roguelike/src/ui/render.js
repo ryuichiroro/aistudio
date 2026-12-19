@@ -83,7 +83,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu> }}
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean }} holding は倒した演出などで終了画面を待たせているか
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -212,7 +212,10 @@ export function createRenderer(root, handlers) {
     if (last && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
-    if (wasHolding && !holding && last && lastView) screens.update(last, lastView, false, handlers.expeditions.view());
+    if (wasHolding && !holding && last && lastView) {
+      screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
+      if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
+    }
     wasHolding = holding;
     requestAnimationFrame(tick);
   };
@@ -229,6 +232,7 @@ export function createRenderer(root, handlers) {
   return {
     menu,
     popup,
+    holding: () => fx.holding(performance.now()),
     draw(state, view) {
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -256,7 +260,7 @@ export function createRenderer(root, handlers) {
       levelUp.update(view.levelUp, state);
       const front = held ? null : currentChoice(state);
       growth.update(state, held || front !== null || view.foot !== null);
-      offer.update(state, front !== "recruit" || view.compare !== null || Boolean(view.fuse));
+      offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
       learn.update(state, front !== "learn" && front !== "allyPick");
@@ -267,7 +271,7 @@ export function createRenderer(root, handlers) {
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || handlers.expeditions.isOpen();
-      screens.update(state, view, fx.holding(now), handlers.expeditions.view());
+      screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, view.dex);
       nameEntry.update(view);
     },

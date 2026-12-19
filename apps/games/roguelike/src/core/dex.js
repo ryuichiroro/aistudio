@@ -158,7 +158,7 @@ function trimUnchanged(dex, out) {
  * @param {string} rank
  * @returns {number}
  */
-function rankIndex(rank) {
+export function rankIndex(rank) {
   const i = RANKS.findIndex((r) => r.rank === rank);
   return i < 0 ? RANKS.length : i;
 }

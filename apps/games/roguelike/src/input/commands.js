@@ -142,8 +142,12 @@ export function createCommands(ctx) {
      * @param {boolean} accept
      */
     answer(accept) {
-      if (accept && ctx.state().allies.length >= RECRUIT.maxAllies) { view.compare = { open: true }; ctx.redraw(); return; }
+      if (accept && !ctx.state().bossOffer && ctx.state().allies.length >= RECRUIT.maxAllies) { view.compare = { open: true }; ctx.redraw(); return; }
       ctx.dispatch({ type: "recruit", accept });
+    },
+    /** 申し出に決定・閉じるのキーで答える（ほかのキーは何もしない） @param {KeyAction} input */
+    answerInput(input) {
+      if (input.type === "confirm" || input.type === "close") api.answer(input.type === "confirm");
     },
     /**
      * 持ち物の index 番目（FOOT_INDEX なら足元）を選んだ: 装備品なら相手選び、投げるものなら向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。

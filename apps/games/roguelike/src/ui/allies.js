@@ -1,4 +1,5 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { createSpriteCanvas } from "@kit/pixel";
@@ -197,7 +198,7 @@ function smallButton(label, onClick) {
 }
 
 /**
- * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。満員なら「入れ替える」/「断る」。hidden なら出さない（比較画面を開いているとき）。
+ * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。倒した大ボスの申し出（GD 184 章）にも使う。満員なら「入れ替える」/「断る」。hidden なら出さない（比較画面を開いているとき）。
  * @param {{ onAnswer: (accept: boolean) => void, onFuse: () => void }} handlers onFuse は合成の画面を開く（GD 176 章）
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
@@ -224,16 +225,17 @@ export function createOfferDialog(handlers) {
   return {
     element,
     update(state, hidden) {
-      const offer = state.status === "playing" && !hidden ? state.offer : null;
+      const boss = hidden ? null : state.bossOffer;
+      const offer = boss ?? (state.status === "playing" && !hidden ? state.offer : null);
       element.style.display = offer ? "flex" : "none";
       if (!offer) return;
       const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null, ail: { sleep: 0, poison: 0, bind: 0 }, buff: null };
-      title.textContent = TEXT.offerTitle(monsterName(m));
-      const full = state.allies.length >= RECRUIT.maxAllies;
+      title.textContent = (boss ? BOSS_RECRUIT_TEXT.offer : TEXT.offerTitle)(monsterName(m));
+      const full = !boss && state.allies.length >= RECRUIT.maxAllies;
       setKeyText(accept, full ? TEXT.offerReplace : TEXT.offerAccept);
-      fuse.style.display = state.allies.some((a) => (a.fuse ?? 0) < FUSE.max) ? "" : "none";
+      fuse.style.display = !boss && state.allies.some((a) => (a.fuse ?? 0) < FUSE.max) ? "" : "none";
       const boost = allyBoost(offer);
-      note.textContent = [...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(full ? [TEXT.offerFullNote] : [])].join("　");
+      note.textContent = [...(boss ? [BOSS_RECRUIT_TEXT.note] : []), ...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(full ? [TEXT.offerFullNote] : [])].join("　");
       const skills = m.skills.map((s) => skillById(s.id).name);
       info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
     },

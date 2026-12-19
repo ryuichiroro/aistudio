@@ -26,6 +26,7 @@ import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, useI
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
+import { answerBossOffer } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
@@ -69,6 +70,9 @@ export { createGame };
  * @property {import("./monster.js").Monster[]} monsters 敵（出現順）
  * @property {import("./monster.js").Ally[]} allies 仲間（加わった順、最大 RECRUIT.maxAllies）
  * @property {import("./allies.js").Offer | null} offer 仲間に加わりたがっている個体（返事待ち。その間はほかの行動をしない）
+ * @property {import("./allies.js").Offer | null} [bossOffer] 倒した大ボスの申し出（クリアしたあとの返事待ち。GD 184 章）と、出した回数 bossOffers、受けた持ち帰り候補 bossMate
+ * @property {number} [bossOffers]
+ * @property {import("./monster.js").Ally} [bossMate]
  * @property {import("./items.js").FloorItem[]} items 床のアイテム
  * @property {string[]} inventory 持ち物の枠（アイテム id、拾った順）
  * @property {number[]} [counts] 枠ごとの個数（GD 109 章。bag.js で読み書きする）
@@ -160,6 +164,7 @@ function instant(state, change) {
  */
 export function reduce(state, action) {
   if (state.status !== "playing") {
+    if (action.type === "recruit" && state.bossOffer) return answerBossOffer(state, action.accept === true); // GD 184 章
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
   if (action.type === "allot") return canApply(state.player, action.points) ? instant(state, (draft) => applyAllot(draft, action.points)) : state; // レベルアップの選択より先でもよい（GD 172 章）

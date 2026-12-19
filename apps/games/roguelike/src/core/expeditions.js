@@ -1,5 +1,6 @@
 // クリア記録とストックの保存データ、冒険開始時の仲間。純粋関数（GD 12.2）。
 import { createRng } from "@kit/rng";
+import { BOSS_ALLY_SPECIES } from "../data/boss-allies.js";
 import { BOSS_CHOICES, formsOf } from "../data/bosses.js";
 import { EXPEDITIONS } from "../data/expeditions.js";
 import { MESSAGES } from "../data/messages.js";
@@ -37,7 +38,7 @@ const validIvs = (ivs) => object(ivs) && STAT_KEYS.every((key) => nonnegative(iv
 /** @param {unknown} value @returns {value is StockEntry} */
 function isStock(value) {
   return object(value) && nonnegative(value.id) && value.id > 0 && typeof value.species === "string" &&
-    SPECIES.some((species) => species.id === value.species && !species.boss) &&
+    [...SPECIES, ...BOSS_ALLY_SPECIES].some((species) => species.id === value.species && !species.boss) &&
     typeof value.name === "string" && validIvs(value.ivs) && typeof value.shiny === "boolean" &&
     (value.nushi === undefined || typeof value.nushi === "boolean") && (value.title === undefined || nonnegative(value.title));
 }

@@ -2,6 +2,7 @@
 import { createStore } from "@kit/storage";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CLASSES } from "../data/classes.js";
+import { withBossMate } from "../core/boss-recruit.js";
 import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockIvs } from "../core/expeditions.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -24,9 +25,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean }} options
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, onBossMate?: (mate: import("../core/monster.js").Ally) => void }} options onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -54,9 +55,11 @@ export function createExpeditionFlow({ store, state, redraw, enabled }) {
   /** @param {number} id @param {number} [replaceId] */
   function register(id, replaceId) {
     const stored = store.load();
-    const next = registerStock(stored, state(), id, replaceId);
+    const next = registerStock(stored, withBossMate(state()), id, replaceId);
     if (next === stored) { data = stored; show(null); return; }
     if (!save(next)) return;
+    const mate = state().bossMate;
+    if (mate?.id === id) onBossMate?.(mate);
     clearNotice = T.saved;
     show(null);
   }
@@ -64,7 +67,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled }) {
   const flow = {
     view: () => ({ panel, data, current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
-      data.clears.some((entry) => entry.run === current?.run) && state().allies.length > 0 }),
+      data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
     /** @param {import("../data/keys.js").KeyAction} input */
     input(input) {
@@ -146,7 +149,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled }) {
     /** @param {number} id */
     pickRegistration(id) {
       if (panel?.kind !== "register") return;
-      const ally = state().allies.find((entry) => entry.id === id);
+      const ally = withBossMate(state()).allies.find((entry) => entry.id === id);
       if (!ally || !stockIvs(ally)) return;
       data = store.load();
       if (data.stock.length >= EXPEDITIONS.stockLimit && !data.stock.some((entry) => entry.id === ally.stockId)) show({ kind: "replace", ally: id });

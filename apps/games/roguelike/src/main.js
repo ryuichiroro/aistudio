@@ -2,6 +2,7 @@
 // 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
 import { createKeyboard } from "@kit/input";
 import { createStore } from "@kit/storage";
+import { recordBossMate } from "./core/boss-recruit.js";
 import { reduce } from "./core/reduce.js";
 import { randomSeed, readStart } from "./start.js";
 import { isHighScoreList } from "./core/highscores.js";
@@ -73,7 +74,7 @@ const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
-const expeditions = createExpeditionFlow({ store: createExpeditionStore(), state: () => state, redraw, enabled: !start.debug });
+const expeditions = createExpeditionFlow({ store: createExpeditionStore(), state: () => state, redraw, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
@@ -216,6 +217,7 @@ function handleInput(input) {
   lastInput = { key, at: now };
   if (expeditions.isOpen()) { expeditions.input(input); return; }
   if (view.naming) { if (input.type === "close") title.name(null); return; } // 名前の画面（文字の入力は画面の中で受け取る）
+  if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; } // 倒した大ボスの申し出（GD 184 章）。演出が終わるまでは答えない
   if (input.type === "confirm" && !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
     if (view.retry) ending.retry();
     else title.confirm();
