@@ -18,10 +18,18 @@ const OCTANTS = Object.freeze([
  */
 export function computeFov(origin, radius, isTransparent) {
   if (!Number.isFinite(radius) || radius < 0) throw new RangeError(`computeFov: radius は 0 以上の有限の数 (${radius})`);
-  /** @type {Map<string, Point>} */
-  const seen = new Map();
+  const reach = Math.floor(radius);
+  const side = reach * 2 + 1;
+  const marked = new Uint8Array(side * side);
+  /** @type {Point[]} */
+  const seen = [];
   /** @param {number} x @param {number} y */
-  const mark = (x, y) => { seen.set(`${x},${y}`, { x, y }); };
+  const mark = (x, y) => {
+    const i = (y - origin.y + reach) * side + (x - origin.x + reach);
+    if (marked[i] === 1) return;
+    marked[i] = 1;
+    seen.push({ x, y });
+  };
   const r2 = radius * radius;
   mark(origin.x, origin.y);
 
@@ -61,5 +69,5 @@ export function computeFov(origin, radius, isTransparent) {
   };
 
   for (const t of OCTANTS) castLight(1, 1, 0, t);
-  return [...seen.values()];
+  return seen;
 }

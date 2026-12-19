@@ -1,0 +1,23 @@
+---
+name: balance
+description: ローグライクのバランスを自動プレイで測り、調整の前と後を比べる。「バランスを測って」「難しさを比べて」などのときに使う。
+argument-hint: "[調べたいこと]"
+---
+
+# /balance
+
+- 試しは同じシードの比較で 200 回、目標の最終確認だけ 400 回
+- 計測は別のターミナルで回し、結果のファイルを読む
+
+PowerShell で、リポジトリのルートから
+
+```powershell
+npm run balance trial before        # 調整の前。200 回を .balance/before.json に残す
+npm run balance trial after         # 調整の後。同じシードで回す
+npm run balance compare before after  # 表を出し、.balance/before-after.json に残す
+npm run balance                     # 最終確認。400 回を .balance/latest.json に残し、docs/BALANCE.md の自動の部分を作り直す
+```
+
+- 計測中は `src/` と `scripts/` を変えない。前の記録は、コードを変える前に取る
+- 「差がある」だけを変化とみなす。「あるかもしれない」は項目が多いと偶然でも出るので、400 回で確かめる
+- 目標は `apps/games/roguelike/scripts/balance-targets.js`、記録と分析は `docs/BALANCE.md`

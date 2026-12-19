@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
 import { computeFov } from "@kit/fov";
+import * as reference from "./reference.js";
 
 /**
  * 図から見通し判定を作る。# 見通せない、それ以外は見通せる、@ は視点。範囲外は見通せない。
@@ -83,4 +85,16 @@ test("不正な半径は RangeError", () => {
   const { origin, isTransparent } = fromAscii(["@"]);
   assert.throws(() => computeFov(origin, -1, isTransparent), RangeError);
   assert.throws(() => computeFov(origin, Infinity, isTransparent), RangeError);
+});
+
+test("速くする前の実装（reference.js）と、並び順まで完全に同じ", () => {
+  const rng = createRng(11);
+  for (let n = 0; n < 500; n++) {
+    const size = rng.int(3, 30);
+    const open = Array.from({ length: size * size }, () => !rng.chance(0.25));
+    const see = (/** @type {{x:number,y:number}} */ p) => p.x >= 0 && p.y >= 0 && p.x < size && p.y < size && open[p.y * size + p.x];
+    const origin = { x: rng.int(0, size - 1), y: rng.int(0, size - 1) };
+    const radius = rng.float() * 20;
+    assert.deepEqual(computeFov(origin, radius, see), reference.computeFov(origin, radius, see));
+  }
 });

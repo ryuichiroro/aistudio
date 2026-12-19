@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
 import { distanceField, findPath } from "@kit/pathfinding";
+import * as reference from "./reference.js";
 
 /**
  * 図から start / goal / canPass を作る。# 壁、S 開始、G 目標。斜めは角を挟む 2 マスが両方通れるときだけ。
@@ -127,4 +129,39 @@ test("straight: 歩数は同じまま、斜めのいちばん少ない道を選�
   }
   const wall = (/** @type {any} */ a, /** @type {{ x: number, y: number }} */ to) => open(a, to) && !(to.x === 8 && to.y > 1);
   assert.equal(findPath(start, { x: 14, y: 6 }, { canPass: wall, straight: true })?.length, findPath(start, { x: 14, y: 6 }, { canPass: wall })?.length, "壁を回っても最短");
+});
+
+test("速くする前の実装（reference.js）と、同点の道の選び方まで完全に同じ", () => {
+  const rng = createRng(7);
+  let blocked = 0;
+  for (let n = 0; n < 1500; n++) {
+    const width = rng.int(4, 40);
+    const height = rng.int(4, 30);
+    const density = rng.int(0, 50) / 100;
+    const open = Array.from({ length: width * height }, () => !rng.chance(density));
+    const ok = (/** @type {number} */ x, /** @type {number} */ y) => x >= 0 && y >= 0 && x < width && y < height && open[y * width + x];
+    const corner = rng.chance(0.5);
+    /** @param {{x:number,y:number}} from @param {{x:number,y:number}} to */
+    const canPass = (from, to) => ok(to.x, to.y) && (!corner || (ok(from.x, to.y) && ok(to.x, from.y)));
+    const at = () => ({ x: rng.int(0, width - 1), y: rng.int(0, height - 1) });
+    const [start, goal] = [at(), at()];
+    const options = { canPass, straight: rng.chance(0.5), maxNodes: rng.chance(0.3) ? rng.int(1, 200) : undefined };
+    const path = reference.findPath(start, goal, options);
+    if (path === null) blocked += 1;
+    assert.deepEqual(findPath(start, goal, options), path, `${n} 回目`);
+    const limit = rng.chance(0.5) ? rng.int(1, 20) : undefined;
+    assert.deepEqual(distanceField(start, { width, height, canPass, limit }), reference.distanceField(start, { width, height, canPass, limit }));
+  }
+  assert.ok(blocked > 100, "届かない場合も確かめている");
+});
+
+test("遠くの goal でも旧実装と同じ（作業用の配列を広げる）", () => {
+  const canPass = (/** @type {unknown} */ _, /** @type {{x:number,y:number}} */ to) => to.y >= 0 && to.y < 3 && to.x >= 0;
+  const [start, goal] = [{ x: 0, y: 0 }, { x: 700, y: 1 }];
+  assert.deepEqual(findPath(start, goal, { canPass }), reference.findPath(start, goal, { canPass }));
+});
+
+test("distanceField の until: 見つけた歩数までは全部そろい、その先は調べない", () => {
+  const all = { width: 9, height: 1, canPass: () => true };
+  assert.deepEqual(distanceField({ x: 4, y: 0 }, { ...all, until: (p) => p.x === 6 }), [-1, -1, 2, 1, 0, 1, 2, -1, -1]);
 });

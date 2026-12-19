@@ -131,10 +131,13 @@ function shouldRest(s, style) {
 function loot(s, style) {
   if (style.loot <= 0 || (s.bossRoom && s.bossMet)) return null;
   const { width, height } = s.map;
-  const dist = distanceField(s.player, { width, height, canPass: (from, to) => canStep(s.map, from, to), limit: style.loot });
-  const at = (/** @type {{ x: number, y: number }} */ q) => dist[q.y * width + q.x];
   const shrines = s.shrines ?? []; // 授けの石はいつも取りに行く（GD 158 章）
-  return [...s.items, ...(s.chests ?? []), ...shrines].filter((it) => at(it) > 0 && (shrines.includes(it) || ("kind" in it ? canAdd(s, it.kind) : s.inventory.length < INVENTORY_MAX) || s.seen[it.y * width + it.x] !== 1)).sort((a, b) => at(a) - at(b))[0] ?? null;
+  const wanted = [...s.items, ...(s.chests ?? []), ...shrines].filter((it) => (shrines.includes(it) || ("kind" in it ? canAdd(s, it.kind) : s.inventory.length < INVENTORY_MAX) || s.seen[it.y * width + it.x] !== 1));
+  if (wanted.length === 0) return null;
+  const cells = new Set(wanted.map((it) => it.y * width + it.x));
+  const dist = distanceField(s.player, { width, height, canPass: (from, to) => canStep(s.map, from, to), limit: style.loot, until: (q) => cells.has(q.y * width + q.x) });
+  const at = (/** @type {{ x: number, y: number }} */ q) => dist[q.y * width + q.x];
+  return wanted.filter((it) => at(it) > 0).sort((a, b) => at(a) - at(b))[0] ?? null;
 }
 
 /**

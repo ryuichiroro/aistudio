@@ -6,7 +6,8 @@
   - `straight`（既定 false）… 歩数が同じ道のうち、斜めの少ないものを選ぶ。人に見せる移動が山なりにふくらまない
   - `maxNodes`（既定 10000）… 調べるマスの上限。超えたら `null`
   - 同点の候補は決まった順で選ぶので、同じ入力からは常に同じ経路
-- `distanceField(start: Point, { width, height, canPass, limit? }): number[]` … start から各マスまでの最短の歩数（幅優先探索）。行優先の配列で、届かない・limit を超えるマスは -1
+- `distanceField(start: Point, { width, height, canPass, limit?, until? }): number[]` … start から各マスまでの最短の歩数（幅優先探索）。行優先の配列で、届かない・limit を超えるマスは -1
+  - `until(p)` … true を返すマスに着いたら、同じ歩数のマスまでで打ち切る（いちばん近いものを探すとき）
 
 ## 例
 ```js
@@ -18,5 +19,6 @@ if (path) moveTo(path[0]);
 ```
 
 ## メモ
+- `canPass` は同じ引数に同じ答えを返すこと（呼ぶ回数と順番は決まっていない）
 - マスの中身は知らない。goal に駒が居るなら、canPass で goal だけ通れるようにする
 - ヒューリスティックはチェビシェフ距離（8 方向・均一コストで最短を保証）

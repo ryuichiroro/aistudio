@@ -33,9 +33,9 @@ export function visibleMonsterAt(state, p) {
  */
 export function attackDir(state, id) {
   const m = state.monsters.find((x) => x.id === id);
-  if (!m || m.disguised || !inCells(new Set(partyView(state)), m, state.map.width)) return null;
   const p = state.player;
-  if (!canReach(state.map, p, m)) return null;
+  if (!m || m.disguised || !canReach(state.map, p, m)) return null; // 視界の計算は重いので、手が届くときだけ
+  if (!inCells(new Set(partyView(state)), m, state.map.width)) return null;
   const near = [contact(p, m).to, ...cellsOf(m)].find((c) => canStep(state.map, p, c)); // 大物は正面のマスを先に
   return near ? directionToward(p, near) : null;
 }

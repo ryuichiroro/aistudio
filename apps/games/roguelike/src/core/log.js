@@ -2,11 +2,12 @@
 import { LOG_LIMIT } from "../data/rules.js";
 
 /**
- * ログに 1 行足す（古い行は LOG_LIMIT を超えた分だけ捨てる）。
- * @param {{ log: string[] }} draft
+ * ログに 1 行足す（古い行は LOG_LIMIT を超えた分だけ捨てる）。state.quiet なら何もしない（画面のない自動プレイ）。
+ * @param {{ log: string[], quiet?: boolean }} draft
  * @param {string} text
  */
 export function pushLog(draft, text) {
+  if (draft.quiet) return;
   draft.log.push(text);
   if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
 }

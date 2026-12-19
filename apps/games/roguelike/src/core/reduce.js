@@ -88,6 +88,7 @@ export { createGame };
  * @property {number} kills 倒した数
  * @property {number} recruits 仲間にした数
  * @property {string[]} log 古い順
+ * @property {boolean} [quiet] true ならログを残さない（画面のない自動プレイ用。遊びの結果は変わらない）
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）

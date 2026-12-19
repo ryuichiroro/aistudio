@@ -38,7 +38,20 @@ export function allyIndexAt(state, p) {
  * @returns {boolean}
  */
 export function isOccupied(state, p) {
-  return covers(state.player, p) || state.monsters.some((m) => covers(m, p)) || state.allies.some((a) => covers(a, p));
+  if (covers(state.player, p)) return true;
+  for (const m of state.monsters) if (covers(m, p)) return true; // 経路探索で何度も呼ぶので、関数を作らずに回す
+  for (const a of state.allies) if (covers(a, p)) return true;
+  return false;
+}
+
+/**
+ * isOccupied をまとめて調べる関数（経路探索用。駒のいるマスを先に集める。駒が動いたら作り直す）。
+ * @param {Board} state
+ * @returns {(p: Point) => boolean}
+ */
+export function occupancy(state) {
+  const taken = new Set([state.player, ...state.allies, ...state.monsters].flatMap((u) => cellsOf(u).map((c) => toIndex(c, state.map.width))));
+  return (p) => taken.has(toIndex(p, state.map.width));
 }
 
 /**

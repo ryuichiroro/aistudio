@@ -1,0 +1,55 @@
+// 自動プレイを複数のスレッドで分けて回し、記録を JSON に残す（balance.js から使う）。このファイル自身がスレッドの中身も兼ねる。
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import { availableParallelism } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { measureRun } from "./measure.js";
+
+/** @typedef {import("./measure.js").RunRecord} RunRecord */
+/** 保存する形。runs はシードの順 @typedef {{ version: 1, at: string, seconds: number, runs: RunRecord[] }} RunFile */
+
+/** ほかの作業のために空けておくスレッドの数 */
+const SPARE_THREADS = 6;
+/** 進み具合を出す間隔（回） */
+const PROGRESS = 50;
+
+if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/** @type {number} */ seed) => parentPort?.postMessage(measureRun(seed, "careful")));
+
+/**
+ * シード 1〜count の冒険を慎重な遊び方で回し、シードの順で返す。同じゲームなら、いつ何スレッドで回しても同じ記録。
+ * @param {number} count
+ * @returns {Promise<RunFile>}
+ */
+export async function runAll(count) {
+  const started = Date.now();
+  const queue = Array.from({ length: count }, (_, i) => i + 1);
+  /** @type {RunRecord[]} */
+  const runs = [];
+  const cores = availableParallelism();
+  const threads = Math.min(count, Math.max(Math.ceil(cores / 2), cores - SPARE_THREADS));
+  await Promise.all(Array.from({ length: threads }, () => new Promise((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: "balance-run" });
+    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage(seed); else worker.terminate().then(resolve, reject); };
+    worker.on("message", (record) => {
+      runs.push(record);
+      if (runs.length % PROGRESS === 0) console.log(`balance: ${runs.length} / ${count} 回（${Math.round((Date.now() - started) / 1000)} 秒）`);
+      next();
+    });
+    worker.on("error", reject);
+    next();
+  })));
+  return { version: 1, at: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 1000), runs: runs.sort((a, b) => a.seed - b.seed) };
+}
+
+/** @param {string} path @param {unknown} data フォルダがなければ作って JSON を書く */
+export function writeJson(path, data) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(data)}\n`);
+}
+
+/** @param {string} path @returns {RunFile} */
+export function readRuns(path) {
+  const data = JSON.parse(readFileSync(path, "utf8"));
+  if (data?.version !== 1 || !Array.isArray(data.runs)) throw new Error(`計測の記録ではありません: ${path}`);
+  return data;
+}

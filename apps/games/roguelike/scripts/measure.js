@@ -48,10 +48,12 @@ const STALL_TURNS = 400;
  * seed の冒険を style の遊び方で 1 回遊び、記録を返す。同じ引数なら同じ結果。
  * @param {number} seed
  * @param {keyof typeof STYLES} style
+ * @param {boolean} [quiet] ログを省く（既定。速いだけで記録は同じ）
  * @returns {RunRecord}
  */
-export function measureRun(seed, style) {
+export function measureRun(seed, style, quiet = true) {
   let s = createGame(seed);
+  if (quiet) s = { ...s, quiet, log: [] };
   /** @type {RunRecord} */
   const r = {
     seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],

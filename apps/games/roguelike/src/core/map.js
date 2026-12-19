@@ -23,7 +23,12 @@ export function tileAt(map, p) {
  * @returns {boolean}
  */
 export function isWalkable(map, p) {
-  return WALKABLE_TILES.includes(tileAt(map, p));
+  return walkableAt(map, p.x, p.y);
+}
+
+/** isWalkable の数値版（何度も呼ぶ所で、座標のオブジェクトを作らない） @param {DungeonMap} map @param {number} x @param {number} y */
+function walkableAt(map, x, y) {
+  return WALKABLE_TILES.includes(x >= 0 && y >= 0 && x < map.width && y < map.height ? map.tiles[y * map.width + x] : TILE.wall);
 }
 
 /**
@@ -57,7 +62,7 @@ export function canMove(map, from, dir) {
 export function canStep(map, from, to) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !isWalkable(map, to)) return false;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !walkableAt(map, to.x, to.y)) return false;
   if (dx === 0 || dy === 0) return true;
-  return isWalkable(map, { x: to.x, y: from.y }) && isWalkable(map, { x: from.x, y: to.y });
+  return walkableAt(map, to.x, from.y) && walkableAt(map, from.x, to.y);
 }

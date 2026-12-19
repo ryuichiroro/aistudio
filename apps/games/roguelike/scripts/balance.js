@@ -1,49 +1,58 @@
-// バランスの計測（npm run balance）。慎重に進む自動プレイを回し、docs/BALANCE.md の自動の部分を作り直す。手で書いた部分は残す。
-// 使い方: npm run balance [-- 回数（既定 400、200 以上）]
-import { Worker, isMainThread, parentPort } from "node:worker_threads";
-import { availableParallelism } from "node:os";
+// バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
+// npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
+// npm run balance trial <名前> [回数]    … 試し（既定 200 回）。docs は変えない
+// npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { measureRun } from "./measure.js";
 import { buildReport, replaceAuto } from "./balance-report.js";
+import { compareRuns, compareTable } from "./balance-compare.js";
+import { readRuns, runAll, writeJson } from "./balance-run.js";
 
-const DEFAULT_RUNS = 400;
-const MIN_RUNS = 200;
-const MAX_WORKERS = 16;
-const OUTPUT = fileURLToPath(new URL("../../../../docs/BALANCE.md", import.meta.url));
+const FULL_RUNS = 400;
+const TRIAL_RUNS = 200;
+const ROOT = new URL("../../../../", import.meta.url);
+const REPORT = fileURLToPath(new URL("docs/BALANCE.md", ROOT));
 
-/** @typedef {import("./measure.js").RunRecord} RunRecord */
-
-if (isMainThread) {
-  const runs = Math.max(MIN_RUNS, Math.floor(Number(process.argv[2] ?? DEFAULT_RUNS)) || DEFAULT_RUNS);
-  const started = Date.now();
-  const data = await runAll(Array.from({ length: runs }, (_, i) => i + 1));
-  const now = new Date();
-  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-  const text = existsSync(OUTPUT) ? readFileSync(OUTPUT, "utf8") : "# バランスの分析\n";
-  writeFileSync(OUTPUT, replaceAuto(text, buildReport(data, { date })));
-  console.log(`balance: クリア率 ${((data.filter((r) => r.result === "cleared").length / runs) * 100).toFixed(1)}%（${runs} 回）`);
-  console.log(`balance: docs/BALANCE.md を作り直しました（${Math.round((Date.now() - started) / 1000)} 秒）`);
-} else {
-  parentPort?.on("message", (/** @type {number} */ seed) => parentPort?.postMessage(measureRun(seed, "careful")));
+/** 記録の置き場所（git には入れない） @param {string} name */
+function fileOf(name) {
+  if (!/^[\w-]+$/.test(name)) throw new Error(`名前は半角の英数字と - _ だけ: ${name}`);
+  return fileURLToPath(new URL(`.balance/${name}.json`, ROOT));
 }
 
-/**
- * seeds の冒険を複数のスレッドで分けて回し、シードの順で返す。
- * @param {number[]} seeds
- * @returns {Promise<RunRecord[]>}
- */
-async function runAll(seeds) {
-  const queue = seeds.slice();
-  /** @type {RunRecord[]} */
-  const out = [];
-  const count = Math.min(MAX_WORKERS, availableParallelism(), seeds.length);
-  await Promise.all(Array.from({ length: count }, () => new Promise((resolve, reject) => {
-    const worker = new Worker(new URL(import.meta.url));
-    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage(seed); else worker.terminate().then(resolve, reject); };
-    worker.on("message", (record) => { out.push(record); next(); });
-    worker.on("error", reject);
-    next();
-  })));
-  return out.sort((a, b) => a.seed - b.seed);
+/** count 回を回して name に残す @param {string} name @param {number} count */
+async function measure(name, count) {
+  const file = fileOf(name);
+  const data = await runAll(count);
+  writeJson(file, data);
+  const rate = (data.runs.filter((r) => r.result === "cleared").length / count) * 100;
+  console.log(`balance: クリア率 ${rate.toFixed(1)}%（${count} 回・${data.seconds} 秒）→ ${file}`);
+  return data.runs;
+}
+
+/** 今日の日付（YYYY-MM-DD） */
+function today() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
+const [mode, ...args] = process.argv.slice(2);
+try {
+  if (mode === undefined) {
+    const runs = await measure("latest", FULL_RUNS);
+    const text = existsSync(REPORT) ? readFileSync(REPORT, "utf8") : "# バランスの分析\n";
+    writeFileSync(REPORT, replaceAuto(text, buildReport(runs, { date: today() })));
+    console.log("balance: docs/BALANCE.md を作り直しました");
+  } else if (mode === "trial" && args[0]) {
+    const count = Number(args[1] ?? TRIAL_RUNS);
+    if (!Number.isInteger(count) || count < 2) throw new Error(`回数は 2 以上の整数: ${args[1]}`);
+    await measure(args[0], count);
+  } else if (mode === "compare" && args[1]) {
+    const result = compareRuns(readRuns(fileOf(args[0])).runs, readRuns(fileOf(args[1])).runs);
+    const file = fileOf(`${args[0]}-${args[1]}`);
+    writeJson(file, result);
+    console.log(`${compareTable(result)}\n\nbalance: → ${file}`);
+  } else throw new Error("使い方: npm run balance ／ npm run balance trial <名前> [回数] ／ npm run balance compare <前> <後>");
+} catch (error) {
+  console.error(`balance: ${error instanceof Error ? error.message : error}`);
+  process.exitCode = 1;
 }

@@ -7,7 +7,7 @@ import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { canStep } from "./map.js";
 import { canSee, roamRooms, roomAt } from "./vision.js";
-import { enlarge, isBlocked, isOccupied } from "./units.js";
+import { enlarge, isBlocked, isOccupied, occupancy } from "./units.js";
 import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
@@ -240,8 +240,9 @@ function approach(draft, unit, target, attack) {
 export function stepToward(draft, unit, goal, allow = () => true) {
   if ((/** @type {{ ail?: { bind: number } }} */ (unit)).ail?.bind) return false; // 足止め中は動けない
   if (sizeOf(unit) > 1) return bigStep(draft, unit, goal, allow);
+  const taken = occupancy(draft);
   const path = findPath(unit, goal, {
-    canPass: (from, to) => canStep(draft.map, from, to) && ((to.x === goal.x && to.y === goal.y) || !isOccupied(draft, to)),
+    canPass: (from, to) => ((to.x === goal.x && to.y === goal.y) || !taken(to)) && canStep(draft.map, from, to),
   });
   if (!path || path.length === 0 || isOccupied(draft, path[0]) || !allow(path[0])) return false;
   unit.x = path[0].x;

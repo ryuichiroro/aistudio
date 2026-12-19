@@ -25,7 +25,7 @@
 - `npm run check` … tsc(checkJs)。出力方針は test と同じ
 - `npm run sync` … import map を生成
 - `npm run ai` … Windows Terminal を 2 画面で開く（左 Claude Code＋dev サーバ・右 Codex）。デスクトップの aistudio.cmd はこれを呼ぶだけ
-- `npm run balance` … ローグライクの自動プレイで `docs/BALANCE.md` の計測の部分を作り直す
+- `npm run balance` … ローグライクの自動プレイで `docs/BALANCE.md` の計測の部分を作り直す。試しと前後の比較は `trial`・`compare`（スキル `/balance`）
 
 ## 規約
 - コミットは Conventional Commits。スコープはパッケージ名かアプリ名（例: `feat(rng): ...`, `fix(roguelike): ...`）
