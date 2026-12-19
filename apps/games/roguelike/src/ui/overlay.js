@@ -1,5 +1,7 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
+import { createSpriteCanvas } from "@kit/pixel";
+import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { allyFromOffer } from "../core/allies.js";
 import { itemAt } from "../core/items.js";
@@ -21,7 +23,7 @@ import { giveView } from "../input/give.js";
 /**
  * 重ねる画面の開閉（state には入れない）。sheet はステータス画面（confirming は「お別れ」か「食べる」の確認中）、compare は入れ替えの比較画面（素材にする仲間を選ぶと、上に fuse を開く。GD 177 章）。
  * equipPick は装備する相手を選んでいる持ち物の位置（"foot" は足元の装備品。GD 78 章）、givePick は使う相手を選んでいる持ち物かスキル（GD 45 章）、fuse は合成の画面（GD 176 章）。
- * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { open: true } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null, fuse?: import("../input/fuse.js").FuseView | null }} OverlayView
+ * @typedef {{ sheet: { target: "player" | number, confirming: "farewell" | "eat" | null, plan?: import("../core/allot.js").Allot } | null, compare: { open: true } | null, equipPick: number | "foot" | null, givePick: import("../input/give.js").GivePick | null, fuse?: import("../input/fuse.js").FuseView | null, heroLook?: import("../data/hero-look.js").HeroLook }} OverlayView
  */
 /**
  * 重ねる画面での操作。main.js が view を変えるか、action にして dispatch する。
@@ -102,7 +104,7 @@ export function createOverlay(onUi, tooltip) {
   return {
     element,
     update(state, view) {
-      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse]);
+      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook]);
       if (state === lastState && key === lastView) return;
       const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick, view.fuse && { ...view.fuse, plan: null }]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
       if (place !== lastPlace) { tooltip.hide(); element.scrollTop = 0; }
@@ -142,7 +144,15 @@ export function createOverlay(onUi, tooltip) {
       const ally = typeof target === "number" ? state.allies.find((a) => a.id === target) : undefined;
       if (target === "player") {
         const sheet = playerSheet(state);
-        show(sheet.title, [lines(sheet.lines), createAllotPanel(state, view.sheet?.plan ?? {}, onUi), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
+        const choice = HERO_CHOICES.find(({ id }) => id === view.heroLook) ?? HERO_CHOICES[0];
+        const portrait = createSpriteCanvas(choice.sprite.rows, choice.sprite.palette, HERO_LOOK.scale);
+        portrait.style.imageRendering = "pixelated";
+        portrait.setAttribute("role", "img");
+        portrait.setAttribute("aria-label", choice.name);
+        const summary = document.createElement("div");
+        Object.assign(summary.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" });
+        summary.append(portrait, lines(sheet.lines));
+        show(sheet.title, [summary, createAllotPanel(state, view.sheet?.plan ?? {}, onUi), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));

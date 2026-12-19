@@ -25,6 +25,12 @@ export function actorPainter(ctx, cell, timeMs, fx) {
     const px = Math.round((x + o.x + (push?.x ?? 0)) * cell);
     const py = Math.round((y + o.y + (push?.y ?? 0)) * cell);
     const rows = pickFrame(frames, timeMs, IDLE_FRAME_MS);
+    if (rows[0].length === SPRITE_SIZE && rows.length > SPRITE_SIZE) {
+      // 縦長の絵もマスと同じドット幅で描き、足側をマスの下辺に固定する。
+      const img = spriteCanvas(rows, pal, scale * size);
+      ctx.drawImage(img, px, py + cell * size - img.height);
+      return;
+    }
     if (rows.length === SPRITE_SIZE + NUSHI_PAD.top) { // ぬしの絵は、角の分だけ体のマスの外へはみ出す（GD 88 章）
       ctx.drawImage(spriteCanvas(rows, pal, scale * size), px - NUSHI_PAD.side * scale * size, py - NUSHI_PAD.top * scale * size);
       return;

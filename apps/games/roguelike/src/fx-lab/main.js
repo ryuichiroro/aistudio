@@ -8,6 +8,7 @@ import { SKILL_ELEMENTS, lookOf } from "../data/skill-fx.js";
 import { buildScene, createSceneFx } from "./scene.js";
 import { createAudio } from "./audio.js";
 import { compareView, createStage } from "./stage.js";
+import { createHeroComparison } from "./hero-comparison.js";
 import { el, input, select, settings, notify } from "./settings.js";
 
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
@@ -22,8 +23,13 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const previewFx = current => createSceneFx(current, select("quality").value, motion.matches);
 const audio = createAudio();
 const heroSelect = select("hero-look");
+const heroComparePose = select("hero-compare-pose");
+const heroCompareDirection = select("hero-compare-direction");
+const drawHeroComparison = createHeroComparison(el("hero-comparison"));
 for (const { id, name } of HERO_CHOICES) heroSelect.add(new Option(id + "　" + name, id));
 heroSelect.onchange = () => draw();
+heroComparePose.onchange = () => draw();
+heroCompareDirection.onchange = () => draw();
 /** @type {Config} */
 let config = { ...DEFAULTS };
 let scene = buildScene(config);
@@ -129,6 +135,8 @@ function draw() {
   const frame = fx.frame(elapsed);
   const actors = scene.actors.filter(a => a.defeatAt > elapsed);
   const lookId = HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default;
+  const direction = /** @type {Config["direction"]} */ (heroCompareDirection.value);
+  drawHeroComparison(direction, heroComparePose.value);
   let particles = stage.draw({ actors }, frame, config, fx.boardTime(elapsed), lookId);
   if (comparison) particles += criticalStage.draw(comparison, comparisonFx.frame(elapsed), config, comparisonFx.boardTime(elapsed), lookId);
   const time = elapsed * config.duration;

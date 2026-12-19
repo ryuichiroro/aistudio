@@ -1,6 +1,8 @@
 // 開発画面の文言と静的な配置。ユーザー入力は HTML に埋め込まない。
 import { COLOR } from "@kit/styles";
-import { RANGES, LIMITS, SPEEDS } from "./config.js";
+import { DIRS, HERO_COMPARISON_SPECIES, RANGES, LIMITS, SPEEDS } from "./config.js";
+import { speciesById } from "../monsters.js";
+import { HERO_CHOICES } from "../hero-look.js";
 
 export const TEXT = {
   all: "すべての種類", base: "元の色", custom: "指定色", none: "一致する技がありません",
@@ -26,6 +28,11 @@ function numeric(id) {
   const [min,max] = LIMITS[id];
   return `<input type="number" min="${min}" max="${max}" id="${id}" step="1">`;
 }
+const heroSamples = HERO_CHOICES.map(({ id, name }) =>
+  `<figure><canvas aria-label="${name}の元絵"></canvas><figcaption>${id} ${name}<br>元絵 32×32</figcaption></figure>
+<figure><canvas aria-label="${name}のマス上の絵"></canvas><figcaption>${id} ${name}<br>マス上 16×24</figcaption></figure>`).join("");
+const heroDirections = Object.entries(DIRS).map(([dir, label]) =>
+  `<option value="${dir}"${dir === "s" ? " selected" : ""}>${label}</option>`).join("");
 export const VIEW = `
 <header><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M15 1h2v6h3v4h4v3h7v3h-7v3h-4v4h-3v7h-2v-7h-3v-4H8v-3H1v-3h7v-3h4V7h3z"/><path fill="var(--background)" d="M13 13h6v6h-6z"/></svg></div>
 <h1>戦闘エフェクト検証室</h1><span class="tag">G10</span><span class="local">LOCAL</span>
@@ -56,7 +63,18 @@ export const VIEW = `
 <div class="fields">
 <label>戦闘演出<select id="quality"></select></label><label>戦闘結果<select id="result"></select></label><label>${TEXT.amount}${numeric("amount")}</label><label>対象数${numeric("targets")}</label>
 <label>配置<select id="formation"></select></label><label>方向<select id="direction"></select></label><label>距離（マス）${numeric("distance")}</label>
-</div></div>
+</div>
+<details class="hero-comparison" id="hero-comparison">
+<summary>主人公のドット比較</summary>
+<div class="hero-comparison-controls">
+<label>方向<select id="hero-compare-direction">${heroDirections}</select></label>
+<label>ポーズ<select id="hero-compare-pose"><option value="idle">待機</option><option value="step-one">歩き 1</option><option value="step-two">歩き 2</option></select></label>
+<label><input id="hero-compare-gray" type="checkbox">灰色表示</label>
+</div>
+<div class="hero-comparison-grid">
+${heroSamples}
+<figure><canvas aria-label="比較用の中ボス"></canvas><figcaption>${speciesById(HERO_COMPARISON_SPECIES).name}（中ボス・1マス時）</figcaption></figure>
+</div></details></div>
 </section>
 <aside class="right panel">
 <h2><i>04</i>エフェクト調整<button id="restore" class="link">初期値に戻す</button></h2>

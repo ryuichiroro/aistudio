@@ -1,4 +1,4 @@
-import { heroFrameArt } from "../data/sprites/hero-frames.js";
+import { heroPixelArt } from "../data/sprites/hero-pixel.js";
 // 主人公の絵を選んで組み立てる（8 方向の向き、待機・歩き・攻撃のコマ、装備の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
@@ -23,7 +23,7 @@ const cache = new Map();
  * @param {Dir} facing 8 方向
  * @param {HeroPose} pose
  * @param {number} index そのポーズの何コマ目か（0 から）
- * @param {import("../data/hero-look.js").HeroLook} [look] 未指定は開発用の旧版
+ * @param {import("../data/hero-look.js").HeroLook} [look] 未指定はスプライト一覧用の P15 版
  * @returns {{ rows: Pixmap, palette: Palette }}
  */
 export function heroImage(equipment, facing, pose, index, look) {
@@ -32,16 +32,16 @@ export function heroImage(equipment, facing, pose, index, look) {
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
   const art = PLAYER.views[view];
-  const hd = look && heroFrameArt(look,view,pose,index,!!equipment.weapon);
+  const chosen = look && heroPixelArt(look, view, pose, index, !!equipment.weapon);
   /** @type {import("../data/sprites/index.js").HeroAnchors} */
-  const anchors = hd ? hd.anchors : art.anchors[pose][index];
+  const anchors = chosen ? chosen.anchors : art.anchors[pose][index];
   /** @type {import("@kit/pixel").Layer[]} */
-  const layers = [hd || { rows: art.poses[pose][index], palette: PLAYER.palette }];
+  const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
   for (const slot of LAYER_ORDER) {
     const worn = WORN_GEAR[equipment[slot] ?? ""];
     if (!worn) continue;
     const anchor = anchors[worn.anchor];
-    layers.push(hd ? gearLayer(worn.art,anchor) : attachLayer(worn.art,anchor));
+    layers.push(chosen ? gearLayer(worn.art, anchor) : attachLayer(worn.art, anchor));
   }
   const image = composeLayers(layers);
   const out = flip ? Object.freeze({ rows: flipX(image.rows), palette: image.palette }) : image;
@@ -49,18 +49,15 @@ export function heroImage(equipment, facing, pose, index, look) {
   return out;
 }
 
-/** 装備のドットを2倍にし、主人公の色と衝突しない記号に移す。
+/** 装備を盤面の等倍で重ねる。色記号を主人公と衝突しない範囲へ移す。
  * @param {import("@kit/pixel").Attachment} art @param {import("@kit/pixel").Anchor} anchor */
 export function gearLayer(art, anchor) {
-  const layer = attachLayer(art, { ...anchor, x: 0, y: 0 });
+  const layer = attachLayer(art, anchor);
   /** @param {string} c */
   const token = c => c === "." ? c : String.fromCharCode(0x100 + c.charCodeAt(0));
   const palette = Object.fromEntries(Object.entries(layer.palette).map(([c,v]) => [token(c),v]));
-  const rows = layer.rows.flatMap(row => {
-    const line = [...row].map(c => token(c).repeat(2)).join("");
-    return [line,line];
-  });
-  return { rows, palette, x: anchor.x + (layer.x ?? 0)*2, y: anchor.y + (layer.y ?? 0)*2 };
+  const rows = layer.rows.map(row => [...row].map(token).join(""));
+  return { ...layer, rows, palette };
 }
 
 /**
