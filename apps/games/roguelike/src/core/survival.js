@@ -1,4 +1,5 @@
 // 満腹度と自然回復（GD 8・10 章）。1 ターンの終わりに 1 回呼ぶ。仲間は満腹度を持たず常に回復する。
+import { cocoonHeal } from "./boss-talents.js";
 import { tickBoost } from "./buffs.js";
 import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
@@ -16,11 +17,12 @@ import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } fr
  * - 癒やしの腕輪を着けた者は regenerate を量の回数だけ行う
  * - 満腹度 0: HP −1（0 なら力尽きる）。回復せず、端数も貯めない
  * - それ以外: regenerate で回復
- * - 仲間は満腹度に関係なく regenerate で回復
+ * - 仲間は満腹度に関係なく regenerate で回復。仲間の特性「繭の加護」もここで働く（GD 183 章）
  * @param {GameState} draft
  */
 export function tickSurvival(draft) {
   for (const a of draft.allies) regenerateTimes(a, allyPower(a).hp, specialAmount(a.equipment, "regen"));
+  cocoonHeal(draft);
   if (draft.boost && draft.boost.turns > 0) {
     draft.boost = tickBoost(draft.boost);
     if (!draft.boost) pushLog(draft, MESSAGES.boostEnd);

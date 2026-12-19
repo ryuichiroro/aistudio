@@ -1,19 +1,41 @@
 // 特性（GD 86 章）: 種族が生まれつき持つ、いつも働く力。敵のときも仲間のときも同じ。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2"} TalentId */
+/** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
+
+/** @param {number} n */
+const pct = (n) => `${Math.round(n * 100)}%`;
+/** @param {number} amount */
+const carapace = (amount) => Object.freeze({ name: "王の甲殻", kind: /** @type {const} */ ("carapace"), amount, desc: `敵の攻撃とスキルで受けるダメージを ${pct(amount)} 減らす` });
+/** @param {number} amount */
+const windread = (amount) => Object.freeze({ name: "風読み", kind: /** @type {const} */ ("windread"), amount, desc: `敵の攻撃とスキルを ${pct(amount)} の確率でかわす（運の回避に足す。眠っている間は効かない）` });
+/** @param {number} amount */
+const cocoon = (amount) => Object.freeze({ name: "繭の加護", kind: /** @type {const} */ ("cocoon"), amount, desc: `起きている敵が見えている間、毎ターン自分と隣の味方の HP を最大の ${pct(amount)} 回復する` });
+/** @param {number} amount */
+const feast = (amount) => Object.freeze({ name: "灯喰らい", kind: /** @type {const} */ ("feast"), amount, cut: 2, desc: `敵を倒すと HP を最大の ${pct(amount)} 回復し、全スキルのクールタイムを 2 縮める` });
+/** @param {number} amount */
+const pressure = (amount) => Object.freeze({ name: "深海の重圧", kind: /** @type {const} */ ("pressure"), amount, desc: `隣にいる敵が攻撃とスキルで味方に与えるダメージを ${pct(amount)} 減らす` });
 
 /**
- * amount は量: rebirth 立ち上がる HP の割合 / mirror はね返す割合 / wrath 攻撃の倍率（HP が最大の below 以下のとき） / leech 回復する割合
- * @type {Readonly<Record<TalentId, Readonly<{ name: string, amount: number, below?: number, desc: string }>>>}
+ * amount は量: rebirth 立ち上がる HP の割合 / mirror はね返す割合 / wrath 攻撃の倍率（HP が最大の below 以下のとき） / leech 回復する割合 /
+ * 大ボスの固有特性（kind つき）: carapace・pressure 減らすダメージの割合 / windread かわす確率 / cocoon・feast 回復する割合（feast の cut は縮めるクールタイム）
+ * @type {Readonly<Record<TalentId, Readonly<{ name: string, amount: number, below?: number, kind?: BossTalentKind, cut?: number, desc: string }>>>}
  */
 export const TALENTS = Object.freeze({
   rebirth: Object.freeze({ name: "暁のよみがえり", amount: 0.5, desc: "倒れても 1 度だけ、最大 HP の半分で立ち上がる（仲間は階ごとに 1 度）" }),
   mirror: Object.freeze({ name: "鏡の肌", amount: 0.35, desc: "通常の攻撃で受けたダメージの 35% を相手にはね返す" }),
   wrath: Object.freeze({ name: "逆鱗", amount: 1.5, below: 0.5, desc: "HP が半分以下の間、攻撃が 1.5 倍になる" }),
   leech: Object.freeze({ name: "夜の渇き", amount: 0.35, desc: "攻撃で与えたダメージの 35% だけ HP を回復する" }),
+  carapace1: carapace(0.15), carapace2: carapace(0.2),
+  windread1: windread(0.15), windread2: windread(0.2),
+  cocoon1: cocoon(0.02), cocoon2: cocoon(0.03), cocoon3: cocoon(0.04),
+  feast1: feast(0.15), feast2: feast(0.2),
+  pressure1: pressure(0.1), pressure2: pressure(0.15),
 });
 
 export const TALENT_TEXT = Object.freeze({
+  /** @param {string} name @param {number} amount */
+  feast: (name, amount) => `${name}は灯を喰らい、HP を ${amount} 回復した。`,
   /** スキルの列・図鑑に出す札 @param {string} name */
   chip: (name) => `特性: ${name}`,
   /** @param {string} name @param {string} desc */

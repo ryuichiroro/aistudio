@@ -20,6 +20,18 @@ export function talentAmount(unit, id) {
 }
 
 /**
+ * unit の、大ボスの固有特性の量（その種類を持たなければ 0。GD 183 章）。
+ * @param {object} unit
+ * @param {import("../data/talents.js").BossTalentKind} kind
+ * @param {"amount" | "cut"} [key]
+ * @returns {number}
+ */
+export function talentRate(unit, kind, key = "amount") {
+  const id = "species" in unit ? speciesById(/** @type {Monster} */ (unit).species).talent : undefined;
+  return id && TALENTS[id].kind === kind ? TALENTS[id][key] ?? 0 : 0;
+}
+
+/**
  * 逆鱗: HP が減っている間だけ攻撃を上げた能力値（ほかの駒はそのまま）。
  * @template {{ hp: number, atk: number }} T
  * @param {T} stats hp は最大 HP

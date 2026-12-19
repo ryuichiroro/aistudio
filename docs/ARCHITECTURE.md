@@ -221,3 +221,4 @@
 - 2026-12-19 pathfinding・roguelike: 自動プレイの計測を速くした。経路探索は数値の配列で作り直し、goal の側が閉じていれば早く打ち切る。旧実装は各パッケージの test/reference.js に残し、結果の完全一致をテストする。画面のない自動プレイは state.quiet でログを省く。計測の記録は .balance/（git には入れない）。
 - 2026-12-20 roguelike: 主人公はマス上でも選択画面と同じ 32×32 を使い、輪郭だけ足す。縮めた 16×24 の絵では元の魅力が出ないため、ドットの大きさをモンスターに揃えること（G12b）より優先した。16×24 の素材は art-archive に残す（GD 179.1）。
 - 2026-12-20 roguelike: 仲間になった大ボスは、ボスとは別 id の種族にする（data/boss-allies.js）。同じ id ではボス戦の AI・HP 倍率・成長 0 が仲間にも効くため。SPECIES には入れず、speciesById と LEARNSETS からだけ引く（GD 182 章）。
+- 2026-12-20 roguelike: 大ボスの固有特性は、形態ごとに量の違う特性を TALENTS に並べ、kind で効き目をまとめる（core/boss-talents.js）。種族の talent に id を 1 つ書く形と、カード・図鑑の表示をそのまま使える（GD 183 章）。

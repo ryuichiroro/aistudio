@@ -20,6 +20,7 @@ import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { lordInfo } from "../data/lords.js";
 import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
+import { bossGuardRate, feastOnKill } from "./boss-talents.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
 import { shareHit, strikeBack } from "./foe-guard.js";
@@ -161,7 +162,7 @@ export function enemyAttack(draft, rng, m, target) {
   const hit = roll.hit && !evaded;
   const guard = guardRate(target.equipment, target.hp / unitPower(draft, target).hp);
   const result = { critical: false };
-  const damage = hit ? shareHit(draft, rng, target, rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target))), name, result), m) : 0;
+  const damage = hit ? shareHit(draft, rng, target, rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target) * bossGuardRate(draft, m, target))), name, result), m) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage, ...result });
   const allyName = isPlayer ? "" : monsterName(/** @type {Ally} */ (target));
@@ -252,13 +253,13 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   const lord = target.lair && lordInfo(target.species);
   if (lord) dropAt(draft, target, lord.gear); // ぬし専用モンスターの装備も（GD 91 章）
   harvest(draft, killer);
+  feastOnKill(draft, killer);
   plagueSpread(draft, target, killer);
   const base = species.exp * target.level;
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
 }
-
 
 /**
  * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手と、誰かが着けた軍師の扇。なければ 1）。

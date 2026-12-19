@@ -8,7 +8,7 @@ import { CLASS_RULES, classById } from "../data/classes.js";
 import { itemById } from "../data/items.js";
 import { synergyRate } from "./hero-synergy.js";
 import { toughRate } from "./midboss-styles2.js";
-import { talentAmount } from "./talents.js";
+import { talentAmount, talentRate } from "./talents.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
@@ -115,7 +115,7 @@ export function critChance(state, unit) {
 }
 
 /**
- * 回避率: 守る側と攻める側の運（上限つき）の差（0 より下がらない）＋ 装備。眠っている者は運ではかわせない。
+ * 回避率: 守る側と攻める側の運（上限つき）の差（0 より下がらない）＋ 装備 ＋ 特性の風読み（GD 183 章）。眠っている者は運と風読みではかわせない。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 守る側
  * @param {PartyUnit | Monster} [attacker] 攻撃する者（省けば運 0 の相手として数える）
@@ -124,7 +124,7 @@ export function critChance(state, unit) {
 export function evadeChance(state, unit, attacker) {
   const asleep = unit.ail.sleep > 0 || ("sleep" in unit && (unit.sleep > 0 || unit.dormant === true));
   const luck = asleep ? 0 : Math.max(0, activeLuck(state, unit) - (attacker ? activeLuck(state, attacker) : 0));
-  return Math.min(LUCK.evadeMax, luck * LUCK.evade + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0));
+  return Math.min(LUCK.evadeMax, luck * LUCK.evade + ("equipment" in unit ? specialAmount(unit.equipment, "evade") : 0) + (asleep ? 0 : talentRate(unit, "windread")));
 }
 
 /**

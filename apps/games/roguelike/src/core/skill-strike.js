@@ -8,6 +8,7 @@ import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
+import { bossGuardRate } from "./boss-talents.js";
 import { leech } from "./talents.js";
 import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
@@ -88,7 +89,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const hit = roll.hit && !evaded;
   const result = { critical: false };
   const full = !hit ? 0 : isEnemy
-    ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t)))
+    ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t) * bossGuardRate(draft, user, t)))
     : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill, result);
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
