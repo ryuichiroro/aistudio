@@ -2,6 +2,8 @@
 name: phase
 description: docs/ROADMAP.md のフェーズを 1 つだけ進める（計画→実装→test/check→チェック更新→畳む→コミット→報告）。引数でフェーズ名（例: P1）、なければ次の未完了フェーズ。
 argument-hint: "[フェーズ名 例: P1]"
+model: sonnet
+effort: medium
 ---
 
 # /phase

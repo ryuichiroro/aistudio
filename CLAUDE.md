@@ -31,6 +31,7 @@
 - コミットは Conventional Commits。スコープはパッケージ名かアプリ名（例: `feat(rng): ...`, `fix(roguelike): ...`）
 - テストは各パッケージ/アプリの `test/*.test.js`
 - 手順はスキル `/phase`。読まない: node_modules, dist, package-lock.json, バイナリ素材
+- スキルの `model` は、先頭に `/名前` と打って呼んだそのターンだけ効く（Claude が自動で使うと今のモデルのまま。auto モードなどでも変わらないことがある）。`effort` もそのターンだけ
 
 ## トークン消費の最適化（Claude Code・Codex 共通）
 
