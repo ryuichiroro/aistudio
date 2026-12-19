@@ -104,10 +104,10 @@ export function createExpeditionPanel(flow, tooltip) {
         selecting ? [button(T.departAlone, () => flow.depart()), back] : [back]);
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
-          const { kind } = stockRegistration(ally);
-          const choose = button(kind === "alreadyStocked" ? T.alreadyStocked : T.register, () => flow.pickRegistration(ally.id));
-          choose.disabled = kind !== "available";
-          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: kind === "unknownIvs" ? [T.registerUnknownIvs] : [] });
+          const registration = stockRegistration(data.stock, ally);
+          const choose = button(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
+          choose.disabled = !("ivs" in registration);
+          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : [] });
         });
         show(T.registerTitle, [line(T.registerHint, THEME.muted), grid(cards)], [button(T.skipRegister, flow.skipRegistration)]);
       } else if (panel.kind === "replace") {

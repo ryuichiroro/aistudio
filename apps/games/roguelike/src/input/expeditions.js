@@ -55,12 +55,14 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
   /** @param {number} id @param {number} [replaceId] */
   function register(id, replaceId) {
     const stored = store.load();
-    const next = registerStock(stored, withBossMate(state()), id, replaceId);
+    const run = withBossMate(state());
+    const next = registerStock(stored, run, id, replaceId);
     if (next === stored) { data = stored; show(null); return; }
     if (!save(next)) return;
-    const mate = state().bossMate;
+    const mate = run.bossMate;
     if (mate?.id === id) onBossMate?.(mate);
-    clearNotice = T.saved;
+    const ally = run.allies.find((entry) => entry.id === id);
+    clearNotice = ally?.stockId === undefined ? T.saved : T.updated;
     show(null);
   }
 
@@ -150,9 +152,11 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
     pickRegistration(id) {
       if (panel?.kind !== "register") return;
       const ally = withBossMate(state()).allies.find((entry) => entry.id === id);
-      if (!ally || stockRegistration(ally).kind !== "available") return;
+      if (!ally) return;
       data = store.load();
-      if (data.stock.length >= EXPEDITIONS.stockLimit) show({ kind: "replace", ally: id });
+      const registration = stockRegistration(data.stock, ally);
+      if (!("ivs" in registration)) return;
+      if (registration.kind === "available" && data.stock.length >= EXPEDITIONS.stockLimit) show({ kind: "replace", ally: id });
       else register(id);
     },
     /** @param {number} id */

@@ -14,7 +14,7 @@ import { isSavedGame, resumeChoices } from "../src/core/save.js";
 import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockAlly, stockIvs, stockRegistration } from "../src/core/expeditions.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 import { DEX_STORE } from "../src/data/dex.js";
-import { EXPEDITIONS } from "../src/data/expeditions.js";
+import { EXPEDITIONS, EXPEDITION_TEXT } from "../src/data/expeditions.js";
 import { SAVE } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
@@ -83,13 +83,17 @@ test("強化合成・復活を経ても、名前と姿と加入時の個体値�
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(next))));
 });
 
-test("同じクリアで登録できるのは1体。満員なら入れ替えの確定でだけ内容を変える", () => {
+function fullStock() {
   let data = emptyExpeditions();
   for (let i = 0; i < EXPEDITIONS.stockLimit; i++) {
     const state = victory(`run-${i}`);
     data = registerStock(recordClear(data, assertClear(state)), state, state.allies[0].id);
-    assert.equal(registerStock(data, state, state.allies[0].id), data);
   }
+  return data;
+}
+
+test("同じクリアで登録できるのは1体。満員なら入れ替えの確定でだけ内容を変える", () => {
+  const data = fullStock();
   const state = victory("eleventh");
   const finished = recordClear(data, assertClear(state));
   assert.equal(recordClear(finished, assertClear(state)), finished, "同じ冒険の記録を二重に足さない");
@@ -99,6 +103,7 @@ test("同じクリアで登録できるのは1体。満員なら入れ替えの�
   assert.equal(replaced.stock.length, EXPEDITIONS.stockLimit);
   assert.deepEqual(replaced.stock.map((entry) => entry.id), [1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.ok(isExpeditions(replaced));
+  assert.equal(registerStock(replaced, state, state.allies[0].id, data.stock[0].id), replaced);
 });
 
 test("持ち出して育てた仲間が倒れても、保存済みストックには手を加えない", () => {
@@ -116,10 +121,10 @@ test("持ち出して育てた仲間が倒れても、保存済みストック�
   assert.deepEqual(startWithStock(createGame(9), store.load().stock[0], "attacker").allies[0].ivs, ivs);
 });
 
-test("ストック由来の仲間はクリア時に登録できず、見送ってもLv1と個体値を保つ", () => {
+test("ストック由来の仲間は合計個体値が同じか低ければ選べず、見送ってもLv1と個体値を保つ", () => {
   const first = victory();
   const [recruit] = first.allies;
-  assert.equal(stockRegistration(recruit).kind, "available");
+  assert.equal(stockRegistration([], recruit).kind, "available");
   const data = registerStock(recorded(first), first, recruit.id);
   const store = createExpeditionStore(memory());
   assert.equal(store.save(data), true);
@@ -127,9 +132,12 @@ test("ストック由来の仲間はクリア時に登録できず、見送っ�
   const state = startWithStock(createGame(8), entry, "tank");
   const [ally] = state.allies;
   assert.equal(ally.stockId, entry.id);
-  assert.equal(stockRegistration(ally).kind, "alreadyStocked");
+  ally.ivs.atk += 1;
+  ally.ivs.def -= 1;
+  assert.equal(stockRegistration([entry], ally).kind, "alreadyStocked", "配分が変わっても合計が同じなら更新できない");
   ally.level = 12;
-  ally.ivs.atk = 15;
+  ally.ivs.def -= 1;
+  assert.equal(stockRegistration([entry], ally).kind, "alreadyStocked");
   state.adventureId = "with-stock";
   state.status = "cleared";
 
@@ -148,6 +156,37 @@ test("ストック由来の仲間はクリア時に登録できず、見送っ�
   assert.deepEqual(saved.stock, data.stock);
   const storedAlly = stockAlly(saved.stock[0]);
   assert.deepEqual([storedAlly.level, storedAlly.ivs], [1, ivs]);
+});
+
+test("合計個体値が上がったストック由来の仲間は、満員でも同じ枠の個体値だけを更新できる", () => {
+  const data = fullStock();
+  const [entry] = data.stock;
+  const store = createExpeditionStore(memory());
+  assert.equal(store.save(data), true);
+  const state = startWithStock(createGame(8), entry, "tank");
+  const [ally] = state.allies;
+  const improved = { ...ivs, atk: 15, def: 9 };
+  ally.ivs = improved;
+  ally.level = 12;
+  ally.name = "冒険中の名前";
+  state.adventureId = "updated-stock";
+  state.status = "cleared";
+  assert.deepEqual(stockRegistration(data.stock, ally), { kind: "update", id: entry.id, ivs: improved });
+  assert.equal(stockRegistration(data.stock.slice(1), ally).kind, "alreadyStocked", "元の枠がなければ新規登録しない");
+
+  const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true });
+  flow.cleared(20);
+  const cleared = store.load();
+  assert.equal(registerStock(cleared, state, ally.id, data.stock[1].id), cleared);
+  flow.open("register");
+  flow.pickRegistration(ally.id);
+  assert.equal(flow.isOpen(), false);
+  assert.equal(flow.view().clearNotice, EXPEDITION_TEXT.updated);
+  assert.equal(flow.view().canRegister, false);
+  const saved = store.load();
+  assert.deepEqual(saved.stock, [{ ...entry, ivs: improved }, ...data.stock.slice(1)]);
+  assert.equal(saved.nextId, data.nextId);
+  assert.deepEqual([stockAlly(saved.stock[0]).level, saved.stock[0].ivs], [1, improved]);
 });
 
 test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独立に読み直せる", () => {
@@ -169,7 +208,7 @@ test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独
   const ally = victory().allies[0];
   delete ally.joinedIvs;
   assert.deepEqual(stockIvs(ally), ivs);
-  assert.equal(stockRegistration(ally).kind, "available", "出自の印がない旧個体も登録できる");
+  assert.equal(stockRegistration([], ally).kind, "available", "出自の印がない旧個体も登録できる");
   assert.equal(stockIvs({ ...ally, fuse: 1 }), null, "旧版の合成済み個体の加入時の値は推測しない");
   const legacy = { ...state, allies: [ally], lost: [{ ...ally, fuse: 1 }] };
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(legacy))));

@@ -1,13 +1,14 @@
 // クリア記録とモンスターのストック（GD 12.2）。
 export const EXPEDITIONS = Object.freeze({ key: "aistudio.roguelike.expeditions", version: 1, stockLimit: 10, startLevel: 1 });
 
+const register = "仲間をストックに入れる";
 export const EXPEDITION_TEXT = Object.freeze({
   history: "クリア記録",
   stock: "モンスターのストック",
-  register: "仲間をストックに入れる",
-  alreadyStocked: "すでにストックにいます",
+  register,
+  registrationAction: { available: register, unknownIvs: register, alreadyStocked: "すでにストックにいます", update: "ストックの個体値を更新する" },
   registerTitle: "残しておきたい仲間を1体選ぶ",
-  registerHint: "次の冒険には、仲間になったときの個体値とLv1の状態で連れて行けます。",
+  registerHint: "新しく登録する仲間は、加入時の個体値とLv1の状態で連れて行けます。",
   registerUnknownIvs: "仲間になった時点の個体値の記録がないため、今回は登録できません。",
   skipRegister: "入れずに戻る",
   replaceYes: "入れ替える",
@@ -20,6 +21,7 @@ export const EXPEDITION_TEXT = Object.freeze({
   pickAlly: "連れて行く",
   seeAlly: "ステータスを見る",
   saved: "仲間をストックに入れました。",
+  updated: "ストックの個体値を更新しました。",
   saveFailed: "保存できませんでした。ブラウザのサイトデータの設定や空き容量を確認してください。",
   historySaveFailed: "今回のクリア記録を保存できませんでした。",
   cannotPlace: "仲間を置ける場所がありません。別の方法で出発してください。",

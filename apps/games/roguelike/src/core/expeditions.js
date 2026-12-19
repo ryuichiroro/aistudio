@@ -12,6 +12,7 @@ import { allyPower } from "./effective.js";
 import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
+import { ivTotal } from "./stats.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -67,9 +68,19 @@ export function stockIvs(ally) {
   return validIvs(ivs) ? ivs : null;
 }
 
-/** @param {Ally} ally @returns {{ kind: "alreadyStocked" } | { kind: "unknownIvs" } | { kind: "available", ivs: Stats }} */
-export function stockRegistration(ally) {
-  if (ally.stockId !== undefined) return { kind: "alreadyStocked" };
+/**
+ * クリア時の登録・更新の可否と、保存できる個体値を返す。
+ * @param {readonly StockEntry[]} stock @param {Ally} ally
+ * @returns {{ kind: "alreadyStocked" } | { kind: "unknownIvs" } | { kind: "available", ivs: Stats } | { kind: "update", id: number, ivs: Stats }}
+ */
+export function stockRegistration(stock, ally) {
+  if (ally.stockId !== undefined) {
+    const original = stock.find((entry) => entry.id === ally.stockId);
+    if (original && validIvs(ally.ivs) && ivTotal(ally.ivs) > ivTotal(original.ivs)) {
+      return { kind: "update", id: original.id, ivs: ally.ivs };
+    }
+    return { kind: "alreadyStocked" };
+  }
   const ivs = stockIvs(ally);
   return ivs ? { kind: "available", ivs } : { kind: "unknownIvs" };
 }
@@ -94,7 +105,7 @@ export function recordClear(data, clear) {
 }
 
 /**
- * クリア時の同行者を1体登録する。満員なら入れ替える個体の ID が必要。無効な選択は元の値を返す。
+ * クリア時の同行者を1体登録または更新する。満員での新規登録には入れ替え先の ID が必要。
  * @param {Expeditions} data @param {GameState} state @param {number} allyId @param {number} [replaceId]
  * @returns {Expeditions}
  */
@@ -102,17 +113,26 @@ export function registerStock(data, state, allyId, replaceId) {
   const clear = state.status === "cleared" && data.clears.find((entry) => entry.run === state.adventureId);
   const ally = state.allies.find((member) => member.id === allyId);
   if (!clear || clear.registered || !ally) return data;
-  const registration = stockRegistration(ally);
-  if (registration.kind !== "available") return data;
-  const full = data.stock.length >= EXPEDITIONS.stockLimit;
-  if (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined) return data;
+  const registration = stockRegistration(data.stock, ally);
+  if (!("ivs" in registration)) return data;
 
-  const stock = [...data.stock.filter((entry) => entry.id !== replaceId), {
-    id: data.nextId, species: ally.species, ivs: { ...registration.ivs }, shiny: ally.shiny,
-    name: ally.name ?? speciesById(ally.species).name,
-    ...(ally.nushi ? { nushi: true, title: ally.title } : {}),
-  }];
-  return { stock, nextId: data.nextId + 1, clears: data.clears.map((entry) => entry === clear ? { ...entry, registered: true } : entry) };
+  const ivs = { ...registration.ivs };
+  let stock;
+  let nextId = data.nextId;
+  if (registration.kind === "update") {
+    if (replaceId !== undefined) return data;
+    stock = data.stock.map((entry) => entry.id === registration.id ? { ...entry, ivs } : entry);
+  } else {
+    const full = data.stock.length >= EXPEDITIONS.stockLimit;
+    if (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined) return data;
+    stock = [...data.stock.filter((entry) => entry.id !== replaceId), {
+      id: nextId, species: ally.species, ivs, shiny: ally.shiny,
+      name: ally.name ?? speciesById(ally.species).name,
+      ...(ally.nushi ? { nushi: true, title: ally.title } : {}),
+    }];
+    nextId += 1;
+  }
+  return { stock, nextId, clears: data.clears.map((entry) => entry === clear ? { ...entry, registered: true } : entry) };
 }
 
 /** @param {Expeditions} data @param {number} id @returns {Expeditions} */
