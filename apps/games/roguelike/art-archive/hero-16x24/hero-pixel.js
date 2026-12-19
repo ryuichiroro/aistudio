@@ -1,17 +1,29 @@
 // 選択画面の 32×32 の絵と、その 8 方向のポーズを盤面のドットに縮める。
 import { swapPalette } from "@kit/pixel";
-import { HERO_CHOICES } from "../hero-look.js";
-import { heroFrameArt } from "./hero-frames.js";
+import { HERO_CHOICES } from "../../src/data/hero-look.js";
+import { heroFrameArt } from "../../src/data/sprites/hero-frames.js";
+import { HERO_HEADS, SILVER_HAIR_TAIL } from "./hero-heads.js";
 
 export const HERO_BOARD_SIZE = Object.freeze({ width: 16, height: 24 });
 
 const SOURCE_WIDTH = 32;
-const SOURCE_HEIGHT = 32;
+const DEFAULT_CROP = Object.freeze({ left: 2, width: 26 });
+const AMBER_TORSO_CROP = Object.freeze({ left: 5, width: 22 });
+const HEAD_HEIGHT = 12;
+const TORSO_START = 16;
+const TORSO_END = 26;
+const TORSO_HEIGHT = 8;
+const LEG_HEIGHT = 4;
+const BANDS = [
+  { start: TORSO_START, end: TORSO_END, height: TORSO_HEIGHT },
+  { start: TORSO_END, end: 32, height: LEG_HEIGHT },
+];
 const OUTLINE = "k";
 const OUTLINE_COLOR = "#0d0d14";
+const EYE_HIGHLIGHT = HERO_CHOICES[0].sprite.palette.h;
 const BOARD_PALETTES = Object.freeze({
-  A: swapPalette(HERO_CHOICES[0].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#35447c", R: "#983247", p: "#46405e" }),
-  B: swapPalette(HERO_CHOICES[1].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#25556b", R: "#329797", p: "#57435a" }),
+  A: swapPalette(HERO_CHOICES[0].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#35447c", R: "#983247", p: "#46405e", W: EYE_HIGHLIGHT }),
+  B: swapPalette(HERO_CHOICES[1].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#25556b", R: "#329797", p: "#57435a", W: EYE_HIGHLIGHT }),
 });
 const AMBER_ITEM_X = 20;
 const AMBER_ITEM_Y = 20;
@@ -25,26 +37,33 @@ const AMBER_ITEM = HERO_CHOICES[1].sprite.rows
  * 各出力ドットに重なる元の色を面積で比較する。色の追加や透明との混色はしない。
  * 不透明色が同面積なら輪郭より内側の色を残す。
  * @param {readonly string[]} rows
+ * @param {{ left: number, width: number }} torsoCrop
  */
-function reducePixels(rows) {
-  const { width, height } = HERO_BOARD_SIZE;
-  const columns = SOURCE_WIDTH / width;
-  return Array.from({ length: height }, (_, y) => {
-    const top = y * SOURCE_HEIGHT;
-    const bottom = top + SOURCE_HEIGHT;
+function reducePixels(rows, torsoCrop) {
+  const { width } = HERO_BOARD_SIZE;
+  return BANDS.flatMap(({ start, end, height }) => Array.from({ length: height }, (_, y) => {
+    const crop = start === TORSO_START ? torsoCrop : DEFAULT_CROP;
+    const bandHeight = end - start;
+    const top = start * height + y * bandHeight;
+    const bottom = top + bandHeight;
     return Array.from({ length: width }, (_, x) => {
-      const left = x * columns;
+      const left = crop.left * width + x * crop.width;
+      const right = left + crop.width;
+      /** @type {Map<string, number>} */
       const weights = new Map();
       let filled = 0;
       for (let sy = Math.floor(top / height); sy < Math.ceil(bottom / height); sy++) {
-        const overlap = Math.min(bottom, (sy + 1) * height) - Math.max(top, sy * height);
-        for (const symbol of rows[sy].slice(left, left + columns)) {
+        const yOverlap = Math.min(bottom, (sy + 1) * height) - Math.max(top, sy * height);
+        for (let sx = Math.floor(left / width); sx < Math.ceil(right / width); sx++) {
+          const symbol = rows[sy][sx];
           if (symbol === ".") continue;
-          weights.set(symbol, (weights.get(symbol) ?? 0) + overlap);
-          filled += overlap;
+          const xOverlap = Math.min(right, (sx + 1) * width) - Math.max(left, sx * width);
+          const area = xOverlap * yOverlap;
+          weights.set(symbol, (weights.get(symbol) ?? 0) + area);
+          filled += area;
         }
       }
-      if (filled * 3 < columns * SOURCE_HEIGHT) return ".";
+      if (filled * 3 < crop.width * bandHeight) return ".";
       let best = ".", weight = 0;
       for (const [symbol, area] of weights) {
         if (area > weight || (area === weight && best === OUTLINE)) {
@@ -54,13 +73,13 @@ function reducePixels(rows) {
       }
       return best;
     }).join("");
-  });
+  }));
 }
 
 /** 縮小で途切れた輪郭を上下左右の 1 ドットだけ補う。 @param {readonly string[]} rows */
 function outlinePixels(rows) {
   return rows.map((row, y) => [...row].map((symbol, x) => {
-    if (symbol !== ".") return symbol;
+    if (symbol !== ".") return x === 0 || x === row.length - 1 || y === 0 || y === rows.length - 1 ? OUTLINE : symbol;
     const neighbors = [row[x - 1], row[x + 1], rows[y - 1]?.[x], rows[y + 1]?.[x]];
     return neighbors.some(color => color && color !== "." && color !== OUTLINE) ? OUTLINE : symbol;
   }).join(""));
@@ -83,9 +102,9 @@ function withAmberItem(rows, hand) {
 /**
  * 元絵の形と手持ち品を残し、輪郭と服の明暗を盤面用に調整した 1 コマ。
  * 攻撃の専用クリップが入るまでは待機絵を使い、既存の踏み込みは描画側で適用する。
- * @param {import("../hero-look.js").HeroLook} look
- * @param {import("./index.js").HeroView} view
- * @param {import("./index.js").HeroPose} pose
+ * @param {import("../../src/data/hero-look.js").HeroLook} look
+ * @param {import("../../src/data/sprites/index.js").HeroView} view
+ * @param {import("../../src/data/sprites/index.js").HeroPose} pose
  * @param {number} index
  * @param {boolean} armed
  */
@@ -103,14 +122,24 @@ export function heroPixelArt(look, view, pose, index, armed) {
   } else if (customItem) {
     source = withAmberItem(source, frame.anchors.hand);
   }
+  const torsoCrop = amber ? AMBER_TORSO_CROP : DEFAULT_CROP;
   /** @param {import("@kit/pixel").Anchor} position */
   const resizeAnchor = position => ({
     ...position,
-    x: Math.floor(position.x * HERO_BOARD_SIZE.width / SOURCE_WIDTH),
-    y: Math.floor(position.y * HERO_BOARD_SIZE.height / SOURCE_HEIGHT),
+    x: Math.floor((position.x - torsoCrop.left) * HERO_BOARD_SIZE.width / torsoCrop.width),
+    y: HEAD_HEIGHT + Math.floor((position.y - TORSO_START) * TORSO_HEIGHT / (TORSO_END - TORSO_START)),
   });
+  const rows = [...HERO_HEADS[look][view], ...reducePixels(source, torsoCrop)];
+  if (!amber) {
+    const left = view === "up" || view === "upSide" ? 4 : 1;
+    SILVER_HAIR_TAIL[view].forEach((tail, y) => {
+      const row = rows[HEAD_HEIGHT + y];
+      const hair = [...tail].map((symbol, x) => symbol === "." ? row[left + x] : symbol);
+      rows[HEAD_HEIGHT + y] = row.slice(0, left) + hair.join("") + row.slice(left + tail.length);
+    });
+  }
   return {
-    rows: outlinePixels(reducePixels(source)),
+    rows: outlinePixels(rows),
     palette: BOARD_PALETTES[look],
     anchors: { hand: resizeAnchor(frame.anchors.hand), body: resizeAnchor(frame.anchors.body) },
   };

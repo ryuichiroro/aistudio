@@ -208,7 +208,7 @@ export function createBoard(onResize) {
       const heroEpic = wearsEpic(state.player.equipment);
       const step = lunge ?? { x: 0, y: 0 };
       if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
-      drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player");
+      drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player", 1, "outline");
       if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       for (const u of [...state.monsters.filter((m) => !m.disguised && !m.under && inCells(visible, m, width)), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）

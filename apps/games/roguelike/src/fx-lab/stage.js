@@ -51,7 +51,7 @@ function characters(ctx, actors, frame, elapsed, lookId) {
     if (a.species === null) {
       const { pose, index } = heroFrame({ x: a.x, y: a.y, movedAt: -Infinity }, elapsed, !!offset);
       const hero = heroImage(bare, a.facing, pose, index, lookId);
-      painter.drawActor([hero.rows], hero.palette, a.x, a.y, key);
+      painter.drawActor([hero.rows], hero.palette, a.x, a.y, key, 1, "outline");
       continue;
     }
     const look = monsterLook({ species: a.species, nushi: a.nushi });

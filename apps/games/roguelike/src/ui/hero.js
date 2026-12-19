@@ -1,4 +1,4 @@
-import { heroPixelArt } from "../data/sprites/hero-pixel.js";
+import { HERO_SHIFT, heroFrameArt } from "../data/sprites/hero-frames.js";
 // 主人公の絵を選んで組み立てる（8 方向、待機・歩き・攻撃のコマ、武器の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
@@ -29,19 +29,34 @@ export function heroImage(equipment, facing, pose, index, look) {
   const hit = cache.get(key);
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
+  if (look && view === "down" && pose === "idle") {
+    const front = frontIdle(heroPortrait(equipment, look), HERO_SHIFT[look], index);
+    cache.set(key, front);
+    return front;
+  }
   const art = PLAYER.views[view];
   const weapon = WORN_GEAR[equipment.weapon ?? ""];
-  const chosen = look && heroPixelArt(look, view, pose, index, !!weapon);
+  const chosen = look && heroFrameArt(look, view, pose, index, !!weapon);
   /** @type {import("@kit/pixel").Layer[]} */
   const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
   if (weapon) {
     const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
-    layers.push(chosen ? gearLayer(weapon.art, hand) : attachLayer(weapon.art, hand));
+    layers.push(chosen ? gearLayer(weapon.art, hand, 2) : attachLayer(weapon.art, hand));
   }
   const image = composeLayers(layers);
   const out = flip ? Object.freeze({ rows: flipX(image.rows), palette: image.palette }) : image;
   cache.set(key, out);
   return out;
+}
+
+/**
+ * 正面の待機: 元の絵のまま、ほかのコマと同じ位置へ寄せる。2 コマ目は足を残して体を 1 ドット沈める。
+ * @param {{ rows: Pixmap, palette: Palette }} portrait @param {number} shift 右へのドット数 @param {number} index
+ * @returns {{ rows: Pixmap, palette: Palette }}
+ */
+function frontIdle({ rows, palette }, shift, index) {
+  const moved = rows.map((row) => (".".repeat(shift) + row).slice(0, row.length));
+  return Object.freeze({ rows: index === 0 ? moved : [".".repeat(rows[0].length), ...moved.slice(0, 24), ...moved.slice(25)], palette });
 }
 
 /**

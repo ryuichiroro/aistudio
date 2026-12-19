@@ -11,6 +11,7 @@
 - `flipX(rows): Pixmap` … 左右反転した絵（右向きから左向きを作る）
 - `composeLayers(layers, blank?): { rows, palette }` … `Layer = { rows, palette, x?, y? }` を順に重ねた 1 枚（最初が土台で大きさを決める、はみ出しは切る、透明は下を残す、同じ記号で色が違えば Error）
 - `attachLayer(art, anchor): Layer` … 取り付け位置 `Anchor = { x, y, pose? }` に、付ける側の絵 `Attachment = { palette, poses: { default, [pose]: { rows, pivot } } }` の付け根を合わせて置く
+- `outlineOutside(rows, palette, color): { rows, palette }` … 外側にだけ 1 ドットの輪郭を付けた絵。四方が 1 ドットずつ広がる。囲まれた穴には線を足さない
 
 ## 例
 ```js

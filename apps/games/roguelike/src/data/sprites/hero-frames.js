@@ -5,6 +5,9 @@ import { HERO_CHOICES } from "../hero-look.js";
 /** @typedef {import("./index.js").HeroPose} Pose */
 /** @typedef {import("../hero-look.js").HeroLook} HeroLook */
 
+/** 元絵を 32×32 の枠の中央へ寄せる量（右へのドット数）。全コマで揃える @type {Readonly<Record<HeroLook, number>>} */
+export const HERO_SHIFT = Object.freeze({ A: 1, B: 3 });
+
 const faces = {
   downSide: [
     "kshddhdhhdhddsdsk", "ksddsdhdsdhdtddsk", "kbsddsdstsdstffsk",
@@ -61,7 +64,7 @@ export function heroFrameArt(look, view, pose, index, armed) {
     if (y < 0 || y >= grid.length) return;
     for (const [i,c] of [...row].entries()) if (c !== "." && x+i >= 0 && x+i < 32) grid[y][x+i] = c;
   };
-  const shift = silver ? 1 : 3;
+  const shift = HERO_SHIFT[look];
   // 靴は歩くと交互に上げ、攻撃時には足を開く。
   for (const foot of [-1,1]) {
     const stride = walk ? (index ? 1 : -1) : 0;

@@ -4,7 +4,6 @@ import { SKILLS } from "../skills.js";
 import { DIRECTIONS } from "@kit/grid";
 
 export const STAGE = Object.freeze({ cell: 64, width: 960, height: 640, compareMargin: 2 });
-export const HERO_COMPARISON_SPECIES = "kakashigama"; // 仲間になった中ボスと同じ 1 マスで表示
 export const FRAME_MS = 1000 / 60;
 export const SAMPLE_RATIO = 0.47;
 export const NOTIFY_MS = 2400;

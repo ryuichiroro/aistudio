@@ -147,6 +147,7 @@ function assertScale(scale, name) {
 }
 
 export { composeLayers, attachLayer } from "./layers.js";
+export { outlineOutside } from "./outline.js";
 /** @typedef {import("./layers.js").Layer} Layer */
 /** @typedef {import("./layers.js").Anchor} Anchor */
 /** @typedef {import("./layers.js").Attachment} Attachment */

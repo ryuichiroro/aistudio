@@ -1,7 +1,6 @@
 // 開発画面の文言と静的な配置。ユーザー入力は HTML に埋め込まない。
 import { COLOR } from "@kit/styles";
-import { DIRS, HERO_COMPARISON_SPECIES, RANGES, LIMITS, SPEEDS } from "./config.js";
-import { speciesById } from "../monsters.js";
+import { DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
 import { HERO_CHOICES } from "../hero-look.js";
 
 export const TEXT = {
@@ -30,7 +29,7 @@ function numeric(id) {
 }
 const heroSamples = HERO_CHOICES.map(({ id, name }) =>
   `<figure><canvas aria-label="${name}の元絵"></canvas><figcaption>${id} ${name}<br>元絵 32×32</figcaption></figure>
-<figure><canvas aria-label="${name}のマス上の絵"></canvas><figcaption>${id} ${name}<br>マス上 16×24</figcaption></figure>`).join("");
+<figure><canvas aria-label="${name}の輪郭付きの絵"></canvas><figcaption>${id} ${name}<br>輪郭付き 32×32</figcaption></figure>`).join("");
 const heroDirections = Object.entries(DIRS).map(([dir, label]) =>
   `<option value="${dir}"${dir === "s" ? " selected" : ""}>${label}</option>`).join("");
 export const VIEW = `
@@ -65,7 +64,7 @@ export const VIEW = `
 <label>配置<select id="formation"></select></label><label>方向<select id="direction"></select></label><label>距離（マス）${numeric("distance")}</label>
 </div>
 <details class="hero-comparison" id="hero-comparison">
-<summary>主人公のドット比較</summary>
+<summary>主人公の輪郭比較（1マス・64px）</summary>
 <div class="hero-comparison-controls">
 <label>方向<select id="hero-compare-direction">${heroDirections}</select></label>
 <label>ポーズ<select id="hero-compare-pose"><option value="idle">待機</option><option value="step-one">歩き 1</option><option value="step-two">歩き 2</option></select></label>
@@ -73,7 +72,6 @@ export const VIEW = `
 </div>
 <div class="hero-comparison-grid">
 ${heroSamples}
-<figure><canvas aria-label="比較用の中ボス"></canvas><figcaption>${speciesById(HERO_COMPARISON_SPECIES).name}（中ボス・1マス時）</figcaption></figure>
 </div></details></div>
 </section>
 <aside class="right panel">
