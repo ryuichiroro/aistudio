@@ -7,7 +7,9 @@ import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
-import { CLASSES, CLASS_TEXT } from "../data/classes.js";
+import { createSpriteCanvas } from "@kit/pixel";
+import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
+import { recommendedClass } from "../core/ally-class.js";
 import { allyPower } from "../core/effective.js";
 import { createMonsterCard } from "./monster-card.js";
 
@@ -99,6 +101,24 @@ export function card(title, lines, tag) {
 }
 
 /**
+ * カードを「おすすめ」にする（GD 181 章）: 枠を強調色にし、右上に札を少しはみ出して付ける。点滅は index.html の .recommend-badge。
+ * @param {HTMLElement} el
+ */
+function recommend(el) {
+  Object.assign(el.style, { position: "relative", borderColor: THEME.accent, boxShadow: `0 0 0 1px ${THEME.accent}`, paddingTop: "18px" }); // 上の余白は、札が見出しに重ならないように
+  const badge = document.createElement("span");
+  badge.className = "recommend-badge";
+  Object.assign(badge.style, {
+    position: "absolute", top: "-7px", right: "-3px", display: "flex", alignItems: "center", gap: "4px", padding: "2px 6px", pointerEvents: "none",
+    fontSize: "12px", lineHeight: "14px", fontWeight: "bold", whiteSpace: "nowrap", color: THEME.background, background: THEME.accent, borderRadius: `${THEME.radius}px`,
+  });
+  const star = createSpriteCanvas(RECOMMEND_BADGE.star, { ".": null, "#": THEME.background }, 2);
+  star.setAttribute("aria-hidden", "true");
+  badge.append(star, RECOMMEND_BADGE.text);
+  el.append(badge);
+}
+
+/**
  * 仲間の選択の中身: 見出しと、クラス（3 つ）かスキルの候補（＋覚えない）のボタン。
  * @param {Pick<GameState, "allies">} state
  * @param {import("../core/ally-class.js").AllyPick} pick
@@ -115,6 +135,11 @@ export function pickRows(state, pick, onPick, tooltip) {
     ? CLASSES.map((c, i) => card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc, ...(ally ? [CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id }))] : [])], "button")) // 今の Lv までの伸びにも効く（GD 157 章）
     : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
   options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
+  const best = pick.kind === "class" && ally ? recommendedClass(ally.species, CLASSES.map((c) => c.id)) : null;
+  if (best) {
+    grid.style.rowGap = "12px"; // はみ出した札が上のカードに重ならないように
+    recommend(options[CLASSES.findIndex((c) => c.id === best)]);
+  }
   grid.append(...options);
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
   const rows = [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
