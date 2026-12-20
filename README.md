@@ -3,7 +3,7 @@
 ゲームやツールなど複数の Web プロジェクトを 1 リポジトリで管理するワークスペース。実行時依存ゼロ・ビルドなし。
 
 - 公開ページ: https://ryuichiroro.github.io/aistudio/
-- ダンジョンパレード: https://ryuichiroro.github.io/aistudio/apps/games/roguelike/
+- ダンジョンパレード: https://ryuichiroro.github.io/aistudio/apps/games/roguelike/ … 仲間モンスターと連携して挑む、ターン制ローグライク
 
 ## 開発
 - `npm run dev` … ローカル配信

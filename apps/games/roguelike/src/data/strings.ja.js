@@ -4,10 +4,19 @@
  */
 export const GAME_NAME = Object.freeze({ ja: "ダンジョンパレード", en: "Dungeon Parade", short: "ダンパレ" });
 
+/** サブタイトルの正本（扱いは GAME_NAME と同じ。改行は入れず、幅に応じて画面側で分ける）。 */
+export const GAME_SUBTITLE = Object.freeze({
+  ja: "仲間モンスターと連携して挑む、ターン制ローグライク",
+  en: "A turn-based roguelike where you dive with your monster allies",
+});
+
+/** ブラウザのタブに出す名前。 */
+export const PAGE_TITLE = `${GAME_NAME.ja}｜${GAME_SUBTITLE.ja}`;
+
 /** タイトル画面の日本語。 */
 export const TITLE_TEXT = Object.freeze({
   name: GAME_NAME.ja,
-  subtitle: "仲間と潜る、マス目のローグライク",
+  subtitle: GAME_SUBTITLE.ja,
   menu: "タイトルメニュー",
   start: "はじめる",
   resume: "続きから",

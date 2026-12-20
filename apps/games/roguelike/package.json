@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "displayName": "ダンジョンパレード",
-  "description": "倒したモンスターが個体値つきで仲間になる階層式ローグライク",
+  "description": "仲間モンスターと連携して挑む、ターン制ローグライク",
   "dependencies": {
     "@kit/fov": "*",
     "@kit/fx": "*",

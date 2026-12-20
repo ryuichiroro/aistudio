@@ -54,6 +54,9 @@
   letter-spacing: 0.085em;
 }
 
+/* 「、」の後でだけ折り返す（分けるのは ui/title-screen.js の subtitleParts） */
+.title-brand p span { display: inline-block; white-space: nowrap; }
+
 .title-walk-lane { grid-area: lane; pointer-events: none; }
 
 .title-stage {

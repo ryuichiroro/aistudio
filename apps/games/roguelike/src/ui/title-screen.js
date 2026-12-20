@@ -3,7 +3,7 @@ import { CHANGELOG_TEXT } from "../data/changelog.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { GUIDE_TEXT } from "../data/guide.js";
-import { TITLE_TEXT } from "../data/strings.ja.js";
+import { PAGE_TITLE, TITLE_TEXT } from "../data/strings.ja.js";
 import { TITLE_COLORS } from "../data/title.js";
 import { HERO_LOOK } from "../data/hero-look.js";
 import { TEXT } from "../data/view.js";
@@ -46,8 +46,14 @@ export function titleMenuChoice(current, step, resumable) {
   return enabled(next) ? next : wrap(next + step);
 }
 
+/** サブタイトルを「、」の後で分ける。1 行に入らない幅では、この区切りで折り返す。 @param {string} text @returns {string[]} */
+export function subtitleParts(text) {
+  return text.split(/(?<=、)/);
+}
+
 /** タイトルの操作と、メニューに重ならない隊列の表示を作る。 @param {TitleHandlers} handlers */
 export function createTitleScreen(handlers) {
+  document.title = PAGE_TITLE;
   const element = document.createElement("div");
   element.className = "title-screen";
   for (const [name, color] of Object.entries(TITLE_COLORS)) element.style.setProperty(`--title-${name}`, color);
@@ -58,7 +64,11 @@ export function createTitleScreen(handlers) {
   const heading = document.createElement("h1");
   heading.textContent = TITLE_TEXT.name;
   const subtitle = document.createElement("p");
-  subtitle.textContent = TITLE_TEXT.subtitle;
+  subtitle.append(...subtitleParts(TITLE_TEXT.subtitle).map((part) => {
+    const span = document.createElement("span");
+    span.textContent = part;
+    return span;
+  }));
   brand.append(heading, subtitle);
   const menu = document.createElement("nav");
   menu.className = "title-menu";
