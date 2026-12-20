@@ -2,21 +2,23 @@
 import { ACHIEVEMENTS, NUSHI_GOAL, TOP_ALLY_RANK } from "../data/achievements.js";
 import { DUNGEONS } from "../data/dungeons.js";
 import { EXPEDITIONS } from "../data/expeditions.js";
-import { LEVEL } from "../data/rules.js";
+import { LEVEL, RECRUIT } from "../data/rules.js";
 import { withBossMate } from "./boss-recruit.js";
 import { bossesCleared } from "./expeditions.js";
+import { withMastery } from "./effective.js";
 import { lostAllies } from "./revive.js";
 import { rankOf } from "./stats.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
-/** @typedef {{ cleared: boolean, topAlly: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
+/** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、topTeam は仲間の枠いっぱいが同時に SS か、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
 /** @typedef {{ done: string[], nushi?: number }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
 const CONDITIONS = Object.freeze({
   clear: (events, records) => records.cleared || events.some((e) => e.kind === "defeat" && e.boss),
   topAlly: (_, records) => records.topAlly,
+  topTeam: (_, records) => records.topTeam,
   nushi: (_, records) => records.nushi >= NUSHI_GOAL,
   fuse: (_, records, goal) => records.fuse >= goal,
   heroMax: (_, records) => records.heroMax,
@@ -30,6 +32,12 @@ export function hasTopAlly(members) {
 
 /** 冒険中の隊: 加わったターンのうちに倒れた仲間と、持ち帰り候補の大ボスも含む @param {GameState} state */
 const partyOf = (state) => [...withBossMate(state).allies, ...lostAllies(state)];
+
+/** 仲間の枠いっぱいが同時に SS か。そのターンのうちに倒れた仲間も、倒れる前にそろっていたものとして数える（持ち帰り候補の大ボスは隊に入らないので数えない） @param {GameState} state @returns {boolean} */
+function isTopTeam(state) {
+  const down = state.events.flatMap((e) => (e.kind === "allyDown" ? [e.id] : []));
+  return [...state.allies, ...lostAllies(state).filter((a) => down.includes(a.id))].filter((a) => hasTopAlly([a])).length >= RECRUIT.maxAllies;
+}
 
 /** 隊のいちばん高い合成値 @param {GameState} state @returns {number} */
 function topFuse(state) {
@@ -56,7 +64,7 @@ export function nushiTotal(saved, records) {
  * @returns {Records}
  */
 export function recordsInRun(state, nushi) {
-  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax) };
+  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), topTeam: isTopTeam(state), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax) };
 }
 
 /**
@@ -80,7 +88,7 @@ export function newAchievements(events, records, done) {
  */
 export function recordsOf(expeditions, scores, dex, run = null) {
   const heroes = [...expeditions.clears, ...scores, ...(run ? [run.player] : [])];
-  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
+  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
     heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax) };
 }
 
@@ -107,7 +115,7 @@ export function stockLevel(done) {
 }
 
 /**
- * 実績の効果（合成の上がり幅の合計と、主人公の称号）を載せた state（変わらなければ同じ state）。
+ * 実績の効果（合成の上がり幅の合計、主人公の称号、仲間全員の能力の倍率）を載せた state（変わらなければ同じ state）。
  * @param {GameState} state
  * @param {readonly string[]} done 達成済みの id
  * @returns {GameState}
@@ -116,9 +124,10 @@ export function withPerks(state, done) {
   const got = ACHIEVEMENTS.filter((a) => done.includes(a.id));
   const fuseUp = got.reduce((n, a) => n + (a.fuseUp ?? 0), 0);
   const heroTitle = got.find((a) => a.heroTitle)?.heroTitle;
-  if ((state.fuseUp ?? 0) === fuseUp && state.heroTitle === heroTitle) return state;
-  const { heroTitle: _, ...rest } = state;
-  return { ...rest, fuseUp, ...(heroTitle ? { heroTitle } : {}) };
+  const allyRate = Math.max(1, ...got.map((a) => a.allyRate ?? 1));
+  if ((state.fuseUp ?? 0) === fuseUp && state.heroTitle === heroTitle && (state.allyRate ?? 1) === allyRate && state.allies.every((a) => (a.mastery ?? 1) === allyRate)) return state;
+  const { heroTitle: _, allyRate: __, ...rest } = state;
+  return { ...rest, fuseUp, ...(heroTitle ? { heroTitle } : {}), ...(allyRate > 1 ? { allyRate } : {}), allies: state.allies.map((a) => withMastery(a, allyRate)) };
 }
 
 /**
@@ -128,4 +137,16 @@ export function withPerks(state, done) {
  */
 export function isAchieved(v) {
   return v !== null && typeof v === "object" && "done" in v && Array.isArray(v.done) && v.done.every((id) => typeof id === "string");
+}
+
+/**
+ * 前の版の達成状態を今の形に直す。version 1 の「至高の相棒」は達成済みのまま残し、効果は今の定義（仲間の極意）になる。
+ * 2 体連れて行ける効果は、版 2 で足した「至高の絆」を達成するまで外れる。
+ * @param {unknown} data
+ * @param {number} from 保存されていた版
+ * @returns {unknown} 直せない版なら null（既定値に戻る）
+ */
+export function migrateAchieved(data, from) {
+  if (from !== 1 || !isAchieved(data)) return null;
+  return { ...data, done: data.done.filter((id) => id !== "topTeam") };
 }

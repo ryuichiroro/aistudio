@@ -60,3 +60,16 @@ test("古いバージョンの値は既定値", () => {
   createStore({ key: "k", version: 1, defaults: [], storage }).save([5]);
   assert.deepEqual(createStore({ key: "k", version: 2, defaults: [], storage }).load(), []);
 });
+
+test("古いバージョンは migrate で直して読む。直した値も validate を通し、新しいバージョンや migrate の例外では既定値", () => {
+  const read = (/** @type {number} */ v, /** @type {unknown} */ data, migrate = (/** @type {unknown} */ d, /** @type {number} */ from) => (from === 1 ? [d] : d)) => {
+    const storage = memory();
+    storage.setItem("k", JSON.stringify({ v, data }));
+    return createStore({ key: "k", version: 2, defaults: [0], validate: isNumbers, migrate, storage }).load();
+  };
+  assert.deepEqual(read(1, 7), [7]);
+  assert.deepEqual(read(1, "x"), [0]);
+  assert.deepEqual(read(2, [5]), [5]);
+  assert.deepEqual(read(3, [5]), [0]);
+  assert.deepEqual(read(1, 7, () => { throw new Error("x"); }), [0]);
+});

@@ -238,3 +238,4 @@
 - 2026-12-20 roguelike: P73 の合成の上がり幅は state の fuseUp に持たせる。冒険の開始・再開・やり直しと達成のときに input が実績から載せ、core と画面の見積もりは state だけを見る（GD 193 章）。
 - 2026-12-20 roguelike: P74 の主人公の称号は fuseUp と同じく input が実績から state（heroTitle）に載せる。「頂」は合成値だけで決まるので state に足さない。ストックの始まる Lv は出発のときに渡し、保存データは変えない（GD 194 章）。
 - 2026-12-20 roguelike: P76 の獲得 ID は input が冒険ごとに控え、途中セーブでは道しるべの巻き戻しから独立した項目に残す。終了画面の一覧は既存の実績定義と今回の ID から組み立てる。
+- 2026-12-20 roguelike: P77 の仲間の極意は state の allyRate に持ち、仲間ごとの mastery に写す（allyPower は仲間だけを受け取るため）。前の版の保存を直せるよう、@kit/storage の createStore に migrate を足した（GD 195 章）。

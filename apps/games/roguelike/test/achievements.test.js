@@ -14,7 +14,7 @@ import { createEnding } from "../src/input/ending.js";
 import { createRunSave } from "../src/input/run-save.js";
 import { runAchievementSummary } from "../src/ui/achievements.js";
 
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
+const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const LOG = "実績『初踏破』を達成！ 強敵ダンジョンが解放された";
 
 /** @param {string} [raw] 最初から入っている保存データ */

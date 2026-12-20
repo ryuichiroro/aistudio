@@ -1,4 +1,4 @@
-// 実績「至高の相棒」（GD 188 章）: SS の判定、途中での保存、出発時に連れて行ける数。
+// 実績「至高の相棒」（GD 188 章）: SS の判定、途中での保存。出発時に 2 体まで選ぶ画面。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { recordsOf } from "../src/core/achievements.js";
@@ -16,8 +16,8 @@ import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
-const LOG = "実績『至高の相棒』を達成！ ストックから2体連れて行けるようになった";
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
+const LOG = "実績『至高の相棒』を達成！ 仲間の極意を身につけた";
+const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const SS = { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 };
 const S = { ...SS, luk: 14 };
 assert.deepEqual([rankOf(SS), rankOf(S)], ["SS", "S"]);
@@ -45,11 +45,11 @@ test("仲間にしたとき: SS なら達成してログに一度だけ出し、
   const flow = open();
   const low = recruited(S);
   assert.equal(flow.check(low), low);
-  assert.equal(flow.departSlots(), 1);
+  assert.equal(flow.done().includes("topAlly"), false);
   const top = recruited(SS);
   const after = flow.check(top);
   assert.equal(after.log.at(-1), LOG);
-  assert.equal(flow.departSlots(), 2);
+  assert.equal(flow.done().includes("topAlly"), true);
   assert.equal(flow.check(after), after);
 });
 
@@ -59,9 +59,9 @@ test("大ボスが SS で加わっても達成し、断れば達成しない", (
   const state = { ...base, status: "cleared", bossOffer: { species: "karatoge", level: 1, ivs: SS, shiny: false, x: 1, y: 1, skills: [] } };
   const flow = open();
   flow.check(reduce(state, { type: "recruit", accept: false }));
-  assert.equal(flow.departSlots(), 1);
+  assert.equal(flow.done().includes("topAlly"), false);
   flow.check(reduce(state, { type: "recruit", accept: true }));
-  assert.equal(flow.departSlots(), 2);
+  assert.equal(flow.done().includes("topAlly"), true);
 });
 
 test("冒険中の合成で SS になったとき、その場で達成する。ストックから来た仲間でも同じ", () => {
@@ -75,7 +75,7 @@ test("冒険中の合成で SS になったとき、その場で達成する。�
   assert.equal(fresh.check(state), state);
   const fused = reduce(state, { type: "fuse", base: state.allies[0].id, material: state.allies[1].id, plan: { iv: "luk", skill: null, forget: null } });
   assert.equal(fresh.check(fused).log.at(-1), LOG);
-  assert.equal(fresh.departSlots(), 2);
+  assert.equal(fresh.done().includes("topAlly"), true);
 });
 
 test("クリア後の更新: ストックの個体値が SS になれば達成し、冒険中が SS でも更新後が S なら達成しない", () => {
@@ -95,7 +95,7 @@ test("クリア後の更新: ストックの個体値が SS になれば達成�
     flow.open("register");
     flow.pickRegistration(state.allies[0].id);
     assert.deepEqual(store.load().stock[0].ivs, { ...SS, hp: hp + 2 });
-    assert.equal(achievements.departSlots(), slots);
+    assert.equal(achievements.done().includes("topAlly"), slots === 2);
     assert.equal(state.log.includes(LOG), slots === 2);
   }
 });
@@ -104,11 +104,11 @@ test("途中で達成したその場で保存し、仲間もろとも倒れて�
   const storage = memory();
   const flow = open(storage);
   const state = flow.check(recruited(SS));
-  assert.equal(open(storage).departSlots(), 2, "冒険の途中でも保存されている");
+  assert.equal(open(storage).done().includes("topAlly"), true, "冒険の途中でも保存されている");
   hurtParty(state, state.allies[0], 9999);
   flow.check({ ...state, status: "dead" });
   assert.equal(state.allies.length, 0);
-  assert.equal(open(storage).departSlots(), 2);
+  assert.equal(open(storage).done().includes("topAlly"), true);
 });
 
 test("加わったそのターンに倒れた SS の仲間でも達成する", () => {
@@ -117,7 +117,7 @@ test("加わったそのターンに倒れた SS の仲間でも達成する", (
   assert.equal(state.allies.length, 0);
   const flow = open();
   flow.check(state);
-  assert.equal(flow.departSlots(), 2);
+  assert.equal(flow.done().includes("topAlly"), true);
 });
 
 test("ストックに SS がいれば読み込み時に達成済み。S だけ・壊れた保存データでは達成せず、落ちない", () => {
@@ -125,11 +125,11 @@ test("ストックに SS がいれば読み込み時に達成済み。S だけ�
   for (const [ivs, slots] of /** @type {const} */ ([[S, 1], [SS, 2]])) {
     const storage = memory();
     createExpeditionStore(storage).save({ ...emptyExpeditions(), stock: [entry(1, ivs)], nextId: 2 });
-    assert.equal(open(storage, records(storage)).departSlots(), slots);
+    assert.equal(open(storage, records(storage)).done().includes("topAlly"), slots === 2);
   }
   for (const raw of ["{", "null", '{"v":1,"data":null}', '{"v":1,"data":{"done":3}}', '{"v":1,"data":{"stock":[{"id":1}],"clears":[],"nextId":2}}']) {
     const storage = memory([[EXPEDITIONS.key, raw], [ACHIEVEMENT_STORE.key, raw]]);
-    assert.equal(open(storage, records(storage)).departSlots(), 1, raw);
+    assert.equal(open(storage, records(storage)).done().includes("topAlly"), false, raw);
   }
 });
 
@@ -188,6 +188,6 @@ test("達成後でも 1 体やひとりで出発でき、戻ると最後に決�
 
 test("実績画面: 達成後だけ解放内容を出す", () => {
   const row = (/** @type {string[]} */ done) => JSON.stringify(achievementRows(done).find((r) => r.id === "topAlly"));
-  assert.ok(row(["topAlly"]).includes("2体連れて行ける"));
-  assert.ok(!row([]).includes("2体"));
+  assert.ok(row(["topAlly"]).includes("仲間の極意"));
+  assert.ok(!row([]).includes("極意"));
 });

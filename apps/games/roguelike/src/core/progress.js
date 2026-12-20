@@ -5,7 +5,7 @@ import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerStats, rollLuckUp } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
-import { withBonus, withPassives } from "./effective.js";
+import { masteredStats, withBonus, withPassives } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyLearn } from "./skills.js";
 import { startChoice } from "./level-choice.js";
@@ -84,7 +84,7 @@ export function allyGainExp(draft, rng, ally, amount) {
   const gained = Math.floor(amount * expRate(ally.equipment));
   for (const level of applyExp(ally, gained, (l) => monsterStats({ ...ally, level: l }).hp)) {
     const name = monsterName(ally);
-    const at = (/** @type {number} */ l) => withBonus(monsterStats({ ...ally, level: l }), ally.equipment);
+    const at = (/** @type {number} */ l) => masteredStats(withBonus(monsterStats({ ...ally, level: l }), ally.equipment), ally);
     const before = at(level - 1);
     ally.luckUp = (ally.luckUp ?? 0) + rollLuckUp(rng);
     const after = at(level);

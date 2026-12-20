@@ -1,5 +1,5 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
-import { LEVEL } from "./rules.js";
+import { LEVEL, RECRUIT } from "./rules.js";
 
 /**
  * @typedef {object} Achievement
@@ -7,10 +7,11 @@ import { LEVEL } from "./rules.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly" | "nushi" | "fuse" | "heroMax" | "allyMax"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、nushi はぬしを累計 NUSHI_GOAL 体仲間にした、fuse は仲間の合成値が goal 以上、heroMax・allyMax は主人公・仲間が最大 Lv（data/rules.js の LEVEL.maxLevel）になった）
+ * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、topTeam は仲間の枠いっぱい（RECRUIT.maxAllies 体）が同時に TOP_ALLY_RANK、nushi はぬしを累計 NUSHI_GOAL 体仲間にした、fuse は仲間の合成値が goal 以上、heroMax・allyMax は主人公・仲間が最大 Lv（data/rules.js の LEVEL.maxLevel）になった）
  * @property {number} [goal] when が fuse のときの、条件になる合成値
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
+ * @property {number} [allyRate] 達成すると、仲間全員の攻撃・防御に掛かる倍率
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
  * @property {string} [heroTitle] 達成すると、主人公の名前に付く称号
@@ -20,6 +21,9 @@ import { LEVEL } from "./rules.js";
 
 /** 実績「至高の相棒」の条件になる個体値ランク */
 export const TOP_ALLY_RANK = "SS";
+
+/** 実績「至高の相棒」で身につく仲間の極意: 仲間全員の攻撃・防御の倍率 */
+const ALLY_MASTERY_RATE = 1.1;
 
 /** 実績「ぬし使い」の条件になる、仲間にしたぬしの累計（冒険をまたいで数える） */
 export const NUSHI_GOAL = 3;
@@ -37,8 +41,13 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『初踏破』を達成！ 強敵ダンジョンが解放された",
   }),
   Object.freeze({
-    id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", when: "topAlly", departSlots: 2,
-    log: "実績『至高の相棒』を達成！ ストックから2体連れて行けるようになった",
+    id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", when: "topAlly", allyRate: ALLY_MASTERY_RATE,
+    reward: `仲間の極意（仲間全員の攻撃・防御が ${ALLY_MASTERY_RATE} 倍）`,
+    log: "実績『至高の相棒』を達成！ 仲間の極意を身につけた",
+  }),
+  Object.freeze({
+    id: "topTeam", name: "至高の絆", note: "個体値ランク SS の仲間だけで隊を組んだ証。", condition: `冒険中、仲間${RECRUIT.maxAllies}体が同時に個体値ランク SS になる`, when: "topTeam", departSlots: 2,
+    log: "実績『至高の絆』を達成！ ストックから2体連れて行けるようになった",
   }),
   Object.freeze({
     id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
@@ -92,5 +101,5 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   condition: (text) => `条件: ${text}`,
 });
 
-/** 達成状態の保存先（途中セーブとは別のキー） */
-export const ACHIEVEMENT_STORE = Object.freeze({ key: "aistudio.roguelike.achievements", version: 1 });
+/** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
+export const ACHIEVEMENT_STORE = Object.freeze({ key: "aistudio.roguelike.achievements", version: 2 });

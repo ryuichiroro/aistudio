@@ -8,7 +8,7 @@ import { SPECIES, speciesById } from "../data/monsters.js";
 import { IV_RANGE, RECRUIT, STAT_KEYS } from "../data/rules.js";
 import { allyFromOffer, freeCellNear } from "./allies.js";
 import { classById } from "../data/classes.js";
-import { allyPower } from "./effective.js";
+import { allyPower, withMastery } from "./effective.js";
 import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
@@ -175,7 +175,7 @@ export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlo
   if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || mates.length >= slots || mates.some((ally) => ally.stockId === entry.id)) return state;
   const position = freeCellNear(state, state.player);
   if (!position || !classById(role)) return state;
-  const ally = stockAlly(entry, state.nextId, position, level);
+  const ally = withMastery(stockAlly(entry, state.nextId, position, level), state.allyRate);
   ally.role = role;
   ally.hp = allyPower(ally).hp;
   const result = { ...state, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };

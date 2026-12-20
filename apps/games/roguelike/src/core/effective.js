@@ -86,12 +86,35 @@ export function playerPower(state) {
 }
 
 /**
- * 仲間の能力値（装備・特性の逆鱗・スキルの能力アップの補正込み。奮い立ちは含めない）。
+ * 仲間の能力値（装備・仲間の極意・特性の逆鱗・スキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {Ally} ally
  * @returns {Stats}
  */
 export function allyPower(ally) {
-  return withBuff(withWrath(withBonus(monsterStats(ally), ally.equipment), ally), ally.buff);
+  return withBuff(withWrath(masteredStats(withBonus(monsterStats(ally), ally.equipment), ally), ally), ally.buff);
+}
+
+/**
+ * 仲間の極意（GD 195 章）の倍率を攻撃・防御に掛ける（四捨五入）。なければそのまま。
+ * @param {Stats} stats 装備の補正まで足した能力値
+ * @param {Pick<Ally, "mastery">} ally
+ * @returns {Stats}
+ */
+export function masteredStats(stats, ally) {
+  const rate = ally.mastery ?? 1;
+  return rate === 1 ? stats : { ...stats, atk: Math.round(stats.atk * rate), def: Math.round(stats.def * rate) };
+}
+
+/**
+ * 仲間の極意の倍率を持たせた仲間（同じなら同じ物）。元の仲間は変えない。
+ * @param {Ally} ally
+ * @param {number} [rate] state.allyRate（なければ 1 倍）
+ * @returns {Ally}
+ */
+export function withMastery(ally, rate = 1) {
+  if ((ally.mastery ?? 1) === rate) return ally;
+  const { mastery: _, ...rest } = ally;
+  return rate === 1 ? rest : { ...rest, mastery: rate };
 }
 
 /**

@@ -1,6 +1,7 @@
 // 記録・ストック・実績・ダンジョン選びを重ねる画面。選択の結果は input/expeditions.js に渡す。
 import { withBossMate } from "../core/boss-recruit.js";
 import { stockAlly, stockRegistration } from "../core/expeditions.js";
+import { withMastery } from "../core/effective.js";
 import { monsterName } from "../core/monster.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
@@ -72,7 +73,7 @@ export function createExpeditionPanel(flow, tooltip, select) {
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved }) {
       const { panel, data, party, slots, stockLevel, dungeons, canManage } = flow.view();
-      const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => stockAlly(entry, undefined, undefined, stockLevel);
+      const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       pick = null;

@@ -9,7 +9,8 @@
  * @template T
  * @typedef {object} StoreOptions
  * @property {string} key 保存先のキー
- * @property {number} version データの形のバージョン。保存されたものと違えば既定値を返す
+ * @property {number} version データの形のバージョン。保存されたものが古ければ migrate で直し、直せなければ既定値を返す
+ * @property {(data: unknown, from: number) => unknown} [migrate] 前のバージョン（from）の値を今の形に直す。直したあと validate を通す。なければ既定値
  * @property {T} defaults 既定値（JSON にできる値。load は毎回複製を返す）
  * @property {(value: unknown) => value is T} [validate] 読んだ値の形を確かめる。false なら既定値
  * @property {StorageLike | null} [storage] 既定は globalThis.localStorage（なければ・触れなければ保存しない）
@@ -18,7 +19,7 @@
 /**
  * @template T
  * @typedef {object} Store
- * @property {() => T} load 保存された値。ない・壊れている・バージョン違い・validate 失敗・保存先がないときは既定値の複製
+ * @property {() => T} load 保存された値。ない・壊れている・直せないバージョン・validate 失敗・保存先がないときは既定値の複製
  * @property {(value: T) => boolean} save 保存する。できなければ false（例外は出さない）
  */
 
@@ -33,7 +34,7 @@
  * scores.save([...list, 120]);
  */
 export function createStore(options) {
-  const { key, version, defaults, validate } = options;
+  const { key, version, defaults, validate, migrate } = options;
   const copyDefaults = () => /** @type {T} */ (JSON.parse(JSON.stringify(defaults)));
   const storage = () => (options.storage !== undefined ? options.storage : defaultStorage());
 
@@ -43,9 +44,12 @@ export function createStore(options) {
         const raw = storage()?.getItem(key);
         if (raw == null) return copyDefaults();
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || parsed.v !== version || !("data" in parsed)) return copyDefaults();
-        if (validate && !validate(parsed.data)) return copyDefaults();
-        return parsed.data;
+        if (!parsed || typeof parsed !== "object" || !("data" in parsed)) return copyDefaults();
+        const old = parsed.v !== version;
+        if (old && !(migrate && typeof parsed.v === "number" && parsed.v < version)) return copyDefaults();
+        const data = old && migrate ? migrate(parsed.data, parsed.v) : parsed.data;
+        if (validate && !validate(data)) return copyDefaults();
+        return data;
       } catch {
         return copyDefaults();
       }

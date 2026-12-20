@@ -1,14 +1,14 @@
 // 実績の保存と、達成したときのログ（GD 188 章）。判定は core/achievements.js。
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
-import { departSlots, hasTopAlly, isAchieved, newAchievements, nushiJoined, nushiTotal, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
+import { departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
 import { pushLog } from "../core/log.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] 既定は localStorage */
 export function createAchievementStore(storage) {
-  return createStore({ ...ACHIEVEMENT_STORE, defaults: /** @type {import("../core/achievements.js").Achieved} */ ({ done: [] }), validate: isAchieved, storage });
+  return createStore({ ...ACHIEVEMENT_STORE, defaults: /** @type {import("../core/achievements.js").Achieved} */ ({ done: [] }), validate: isAchieved, migrate: migrateAchieved, storage });
 }
 
 /**
@@ -46,14 +46,14 @@ export function createAchievements({ store, records, enabled, runIds }) {
     begin: (resumed) => { if (!resumed) earned = []; },
     /** 今回獲得した実績の id @returns {readonly string[]} */
     earned: () => earned,
-    /** 1 ターン進んだあとの state を、1 ターンに 1 度だけ渡す（ぬしの累計を数えるため）。新しく達成したら、その場で保存し、ログに足した state を返す（なければ同じ state） @param {GameState} state @returns {GameState} */
+    /** 1 ターン進んだあとの state を、1 ターンに 1 度だけ渡す（ぬしの累計を数えるため）。新しく達成したら、その場で保存し、ログに足した state を返す（途中で加わった仲間にも、達成済みの効果を載せる。変わらなければ同じ state） @param {GameState} state @returns {GameState} */
     check: (state) => {
       nushi += nushiJoined(state.events);
-      return announce(state, achieve(state.events, recordsInRun(state, nushi)));
+      return announce(withPerks(state, done), achieve(state.events, recordsInRun(state, nushi)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
-    checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), nushi, fuse: 0, heroMax: false, allyMax: false })),
-    /** 冒険を始める・続ける・やり直すときの state に、達成済みの実績の効果（合成の上がり幅・称号）を載せる @param {GameState} state @returns {GameState} */
+    checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),
+    /** 冒険を始める・続ける・やり直すときの state に、達成済みの実績の効果（合成の上がり幅・称号・仲間の極意）を載せる @param {GameState} state @returns {GameState} */
     equip: (state) => withPerks(state, done),
     /** 達成済みの id */
     done: () => done,

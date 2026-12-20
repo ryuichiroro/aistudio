@@ -16,7 +16,7 @@ import { fromAscii } from "./helpers.js";
 const FUSE_GOAL = FUSE_GOALS.master;
 const LOG = "実績『極みの合成』を達成！ 合成の極意を身につけた";
 const NONE = { iv: null, skill: null, forget: null };
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
+const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 
 function memory() {
   const data = new Map();

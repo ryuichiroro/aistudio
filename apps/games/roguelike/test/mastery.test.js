@@ -20,7 +20,7 @@ import { playerSheet } from "../src/ui/sheet-text.js";
 import { fromAscii } from "./helpers.js";
 
 const NONE = { iv: null, skill: null, forget: null };
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
+const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const IVS = { hp: 8, atk: 8, def: 8, spd: 8, luk: 8 };
 
 function memory() {

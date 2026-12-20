@@ -89,7 +89,7 @@ export function allyBoost(offer) {
 
 /**
  * 申し出の個体を仲間として作る（HP 全快、経験値 0、装備なし）。中ボス・色違い・ぬしは能力が高め（allyBoost）。位置は申し出の場所、id は state.nextId。
- * @param {Pick<GameState, "nextId">} state
+ * @param {Pick<GameState, "nextId" | "allyRate">} state
  * @param {Offer} offer
  * @returns {Ally}
  */
@@ -103,6 +103,7 @@ export function allyFromOffer(state, offer) {
     ...(offer.name === undefined ? {} : { name: offer.name }),
     ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
     ...(boost.hpRate > 1 ? boost : {}),
+    ...(state.allyRate ? { mastery: state.allyRate } : {}),
   };
   ally.hp = monsterStats(ally).hp;
   return ally;
