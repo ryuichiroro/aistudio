@@ -93,7 +93,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号" }),
   /** @param {string} kind @param {string} text */
   reward: (kind, text) => `【${kind}】${text}`,
-  perksTitle: "解放済みの効果（パッシブは自動で効きます）",
+  perksTitle: "解放済みの効果",
+  perksNote: "パッシブは ON / OFF を選べます。次に始める冒険と「続きから」で効きます",
   /** @param {string} text */
   perk: (text) => `・${text}`,
   /** @param {string} name @param {string} note ダンジョンの説明 */

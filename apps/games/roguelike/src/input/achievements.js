@@ -1,7 +1,7 @@
 // 実績の保存と、達成したときのログ（GD 188 章）。判定は core/achievements.js。
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
-import { departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
+import { activePerks, departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, isPassive, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
 import { pushLog } from "../core/log.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -18,6 +18,10 @@ export function createAchievementStore(storage) {
 export function createAchievements({ store, records, enabled, runIds, onEarned }) {
   const saved = store.load();
   let done = saved.done;
+  /** 効果を OFF にした実績の id（GD 199 章） @type {string[]} */
+  let off = Array.isArray(saved.off) ? saved.off.filter((id) => typeof id === "string") : [];
+  const active = () => activePerks(done, off);
+  const save = () => store.save({ done, nushi, ...(off.length > 0 ? { off } : {}) });
   let earned = enabled && Array.isArray(runIds) ? runIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
   /** 仲間にしたぬしの累計。加わったターンに保存し、減らさない */
   let nushi = nushiTotal(saved, records);
@@ -27,7 +31,7 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     const fresh = enabled ? newAchievements(events, known, done) : [];
     if (enabled && (fresh.length > 0 || nushi !== (savedNushi ?? 0))) {
       done = [...done, ...fresh];
-      store.save({ done, nushi });
+      save();
       savedNushi = nushi;
     }
     return fresh;
@@ -37,7 +41,7 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     if (fresh.length === 0) return state;
     earned = [...earned, ...fresh];
     onEarned?.(fresh);
-    const next = { ...withPerks(state, done), log: [...state.log] };
+    const next = { ...withPerks(state, active()), log: [...state.log] };
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;
   };
@@ -50,19 +54,28 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     /** 1 ターン進んだあとの state を、1 ターンに 1 度だけ渡す（ぬしの累計を数えるため）。新しく達成したら、その場で保存し、ログに足した state を返す（途中で加わった仲間にも、達成済みの効果を載せる。変わらなければ同じ state） @param {GameState} state @returns {GameState} */
     check: (state) => {
       nushi += nushiJoined(state.events);
-      return announce(withPerks(state, done), achieve(state.events, recordsInRun(state, nushi)));
+      return announce(withPerks(state, active()), achieve(state.events, recordsInRun(state, nushi)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
     checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),
-    /** 冒険を始める・続ける・やり直すときの state に、達成済みの実績の効果（合成の上がり幅・称号・仲間の極意）を載せる @param {GameState} state @returns {GameState} */
-    equip: (state) => withPerks(state, done),
+    /** 冒険を始める・続ける・やり直すときの state に、達成済みで ON の実績の効果（合成の上がり幅・称号・仲間の極意）を載せる @param {GameState} state @returns {GameState} */
+    equip: (state) => withPerks(state, active()),
+    /** 効果を OFF にした実績の id */
+    off: () => off,
+    /** 達成済みのパッシブの ON / OFF を切り替えて保存する。効くのは次に equip したとき @param {string} id @returns {boolean} 切り替えたか */
+    toggle(id) {
+      if (!enabled || !done.includes(id) || !ACHIEVEMENTS.some((a) => a.id === id && isPassive(a))) return false;
+      off = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
+      save();
+      return true;
+    },
     /** 達成済みの id */
     done: () => done,
     /** いま選べるダンジョン */
     dungeons: () => openDungeons(done),
     /** いま出発時にストックから連れて行ける数 */
-    departSlots: () => departSlots(done),
+    departSlots: () => departSlots(active()),
     /** いまストックから連れて行く仲間が始まる Lv */
-    stockLevel: () => stockLevel(done),
+    stockLevel: () => stockLevel(active()),
   };
 }

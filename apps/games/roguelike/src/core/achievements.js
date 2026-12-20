@@ -12,7 +12,7 @@ import { rankOf } from "./stats.js";
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、topTeam は仲間の枠いっぱいが同時に SS か、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
-/** @typedef {{ done: string[], nushi?: number }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない） */
+/** @typedef {{ done: string[], nushi?: number, off?: string[] }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない。off は効果を OFF にした実績の id で、なければすべて ON） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
 const CONDITIONS = Object.freeze({
@@ -104,12 +104,20 @@ export function openDungeons(done) {
   });
 }
 
-/** 出発時にストックから連れて行ける数 @param {readonly string[]} done 達成済みの id @returns {number} */
+/** ON / OFF を選べる性能アップ（パッシブ）のある実績か。ダンジョンの解放と称号は選べない @param {Readonly<import("../data/achievements.js").Achievement>} a @returns {boolean} */
+export const isPassive = ({ departSlots, allyRate, fuseUp, stockLevel }) => Boolean(departSlots || allyRate || fuseUp || stockLevel);
+
+/** 効果が効いている実績の id: 達成済みから、OFF にしたパッシブを除く（GD 199 章） @param {readonly string[]} done 達成済みの id @param {readonly string[]} off @returns {string[]} */
+export function activePerks(done, off) {
+  return done.filter((id) => !off.includes(id) || !ACHIEVEMENTS.some((a) => a.id === id && isPassive(a)));
+}
+
+/** 出発時にストックから連れて行ける数 @param {readonly string[]} done 効いている実績の id @returns {number} */
 export function departSlots(done) {
   return Math.max(EXPEDITIONS.departSlots, ...ACHIEVEMENTS.filter((a) => done.includes(a.id)).map((a) => a.departSlots ?? 0));
 }
 
-/** ストックから連れて行く仲間が始まる Lv @param {readonly string[]} done 達成済みの id @returns {number} */
+/** ストックから連れて行く仲間が始まる Lv @param {readonly string[]} done 効いている実績の id @returns {number} */
 export function stockLevel(done) {
   return Math.max(EXPEDITIONS.startLevel, ...ACHIEVEMENTS.filter((a) => done.includes(a.id)).map((a) => a.stockLevel ?? 0));
 }
@@ -117,7 +125,7 @@ export function stockLevel(done) {
 /**
  * 実績の効果（合成の上がり幅の合計、主人公の称号、仲間全員の能力の倍率）を載せた state（変わらなければ同じ state）。
  * @param {GameState} state
- * @param {readonly string[]} done 達成済みの id
+ * @param {readonly string[]} done 効いている実績の id（activePerks）
  * @returns {GameState}
  */
 export function withPerks(state, done) {

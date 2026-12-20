@@ -19,7 +19,7 @@ import { recordList } from "./records.js";
 
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[] }} Records 冒険とは別に残している記録 */
+/** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[], perksOff: readonly string[] }} Records 冒険とは別に残している記録 */
 
 /** @param {HTMLElement[]} cards */
 function grid(cards) {
@@ -34,8 +34,9 @@ function grid(cards) {
  * @param {Flow} flow
  * @param {import("@kit/tooltip").Tooltip} tooltip
  * @param {import("./selection-sound.js").Select} select
+ * @param {(id: string) => void} onTogglePerk 実績の効果の ON / OFF を押した（GD 199 章）
  */
-export function createExpeditionPanel(flow, tooltip, select) {
+export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   const element = document.createElement("div");
   element.dataset.dialog = "expeditions";
   Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "4" });
@@ -75,10 +76,11 @@ export function createExpeditionPanel(flow, tooltip, select) {
   return {
     element,
     /** @param {GameState} state @param {Records} records */
-    update(state, { dex, highScores, achieved }) {
+    update(state, { dex, highScores, achieved, perksOff }) {
       const { panel, data, party, slots, stockLevel, dungeons, canManage } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
+      const before = element.dataset.view;
       element.dataset.view = panel?.kind ?? "";
       pick = null;
       if (!panel) return;
@@ -91,7 +93,11 @@ export function createExpeditionPanel(flow, tooltip, select) {
       if (panel.kind === "history") {
         show(T.openRecords, recordList(highScores, data.clears, dex), [back]);
       } else if (panel.kind === "achievements") {
-        show(ACHIEVEMENT_TEXT.title, achievementList(achieved), [back], closeButton());
+        const top = before === "achievements" ? dialog.scrollTop : 0; // 切り替えたときは、見ていた位置と押したボタンのまま
+        const pressed = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.perk : undefined;
+        show(ACHIEVEMENT_TEXT.title, achievementList(achieved, perksOff, onTogglePerk), [back], closeButton());
+        dialog.scrollTop = top;
+        if (pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-perk="${pressed}"]`))?.focus({ preventScroll: true });
       } else if (panel.kind === "dungeon") {
         pick = createDungeonPick(dungeons, flow.pickDungeon, select);
         show(DUNGEON_TEXT.pick, [pick.element], [back]);

@@ -1,7 +1,9 @@
 // 実績画面（GD 189 章）: 達成したものは説明と解放内容、まだのものは条件だけを出す。描画のみ。開閉は input/expeditions.js。
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { dungeonById } from "../data/dungeons.js";
-import { THEME } from "../data/view.js";
+import { TEXT, THEME } from "../data/view.js";
+import { isPassive } from "../core/achievements.js";
+import { overlayButton } from "./ally-compare.js";
 import { line } from "./learn.js";
 
 /** @typedef {Readonly<import("../data/achievements.js").Achievement>} Achievement */
@@ -17,9 +19,9 @@ function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel }) {
 }
 
 /** 解放内容の種類: ダンジョン、効果のあるもの（パッシブ）、残りは称号 @param {Achievement} a @returns {keyof typeof T.kinds} */
-function kindOf({ unlocks, departSlots, allyRate, fuseUp, stockLevel }) {
-  if (unlocks) return "dungeon";
-  return departSlots || allyRate || fuseUp || stockLevel ? "passive" : "title";
+function kindOf(a) {
+  if (a.unlocks) return "dungeon";
+  return isPassive(a) ? "passive" : "title";
 }
 
 /** 種類の見出しを付けた解放内容 @param {Achievement} a @returns {string | null} */
@@ -29,18 +31,19 @@ function labeled(a) {
 }
 
 /**
- * 解放済みの効果を種類ごとにまとめる（ないものは出さない）。合成の上がり幅は合計を 1 行で出す。DOM を使わない。
+ * 解放済みの効果を種類ごとにまとめる（ないものは出さない）。on は効いているか（選べないものは null）。DOM を使わない。
  * @param {readonly string[]} done 達成済みの id
- * @returns {{ kind: string, items: string[] }[]}
+ * @param {readonly string[]} [off] OFF にした id
+ * @returns {{ kind: string, items: { id: string, text: string, on: boolean | null }[] }[]}
  */
-export function unlockedPerks(done) {
+export function unlockedPerks(done, off = []) {
   const got = ACHIEVEMENTS.filter((a) => done.includes(a.id));
-  const fuseUp = got.reduce((n, a) => n + (a.fuseUp ?? 0), 0);
-  const firstFuse = got.find((a) => a.fuseUp);
-  /** @param {Achievement} a @returns {string | null} */
-  const textOf = (a) => (!a.fuseUp ? rewardOf(a) : a === firstFuse ? T.fuseUp(fuseUp) : null);
   return /** @type {(keyof typeof T.kinds)[]} */ (Object.keys(T.kinds)).map((kind) => ({
-    kind: T.kinds[kind], items: got.filter((a) => kindOf(a) === kind).flatMap((a) => textOf(a) ?? []),
+    kind: T.kinds[kind],
+    items: got.filter((a) => kindOf(a) === kind).flatMap((a) => {
+      const text = rewardOf(a);
+      return text ? [{ id: a.id, text, on: isPassive(a) ? !off.includes(a.id) : null }] : [];
+    }),
   })).filter((g) => g.items.length > 0);
 }
 
@@ -89,22 +92,40 @@ export function runAchievementCards(rows) {
   return rows.map(({ name, reward }) => achievementCard(name, true, reward ? [line(reward, THEME.success)] : []));
 }
 
-/** 解放済みの効果の枠（なければ空） @param {readonly string[]} done 達成済みの id @returns {HTMLElement[]} */
-function perkBox(done) {
-  const perks = unlockedPerks(done);
+/** 効果 1 件の行。選べるものには ON / OFF のボタンを付ける @param {{ id: string, text: string, on: boolean | null }} perk @param {(id: string) => void} onToggle @returns {HTMLElement} */
+function perkRow({ id, text, on }, onToggle) {
+  const label = line(T.perk(text), on === false ? THEME.muted : THEME.text);
+  if (on === null) return label;
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", alignItems: "center", gap: "8px", marginTop: "4px" });
+  label.style.flex = "1";
+  const b = overlayButton(TEXT.onOff(on), () => onToggle(id));
+  b.dataset.perk = id;
+  b.dataset.choiceSound = "cursor";
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", text);
+  Object.assign(b.style, { flex: "none", minWidth: "4.5em", minHeight: "44px", color: on ? THEME.success : THEME.muted, borderColor: on ? THEME.success : THEME.border });
+  row.append(label, b);
+  return row;
+}
+
+/** 解放済みの効果の枠（なければ空） @param {readonly string[]} done 達成済みの id @param {readonly string[]} off @param {(id: string) => void} onToggle @returns {HTMLElement[]} */
+function perkBox(done, off, onToggle) {
+  const perks = unlockedPerks(done, off);
   if (!perks.length) return [];
   const box = document.createElement("section");
   Object.assign(box.style, { marginTop: "8px", padding: "8px 10px", border: `1px solid ${THEME.success}`, borderRadius: `${THEME.radius}px`, overflowWrap: "anywhere" });
   const heading = line(T.perksTitle, THEME.success);
   heading.style.fontWeight = "bold";
-  box.append(heading, ...perks.flatMap(({ kind, items }) => [line(kind, THEME.muted), ...items.map((text) => line(T.perk(text), THEME.text))]));
+  const note = perks.some((g) => g.items.some((p) => p.on !== null)) ? [line(T.perksNote, THEME.muted)] : [];
+  box.append(heading, ...note, ...perks.flatMap(({ kind, items }) => [line(kind, THEME.muted), ...items.map((p) => perkRow(p, onToggle))]));
   return [box];
 }
 
-/** 実績画面の中身 @param {readonly string[]} done 達成済みの id @returns {HTMLElement[]} */
-export function achievementList(done) {
+/** 実績画面の中身 @param {readonly string[]} done 達成済みの id @param {readonly string[]} off 効果を OFF にした id @param {(id: string) => void} onToggle 効果の ON / OFF を押した @returns {HTMLElement[]} */
+export function achievementList(done, off, onToggle) {
   const rows = achievementRows(done);
-  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...perkBox(done), ...rows.map((r) => achievementCard(r.name, r.done, r.done
+  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r.name, r.done, r.done
     ? [line(r.note, THEME.text), ...(r.unlocks ? [line(r.unlocks, THEME.success)] : [])]
     : [line(T.condition(r.condition), THEME.muted)]))];
 }

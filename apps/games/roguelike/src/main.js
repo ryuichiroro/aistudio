@@ -126,6 +126,8 @@ const screen = createRenderer(root, {
   onGiveUp: () => ending.giveUp(),
   expeditions,
   achieved: achievements.done,
+  perksOff: achievements.off,
+  onTogglePerk: (id) => { if (!achievements.toggle(id)) select("blocked"); else if (!view.started) state = achievements.equip(state); redraw(); },
   onNewGame: () => title.restart(),
   onName: (name, look) => title.name(name, look),
 });
