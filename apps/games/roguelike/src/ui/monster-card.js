@@ -8,6 +8,8 @@ import { cardModel } from "./card-model.js";
 import { makePixelated } from "./sprite-cache.js";
 import { cardGlow } from "./rank-aura.js";
 import { withSparkle } from "./sparkle.js";
+import { auraOf, rankOf } from "../core/stats.js";
+import { withSsAura } from "./ss-aura-dom.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
 
@@ -57,7 +59,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
 }
 
 /**
- * 絵（色違いはその色でキラキラし、中ボス・ぬしと S ランクは光をまとう）。
+ * 絵（色違いはその色でキラキラし、中ボス・ぬしと S ランクは光、SS は金色の炎をまとう）。
  * @param {Ally} ally
  * @param {number} scale
  * @returns {HTMLElement}
@@ -68,7 +70,7 @@ function picture(ally, scale) {
   makePixelated(canvas);
   canvas.style.flex = "none";
   canvas.style.filter = cardGlow(ally, scale);
-  return withSparkle(canvas, ally.shiny ? "shiny" : null);
+  return withSparkle(withSsAura(canvas, auraOf(rankOf(ally.ivs)), look.frames[0], look.palette), ally.shiny ? "shiny" : null);
 }
 
 /** @param {string} rank @param {boolean} big @returns {HTMLElement} 色付きの大きなランクの印 */

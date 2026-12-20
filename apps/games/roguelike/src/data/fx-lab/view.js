@@ -1,6 +1,6 @@
 // 開発画面の文言と静的な配置。ユーザー入力は HTML に埋め込まない。
 import { COLOR } from "@kit/styles";
-import { DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
+import { AURA_SAMPLES, DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
 import { HERO_CHOICES } from "../hero-look.js";
 
 export const TEXT = {
@@ -32,6 +32,8 @@ const heroSamples = HERO_CHOICES.map(({ id, name }) =>
 <figure><canvas aria-label="${name}の輪郭付きの絵"></canvas><figcaption>${id} ${name}<br>輪郭付き 32×32</figcaption></figure>`).join("");
 const heroDirections = Object.entries(DIRS).map(([dir, label]) =>
   `<option value="${dir}"${dir === "s" ? " selected" : ""}>${label}</option>`).join("");
+const auraSamples = AURA_SAMPLES.map(({ name }) =>
+  `<figure><canvas aria-label="${name}のオーラ"></canvas><div data-card></div><figcaption>${name}</figcaption></figure>`).join("");
 export const VIEW = `
 <header><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M15 1h2v6h3v4h4v3h7v3h-7v3h-4v4h-3v7h-2v-7h-3v-4H8v-3H1v-3h7v-3h4V7h3z"/><path fill="var(--background)" d="M13 13h6v6h-6z"/></svg></div>
 <h1>戦闘エフェクト検証室</h1><span class="tag">G10</span><span class="local">LOCAL</span>
@@ -74,6 +76,11 @@ export const VIEW = `
 </div>
 <div class="hero-comparison-grid">
 ${heroSamples}
+</div></details>
+<details class="hero-comparison aura-comparison" id="aura-comparison">
+<summary>オーラ比較（上は盤面、下はカード。「戦闘演出」で切り替え）</summary>
+<div class="hero-comparison-grid">
+${auraSamples}
 </div></details></div>
 </section>
 <aside class="right panel">

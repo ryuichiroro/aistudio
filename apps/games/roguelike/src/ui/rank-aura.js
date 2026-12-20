@@ -2,7 +2,7 @@
 import { CROWN_AURA, MIGHTY_AURA, RANK_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { speciesById } from "../data/monsters.js";
-import { isTopRank } from "../core/stats.js";
+import { auraOf, isTopRank, rankOf } from "../core/stats.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {Readonly<{ color: string, moteColor: string, glow: Readonly<Record<"periodMs" | "minAlpha" | "maxAlpha" | "radius" | "swell" | "inner" | "y", number>>, motes: Readonly<Record<"count" | "riseMs" | "bottom" | "rise" | "size", number>> }>} AuraStyle 光と粒の色・大きさ・速さ（data/board-view.js） */
@@ -130,7 +130,7 @@ export function drawAuraGlow(ctx, left, top, size, timeMs, reduced, style = RANK
  * @param {number} top
  * @param {number} size 絵の 1 辺
  * @param {number} scale 1 ドットの大きさ
- * @param {AuraStyle} [style]
+ * @param {Pick<AuraStyle, "moteColor">} [style]
  */
 export function drawMotes(ctx, motes, left, top, size, scale, style = RANK_AURA) {
   ctx.fillStyle = style.moteColor;
@@ -142,11 +142,11 @@ export function drawMotes(ctx, motes, left, top, size, scale, style = RANK_AURA)
 }
 
 /**
- * カードの絵に掛ける光（CSS の filter）: S ランクは金色（中ボスなら大きな金色）、中ボスとぬしは赤。どちらでもなければ空。
+ * カードの絵に掛ける光（CSS の filter）: S ランクは金色（中ボスなら大きな金色）、中ボスとぬしは赤。SS の金色は炎（ss-aura-dom.js）に任せる。どちらでもなければ空。
  * @param {{ ivs: Readonly<import("../core/stats.js").Stats>, species: string, nushi?: boolean }} m
  * @param {number} scale 1 ドットの大きさ
  * @returns {string}
  */
 export function cardGlow(m, scale) {
-  return [...(isMighty(m) ? [MIGHTY_AURA] : []), ...(isCrowned(m) ? [CROWN_AURA] : hasAura(m) ? [RANK_AURA] : [])].map((a) => `drop-shadow(0 0 ${scale * a.cardBlur}px ${a.color})`).join(" ");
+  return [...(isMighty(m) ? [MIGHTY_AURA] : []), ...(isCrowned(m) ? [CROWN_AURA] : hasAura(m) && !auraOf(rankOf(m.ivs)) ? [RANK_AURA] : [])].map((a) => `drop-shadow(0 0 ${scale * a.cardBlur}px ${a.color})`).join(" ");
 }

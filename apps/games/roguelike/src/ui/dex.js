@@ -7,6 +7,8 @@ import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
 import { LORD_TEXT } from "../data/lords.js";
 import { monsterLook } from "./nushi-look.js";
+import { auraOf } from "../core/stats.js";
+import { withSsAura } from "./ss-aura-dom.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
@@ -21,16 +23,19 @@ const FORMS = /** @type {const} */ (["normal", "shiny", "nushi"]);
 const TABS = /** @type {const} */ (["monster", "weapon", "armor", "accessory", "item"]);
 
 /**
- * 種族の絵（姿の色・見つけていなければシルエット）。
+ * 種族の絵（姿の色・見つけていなければシルエット）。仲間にした最高ランクが SS なら、そのオーラも付ける。
  * @param {string} id
  * @param {DexForm} form
  * @param {boolean} silhouette
  * @param {number} scale
- * @returns {HTMLCanvasElement}
+ * @param {string | null} rank 仲間にした中での最高ランク
+ * @returns {HTMLElement}
  */
-function picture(id, form, silhouette, scale) {
+function picture(id, form, silhouette, scale, rank) {
   const look = monsterLook({ species: id, shiny: form === "shiny", nushi: form === "nushi" });
-  return dexPicture(look.frames[0], look.palette, silhouette, scale);
+  const pic = dexPicture(look.frames[0], look.palette, silhouette, scale);
+  if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
+  return withSsAura(pic, silhouette ? null : auraOf(rank), look.frames[0], look.palette);
 }
 
 /**
@@ -109,7 +114,7 @@ export function createDex(handlers) {
       const grid = dexGrid();
       for (const s of species) {
         const seen = hasSeen(dex, s.id);
-        const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
+        const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE, dex.species[s.id]?.bestRank ?? null), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
         card.dataset.species = s.id;
         grid.append(card);
       }
@@ -133,9 +138,8 @@ export function createDex(handlers) {
     const name = document.createElement("div");
     name.style.fontSize = "1.2em";
     name.textContent = s.lord ? `${s.name}（${LORD_TEXT.tag}）` : s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
-    const pic = picture(id, form, false, DETAIL_SCALE);
+    const pic = picture(id, form, false, DETAIL_SCALE, e?.bestRank ?? null);
     pic.style.alignSelf = "flex-start"; // 縦並びの枠の幅いっぱいに引き伸ばされないように
-    if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
     const themes = themesOf(id).map((t) => themeById(t).name);
     const skills = (e?.skills ?? []).map((k) => skillById(k).name);
     const lines = [

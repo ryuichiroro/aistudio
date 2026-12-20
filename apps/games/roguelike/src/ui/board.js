@@ -9,7 +9,7 @@ import { SPRITE_SIZE, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHR
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
-import { inCells, sizeOf } from "../core/body.js";
+import { inCells } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
@@ -22,10 +22,12 @@ import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
-import { SEEN_SHADE, CHARGE_AURA, CROWN_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
+import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
-import { auraMotes, drawAuraGlow, drawCrown, drawMotes, hasAura, isCrowned, isMighty } from "./rank-aura.js";
+import { auraPainter } from "./actor-aura.js";
+import { hasAura, isMighty } from "./rank-aura.js";
+import { auraOf, rankOf } from "../core/stats.js";
 import { EPIC_GEAR } from "../data/epic-gear.js";
 import { wearsEpic } from "./epic.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
@@ -38,8 +40,8 @@ import { cellHash } from "./scenery.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
- * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）。
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
+ * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）、quality は「戦闘演出」の設定（SS のオーラに効く。GD 191 章）。
  * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
@@ -64,7 +66,7 @@ export function createBoard(onResize) {
 
   return {
     element,
-    draw(state, timeMs, fx, facing, reduced = false, foeHp = true, heroLook = HERO_LOOK.default) {
+    draw(state, timeMs, fx, facing, reduced = false, foeHp = true, heroLook = HERO_LOOK.default, quality = "normal") {
       const { width, height } = state.map;
       const ratio = window.devicePixelRatio || 1;
       const w = Math.max(1, Math.floor(element.clientWidth * ratio));
@@ -105,33 +107,7 @@ export function createBoard(onResize) {
       }
 
       const painter = actorPainter(ctx, cell, timeMs, fx);
-      /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
-      const drawShiny = (m) => {
-        if (!m.shiny) return;
-        const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-        drawStars(ctx, sparkleStars("shiny", m.id, timeMs, reduced), (m.x + o.x) * cell, (m.y + o.y) * cell, cell * sizeOf(m), scale * sizeOf(m));
-      };
-      /** S ランクの金色のオーラ（GD 48 章）と、中ボス・大ボス・ぬしの赤いオーラ（GD 51 章。両方なら赤い光に金の粒も）。back は体を包む光、そうでなければ前に重ねる粒 @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m @param {boolean} back @param {import("./rank-aura.js").AuraStyle} [style] 赤いオーラの代わり */
-      const drawRank = (m, back, style = MIGHTY_AURA) => {
-        const mighty = isMighty(m);
-        const ranked = hasAura(m);
-        if (!mighty && !ranked) return;
-        const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-        const left = (m.x + o.x) * cell;
-        const top = (m.y + o.y) * cell;
-        const body = cell * sizeOf(m);
-        const dot = scale * sizeOf(m);
-        const crowned = isCrowned(m); // ランク S の中ボスは、さらに派手に（GD 111 章）
-        if (back && crowned) drawCrown(ctx, left, top, body, dot, timeMs, reduced);
-        if (back) { drawAuraGlow(ctx, left, top, body, timeMs, reduced, mighty ? style : undefined); return; }
-        if (mighty) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, style), left, top, body, dot, style);
-        if (ranked) drawMotes(ctx, auraMotes(m.id, timeMs, reduced, crowned ? CROWN_AURA : undefined), left, top, body, dot);
-      };
-      /** エピックの赤いオーラ（GD 71 章。床のアイテムと、着けている者） @param {number} x @param {number} y @param {number} seed @param {boolean} back @param {import("./rank-aura.js").AuraStyle} style */
-      const drawEpic = (x, y, seed, back, style) => {
-        if (back) drawAuraGlow(ctx, x * cell, y * cell, cell, timeMs, reduced, style);
-        else drawMotes(ctx, auraMotes(seed, timeMs, reduced, style), x * cell, y * cell, cell, scale, style);
-      };
+      const aura = auraPainter(ctx, cell, scale, timeMs, fx, reduced, quality);
       drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       /** @param {import("@kit/grid").Point} p */
       const visibleFx = p => visible.has(Math.round(p.y) * width + Math.round(p.x));
@@ -160,13 +136,13 @@ export function createBoard(onResize) {
         const sprite = ITEM_SPRITES[it.kind];
         if (!sprite) continue;
         const epic = itemById(it.kind).rarity === "epic";
-        if (epic) drawEpic(it.x, it.y, cellHash(it.x, it.y), true, EPIC_GEAR.floorAura);
+        if (epic) aura.epic(it.x, it.y, cellHash(it.x, it.y), true, EPIC_GEAR.floorAura);
         drawItemShadow(ctx, it.x * cell, it.y * cell, cell);
         ctx.drawImage(spriteCanvas(sprite.rows, sprite.palette, scale), it.x * cell, it.y * cell);
         const rare = itemSparkle(itemById(it.kind).rarity);
         if (rare) drawStars(ctx, sparkleStars(rare, cellHash(it.x, it.y), timeMs, reduced), it.x * cell, it.y * cell, cell, scale);
         else if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
-        if (epic) drawEpic(it.x, it.y, cellHash(it.x, it.y), false, EPIC_GEAR.floorAura);
+        if (epic) aura.epic(it.x, it.y, cellHash(it.x, it.y), false, EPIC_GEAR.floorAura);
       }
       if (previousState && (state.seed !== previousState.seed || state.floor !== previousState.floor || state.turn < previousState.turn)) motions.clear();
       previousState = state;
@@ -194,35 +170,35 @@ export function createBoard(onResize) {
       for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
       for (const { m, actor } of foes) {
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
-        const aura = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
-        drawRank(m, true, aura);
+        const style = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
+        aura.rank(m, actor.figure, true, style);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         actor.draw();
         ctx.globalAlpha = 1;
-        drawRank(m, false, aura);
-        drawShiny(m);
+        aura.rank(m, actor.figure, false, style);
+        aura.shiny(m);
         if (m.facing) drawMirror(ctx, m, cell, scale);
         drawFoeState(ctx, m, cell, scale);
       }
       for (const { a, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 };
-        const epic = wearsEpic(a.equipment) && !isMighty(a) && !hasAura(a); // もうオーラのある仲間には重ねない
-        if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
-        drawRank(a, true);
+        const epic = wearsEpic(a.equipment) && !isMighty(a) && (!hasAura(a) || auraOf(rankOf(a.ivs)) !== null); // もう丸い光のある仲間には重ねない（SS の炎とは両方出す）
+        if (epic) aura.epic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
+        aura.rank(a, actor.figure, true);
         actor.ring(false);
         actor.draw();
         actor.ring(true);
-        drawRank(a, false);
-        if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
-        drawShiny(a);
+        aura.rank(a, actor.figure, false);
+        if (epic) aura.epic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
+        aura.shiny(a);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const heroEpic = wearsEpic(state.player.equipment);
       const step = fx?.offsets.player ?? { x: 0, y: 0 };
-      if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
+      if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
       player.draw();
-      if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
+      if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }

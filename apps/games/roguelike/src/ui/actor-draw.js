@@ -18,6 +18,7 @@ import { speciesById } from "../data/monsters.js";
 /** @typedef {import("../core/body.js").Body & { id?: number | "player", movedAt?: number, facing?: Dir, asleep?: boolean }} Unit */
 /** @typedef {Unit & { species: string, shiny?: boolean, nushi?: boolean, home?: import("@kit/grid").Point | null }} Monster */
 /** @typedef {"plain" | "outline"} HeroStyle */
+/** @typedef {{ rows: Pixmap, palette: Palette, left: number, top: number, dotX: number, dotY: number, foot: import("@kit/grid").Point, shadowSize: "small" | "medium" | "large", dot: number }} Figure 画面に置いた絵（オーラを重ねる基準）。dotX・dotY は絵の 1 ドット、dot は盤面の 1 ドット */
 
 /** @type {WeakMap<Pixmap, { palette: Palette, cell: number, outline: string, canvas: HTMLCanvasElement }[]>} */
 const heroCanvases = new WeakMap();
@@ -79,6 +80,8 @@ export function actorPainter(ctx, cell, timeMs, fx) {
     const anchors = { head: project(frame.anchors.head), hand: project(frame.anchors.hand), foot: project(frame.anchors.foot) };
     return {
       anchors,
+      /** @type {Figure} */
+      figure: { rows, palette, left, top, dotX, dotY, foot: anchors.foot, shadowSize, dot: scale },
       draw() {
         if (hero) {
           const outline = hero === "plain" ? "" : blink ? FX_COLORS.blink : HERO_LOOK.boardOutline;

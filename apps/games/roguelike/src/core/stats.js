@@ -111,6 +111,17 @@ export function rankOf(ivs) {
   return found ? found.rank : RANKS[RANKS.length - 1].rank;
 }
 
+/** @typedef {"ss"} AuraKind 専用のオーラの種類（見た目は data/ss-aura.js） */
+
+/**
+ * ランクに付く専用のオーラ。SS のときだけ付く（GD 191 章）。盤面・カード・図鑑の判定はこれだけを使う。
+ * @param {string | null} rank
+ * @returns {AuraKind | null}
+ */
+export function auraOf(rank) {
+  return rank === RANKS[0].rank ? "ss" : null;
+}
+
 /**
  * S ランク以上か（S と SS）。
  * @param {Readonly<Stats>} ivs

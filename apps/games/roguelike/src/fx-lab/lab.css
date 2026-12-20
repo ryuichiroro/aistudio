@@ -78,6 +78,7 @@ canvas { width:min(100cqw,calc(var(--aspect,1.5) * 100cqh)); height:auto; positi
 .hero-comparison figure { margin:0; min-width:0 }
 .hero-comparison canvas { position:static; display:block; width:auto; max-width:100%; margin:0 auto 4px; background:none }
 .hero-comparison:has(#hero-compare-gray:checked) canvas { filter:grayscale(1) }
+.aura-comparison [data-card] { display:flex; justify-content:center; padding:26px 0 10px; isolation:isolate }
 @media(max-width:480px) { .hero-comparison-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .sliders { display:grid; flex:1; gap:clamp(9px,1.65vh,24px); margin:7px 0 16px }
 .slider { display:grid; grid-template-columns:1fr auto; align-content:center; gap:6px; font-size:13px }

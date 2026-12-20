@@ -22,6 +22,7 @@ import { createStatusBar } from "./status-bar.js";
 import { createNameEntry } from "./name-entry.js";
 import { createBossBar } from "./foe-hp.js";
 import { createBoard } from "./board.js";
+import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog, createAllyCards } from "./allies.js";
@@ -199,7 +200,7 @@ export function createRenderer(root, handlers) {
     if (!last) return;
     const now = performance.now();
     const frame = fx.frame(now);
-    board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook);
+    board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook, quality);
     banner.style.display = frame.banner ? "block" : "none";
     if (frame.banner) {
       banner.textContent = frame.banner.text;
@@ -239,6 +240,7 @@ export function createRenderer(root, handlers) {
     draw(state, view) {
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
+        setSsAuraQuality(quality);
         fx.clear();
       }
       const now = performance.now();

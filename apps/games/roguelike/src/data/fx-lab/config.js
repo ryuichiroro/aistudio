@@ -4,6 +4,17 @@ import { SKILLS } from "../skills.js";
 import { DIRECTIONS } from "@kit/grid";
 
 export const STAGE = Object.freeze({ cell: 64, width: 960, height: 640, compareMargin: 2 });
+/** オーラ比較に並べる姿。iv は個体値（5 つとも同じ。省くと最小） @type {readonly Readonly<{ name: string, species: string, iv?: number, shiny?: boolean, nushi?: boolean, epic?: boolean }>[]} */
+export const AURA_SAMPLES = Object.freeze([
+  { name: "SS", species: "mokori", iv: 15 },
+  { name: "色違い", species: "mokori", shiny: true },
+  { name: "ぬし", species: "mokori", nushi: true },
+  { name: "エピック装備", species: "mokori", epic: true },
+  { name: "S", species: "mokori", iv: 13 },
+  { name: "SS＋色違い", species: "mokori", iv: 15, shiny: true },
+  { name: "SS＋ぬし", species: "mokori", iv: 15, nushi: true },
+  { name: "SS＋エピック", species: "mokori", iv: 15, epic: true },
+]);
 export const FRAME_MS = 1000 / 60;
 export const SAMPLE_RATIO = 0.47;
 export const NOTIFY_MS = 2400;
