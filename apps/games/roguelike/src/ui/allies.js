@@ -114,6 +114,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
 function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
+  el.dataset.choiceSound = "confirm";
   Object.assign(el.style, {
     display: "flex", alignItems: "center", gap: "6px", padding: ALLY_CARD.padding, lineHeight: ALLY_CARD.lineHeight, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
@@ -149,7 +150,13 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   tactic.title = TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name);
   tactic.style.flex = "none";
   icon.style.filter = cardGlow(a, ALLY_CARD.spriteScale);
-  el.append(withSparkle(icon, a.shiny ? "shiny" : null), body, tactic);
+  const select = document.createElement("div");
+  select.setAttribute("role", "button");
+  select.setAttribute("aria-label", monsterName(a));
+  select.tabIndex = 0;
+  Object.assign(select.style, { display: "flex", alignItems: "center", gap: "6px", flex: "1", minWidth: "0" });
+  select.append(withSparkle(icon, a.shiny ? "shiny" : null), body);
+  el.append(select, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;
 }
@@ -192,6 +199,7 @@ function skillChips(a, tooltip) {
  */
 function smallButton(label, onClick) {
   const b = button(label, onClick);
+  b.dataset.choiceSound = "cursor";
   Object.assign(b.style, { fontSize: "0.8em", padding: "1px 6px", borderRadius: `${THEME.radius}px` });
   b.addEventListener("click", (e) => e.stopPropagation());
   return b;
@@ -218,6 +226,7 @@ export function createOfferDialog(handlers) {
   Object.assign(buttons.style, { display: "flex", gap: "8px" });
   const accept = button(TEXT.offerAccept, () => handlers.onAnswer(true));
   const decline = button(TEXT.offerDecline, () => handlers.onAnswer(false));
+  decline.dataset.choiceSound = "cancel";
   const fuse = button(FUSE_TEXT.open, () => handlers.onFuse());
   buttons.append(accept, fuse, decline);
   element.append(title, info, note, buttons);

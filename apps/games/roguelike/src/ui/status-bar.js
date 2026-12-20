@@ -70,6 +70,8 @@ function label(content = "") {
 export function createStatusBar(onOpen, playTime) {
   const element = document.createElement("div");
   element.style.cursor = "pointer";
+  element.setAttribute("role", "button");
+  element.tabIndex = 0;
   element.addEventListener("click", (e) => { e.stopPropagation(); onOpen(); });
   const hero = document.createElement("div");
   Object.assign(hero.style, { display: "flex", alignItems: "center", gap: `${LAYOUT.gap * 1.5}px`, height: `${PANEL.heroLine}px`, whiteSpace: "nowrap" });

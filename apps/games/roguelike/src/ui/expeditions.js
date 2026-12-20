@@ -30,6 +30,7 @@ export function clearSummary(record) {
 function historyEntry(record) {
   const entry = document.createElement("details");
   const summary = document.createElement("summary");
+  summary.dataset.choiceSound = "cursor";
   summary.textContent = [new Date(record.at).toLocaleString("ja-JP"), clearSummary(record)[0]].join("　");
   summary.style.cursor = "pointer";
   const rows = [T.result(record.level, record.turns, record.seed),
@@ -91,6 +92,7 @@ export function createExpeditionPanel(flow, tooltip) {
       element.dataset.view = panel?.kind ?? "";
       if (!panel) return;
       const back = button(TEXT.sheetClose, flow.close);
+      back.dataset.choiceSound = "cancel";
       if (panel.kind === "history") {
         show(T.history, [line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.accent),
           ...(data.clears.length ? data.clears.map(historyEntry) : [line(T.noClears, THEME.muted)])], [back]);
@@ -106,10 +108,12 @@ export function createExpeditionPanel(flow, tooltip) {
         const cards = withBossMate(state).allies.map((ally) => {
           const registration = stockRegistration(data.stock, ally);
           const choose = button(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
-          choose.disabled = !("ivs" in registration);
+          choose.setAttribute("aria-disabled", String(!("ivs" in registration)));
           return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : [] });
         });
-        show(T.registerTitle, [line(T.registerHint, THEME.muted), grid(cards)], [button(T.skipRegister, flow.skipRegistration)]);
+        const skip = button(T.skipRegister, flow.skipRegistration);
+        skip.dataset.choiceSound = "cancel";
+        show(T.registerTitle, [line(T.registerHint, THEME.muted), grid(cards)], [skip]);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
         if (!ally) { show(T.register, [], [back]); return; }

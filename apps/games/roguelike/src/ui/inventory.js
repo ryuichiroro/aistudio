@@ -64,6 +64,8 @@ function slot(kind, index, count, tooltip, onUse) {
   const item = itemById(kind);
   const el = document.createElement("div");
   el.dataset.slot = String(index);
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
   Object.assign(el.style, {
     display: "flex", alignItems: "center", gap: "4px", padding: LAYOUT.slotPadding, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
@@ -83,7 +85,12 @@ function slot(kind, index, count, tooltip, onUse) {
     Object.assign(number.style, { flex: "none", marginLeft: "auto", color: THEME.accent });
     el.append(number);
   }
-  el.addEventListener("click", (e) => { e.stopPropagation(); onUse(index, e.clientX, e.clientY); });
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (e.detail) { onUse(index, e.clientX, e.clientY); return; }
+    const at = el.getBoundingClientRect();
+    onUse(index, at.left + at.width / 2, at.bottom);
+  });
   tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description));
   return el;
 }

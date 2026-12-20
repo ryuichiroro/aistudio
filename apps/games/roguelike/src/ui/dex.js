@@ -67,7 +67,7 @@ export function createDex(handlers) {
     const title = document.createElement("div");
     title.style.color = THEME.accent;
     title.textContent = DEX_TEXT.title;
-    head.append(title, button(DEX_TEXT.close, handlers.onClose));
+    head.append(title, button(DEX_TEXT.close, handlers.onClose, "cancel"));
     element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
   }
 
@@ -82,7 +82,7 @@ export function createDex(handlers) {
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
     for (const t of TABS) {
-      const b = button(DEX_TEXT.tabs[t], () => { tab = t; rerender(); });
+      const b = button(DEX_TEXT.tabs[t], () => { tab = t; rerender(); }, "cursor");
       if (t === tab) Object.assign(b.style, { borderColor: THEME.accent, color: THEME.accent });
       row.append(b);
     }
@@ -97,7 +97,7 @@ export function createDex(handlers) {
     const filters = document.createElement("div");
     Object.assign(filters.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
     for (const l of [null, ...LINEAGES.map((x) => x.id)]) {
-      const b = button(l === null ? DEX_TEXT.all : lineageById(l).name, () => { lineage = l; rerender(); });
+      const b = button(l === null ? DEX_TEXT.all : lineageById(l).name, () => { lineage = l; rerender(); }, "cursor");
       if (l === lineage) b.style.borderColor = THEME.accent;
       filters.append(b);
     }
@@ -124,9 +124,9 @@ export function createDex(handlers) {
     const e = dex.species[id];
     const top = document.createElement("div");
     Object.assign(top.style, { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" });
-    top.append(button(DEX_TEXT.back, () => { selected = null; rerender(); }));
+    top.append(button(DEX_TEXT.back, () => { selected = null; rerender(); }, "cancel"));
     for (const f of FORMS.filter((x) => (e?.seen[x] ?? 0) > 0)) {
-      const b = button(DEX_TEXT.forms[f], () => { form = f; rerender(); });
+      const b = button(DEX_TEXT.forms[f], () => { form = f; rerender(); }, "cursor");
       if (f === form) b.style.borderColor = THEME.accent;
       top.append(b);
     }

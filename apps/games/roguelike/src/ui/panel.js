@@ -44,6 +44,7 @@ export function createPanel(parts) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.tab = name;
+    b.dataset.choiceSound = "cursor";
     Object.assign(b.style, {
       flex: "1 1 0", minWidth: "0", height: `${PANEL.tabHeight}px`, padding: "0 2px", font: "inherit", fontSize: "0.9em", whiteSpace: "nowrap", overflow: "hidden",
       background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", touchAction: "manipulation",

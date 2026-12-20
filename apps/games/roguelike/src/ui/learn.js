@@ -59,6 +59,7 @@ export function createLearnDialog(handlers, tooltip) {
         return b;
       }));
       const skip = card(T.learnSkip, [], "button");
+      skip.dataset.choiceSound = "cancel";
       skip.style.textAlign = "center";
       skip.addEventListener("click", () => handlers.onLearn(null));
       const fresh = card(skillById(offer.skill).name, skillFacts(offer.skill, hero).lines, "div");
@@ -145,6 +146,7 @@ export function pickRows(state, pick, onPick, tooltip) {
   const rows = [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
   if (pick.kind === "skill") {
     const skip = card(CLASS_TEXT.skip, [], "button");
+    skip.dataset.choiceSound = "cancel";
     skip.style.textAlign = "center";
     skip.addEventListener("click", () => onPick(null));
     rows.push(skip);

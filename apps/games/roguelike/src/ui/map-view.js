@@ -109,24 +109,35 @@ export function createMapViews(board, handlers) {
     gap: "6px", background: THEME.overlay, cursor: "pointer", zIndex: "1",
   });
   mini.dataset.map = "mini";
+  mini.dataset.choiceSound = "confirm";
+  mini.setAttribute("role", "button");
+  mini.setAttribute("aria-label", TEXT.mapOpen);
+  mini.tabIndex = 0;
   mini.title = TEXT.mapOpen;
   fullBox.dataset.map = "full";
+  fullBox.dataset.choiceSound = "cancel";
   const title = document.createElement("div");
   title.style.color = THEME.accent;
   const fullCanvas = document.createElement("canvas");
+  fullCanvas.dataset.choiceSound = "cursor";
+  fullCanvas.setAttribute("role", "button");
+  fullCanvas.tabIndex = 0;
   fullCanvas.style.imageRendering = "pixelated";
   const frame = document.createElement("div"); // 拡大した地図を動かして見る枠
+  frame.dataset.choiceSound = "none";
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
   const close = document.createElement("button");
   close.type = "button";
+  close.dataset.choiceSound = "cancel";
   setKeyText(close, TEXT.mapClose);
   Object.assign(close.style, {
     font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "36px", cursor: "pointer",
   });
   const back = document.createElement("button"); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
   back.type = "button";
+  back.dataset.choiceSound = "cancel";
   back.textContent = PLAY_TEXT.mapBack;
   Object.assign(back.style, {
     position: "absolute", right: "4px", top: "4px", zIndex: "1", font: "inherit", color: THEME.text, background: THEME.panel,
@@ -177,22 +188,30 @@ export function createMapViews(board, handlers) {
     Object.assign(fullCanvas.style, { width: `${width * css}px`, height: `${height * css}px`, cursor: zoomed ? "zoom-out" : "zoom-in" });
     Object.assign(frame.style, { width: `${Math.min(width * css, Math.floor(room.width * MAP_VIEW.fullWidth))}px`, height: `${Math.min(height * css, Math.floor(room.height * MAP_VIEW.fullHeight))}px` });
     setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
+    fullCanvas.setAttribute("aria-label", zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
   };
   /** マウスで地図をつかんで動かす（指は枠のスクロールにまかせる） @type {{ x: number, y: number, left: number, top: number, moved: boolean } | null} */
   let drag = null;
-  frame.addEventListener("pointerdown", (e) => { drag = e.pointerType === "mouse" && zoomed ? { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop, moved: false } : null; });
+  frame.addEventListener("pointerdown", (e) => {
+    fullCanvas.dataset.choiceSound = "cursor";
+    drag = e.pointerType === "mouse" && zoomed ? { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop, moved: false } : null;
+  });
+  fullCanvas.addEventListener("keydown", () => { fullCanvas.dataset.choiceSound = "cursor"; drag = null; });
   frame.addEventListener("pointermove", (e) => {
     if (!drag || e.buttons === 0) return;
     const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
     if (Math.max(Math.abs(dx), Math.abs(dy)) > MAP_VIEW.dragPx) drag.moved = true;
-    if (drag.moved) frame.scrollTo(drag.left - dx, drag.top - dy);
+    if (drag.moved) {
+      fullCanvas.dataset.choiceSound = "none";
+      frame.scrollTo(drag.left - dx, drag.top - dy);
+    }
   });
   frame.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (drag?.moved) { drag = null; return; }
+    if (drag?.moved) { fullCanvas.dataset.choiceSound = "cursor"; drag = null; return; }
     if (e.target !== fullCanvas) return; // スクロールバー
     const rect = fullCanvas.getBoundingClientRect();
-    const [x, y] = [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height];
+    const [x, y] = e.detail === 0 ? [0.5, 0.5] : [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height];
     zoomed = !zoomed;
     drawFull();
     if (zoomed) frame.scrollTo(x * fullCanvas.offsetWidth - frame.clientWidth / 2, y * fullCanvas.offsetHeight - frame.clientHeight / 2); // 押した場所を真ん中に

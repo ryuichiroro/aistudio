@@ -68,6 +68,11 @@ export function createTouchPad(onInput) {
     width: `${TOUCH.buttonSize}px`, height: `${TOUCH.buttonSize}px`, fontFamily: "inherit", fontSize: "1.3em", padding: "0",
     color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.buttonRadius}px`, userSelect: "none",
   }));
+  const cells = TOUCH_PAD.flat();
+  pad.buttons.forEach((b, i) => {
+    b.dataset.choiceSound = "none";
+    b.addEventListener("click", (e) => { if (e.detail === 0) onInput(cells[i].input); });
+  });
   pad.element.style.gap = `${TOUCH.gap}px`;
   pad.subscribe(onInput);
   element.append(pad.element);

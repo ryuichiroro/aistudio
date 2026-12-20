@@ -11,11 +11,13 @@ export const DETAIL_SCALE = 6;
  * ボタンを作る。
  * @param {string} label
  * @param {() => void} onClick
+ * @param {"cursor" | "cancel" | "confirm"} [sound]
  * @returns {HTMLButtonElement}
  */
-export function button(label, onClick) {
+export function button(label, onClick, sound = "confirm") {
   const b = document.createElement("button");
   b.type = "button";
+  b.dataset.choiceSound = sound;
   b.textContent = label;
   Object.assign(b.style, {
     font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
@@ -62,6 +64,9 @@ export function dexGrid() {
  */
 export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
   const card = document.createElement("div");
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-disabled", String(!seen));
+  card.tabIndex = 0;
   Object.assign(card.style, {
     display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", padding: "6px 2px", fontSize: "0.85em", textAlign: "center",
     border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: seen ? "pointer" : "default",

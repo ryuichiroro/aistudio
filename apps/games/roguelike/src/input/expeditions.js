@@ -25,9 +25,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, onBossMate?: (mate: import("../core/monster.js").Ally) => void }} options onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void }} options onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -47,7 +47,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
 
   /** @param {Expeditions} next */
   function save(next) {
-    if (!store.save(next)) { notice = T.saveFailed; redraw(); return false; }
+    if (!store.save(next)) { select("blocked"); notice = T.saveFailed; redraw(); return false; }
     data = next;
     return true;
   }
@@ -57,12 +57,13 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
     const stored = store.load();
     const run = withBossMate(state());
     const next = registerStock(stored, run, id, replaceId);
-    if (next === stored) { data = stored; show(null); return; }
+    if (next === stored) { select("blocked"); data = stored; show(null); return; }
     if (!save(next)) return;
     const mate = run.bossMate;
     if (mate?.id === id) onBossMate?.(mate);
     const ally = run.allies.find((entry) => entry.id === id);
     clearNotice = ally?.stockId === undefined ? T.saved : T.updated;
+    select("confirm");
     show(null);
   }
 
@@ -74,7 +75,10 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
     /** @param {import("../data/keys.js").KeyAction} input */
     input(input) {
       if (input.type === "close") flow.close();
-      else if (input.type === "slot" && panel?.kind === "class" && CLASSES[input.index]) flow.depart(CLASSES[input.index].id);
+      else if (input.type === "slot" && panel?.kind === "class") {
+        const choice = CLASSES[input.index];
+        if (choice) flow.depart(choice.id); else select("blocked");
+      }
       else if (input.type === "confirm" && panel?.kind === "farewell") flow.farewell();
     },
     /** @param {number | null} time */
@@ -95,6 +99,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
       show({ kind });
     },
     close() {
+      select("cancel");
       if (panel?.kind === "details") show({ kind: "stock" });
       else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
       else if (panel?.kind === "class") show({ kind: "departure" });
@@ -103,7 +108,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
       else { begin = null; show(null); }
     },
     skipRegistration() {
-      if (panel?.kind === "register" || panel?.kind === "replace") show(null);
+      if (panel?.kind === "register" || panel?.kind === "replace") { select("cancel"); show(null); }
     },
     /** @param {Begin} start @returns {boolean} 同行者選びを開いたか */
     beforeNew(start) {
@@ -128,6 +133,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
       const next = releaseStock(stored, panel.id);
       if (next === stored) data = stored;
       else if (!save(next)) return;
+      select(next === stored ? "blocked" : "confirm");
       show({ kind: "stock" });
     },
     /** @param {number} id */
@@ -144,7 +150,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
         const moved = startWithStock(next, entry, role);
         return next === moved ? null : moved;
       } : undefined);
-      if (!started) { notice = T.cannotPlace; redraw(); return; }
+      if (!started) { select("blocked"); notice = T.cannotPlace; redraw(); return; }
+      select("confirm");
       begin = null;
       show(null);
     },
@@ -155,8 +162,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, onBossMate
       if (!ally) return;
       data = store.load();
       const registration = stockRegistration(data.stock, ally);
-      if (!("ivs" in registration)) return;
-      if (registration.kind === "available" && data.stock.length >= EXPEDITIONS.stockLimit) show({ kind: "replace", ally: id });
+      if (!("ivs" in registration)) { select("blocked"); return; }
+      if (registration.kind === "available" && data.stock.length >= EXPEDITIONS.stockLimit) { select("confirm"); show({ kind: "replace", ally: id }); }
       else register(id);
     },
     /** @param {number} id */

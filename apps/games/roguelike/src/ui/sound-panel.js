@@ -36,16 +36,17 @@ export function createSoundPanel(handlers) {
   const button = (label, onClick) => {
     const b = document.createElement("button");
     b.type = "button";
+    b.dataset.choiceSound = "cursor";
     b.textContent = label;
     Object.assign(b.style, {
       font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
       minWidth: `${TOUCH_SIZE}px`, minHeight: `${TOUCH_SIZE}px`, padding: "0 10px", cursor: "pointer", touchAction: "manipulation",
     });
-    b.addEventListener("click", onClick);
+    b.addEventListener("click", () => { if (b.getAttribute("aria-disabled") !== "true") onClick(); });
     return b;
   };
 
-  /** @type {Record<"bgm" | "se", { value: HTMLElement, mute: HTMLButtonElement }>} */
+  /** @type {Record<"bgm" | "se", { value: HTMLElement, mute: HTMLButtonElement, lower: HTMLButtonElement, raise: HTMLButtonElement }>} */
   const rows = /** @type {any} */ ({});
   for (const channel of /** @type {const} */ (["bgm", "se"])) {
     const row = document.createElement("div");
@@ -57,10 +58,11 @@ export function createSoundPanel(handlers) {
     Object.assign(value.style, { minWidth: "3.5em", textAlign: "center", color: THEME.text });
     const mute = button("", () => change((s) => toggleMute(s, channel)));
     mute.style.minWidth = "5em";
-    row.append(name, button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1))), value,
-      button(SOUND_TEXT.up, () => change((s) => stepVolume(s, channel, 1))), mute);
+    const lower = button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1)));
+    const raise = button(SOUND_TEXT.up, () => change((s) => stepVolume(s, channel, 1)));
+    row.append(name, lower, value, raise, mute);
     element.append(row);
-    rows[channel] = { value, mute };
+    rows[channel] = { value, mute, lower, raise };
   }
   const blurRow = document.createElement("div");
   Object.assign(blurRow.style, { display: "flex", alignItems: "center", gap: "8px" });
@@ -72,6 +74,7 @@ export function createSoundPanel(handlers) {
   blurRow.append(blurName, blur);
   element.append(blurRow, ...(handlers.extra ?? []));
   const close = button(SOUND_TEXT.close, handlers.onClose);
+  close.dataset.choiceSound = "cancel";
   close.style.alignSelf = "flex-end";
   element.append(close);
 
@@ -81,11 +84,13 @@ export function createSoundPanel(handlers) {
       current = s;
       element.style.display = open ? "flex" : "none";
       for (const channel of /** @type {const} */ (["bgm", "se"])) {
-        const { value, mute } = rows[channel];
+        const { value, mute, lower, raise } = rows[channel];
         value.textContent = SOUND_TEXT.percent(s[channel].volume);
         value.style.color = s[channel].muted ? THEME.muted : THEME.text;
         mute.textContent = s[channel].muted ? SOUND_TEXT.unmute : SOUND_TEXT.mute;
         mute.style.borderColor = s[channel].muted ? THEME.danger : THEME.border;
+        lower.setAttribute("aria-disabled", String(s[channel].volume <= 0));
+        raise.setAttribute("aria-disabled", String(s[channel].volume >= 1 && !s[channel].muted));
       }
       blur.textContent = (s.pauseOnBlur ?? true) ? SOUND_TEXT.on : SOUND_TEXT.off;
     },

@@ -22,6 +22,7 @@ import { fuseOptions } from "./fuse.js";
  * @property {(action: Action) => void} dispatch
  * @property {() => void} redraw
  * @property {() => void} closeMenus 盤面のメニューを閉じる
+ * @property {import("../ui/selection-sound.js").Select} [select] 選択操作の結果を描画側へ伝える
  */
 
 /**
@@ -30,6 +31,7 @@ import { fuseOptions } from "./fuse.js";
  */
 export function createCommands(ctx) {
   const { view } = ctx;
+  const select = ctx.select ?? (() => {});
   /** @returns {boolean} ステータス画面・比較画面・装備や使う相手選びが開いているか（その間はターンを進めない） */
   const overlayOpen = () => view.sheet !== null || view.compare !== null || view.equipPick !== null || view.givePick !== null || Boolean(view.fuse);
   /** @returns {boolean} 冒険中か */
@@ -40,7 +42,8 @@ export function createCommands(ctx) {
    * @param {UiCommand} cmd
    */
   function handleUi(cmd) {
-    if (!playing()) return;
+    if (!playing()) { select("blocked"); return; }
+    select(cmd.type === "back" || cmd.type === "giveUp" ? "cancel" : cmd.type === "allotPlan" || cmd.type === "fusePlan" ? "cursor" : "confirm");
     ctx.closeMenus();
     switch (cmd.type) {
       case "openSheet":
@@ -102,7 +105,7 @@ export function createCommands(ctx) {
         const { base: id, material: from, plan } = view.fuse ?? {};
         const base = id == null ? null : baseOf(ctx.state(), id);
         const material = from == null ? null : materialOf(ctx.state(), from);
-        if (!base || !material || id == null || from == null || !plan || !planReady(base, material, plan)) break; // まだ決められない
+        if (!base || !material || id == null || from == null || !plan || !planReady(base, material, plan)) { select("blocked"); break; }
         view.fuse = view.sheet = view.compare = null;
         if (id !== "offer") ctx.dispatch({ type: "fuse", base: id, material: from, plan });
         else if (from !== "offer") ctx.dispatch({ type: "recruit", accept: true, replace: from, plan });
@@ -142,7 +145,7 @@ export function createCommands(ctx) {
      * @param {boolean} accept
      */
     answer(accept) {
-      if (accept && !ctx.state().bossOffer && ctx.state().allies.length >= RECRUIT.maxAllies) { view.compare = { open: true }; ctx.redraw(); return; }
+      if (accept && !ctx.state().bossOffer && ctx.state().allies.length >= RECRUIT.maxAllies) { select("confirm"); view.compare = { open: true }; ctx.redraw(); return; }
       ctx.dispatch({ type: "recruit", accept });
     },
     /** 申し出に決定・閉じるのキーで答える（ほかのキーは何もしない） @param {KeyAction} input */
@@ -155,7 +158,8 @@ export function createCommands(ctx) {
      */
     chooseItem(index) {
       const kind = bagItemAt(ctx.state(), index);
-      if (!playing() || kind === undefined) return;
+      if (!playing() || kind === undefined) { select("blocked"); return; }
+      select("confirm");
       const effect = itemById(kind).effect;
       if (effect === "equip") { view.equipPick = index; ctx.redraw(); return; }
       if (isAimed(itemById(kind))) { view.aiming = index; view.skillAim = null; view.turning = false; ctx.redraw(); return; }
@@ -168,7 +172,8 @@ export function createCommands(ctx) {
      */
     chooseSkill(slot) {
       const s = ctx.state().player.skills[slot];
-      if (!playing() || !s || s.cd > 0) return;
+      if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
+      select("confirm");
       if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
       if (skillPicksFriend(s.id) && ctx.state().allies.length > 0) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
       ctx.dispatch({ type: "skill", slot });
@@ -181,15 +186,18 @@ export function createCommands(ctx) {
       if (view.fuse) {
         const option = view.fuse.plan ? undefined : fuseOptions(ctx.state(), view.fuse)[index];
         if (option && !option.disabled) handleUi({ type: "fusePick", id: option.id });
+        else select("blocked");
         return;
       }
       if (view.equipPick !== null && !view.givePick) {
         const target = index === 0 ? "player" : ctx.state().allies[index - 1]?.id;
         if (target !== undefined) handleUi({ type: "equipTo", target });
+        else select("blocked");
         return;
       }
       const option = view.givePick && giveView(ctx.state(), view.givePick)?.options[index];
       if (option && !option.disabled) handleUi({ type: "giveTo", target: option.target });
+      else if (view.givePick) select("blocked");
     },
     /**
      * 仲間の作戦を次のものに切り替える（GD 26.6）。id が null なら全員を、先頭の仲間の次の作戦にそろえる。
@@ -198,21 +206,23 @@ export function createCommands(ctx) {
     cycleTactic(id) {
       const state = ctx.state();
       const ally = id === null ? state.allies[0] : state.allies.find((a) => a.id === id);
-      if (!playing() || !ally) return;
+      if (!playing() || !ally) { select("blocked"); return; }
       ctx.dispatch({ type: "tactic", id, tactic: nextTactic(ally.tactic) });
     },
     /**
      * 向きだけ変える選択に入る・やめる（GD 35.4。ターンは使わない）。
      */
     toggleTurn() {
-      if (!playing()) return;
+      if (!playing()) { select("blocked"); return; }
       view.turning = !view.turning;
+      select(view.turning ? "confirm" : "cancel");
       view.aiming = view.skillAim = null;
       ctx.redraw();
     },
     /** 足元の画面を開く（アイテムか、加護の残った道しるべの上にいるときだけ。GD 26.2・59） */
     openFoot() {
-      if (!playing() || !hasFoot(ctx.state())) return;
+      if (!playing() || !hasFoot(ctx.state())) { select("blocked"); return; }
+      select("confirm");
       view.foot = openingFoot(ctx.state());
       ctx.redraw();
     },
@@ -223,7 +233,8 @@ export function createCommands(ctx) {
     chooseFoot(index) {
       const foot = view.foot;
       const option = foot && footOptions(ctx.state(), foot)[index];
-      if (!option || option.disabled) return;
+      if (!option || option.disabled) { select("blocked"); return; }
+      select(option.back || option.close ? "cancel" : "confirm");
       if (option.use) { view.foot = null; api.chooseItem(FOOT_INDEX); return; } // 足元のアイテムをその場で使う（GD 156 章）
       if (option.equip) view.equipPick = "foot"; // 足元の画面は残し、やめたら戻る（GD 78 章）
       else if (option.next) view.foot = { ...foot, step: option.next, cursor: 0 };
@@ -249,11 +260,16 @@ export function createCommands(ctx) {
       const foot = view.foot;
       if (!foot) return;
       const count = footOptions(ctx.state(), foot).length;
-      if (input.type === "move" && (input.dir === "n" || input.dir === "s")) view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
+      if (input.type === "move" && (input.dir === "n" || input.dir === "s")) {
+        view.foot = moveCursor(foot, count, input.dir === "n" ? -1 : 1);
+        select(view.foot.cursor === foot.cursor ? "blocked" : "cursor");
+      }
       else if (input.type === "confirm") { this.chooseFoot(foot.cursor); return; }
       else if (input.type === "slot") { this.chooseFoot(input.index); return; }
-      else if (input.type === "close") view.foot = ["swap", "revive"].includes(foot.step) ? backToMenu(ctx.state(), foot) : null;
-      else if (input.type === "foot") view.foot = null;
+      else if (input.type === "close" || input.type === "foot") {
+        view.foot = input.type === "close" && ["swap", "revive"].includes(foot.step) ? backToMenu(ctx.state(), foot) : null;
+        select("cancel");
+      }
       ctx.redraw();
     },
   };

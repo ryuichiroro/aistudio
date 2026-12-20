@@ -31,6 +31,7 @@ import { skillOpening } from "../core/skill-choice.js";
  * @property {() => boolean} aiming 投げる向き・スキルの向きを選んでいるか
  * @property {(cell: Point) => void} face クリックしたマスの方向を向く（GD 20 章）
  * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
+ * @property {import("../ui/selection-sound.js").Select} [select]
  */
 
 /**
@@ -82,7 +83,7 @@ export function createClicks(ctx) {
           onClick: () => ctx.input({ type: "skill", slot }),
         };
       }),
-      { label: BOARD_TEXT.menuBack, onClick: () => openSelf(left, top) },
+      { label: BOARD_TEXT.menuBack, sound: "cancel", onClick: () => openSelf(left, top) },
     ], left, top);
   };
 
@@ -96,6 +97,7 @@ export function createClicks(ctx) {
      * @param {Point} cell @param {number} left @param {number} top
      */
     board(cell, left, top) {
+      if (ctx.select && (ctx.screen.menu.isOpen() || ctx.screen.popup.isOpen())) ctx.select("cancel");
       ctx.screen.menu.close();
       ctx.screen.popup.close();
       if (walk) { stop(); return; }
@@ -105,15 +107,17 @@ export function createClicks(ctx) {
       if (ctx.aiming()) { // 投げる向き: クリックしたマスの方向
         const dir = directionTo(p, cell);
         if (dir) ctx.input({ type: "move", dir });
+        else ctx.select?.("blocked");
         return;
       }
       ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
+        ctx.select?.("confirm");
         openSelf(left, top);
         return;
       }
       const m = visibleMonsterAt(state, cell);
-      if (m) { ctx.screen.menu.open(state, m, left, top); return; }
+      if (m) { ctx.select?.("confirm"); ctx.screen.menu.open(state, m, left, top); return; }
       const dir = chebyshev(p, cell) === 1 ? directionTo(p, cell) : null;
       if (dir) { ctx.input({ type: "move", dir }); return; }
       const known = cell.x >= 0 && cell.y >= 0 && cell.x < state.map.width && cell.y < state.map.height && state.seen[toIndex(cell, state.map.width)] === 1;

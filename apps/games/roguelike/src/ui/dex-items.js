@@ -42,7 +42,7 @@ export function itemDetail(id, onBack) {
   const item = itemById(id);
   const sprite = ITEM_SPRITES[id];
   const top = document.createElement("div");
-  top.append(button(DEX_TEXT.back, onBack));
+  top.append(button(DEX_TEXT.back, onBack, "cancel"));
   const name = document.createElement("div");
   Object.assign(name.style, { fontSize: "1.2em", color: item.rarity ? RARITY_COLORS[item.rarity] : THEME.text });
   name.textContent = item.name;

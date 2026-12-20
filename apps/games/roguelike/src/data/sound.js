@@ -55,6 +55,9 @@ export const SFX = Object.freeze({
     { wave: "square", freq: 494, at: 220, duration: 280, volume: 0.28 }, { wave: "square", freq: 587, at: 260, duration: 300, volume: 0.28 },
   ]),
   menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
+  confirm: sfx([{ wave: "triangle", freq: 740, freqEnd: 1109, duration: 70, volume: 0.36 }]),
+  cancel: sfx([{ wave: "triangle", freq: 740, freqEnd: 370, duration: 72, volume: 0.33 }]),
+  blocked: sfx([{ wave: "square", freq: 220, freqEnd: 147, duration: 85, volume: 0.24 }]),
   bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
   evolve: sfx([ // 大ボスの進化: 地鳴りから駆け上がって、はじける
     { wave: "noise", freq: 200, freqEnd: 900, duration: 420, volume: 0.6 }, { wave: "square", freq: 82, freqEnd: 660, duration: 420, volume: 0.4 },
@@ -77,6 +80,8 @@ export const SFX = Object.freeze({
 });
 
 /** @typedef {keyof typeof SFX} SfxName */
+export const SELECTION_SFX = Object.freeze({ cursor: "menu", confirm: "confirm", cancel: "cancel", blocked: "blocked" });
+/** @typedef {keyof typeof SELECTION_SFX} SelectionSound */
 
 /** 効果音の鳴らし方: 同じ名前は 1 回の更新で max 回まで（大勢が動いても割れない） */
 export const SFX_LIMIT = Object.freeze({ maxSame: 2 });

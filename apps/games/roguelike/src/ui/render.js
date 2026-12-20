@@ -49,6 +49,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 /**
  * @typedef {object} Handlers
  * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
+ * @property {import("./selection-sound.js").Select} onSelect 選択結果の通知
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ
  * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
@@ -120,6 +121,7 @@ export function createRenderer(root, handlers) {
   board.element.append(boss.element, notes, effects.element, growth.element);
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
+    onSelect: handlers.onSelect,
     onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
   }, tooltip);
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）

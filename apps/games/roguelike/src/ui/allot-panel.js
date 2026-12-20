@@ -38,7 +38,7 @@ export function createAllotPanel(state, plan, onUi) {
   const actions = document.createElement("div");
   Object.assign(actions.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
   actions.append(
-    button(T.apply, ready, () => onUi({ type: "allotApply" })),
+    button(T.apply, ready, () => onUi({ type: "allotApply" }), "confirm"),
     button(T.auto, Object.keys(auto).length > 0, () => set(addAllot(plan, auto))),
   );
   el.append(title, note, grid, actions);
@@ -53,16 +53,17 @@ function text(content, color) {
   return el;
 }
 
-/** @param {string} label @param {boolean} enabled @param {() => void} onClick @returns {HTMLButtonElement} */
-function button(label, enabled, onClick) {
+/** @param {string} label @param {boolean} enabled @param {() => void} onClick @param {"cursor" | "confirm"} [sound] @returns {HTMLButtonElement} */
+function button(label, enabled, onClick, sound = "cursor") {
   const b = document.createElement("button");
   b.type = "button";
   b.textContent = label;
-  b.disabled = !enabled;
+  if (!enabled) b.setAttribute("aria-disabled", "true");
+  b.dataset.choiceSound = sound;
   Object.assign(b.style, {
     font: "inherit", color: enabled ? THEME.text : THEME.muted, background: "transparent", border: `1px solid ${enabled ? THEME.accent : THEME.border}`,
     borderRadius: `${THEME.radius}px`, padding: "4px 12px", minWidth: "44px", minHeight: "40px", cursor: enabled ? "pointer" : "default", touchAction: "manipulation",
   });
-  b.addEventListener("click", onClick);
+  b.addEventListener("click", () => { if (enabled) onClick(); });
   return b;
 }

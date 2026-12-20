@@ -75,8 +75,10 @@ export function createScreens(handlers) {
   retryButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onRetry(); });
   const giveUpButton = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
   giveUpButton.textContent = TEXT.giveUp;
+  giveUpButton.dataset.choiceSound = "cancel";
   giveUpButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onGiveUp(); });
   const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
+  log.dataset.choiceSound = "none";
   element.append(title, body, begin, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log);
   for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, begin, actions, register, progressStatus]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
@@ -91,6 +93,7 @@ export function createScreens(handlers) {
       element.style.display = shown ? "flex" : "none";
       element.dataset.screen = !shown ? "" : ended ? state.status : "title";
       asking = shown && view.retry;
+      element.dataset.choiceSound = asking ? "none" : "confirm";
       if (!shown) return;
       const clear = state.status === "cleared" ? progress.current : null;
       register.style.display = clear && progress.canRegister ? "inline-block" : "none";

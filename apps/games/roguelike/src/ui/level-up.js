@@ -28,6 +28,7 @@ export function createLevelUpDialog(handlers) {
   stats.style.whiteSpace = "pre-wrap";
   const close = document.createElement("button");
   close.type = "button";
+  close.dataset.choiceSound = "cancel";
   Object.assign(close.style, {
     font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
     position: "sticky", bottom: "0", flex: "none", // 小さい画面で中身を送っても、閉じるボタンは見えたまま

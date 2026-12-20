@@ -25,6 +25,7 @@ export function createAimHint(handlers) {
   text.style.whiteSpace = "pre-wrap";
   const cancel = document.createElement("button");
   cancel.type = "button";
+  cancel.dataset.choiceSound = "cancel";
   setKeyText(cancel, TEXT.cancel);
   Object.assign(cancel.style, {
     font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,

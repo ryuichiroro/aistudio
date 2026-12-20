@@ -14,6 +14,7 @@ import { SFX } from "../src/data/sound.js";
 import { cardGlow, drawCrown, isCrowned, isMighty } from "../src/ui/rank-aura.js";
 import { cardModel, withoutBuff } from "../src/ui/card-model.js";
 import { soundCues } from "../src/ui/sound-cues.js";
+import { actionSelection } from "../src/ui/selection-sound.js";
 import { fromAscii } from "./helpers.js";
 
 const ROOM = ["#######", "#@....#", "#.....#", "#######"];
@@ -93,7 +94,7 @@ test("レベルアップの選択: スキルとパッシブで違う音。枠が
   s.levelChoice = { level: 2, options: [{ kind: "skill", id: "needle" }, { kind: "passive", id: "harvest" }], pending: [] };
   const heard = (/** @type {typeof s} */ from, /** @type {import("../src/core/reduce.js").Action} */ action) => {
     const next = reduce(from, action);
-    return { next, names: soundCues(from, next, action, 1).map((c) => c.name) };
+    return { next, choice: actionSelection(from, next, action), names: soundCues(from, next, action, 1).map((c) => c.name) };
   };
   assert.deepEqual(heard(s, { type: "choose", index: 0 }).names, ["learn"]);
   assert.deepEqual(heard(s, { type: "choose", index: 1 }).names, ["passive"]);
@@ -101,9 +102,12 @@ test("レベルアップの選択: スキルとパッシブで違う音。枠が
   const full = copyState(s);
   full.player.skills = ["rockbreak", "shell", "whirl", "glare", "kinship", "rally"].map((id) => ({ id, cd: 0 }));
   const waiting = heard(full, { type: "choose", index: 0 });
-  assert.deepEqual(waiting.names, ["menu"]);
+  assert.equal(waiting.choice, "confirm");
+  assert.deepEqual(waiting.names, []);
   assert.deepEqual(heard(waiting.next, { type: "learn", forget: 0 }).names, ["learn"]);
-  assert.deepEqual(heard(waiting.next, { type: "learn", forget: null }).names, ["menu"]);
+  const declined = heard(waiting.next, { type: "learn", forget: null });
+  assert.equal(declined.choice, "cancel");
+  assert.deepEqual(declined.names, []);
   assert.ok(SFX.learn.length > 0 && SFX.passive.length > 0);
 });
 

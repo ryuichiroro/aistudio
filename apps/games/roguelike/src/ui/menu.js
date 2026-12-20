@@ -24,6 +24,7 @@ import { hasArea, skillArea, skillChoices } from "../core/skill-choice.js";
  * @property {(id: number) => void} onApproach 離れた相手に近づく
  * @property {(slot: number, dir: Dir | undefined) => void} onSkill スキルを使う（dir は向きの要るスキルだけ）
  * @property {(cells: Point[] | null) => void} onPreview 盤面にうっすら出す範囲（null で消す）
+ * @property {import("./selection-sound.js").Select} onSelect
  */
 
 /**
@@ -77,6 +78,7 @@ export function createMonsterMenu(handlers, tooltip) {
     const skill = button(BOARD_TEXT.menuSkill);
     skill.addEventListener("click", showSkills);
     const look = button(TEXT.menuExamine);
+    look.dataset.choiceSound = "cursor";
     const info = document.createElement("div");
     Object.assign(info.style, { whiteSpace: "pre", color: THEME.accent });
     look.addEventListener("click", () => { info.textContent = TEXT.examine(examine(m)).join("\n"); place(); });
@@ -105,9 +107,10 @@ export function createMonsterMenu(handlers, tooltip) {
       const area = hasArea(c.id) ? skillArea(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
       b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && area) handlers.onPreview(area); });
       b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && armed < 0) handlers.onPreview(null); });
-      b.addEventListener("click", () => {
-        if (pointer !== "mouse" && area && armed !== c.slot) { // 指: 1 回目は範囲を見せるだけ
+      b.addEventListener("click", (e) => {
+        if (e.detail !== 0 && pointer !== "mouse" && area && armed !== c.slot) { // 指: 1 回目は範囲を見せるだけ
           armed = c.slot;
+          if (c.ready) handlers.onSelect("cursor");
           handlers.onPreview(area);
           for (const r of rows) r.note.textContent = r.reason;
           if (c.ready) note.textContent = BOARD_TEXT.tapAgain;
@@ -120,6 +123,7 @@ export function createMonsterMenu(handlers, tooltip) {
       return { button: b, note, reason: note.textContent };
     });
     const back = button(BOARD_TEXT.menuBack);
+    back.dataset.choiceSound = "cancel";
     back.addEventListener("click", () => { tooltip.hide(); handlers.onPreview(null); armed = -1; showMain(); });
     const empty = document.createElement("div");
     empty.style.color = THEME.muted;

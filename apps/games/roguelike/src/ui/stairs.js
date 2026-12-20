@@ -37,7 +37,8 @@ export function createStairsDialog(handlers) {
     buttons.append(b);
     made.push(b);
   }
-  const [go] = made;
+  const [go, stay] = made;
+  stay.dataset.choiceSound = "cancel";
   element.append(title, buttons);
   return {
     element,

@@ -86,7 +86,7 @@ export function soundCues(prev, next, action, speed) {
 }
 
 /**
- * レベルアップの選択と、スキルの入れ替えに答えたときの音: 覚えた・身についた・まだ忘れるものを選ぶ / 覚えるのをやめた。
+ * スキルを覚えた・パッシブが身についたときの結果音。
  * @param {GameState} prev
  * @param {GameState} next
  * @param {Action} action
@@ -94,10 +94,10 @@ export function soundCues(prev, next, action, speed) {
  */
 function choiceSound(prev, next, action) {
   if (next === prev) return null;
-  if (action.type === "learn" && prev.skillOffer) return action.forget === null ? "menu" : "learn";
+  if (action.type === "learn" && prev.skillOffer) return action.forget === null ? null : "learn";
   const option = action.type === "choose" ? prev.levelChoice?.options[action.index] : undefined;
   if (!option) return null;
-  return option.kind === "passive" ? "passive" : next.skillOffer ? "menu" : "learn";
+  return option.kind === "passive" ? "passive" : next.skillOffer ? null : "learn";
 }
 
 /** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */

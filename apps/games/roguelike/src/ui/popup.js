@@ -2,7 +2,7 @@
 import { THEME, MENU_WIDTH } from "../data/view.js";
 import { createGlow } from "./glow.js";
 
-/** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean }} PopupItem */
+/** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean, sound?: import("../data/sound.js").SelectionSound }} PopupItem */
 
 /**
  * 盤面の上に重ねるメニューを作る。中のクリックは外へ伝えない（外のクリックで閉じる処理と分ける）。項目を選ぶと閉じてから onClick。
@@ -31,8 +31,8 @@ export function createPopupMenu(tooltip) {
         b.type = "button";
         b.textContent = item.label;
         const off = item.disabled ?? false;
-        if (item.tip) b.setAttribute("aria-disabled", String(off)); // 本当に押せなくすると、説明も出なくなる
-        else b.disabled = off;
+        b.setAttribute("aria-disabled", String(off));
+        if (item.sound) b.dataset.choiceSound = item.sound;
         Object.assign(b.style, {
           font: "inherit", textAlign: "left", color: off ? THEME.muted : THEME.text, background: "transparent",
           border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 8px", minHeight: "36px",

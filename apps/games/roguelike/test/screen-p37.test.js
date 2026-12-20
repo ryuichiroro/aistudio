@@ -89,6 +89,7 @@ class FakeElement {
     this.children = /** @type {unknown[]} */ ([]);
   }
   addEventListener() {}
+  setAttribute() {}
   append(/** @type {unknown[]} */ ...c) { this.children.push(...c); }
   replaceChildren(/** @type {unknown[]} */ ...c) { this.children = c; }
   getContext() { return { fillRect() {}, clearRect() {}, drawImage() {}, putImageData() {}, createImageData: (/** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }; }

@@ -31,8 +31,10 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   const cards = document.createElement("div");
   const size = MONSTER_CARD.compact;
   Object.assign(cards.style, { display: "flex", gap: "6px", flexWrap: "wrap", fontSize: size.font });
+  const decline = overlayButton(actions.skipLabel ?? CARD_TEXT.giveUp, actions.decline);
+  decline.dataset.choiceSound = "cancel";
   const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh,
-    action: overlayButton(actions.skipLabel ?? CARD_TEXT.giveUp, actions.decline) });
+    action: decline });
   main.style.flex = `1 1 ${size.freshMin}px`;
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });

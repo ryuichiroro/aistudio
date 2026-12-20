@@ -23,7 +23,10 @@ export function createHelp(handlers) {
   Object.assign(title.style, { color: THEME.accent, fontSize: "1.1em" });
   const tabs = row();
   const tabButtons = GUIDE_PAGES.map((p, i) => button(p.title, () => handlers.onPage(i)));
-  for (const b of tabButtons) Object.assign(b.style, { minHeight: "36px", padding: "0 10px" });
+  for (const b of tabButtons) {
+    b.dataset.choiceSound = "cursor";
+    Object.assign(b.style, { minHeight: "36px", padding: "0 10px" });
+  }
   tabs.append(...tabButtons);
   const body = document.createElement("div");
   Object.assign(body.style, { flex: "1 1 0", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px" });
@@ -31,9 +34,11 @@ export function createHelp(handlers) {
   setKeyText(note, GUIDE_TEXT.again);
   Object.assign(note.style, { color: THEME.muted, fontSize: "0.85em" });
   const foot = row();
-  const prev = button(GUIDE_TEXT.prev, () => handlers.onPage(page - 1));
-  const next = button(GUIDE_TEXT.next, () => handlers.onPage(page + 1));
+  const prev = button(GUIDE_TEXT.prev, () => { if (page > 0) handlers.onPage(page - 1); });
+  const next = button(GUIDE_TEXT.next, () => { if (page < GUIDE_PAGES.length - 1) handlers.onPage(page + 1); });
   const close = button(GUIDE_TEXT.close, () => handlers.onPage(null));
+  prev.dataset.choiceSound = next.dataset.choiceSound = "cursor";
+  close.dataset.choiceSound = "cancel";
   close.style.marginLeft = "auto";
   foot.append(prev, next, close);
   element.append(title, tabs, body, note, foot);
@@ -79,7 +84,7 @@ function button(label, onClick) {
 
 /** @param {HTMLButtonElement} b @param {boolean} on 押せるか */
 function enable(b, on) {
-  b.disabled = !on;
+  b.setAttribute("aria-disabled", String(!on));
   Object.assign(b.style, { color: on ? THEME.text : THEME.muted, cursor: on ? "pointer" : "default" });
 }
 

@@ -40,7 +40,7 @@ export function createSkillBar(onInput, tooltip) {
       height: `${TOUCH.toolbarHeight}px`, padding: "0 1px", font: "inherit", lineHeight: "1.1", color: THEME.text, background: THEME.panel,
       border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
     });
-    button.addEventListener("click", () => onInput({ type: "skill", slot }));
+    button.addEventListener("click", () => { if (button.getAttribute("aria-disabled") !== "true") onInput({ type: "skill", slot }); });
     tips.push({ tip: TEXT.skillEmptyTip });
     tooltip.attach(button, () => plainText(tips[slot].tip, keysShown(element)));
     element.append(button);
@@ -61,6 +61,7 @@ export function createSkillBar(onInput, tooltip) {
         const s = skills[slot];
         const skill = s && skillById(s.id);
         const ready = s !== undefined && s.cd === 0;
+        button.setAttribute("aria-disabled", String(!ready));
         name.textContent = skill ? skill.name : "";
         setKeyText(keyLabel, !s ? "" : s.cd > 0 ? `{${SKILL_KEY_LABELS[slot]} }${TEXT.skillCooldown(s.cd)}` : `{${SKILL_KEY_LABELS[slot]}}`);
         keyLabel.style.color = s && s.cd > 0 ? THEME.danger : THEME.muted;

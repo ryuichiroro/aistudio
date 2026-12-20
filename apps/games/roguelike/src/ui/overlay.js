@@ -70,7 +70,11 @@ export function createOverlay(onUi, tooltip) {
     head.textContent = title;
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
-    row.append(...buttons.map(([label, cmd]) => button(label, () => onUi(cmd))));
+    row.append(...buttons.map(([label, cmd]) => {
+      const b = button(label, () => onUi(cmd));
+      if (cmd.type === "back") b.dataset.choiceSound = "cancel";
+      return b;
+    }));
     element.replaceChildren(...(title ? [head] : []), ...body, ...(buttons.length > 0 ? [row] : []));
     element.style.width = width;
     element.style.display = "flex";
@@ -86,8 +90,8 @@ export function createOverlay(onUi, tooltip) {
     const column = document.createElement("div");
     Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px" });
     column.append(...options.map((o, i) => {
-      const b = button(`{${i + 1}. }${o.label}`, () => onUi({ type, target: o.target }));
-      b.disabled = o.disabled;
+      const b = button(`{${i + 1}. }${o.label}`, () => { if (!o.disabled) onUi({ type, target: o.target }); });
+      if (o.disabled) b.setAttribute("aria-disabled", "true");
       Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.muted, cursor: "default" } : {}) });
       if (o.extra) b.append(o.extra);
       return b;

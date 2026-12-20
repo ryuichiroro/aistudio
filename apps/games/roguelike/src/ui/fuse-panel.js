@@ -33,7 +33,7 @@ export function fusePanel(state, view, onUi, tooltip) {
     const known = base ?? material;
     if (!known) return null;
     const list = box({ display: "flex", flexDirection: "column", gap: "8px" });
-    list.append(...fuseOptions(state, view).map((o, i) => choice(`{${i + 1}. }${o.label}`, false, () => onUi({ type: "fusePick", id: o.id }), o.disabled)));
+    list.append(...fuseOptions(state, view).map((o, i) => choice(`{${i + 1}. }${o.label}`, false, () => onUi({ type: "fusePick", id: o.id }), o.disabled, "confirm")));
     return { title: base ? FUSE_TEXT.pickMaterial(monsterName(known)) : FUSE_TEXT.pickBase(monsterName(known)), body: [small(FUSE_TEXT.pickNote), list], confirm: null };
   }
   const plan = view.plan;
@@ -89,18 +89,19 @@ function section(head, items, none) {
   return el;
 }
 
-/** 押して選ぶボタン（選んでいるものは枠を目立たせる） @param {string} label @param {boolean} picked @param {() => void} onClick @param {boolean} [disabled] @returns {HTMLButtonElement} */
-function choice(label, picked, onClick, disabled = false) {
+/** 押して選ぶボタン（選んでいるものは枠を目立たせる） @param {string} label @param {boolean} picked @param {() => void} onClick @param {boolean} [disabled] @param {"cursor" | "confirm"} [sound] @returns {HTMLButtonElement} */
+function choice(label, picked, onClick, disabled = false, sound = "cursor") {
   const b = document.createElement("button");
   b.type = "button";
-  b.disabled = disabled;
+  if (disabled) b.setAttribute("aria-disabled", "true");
+  b.dataset.choiceSound = sound;
   b.setAttribute("aria-pressed", String(picked));
   setKeyText(b, label);
   Object.assign(b.style, {
     font: "inherit", textAlign: "left", background: "transparent", padding: "6px 10px", minHeight: "36px", borderRadius: `${THEME.radius}px`,
     color: disabled ? THEME.muted : picked ? FUSE_COLORS.picked : THEME.text, border: `1px solid ${picked ? FUSE_COLORS.picked : THEME.border}`, cursor: disabled ? "default" : "pointer",
   });
-  b.addEventListener("click", onClick);
+  b.addEventListener("click", () => { if (!disabled) onClick(); });
   return b;
 }
 

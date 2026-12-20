@@ -48,6 +48,8 @@ export function createFootDialog(handlers) {
       buttons.replaceChildren(...options.map((o, i) => {
         const b = document.createElement("button");
         b.type = "button";
+        if (o.disabled) b.setAttribute("aria-disabled", "true");
+        if (o.back || o.close) b.dataset.choiceSound = "cancel";
         setKeyText(b, TEXT.footOption(i, o.label));
         const current = i === foot.cursor;
         Object.assign(b.style, {

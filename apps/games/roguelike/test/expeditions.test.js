@@ -220,15 +220,18 @@ test("復帰で冒険IDを保ち、旧データは図鑑と途中セーブを独
 test("クリア結果の確定、見送り、出発前のクラス選びが画面の操作を通って保存・開始につながる", () => {
   const state = victory();
   const store = createExpeditionStore(memory());
-  const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true });
+  const sounds = [];
+  const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true, select: sound => sounds.push(sound) });
   flow.cleared(20);
   flow.cleared(20);
   flow.open("register");
   flow.skipRegistration();
+  assert.deepEqual(sounds.splice(0), ["cancel"]);
   assert.equal(store.load().clears.length, 1);
   assert.equal(store.load().stock.length, 0);
   flow.open("register");
   flow.pickRegistration(state.allies[0].id);
+  assert.deepEqual(sounds.splice(0), ["confirm"]);
   assert.equal(store.load().stock.length, 1);
   assert.equal(flow.view().canRegister, false);
   /** @type {import("../src/core/reduce.js").GameState | null} */
@@ -236,15 +239,20 @@ test("クリア結果の確定、見送り、出発前のクラス選びが画�
   assert.equal(flow.beforeNew((prepare) => { const fresh = createGame(16); started = prepare ? prepare(fresh) : fresh; return started !== null; }), true);
   flow.pickDeparture(store.load().stock[0].id);
   assert.equal(started, null);
+  flow.input({ type: "slot", index: 99 });
+  assert.deepEqual(sounds.splice(0), ["blocked"]);
   flow.input({ type: "slot", index: 2 });
+  assert.deepEqual(sounds.splice(0), ["confirm"]);
   assert.equal(/** @type {import("../src/core/reduce.js").GameState | null} */ (started)?.allies[0].role, "support");
   flow.open("stock");
   flow.inspect(store.load().stock[0].id);
   flow.askFarewell();
   flow.close();
+  assert.deepEqual(sounds.splice(0), ["cancel"]);
   assert.equal(store.load().stock.length, 1);
   flow.askFarewell();
-  flow.farewell();
+  flow.input({ type: "confirm" });
+  assert.deepEqual(sounds.splice(0), ["confirm"]);
   assert.equal(store.load().stock.length, 0);
   assert.equal(store.load().clears.length, 1);
 });

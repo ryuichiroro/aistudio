@@ -1,10 +1,11 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, shouldPause, watchPage } from "@kit/sound";
-import { MUSIC_FADE_MS, SFX } from "../data/sound.js";
+import { MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
+import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -24,7 +25,6 @@ export function createGameSound(root, handlers) {
   let seen = null;
   /** @type {MusicChoice} */
   let current = null;
-  let menuKey = "";
   let panelOpen = false;
   /** 出来事の曲が流れている間のタイマー（終わったら current に戻す） @type {ReturnType<typeof setTimeout> | null} */
   let eventTimer = null;
@@ -34,7 +34,9 @@ export function createGameSound(root, handlers) {
   watchPage((next) => { page = next; applyPause(); }); // 見えない・フォーカスが外れたら止め、戻ったら続きから（GD 14.1）
 
   const unlock = () => engine.unlock();
-  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, unlock, { capture: true });
+  for (const type of ["pointerdown", "pointerup", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
+  const selection = createSelectionFeedback(kind => engine.playEffect(SFX[SELECTION_SFX[kind]]));
+  bindSelectionSounds(root, selection);
 
   const panel = createSoundPanel({
     onChange(next) {
@@ -42,7 +44,6 @@ export function createGameSound(root, handlers) {
       store.save(next);
       engine.setSettings(next);
       applyPause();
-      engine.playEffect(SFX.menu);
       panel.update(settings, panelOpen);
     },
     onClose: handlers.onClose,
@@ -66,6 +67,7 @@ export function createGameSound(root, handlers) {
   };
 
   return {
+    selection,
     /**
      * reduce の前後で効果音を鳴らす。仲間を食べたら不気味な曲を 1 周流す（GD 48.1）。speed は早送りの倍率。
      * @param {GameState} prev @param {GameState} next @param {Action} action @param {number} speed
@@ -75,20 +77,18 @@ export function createGameSound(root, handlers) {
       if (isMeal(prev, next, action)) playEvent(EVENT_SONGS.darkMeal);
     },
     /**
-     * 描き直すたびに呼ぶ: BGM の切り替え、画面（持ち物・仲間・地図・ステータス・設定）の開閉の音、設定画面の表示。
+     * 描き直すたびに BGM の切り替えと設定画面の表示を更新する。
      * @param {GameState} state
      * @param {boolean} playing 冒険の画面か
-     * @param {string} menus 開いている画面を表す文字列（変わったら開閉の音）
      * @param {boolean} soundOpen 設定画面を出すか
      */
-    update(state, playing, menus, soundOpen) {
+    update(state, playing, soundOpen) {
       const choice = chooseMusic(seen, state, playing, current);
       seen = state;
       if (choice) {
         current = choice;
         if (choice.kind !== "stop" || eventTimer === null) playCurrent(); // 食べて倒れたときは、不気味な曲が終わってから止める
       }
-      if (menus !== menuKey) { if (menuKey !== "") engine.playEffect(SFX.menu); menuKey = menus; }
       panelOpen = soundOpen;
       panel.update(settings, soundOpen);
     },

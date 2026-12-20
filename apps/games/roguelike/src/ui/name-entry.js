@@ -58,6 +58,7 @@ export function createNameEntry(handlers) {
   }
   for (const { id, name, sprite } of HERO_CHOICES) {
     const option = button("", () => choose(id), THEME.border);
+    option.dataset.choiceSound = "cursor";
     option.value = id;
     Object.assign(option.style, { padding: "6px 0", fontSize: "14px", borderWidth: "2px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
@@ -68,14 +69,16 @@ export function createNameEntry(handlers) {
   const submit = () => { input.blur(); handlers.onName(input.value, selected); };
   const cancel = () => { input.blur(); handlers.onName(null); };
   const ok = button(NAME_TEXT.ok, submit, THEME.accent);
-  row.append(ok, button(NAME_TEXT.cancel, cancel, THEME.border));
+  const back = button(NAME_TEXT.cancel, cancel, THEME.border);
+  back.dataset.choiceSound = "cancel";
+  row.append(ok, back);
   element.append(title, choices, input, note, discard, row);
   element.addEventListener("click", (e) => e.stopPropagation());
   element.addEventListener("keydown", (e) => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return; // 変換中
-    if (e.key === "Escape") { e.preventDefault(); cancel(); }
-    else if (e.key === "Enter" && e.target === input) { e.preventDefault(); if (!e.repeat) submit(); }
+    if (e.key === "Escape") { e.preventDefault(); back.click(); }
+    else if (e.key === "Enter" && e.target === input) { e.preventDefault(); if (!e.repeat) ok.click(); }
   });
 
   let open = false;
