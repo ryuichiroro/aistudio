@@ -42,17 +42,11 @@ export function createExpeditionPanel(flow, tooltip, select) {
   const dialog = document.createElement("section");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
-  dialog.dataset.choiceSound = "none"; // 枠の中の余白では音を鳴らさない
   Object.assign(dialog.style, { boxSizing: "border-box", width: "min(94vw, 840px)", maxHeight: "92dvh", overflowY: "auto",
     padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
-  let outsideCloses = false; // 枠の外を押して閉じられる画面か（実績だけ）
-  let pressedOutside = false; // 枠の中から外へなぞって離したときは閉じない
-  element.addEventListener("pointerdown", (event) => { pressedOutside = event.target === element; });
-  element.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (outsideCloses && pressedOutside && event.target === element) flow.close();
-  });
+  element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
+  element.addEventListener("click", (event) => event.stopPropagation());
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
   element.style.outline = "none";
   /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
@@ -87,8 +81,6 @@ export function createExpeditionPanel(flow, tooltip, select) {
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       pick = null;
-      outsideCloses = panel?.kind === "achievements";
-      element.dataset.choiceSound = outsideCloses ? "cancel" : "none";
       if (!panel) return;
       const closeButton = () => {
         const b = button(TEXT.sheetClose, flow.close);

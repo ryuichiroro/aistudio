@@ -15,6 +15,7 @@ import { GUIDE_STORE } from "./data/guide.js";
 import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
+import { bindOutsideClose, closesOutside } from "./input/outside.js";
 import { createTips } from "./input/tips.js";
 import { createGameSound } from "./ui/sound.js";
 import { actionSelection } from "./ui/selection-sound.js";
@@ -324,6 +325,7 @@ function handleInput(input) {
   }
 }
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
+bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });
 document.addEventListener("click", () => { if (screen.menu.isOpen() || screen.popup.isOpen()) sound.selection.suggest("cancel"); closeMenus(); });
 redraw();
 root.dataset.ready = "true";
