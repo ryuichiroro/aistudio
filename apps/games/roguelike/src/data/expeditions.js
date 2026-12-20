@@ -1,5 +1,5 @@
-// クリア記録とモンスターのストック（GD 12.2）。departSlots は出発時に連れて行ける数（実績で増える。data/achievements.js）。
-export const EXPEDITIONS = Object.freeze({ key: "aistudio.roguelike.expeditions", version: 1, stockLimit: 10, startLevel: 1, departSlots: 1 });
+// クリア記録とモンスターのストック（GD 12.2）。ivGain はクリア後の更新 1 回で、ストックの個体値が能力ごとに上がる上限。departSlots は出発時に連れて行ける数（実績で増える。data/achievements.js）。
+export const EXPEDITIONS = Object.freeze({ key: "aistudio.roguelike.expeditions", version: 1, stockLimit: 10, startLevel: 1, ivGain: 2, departSlots: 1 });
 
 const register = "仲間をストックに入れる";
 export const EXPEDITION_TEXT = Object.freeze({
@@ -12,6 +12,10 @@ export const EXPEDITION_TEXT = Object.freeze({
   registerTitle: "残しておきたい仲間を1体選ぶ",
   /** @param {number} level */
   registerHint: (level) => `新しく登録する仲間は、加入時の個体値とLv${level}の状態で連れて行けます。`,
+  /** @param {string} gains */
+  updateNote: (gains) => `ストックに残る個体値: ${gains}（1 回の更新で各能力 +${EXPEDITIONS.ivGain} まで）`,
+  /** @param {string} label @param {number} before @param {number} after */
+  ivGain: (label, before, after) => `${label} ${before} → ${after}`,
   registerUnknownIvs: "仲間になった時点の個体値の記録がないため、今回は登録できません。",
   skipRegister: "入れずに戻る",
   replaceYes: "入れ替える",

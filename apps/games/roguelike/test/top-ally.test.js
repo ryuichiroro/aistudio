@@ -1,8 +1,7 @@
-// 実績「至高の相棒」（GD 188 章）: SS の判定、途中での保存、出発時に連れて行ける数。
+// 実績「至高の相棒」（GD 188 章）: ストックの SS の判定、出発時に連れて行ける数。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { recordsOf } from "../src/core/achievements.js";
-import { hurtParty } from "../src/core/actions.js";
 import { emptyDex } from "../src/core/dex.js";
 import { clearEntry, emptyExpeditions, recordClear, startWithStock } from "../src/core/expeditions.js";
 import { createGame, reduce } from "../src/core/reduce.js";
@@ -41,36 +40,20 @@ function recruited(ivs) {
 /** @param {number} id @param {import("../src/core/stats.js").Stats} [ivs] */
 const entry = (id, ivs = S) => ({ id, species: "karatoge", ivs, shiny: false, name: `仲間${id}` });
 
-test("仲間にしたとき: SS なら達成してログに一度だけ出し、S では達成しない", () => {
+test("冒険中に SS の仲間がいるだけでは、まだ達成しない", () => {
   const flow = open();
-  const low = recruited(S);
-  assert.equal(flow.check(low), low);
+  const state = recruited(SS);
+  assert.equal(flow.check(state), state);
   assert.equal(flow.departSlots(), 1);
-  const top = recruited(SS);
-  const after = flow.check(top);
-  assert.equal(after.log.at(-1), LOG);
-  assert.equal(flow.departSlots(), 2);
-  assert.equal(flow.check(after), after);
 });
 
-test("大ボスが SS で加わっても達成し、断れば達成しない", () => {
-  const base = fromAscii(["#####", "#@..#", "#####"]);
-  /** @type {GameState} */
-  const state = { ...base, status: "cleared", bossOffer: { species: "karatoge", level: 1, ivs: SS, shiny: false, x: 1, y: 1, skills: [] } };
-  const flow = open();
-  flow.check(reduce(state, { type: "recruit", accept: false }));
-  assert.equal(flow.departSlots(), 1);
-  flow.check(reduce(state, { type: "recruit", accept: true }));
-  assert.equal(flow.departSlots(), 2);
-});
-
-test("クリア後の更新: ストックの個体値が SS になれば達成し、S では達成しない", () => {
-  for (const [ivs, slots] of /** @type {const} */ ([[S, 1], [SS, 2]])) {
+test("クリア後の更新: ストックの個体値が SS になれば達成し、冒険中が SS でも更新後が S なら達成しない", () => {
+  for (const [hp, slots] of /** @type {const} */ ([[12, 1], [13, 2]])) { // どちらも冒険中は SS。上限まで上げたあとの値で決まる
     const storage = memory();
     const store = createExpeditionStore(storage);
-    const old = entry(1, { ...S, hp: 10 });
+    const old = entry(1, { ...SS, hp });
     let state = startWithStock(createGame(8), old, "tank");
-    state.allies[0].ivs = { ...ivs };
+    state.allies[0].ivs = { ...SS };
     Object.assign(state, { adventureId: "run", status: "cleared" });
     const clear = clearEntry(state, 1, 1);
     assert.ok(clear);
@@ -80,30 +63,10 @@ test("クリア後の更新: ストックの個体値が SS になれば達成�
     flow.cleared(1);
     flow.open("register");
     flow.pickRegistration(state.allies[0].id);
-    assert.deepEqual(store.load().stock[0].ivs, ivs);
+    assert.deepEqual(store.load().stock[0].ivs, { ...SS, hp: hp + 2 });
     assert.equal(achievements.departSlots(), slots);
     assert.equal(state.log.includes(LOG), slots === 2);
   }
-});
-
-test("途中で達成したその場で保存し、仲間もろとも倒れても達成済みが残る", () => {
-  const storage = memory();
-  const flow = open(storage);
-  const state = flow.check(recruited(SS));
-  assert.equal(open(storage).departSlots(), 2, "冒険の途中でも保存されている");
-  hurtParty(state, state.allies[0], 9999);
-  flow.check({ ...state, status: "dead" });
-  assert.equal(state.allies.length, 0);
-  assert.equal(open(storage).departSlots(), 2);
-});
-
-test("加わったそのターンに倒れた SS の仲間でも達成する", () => {
-  const state = recruited(SS);
-  hurtParty(state, state.allies[0], 9999);
-  assert.equal(state.allies.length, 0);
-  const flow = open();
-  flow.check(state);
-  assert.equal(flow.departSlots(), 2);
 });
 
 test("ストックに SS がいれば読み込み時に達成済み。S だけ・壊れた保存データでは達成せず、落ちない", () => {

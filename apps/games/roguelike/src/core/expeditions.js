@@ -14,7 +14,6 @@ import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
 import { nextAllyPick, trimSkills } from "./ally-class.js";
 import { expForNext } from "./progress.js";
-import { ivTotal } from "./stats.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -71,6 +70,16 @@ export function stockIvs(ally) {
 }
 
 /**
+ * クリア後の更新でストックに残す個体値: 冒険中に伸びた分を、能力ごとに EXPEDITIONS.ivGain まで足す。下がった能力は元のまま（GD 12.2）。
+ * @param {Stats} stored ストックの今の値 @param {Stats} grown 冒険を終えたときの値 @returns {Stats}
+ */
+export function updatedIvs(stored, grown) {
+  const ivs = { ...stored };
+  for (const key of STAT_KEYS) ivs[key] = Math.max(stored[key], Math.min(grown[key], stored[key] + EXPEDITIONS.ivGain));
+  return ivs;
+}
+
+/**
  * クリア時の登録・更新の可否と、保存できる個体値を返す。
  * @param {readonly StockEntry[]} stock @param {Ally} ally
  * @returns {{ kind: "alreadyStocked" } | { kind: "unknownIvs" } | { kind: "available", ivs: Stats } | { kind: "update", id: number, ivs: Stats }}
@@ -78,8 +87,9 @@ export function stockIvs(ally) {
 export function stockRegistration(stock, ally) {
   if (ally.stockId !== undefined) {
     const original = stock.find((entry) => entry.id === ally.stockId);
-    if (original && validIvs(ally.ivs) && ivTotal(ally.ivs) > ivTotal(original.ivs)) {
-      return { kind: "update", id: original.id, ivs: ally.ivs };
+    if (original && validIvs(ally.ivs)) {
+      const ivs = updatedIvs(original.ivs, ally.ivs);
+      if (STAT_KEYS.some((key) => ivs[key] > original.ivs[key])) return { kind: "update", id: original.id, ivs };
     }
     return { kind: "alreadyStocked" };
   }

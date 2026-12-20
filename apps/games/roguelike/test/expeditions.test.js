@@ -11,7 +11,7 @@ import { fusedAlly } from "../src/core/fuse.js";
 import { bringBack } from "../src/core/revive.js";
 import { initialSkills } from "../src/core/skills.js";
 import { isSavedGame, resumeChoices } from "../src/core/save.js";
-import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockAlly, stockIvs, stockRegistration } from "../src/core/expeditions.js";
+import { bossesCleared, clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, startWithStock, stockAlly, stockIvs, stockRegistration, updatedIvs } from "../src/core/expeditions.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 import { DEX_STORE } from "../src/data/dex.js";
 import { EXPEDITIONS, EXPEDITION_TEXT } from "../src/data/expeditions.js";
@@ -121,7 +121,7 @@ test("持ち出して育てた仲間が倒れても、保存済みストック�
   assert.deepEqual(startWithStock(createGame(9), store.load().stock[0], "attacker").allies[0].ivs, ivs);
 });
 
-test("ストック由来の仲間は合計個体値が同じか低ければ選べず、見送ってもLv1と個体値を保つ", () => {
+test("ストック由来の仲間は、どの個体値も上がっていなければ選べず、見送ってもLv1と個体値を保つ", () => {
   const first = victory();
   const [recruit] = first.allies;
   assert.equal(stockRegistration([], recruit).kind, "available");
@@ -132,9 +132,7 @@ test("ストック由来の仲間は合計個体値が同じか低ければ選�
   const state = startWithStock(createGame(8), entry, "tank");
   const [ally] = state.allies;
   assert.equal(ally.stockId, entry.id);
-  ally.ivs.atk += 1;
-  ally.ivs.def -= 1;
-  assert.equal(stockRegistration([entry], ally).kind, "alreadyStocked", "配分が変わっても合計が同じなら更新できない");
+  assert.equal(stockRegistration([entry], ally).kind, "alreadyStocked");
   ally.level = 12;
   ally.ivs.def -= 1;
   assert.equal(stockRegistration([entry], ally).kind, "alreadyStocked");
@@ -158,15 +156,24 @@ test("ストック由来の仲間は合計個体値が同じか低ければ選�
   assert.deepEqual([storedAlly.level, storedAlly.ivs], [1, ivs]);
 });
 
-test("合計個体値が上がったストック由来の仲間は、満員でも同じ枠の個体値だけを更新できる", () => {
+test("更新で上がるのは能力ごとに上限まで。上限より小さい伸びはその分だけ、下がった能力は元のまま", () => {
+  assert.equal(EXPEDITIONS.ivGain, 2);
+  const stored = { hp: 5, atk: 5, def: 5, spd: 5, luk: 14 };
+  const before = { ...stored };
+  assert.deepEqual(updatedIvs(stored, { hp: 15, atk: 7, def: 6, spd: 1, luk: 15 }), { hp: 7, atk: 7, def: 6, spd: 5, luk: 15 });
+  assert.deepEqual(stored, before, "渡した値は変えない");
+  assert.deepEqual(updatedIvs(stored, { hp: 0, atk: 0, def: 0, spd: 0, luk: 0 }), stored);
+});
+
+test("個体値が上がったストック由来の仲間は、満員でも同じ枠の個体値だけを更新できる", () => {
   const data = fullStock();
   const [entry] = data.stock;
   const store = createExpeditionStore(memory());
   assert.equal(store.save(data), true);
   const state = startWithStock(createGame(8), entry, "tank");
   const [ally] = state.allies;
-  const improved = { ...ivs, atk: 15, def: 9 };
-  ally.ivs = improved;
+  ally.ivs = { ...ivs, atk: 15, def: 0 };
+  const improved = { ...ivs, atk: Math.min(15, ivs.atk + EXPEDITIONS.ivGain) };
   ally.level = 12;
   ally.name = "冒険中の名前";
   state.adventureId = "updated-stock";

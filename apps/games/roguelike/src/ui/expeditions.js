@@ -6,6 +6,8 @@ import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
+import { CARD_TEXT } from "../data/monster-card.js";
+import { STAT_KEYS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
 import { createAllyCompare, overlayButton as button } from "./ally-compare.js";
@@ -98,9 +100,11 @@ export function createExpeditionPanel(flow, tooltip, select) {
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
           const registration = stockRegistration(data.stock, ally);
+          const stored = registration.kind === "update" ? data.stock.find((entry) => entry.id === registration.id) : undefined;
+          const gains = registration.kind === "update" && stored ? STAT_KEYS.filter((k) => registration.ivs[k] > stored.ivs[k]).map((k) => T.ivGain(CARD_TEXT.statLabels[k], stored.ivs[k], registration.ivs[k])) : [];
           const choose = button(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
           choose.setAttribute("aria-disabled", String(!("ivs" in registration)));
-          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : [] });
+          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : gains.length ? [T.updateNote(gains.join("・"))] : [] });
         });
         const skip = button(T.skipRegister, flow.skipRegistration);
         skip.dataset.choiceSound = "cancel";
