@@ -19,7 +19,7 @@ export function fuseOptions(state, view) {
   return state.allies.filter((a) => a.id !== view.base).flatMap((a) => {
     const pair = base ? { to: base, from: a } : material ? { to: a, from: material } : null;
     if (!pair) return [];
-    const gain = fuseGain(pair.to, pair.from);
+    const gain = fuseGain(pair.to, pair.from, state.fuseUp);
     return [{ id: a.id, label: FUSE_TEXT.option(monsterName(a), a.level, rankOf(a.ivs), gain, pair.to.fuse ?? 0), disabled: gain === 0 }];
   });
 }

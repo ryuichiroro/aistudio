@@ -39,7 +39,7 @@ export function fusePanel(state, view, onUi, tooltip) {
   const plan = view.plan;
   const change = (/** @type {Partial<FusePlan>} */ part) => onUi({ type: "fusePlan", plan: { ...plan, ...part } });
   const ready = planReady(base, material, plan);
-  const next = fusedAlly(base, material, plan);
+  const next = fusedAlly(base, material, plan, state.fuseUp);
   const ivs = fuseIvs(base, material).map((k) => choice(FUSE_TEXT.iv(CARD_TEXT.statLabels[k], base.ivs[k], material.ivs[k]), plan.iv === k, () => change({ iv: plan.iv === k ? null : k })));
   const skills = fuseSkills(base, material).map(({ id, up }) => {
     const { name, desc, cooldown } = skillById(id);

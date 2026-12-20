@@ -11,7 +11,7 @@ import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
 import { SAVE } from "../src/data/rules.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 
-const none = { cleared: false, topAlly: false, nushi: 0 };
+const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0 };
 const LOG = "実績『初踏破』を達成！ 強敵ダンジョンが解放された";
 
 /** @param {string} [raw] 最初から入っている保存データ */

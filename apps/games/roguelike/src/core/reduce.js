@@ -90,8 +90,8 @@ export { createGame };
  * @property {import("./monster.js").Ally[]} [lost] 戦いで倒れて、まだ戻っていない仲間（道しるべでよみがえらせる。GD 59 章）
  * @property {boolean} [charm] なつき団子が効いているか（次に倒した普通の敵が必ず仲間になりたがる）
  * @property {number} nextId 次に出すモンスターの id
- * @property {number} kills 倒した数
- * @property {number} recruits 仲間にした数
+ * @property {number} kills 倒した数 @property {number} recruits 仲間にした数
+ * @property {number} [fuseUp] 実績で増えた、合成 1 回の上がり幅（GD 193 章）
  * @property {string[]} log 古い順
  * @property {boolean} [quiet] true ならログを残さない（画面のない自動プレイ用。遊びの結果は変わらない）
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
@@ -183,7 +183,7 @@ export function reduce(state, action) {
     if (action.type === "fuse") return fuseAction(state, action); // 申し出の個体を仲間に合成する（GD 176 章）
     if (action.type !== "recruit" || !canAnswer(state, action.accept === true, action.replace) || !canMerge(state, action.replace, action.plan)) return state;
     const draft = copyState(state);
-    answerOffer(draft, action.accept === true, action.replace, mergeWith(action.plan));
+    answerOffer(draft, action.accept === true, action.replace, mergeWith(action.plan, draft.fuseUp));
     return draft;
   }
   if (state.stairsPrompt && action.type !== "descend") {

@@ -79,7 +79,8 @@ const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 const expeditionStore = createExpeditionStore();
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load()), enabled: !start.debug });
+const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug });
+state = achievements.equip(state);
 const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, slots: achievements.departSlots, onStock: (stock) => { state = achievements.checkStock(state, stock); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
@@ -129,7 +130,7 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = s; }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
+  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
     if (!start.debug && !state.adventureId) {
@@ -140,7 +141,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
 });
-const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = s; }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores, onClear: expeditions.cleared });
+const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores, onClear: expeditions.cleared });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },

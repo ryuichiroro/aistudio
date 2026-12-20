@@ -54,9 +54,9 @@ export function isRare(material) {
   return Boolean(boss || unique || lord || material.nushi || material.shiny) || isTopRank(material.ivs);
 }
 
-/** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @returns {number} */
-export function fuseGain(base, material) {
-  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + FUSE.gain + (sameLineage(base, material) ? FUSE.sameLineage : 0) + (isRare(material) ? FUSE.rare : 0)));
+/** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @param {number} [up] 実績で増えた上がり幅（state.fuseUp） @returns {number} */
+export function fuseGain(base, material, up = 0) {
+  return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + FUSE.gain + up + (sameLineage(base, material) ? FUSE.sameLineage : 0) + (isRare(material) ? FUSE.rare : 0)));
 }
 
 /** 素材のほうが高い個体値（差の大きい順） @param {Ally} base @param {Ally} material @returns {import("../data/monsters.js").StatKey[]} */
@@ -101,9 +101,10 @@ export function planReady(base, material, plan) {
  * @param {Ally} base
  * @param {Ally} material
  * @param {FusePlan} plan
+ * @param {number} [up] 実績で増えた上がり幅（state.fuseUp）
  * @returns {Ally}
  */
-export function fusedAlly(base, material, plan) {
+export function fusedAlly(base, material, plan, up = 0) {
   const { iv, skill, forget } = plan;
   const from = material.skills.find((s) => s.id === skill);
   const skills = base.skills.map((s) => (s.id === skill ? { ...s, plus: Math.min(FUSE.skillMax, (s.plus ?? 0) + 1) } : { ...s }));
@@ -112,7 +113,7 @@ export function fusedAlly(base, material, plan) {
     if (forget === null) skills.push(slot);
     else skills[forget] = slot;
   }
-  const next = { ...base, fuse: (base.fuse ?? 0) + fuseGain(base, material), ivs: iv ? { ...base.ivs, [iv]: material.ivs[iv] } : { ...base.ivs }, skills };
+  const next = { ...base, fuse: (base.fuse ?? 0) + fuseGain(base, material, up), ivs: iv ? { ...base.ivs, [iv]: material.ivs[iv] } : { ...base.ivs }, skills };
   next.hp += Math.max(0, allyPower(next).hp - allyPower(base).hp);
   return next;
 }
@@ -131,9 +132,9 @@ export function canMerge(state, id, plan = NOTHING) {
   return base !== null && material !== null && planReady(base, material, plan);
 }
 
-/** 入れ替えで新しい仲間に素材の力を合わせる関数（answerOffer に渡す） @param {FusePlan} [plan] @returns {(fresh: Ally, old: Ally) => Ally} */
-export function mergeWith(plan = NOTHING) {
-  return (fresh, old) => fusedAlly(fresh, old, plan);
+/** 入れ替えで新しい仲間に素材の力を合わせる関数（answerOffer に渡す） @param {FusePlan} [plan] @param {number} [up] 実績で増えた上がり幅 @returns {(fresh: Ally, old: Ally) => Ally} */
+export function mergeWith(plan = NOTHING, up = 0) {
+  return (fresh, old) => fusedAlly(fresh, old, plan, up);
 }
 
 /**
@@ -149,7 +150,7 @@ export function fuseAction(state, action) {
   return playTurn(state, (draft) => {
     if (draft.player.ail.sleep > 0) { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); return; }
     const index = draft.allies.findIndex((a) => a.id === base.id);
-    const next = fusedAlly(draft.allies[index], material, action.plan);
+    const next = fusedAlly(draft.allies[index], material, action.plan, draft.fuseUp);
     draft.allies[index] = next;
     if (action.material === "offer") takeOffer(draft);
     else {
