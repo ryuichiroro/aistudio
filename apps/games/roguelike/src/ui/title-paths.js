@@ -3,11 +3,10 @@ import { TITLE_DIRECTIONS, TITLE_WALK as T } from "../data/title.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {typeof TITLE_DIRECTIONS[number]} TitleDirection */
-/** @typedef {{ width: number, height: number, downX?: number }} TitleViewport */
-/** @typedef {{ top: number, height: number }} TitleBand */
+/** @typedef {{ width: number, height: number }} TitleViewport */
 /** @typedef {{ a: Point, b: Point }} Segment */
 
-/** 画面に見えている歩行用の行から、見出しとメニューが占める高さを除く。
+/** 画面に見えている歩行用の行から、見出しとメニューが占める高さを除く。駒と床の大きさを決めるのに使う（道は全画面）。
  * @param {number} height @param {number} brandBottom
  * @param {{ top: number, bottom: number }} menu @param {{ top: number, bottom: number }} lane */
 export function titleWalkBand(height, brandBottom, menu, lane) {
@@ -51,39 +50,45 @@ function makeRoute(direction, points, viewport, cell) {
     const begin = length;
     length += span;
     /** @type {import("@kit/grid").Dir} */
-    const facing = dx === 0 ? "s" : dy === 0 ? (dx > 0 ? "e" : "w") : (dx > 0 ? "se" : "sw");
+    const facing = dx === 0 ? (dy > 0 ? "s" : "n") : dy === 0 ? (dx > 0 ? "e" : "w") : dy > 0 ? (dx > 0 ? "se" : "sw") : (dx > 0 ? "ne" : "nw");
     return { a, dx: dx / span, dy: dy / span, begin, end: length, facing };
   });
   const travel = length + train;
   return { direction, segments, visible: segmentsOf(points), spacing, travel, duration: travel / (cell * T.speed) * 1000 };
 }
 
-/** 画面の縁を出入口にし、見出しとメニューの間に作れる道を列挙する。
- * @param {TitleViewport} viewport @param {TitleBand} band @param {number} cell */
-export function titleRouteCandidates(viewport, band, cell) {
-  const { width, height, downX } = viewport;
-  const top = band.top + cell * T.pathTop, bottom = band.top + band.height - cell * T.pathBottom;
-  if (bottom <= top) return [];
-  const middle = (top + bottom) / 2;
-  const reach = Math.min(width / 3, cell * T.turnReach);
-  const turn = Math.min((bottom - top) / 4, reach / 3);
-  const east = [top, middle, bottom].flatMap(y => {
-    const points = [{ x: 0, y }, { x: width, y }];
-    return [makeRoute("e", points, viewport, cell), makeRoute("w", points.toReversed(), viewport, cell)];
-  });
-  const angled = [makeRoute("se", [{ x: 0, y: top }, { x: width, y: bottom }], viewport, cell)];
-  const down = downX === undefined ? [] : [makeRoute("s", [{ x: downX, y: 0 }, { x: downX, y: height }], viewport, cell)];
-  for (const x of [0, width]) {
-    const side = x === 0 ? 1 : -1;
-    const inner = x + side * reach, approach = inner - side * turn;
-    angled.push(makeRoute("se", [{ x, y: top }, { x: inner, y: middle }, { x, y: bottom }], viewport, cell));
-    // 縦に抜ける隙間がなければ、画面の横から入り、下向きに進んでから横へ抜ける。
-    if (downX === undefined) {
-      down.push(makeRoute("s", [{ x, y: top }, { x: approach, y: top }, { x: inner, y: top + turn },
-        { x: inner, y: bottom - turn }, { x: approach, y: bottom }, { x, y: bottom }], viewport, cell));
-    }
-  }
-  return [...east, ...down, ...angled];
+/** 画面の縁を出入口にした、全画面の道を抽選する。隊列は文字とメニューの後ろに描くので、どこを通ってもよい。
+ * 横・縦・斜めに抜ける道、途中で上下に曲がる道、入った側へ引き返す道を、高さと曲がる場所を変えて routeSets 組作る。
+ * @param {TitleViewport} viewport @param {number} cell @param {number} seed */
+export function titleRouteCandidates(viewport, cell, seed) {
+  const { width, height } = viewport;
+  const rng = createRng(seed);
+  const pick = (/** @type {number} */ from, /** @type {number} */ to) => from + (to - from) * rng.float();
+  const top = cell * T.pathTop, bottom = height - cell * T.pathBottom;
+  if (bottom - top < cell * T.clearance) return [];
+  const near = Math.min(width / 3, cell * T.turnReach), turn = cell / 2;
+  const routes = Array.from({ length: T.routeSets }, () => {
+    const a = pick(top, bottom), gap = cell * T.clearance;
+    const b = a < (top + bottom) / 2 ? pick(Math.min(a + gap, bottom), bottom) : pick(top, Math.max(a - gap, top));
+    const high = Math.min(a, b), low = Math.max(a, b), step = Math.sign(b - a) * turn;
+    const x = pick(near, width - near);
+    const across = [{ x: 0, y: a }, { x: width, y: a }];
+    const bend = [{ x: 0, y: a }, { x: x - turn, y: a }, { x, y: a + step }, { x, y: b - step }, { x: x + turn, y: b }, { x: width, y: b }];
+    const loops = [0, width].map(edge => {
+      const side = edge === 0 ? -turn : turn;
+      return makeRoute("s", [{ x: edge, y: high }, { x: x + side, y: high }, { x, y: high + turn }, { x, y: low - turn }, { x: x + side, y: low }, { x: edge, y: low }], viewport, cell);
+    });
+    return [
+      makeRoute("e", across, viewport, cell), makeRoute("w", across.toReversed(), viewport, cell),
+      makeRoute("e", bend, viewport, cell), makeRoute("w", bend.toReversed(), viewport, cell),
+      makeRoute("s", [{ x, y: 0 }, { x, y: height }], viewport, cell), ...loops,
+      makeRoute("se", [{ x: 0, y: high }, { x: width, y: low }], viewport, cell),
+      makeRoute("se", [{ x: 0, y: high }, { x, y: height }], viewport, cell),
+      makeRoute("se", [{ x, y: 0 }, { x: width, y: low }], viewport, cell),
+    ];
+  }).flat();
+  // 角をかすめるだけの短い道は、隊列が入りきらないので使わない
+  return routes.filter(route => route.visible.reduce((sum, { a, b }) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0) > (T.followers * T.gap + T.clearance) * cell);
 }
 
 /** @param {Point} a @param {Point} b @param {Point} p */

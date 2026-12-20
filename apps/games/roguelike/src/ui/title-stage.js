@@ -97,7 +97,7 @@ function placeParty(ctx, cell, route, frame, members, look, quality) {
   };
   const painter = actorPainter(ctx, cell, frame.time, null);
   const hero = painter.hero({ ...toUnit(feet[0], 0), equipment: TITLE_TORCH }, look);
-  const side = feet[0].facing === "w" || feet[0].facing === "sw" ? -1 : 1;
+  const side = ["w", "sw", "nw"].includes(feet[0].facing) ? -1 : 1;
   const at = { x: hero.anchors.hand.x + side * cell * S.torchSide, y: hero.anchors.hand.y - cell * S.torchHeight };
   const aura = auraPainter(ctx, cell, cell / SPRITE_SIZE, frame.time, null, quality !== "normal", quality);
   const actors = members.map((m, i) => {
@@ -141,8 +141,6 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   let groups = [];
   let startedAt = 0, dirty = true, layoutDirty = true;
   let pathLayout = "";
-  /** @type {ReturnType<typeof titleRouteCandidates>} */
-  let candidates = [];
   /** @type {Parameters<typeof chooseTitleRoutes>[4][number][]} */
   let previousDirections = [];
   /** @type {ReturnType<typeof chooseTitleRoutes>} */
@@ -181,10 +179,9 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
       tileFloor(floor, width, height, cell);
     }
     actor = cell * W.actorScale;
-    const key = [w, h, cell, band.top, band.height].join("/");
+    const key = [w, h, cell].join("/");
     if (key !== pathLayout) {
       pathLayout = key;
-      candidates = titleRouteCandidates({ width: w, height: h }, band, actor);
       startRoutes(now);
     }
     dirty = true;
@@ -200,6 +197,7 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   /** @param {number} now */
   function startRoutes(now) {
     if (!party) return;
+    const candidates = titleRouteCandidates({ width, height }, actor, party.seed);
     plan = chooseTitleRoutes(candidates, party.seed, actor, width < W.singlePartyWidth && height > width, previousDirections);
     startedAt = now;
   }

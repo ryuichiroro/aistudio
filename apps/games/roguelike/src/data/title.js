@@ -1,11 +1,12 @@
 import { COLOR } from "@kit/styles";
 
-/** 隊列が進む4つの向き。斜めは床の縦横に対する見た目の傾きに合わせる。 */
+/** 隊列の道の種類（主に進む向き）。斜めは床の縦横に対する見た目の傾きに合わせる。 */
 export const TITLE_DIRECTIONS = /** @type {const} */ (["e", "w", "s", "se"]);
+/** 長さの単位は駒の大きさ。turnReach は曲がる場所の横の縁からの最小の距離、routeSets は1回の抽選で作る道の組数 */
 export const TITLE_WALK = Object.freeze({
   followers: 3, shinyRate: 1 / 20, ssRate: 1 / 36,
   gap: 1.05, edge: 1.15, speed: 2.025,
-  clearance: 2, pathTop: 1.25, pathBottom: 0.40, turnReach: 4.2,
+  clearance: 2, pathTop: 1.25, pathBottom: 0.40, turnReach: 4.2, routeSets: 3,
   minDelayMs: 160, maxDelayMs: 900, singlePartyWidth: 540,
   cycleMs: 2250, strideMs: 430 / 1.5, bounce: 0.065, phase: 85,
   minCell: 16, maxCell: 80, cellStep: 8, widthCells: 6.5, heightCells: 4.7, maxPixelRatio: 2,
