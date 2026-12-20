@@ -36,6 +36,8 @@ export function createAchievements({ store, records, enabled }) {
       for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
       return next;
     },
+    /** 達成済みの id */
+    done: () => done,
     /** いま選べるダンジョン */
     dungeons: () => openDungeons(done),
   };

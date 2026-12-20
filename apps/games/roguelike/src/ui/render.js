@@ -75,6 +75,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onRetry 倒れて、最後に触れた道しるべからやり直す（GD 96 章）
  * @property {() => void} onGiveUp やり直さずに終わる
  * @property {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} expeditions クリア記録とストックの操作
+ * @property {() => readonly string[]} achieved 達成済みの実績の id
  * @property {() => void} onConfirm タイトル / 終了画面をタップした
  */
 
@@ -158,7 +159,7 @@ export function createRenderer(root, handlers) {
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open });
-  const expeditions = createExpeditionPanel(handlers.expeditions, tooltip);
+  const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect);
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
@@ -274,7 +275,7 @@ export function createRenderer(root, handlers) {
       maps.update(state, view.mapOpen);
       screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || handlers.expeditions.isOpen();
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
-      expeditions.update(state, view.dex);
+      expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved() });
       nameEntry.update(view);
     },
   };

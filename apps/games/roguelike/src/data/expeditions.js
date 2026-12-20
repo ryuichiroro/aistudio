@@ -5,6 +5,8 @@ const register = "仲間をストックに入れる";
 export const EXPEDITION_TEXT = Object.freeze({
   history: "クリア記録",
   stock: "モンスターのストック",
+  openRecords: "記録",
+  openStock: "ストック",
   register,
   registrationAction: { available: register, unknownIvs: register, alreadyStocked: "すでにストックにいます", update: "ストックの個体値を更新する" },
   registerTitle: "残しておきたい仲間を1体選ぶ",

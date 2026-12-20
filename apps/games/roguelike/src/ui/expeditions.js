@@ -1,47 +1,22 @@
-// クリア記録とストックの表示。選択の結果は input/expeditions.js に渡す。
+// 記録・ストック・実績・ダンジョン選びを重ねる画面。選択の結果は input/expeditions.js に渡す。
 import { withBossMate } from "../core/boss-recruit.js";
-import { bossesCleared, stockAlly, stockRegistration } from "../core/expeditions.js";
+import { stockAlly, stockRegistration } from "../core/expeditions.js";
 import { monsterName } from "../core/monster.js";
-import { BOSS_CHOICES } from "../data/bosses.js";
+import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
-import { ITEMS } from "../data/items.js";
-import { speciesById } from "../data/monsters.js";
 import { TEXT, THEME } from "../data/view.js";
+import { achievementList } from "./achievements.js";
 import { createAllyCompare, overlayButton as button } from "./ally-compare.js";
+import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
 import { createMonsterCard } from "./monster-card.js";
+import { recordList } from "./records.js";
 
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
-/** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {import("../core/dex.js").Dex} Dex */
-
-/** @param {string[]} ids @returns {string} */
-const gearNames = (ids) => ids.map((id) => ITEMS.find((item) => item.id === id)?.name ?? id).join("・") || T.none;
-
-/** @param {ClearEntry} record @returns {string[]} 今回のクリア画面に付け足す行 */
-export function clearSummary(record) {
-  return [T.defeated(record.boss ? speciesById(record.boss).name : T.unnamedBoss),
-    T.companions(record.party.map((ally) => ally.name).join("・") || T.none), T.equipment(gearNames(record.equipment))];
-}
-
-/** @param {ClearEntry} record @returns {HTMLElement} */
-function historyEntry(record) {
-  const entry = document.createElement("details");
-  const summary = document.createElement("summary");
-  summary.dataset.choiceSound = "cursor";
-  summary.textContent = [new Date(record.at).toLocaleString("ja-JP"), clearSummary(record)[0]].join("　");
-  summary.style.cursor = "pointer";
-  const rows = [T.result(record.level, record.turns, record.seed),
-    ...(record.time === null ? [] : [T.duration(TEXT.playTime(record.time))]), ...clearSummary(record).slice(1),
-    ...record.party.filter((member) => member.equipment.length).map((member) => `${member.name}　${T.equipment(gearNames(member.equipment))}`),
-  ];
-  entry.append(summary, ...rows.map((text) => line(text, THEME.muted)));
-  Object.assign(entry.style, { padding: "8px", borderBottom: `1px solid ${THEME.border}`, overflowWrap: "anywhere" });
-  return entry;
-}
+/** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[] }} Records 冒険とは別に残している記録 */
 
 /** @param {HTMLElement[]} cards */
 function grid(cards) {
@@ -52,11 +27,12 @@ function grid(cards) {
 }
 
 /**
- * タイトルやクリア画面に重ねるクリア記録・ストック画面を作る。
+ * タイトルやクリア画面に重ねる記録・ストック・実績・ダンジョン選びの画面を作る。
  * @param {Flow} flow
  * @param {import("@kit/tooltip").Tooltip} tooltip
+ * @param {import("./selection-sound.js").Select} select
  */
-export function createExpeditionPanel(flow, tooltip) {
+export function createExpeditionPanel(flow, tooltip, select) {
   const element = document.createElement("div");
   element.dataset.dialog = "expeditions";
   Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "4" });
@@ -67,6 +43,11 @@ export function createExpeditionPanel(flow, tooltip) {
     padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
   element.addEventListener("click", (event) => event.stopPropagation());
+  element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
+  element.style.outline = "none";
+  /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
+  let pick = null;
+  element.addEventListener("keydown", (event) => pick?.key(event));
 
   /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions */
   function show(title, body, actions) {
@@ -86,19 +67,23 @@ export function createExpeditionPanel(flow, tooltip) {
 
   return {
     element,
-    /** @param {GameState} state @param {Dex} dex */
-    update(state, dex) {
+    /** @param {GameState} state @param {Records} records */
+    update(state, { dex, highScores, achieved }) {
       const { panel, data, dungeons, canManage } = flow.view();
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
+      pick = null;
       if (!panel) return;
       const back = button(TEXT.sheetClose, flow.close);
       back.dataset.choiceSound = "cancel";
       if (panel.kind === "history") {
-        show(T.history, [line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.accent),
-          ...(data.clears.length ? data.clears.map(historyEntry) : [line(T.noClears, THEME.muted)])], [back]);
+        show(T.openRecords, recordList(highScores, data.clears, dex), [back]);
+      } else if (panel.kind === "achievements") {
+        show(ACHIEVEMENT_TEXT.title, achievementList(achieved), [back]);
       } else if (panel.kind === "dungeon") {
-        show(DUNGEON_TEXT.pick, dungeons.flatMap((d) => [button(d.name, () => flow.pickDungeon(d.id)), line(d.note, THEME.muted)]), [back]);
+        pick = createDungeonPick(dungeons, flow.pickDungeon, select);
+        show(DUNGEON_TEXT.pick, [pick.element], [back]);
+        pick.focus();
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
         const cards = data.stock.map((entry) => createMonsterCard(stockAlly(entry), tooltip, {

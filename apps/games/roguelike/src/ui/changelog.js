@@ -1,4 +1,4 @@
-// タイトル画面の調整ログ（GD 89 章）: 日付ごとに、時刻と変更の内容を新しい順に並べる。枠の中でスクロールする。描画のみ。
+// タイトル画面の調整ログ（GD 89 章）: 日付ごとに、時刻と変更の内容を新しい順に並べる。描画のみ。
 import { CHANGELOG, CHANGELOG_TEXT, CHANGELOG_VIEW } from "../data/changelog.js";
 import { THEME } from "../data/view.js";
 
@@ -18,28 +18,45 @@ export function changelogDays(entries = CHANGELOG) {
   return days;
 }
 
-/** 調整ログの枠を作る（中身は変わらない）。ここを押しても冒険は始まらない @returns {HTMLElement} */
+/** 調整ログの枠を作る。最新の数件だけを出し、「もっと見る」で全部を枠の中でスクロールする。ここを押しても冒険は始まらない @returns {HTMLElement} */
 export function createChangelog() {
   const element = document.createElement("div");
   element.dataset.changelog = "";
   Object.assign(element.style, {
-    flex: "0 1 auto", boxSizing: "border-box", width: CHANGELOG_VIEW.width, minHeight: CHANGELOG_VIEW.minHeight, maxHeight: CHANGELOG_VIEW.maxHeight, overflowY: "auto",
-    marginTop: "0.6em", padding: "6px 10px", textAlign: "left", fontSize: "0.85em", cursor: "default", touchAction: "pan-y", overscrollBehavior: "contain",
+    display: "flex", flexDirection: "column", flex: "0 1 auto", boxSizing: "border-box", width: CHANGELOG_VIEW.width, minHeight: CHANGELOG_VIEW.minHeight,
+    marginTop: "0.6em", padding: "6px 10px", textAlign: "left", fontSize: "0.85em", cursor: "default",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
   });
-  element.append(line(CHANGELOG_TEXT.title, THEME.accent));
-  for (const { day, rows } of changelogDays()) {
-    element.append(line(day, THEME.muted), ...rows.map((r) => {
-      const row = document.createElement("div");
-      Object.assign(row.style, { display: "flex", gap: "0.7em" });
-      const time = line(r.time, THEME.muted);
-      Object.assign(time.style, { flex: "none", whiteSpace: "nowrap" }); // 長い文でも時刻を縮めない
-      row.append(time, line(r.text, THEME.text));
-      return row;
-    }));
-  }
+  const list = document.createElement("div");
+  Object.assign(list.style, { flex: "0 1 auto", minHeight: "0", overflowY: "auto", touchAction: "pan-y", overscrollBehavior: "contain" });
+  const more = document.createElement("button");
+  more.type = "button";
+  more.dataset.choiceSound = "cursor";
+  Object.assign(more.style, { flex: "none", alignSelf: "center", font: "inherit", color: THEME.accent, background: "transparent", border: "none", minHeight: "36px", padding: "0 16px", cursor: "pointer", textDecoration: "underline" });
+  let open = false;
+  const update = () => {
+    list.replaceChildren(...changelogDays(open ? CHANGELOG : CHANGELOG.slice(0, CHANGELOG_VIEW.latest)).flatMap(({ day, rows }) => [line(day, THEME.muted), ...rows.map(entry)]));
+    list.scrollTop = 0;
+    element.style.maxHeight = open ? CHANGELOG_VIEW.openHeight : "none";
+    more.textContent = open ? CHANGELOG_TEXT.less : CHANGELOG_TEXT.more;
+    more.setAttribute("aria-expanded", String(open));
+  };
+  more.addEventListener("click", () => { open = !open; update(); });
+  more.hidden = CHANGELOG.length <= CHANGELOG_VIEW.latest;
+  update();
+  element.append(line(CHANGELOG_TEXT.title, THEME.accent), list, more);
   for (const type of ["click", "pointerdown"]) element.addEventListener(type, (e) => e.stopPropagation());
   return element;
+}
+
+/** @param {{ time: string, text: string }} r @returns {HTMLElement} */
+function entry(r) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", gap: "0.7em" });
+  const time = line(r.time, THEME.muted);
+  Object.assign(time.style, { flex: "none", whiteSpace: "nowrap" }); // 長い文でも時刻を縮めない
+  row.append(time, line(r.text, THEME.text));
+  return row;
 }
 
 /** @param {string} text @param {string} color @returns {HTMLElement} */

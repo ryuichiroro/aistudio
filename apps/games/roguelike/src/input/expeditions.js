@@ -3,6 +3,7 @@ import { createStore } from "@kit/storage";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CLASSES } from "../data/classes.js";
 import { dungeonById } from "../data/dungeons.js";
+import { inDungeon } from "./in-dungeon.js";
 import { intoDungeon } from "../core/new-game.js";
 import { withBossMate } from "../core/boss-recruit.js";
 import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockRegistration } from "../core/expeditions.js";
@@ -12,7 +13,7 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 /** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
-/** @typedef {"history" | "stock" | "register"} OpenPanel */
+/** @typedef {"history" | "stock" | "achievements" | "register"} OpenPanel */
 /** @typedef {{ kind: OpenPanel | "departure" | "dungeon" } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
@@ -91,7 +92,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     /** @param {number | null} time */
     cleared(time) {
       if (!enabled) return;
-      current = clearEntry(state(), time, Date.now());
+      const entry = clearEntry(state(), time, Date.now());
+      current = entry && inDungeon(entry, state());
       clearNotice = "";
       if (!current) return;
       data = store.load();

@@ -1,5 +1,6 @@
 // 冒険の終わり（GD 11・96 章）: 記録と、倒れたときに最後に触れた道しるべからやり直すか。判断だけをして、描画は ui に任せる。
 import { addHighScore, scoreEntry } from "../core/highscores.js";
+import { inDungeon } from "./in-dungeon.js";
 import { canRetry, retry } from "../core/checkpoint.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -23,7 +24,7 @@ export function createEnding({ view, state, setState, save, clock, scores, redra
     view.runTime = clock.finish();
     if (state().status === "cleared") onClear?.(view.runTime);
     if (!scores) return;
-    const result = addHighScore(scores.load(), scoreEntry(state(), view.runTime));
+    const result = addHighScore(scores.load(), inDungeon(scoreEntry(state(), view.runTime), state()));
     scores.save(result.list);
     view.highScores = result.list;
     view.lastRank = result.rank;

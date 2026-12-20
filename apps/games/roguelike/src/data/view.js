@@ -256,7 +256,7 @@ export const TEXT = Object.freeze({
   giveUp: "やり直さずに終わる",
   gameTitle: "ローグライク",
   gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
-  titleHint: "はじめる{（Enter）}",
+  titleHint: "はじめから{（Enter）}",
   /** @param {{ floor: number, level: number, turn: number }} s */
   continueHint: (s) => `続きから{（Enter）}（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
   newGame: "はじめから",

@@ -122,6 +122,7 @@ const screen = createRenderer(root, {
   onRetry: () => ending.retry(),
   onGiveUp: () => ending.giveUp(),
   expeditions,
+  achieved: achievements.done,
   onNewGame: () => title.restart(),
   onName: (name, look) => title.name(name, look),
 });

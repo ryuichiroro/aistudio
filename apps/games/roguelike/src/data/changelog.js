@@ -2,6 +2,7 @@
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-20 16:15", text: "トップ画面を整理。『続きから』『はじめから』を大きくし、図鑑・ストック・実績・記録・遊び方・設定を小さいボタンにまとめました。実績画面を追加し、ハイスコアは『記録』の中へ。記録とハイスコアにダンジョンの種類が出て、『はじめから』のダンジョンは矢印キーと Enter でも選べます" },
   { at: "2026-12-20 16:09", text: "実績『初踏破』を追加。クリアすると、敵が多くて深い階の敵が早く現れ、ぬしと色違いに会いやすい『強敵ダンジョン』を『はじめから』で選べるようになります（クリアしたことがあれば最初から選べます）" },
   { at: "2026-12-20 15:24", text: "メニューや仲間のクラス選び、クリア後のストック登録などで、選ぶ・決める・戻る・選べないときにそれぞれ効果音が鳴るようになりました" },
   { at: "2026-12-20 14:55", text: "主人公・仲間・敵の足元に体の大きさに応じた影が付き、攻撃時に専用の絵がある駒は決めの姿勢が見えるようになりました" },
@@ -230,11 +231,13 @@ export const CHANGELOG = Object.freeze([
   { at: "2026-12-10 23:45", text: "ダンジョンを歩けるように（最初の版）" },
 ]);
 
-/** 調整ログの枠: 高さの範囲と幅 */
-export const CHANGELOG_VIEW = Object.freeze({ minHeight: "4.5em", maxHeight: "11em", width: "min(94%, 560px)" });
+/** 調整ログの枠: 高さの範囲と幅。latest は畳んでいるときの件数、openHeight は「もっと見る」で広げたときの高さの上限 */
+export const CHANGELOG_VIEW = Object.freeze({ latest: 3, minHeight: "4.5em", openHeight: "45dvh", width: "min(94%, 560px)" });
 
 export const CHANGELOG_TEXT = Object.freeze({
   title: "調整ログ",
+  more: "もっと見る",
+  less: "最新だけ表示",
   /** 日付の見出し（例: 12月13日） @param {string} at */
   day: (at) => `${Number(at.slice(5, 7))}月${Number(at.slice(8, 10))}日`,
   /** 時刻（例: 07:26） @param {string} at */

@@ -1,4 +1,4 @@
-// タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。どちらもハイスコアを出す。描画のみ。
+// タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。ハイスコアは終了画面に出し、タイトルからは「記録」で見る。描画のみ。
 import { THEME, TEXT } from "../data/view.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
@@ -6,7 +6,11 @@ import { createChangelog } from "./changelog.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
-import { clearSummary } from "./expeditions.js";
+import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
+import { clearSummary, scoreRows } from "./records.js";
+
+/** タイトルのボタンの列の幅 */
+const TITLE_WIDTH = "min(94%, 560px)";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
@@ -14,7 +18,7 @@ import { clearSummary } from "./expeditions.js";
 /** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, runTime: number | null, resumable: boolean, retry: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。runTime は直前の冒険の時間（秒）。resumable はタイトルの state が保存した続きか、retry は倒れて、やり直すかを選ぶところか（GD 96 章） */
 
 /**
- * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。倒れてやり直せるときは「やり直す」で onRetry、「やり直さずに終わる」で onGiveUp（ほかの所を押しても何も起きない）。
+ * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの小さいボタンのうち「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。倒れてやり直せるときは「やり直す」で onRetry、「やり直さずに終わる」で onGiveUp（ほかの所を押しても何も起きない）。
  * @param {{ onConfirm: () => void, onNewGame: () => void, onOpenDex: () => void, onOpenGuide: () => void, onSettings: () => void, onRetry: () => void, onGiveUp: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void }} handlers
  * @returns {{ element: HTMLElement, update: (state: GameState, view: ScreenView, hold: boolean, progress: ExpeditionView) => void }} hold の間は終了画面を出さない（最後の演出を見せる）
  */
@@ -53,10 +57,7 @@ export function createScreens(handlers) {
   settingsButton.textContent = TEXT.settingsTitle;
   settingsButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onSettings(); });
   const begin = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
-  Object.assign(begin.style, { background: THEME.accent, color: THEME.background, fontWeight: "bold", whiteSpace: "normal" });
   begin.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
-  const actions = document.createElement("div");
-  Object.assign(actions.style, { flexWrap: "wrap", justifyContent: "center", gap: "0.4em" });
   /** @param {string} label @param {import("../input/expeditions.js").OpenPanel} kind */
   const expeditionButton = (label, kind) => {
     const b = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
@@ -64,8 +65,14 @@ export function createScreens(handlers) {
     b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onExpedition(kind); });
     return b;
   };
-  actions.append(fresh, guideButton, dexButton, expeditionButton(EXPEDITION_TEXT.stock, "stock"),
-    expeditionButton(EXPEDITION_TEXT.history, "history"), settingsButton);
+  const small = [dexButton, expeditionButton(EXPEDITION_TEXT.openStock, "stock"), expeditionButton(ACHIEVEMENT_TEXT.title, "achievements"),
+    expeditionButton(EXPEDITION_TEXT.openRecords, "history"), guideButton, settingsButton];
+  for (const b of small) Object.assign(b.style, { flex: "1 1 0", minWidth: "0", margin: "0", padding: "0 4px", fontSize: "0.9em", whiteSpace: "nowrap" });
+  const actions = group([small.slice(0, 3), small.slice(3)].map((half) => { // 3 つずつ組にして、幅が足りなければ 3 つ＋3 つの 2 行に折り返す
+    const row = group(half);
+    Object.assign(row.style, { flex: "1 1 250px", flexWrap: "nowrap", width: "auto" });
+    return row;
+  }));
   const register = expeditionButton(EXPEDITION_TEXT.register, "register");
   const progressStatus = document.createElement("div");
   progressStatus.style.color = THEME.accent;
@@ -77,10 +84,15 @@ export function createScreens(handlers) {
   giveUpButton.textContent = TEXT.giveUp;
   giveUpButton.dataset.choiceSound = "cancel";
   giveUpButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onGiveUp(); });
+  // 大きいボタン。ほかのボタンの元になる fresh は、写し終えてから大きくする
+  for (const b of [begin, fresh]) Object.assign(b.style, { flex: "1 1 240px", maxWidth: "360px", minHeight: "56px", margin: "0", fontSize: "1.1em", fontWeight: "bold", whiteSpace: "normal" });
+  Object.assign(begin.style, { background: THEME.accent, borderColor: THEME.accent, color: THEME.background });
+  const starts = group([begin, fresh]);
+  starts.style.marginTop = "0.6em";
   const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
   log.dataset.choiceSound = "none";
-  element.append(title, body, begin, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log);
-  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, begin, actions, register, progressStatus]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
+  element.append(title, body, starts, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log);
+  for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, starts, actions, register, progressStatus]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
 
   let asking = false; // やり直すかを選ぶ間は、ボタンのほかを押しても進めない
@@ -116,14 +128,20 @@ export function createScreens(handlers) {
         setKeyText(begin, view.resumable ? TEXT.continueHint({ ...state, level: state.player.level }) : TEXT.titleHint);
       }
       retryButton.style.display = giveUpButton.style.display = view.retry ? "inline-block" : "none";
-      scores.style.display = view.retry ? "none" : "block"; // まだ記録していない
-      fresh.style.display = !ended && view.resumable ? "inline-block" : "none";
-      begin.style.display = ended ? "none" : "inline-block";
-      actions.style.display = ended ? "none" : "flex";
+      scores.style.display = ended && !view.retry ? "block" : "none"; // やり直すかを選ぶ間は、まだ記録していない
+      fresh.style.display = view.resumable ? "block" : "none";
+      starts.style.display = actions.style.display = ended ? "none" : "flex";
       hint.style.display = ended ? "block" : "none";
-      log.style.display = ended ? "none" : "block";
-      const rows = view.highScores.map((e, i) => TEXT.highScoreRow(i, e));
-      scores.textContent = [TEXT.highScoresTitle, ...(rows.length > 0 ? rows : [TEXT.noHighScores])].join("\n");
+      log.style.display = ended ? "none" : "flex";
+      scores.textContent = [TEXT.highScoresTitle, ...scoreRows(view.highScores)].join("\n");
     },
   };
+}
+
+/** 中央に並べ、入らなければ折り返す @param {HTMLElement[]} items @returns {HTMLElement} */
+function group(items) {
+  const el = document.createElement("div");
+  Object.assign(el.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.4em", width: TITLE_WIDTH });
+  el.append(...items);
+  return el;
 }
