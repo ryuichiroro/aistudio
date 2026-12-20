@@ -78,9 +78,9 @@ export function createTitleScreen(handlers) {
   lane.setAttribute("aria-hidden", "true");
   const scroll = document.createElement("div");
   scroll.className = "title-scroll";
-  const stage = createTitleStage(brand, menu, lane, scroll);
   const updates = document.createElement("details");
   updates.className = "title-updates";
+  const stage = createTitleStage({ brand, menu, lane, scroll, log: updates, compact: () => compact.matches });
   const summary = document.createElement("summary");
   summary.textContent = CHANGELOG_TEXT.title;
   updates.append(summary, createChangelog());

@@ -17,6 +17,15 @@ export function titleWalkBand(height, brandBottom, menu, lane) {
   return { top, height: Math.max(0, bottom - top) };
 }
 
+/** タイトルの床の1マスの大きさ。駒はこれに actorScale を掛ける。
+ * @param {number} width @param {number} height @param {number} bandHeight @param {boolean} compact */
+export function titleStageCell(width, height, bandHeight, compact) {
+  const preferredHeight = compact ? bandHeight : Math.max(bandHeight, height * T.desktopHeightRatio);
+  const limit = compact ? Infinity : bandHeight / (T.pathTop + T.pathBottom + T.clearance);
+  const cell = Math.floor(Math.min(width / T.widthCells, preferredHeight / T.heightCells, limit) / T.cellStep) * T.cellStep;
+  return Math.max(T.minCell, Math.min(T.maxCell, cell));
+}
+
 /** @param {Point[]} points @returns {Segment[]} */
 const segmentsOf = points => points.slice(1).map((b, i) => ({ a: points[i], b }));
 

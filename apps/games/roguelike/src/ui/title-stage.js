@@ -8,7 +8,7 @@ import { auraPainter } from "./actor-aura.js";
 import { themeTileLayers } from "./scenery.js";
 import { spriteCanvas } from "./sprite-cache.js";
 import { nextTitleParties, titleCompanion, titleFrame } from "./title-walk.js";
-import { chooseTitleRoutes, titlePosition, titleRouteCandidates, titleWalkBand } from "./title-paths.js";
+import { chooseTitleRoutes, titlePosition, titleRouteCandidates, titleStageCell, titleWalkBand } from "./title-paths.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("./ss-aura.js").Quality} Quality */
@@ -125,8 +125,8 @@ function placeParty(ctx, cell, route, frame, members, look, quality) {
 }
 
 /** タイトルが開いているときだけ描く、ゲームの乱数や状態から独立した隊列。
- * @param {HTMLElement} brand @param {HTMLElement} menu @param {HTMLElement} lane @param {HTMLElement} scroll */
-export function createTitleStage(brand, menu, lane, scroll) {
+ * @param {{ brand: HTMLElement, menu: HTMLElement, lane: HTMLElement, scroll: HTMLElement, log: HTMLElement, compact: () => boolean }} layoutParts */
+export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   const canvas = document.createElement("canvas");
   canvas.className = "title-stage";
   canvas.setAttribute("aria-hidden", "true");
@@ -134,6 +134,7 @@ export function createTitleStage(brand, menu, lane, scroll) {
   const floor = document.createElement("canvas");
   const shade = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
   let width = 0, height = 0, ratio = 0, cell = 0;
+  let actor = 0; // 駒の大きさ。道の幅・間隔・光もこれに合わせる（床は cell のまま）
   /** @type {ReturnType<typeof nextTitleParties> | null} */
   let party = null;
   /** @type {ReturnType<typeof titleCompanion>[][]} */
@@ -152,20 +153,23 @@ export function createTitleStage(brand, menu, lane, scroll) {
   let look = HERO_LOOK.default;
   const invalidateLayout = () => { layoutDirty = true; };
   const resize = new ResizeObserver(invalidateLayout);
-  for (const el of [canvas, brand, menu, lane]) resize.observe(el);
+  for (const el of [canvas, brand, menu, lane, log]) resize.observe(el);
   scroll.addEventListener("scroll", invalidateLayout, { passive: true });
 
   /** @param {DOMRect} bounds @param {number} scale @param {number} now */
   function layout(bounds, scale, now) {
     const { width: w, height: h } = bounds;
     const rect = (/** @type {HTMLElement} */ el) => {
-      const { top, bottom, left, right } = el.getBoundingClientRect();
-      return { top: top - bounds.top, bottom: bottom - bounds.top, left: left - bounds.left, right: right - bounds.left };
+      const { top, bottom } = el.getBoundingClientRect();
+      return { top: top - bounds.top, bottom: bottom - bounds.top };
     };
-    const laneRect = rect(lane), head = rect(brand), nav = rect(menu);
-    const band = titleWalkBand(h, head.bottom, nav, laneRect);
-    const nextCell = Math.max(W.minCell, Math.min(W.maxCell,
-      Math.floor(Math.min(w / W.widthCells, (laneRect.bottom - laneRect.top) / W.heightCells) / W.cellStep) * W.cellStep));
+    const laneRect = rect(lane), nav = rect(menu), narrow = compact();
+    const area = narrow ? laneRect : {
+      top: Math.max(h / 2, Math.min(laneRect.top, nav.bottom + W.panelGapPx)),
+      bottom: Math.max(laneRect.bottom, rect(log).top - W.panelGapPx),
+    };
+    const band = titleWalkBand(h, rect(brand).bottom, nav, area);
+    const nextCell = titleStageCell(w, h, band.height, narrow);
     if (w !== width || h !== height || scale !== ratio || nextCell !== cell) {
       width = w; height = h; ratio = scale; cell = nextCell;
       canvas.width = Math.round(w * scale);
@@ -176,11 +180,11 @@ export function createTitleStage(brand, menu, lane, scroll) {
       ctx.imageSmoothingEnabled = false;
       tileFloor(floor, width, height, cell);
     }
-    const downX = nav.left - head.right >= cell * W.clearance ? (nav.left + head.right) / 2 : undefined;
-    const key = [w, h, cell, band.top, band.height, downX].join("/");
+    actor = cell * W.actorScale;
+    const key = [w, h, cell, band.top, band.height].join("/");
     if (key !== pathLayout) {
       pathLayout = key;
-      candidates = titleRouteCandidates({ width: w, height: h, downX }, band, cell);
+      candidates = titleRouteCandidates({ width: w, height: h }, band, actor);
       startRoutes(now);
     }
     dirty = true;
@@ -196,7 +200,7 @@ export function createTitleStage(brand, menu, lane, scroll) {
   /** @param {number} now */
   function startRoutes(now) {
     if (!party) return;
-    plan = chooseTitleRoutes(candidates, party.seed, cell, width < W.singlePartyWidth && height > width, previousDirections);
+    plan = chooseTitleRoutes(candidates, party.seed, actor, width < W.singlePartyWidth && height > width, previousDirections);
     startedAt = now;
   }
 
@@ -225,7 +229,7 @@ export function createTitleStage(brand, menu, lane, scroll) {
       const elapsed = now - startedAt - route.delay;
       if (elapsed < 0 && quality !== "off") return null;
       const frame = titleFrame(elapsed, route.duration, quality);
-      return placeParty(ctx, cell, route, frame, groups[i], looks[i], quality);
+      return placeParty(ctx, actor, route, frame, groups[i], looks[i], quality);
     }).filter(view => view !== null);
     lightFloor(ctx, shade, visible.map(view => view.light));
     const actors = visible.flatMap(view => view.actors).sort((a, b) => a.y - b.y);
