@@ -43,6 +43,7 @@ export function expeditionText(ivGain) {
     departReady: "この仲間で出発",
     departAlone: "ひとりで出発",
     pickAlly: "連れて行く",
+    pickedAlly: "選択中 ✓（もう一度で外す）",
     seeAlly: "ステータスを見る",
     saved: "仲間を連れて帰りました。",
     updated: `${returned}の個体値を更新しました。`,

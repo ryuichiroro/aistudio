@@ -134,6 +134,7 @@ test("育ての親: 達成後は持ち帰った仲間が Lv3 で始まり、未�
     flow.beforeNew((prepare) => { const next = prepare?.(state); if (next) state = next; return Boolean(next); });
     flow.pickDeparture(entry.id);
     flow.depart("tank");
+    flow.depart();
     return { state, shown: flow.view().stockLevel };
   };
   const before = depart();

@@ -250,6 +250,8 @@ test("クリア結果の確定、見送り、出発前のクラス選びが画�
   assert.deepEqual(sounds.splice(0), ["blocked"]);
   flow.input({ type: "slot", index: 2 });
   assert.deepEqual(sounds.splice(0), ["confirm"]);
+  flow.depart();
+  assert.deepEqual(sounds.splice(0), ["confirm"]);
   assert.equal(/** @type {import("../src/core/reduce.js").GameState | null} */ (started)?.allies[0].role, "support");
   flow.open("stock");
   flow.inspect(store.load().stock[0].id);

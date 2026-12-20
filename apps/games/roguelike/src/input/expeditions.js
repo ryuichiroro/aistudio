@@ -161,21 +161,23 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       select(next === stored ? "blocked" : "confirm");
       show({ kind: "stock" });
     },
-    /** @param {number} id */
+    /** 連れて行く仲間を選ぶ（次にクラスを選ぶ）。選択中ならもう一度で外す。枠が埋まっていれば選べない @param {number} id */
     pickDeparture(id) {
-      if (panel?.kind === "departure" && data.stock.some((entry) => entry.id === id) && !party.some((p) => p.entry.id === id)) show({ kind: "class", id });
+      if (panel?.kind !== "departure" || !data.stock.some((entry) => entry.id === id)) return;
+      if (party.some((p) => p.entry.id === id)) { party = party.filter((p) => p.entry.id !== id); select("cancel"); show(panel); }
+      else if (party.length >= slots()) select("blocked");
+      else show({ kind: "class", id });
     },
-    /** 選んでいる仲間のクラスを決める。まだ連れて行けるなら次の仲間選びへ、そうでなければ出発する。role がなければ、決めた仲間だけで出発する @param {ClassId} [role] */
+    /** role があれば、選んでいる仲間のクラスを決めて仲間選びへ戻る。なければ、選んだ仲間と出発する @param {ClassId} [role] */
     depart(role) {
       if (!begin) return;
       const id = panel?.kind === "class" ? panel.id : undefined;
       const entry = data.stock.find((candidate) => candidate.id === id);
       if (role !== undefined && !entry) return;
-      const team = role !== undefined && entry ? [...party, { entry, role }] : party;
-      if (role !== undefined && team.length < slots() && data.stock.length > team.length) { party = team; select("confirm"); show({ kind: "departure" }); return; }
+      if (role !== undefined && entry) { party = [...party, { entry, role }]; select("confirm"); show({ kind: "departure" }); return; }
       const started = begin((fresh) => {
         let next = intoDungeon(fresh, dungeon);
-        for (const mate of team) {
+        for (const mate of party) {
           const moved = startWithStock(next, mate.entry, mate.role, slots(), stockLevel());
           if (moved === next) return null;
           next = moved;

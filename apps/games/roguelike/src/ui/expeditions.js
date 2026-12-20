@@ -11,7 +11,7 @@ import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
-import { createAllyCompare, overlayButton as button } from "./ally-compare.js";
+import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
 import { createMonsterCard } from "./monster-card.js";
@@ -20,6 +20,15 @@ import { recordList } from "./records.js";
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[], perksOff: readonly string[] }} Records 冒険とは別に残している記録 */
+
+/**
+ * 出発の仲間選びの、カードのボタンの文言と状態。枠が埋まっているとき、選んでいない仲間は押せない。
+ * @param {readonly { entry: { id: number } }[]} party @param {number} slots @param {number} id
+ */
+export function departChoice(party, slots, id) {
+  const selected = party.some((p) => p.entry.id === id);
+  return { label: selected ? T.pickedAlly : T.pickAlly, selected, disabled: !selected && party.length >= slots };
+}
 
 /** @param {HTMLElement[]} cards */
 function grid(cards) {
@@ -106,20 +115,28 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         pick.focus();
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
-        const shown = selecting ? data.stock.filter((entry) => !party.some((p) => p.entry.id === entry.id)) : data.stock;
-        const cards = shown.map((entry) => createMonsterCard(fromStock(entry), tooltip, {
-          compact: true, action: button(selecting ? T.pickAlly : T.seeAlly, () => selecting ? flow.pickDeparture(entry.id) : flow.inspect(entry.id)),
-        }));
+        const top = before === "departure" ? dialog.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま
+        const pressed = document.activeElement?.closest("[data-card]")?.getAttribute("data-card");
+        const cards = data.stock.map((entry) => {
+          const choice = departChoice(party, slots, entry.id);
+          const action = selecting ? decideButton(choice.label, () => flow.pickDeparture(entry.id), choice) : decideButton(T.seeAlly, () => flow.inspect(entry.id));
+          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action, selected: selecting && choice.selected });
+        });
+        const leave = () => decideButton(T.departReady, () => flow.depart());
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(fromStock(p.entry))).join("・"), slots - party.length), THEME.text)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
-        selecting ? [button(party.length ? T.departReady : T.departAlone, () => flow.depart()), back] : [back]);
+          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(fromStock(p.entry))).join("・"), slots - party.length), THEME.text), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+        selecting ? [party.length ? leave() : button(T.departAlone, () => flow.depart()), back] : [back]);
+        if (selecting) {
+          dialog.scrollTop = top;
+          if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
+        }
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
           const registration = stockRegistration(data.stock, ally);
           const stored = registration.kind === "update" ? data.stock.find((entry) => entry.id === registration.id) : undefined;
           const gains = registration.kind === "update" && stored ? STAT_KEYS.filter((k) => registration.ivs[k] > stored.ivs[k]).map((k) => T.ivGain(CARD_TEXT.statLabels[k], stored.ivs[k], registration.ivs[k])) : [];
-          const choose = button(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
+          const choose = decideButton(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
           choose.setAttribute("aria-disabled", String(!("ivs" in registration)));
           return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : gains.length ? [T.updateNote(gains.join("・"))] : [] });
         });

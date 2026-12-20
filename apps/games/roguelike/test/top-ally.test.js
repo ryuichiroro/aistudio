@@ -9,6 +9,7 @@ import { createGame, reduce } from "../src/core/reduce.js";
 import { rankOf } from "../src/core/stats.js";
 import { ACHIEVEMENT_STORE } from "../src/data/achievements.js";
 import { EXPEDITIONS } from "../src/data/expeditions.js";
+import { departChoice } from "../src/ui/expeditions.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 import { achievementRows } from "../src/ui/achievements.js";
@@ -144,10 +145,13 @@ function departure(slots, count = 3) {
   return { flow, started, stockIds: () => started.state?.allies.map((a) => a.stockId) };
 }
 
-test("未達成は 1 体を選ぶと出発し、達成後は 2 体目まで選んでから出発する", () => {
+test("未達成は 1 体、達成後は 2 体まで選んでから出発する", () => {
   const one = departure(1);
   one.flow.pickDeparture(1);
   one.flow.depart("tank");
+  one.flow.pickDeparture(2);
+  assert.equal(one.flow.view().panel?.kind, "departure", "枠が埋まったら選べない");
+  one.flow.depart();
   assert.deepEqual(one.stockIds(), [1]);
 
   const two = departure(2);
@@ -155,10 +159,9 @@ test("未達成は 1 体を選ぶと出発し、達成後は 2 体目まで選�
   two.flow.depart("tank");
   assert.equal(two.started.state, null);
   assert.equal(two.flow.view().panel?.kind, "departure");
-  two.flow.pickDeparture(1);
-  assert.equal(two.flow.view().panel?.kind, "departure", "同じ仲間は 2 度選べない");
   two.flow.pickDeparture(3);
   two.flow.depart("support");
+  two.flow.depart();
   assert.deepEqual(two.stockIds(), [1, 3]);
   const [a, b] = /** @type {GameState} */ (two.started.state).allies;
   assert.deepEqual([a.role, b.role], ["tank", "support"]);
@@ -167,7 +170,7 @@ test("未達成は 1 体を選ぶと出発し、達成後は 2 体目まで選�
   assert.equal(startWithStock(/** @type {GameState} */ (two.started.state), entry(2), "tank", 2), two.started.state, "3 体目は加わらない");
 });
 
-test("達成後でも 1 体やひとりで出発でき、戻ると最後に決めた仲間を外す。ストックが 1 体ならすぐ出発する", () => {
+test("達成後でも 1 体やひとりで出発でき、戻ると最後に決めた仲間を外す", () => {
   const { flow, stockIds } = departure(2);
   flow.pickDeparture(1);
   flow.depart("tank");
@@ -183,7 +186,19 @@ test("達成後でも 1 体やひとりで出発でき、戻ると最後に決�
   const single = departure(2, 1);
   single.flow.pickDeparture(1);
   single.flow.depart("tank");
+  single.flow.depart();
   assert.deepEqual(single.stockIds(), [1]);
+});
+
+test("選んだ仲間のボタンが選択中の表示になる", () => {
+  const { flow } = departure(1);
+  const label = (/** @type {number} */ id) => departChoice(flow.view().party, flow.view().slots, id).label;
+  assert.equal(label(1), "連れて行く");
+  flow.pickDeparture(1);
+  flow.depart("tank");
+  assert.deepEqual([label(1), label(2)], ["選択中 ✓（もう一度で外す）", "連れて行く"]);
+  flow.pickDeparture(1);
+  assert.equal(label(1), "連れて行く");
 });
 
 test("実績画面: 達成後だけ解放内容を出す", () => {

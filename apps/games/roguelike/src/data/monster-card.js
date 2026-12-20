@@ -7,6 +7,9 @@ export const RANK_COLORS = Object.freeze({ SS: COLOR.hot, S: COLOR.accent, A: CO
 /** 個体の印（合成の頂・色違い・ぬし・中ボス）の色 */
 export const BADGE_COLORS = Object.freeze({ peak: COLOR.accent, shiny: COLOR.accent, nushi: COLOR.rare, boss: COLOR.danger, form1: COLOR.danger, form2: COLOR.danger, form3: COLOR.danger }); // form1〜3 は大ボスの仲間の形態（GD 184 章）
 
+/** カードの決定ボタンの色（CSS 変数。index.html の .decide-button）: 塗り・文字・乗せたときの枠 */
+export const DECIDE_COLORS = Object.freeze({ "--decide": COLOR.accent, "--decide-ink": COLOR.background, "--decide-ring": COLOR.white });
+
 /** 新しい仲間と比べた印（高い / 低い）の形と色 */
 export const DIFF_MARKS = Object.freeze({
   up: Object.freeze({ text: "▲", color: COLOR.success }),

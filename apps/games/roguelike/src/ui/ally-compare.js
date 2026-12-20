@@ -1,5 +1,5 @@
 // 冒険中の勧誘とクリア後のストックで使う比較・入れ替え部品。
-import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
+import { CARD_TEXT, DECIDE_COLORS, MONSTER_CARD } from "../data/monster-card.js";
 import { THEME } from "../data/view.js";
 import { withoutBuff } from "./card-model.js";
 import { setKeyText } from "./key-text.js";
@@ -17,6 +17,22 @@ export function overlayButton(label, onClick) {
     borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", cursor: "pointer",
   });
   button.addEventListener("click", onClick);
+  return button;
+}
+
+/**
+ * カードの中の決定ボタン（金色の塗り）。強調は index.html の .decide-button。
+ * @param {string} label @param {() => void} onClick
+ * @param {{ selected?: boolean, disabled?: boolean }} [options] selected は選択中の見た目（省くと、選ぶ・外すの切り替えではない）
+ * @returns {HTMLButtonElement}
+ */
+export function decideButton(label, onClick, { selected, disabled = false } = {}) {
+  const button = overlayButton(label, onClick);
+  button.className = "decide-button";
+  Object.assign(button.style, { background: "", color: "", border: "" }); // 色は CSS に任せる（直書きが残ると hover が効かない）
+  for (const [name, color] of Object.entries(DECIDE_COLORS)) button.style.setProperty(name, color);
+  if (selected !== undefined) button.setAttribute("aria-pressed", String(selected));
+  if (disabled) button.setAttribute("aria-disabled", "true");
   return button;
 }
 
@@ -39,7 +55,7 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
   list.append(...allies.map((ally) => createMonsterCard(withoutBuff(ally), tooltip, {
-    rival: fresh, compact: true, action: overlayButton(actions.chooseLabel ?? CARD_TEXT.pick, () => actions.choose(ally.id)),
+    rival: fresh, compact: true, action: decideButton(actions.chooseLabel ?? CARD_TEXT.pick, () => actions.choose(ally.id)),
   })));
   cards.append(main, list);
   return cards;

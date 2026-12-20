@@ -14,11 +14,11 @@ const RANK_FONT = MONSTER_CARD.rankFont;
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gear?: HTMLElement, action?: HTMLElement }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gear は装備の名前の代わりに能力の下へ出す装備欄（GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）
+ * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gear?: HTMLElement, action?: HTMLElement, selected?: boolean }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gear は装備の名前の代わりに能力の下へ出す装備欄（GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gear, action } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gear, action, selected = false } = {}) {
   const m = cardModel(ally, rival);
   const size = compact ? MONSTER_CARD.compact : MONSTER_CARD;
   const el = box({
@@ -26,6 +26,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
     border: heading ? `2px solid ${THEME.accent}` : `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, background: heading ? THEME.background : "transparent",
   });
   el.dataset.card = String(ally.id);
+  if (selected) Object.assign(el.style, { borderColor: THEME.accent, boxShadow: `0 0 0 1px ${THEME.accent}, 0 0 12px ${THEME.accent}` });
   if (heading) el.append(text(heading, { color: THEME.accent, fontWeight: "bold" }));
 
   const head = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" });

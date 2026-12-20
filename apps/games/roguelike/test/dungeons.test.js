@@ -133,5 +133,6 @@ test("出発のとき、解放済みなら通常か強敵かを選べる。解�
   flow.pickDungeon("hard");
   flow.pickDeparture(1);
   flow.depart("support");
+  flow.depart();
   assert.deepEqual([started.at(-1)?.dungeon, started.at(-1)?.allies[0].stockId], ["hard", 1]);
 });
