@@ -2,47 +2,70 @@
 import { HORN_AT, HORNS, LINEAGE_HORNS, NUSHI_COLORS, NUSHI_PAD, NUSHI_TINT, SCARS } from "../data/nushi-look.js";
 import { speciesById } from "../data/monsters.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
+import { paletteFor } from "../data/actor-animation.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
-/** @typedef {{ frames: readonly Pixmap[], palette: Palette, shinyPalette: Palette }} Look */
+/** @typedef {import("../data/sprites/index.js").MonsterArt & { palette: Palette, shinyPalette: Palette, padded: boolean }} Look */
+/** @typedef {"n" | "s" | "e"} View */
 
 /** @type {Map<string, Look>} 同じ絵とパレットを使い回す（描くときのキャッシュが効くように） */
 const made = new Map();
 
 /**
  * 駒の絵とパレット。ぬしなら、ぬしの見た目（まわりに NUSHI_PAD の余白つき。ぬし専用モンスターは、もとの絵のまま）。
- * @param {{ species: string, shiny?: boolean, nushi?: boolean }} m
- * @returns {{ frames: readonly Pixmap[], palette: Palette }}
+ * @param {{ species: string, shiny?: boolean, nushi?: boolean }} m @param {View} [view]
+ * @returns {import("../data/sprites/index.js").MonsterArt & { palette: Palette, padded: boolean }}
  */
-export function monsterLook(m) {
-  const sprite = m.nushi && !speciesById(m.species).lord ? nushiLook(m.species) : MONSTER_SPRITES[m.species];
-  return { frames: sprite.frames, palette: m.shiny ? sprite.shinyPalette : sprite.palette };
+export function monsterLook(m, view = "s") {
+  const sprite = MONSTER_SPRITES[m.species];
+  const art = sprite.views?.[view] ?? sprite;
+  if (m.nushi && !speciesById(m.species).lord) {
+    const look = nushiLook(m.species, sprite.views?.[view] ? view : "s");
+    return { ...look, palette: m.shiny ? look.shinyPalette : look.palette };
+  }
+  return { ...art, palette: normalPalette(sprite, m.shiny), padded: false };
+}
+
+/** @param {import("../data/sprites/index.js").MonsterSprite} sprite @param {boolean} [shiny] */
+function normalPalette(sprite, shiny) {
+  if (!shiny) return sprite.palette;
+  return sprite.shiny ? paletteFor({ base: sprite.palette, shiny: sprite.shiny }, { shiny }) : sprite.shinyPalette ?? sprite.palette;
 }
 
 /**
  * ぬしの絵: もとの 16×16 の左右と上に余白を足し、傷と角を重ね、色をどす黒くする。
- * @param {string} id 種族
+ * @param {string} id 種族 @param {View} [view]
  * @returns {Look}
  */
-export function nushiLook(id) {
-  const kept = made.get(id);
+export function nushiLook(id, view = "s") {
+  const key = `${id}/${view}`;
+  const kept = made.get(key);
   if (kept) return kept;
   const sprite = MONSTER_SPRITES[id];
   const scar = SCARS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % SCARS.length];
-  const first = sprite.frames[0];
+  const art = sprite.views?.[view] ?? sprite;
+  const first = art.frames[0];
   const at = scarSpot(first, scar, sprite.palette);
-  const look = {
-    frames: sprite.frames.map((rows) => {
-      const grid = rows.map((r) => [...r]);
-      const to = followSpot(first, rows, at);
-      for (const [x, y, c] of scar) if (solid(rows, to.x + x, to.y + y)) grid[to.y + y][to.x + x] = c;
-      return Object.freeze(addHorns(grid, id));
-    }),
-    palette: darken(sprite.palette),
-    shinyPalette: darken(sprite.shinyPalette),
+  const decorate = (/** @type {Pixmap} */ rows) => {
+    const grid = rows.map((r) => [...r]);
+    const to = followSpot(first, rows, at);
+    for (const [x, y, c] of scar) if (solid(rows, to.x + x, to.y + y)) grid[to.y + y][to.x + x] = c;
+    return Object.freeze(addHorns(grid, id));
   };
-  made.set(id, look);
+  /** @type {Look} */
+  const look = {
+    frames: art.frames.map(decorate), padded: true,
+    attack: art.attack && decorate(art.attack), down: art.down && decorate(art.down),
+    clips: Object.fromEntries(Object.entries(art.clips ?? {}).map(([kind, frames]) => [kind, frames.map(frame => ({
+      ...frame,
+      rows: decorate(frame.rows),
+      anchors: frame.anchors && Object.fromEntries(Object.entries(frame.anchors).map(([name, p]) => [name, { x: p.x + NUSHI_PAD.side, y: p.y + NUSHI_PAD.top }])),
+    }))])),
+    palette: darken(sprite.palette, sprite.nushi),
+    shinyPalette: darken(normalPalette(sprite, true), sprite.nushi),
+  };
+  made.set(key, look);
   return look;
 }
 
@@ -122,8 +145,9 @@ function addHorns(grid, id) {
   return out.map((r) => r.join(""));
 }
 
-/** どす黒くしたパレット（角と傷の色を足す） @param {Palette} palette @returns {Palette} */
-function darken(palette) {
+/** どす黒くしたパレット（角と傷の色を足す） @param {Palette} base @param {Record<string, string>} [overrides] @returns {Palette} */
+function darken(base, overrides) {
   const mix = (/** @type {string} */ hex) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * NUSHI_TINT.keep + parseInt(NUSHI_TINT.color.slice(i, i + 2), 16) * (1 - NUSHI_TINT.keep)).toString(16).padStart(2, "0")).join("")}`;
-  return Object.freeze({ ...Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, v === null ? null : mix(v)])), ...NUSHI_COLORS });
+  const nushi = Object.fromEntries(Object.entries(base).flatMap(([k, v]) => v === null ? [] : [[k, mix(v)]]));
+  return Object.freeze({ ...paletteFor({ base, nushi: { ...nushi, ...overrides } }, { nushi: true }), ...NUSHI_COLORS });
 }

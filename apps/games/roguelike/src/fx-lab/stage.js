@@ -1,21 +1,17 @@
 import { HERO_LOOK } from "../data/hero-look.js";
 // プレビューごとに合成用の透明レイヤーを持つ。ゲームの状態や設定には触れない。
 import { STAGE } from "../data/fx-lab/config.js";
-import { MONSTER_SPRITES, SPRITE_SIZE } from "../data/sprites/index.js";
 import { actorPainter } from "../ui/actor-draw.js";
-import { drawAllyRing } from "../ui/board-marks.js";
 import { drawFlash, drawOverlays } from "../ui/fx-draw.js";
-import { heroFrame, heroImage } from "../ui/hero.js";
-import { monsterLook } from "../ui/nushi-look.js";
 import { makePixelated } from "../ui/sprite-cache.js";
 
 /** @typedef {import("../ui/fx.js").FxFrame} FxFrame */
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
 /** @typedef {import("./scene.js").Actor} Actor */
 /** @typedef {{ x: number, y: number, width: number, height: number }} StageView */
+/** @typedef {{ look: import("../data/hero-look.js").HeroLook, weapon: string | null, shiny: boolean }} Appearance */
 
 const { cell, width, height } = STAGE;
-const bare = { weapon: null, armor: null, accessory: null };
 /** @type {StageView} */
 const full = { x: 0, y: 0, width, height };
 
@@ -41,27 +37,22 @@ function surface(canvas) {
   return ctx;
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {readonly Actor[]} actors @param {FxFrame} frame @param {number} elapsed @param {import("../data/hero-look.js").HeroLook} lookId */
-function characters(ctx, actors, frame, elapsed, lookId) {
+/** @param {CanvasRenderingContext2D} ctx @param {readonly Actor[]} actors @param {FxFrame} frame @param {number} elapsed @param {Appearance} appearance */
+function characters(ctx, actors, frame, elapsed, appearance) {
   const painter = actorPainter(ctx, cell, elapsed, frame);
-  painter.drawFallen();
-  for (const a of actors) {
-    const key = String(a.id);
-    const offset = frame.offsets[key];
-    if (a.species === null) {
-      const { pose, index } = heroFrame({ x: a.x, y: a.y, movedAt: -Infinity }, elapsed, !!offset);
-      const hero = heroImage(bare, a.facing, pose, index, lookId);
-      painter.drawActor([hero.rows], hero.palette, a.x, a.y, key, 1, "outline");
-      continue;
-    }
-    const look = monsterLook({ species: a.species, nushi: a.nushi });
-    const attack = MONSTER_SPRITES[a.species].attack;
-    const x = Math.round((a.x + (offset?.x ?? 0)) * cell);
-    const y = Math.round((a.y + (offset?.y ?? 0)) * cell);
-    const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, x, y, cell, cell / SPRITE_SIZE, front);
-    if (a.ally) ring(false);
-    painter.drawActor(attack && offset && !a.ally ? [attack] : look.frames, look.palette, a.x, a.y, key, a.size);
-    if (a.ally) ring(true);
+  const equipment = { weapon: appearance.weapon, armor: null, accessory: null };
+  const placed = actors.map(a => ({
+    ally: a.ally,
+    actor: a.species === null ? painter.hero({ ...a, equipment }, appearance.look) : painter.monster({ ...a, species: a.species, shiny: appearance.shiny }),
+  }));
+  const fallen = painter.fallenActors();
+  fallen("shadow");
+  for (const { actor } of placed) actor.shadow();
+  fallen("draw");
+  for (const { actor, ally } of placed) {
+    if (ally) actor.ring(false);
+    actor.draw();
+    if (ally) actor.ring(true);
   }
 }
 
@@ -116,13 +107,20 @@ export function createStage(canvas) {
       canvas.style.setProperty("--rows", String(area.height / cell));
     },
     /** @param {{actors: readonly Actor[]}} scene @param {FxFrame} frame @param {Config} tuning
-     * @param {number} elapsed 再生時刻（ms） @param {import("../data/hero-look.js").HeroLook} [lookId] @returns {number} 描いた粒の数 */
-    draw(scene, frame, tuning, elapsed, lookId = HERO_LOOK.default) {
+     * @param {number} elapsed 再生時刻（ms） @param {Appearance} [appearance] @returns {number} 描いた粒の数 */
+    draw(scene, frame, tuning, elapsed, appearance = { look: HERO_LOOK.default, weapon: null, shiny: false }) {
       ctx.clearRect(0, 0, view.width, view.height);
       ctx.imageSmoothingEnabled = false;
       ctx.save();
       ctx.translate(Math.round(frame.shake.x * cell * tuning.shake) - view.x, Math.round(frame.shake.y * cell * tuning.shake) - view.y);
-      characters(ctx, scene.actors, frame, elapsed, lookId);
+      if (appearance.shiny) {
+        frame = { ...frame, overlays: frame.overlays.map(({ effect, t }) => {
+          if (effect.kind === "fallen") return { effect: { ...effect, shiny: true }, t };
+          if (effect.kind === "particles" && effect.ghost) return { effect: { ...effect, ghost: { ...effect.ghost, shiny: true } }, t };
+          return { effect, t };
+        }) };
+      }
+      characters(ctx, scene.actors, frame, elapsed, appearance);
       const count = effects(layer, frame, tuning);
       ctx.globalAlpha = tuning.opacity;
       ctx.drawImage(layer.canvas, 0, 0);

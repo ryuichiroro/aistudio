@@ -82,11 +82,13 @@ import * as G from "./gear.js";
 import * as G2 from "./gear2.js";
 import * as G3 from "./gear3.js";
 import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_PILLAR, BOSS_CANDLE, BOSS_CIRCLE } from "./boss-room.js";
+import { CLIP_TIMING, WALK_MS } from "../actor-animation.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
 /** @typedef {Readonly<{ palette: Palette, frames: readonly Pixmap[] }>} CharacterSprite */
-/** @typedef {Readonly<{ palette: Palette, shinyPalette: Palette, frames: readonly Pixmap[], attack?: Pixmap, down?: Pixmap }>} MonsterSprite attack・down は大ボスの攻撃・やられのコマ（GD 25 章） */
+/** @typedef {{ frames: readonly Pixmap[], attack?: Pixmap, down?: Pixmap, clips?: Partial<Record<import("../actor-animation.js").ClipName, readonly import("../actor-animation.js").FrameArt[]>> }} MonsterArt */
+/** @typedef {Readonly<MonsterArt & { palette: Palette, shinyPalette?: Palette, shiny?: Record<string, string>, nushi?: Record<string, string>, views?: Partial<Record<"n" | "s" | "e", MonsterArt>> }>} MonsterSprite attack・down は既存の攻撃・やられのコマ（GD 25 章） */
 /** @typedef {Readonly<{ palette: Palette, rows: Pixmap }>} ItemSprite */
 /** @typedef {"idle" | "walk" | "attack"} HeroPose */
 /** @typedef {Readonly<Record<string, import("@kit/pixel").Anchor>>} HeroAnchors 取り付け位置の名前（hand / body）→ 位置 */
@@ -99,7 +101,7 @@ import { BOSS_TILE_PALETTE, BOSS_TILE_SEEN_PALETTE, BOSS_FLOOR, BOSS_WALL, BOSS_
 export const SPRITE_SIZE = 16;
 
 /** 待機アニメの 1 コマの長さ（ミリ秒） */
-export const IDLE_FRAME_MS = 500;
+export const IDLE_FRAME_MS = CLIP_TIMING.idle[0];
 
 /** タイルのパレット（見えている / 見たことがあるだけ） */
 export const TILE_PALETTES = Object.freeze({ lit: TILE_PALETTE, seen: TILE_SEEN_PALETTE });
@@ -154,7 +156,7 @@ export const HERO_FACING = Object.freeze({
 export const HERO_START_FACING = "s";
 
 /** 歩きのコマの長さと、動いてから歩きのコマを見せる時間（ミリ秒） */
-export const HERO_TIMING = Object.freeze({ walkFrameMs: 140, walkHoldMs: 280 });
+export const HERO_TIMING = Object.freeze({ walkFrameMs: CLIP_TIMING.walk[0], walkHoldMs: WALK_MS });
 
 /** 装備 id → 主人公に重ねる絵（GD 18 章） @type {Readonly<Record<string, WornArt>>} */
 export const WORN_GEAR = Object.freeze({ ...WORN, ...MORE_GEAR_WORN, ...TRADE_GEAR_WORN, ...LUCK_GEAR_WORN, ...GUARD_GEAR_WORN, ...NUSHI_GEAR_WORN, ...LORD_GEAR_WORN });

@@ -4,10 +4,19 @@ import { BLOOD_COLORS } from "../data/skill-fx.js";
 import { lungeOffset, shakeOffset, impactOffset, flashAlpha, blinkOn } from "@kit/fx";
 import { COMBAT, CRITICAL_FX, FX_COLORS } from "../data/fx.js";
 import { partyView } from "../core/vision.js";
+import { CLIP_TIMING } from "../data/actor-animation.js";
 
 /** @typedef {import("../core/reduce.js").GameState} State */
 /** @typedef {import("../core/log.js").UnitRef} Ref */
 /** @typedef {import("@kit/grid").Point} Point */
+
+/** 近接は命中まで予備動作、弾を飛ばす動作は発射から決めを再生する。
+ * @param {Ref} unit @param {Point} from @param {Point} to @param {number} leadMs 決めまでの時間。飛ぶ弾は発射時なので 0。
+ * @returns {Extract<import("./fx.js").Effect, { kind: "attackPose" }>} */
+export function attackPose(unit, from, to, leadMs) {
+  const [, contact, recover] = CLIP_TIMING.attack;
+  return { kind: "attackPose", unit, leadMs, duration: leadMs + contact + recover, direction: { x: to.x - from.x, y: to.y - from.y } };
+}
 
 /** 視界は本編の盤面と同じ。プレビューにはマップがない。
  * @param {State} state @returns {(at: Point) => boolean} */
@@ -84,11 +93,20 @@ export function bloodOf(next, prev, unit) {
 /** 現在の描画指示を組み立てる。 @param {readonly {data:import("./fx.js").Effect,t:number}[]} active */
 export function frameOf(active) {
   /** @type {import("./fx.js").FxFrame} */
-  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, overlays: [], banner: null };
+  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, poses: {}, overlays: [], banner: null };
+  const hurtMs = CLIP_TIMING.hurt[0] + CLIP_TIMING.hurt[1];
   for (const { data: e, t } of active) {
     switch (e.kind) {
       case "lunge": out.offsets[String(e.unit)] = lungeOffset(t, e.dx, e.dy, e.amplitude); break;
+      case "attackPose": {
+        const elapsed = t * e.duration;
+        const prep = CLIP_TIMING.attack[0];
+        const poseTime = elapsed < e.leadMs ? prep * elapsed / e.leadMs : prep + elapsed - e.leadMs;
+        out.poses[String(e.unit)] = { kind: "attack", elapsed: poseTime, direction: e.direction };
+        break;
+      }
       case "blink":
+        out.poses[String(e.unit)] = { kind: "hurt", elapsed: t * hurtMs };
         if (e.push) {
           const k = Math.sin(Math.sqrt(t) * Math.PI) * (1 - t);
           out.recoil[String(e.unit)] = { x: e.push.x * k, y: e.push.y * k };

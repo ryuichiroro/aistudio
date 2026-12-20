@@ -1,11 +1,11 @@
 import { HERO_LOOK } from "../data/hero-look.js";
 // 盤面をドット絵で canvas に描く（ボス部屋の絵・オーラ・演出を含む）。描画のみ。
-import { monsterLook } from "./nushi-look.js";
 import { drawEffectMarks, unitEffects } from "./effects.js";
 import { themeKey } from "../data/themes/index.js";
 import { actorPainter } from "./actor-draw.js";
+import { trackMotion } from "./actor-motion.js";
 import { pointToCell } from "@kit/input";
-import { SPRITE_SIZE, MONSTER_SPRITES, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
+import { SPRITE_SIZE, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
 import { boardRange, fitScale, scrollOffset } from "./camera.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -17,9 +17,8 @@ import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
-import { heroImage, heroFrame, nextMotion } from "./hero.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawAllyRing, drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
+import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
@@ -56,8 +55,10 @@ export function createBoard(onResize) {
   new ResizeObserver(onResize).observe(element);
   /** 最後に描いたときのスクロール位置と 1 マスの大きさ（デバイスピクセル）、CSS px あたりのデバイスピクセル */
   let view = { ox: 0, oy: 0, cell: SPRITE_SIZE, ratio: 1 };
-  /** 主人公の動いた時刻 @type {import("./hero.js").HeroMotion | null} */
-  let motion = null;
+  /** 駒の向きと歩き始めの時刻 @type {Map<number | "player", import("./actor-motion.js").Motion>} */
+  let motions = new Map();
+  /** @type {GameState | null} */
+  let previousState = null;
   /** スキルの範囲として盤面にうっすら出すマス @type {readonly import("@kit/grid").Point[] | null} */
   let preview = null;
 
@@ -103,7 +104,7 @@ export function createBoard(onResize) {
         }
       }
 
-      const { drawActor, drawFallen } = actorPainter(ctx, cell, timeMs, fx);
+      const painter = actorPainter(ctx, cell, timeMs, fx);
       /** 色違いのキラキラ。踏み込みにも付いていく @param {import("../core/monster.js").Monster | import("../core/monster.js").Ally} m */
       const drawShiny = (m) => {
         if (!m.shiny) return;
@@ -134,7 +135,6 @@ export function createBoard(onResize) {
       drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       /** @param {import("@kit/grid").Point} p */
       const visibleFx = p => visible.has(Math.round(p.y) * width + Math.round(p.x));
-      drawFallen(visibleFx);
       for (const w of state.waypoints ?? []) {
         const i = w.y * width + w.x;
         const look = WAYPOINT_SPRITE.palettes;
@@ -168,49 +168,62 @@ export function createBoard(onResize) {
         else if (!reduced) drawItemGlint(ctx, it, cell, scale, timeMs);
         if (epic) drawEpic(it.x, it.y, cellHash(it.x, it.y), false, EPIC_GEAR.floorAura);
       }
-      for (const m of state.monsters) {
-        if (m.disguised) continue;
-        const seen = inCells(visible, m, width);
-        if (m.under) { if (seen) drawMound(ctx, m, cell); continue; }
-        const sprite = MONSTER_SPRITES[m.species];
-        const look = monsterLook(m);
+      if (previousState && (state.seed !== previousState.seed || state.floor !== previousState.floor || state.turn < previousState.turn)) motions.clear();
+      previousState = state;
+      const previousMotions = motions;
+      motions = new Map();
+      /** @param {number | "player"} id @param {import("@kit/grid").Point} at */
+      const follow = (id, at) => {
+        const motion = trackMotion(previousMotions.get(id) ?? null, at, timeMs);
+        motions.set(id, motion);
+        return motion;
+      };
+      const seenMonsters = state.monsters.filter(m => !m.disguised && inCells(visible, m, width));
+      const foes = seenMonsters.filter(m => !m.under).map(m => {
+        const motion = follow(m.id, m);
+        return { m, actor: painter.monster({ ...m, ...motion, facing: m.facing ?? motion.facing, asleep: m.ail.sleep > 0 || m.sleep > 0 || m.dormant }) };
+      });
+      const allies = state.allies.map(a => ({ a, actor: painter.monster({ ...a, ...follow(a.id, a), asleep: a.ail.sleep > 0 }) }));
+      const player = painter.hero({ ...state.player, ...follow("player", state.player), id: "player", facing, asleep: state.player.ail.sleep > 0 }, heroLook);
+      const fallen = painter.fallenActors(visibleFx);
+      fallen("shadow");
+      for (const { actor } of foes) actor.shadow();
+      for (const { actor } of allies) actor.shadow();
+      player.shadow();
+      fallen("draw");
+      for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
+      for (const { m, actor } of foes) {
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
         const aura = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
-        const frames = sprite.attack && fx?.offsets[String(m.id)] ? [sprite.attack] : look.frames; // 踏み込み中は攻撃のコマ
-        if (seen) drawRank(m, true, aura);
+        drawRank(m, true, aura);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
-        if (seen) drawActor(frames, look.palette, m.x, m.y, String(m.id), sizeOf(m));
+        actor.draw();
         ctx.globalAlpha = 1;
-        if (seen) { drawRank(m, false, aura); drawShiny(m); }
-        if (seen && m.facing) drawMirror(ctx, m, cell, scale);
-        if (seen) drawFoeState(ctx, m, cell, scale);
+        drawRank(m, false, aura);
+        drawShiny(m);
+        if (m.facing) drawMirror(ctx, m, cell, scale);
+        drawFoeState(ctx, m, cell, scale);
       }
-      for (const a of state.allies) { // 仲間は離れていても、いつも見える（GD 76 章）
-        const look = monsterLook(a);
-        const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 }; // 輪は踏み込みにも付いていく
-        const ring = (/** @type {boolean} */ front) => drawAllyRing(ctx, Math.round((a.x + o.x) * cell), Math.round((a.y + o.y) * cell), cell, scale, front);
+      for (const { a, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
+        const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 };
         const epic = wearsEpic(a.equipment) && !isMighty(a) && !hasAura(a); // もうオーラのある仲間には重ねない
         if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
         drawRank(a, true);
-        ring(false);
-        drawActor(look.frames, look.palette, a.x, a.y, String(a.id));
-        ring(true);
+        actor.ring(false);
+        actor.draw();
+        actor.ring(true);
         drawRank(a, false);
         if (epic) drawEpic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
         drawShiny(a);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
-      const lunge = fx?.offsets.player;
-      motion = nextMotion(motion, state.player, timeMs);
-      const { pose, index } = heroFrame(motion, timeMs, lunge !== undefined);
-      const hero = heroImage(state.player.equipment, facing, pose, index, heroLook);
       const heroEpic = wearsEpic(state.player.equipment);
-      const step = lunge ?? { x: 0, y: 0 };
+      const step = fx?.offsets.player ?? { x: 0, y: 0 };
       if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
-      drawActor([hero.rows], hero.palette, state.player.x, state.player.y, "player", 1, "outline");
+      player.draw();
       if (heroEpic) drawEpic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
-      for (const u of [...state.monsters.filter((m) => !m.disguised && !m.under && inCells(visible, m, width)), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
+      for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
       if (foeHp) for (const m of state.monsters) if (inCells(visible, m, width)) drawFoeBar(ctx, state, m, fx?.offsets[String(m.id)] ?? { x: 0, y: 0 }, cell, scale);

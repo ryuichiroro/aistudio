@@ -27,8 +27,8 @@ export const BOSS_BAR_INSET = "--boss-bar";
 /** @param {number} px バーがないときの上からの位置 @returns {string} */
 export const belowBossBar = (px) => `calc(${px}px + var(${BOSS_BAR_INSET}, 0px))`;
 
-/** 仲間の足元の輪（GD 39.2）: 幅・高さ・中心の高さ y はマスに対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
-export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, y: 0.8, width: 1.5 });
+/** 仲間の足元の輪（GD 39.2）: 幅・高さは占有範囲に対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
+export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, width: 1.5 });
 
 /**
  * S ランクのオーラ（GD 48 章）: cardBlur カードの絵の光のぼかし（ドット）、glow 体を包む光（明滅の周期と濃さ、半径 radius + 明滅で swell、中心の濃い所 inner、高さ y。絵に対する割合）、

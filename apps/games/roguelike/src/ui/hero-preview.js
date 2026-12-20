@@ -20,7 +20,7 @@ for (const px of T.sizes) size.add(new Option(px + " px", String(px)));
 /** @type {typeof HERO_CHOICES[number]} */
 let choice = HERO_CHOICES[0];
 
-/** @param {HTMLCanvasElement} canvas @param {typeof current} art */
+/** @param {HTMLCanvasElement} canvas @param {Pick<typeof current, "rows" | "palette">} art */
 function stage(canvas, art) {
   const cell = Number(size.value);
   const cols = Math.max(1, Math.floor((canvas.parentElement?.clientWidth ?? cell) / cell));

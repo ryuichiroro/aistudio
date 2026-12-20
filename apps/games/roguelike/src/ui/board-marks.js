@@ -24,17 +24,16 @@ export function drawItemShadow(ctx, left, top, cell) {
 /**
  * 仲間の足元の輪。絵の前に全体（front: false）、絵のあとに手前の半分（front: true）を描くと、輪の中に立って見える。
  * @param {CanvasRenderingContext2D} ctx
- * @param {number} left マスの左上（デバイスピクセル）
- * @param {number} top
- * @param {number} cell 1 マスの大きさ
+ * @param {Point} foot 足元の中心（デバイスピクセル）
+ * @param {number} cell 駒の占有範囲の一辺
  * @param {number} scale 1 ドットの大きさ
  * @param {boolean} front
  */
-export function drawAllyRing(ctx, left, top, cell, scale, front) {
+export function drawAllyRing(ctx, foot, cell, scale, front) {
   const r = ALLY_RING;
   const line = r.width * scale;
   ctx.beginPath();
-  ctx.ellipse(left + cell / 2, top + cell * r.y, (cell * r.w - line) / 2, (cell * r.h - line) / 2, 0, 0, front ? Math.PI : Math.PI * 2);
+  ctx.ellipse(foot.x, foot.y, (cell * r.w - line) / 2, (cell * r.h - line) / 2, 0, 0, front ? Math.PI : Math.PI * 2);
   if (!front) {
     ctx.globalAlpha = r.fill;
     ctx.fillStyle = r.color;

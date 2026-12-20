@@ -7,7 +7,7 @@ import { themeTileLayers } from "./scenery.js";
 import { MUSIC_SHEET } from "../data/sound.js";
 import { createCompareSheet } from "./compare-sheet.js";
 import { SPECIES } from "../data/monsters.js";
-import { nushiLook } from "./nushi-look.js";
+import { monsterLook, nushiLook } from "./nushi-look.js";
 import { LINEAGES } from "../data/lineages.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
@@ -199,7 +199,7 @@ root.replaceChildren(
     const lineage = /** @type {import("../data/lineages.js").Lineage} */ (LINEAGES.find((l) => l.id === s.lineage));
     return section(`${T.monsters} ${T.lineage(lineage.name)}: ${s.name}`, [
       ...characterFigures(T.normal, sprite.frames, sprite.palette),
-      ...(s.boss ? [] : characterFigures(T.shiny, sprite.frames, sprite.shinyPalette)),
+      ...(s.boss ? [] : characterFigures(T.shiny, sprite.frames, monsterLook({ species: s.id, shiny: true }).palette)),
       ...(s.boss || s.unique ? [] : characterFigures(T.nushi, nushiLook(s.id).frames, nushiLook(s.id).palette)), // GD 88 章
       ...(sprite.attack ? [figure(T.poseName("attack", 1), [sprite.attack], sprite.palette)] : []), // 大ボスの攻撃・やられ（GD 25 章）
       ...(sprite.down ? [figure(T.poseName("down", 1), [sprite.down], sprite.palette)] : []),

@@ -2,10 +2,8 @@ import { STAGE } from "../data/fx-lab/config.js";
 import { SPRITE_SIZE, TILE_ART, TILE_PALETTES } from "../data/sprites/index.js";
 import { HERO_CHOICES } from "../data/hero-look.js";
 import { actorPainter } from "../ui/actor-draw.js";
-import { heroImage } from "../ui/hero.js";
+import { CLIP_TIMING } from "../data/actor-animation.js";
 import { spriteCanvas } from "../ui/sprite-cache.js";
-
-const bare = { weapon: null, armor: null, accessory: null };
 
 /** A・B の選択画面と盤面の絵を同時に比較する。 @param {HTMLElement} root */
 export function createHeroComparison(root) {
@@ -22,18 +20,19 @@ export function createHeroComparison(root) {
   /**
    * @param {import("@kit/grid").Dir} facing
    * @param {string} poseValue
+   * @param {string | null} weapon
    */
-  return (facing, poseValue) => {
-    const key = `${facing}/${poseValue}`;
+  return (facing, poseValue, weapon) => {
+    const key = `${facing}/${poseValue}/${weapon}`;
     if (key === previous) return;
     previous = key;
-    const pose = poseValue === "idle" ? "idle" : "walk";
-    const index = Number(poseValue === "step-two");
-    const heroes = HERO_CHOICES.map(({ id }) => heroImage(bare, facing, pose, index, id));
+    const movedAt = poseValue === "idle" ? -Infinity : poseValue === "step-two" ? -CLIP_TIMING.walk[0] : 0;
+    const equipment = { weapon, armor: null, accessory: null };
     panels.forEach(({ ctx, painter }, i) => {
       ctx.drawImage(floor, 0, 0);
-      const { rows, palette } = heroes[Math.floor(i / 2)];
-      painter.drawActor([rows], palette, 0, 0, "", 1, i % 2 === 0 ? "plain" : "outline");
+      const hero = painter.hero({ x: 0, y: 0, movedAt, facing, equipment }, HERO_CHOICES[Math.floor(i / 2)].id, i % 2 === 0 ? "plain" : "outline");
+      hero.shadow();
+      hero.draw();
     });
   };
 }

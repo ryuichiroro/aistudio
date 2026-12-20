@@ -1,6 +1,7 @@
 import { drawSparks, drawTaper, easeOut, progress } from "@kit/fx";
-import { COMBAT as C, CRITICAL_FX, FX_COLORS } from "../data/fx.js";
-import { monsterLook } from "./nushi-look.js";
+import { COMBAT as C, CRITICAL_FX, FX, FX_COLORS } from "../data/fx.js";
+import { actorFrame } from "../data/actor-animation.js";
+import { monsterAnimation } from "./actor-motion.js";
 import { spriteCanvas, whitePalette } from "./sprite-cache.js";
 
 /** @typedef {CanvasRenderingContext2D} Context */
@@ -121,8 +122,8 @@ const pixels = new WeakMap();
  * @param {Context} ctx @param {NonNullable<Debris["ghost"]>} ghost @param {number} seed
  * @param {boolean} light @param {number} t @param {number} cell @param {Scale} [scale] */
 export function disintegrate(ctx, ghost, seed, light, t, cell, scale) {
-  const { frames, palette } = monsterLook(ghost);
-  const rows = frames[0];
+  const { clips, palette } = monsterAnimation(ghost);
+  const rows = clips.idle.frames[0].rows;
   let dots = pixels.get(rows);
   if (!dots) {
     dots = [];
@@ -134,11 +135,12 @@ export function disintegrate(ctx, ghost, seed, light, t, cell, scale) {
   const size = cell * (ghost.size ?? 1);
   if (t < C.echo) {
     const q = t / C.echo;
+    const echo = actorFrame(clips.fallen, t * FX.defeat.duration).rows;
     ctx.globalAlpha = 1 - q;
-    ctx.drawImage(spriteCanvas(rows, palette, 1), -size / 2, -size / 2, size, size);
+    ctx.drawImage(spriteCanvas(echo, palette, 1), -size / 2, -size / 2, size, size);
     ctx.globalAlpha = Math.min(1, (1 - q) ** 2 * (scale?.glow ?? 1));
     ctx.globalCompositeOperation = "lighter";
-    ctx.drawImage(spriteCanvas(rows, whitePalette(palette), 1), -size / 2, -size / 2, size, size);
+    ctx.drawImage(spriteCanvas(echo, whitePalette(palette), 1), -size / 2, -size / 2, size, size);
   }
   ctx.globalCompositeOperation = "source-over";
   const n = Math.min(dots.length, Math.round(C.fragments * (light ? C.lightRatio : 1) * (scale?.count ?? 1)));

@@ -40,6 +40,8 @@ export const VIEW = `
 <aside class="left panel">
 <h2><i>01</i>キャラクター</h2>
 <label class="actor"><span>主人公</span><select id="hero-look"></select></label>
+<label class="actor"><span>主人公の武器</span><select id="hero-weapon"><option value="">装備なし</option></select></label>
+<label><input id="actor-shiny" type="checkbox">モンスターを色違いにする</label>
 <label class="actor"><span>攻撃者</span><select id="attacker"></select></label>
 <label class="actor"><span>対象</span><select id="target"></select></label>
 <h2 class="divider"><i>02</i>スキル <small id="total"></small></h2>

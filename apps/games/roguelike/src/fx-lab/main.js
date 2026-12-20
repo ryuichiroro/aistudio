@@ -1,4 +1,6 @@
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
+import { ITEMS } from "../data/items.js";
+import { WORN_GEAR } from "../data/sprites/index.js";
 import { ELEMENT_NAMES } from "../data/element-fx.js";
 import { QUALITY } from "../data/fx.js";
 import { COLOR, FONT } from "@kit/styles";
@@ -27,7 +29,11 @@ const heroComparePose = select("hero-compare-pose");
 const heroCompareDirection = select("hero-compare-direction");
 const drawHeroComparison = createHeroComparison(el("hero-comparison"));
 for (const { id, name } of HERO_CHOICES) heroSelect.add(new Option(id + "　" + name, id));
+const weaponSelect = select("hero-weapon");
+for (const { id, name, slot } of ITEMS) if (slot === "weapon" && WORN_GEAR[id]) weaponSelect.add(new Option(name, id));
 heroSelect.onchange = () => draw();
+weaponSelect.onchange = () => draw();
+input("actor-shiny").onchange = () => draw();
 heroComparePose.onchange = () => draw();
 heroCompareDirection.onchange = () => draw();
 /** @type {Config} */
@@ -135,10 +141,11 @@ function draw() {
   const frame = fx.frame(elapsed);
   const actors = scene.actors.filter(a => a.defeatAt > elapsed);
   const lookId = HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default;
+  const appearance = { look: lookId, weapon: weaponSelect.value || null, shiny: input("actor-shiny").checked };
   const direction = /** @type {Config["direction"]} */ (heroCompareDirection.value);
-  drawHeroComparison(direction, heroComparePose.value);
-  let particles = stage.draw({ actors }, frame, config, fx.boardTime(elapsed), lookId);
-  if (comparison) particles += criticalStage.draw(comparison, comparisonFx.frame(elapsed), config, comparisonFx.boardTime(elapsed), lookId);
+  drawHeroComparison(direction, heroComparePose.value, appearance.weapon);
+  let particles = stage.draw({ actors }, frame, config, fx.boardTime(elapsed), appearance);
+  if (comparison) particles += criticalStage.draw(comparison, comparisonFx.frame(elapsed), config, comparisonFx.boardTime(elapsed), appearance);
   const time = elapsed * config.duration;
   const end = scene.duration * config.duration;
   seek.max = String(end);

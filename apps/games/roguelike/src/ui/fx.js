@@ -1,5 +1,5 @@
 import { SUPPORT, ELEMENT_FX } from "../data/element-fx.js";
-import { damageColor, recoil, frameOf, unitAt, bloodOf, visibleAt } from "./combat-fx.js";
+import { attackPose, damageColor, recoil, frameOf, unitAt, bloodOf, visibleAt } from "./combat-fx.js";
 // 演出（GD 13 章）: 前後の state の事実（state.events）から演出を作り、時刻ごとの描き方を返す。DOM を使わない（描くのは fx-draw.js と board.js）。
 import { createHitStop, createTimeline, reduceMotion } from "@kit/fx";
 import { FX, COMBAT, CRITICAL_FX, FX_COLORS, FX_TEXT, FLOOR_BANNER, HUNGER_BANNER } from "../data/fx.js";
@@ -18,10 +18,11 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean, angle: number, light: boolean }
  *   | { kind: "critical", at: Point, angle: number, seed: number, light: boolean }
  *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
+ *   | { kind: "attackPose", unit: UnitRef, duration: number, leadMs: number, direction: Point }
  *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean, light?: boolean }
- *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean }, light?:boolean }
+ *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean, disguised?:boolean, under?:number }, light?:boolean }
  *   | { kind: "glow", at: Point, color?: string }
- *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, shiny?:boolean, nushi?:boolean }
+ *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, home?: Point | null }
  *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
  *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }
@@ -40,6 +41,7 @@ import { eventTimes, isShot } from "./fx-timing.js";
  * @property {Record<string, Point>} offsets 駒（String(UnitRef)）のずれ（マス）
  * @property {Record<string, Point>} recoil 被弾だけの変位
  * @property {Record<string, true>} blinks 白く描く駒
+ * @property {Record<string, import("./actor-motion.js").ActionPose>} poses 駒の戦闘ポーズと経過時間
  * @property {{ effect: Overlay, t: number }[]} overlays
  * @property {{ text: string, t: number, color: string } | null} banner 大きな名前の表示
  */
@@ -84,7 +86,7 @@ export function createFx(options) {
         /** @type {(effect: Effect, duration: number, delay?: number) => void} */
         const add = (effect, duration, delay = 0) => {
           if (light && (effect.kind === "burst" || effect.kind === "wave" || effect.kind === "shot")) effect.light = true;
-          const track = effect.kind === "blink" || effect.kind === "lunge" ? actors : timeline;
+          const track = effect.kind === "blink" || effect.kind === "lunge" || effect.kind === "attackPose" ? actors : timeline;
           track.add(effect, duration, now, { delay: start + delay, speed });
         };
         /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point, critical?: boolean) => void} */
@@ -101,7 +103,10 @@ export function createFx(options) {
             add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
             const hitAt = hit - start;
             const look = e.skill ? lookOf(e.skill) : null;
-            if (look && isShot(e)) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
+            const shot = isShot(e);
+            const pose = attackPose(e.attacker, e.from, e.to, shot ? 0 : hitAt);
+            add(pose, pose.duration);
+            if (look && shot) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const angle = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x);
             if (e.critical) {
@@ -148,18 +153,25 @@ export function createFx(options) {
           case "throw":
             add({ kind: "shot", at: e.from, to: e.to, item: e.item }, hit - start);
             break;
-          case "allyDown": add({ kind: "particles", at: e.at, seed: e.id }, FX.defeat.duration, FX.lunge.duration / 2); break;
+          case "allyDown": {
+            const ally = prev.allies.find(a => a.id === e.id);
+            const duration = FX.defeat.duration;
+            if (ally) add({ kind: "fallen", at: e.at, species: ally.species, size: 1, duration, fade: true, shiny: ally.shiny, nushi: ally.nushi }, duration, FX.lunge.duration / 2);
+            add({ kind: "particles", at: e.at, seed: e.id }, duration, FX.lunge.duration / 2);
+            break;
+          }
           case "defeat": {
             const ghost = prev.monsters.find(m => m.id === e.id) ?? (e.species ? { species: e.species, size: e.size } : undefined);
-            if (ghost && prev !== next && hit > 0) {
-              const unit = prev.monsters.find(m => m.id === e.id);
-              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi }, hit, now, { speed });
+            const unit = prev.monsters.find(m => m.id === e.id);
+            if (ghost && prev !== next && hit > 0 && !unit?.disguised && !unit?.under) {
+              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home }, hit, now, { speed });
             }
             add({ kind: "particles", at: e.at, seed: e.id, light, ghost }, FX.defeat.duration, FX.lunge.duration / 2);
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
-              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1 }, FX.bossDefeat.endDelay + flash.duration, FX.lunge.duration / 2); // やられのコマ
+              const duration = FX.bossDefeat.endDelay + flash.duration;
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration }, duration, FX.lunge.duration / 2);
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;
@@ -183,6 +195,8 @@ export function createFx(options) {
             if (again) { // 同じ相手への 2 発目: もう一度踏み込んで、逆向きに斬る（GD 80 章）
               const lunge = tune(FX.lunge);
               add({ kind: "lunge", unit: again.unit, dx: again.to.x - again.from.x, dy: again.to.y - again.from.y, amplitude: lunge.amplitude }, lunge.duration);
+              const pose = attackPose(again.unit, again.from, again.to, wait);
+              add(pose, pose.duration);
             }
             add({ kind: "strike", at: again?.to ?? e.at, slash: again !== undefined, light, angle: again ? Math.atan2(again.to.y - again.from.y, again.to.x - again.from.x) : 0, flip: again !== undefined }, FX.strike.duration, wait);
             if (e.amount > 0) bleed(e.target, e.at, e.amount);
@@ -306,7 +320,7 @@ export function createFx(options) {
     /** @param {number} now @returns {boolean} 動いている演出があるか */
     busy: (now) => timeline.busy(now) || actors.busy(now),
     /** @param {number} now 現在時刻 @returns {number} 表示中の演出数 */
-    count: (now) => actors.active(hitStop.time(now)).length + timeline.active(now).filter(a => a.data.kind !== "hold").length,
+    count: (now) => actors.active(hitStop.time(now)).filter(a => a.data.kind !== "attackPose").length + timeline.active(now).filter(a => a.data.kind !== "hold").length,
     /** @param {number} now @returns {boolean} 終了画面を出すのを待っているか */
     holding: (now) => timeline.active(now).some((a) => a.data.kind === "hold"),
     clear() { timeline.clear(); actors.clear(); hitStop.clear(); },

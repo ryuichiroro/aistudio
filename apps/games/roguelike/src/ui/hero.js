@@ -3,6 +3,7 @@ import { HERO_SHIFT, heroFrameArt } from "../data/sprites/hero-frames.js";
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
+import { ACTOR_SHADOW, defaultAnchors, flipAnchors } from "../data/actor-animation.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
 /** @typedef {import("@kit/pixel").Palette} Palette */
@@ -10,8 +11,9 @@ import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 /** @typedef {import("../data/sprites/index.js").HeroPose} HeroPose */
 /** @typedef {Readonly<Record<"weapon" | "armor" | "accessory", string | null>>} Worn 枠 → 装備 id */
 /** @typedef {{ x: number, y: number, movedAt: number }} HeroMotion 最後に見た位置と、動いた時刻（ミリ秒） */
+/** @typedef {{ rows: Pixmap, palette: Palette, anchors: import("../data/actor-animation.js").Anchors }} HeroImage */
 
-/** @type {Map<string, { rows: Pixmap, palette: Palette }>} */
+/** @type {Map<string, HeroImage>} */
 const cache = new Map();
 
 /**
@@ -22,7 +24,7 @@ const cache = new Map();
  * @param {HeroPose} pose
  * @param {number} index そのポーズの何コマ目か（0 から）
  * @param {import("../data/hero-look.js").HeroLook} [look] 未指定はスプライト一覧用の P15 版
- * @returns {{ rows: Pixmap, palette: Palette }}
+ * @returns {HeroImage}
  */
 export function heroImage(equipment, facing, pose, index, look) {
   const key = [look, facing, pose, index, equipment.weapon].join("|");
@@ -31,22 +33,33 @@ export function heroImage(equipment, facing, pose, index, look) {
   const { view, flip } = HERO_FACING[facing];
   if (look && view === "down" && pose === "idle") {
     const front = frontIdle(heroPortrait(equipment, look), HERO_SHIFT[look], index);
-    cache.set(key, front);
-    return front;
+    const hand = (HERO_CHOICES.find(c => c.id === look) ?? HERO_CHOICES[0]).weapon.hand;
+    const image = { ...front, anchors: heroAnchors(front.rows, { x: hand.x + HERO_SHIFT[look], y: hand.y + index }) };
+    cache.set(key, image);
+    return image;
   }
   const art = PLAYER.views[view];
   const weapon = WORN_GEAR[equipment.weapon ?? ""];
   const chosen = look && heroFrameArt(look, view, pose, index, !!weapon);
   /** @type {import("@kit/pixel").Layer[]} */
   const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
+  const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
   if (weapon) {
-    const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
     layers.push(chosen ? gearLayer(weapon.art, hand, 2) : attachLayer(weapon.art, hand));
   }
   const image = composeLayers(layers);
-  const out = flip ? Object.freeze({ rows: flipX(image.rows), palette: image.palette }) : image;
+  const anchors = heroAnchors(image.rows, hand);
+  const out = flip ? { ...image, rows: flipX(image.rows), anchors: flipAnchors(anchors, image.rows[0].length) } : { ...image, anchors };
   cache.set(key, out);
   return out;
+}
+
+/** 足裏をマスの下端に揃えたあと、影の中心が床の高さに来るようにする。
+ * @param {Pixmap} rows @param {import("@kit/grid").Point} hand */
+function heroAnchors(rows, hand) {
+  const anchors = defaultAnchors(rows);
+  const bottom = rows.findLastIndex(row => /[^.]/u.test(row)) + 1;
+  return { ...anchors, hand, foot: { ...anchors.foot, y: bottom - Math.round(rows.length * (1 - ACTOR_SHADOW.ground)) } };
 }
 
 /**
