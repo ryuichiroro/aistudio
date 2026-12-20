@@ -41,7 +41,7 @@ function picture(id, form, silhouette, scale, rank) {
 /**
  * 図鑑の画面を作る。中で持つのは「上の切り替え」「絞り込みの系統」「開いている種族かアイテム」「見ている姿」だけ。
  * @param {{ onClose: () => void }} handlers
- * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex) => void }}
+ * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex) => void, back: () => boolean }} back は詳しいページから一覧に戻る（一覧を見ていれば何もせず false）
  */
 export function createDex(handlers) {
   const element = document.createElement("div");
@@ -63,7 +63,26 @@ export function createDex(handlers) {
   let lastDex = /** @type {Dex | null} */ (null);
   let lastKey = "";
 
+  let listTop = 0; // 詳しいページを開く前の、一覧のスクロール位置
+
   const rerender = () => { if (lastDex) render(lastDex); };
+
+  /** 詳しいページを開く @param {string} id */
+  function openDetail(id) {
+    listTop = element.scrollTop;
+    selected = id;
+    rerender();
+    element.scrollTop = 0;
+  }
+
+  /** 詳しいページから、開く前の位置の一覧に戻る @returns {boolean} 戻ったか */
+  function back() {
+    if (!selected) return false;
+    selected = null;
+    rerender();
+    element.scrollTop = listTop;
+    return true;
+  }
 
   /** @param {Dex} dex */
   function render(dex) {
@@ -72,14 +91,14 @@ export function createDex(handlers) {
     const title = document.createElement("div");
     title.style.color = THEME.accent;
     title.textContent = DEX_TEXT.title;
-    head.append(title, button(DEX_TEXT.close, handlers.onClose, "cancel"));
+    head.append(title, button(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, "cancel"));
     element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
   }
 
   /** 開いているページの中身 @param {Dex} dex @returns {HTMLElement[]} */
   function page(dex) {
     if (tab === "monster") return selected ? detail(dex, selected) : list(dex);
-    return selected ? itemDetail(selected, () => { selected = null; rerender(); }) : itemList(dex, tab, (id) => { selected = id; rerender(); });
+    return selected ? itemDetail(selected) : itemList(dex, tab, openDetail);
   }
 
   /** モンスター・武器・防具・装飾・アイテムの切り替え @returns {HTMLElement} */
@@ -114,7 +133,7 @@ export function createDex(handlers) {
       const grid = dexGrid();
       for (const s of species) {
         const seen = hasSeen(dex, s.id);
-        const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE, dex.species[s.id]?.bestRank ?? null), s.name, seen, () => { selected = s.id; form = firstForm(dex, s.id); rerender(); });
+        const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE, dex.species[s.id]?.bestRank ?? null), s.name, seen, () => { form = firstForm(dex, s.id); openDetail(s.id); });
         card.dataset.species = s.id;
         grid.append(card);
       }
@@ -129,7 +148,6 @@ export function createDex(handlers) {
     const e = dex.species[id];
     const top = document.createElement("div");
     Object.assign(top.style, { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" });
-    top.append(button(DEX_TEXT.back, () => { selected = null; rerender(); }, "cancel"));
     for (const f of FORMS.filter((x) => (e?.seen[x] ?? 0) > 0)) {
       const b = button(DEX_TEXT.forms[f], () => { form = f; rerender(); }, "cursor");
       if (f === form) b.style.borderColor = THEME.accent;
@@ -158,6 +176,7 @@ export function createDex(handlers) {
 
   return {
     element,
+    back,
     update(open, dex) {
       element.style.display = open ? "flex" : "none";
       if (!open) { selected = null; lastKey = ""; return; }

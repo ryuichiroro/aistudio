@@ -243,7 +243,8 @@ function handleInput(input) {
     else if (input.type === "slot" || (input.type === "move" && (input.dir === "e" || input.dir === "w"))) select("blocked");
     return;
   }
-  if (view.soundOpen || view.dexOpen) { // 設定画面と図鑑: 閉じる操作だけ（ボタンは画面の中）
+  if (view.soundOpen || view.dexOpen) { // 設定画面と図鑑: 閉じる操作だけ（ボタンは画面の中）。図鑑の詳しいページでは、閉じると一覧に戻る
+    if (view.dexOpen && input.type === "close" && screen.dexBack()) { select("cancel"); return; }
     if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { select("cancel"); view.soundOpen = view.dexOpen = false; redraw(); }
     return;
   }

@@ -139,7 +139,6 @@ export const DEX_TEXT = Object.freeze({
   title: "図鑑",
   open: "図鑑",
   close: "閉じる",
-  back: "一覧へ",
   all: "すべて",
   /** 上の切り替え（GD 69 章） */
   tabs: Object.freeze({ monster: "モンスター", weapon: "武器", armor: "防具", accessory: "装飾", item: "アイテム" }),

@@ -86,7 +86,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean }} holding は倒した演出などで終了画面を待たせているか
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -237,6 +237,7 @@ export function createRenderer(root, handlers) {
     menu,
     popup,
     holding: () => fx.holding(performance.now()),
+    dexBack: dex.back,
     draw(state, view) {
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";

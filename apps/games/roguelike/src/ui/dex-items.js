@@ -4,7 +4,7 @@ import { DEX_TEXT } from "../data/dex.js";
 import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
 import { hasItem, itemProgress, itemsIn } from "../core/dex-items.js";
-import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, dexPicture, LIST_SCALE } from "./dex-parts.js";
+import { DETAIL_SCALE, dexBody, dexCard, dexGrid, dexPicture, LIST_SCALE } from "./dex-parts.js";
 import { itemSparkle, withSparkle } from "./sparkle.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
@@ -35,20 +35,17 @@ export function itemList(dex, group, onOpen) {
 /**
  * 1 つの詳しいページ: 名前・絵・レア度・効果・手に入る場所。
  * @param {string} id
- * @param {() => void} onBack
  * @returns {HTMLElement[]}
  */
-export function itemDetail(id, onBack) {
+export function itemDetail(id) {
   const item = itemById(id);
   const sprite = ITEM_SPRITES[id];
-  const top = document.createElement("div");
-  top.append(button(DEX_TEXT.back, onBack, "cancel"));
   const name = document.createElement("div");
   Object.assign(name.style, { fontSize: "1.2em", color: item.rarity ? RARITY_COLORS[item.rarity] : THEME.text });
   name.textContent = item.name;
   const picture = withSparkle(dexPicture(sprite.rows, sprite.palette, false, DETAIL_SCALE), itemSparkle(item.rarity));
   picture.style.alignSelf = "flex-start";
-  return [top, name, picture, dexBody([
+  return [name, picture, dexBody([
     item.description,
     DEX_TEXT.rarity(item.rarity ? RARITY_NAMES[item.rarity] : null),
     item.weight > 0 ? DEX_TEXT.fromFloor : DEX_TEXT.fromNushi,
