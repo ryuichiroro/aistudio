@@ -1,6 +1,12 @@
+/**
+ * ゲーム名の正本。画面はここから読む。HTML・package.json・README は同じ表記にそろえる（test/game-name.test.js で確かめる）。
+ * en は今は表示しない。
+ */
+export const GAME_NAME = Object.freeze({ ja: "ダンジョンパレード", en: "Dungeon Parade", short: "ダンパレ" });
+
 /** タイトル画面の日本語。 */
 export const TITLE_TEXT = Object.freeze({
-  name: "ローグライク",
+  name: GAME_NAME.ja,
   subtitle: "仲間と潜る、マス目のローグライク",
   menu: "タイトルメニュー",
   start: "はじめる",

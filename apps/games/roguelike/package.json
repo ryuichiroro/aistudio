@@ -2,7 +2,7 @@
   "name": "roguelike",
   "private": true,
   "type": "module",
-  "displayName": "ローグライク",
+  "displayName": "ダンジョンパレード",
   "description": "倒したモンスターが個体値つきで仲間になる階層式ローグライク",
   "dependencies": {
     "@kit/fov": "*",
