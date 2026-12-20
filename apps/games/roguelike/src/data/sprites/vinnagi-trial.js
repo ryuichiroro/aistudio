@@ -1,4 +1,5 @@
 // ヴィンナギ試遊版の原画（32×32、第二形態だけ 64×64 で 2×2 マスに縮めて描く）。共有フォルダの提供画像と下絵から仕上げた。
+import { NAGIHARA2_SPRITE } from "./nagihara2.js";
 
 /** @type {import("@kit/pixel").Palette} */
 export const VINNAGI_PALETTE = Object.freeze({
@@ -63,74 +64,8 @@ const FUSION = Object.freeze([
   "................k...............",
 ]);
 
-// 第二形態：参考画像の 3 体目（氷と炎の四枚翼、金の冠と胸の星）を 64×64 で細かく
-/** @type {import("@kit/pixel").Pixmap} */
-const FUSION_FINE = Object.freeze([
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  ".................................wy.............................",
-  "........k...cccc.................yg.................oogo........",
-  "........c...c...c................gyg...................gs...o...",
-  "..cc....cc..c...ccc..cc.....g....gyg....g.........ssk..gs..sr...",
-  "..cch...ccc.c..ccccc..c.....gg..gykyg..gg.......oggggggg..srr...",
-  "...chch.cccw...cc...........cggggkkkgggg.......og.ksggg..oorr...",
-  "...hhccccccwww.cc.......cc..ccgogykygogrr.yr..o....sggg.roorr...",
-  "...cccccbwwdwww.c........cccca.g.gyg.gwkksr...o....gggggrorr..o.",
-  ".cc.ccccbBwwwwww.........ccccg.ccgggssggssr......kggkgggrrr.oos.",
-  ".cccccbbBBwwwwwww.g......ccBchcwhwwwowsosRrr.....g.ggggRRrsoooo.",
-  ".ccccccBwdwwwwwwwlggk...ccBg.cwwwwwwwwwsgkrrr...ggggggkkoRsooo..",
-  "..cccccBwwwwwwwwwbboog....Bggg.wkcwskw.ggg....goodrdRsooosooo...",
-  "....cccBBwwwwlwwwabbggg..wcbggwawwgwwaggroo..gggkrsossooRsso....",
-  ".wwvwBBBBBBwwllldwlbddr.....lbkawgggwakg.....kddkRkooRRRdssoooo.",
-  "..chhccccBBBwwlllwllppg.......kmwkGkwok......oppRrrooorrrssgggo.",
-  "..hhhhhccBBwwwwllllllpgk.....gkwkgggkwkg.....ppdrrooooRsoggggg..",
-  ".......dccBBBBdwwlllbvpgkg..gpkgggygggkpg.gkpppRrsoRRRrsgg.k....",
-  ".....hccccbbBdwwwwwlbbBBdggygpvvpgwgpvvpgggdppRrRsooRrrsggggss..",
-  ".....ccccccbcbBBBwwwBllBBBogpvvphhwhhpvvpgpppRrsrkooRrogggggkgs.",
-  "......ccccccccBbbwwBwlllBBgpvphhwwwwwhhpvpgdRrskooRrrskggg....g.",
-  ".........ccccccbbBBBwBwlBBwgpvvphhwhhpvvpgRdrrssRRrrroo......gg.",
-  ".........cch.ccccccBBBwBmb.pgpvvpgwgpvvpg.RRrksrrooooggg..ooggk.",
-  ".............cc.cccBcbbBmbpppgpvpghgpvpgpvrrrrssoooo.gggkooko...",
-  "....cc......wc..cc.cc.c.b..pddgpvgkgvpgdp..rkokoo.gg.....o......",
-  "...cc...cc.........c......svppdpvgygvp.pps...k..o...............",
-  "..ccc...hh................y.p.gpgygygp.R.gy.....................",
-  "..ccc.......wwwwwmkgggggyv...mbgpgygpbl...Ggkgggokuwwwww........",
-  "...ccc...wwwllwwwwlBgppg...wwwldvgygvlwww...gppgpuuwwwwoggg.....",
-  "..........wwwwwwwwwmmBBog.wwpwppgkgkgpwwwwkrgpppvuuwnnyyok......",
-  ".......cccBBBwwwwwwwBBBBkvvvpdpgkdkdkgpdvvvkdpvvuwwwnyyykRrgo...",
-  "....wcccccBBwwwwwBwBBBBBuvvvppgkvnknvkgdvvvvkRRRRwkwwyyyRrrrooo.",
-  "....cccccBBBwBBwwBBbbBBuv.ddp.pgkdkdkgppdd.vvRrrrRRRwRkykrroooo.",
-  ".......BBcBBBBBBBBBcccb..kgR..ppgkgkgp..sgg..vrrsRRrRRrRrrrk....",
-  "......cccccccBcccc.c.....ys..vppvgygvpr...g...r.okrrorrsRoooo...",
-  ".....ccccccccBcccc.c...wgR..vvbbpgygpBrr..ggy.....rooooooooooo..",
-  "....ccccccccccccc..wgkgkgr....mmvgygvun...ggkykgw..oooooooogggg.",
-  "....cch..ccc.cc...ggkgkg.Rw..wlBpgygply..wR.gkywgg..oo.ogg..ggg.",
-  ".........h...h....o.wrwn..g.wwdpgygygpyy.y..nwdw.o...o...g......",
-  "...........ccc....k.n.y...g..bBypknkgrr......g.g.o....os........",
-  "......c...cc........n.y.....lmbgknnnksrs.....g.g....ooosss......",
-  "......c..cc.........k....wwwllmgnnwnnggsooo....k.......ssg......",
-  "........cwc...cc........wwwwwlmmknnnkogggooo............ggs.....",
-  "........cwc........ccc.w.BBwwlmmBknkppgggRR.o..........gggo.....",
-  "........ccccc....cc.....bBBwwllBgygygooggkRr.....oo..oggg.......",
-  "..........cccccccc....ccbbdBwllBvgygvoggdgrrss..ook.oook........",
-  "...............ccc...ccccBBBwmdblgygpdggRRrroso...o.............",
-  "........cc...ccccccc.ccccccBw.bbwpgppp.yRrrdookooggo............",
-  ".............ccccc..hccccccdw.blwwwwrp.g.rrsooo.ooggs...........",
-  "............cc......h..cccBBw.lllwwrrr.y..rss.oo...oss..........",
-  "............c....c.....cc.Bb.lllldwrrsr....ooo......ss..........",
-  "............c....c.....cc.b..ll.llrr.ss....ooo.......s..........",
-  ".......................c.bb.....lwrr......s.oo..................",
-  ".........................b......lwor......g.oo..................",
-  ".................................woo....ss...o..................",
-  ".................................wo.............................",
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  "................................................................",
-]);
+// 第二形態は本番の綿雲王ヴィンナギ（64×64）と同じ絵。記号と色はこのパレットにそろえてある
+const FUSION_FINE = NAGIHARA2_SPRITE.frames[0];
 
 /** @type {readonly (import("@kit/pixel").Pixmap)[]} */
 export const VINNAGI_FORMS = Object.freeze([
