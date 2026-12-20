@@ -1,5 +1,6 @@
 // 階の作り直し（GD 4 章）: マップ・プレイヤーの位置・階段と中ボス・アイテム・敵。HP・満腹度・持ち物・仲間は引き継ぐ（仲間はプレイヤーの近くへ）。
 import { BOSS_HALL, TILE, layoutFor } from "../data/dungeon.js";
+import { dungeonById } from "../data/dungeons.js";
 import { BIG_SIZE, FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { around, cellsOf, centerOf, distance } from "./body.js";
@@ -98,7 +99,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.shrines = placeShrines(rng, map, draft.floor, [start, draft.midRoom, draft.bossRoom], [...draft.waypoints, ...draft.items, ...draft.monsters, ...draft.chests]);
   const avoid = [draft.player, ...draft.waypoints, ...draft.chests, ...draft.shrines, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
   placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
-  const count = isLast ? FLOORS.bossEscorts : SPAWN.initial;
+  const count = isLast ? FLOORS.bossEscorts : dungeonById(draft.dungeon).initial;
   const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
   placeLord(draft, options.lord);
@@ -145,7 +146,7 @@ function farRooms(rooms, from) {
  * 出せる場所があれば敵を足す（群れで出る種族はまとめて。GD 28 章）。
  * @param {GameState} draft
  * @param {Rng} rng
- * @param {number} [limit] 足してよい数（既定は SPAWN.max までの残り）
+ * @param {number} [limit] 足してよい数（既定はダンジョンの上限までの残り）
  */
 export function addMonster(draft, rng, limit) {
   const group = spawnMonsters(rng, draft, limit);

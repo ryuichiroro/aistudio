@@ -3,6 +3,7 @@ import { withBossMate } from "../core/boss-recruit.js";
 import { bossesCleared, stockAlly, stockRegistration } from "../core/expeditions.js";
 import { monsterName } from "../core/monster.js";
 import { BOSS_CHOICES } from "../data/bosses.js";
+import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { ITEMS } from "../data/items.js";
@@ -87,7 +88,7 @@ export function createExpeditionPanel(flow, tooltip) {
     element,
     /** @param {GameState} state @param {Dex} dex */
     update(state, dex) {
-      const { panel, data, canManage } = flow.view();
+      const { panel, data, dungeons, canManage } = flow.view();
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       if (!panel) return;
@@ -96,6 +97,8 @@ export function createExpeditionPanel(flow, tooltip) {
       if (panel.kind === "history") {
         show(T.history, [line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.accent),
           ...(data.clears.length ? data.clears.map(historyEntry) : [line(T.noClears, THEME.muted)])], [back]);
+      } else if (panel.kind === "dungeon") {
+        show(DUNGEON_TEXT.pick, dungeons.flatMap((d) => [button(d.name, () => flow.pickDungeon(d.id)), line(d.note, THEME.muted)]), [back]);
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
         const cards = data.stock.map((entry) => createMonsterCard(stockAlly(entry), tooltip, {

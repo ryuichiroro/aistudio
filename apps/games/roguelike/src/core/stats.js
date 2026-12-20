@@ -82,12 +82,13 @@ export function rollIvs(rng, shiny, tries = 1) {
 }
 
 /**
- * 色違いかを 1/64 で決める。rng は 1 回進む。
+ * 色違いかを SHINY.rate × scale で決める。rng は 1 回進む。
  * @param {Rng} rng
+ * @param {number} [scale] 出現率の倍率
  * @returns {boolean}
  */
-export function rollShiny(rng) {
-  return rng.chance(SHINY.rate);
+export function rollShiny(rng, scale = 1) {
+  return rng.chance(SHINY.rate * scale);
 }
 
 /**

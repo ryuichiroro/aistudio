@@ -1,4 +1,5 @@
 // 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
+import { DUNGEONS } from "../data/dungeons.js";
 import { cleanHeroName } from "./hero-name.js";
 import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
 import { CLASS_RULES } from "../data/classes.js";
@@ -78,6 +79,7 @@ const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string")
  */
 export function isSavedGame(v) {
   if (!obj(v) || v.status !== "playing") return false;
+  if (v.dungeon !== undefined && !DUNGEONS.some((d) => d.id === v.dungeon)) return false;
   if (v.tankSwapTurn !== undefined && !int(v.tankSwapTurn)) return false;
   if (obj(v.allyPick) && v.allyPick.kind === "skill" && !strings(v.allyPick.options)) return false;
   if (![v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) || /** @type {number} */ (v.floor) < 1) return false;

@@ -29,6 +29,8 @@ import { guideStep, isGuideSeen } from "./input/guide.js";
 import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
+import { recordsOf } from "./core/achievements.js";
+import { createAchievements, createAchievementStore } from "./input/achievements.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -75,7 +77,10 @@ const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
-const expeditions = createExpeditionFlow({ store: createExpeditionStore(), state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditionStore = createExpeditionStore();
+/** 実績（GD 188 章）: 冒険とは別のキー */
+const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load()), enabled: !start.debug });
+const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
@@ -175,7 +180,7 @@ function dispatch(action) {
     if (asksRest(state, next) || (settings.itemStep === "ask" && asksFoot(state, next, action))) view.foot = openingFoot(next, true);
   }
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
-  state = next;
+  state = achievements.check(next);
   clock.tick();
   if (useSave && state.status === "playing") saves.save(state);
   if (ended) {

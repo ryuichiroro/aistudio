@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { newAchievements, openDungeons, recordsOf } from "../src/core/achievements.js";
+import { damageEnemy } from "../src/core/actions.js";
+import { emptyDex } from "../src/core/dex.js";
+import { emptyExpeditions } from "../src/core/expeditions.js";
+import { createGame } from "../src/core/reduce.js";
+import { createRng } from "@kit/rng";
+import { fromAscii } from "./helpers.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
+import { SAVE } from "../src/data/rules.js";
+import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
+
+const none = { cleared: false };
+const LOG = "実績『初踏破』を達成！ 強敵ダンジョンが解放された";
+
+/** @param {string} [raw] 最初から入っている保存データ */
+function memory(raw) {
+  const data = new Map(raw === undefined ? [] : [[ACHIEVEMENT_STORE.key, raw]]);
+  return { data, getItem: (/** @type {string} */ key) => data.get(key) ?? null, setItem: (/** @type {string} */ key, /** @type {string} */ value) => data.set(key, value) };
+}
+
+/** 大ボスを実際に倒してクリアした state */
+function victory() {
+  const state = fromAscii(["#####", "#@B.#", "#####"]);
+  const boss = state.monsters[0];
+  Object.assign(boss, { species: "ooguro2", gate: 99 }); // 変身も HP の関門も済んだあと
+  damageEnemy(state, createRng(1), boss, 9999, state.player);
+  assert.equal(state.status, "cleared");
+  return state;
+}
+
+test("クリアで初踏破を達成してログに出し、二度は知らせない。再読み込みしても達成済みのまま", () => {
+  const storage = memory();
+  const flow = createAchievements({ store: createAchievementStore(storage), records: none, enabled: true });
+  assert.deepEqual(flow.dungeons().map((d) => d.id), ["normal"]);
+  const cleared = victory();
+  const after = flow.check(cleared);
+  assert.equal(after.log.at(-1), LOG);
+  assert.ok(!cleared.log.includes(LOG), "渡した state は変えない");
+  assert.deepEqual(flow.dungeons().map((d) => d.id), ["normal", "hard"]);
+  assert.equal(flow.check(cleared), cleared);
+  const again = createAchievements({ store: createAchievementStore(storage), records: none, enabled: true });
+  assert.equal(again.check(cleared), cleared);
+  assert.equal(again.dungeons().length, 2);
+  assert.notEqual(ACHIEVEMENT_STORE.key, SAVE.key);
+});
+
+test("ゲームオーバーや、大ボス以外の撃破では達成しない", () => {
+  const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true });
+  /** @type {import("../src/core/reduce.js").GameState} */
+  const dead = { ...createGame(1), status: "dead", events: [{ kind: "defeat", at: { x: 1, y: 1 }, id: 3, boss: false }] };
+  assert.equal(flow.check(dead), dead);
+  assert.equal(flow.dungeons().length, 1);
+});
+
+test("既存の踏破記録（クリア記録・ハイスコア・図鑑のどれか）があれば、知らせずに達成済みになる", () => {
+  const clear = { run: "a", at: 1, boss: null, level: 5, turns: 10, time: null, seed: 1, party: [], equipment: [] };
+  const score = { score: 1, floor: 5, level: 5, kills: 1, recruits: 0, cleared: true, seed: 1 };
+  assert.deepEqual(recordsOf(emptyExpeditions(), [{ ...score, cleared: false }], emptyDex()), none);
+  for (const records of [
+    recordsOf({ ...emptyExpeditions(), clears: [clear] }, [], emptyDex()),
+    recordsOf(emptyExpeditions(), [score], emptyDex()),
+    recordsOf(emptyExpeditions(), [], { ...emptyDex(), bosses: { ooguro2: { met: 1, defeated: 1, bestTurns: 5 } } }),
+  ]) {
+    assert.deepEqual(newAchievements([], records, []), ["firstClear"]);
+    assert.deepEqual(newAchievements([], records, ["firstClear"]), []);
+    const flow = createAchievements({ store: createAchievementStore(memory()), records, enabled: true });
+    assert.equal(flow.dungeons().length, 2);
+    const cleared = victory();
+    assert.equal(flow.check(cleared), cleared);
+  }
+});
+
+test("壊れた保存データでも落ちず、記録から達成状態を作り直す。知らない id は無視する", () => {
+  for (const raw of ["{", "null", "[]", '{"v":1}', '{"v":1,"data":null}', '{"v":1,"data":{"done":3}}', '{"v":1,"data":{"done":[1]}}']) {
+    assert.equal(createAchievements({ store: createAchievementStore(memory(raw)), records: none, enabled: true }).dungeons().length, 1, raw);
+    assert.equal(createAchievements({ store: createAchievementStore(memory(raw)), records: { cleared: true }, enabled: true }).dungeons().length, 2, raw);
+  }
+  assert.equal(openDungeons(["unknown"]).length, 1);
+});
+
+test("開発用の冒険では達成も保存もしない", () => {
+  const storage = memory();
+  const flow = createAchievements({ store: createAchievementStore(storage), records: { cleared: true }, enabled: false });
+  const cleared = victory();
+  assert.equal(flow.check(cleared), cleared);
+  assert.equal(storage.data.size, 0);
+});
+
+test("実績の id は重ならない", () => {
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length);
+});

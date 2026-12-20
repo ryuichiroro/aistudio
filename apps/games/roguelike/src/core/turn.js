@@ -2,7 +2,8 @@
 import { nextAllyPick } from "./ally-class.js";
 import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
-import { ALLY, ALLY_MOVE, DOUBLE_ACTION_RATIO, SPAWN } from "../data/rules.js";
+import { dungeonById } from "../data/dungeons.js";
+import { ALLY, ALLY_MOVE, DOUBLE_ACTION_RATIO } from "../data/rules.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom, sightLimit } from "./vision.js";
@@ -95,7 +96,8 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") tickPoison(draft, rng);
   if (draft.status === "playing") tickStatus(draft);
   if (draft.status === "playing") tickBossHint(draft);
-  if (draft.status === "playing" && draft.turn % SPAWN.interval === 0 && draft.monsters.length < SPAWN.max) {
+  const { interval, max } = dungeonById(draft.dungeon);
+  if (draft.status === "playing" && draft.turn % interval === 0 && draft.monsters.length < max) {
     addMonster(draft, rng);
   }
   if (draft.status === "playing") restockItems(draft, rng);

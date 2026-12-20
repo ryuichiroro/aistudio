@@ -1,5 +1,6 @@
 // ぬし（GD 32 章）: 雑魚の出現時の判定と、ぬしにする処理。数値・二つ名・特技は data/nushi.js。
 import { NUSHI, NUSHI_SKILLS, NUSHI_TITLES } from "../data/nushi.js";
+import { dungeonById } from "../data/dungeons.js";
 import { nushiCallRate } from "./passive-effects.js";
 import { speciesById } from "../data/monsters.js";
 import { SKILL_RULES } from "../data/skills.js";
@@ -9,12 +10,12 @@ import { monsterStats } from "./monster.js";
 /** @typedef {import("./monster.js").Monster} Monster */
 
 /**
- * いまの階で 1 体がぬしになる確率: rate × (1 + perFloor × (階 − 1)) × 香炉の倍率 × ぬし寄せの倍率（GD 158 章） × 開発用の倍率（1 を超えない）。
- * @param {{ floor: number, nushiLure?: number, nushiScale?: number, player?: object }} state
+ * いまの階で 1 体がぬしになる確率: rate × (1 + perFloor × (階 − 1)) × 香炉の倍率 × ぬし寄せの倍率（GD 158 章） × ダンジョンの倍率（GD 188 章） × 開発用の倍率（1 を超えない）。
+ * @param {{ floor: number, dungeon?: string, nushiLure?: number, nushiScale?: number, player?: object }} state
  * @returns {number}
  */
 export function nushiChance(state) {
-  return Math.min(1, NUSHI.rate * (1 + NUSHI.perFloor * (state.floor - 1)) * (state.nushiLure ?? 1) * nushiCallRate(state) * (state.nushiScale ?? 1));
+  return Math.min(1, NUSHI.rate * (1 + NUSHI.perFloor * (state.floor - 1)) * (state.nushiLure ?? 1) * nushiCallRate(state) * dungeonById(state.dungeon).nushiScale * (state.nushiScale ?? 1));
 }
 
 /**
@@ -31,7 +32,7 @@ export function canBeNushi(species) {
  * 出たばかりの雑魚 m がぬしになるかを決め、なればぬしにする（m を書き換える）。判定で rng は必ず 1 回進み、なったときは二つ名でもう 1 回進む。
  * 中ボス（持ち場がある）・ボスはならない。ぬしになったら true。
  * @param {Rng} rng
- * @param {{ floor: number, nushiLure?: number, nushiScale?: number, player?: object }} state
+ * @param {{ floor: number, dungeon?: string, nushiLure?: number, nushiScale?: number, player?: object }} state
  * @param {Monster} m
  * @returns {boolean}
  */

@@ -2,6 +2,7 @@
 import { DIRECTIONS, step, toIndex } from "@kit/grid";
 import { classById } from "../data/classes.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
+import { dungeonById, strengthOf } from "../data/dungeons.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
 import { bossInfo } from "../data/bosses.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
@@ -97,11 +98,11 @@ import { NUSHI_TITLES } from "../data/nushi.js";
 /**
  * 個体を作る。色違い → 個体値 → スキル（Lv までの習得判定）の順に決める。HP は最大値で始まる。scale の既定は 1、hpRate の既定は ENEMY_HP_RATE（階の敵には enemyHpRate(階) を渡す）。
  * @param {Rng} rng
- * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number, hpRate?: number, power?: number }} spec
+ * @param {{ id: number, species: string, level: number, x: number, y: number, scale?: number, hpRate?: number, power?: number, shinyScale?: number }} spec shinyScale は色違いの出現率の倍率
  * @returns {Monster}
  */
 export function createMonster(rng, spec) {
-  const shiny = rollShiny(rng);
+  const shiny = rollShiny(rng, spec.shinyScale);
   const ivs = rollIvs(rng, shiny);
   const skills = initialSkills(rng, spec.species, spec.level);
   /** @type {Monster} */
@@ -204,10 +205,11 @@ export function monsterStats(m) {
  * その階に通常の出現で出る種族の id（ボス・専用の中ボスは含まない）。theme を渡すと、ほかの景色だけに出る種族を除く（GD 28 章）。
  * @param {number} floor
  * @param {string} [theme]
+ * @param {number} [ahead] 何階先の種族まで含めるか
  * @returns {string[]}
  */
-export function speciesForFloor(floor, theme) {
-  return SPECIES.filter((s) => !s.boss && !s.unique && floor >= s.floors.min && floor <= s.floors.max
+export function speciesForFloor(floor, theme, ahead = 0) {
+  return SPECIES.filter((s) => !s.boss && !s.unique && floor + ahead >= s.floors.min && floor <= s.floors.max
     && (theme === undefined || !s.themes || s.themes.includes(theme))).map((s) => s.id);
 }
 
@@ -218,11 +220,12 @@ export function speciesForFloor(floor, theme) {
  * @param {number} floor
  * @param {string} theme
  * @param {Readonly<Record<string, number>>} [spawned] 種族 id → もう出た数（state.spawned）
+ * @param {Readonly<import("../data/dungeons.js").Dungeon>} [dungeon] 早く出る階と、強さの区分の重み（GD 188 章）
  * @returns {string}
  */
-export function pickSpecies(rng, floor, theme, spawned = {}) {
-  const ids = speciesForFloor(floor, theme);
-  const weights = ids.map((id) => (speciesById(id).themes ? SPAWN.nativeWeight : 1) * SPAWN.repeatRate ** (spawned[id] ?? 0));
+export function pickSpecies(rng, floor, theme, spawned = {}, dungeon = dungeonById()) {
+  const ids = speciesForFloor(floor, theme, dungeon.floorsAhead);
+  const weights = ids.map((id) => (speciesById(id).themes ? SPAWN.nativeWeight : 1) * dungeon.weights[strengthOf(speciesById(id))] * SPAWN.repeatRate ** (spawned[id] ?? 0));
   let r = rng.float() * weights.reduce((a, w) => a + w, 0);
   for (let i = 0; i < ids.length; i++) {
     r -= weights[i];
@@ -246,11 +249,12 @@ export function rollLevel(rng, floor) {
  * どの 1 体も出たときにぬしになるかを決める（GD 32 章）。群れで出る種族は BEHAVIOR.packSize の数まで隣の空いた床に同じ種族を足す（limit 体を超えない）。出せる場所がなければ空。
  * なるべくプレイヤーのいない部屋を選び、中ボス・大ボスの部屋には出さない（GD 153 章）。id は state.nextId から順に振る（nextId は呼んだ側が進める）。
  * @param {Rng} rng
- * @param {{ floor: number, theme: string, spawned?: Record<string, number>, nushiLure?: number, nushiScale?: number, midRoom?: import("./dungeon.js").Room | null, bossRoom?: import("./dungeon.js").Room | null, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
- * @param {number} [limit] 出してよい数（既定は SPAWN.max までの残り。最低 1）
+ * @param {{ floor: number, theme: string, dungeon?: string, spawned?: Record<string, number>, nushiLure?: number, nushiScale?: number, midRoom?: import("./dungeon.js").Room | null, bossRoom?: import("./dungeon.js").Room | null, map: import("./dungeon.js").DungeonMap, player: Point, monsters: Monster[], allies: Monster[], nextId: number }} state
+ * @param {number} [limit] 出してよい数（既定はダンジョンの上限 max までの残り。最低 1）
  * @returns {Monster[]}
  */
-export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.length) {
+export function spawnMonsters(rng, state, limit = dungeonById(state.dungeon).max - state.monsters.length) {
+  const dungeon = dungeonById(state.dungeon);
   const { map, player, monsters } = state;
   const here = roomAt(map, player);
   const open = roamRooms(state);
@@ -264,10 +268,10 @@ export function spawnMonsters(rng, state, limit = SPAWN.max - state.monsters.len
   for (let i = 0; i < SPAWN.placeAttempts; i++) {
     const p = randomPointInRoom(rng, rng.pick(candidates));
     if (taken(p) || visible.has(toIndex(p, map.width))) continue;
-    const species = pickSpecies(rng, state.floor, state.theme, state.spawned);
+    const species = pickSpecies(rng, state.floor, state.theme, state.spawned, dungeon);
     /** @param {Point} at */
     const make = (at) => {
-      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor), x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor), power: foePower(state.floor) });
+      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor) + dungeon.levelBonus[Math.min(dungeon.levelBonus.length, state.floor) - 1], x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor), power: foePower(state.floor), shinyScale: dungeon.shinyScale });
       if (speciesById(species).trait === "sleeper") m.dormant = true;
       if (rollNushi(rng, state, m)) enlarge({ map, player, allies: state.allies, monsters: [...monsters, ...group] }, m);
       group.push(m);
