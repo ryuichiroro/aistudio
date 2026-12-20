@@ -3,6 +3,7 @@ import { RETURNED_ALLY_CHANGELOG } from "./strings.ja.js";
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-21 03:22", text: "タイトル画面を歩く主人公が、2種類それぞれ2人ずつの合計4人に。1人ずつ別の仲間を連れて、ばらばらのタイミングで出入りします" },
   { at: "2026-12-21 03:20", text: RETURNED_ALLY_CHANGELOG.rename },
   { at: "2026-12-21 03:14", text: "タイトル画面の隊列が、画面全体を歩くように。通る高さや曲がる場所が毎回変わり、上下に抜ける道や途中で曲がる道も増えました（文字やメニューの後ろを通るので、文字は隠れません）" },
   { at: "2026-12-21 03:10", text: "タイトル画面の隊列を床の1マスに合わせ、PCではゲーム名やメニューの下の道を歩くようにしました" },

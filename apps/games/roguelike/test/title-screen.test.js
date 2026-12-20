@@ -7,8 +7,8 @@ import { rankOf } from "../src/core/stats.js";
 import { bossAllyId } from "../src/data/boss-allies.js";
 import { TITLE_DIRECTIONS, TITLE_WALK } from "../src/data/title.js";
 import { titleMenuChoice } from "../src/ui/title-screen.js";
-import { nextTitleParties, titleCompanion, titleFrame } from "../src/ui/title-walk.js";
-import { chooseTitleRoutes, titlePathGap, titlePosition, titleRouteCandidates } from "../src/ui/title-paths.js";
+import { nextTitleParty, titleCompanion, titleFrame } from "../src/ui/title-walk.js";
+import { chooseTitleRoute, titlePathGap, titlePosition, titleRouteCandidates } from "../src/ui/title-paths.js";
 
 const species = dexSections().flatMap((section) => section.species);
 
@@ -17,9 +17,9 @@ test("隊列は図鑑の全掲載種から重複なく3体を選び、種・個�
   const sampled = new Set();
   let shiny = 0, ss = 0;
   for (let seed = 0; seed < 500; seed++) {
-    const party = nextTitleParties(seed);
-    assert.deepEqual(nextTitleParties(seed), party);
-    const [members] = party.groups;
+    const party = nextTitleParty(seed);
+    assert.deepEqual(nextTitleParty(seed), party);
+    const { members } = party;
     assert.equal(members.length, 3);
     assert.equal(new Set(members.map(m => m.species)).size, 3);
     for (const m of members) {
@@ -34,39 +34,30 @@ test("隊列は図鑑の全掲載種から重複なく3体を選び、種・個�
   assert.ok(ss > 0 && ss < shiny);
 });
 
-test("次の組は別の向き、別のモンスターで歩いてくる", () => {
-  let party = nextTitleParties(12);
-  const routes = (/** @type {number} */ seed) => titleRouteCandidates({ width: 1280, height: 800 }, 40, seed);
-  let plan = chooseTitleRoutes(routes(party.seed), party.seed, 40, false, []);
+test("次は別の向きで歩き、ほかの人と同じモンスターは連れてこない", () => {
   const directions = new Set();
-  for (let i = 0; i < 30; i++) {
-    const next = nextTitleParties(plan.seed, party);
-    const previous = plan.routes.map(route => route.direction);
-    plan = chooseTitleRoutes(routes(next.seed), next.seed, 40, false, previous);
-    assert.equal(plan.routes.length, 2);
-    for (const [group, route] of plan.routes.entries()) {
-      assert.notEqual(route.direction, previous[group]);
-      directions.add(route.direction);
-    }
-    assert.ok(next.groups.flat().every(m => !party.groups.flat().some(old => m.species === old.species)));
-    party = next;
+  /** @type {import("../src/ui/title-paths.js").TitleDirection | undefined} */
+  let previous;
+  let seed = 12, taken = /** @type {string[]} */ ([]);
+  for (let i = 0; i < 60; i++) {
+    const party = nextTitleParty(seed, taken);
+    assert.ok(party.members.every(m => !taken.includes(m.species)));
+    const { route, seed: next } = chooseTitleRoute(titleRouteCandidates({ width: 1280, height: 800 }, 40, party.seed), party.seed, 40, { previous });
+    assert.ok(route);
+    assert.notEqual(route.direction, previous);
+    directions.add(route.direction);
+    previous = route.direction;
+    taken = [...taken, ...party.members.map(m => m.species)].slice(-12);
+    seed = next;
   }
   assert.deepEqual(directions, new Set(TITLE_DIRECTIONS));
-});
-
-test("同時に歩く2組の6体は互いに重複しない", () => {
-  for (let seed = 0; seed < 100; seed++) {
-    const { groups } = nextTitleParties(seed);
-    assert.deepEqual(groups.map(members => members.length), [3, 3]);
-    assert.equal(new Set(groups.flat().map(m => m.species)).size, 6);
-  }
 });
 
 test("大きいモンスターも本編の仲間と同じ種族とサイズで表示される", () => {
   const boss = species.find(s => s.boss);
   const midboss = species.find(s => s.unique && !s.boss);
   assert.ok(boss && midboss);
-  const ivs = nextTitleParties(12).groups[0][0].ivs;
+  const ivs = nextTitleParty(12).members[0].ivs;
   for (const s of [boss, midboss]) {
     const offer = { species: s.boss ? bossAllyId(s.id) : s.id, ivs, x: 0, y: 0, level: 1, shiny: false, skills: [] };
     const ally = allyFromOffer({ nextId: 1 }, offer);
@@ -107,14 +98,17 @@ test("演出OFFでは全員が静止する。軽量では歩きながら光が�
   }
 });
 
-test("2組の道は交差せず、間隔はキャラ2体分以上になる", () => {
+test("歩いている人の道と離れた道があれば、それを選ぶ", () => {
   const cell = 40;
   for (let seed = 0; seed < 100; seed++) {
-    const { routes } = chooseTitleRoutes(titleRouteCandidates({ width: 1280, height: 800 }, cell, seed), seed, cell, false, []);
-    assert.equal(routes.length, 2);
-    assert.notEqual(routes[0].direction, routes[1].direction);
-    assert.notEqual(routes[0].delay, routes[1].delay);
-    assert.ok(titlePathGap(routes[0].visible, routes[1].visible) >= 2 * cell);
+    const candidates = titleRouteCandidates({ width: 1280, height: 800 }, cell, seed);
+    const first = chooseTitleRoute(candidates, seed, cell).route;
+    assert.ok(first);
+    const second = chooseTitleRoute(candidates, seed + 1, cell, { others: [first.visible] }).route;
+    assert.ok(second);
+    if (candidates.some(route => titlePathGap(route.visible, first.visible) >= 2 * cell)) {
+      assert.ok(titlePathGap(first.visible, second.visible) >= 2 * cell);
+    }
   }
 });
 
@@ -145,14 +139,13 @@ test("道は毎回変わり、PCでもスマホ縦でも画面の上から下ま
     const used = new Set(), rows = new Set();
     let seed = 3;
     for (let i = 0; i < 60; i++) {
-      const plan = chooseTitleRoutes(titleRouteCandidates({ width, height }, cell, seed), seed, cell, false, []);
-      for (const { visible } of plan.routes) {
-        used.add(JSON.stringify(visible));
-        for (const { a } of visible) rows.add(Math.min(3, Math.floor(a.y / height * 4)));
-      }
-      seed = plan.seed;
+      const next = chooseTitleRoute(titleRouteCandidates({ width, height }, cell, seed), seed, cell);
+      assert.ok(next.route);
+      used.add(JSON.stringify(next.route.visible));
+      for (const { a } of next.route.visible) rows.add(Math.min(3, Math.floor(a.y / height * 4)));
+      seed = next.seed;
     }
-    assert.ok(used.size >= 60, String(used.size));
+    assert.ok(used.size >= 55, String(used.size));
     assert.equal(rows.size, 4);
   }
 });

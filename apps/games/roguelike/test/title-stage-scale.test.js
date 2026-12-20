@@ -64,7 +64,7 @@ test("タイトルの駒と床の描画倍率は一覧の絵の枠の大きさ�
   const large = draw(6);
   assert.notEqual(small.listWidth, large.listWidth);
   assert.equal(small.tile, 40);
-  assert.deepEqual(small.heroes, [40, 40]);
+  assert.deepEqual(small.heroes, [40, 40, 40, 40]);
   assert.equal(large.tile, small.tile);
   assert.deepEqual(large.heroes, small.heroes);
 });

@@ -7,13 +7,15 @@ import { actorPainter } from "./actor-draw.js";
 import { auraPainter } from "./actor-aura.js";
 import { themeTileLayers } from "./scenery.js";
 import { spriteCanvas } from "./sprite-cache.js";
-import { nextTitleParties, titleCompanion, titleFrame } from "./title-walk.js";
-import { chooseTitleRoutes, titlePosition, titleRouteCandidates, titleStageCell, titleWalkBand } from "./title-paths.js";
+import { nextTitleParty, titleCompanion, titleFrame } from "./title-walk.js";
+import { chooseTitleRoute, titlePosition, titleRouteCandidates, titleStageCell, titleWalkBand } from "./title-paths.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("./ss-aura.js").Quality} Quality */
 /** @typedef {import("../data/hero-look.js").HeroLook} HeroLook */
 /** @typedef {{ at: Point, radius: number, strength: number }} TorchLight */
+/** @typedef {NonNullable<ReturnType<typeof chooseTitleRoute>["route"]>} TitleRoute */
+/** 1人の主人公と連れている仲間。それぞれ別々に出入りする @typedef {{ species: string[], members: ReturnType<typeof titleCompanion>[], route: TitleRoute | null, startsAt: number }} Walker */
 
 /** 床を一度だけ敷き詰める。明暗はたいまつに合わせて毎回重ねる。
  * @param {HTMLCanvasElement} base @param {number} width @param {number} height @param {number} cell */
@@ -84,7 +86,7 @@ function drawTorch(ctx, at, cell, flicker) {
 
 /** 同じ隊列の絵と光源を現在の道に置く。
  * @param {CanvasRenderingContext2D} ctx @param {number} cell
- * @param {ReturnType<typeof chooseTitleRoutes>["routes"][number]} route @param {ReturnType<typeof titleFrame>} frame
+ * @param {TitleRoute} route @param {ReturnType<typeof titleFrame>} frame
  * @param {ReturnType<typeof titleCompanion>[]} members @param {HeroLook} look
  * @param {Quality} quality */
 function placeParty(ctx, cell, route, frame, members, look, quality) {
@@ -135,16 +137,10 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   const shade = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
   let width = 0, height = 0, ratio = 0, cell = 0;
   let actor = 0; // 駒の大きさ。道の幅・間隔・光もこれに合わせる（床は cell のまま）
-  /** @type {ReturnType<typeof nextTitleParties> | null} */
-  let party = null;
-  /** @type {ReturnType<typeof titleCompanion>[][]} */
-  let groups = [];
-  let startedAt = 0, dirty = true, layoutDirty = true;
-  let pathLayout = "";
-  /** @type {Parameters<typeof chooseTitleRoutes>[4][number][]} */
-  let previousDirections = [];
-  /** @type {ReturnType<typeof chooseTitleRoutes>} */
-  let plan = { routes: [], seed: 0 };
+  /** @type {Walker[]} */
+  let walkers = [];
+  let seed = 0, dirty = true, layoutDirty = true;
+  let pathLayout = "", started = false;
   /** @type {Quality} */
   let quality = "normal";
   /** @type {HeroLook} */
@@ -182,29 +178,36 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
     const key = [w, h, cell].join("/");
     if (key !== pathLayout) {
       pathLayout = key;
-      startRoutes(now);
+      restart(now);
     }
     dirty = true;
     layoutDirty = false;
   }
 
-  /** @param {number} seed */
-  function changeParty(seed) {
-    party = nextTitleParties(seed, party);
-    groups = party.groups.map((members, i) => members.map((m, index) => titleCompanion(m, i * W.followers + index + 1)));
+  /** 1人を新しい仲間と道で、少し待ってから歩かせる。
+   * @param {number} index @param {number} now @param {number} maxDelayMs */
+  function launch(index, now, maxDelayMs) {
+    const party = nextTitleParty(seed, walkers.flatMap(walker => walker.species));
+    const next = chooseTitleRoute(titleRouteCandidates({ width, height }, actor, party.seed), party.seed, actor, {
+      previous: walkers[index]?.route?.direction, maxDelayMs,
+      others: walkers.flatMap((walker, i) => i !== index && walker.route ? [walker.route.visible] : []),
+    });
+    seed = next.seed;
+    walkers[index] = {
+      species: party.members.map(m => m.species), route: next.route, startsAt: now + next.delay,
+      members: party.members.map((m, i) => titleCompanion(m, index * W.followers + i + 1)),
+    };
   }
 
-  /** @param {number} now */
-  function startRoutes(now) {
-    if (!party) return;
-    const candidates = titleRouteCandidates({ width, height }, actor, party.seed);
-    plan = chooseTitleRoutes(candidates, party.seed, actor, width < W.singlePartyWidth && height > width, previousDirections);
-    startedAt = now;
+  /** 全員を最初から歩かせる @param {number} now */
+  function restart(now) {
+    walkers = [];
+    for (let i = 0; i < HERO_CHOICES.length * W.perHero; i++) launch(i, now, W.firstDelayMs);
   }
 
   /** @param {number} now */
   function draw(now) {
-    if (!party) return;
+    if (!started) return;
     const bounds = canvas.getBoundingClientRect(), { width: w, height: h } = bounds;
     if (w < 1 || h < 1) return;
     const scale = Math.min(window.devicePixelRatio || 1, W.maxPixelRatio);
@@ -212,23 +215,15 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
     if (quality === "off" && !dirty) return;
     dirty = false;
     ctx.drawImage(floor, 0, 0);
-    if (!plan.routes.length) {
-      lightFloor(ctx, shade, []);
-      return;
-    }
-    const duration = Math.max(...plan.routes.map(route => route.duration + route.delay));
-    if (quality !== "off" && now - startedAt >= duration) {
-      for (const [i, route] of plan.routes.entries()) previousDirections[i] = route.direction;
-      changeParty(plan.seed);
-      startRoutes(now);
-    }
-    const looks = [look, look === HERO_CHOICES[0].id ? HERO_CHOICES[1].id : HERO_CHOICES[0].id];
-    const visible = plan.routes.map((route, i) => {
-      const elapsed = now - startedAt - route.delay;
-      if (elapsed < 0 && quality !== "off") return null;
-      const frame = titleFrame(elapsed, route.duration, quality);
-      return placeParty(ctx, actor, route, frame, groups[i], looks[i], quality);
-    }).filter(view => view !== null);
+    const looks = [look, ...HERO_CHOICES.map(({ id }) => id).filter(id => id !== look)];
+    const visible = walkers.flatMap(({ route, startsAt }, i) => {
+      if (!route) return [];
+      if (quality !== "off" && now - startsAt >= route.duration) launch(i, now, W.maxDelayMs);
+      const walker = walkers[i];
+      if (!walker.route || (quality !== "off" && now < walker.startsAt)) return [];
+      const frame = titleFrame(now - walker.startsAt, walker.route.duration, quality);
+      return [placeParty(ctx, actor, walker.route, frame, walker.members, looks[i % looks.length], quality)];
+    });
     lightFloor(ctx, shade, visible.map(view => view.light));
     const actors = visible.flatMap(view => view.actors).sort((a, b) => a.y - b.y);
     for (const actor of actors) actor.shadow();
@@ -237,12 +232,12 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
 
   return {
     canvas,
-    /** @param {number} seed */
-    start(seed) { party = null; pathLayout = ""; previousDirections = []; dirty = layoutDirty = true; changeParty(seed); },
+    /** @param {number} first 演出専用の乱数のシード */
+    start(first) { seed = first; started = true; walkers = []; pathLayout = ""; dirty = layoutDirty = true; },
     /** @param {Quality} next @param {HeroLook} heroLook @param {number} now */
     update(next, heroLook, now) {
       if (next === quality && look === heroLook) return;
-      if (next !== "off" && quality === "off") startRoutes(now);
+      if (started && next !== "off" && quality === "off") restart(now);
       quality = next;
       look = heroLook;
       dirty = true;

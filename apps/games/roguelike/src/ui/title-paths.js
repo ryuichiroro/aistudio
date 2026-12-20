@@ -114,19 +114,16 @@ export function titlePathGap(a, b) {
   return gap;
 }
 
-/** 前回と異なる向きから、離れた道を2本選ぶ。それぞれの出発までの待ち時間も抽選する。
+/** 1人の次の道を、前回と異なる向きから選ぶ。歩いている人の道から離れた道があればその中から、なければどれでも。出てくるまでの待ち時間も抽選する。
  * @param {ReturnType<typeof titleRouteCandidates>} candidates @param {number} seed @param {number} cell
- * @param {boolean} single @param {readonly (TitleDirection | undefined)[]} previous */
-export function chooseTitleRoutes(candidates, seed, cell, single, previous) {
+ * @param {{ previous?: TitleDirection, others?: readonly (readonly Segment[])[], maxDelayMs?: number }} [options] others はほかの人の画面内の道 */
+export function chooseTitleRoute(candidates, seed, cell, { previous, others = [], maxDelayMs = T.maxDelayMs } = {}) {
   const rng = createRng(seed);
-  const first = rng.shuffle(candidates.filter(route => route.direction !== previous[0]));
-  const second = single ? [] : rng.shuffle(candidates.filter(route => route.direction !== previous[1]));
-  const pairs = first.flatMap(a => second.filter(b => a.direction !== b.direction &&
-    titlePathGap(a.visible, b.visible) >= cell * T.clearance).map(b => [a, b]));
-  const selected = pairs.length ? rng.pick(pairs) : first.slice(0, 1);
-  const delays = selected.map(() => rng.int(T.minDelayMs, T.maxDelayMs));
-  if (delays.length === 2 && delays[0] === delays[1]) delays[1]++;
-  return { routes: selected.map((route, i) => ({ ...route, delay: delays[i] })), seed: rng.getState() };
+  const turned = candidates.filter(route => route.direction !== previous);
+  const apart = turned.filter(route => others.every(other => titlePathGap(route.visible, other) >= cell * T.clearance));
+  const pool = apart.length ? apart : turned;
+  const route = pool.length ? rng.pick(pool) : null;
+  return { route, delay: rng.int(0, maxDelayMs), seed: rng.getState() };
 }
 
 /** 隊列の各駒を、先頭からの歩行距離で別々に道へ置く。

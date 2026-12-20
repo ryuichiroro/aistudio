@@ -19,23 +19,22 @@ function ivsOf(value) {
 }
 
 /**
- * 図鑑の掲載種全体から、前にも出ていない6体を重複なく選ぶ。
+ * 図鑑の掲載種全体から、1人が連れて歩く仲間を重複なく選ぶ。
  * @param {number} seed 演出専用の乱数状態
- * @param {{ groups: readonly (readonly { species: string }[])[] } | null} [previous] 前に歩いた2組
+ * @param {readonly string[]} [taken] 選ばない種族（ほかの人が連れている・前に自分が連れていた）
  */
-export function nextTitleParties(seed, previous = null) {
+export function nextTitleParty(seed, taken = []) {
   const rng = createRng(seed);
-  const appeared = new Set(previous?.groups.flat().map(m => m.species));
-  const members = rng.shuffle(catalog.filter(id => !appeared.has(id)))
-    .slice(0, T.followers * 2).map((species) => ({
+  const members = rng.shuffle(catalog.filter(id => !taken.includes(id)))
+    .slice(0, T.followers).map((species) => ({
       species, shiny: rng.chance(T.shinyRate), ivs: rng.chance(T.ssRate) ? perfectIvs : normalIvs,
     }));
-  return { groups: [members.slice(0, T.followers), members.slice(T.followers)], seed: rng.getState() };
+  return { members, seed: rng.getState() };
 }
 
 /**
  * 図鑑の種族を本編と同じ仲間の姿・サイズにする。大ボスには仲間専用の種族がある。
- * @param {ReturnType<typeof nextTitleParties>["groups"][number][number]} member @param {number} id
+ * @param {ReturnType<typeof nextTitleParty>["members"][number]} member @param {number} id
  */
 export function titleCompanion(member, id) {
   const species = speciesById(member.species).boss ? bossAllyId(member.species) : member.species;
