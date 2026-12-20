@@ -29,7 +29,7 @@ export function withSsAura(picture, kind, rows, palette) {
   const { flame, ring, embers } = SS_AURA;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dot = picture.width / [...rows[0]].length; // 絵の 1 ドット
-  const unit = picture.width / SPRITE_SIZE; // 16 ドットの絵としての 1 ドット
+  const unit = dot * Math.max(1, Math.round([...rows[0]].length / SPRITE_SIZE)); // 16 ドットの絵としての 1 ドット（ぬしの余白は数えない）
   const wrap = layer({ position: "relative", display: "inline-flex", flex: "none" });
   wrap.dataset.aura = kind;
 

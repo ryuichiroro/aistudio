@@ -3,6 +3,8 @@ import { COLOR } from "@kit/styles";
 
 /** 一覧やカードの絵の四辺でオーラに空ける余白（ドット）。 */
 export const PORTRAIT_MARGIN = 2;
+/** 角や炎が絵の枠の上へはみ出してよい高さの上限（px。カードの内側の余白に収まる大きさ。実際は 1 ドットまで）。 */
+export const PORTRAIT_TOP_ROOM = 4;
 
 /** 「戦闘演出」の設定ごとに出すもの（輪はいつも出す） @type {Readonly<Record<keyof typeof import("./fx.js").QUALITY, Readonly<{ flame: boolean, embers: boolean }>>>} */
 export const SS_PARTS = Object.freeze({
