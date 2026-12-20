@@ -2,6 +2,7 @@
 import { createRng } from "@kit/rng";
 import { distanceField, findPath } from "@kit/pathfinding";
 import { LORD, LORD_DANGER, LORD_TEXT, LORDS, lordInfo } from "../data/lords.js";
+import { dungeonById } from "../data/dungeons.js";
 import { COMBAT } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
 import { strikeCells } from "./boss-danger.js";
@@ -31,14 +32,14 @@ const cellsIn = (r) => Array.from({ length: r.w * r.h }, (_, i) => ({ x: r.x + (
 const floorOf = (draft, r) => cellsIn(r).filter((p) => isWalkable(draft.map, p));
 
 /**
- * 階に入ったとき、LORD.rate の確率で 1 体を住まわせる。乱数はシードと階から別に作るので、ほかの出来事は変わらない。どの種族かもシードと階で決まり、1 回の冒険で同じ種族は 2 度出ない。
+ * 階に入ったとき、LORD.rate × ダンジョンの倍率（lordScale）の確率で 1 体を住まわせる。乱数はシードと階から別に作るので、ほかの出来事は変わらない。どの種族かもシードと階で決まり、1 回の冒険で同じ種族は 2 度出ない。
  * 住みかは、始まりの部屋・中ボスの部屋・階段の部屋を除く広い部屋のうち、避けて階段まで行けるもの。なければ住まない。
  * @param {GameState} draft
  * @param {string} [forced] 必ず出す種族（開発用）
  */
 export function placeLord(draft, forced) {
   const rng = createRng((draft.seed ^ Math.imul(draft.floor, 0x9e3779b1)) >>> 0);
-  if (draft.floor < LORD.floors.min || draft.floor > LORD.floors.max || (rng.float() >= LORD.rate && !forced)) return;
+  if (draft.floor < LORD.floors.min || draft.floor > LORD.floors.max || (rng.float() >= LORD.rate * dungeonById(draft.dungeon).lordScale && !forced)) return;
   const { map, player, midRoom } = draft;
   const at = map.tiles.indexOf(TILE.stairs);
   if (at < 0) return;

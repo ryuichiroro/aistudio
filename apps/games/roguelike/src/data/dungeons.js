@@ -28,6 +28,7 @@ export function strengthOf(species) {
  * @property {readonly number[]} levelBonus 雑魚の Lv に足す値（1 階から。表より深い階は最後の値）
  * @property {number} nushiScale ぬしの出現率の倍率
  * @property {number} nushiSure 最後の階を除く各階で、入ったときに必ずぬしにする雑魚の数（出現率の判定とは別。敵の数は変わらない）
+ * @property {number} lordScale ぬし専用モンスターが住みつく確率（LORD.rate）の倍率
  * @property {number} shinyScale 色違いの出現率の倍率
  * @property {number} expRate 敵の経験値の倍率（端数は切り捨て。1 体から得る最低値 EXP_SHARE.min は変わらない）
  * @property {number} bossLevelBonus 5 階の大ボスの Lv（BOSS.level）に足す値
@@ -39,7 +40,7 @@ export function strengthOf(species) {
 /** いつものダンジョン @type {Readonly<Dungeon>} */
 const NORMAL = Object.freeze({
   id: "normal", name: "通常ダンジョン", note: "いつもの冒険です。",
-  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), nushiScale: 1, nushiSure: 0, shinyScale: 1,
+  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), nushiScale: 1, nushiSure: 0, lordScale: 1, shinyScale: 1,
   expRate: 1, bossLevelBonus: 0, bossPower: 1, bossHpRate: 1,
   weights: Object.freeze({ weak: 1, normal: 1, strong: 1 }),
 });
@@ -49,13 +50,13 @@ export const DUNGEONS = Object.freeze([
   NORMAL,
   Object.freeze({
     id: "hard", name: "強敵ダンジョン", note: "敵が多く、深い階の敵が早く現れます。ぬしと色違いにも会いやすくなります。",
-    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), nushiScale: 3, nushiSure: 0, shinyScale: 3,
+    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), nushiScale: 3, nushiSure: 0, lordScale: 1, shinyScale: 3,
     expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),
   Object.freeze({
-    ...NORMAL, id: "nushiDen", name: "ぬしの巣窟", note: "1〜4階のどの階にも必ずぬしがいて、ほかのぬしも現れやすくなります。それ以外は通常ダンジョンと同じです。",
-    nushiScale: 10, nushiSure: 1,
+    ...NORMAL, id: "nushiDen", name: "ぬしの巣窟", note: "1〜4階のどの階にも必ずぬしがいて、ほかのぬしやぬし専用モンスターも現れやすくなります。それ以外は通常ダンジョンと同じです。",
+    nushiScale: 10, nushiSure: 1, lordScale: 3,
   }),
 ]);
 

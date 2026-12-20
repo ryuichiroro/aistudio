@@ -108,8 +108,22 @@ test("同じシードで、巣窟の 1〜4 階には必ずぬしがいて通常�
 });
 
 test("巣窟の設定は、名前とぬしの出方のほかは通常と同じ", () => {
-  const { id, name, note, nushiScale, nushiSure, ...rest } = dungeonById("nushiDen");
+  const { id, name, note, nushiScale, nushiSure, lordScale, ...rest } = dungeonById("nushiDen");
   const normal = dungeonById("normal");
-  assert.deepEqual({ ...normal, id, name, note, nushiScale, nushiSure }, { ...rest, id, name, note, nushiScale, nushiSure });
+  assert.deepEqual({ ...normal, id, name, note, nushiScale, nushiSure, lordScale }, { ...rest, id, name, note, nushiScale, nushiSure, lordScale });
   assert.ok(nushiScale > dungeonById("hard").nushiScale && nushiSure === 1);
+});
+
+test("巣窟の 2〜4 階は、ぬし専用モンスターも通常より住みつきやすい。通常で出る階には巣窟でも出る", () => {
+  assert.equal(dungeonById("nushiDen").lordScale, 3);
+  const total = { normal: 0, nushiDen: 0 };
+  for (let seed = 1; seed <= 40; seed++) for (let startFloor = 2; startFloor < FLOORS.last; startFloor++) {
+    const [usual, den] = /** @type {const} */ (["normal", "nushiDen"]).map((dungeon) => {
+      const count = createGame(seed, { dungeon, startFloor }).monsters.filter((m) => m.lair).length;
+      total[dungeon] += count;
+      return count;
+    });
+    assert.ok(den >= usual && den <= 1, `シード ${seed} ${startFloor} 階`);
+  }
+  assert.ok(total.nushiDen > total.normal * 2, `通常 ${total.normal}・巣窟 ${total.nushiDen}`);
 });
