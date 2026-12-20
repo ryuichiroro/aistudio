@@ -10,7 +10,7 @@ import { rankOf } from "./stats.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
-/** @typedef {{ cleared: boolean, topAlly: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly はストックに SS の仲間がいるか、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
+/** @typedef {{ cleared: boolean, topAlly: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
 /** @typedef {{ done: string[], nushi?: number }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
@@ -23,7 +23,7 @@ const CONDITIONS = Object.freeze({
   allyMax: (_, records) => records.allyMax,
 });
 
-/** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members ストック @returns {boolean} */
+/** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members 仲間やストック @returns {boolean} */
 export function hasTopAlly(members) {
   return members.some((m) => rankOf(m.ivs) === TOP_ALLY_RANK);
 }
@@ -50,13 +50,13 @@ export function nushiTotal(saved, records) {
 }
 
 /**
- * 冒険中の判定に使うもの。踏破はそのターンの事実、SS の仲間はクリア後のストックで決まるので、ここではどちらも false。
+ * 冒険中の判定に使うもの。踏破はそのターンの事実で決まるので、ここでは false。
  * @param {GameState} state
  * @param {number} nushi 仲間にしたぬしの累計
  * @returns {Records}
  */
 export function recordsInRun(state, nushi) {
-  return { cleared: false, topAlly: false, nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax) };
+  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax) };
 }
 
 /**

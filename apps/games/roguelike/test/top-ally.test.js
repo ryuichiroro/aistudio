@@ -1,7 +1,8 @@
-// 実績「至高の相棒」（GD 188 章）: ストックの SS の判定、出発時に連れて行ける数。
+// 実績「至高の相棒」（GD 188 章）: SS の判定、途中での保存、出発時に連れて行ける数。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { recordsOf } from "../src/core/achievements.js";
+import { hurtParty } from "../src/core/actions.js";
 import { emptyDex } from "../src/core/dex.js";
 import { clearEntry, emptyExpeditions, recordClear, startWithStock } from "../src/core/expeditions.js";
 import { createGame, reduce } from "../src/core/reduce.js";
@@ -40,11 +41,41 @@ function recruited(ivs) {
 /** @param {number} id @param {import("../src/core/stats.js").Stats} [ivs] */
 const entry = (id, ivs = S) => ({ id, species: "karatoge", ivs, shiny: false, name: `仲間${id}` });
 
-test("冒険中に SS の仲間がいるだけでは、まだ達成しない", () => {
+test("仲間にしたとき: SS なら達成してログに一度だけ出し、S では達成しない", () => {
   const flow = open();
-  const state = recruited(SS);
-  assert.equal(flow.check(state), state);
+  const low = recruited(S);
+  assert.equal(flow.check(low), low);
   assert.equal(flow.departSlots(), 1);
+  const top = recruited(SS);
+  const after = flow.check(top);
+  assert.equal(after.log.at(-1), LOG);
+  assert.equal(flow.departSlots(), 2);
+  assert.equal(flow.check(after), after);
+});
+
+test("大ボスが SS で加わっても達成し、断れば達成しない", () => {
+  const base = fromAscii(["#####", "#@..#", "#####"]);
+  /** @type {GameState} */
+  const state = { ...base, status: "cleared", bossOffer: { species: "karatoge", level: 1, ivs: SS, shiny: false, x: 1, y: 1, skills: [] } };
+  const flow = open();
+  flow.check(reduce(state, { type: "recruit", accept: false }));
+  assert.equal(flow.departSlots(), 1);
+  flow.check(reduce(state, { type: "recruit", accept: true }));
+  assert.equal(flow.departSlots(), 2);
+});
+
+test("冒険中の合成で SS になったとき、その場で達成する。ストックから来た仲間でも同じ", () => {
+  const state = fromAscii(["#######", "#@MK..#", "#######"]);
+  Object.assign(state.allies[0], { ivs: { ...S }, stockId: 1 });
+  state.allies[1].ivs = { ...SS };
+  const flow = open();
+  assert.equal(flow.check(state).log.includes(LOG), true, "SS の素材がいるだけでも達成");
+  state.allies[1].ivs = { hp: 0, atk: 0, def: 0, spd: 0, luk: 15 };
+  const fresh = open();
+  assert.equal(fresh.check(state), state);
+  const fused = reduce(state, { type: "fuse", base: state.allies[0].id, material: state.allies[1].id, plan: { iv: "luk", skill: null, forget: null } });
+  assert.equal(fresh.check(fused).log.at(-1), LOG);
+  assert.equal(fresh.departSlots(), 2);
 });
 
 test("クリア後の更新: ストックの個体値が SS になれば達成し、冒険中が SS でも更新後が S なら達成しない", () => {
@@ -67,6 +98,26 @@ test("クリア後の更新: ストックの個体値が SS になれば達成�
     assert.equal(achievements.departSlots(), slots);
     assert.equal(state.log.includes(LOG), slots === 2);
   }
+});
+
+test("途中で達成したその場で保存し、仲間もろとも倒れても達成済みが残る", () => {
+  const storage = memory();
+  const flow = open(storage);
+  const state = flow.check(recruited(SS));
+  assert.equal(open(storage).departSlots(), 2, "冒険の途中でも保存されている");
+  hurtParty(state, state.allies[0], 9999);
+  flow.check({ ...state, status: "dead" });
+  assert.equal(state.allies.length, 0);
+  assert.equal(open(storage).departSlots(), 2);
+});
+
+test("加わったそのターンに倒れた SS の仲間でも達成する", () => {
+  const state = recruited(SS);
+  hurtParty(state, state.allies[0], 9999);
+  assert.equal(state.allies.length, 0);
+  const flow = open();
+  flow.check(state);
+  assert.equal(flow.departSlots(), 2);
 });
 
 test("ストックに SS がいれば読み込み時に達成済み。S だけ・壊れた保存データでは達成せず、落ちない", () => {
