@@ -6,14 +6,13 @@ import { MIGHTY_AURA } from "../data/board-view.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { LINEAGES, lineageById } from "../data/lineages.js";
 import { LORD_TEXT } from "../data/lords.js";
-import { monsterLook } from "./nushi-look.js";
 import { auraOf } from "../core/stats.js";
-import { withSsAura } from "./ss-aura-dom.js";
+import { monsterPortrait } from "./monster-portrait.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
 import { itemDetail, itemList } from "./dex-items.js";
-import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, dexPicture, LIST_SCALE } from "./dex-parts.js";
+import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, LIST_SCALE } from "./dex-parts.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
 /** @typedef {import("../core/dex.js").DexForm} DexForm */
@@ -32,10 +31,10 @@ const TABS = /** @type {const} */ (["monster", "weapon", "armor", "accessory", "
  * @returns {HTMLElement}
  */
 function picture(id, form, silhouette, scale, rank) {
-  const look = monsterLook({ species: id, shiny: form === "shiny", nushi: form === "nushi" });
-  const pic = dexPicture(look.frames[0], look.palette, silhouette, scale);
-  if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
-  const sprite = withSsAura(pic, silhouette ? null : auraOf(rank), look.frames[0], look.palette);
+  const sprite = monsterPortrait({ species: id, shiny: form === "shiny", nushi: form === "nushi" }, scale, {
+    silhouette, aura: silhouette ? null : auraOf(rank),
+    glow: form === "nushi" ? `drop-shadow(0 0 6px ${MIGHTY_AURA.color})` : "",
+  });
   sprite.dataset.dexSprite = "";
   return sprite;
 }

@@ -7,7 +7,7 @@ import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
-import { CARD_TEXT } from "../data/monster-card.js";
+import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
@@ -24,7 +24,7 @@ import { recordList } from "./records.js";
 /** @param {HTMLElement[]} cards */
 function grid(cards) {
   const box = document.createElement("div");
-  Object.assign(box.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "8px" });
+  Object.assign(box.style, { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${MONSTER_CARD.gridMin}em), 1fr))`, gap: "8px" });
   box.append(...cards);
   return box;
 }

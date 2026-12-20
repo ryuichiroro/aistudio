@@ -2,7 +2,6 @@
 import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
-import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
 import { BADGE_COLORS, CARD_TEXT } from "../data/monster-card.js";
@@ -11,16 +10,12 @@ import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
-import { monsterLook } from "./nushi-look.js";
 import { allyBoost } from "../core/allies.js";
 import { allyPower } from "../core/effective.js";
-import { makePixelated } from "./sprite-cache.js";
-import { cardGlow } from "./rank-aura.js";
-import { withSparkle } from "./sparkle.js";
-import { withSsAura } from "./ss-aura-dom.js";
+import { allyPortrait } from "./monster-portrait.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName } from "../core/monster.js";
-import { auraOf, rankOf } from "../core/stats.js";
+import { rankOf } from "../core/stats.js";
 import { skillById } from "../data/skills.js";
 import { slotSkill } from "../core/skills.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
@@ -121,10 +116,6 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
     display: "flex", alignItems: "center", gap: "6px", padding: ALLY_CARD.padding, lineHeight: ALLY_CARD.lineHeight, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
   });
-  const look = monsterLook(a);
-  const icon = createSpriteCanvas(look.frames[0], look.palette, ALLY_CARD.spriteScale);
-  makePixelated(icon);
-  icon.style.flex = "none";
   const body = document.createElement("div");
   Object.assign(body.style, { flex: "1", minWidth: "0" });
   const top = document.createElement("div"); // 名前・Lv・HP を 1 行に。入らなければ数字を次の行へ折り返す（HP の数字は省略しない。GD 37.2・106 章）
@@ -152,13 +143,12 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   const tactic = smallButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
   tactic.title = TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name);
   tactic.style.flex = "none";
-  icon.style.filter = cardGlow(a, ALLY_CARD.spriteScale);
   const select = document.createElement("div");
   select.setAttribute("role", "button");
   select.setAttribute("aria-label", monsterName(a));
   select.tabIndex = 0;
   Object.assign(select.style, { display: "flex", alignItems: "center", gap: "6px", flex: "1", minWidth: "0" });
-  select.append(withSparkle(withSsAura(icon, auraOf(rankOf(a.ivs)), look.frames[0], look.palette), a.shiny ? "shiny" : null), body);
+  select.append(allyPortrait(a, ALLY_CARD.spriteScale), body);
   el.append(select, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;

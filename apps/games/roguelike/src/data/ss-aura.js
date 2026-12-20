@@ -1,6 +1,9 @@
 // SS ランクのオーラの見た目（GD 191 章）: 体の輪郭から立ちのぼる金色の炎・火の粉・足元の金の輪。色は @kit/styles のトークンだけ。
 import { COLOR } from "@kit/styles";
 
+/** 一覧やカードの絵の四辺でオーラに空ける余白（ドット）。 */
+export const PORTRAIT_MARGIN = 2;
+
 /** 「戦闘演出」の設定ごとに出すもの（輪はいつも出す） @type {Readonly<Record<keyof typeof import("./fx.js").QUALITY, Readonly<{ flame: boolean, embers: boolean }>>>} */
 export const SS_PARTS = Object.freeze({
   normal: Object.freeze({ flame: true, embers: true }),

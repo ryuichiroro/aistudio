@@ -1,17 +1,14 @@
 // モンスターのカード（GD 38 章）: 絵・名前・ランク・個体値・能力値・スキル・装備。中身は ui/card-model.js が作る。描画のみ。
-import { createSpriteCanvas } from "@kit/pixel";
 import { THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
 import { FUSE_TEXT } from "../data/fuse.js";
-import { monsterLook } from "./nushi-look.js";
 import { cardModel } from "./card-model.js";
-import { makePixelated } from "./sprite-cache.js";
-import { cardGlow } from "./rank-aura.js";
-import { withSparkle } from "./sparkle.js";
-import { auraOf, rankOf } from "../core/stats.js";
-import { withSsAura } from "./ss-aura-dom.js";
+import { allyPortrait } from "./monster-portrait.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
+
+/** ランクの印の文字の大きさ（em） */
+const RANK_FONT = MONSTER_CARD.rankFont;
 
 /**
  * カードを作る。
@@ -31,25 +28,35 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   el.dataset.card = String(ally.id);
   if (heading) el.append(text(heading, { color: THEME.accent, fontWeight: "bold" }));
 
-  const head = box({ display: "flex", flexWrap: big ? "nowrap" : "wrap", alignItems: "center", gap: "6px 10px" });
-  const titles = box({ flex: `1 1 ${big ? 0 : size.titleMin}px`, minWidth: "0" });
-  const nameRow = box({ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "8px" });
-  nameRow.append(text(m.name, { fontSize: big ? "1.3em" : "1.1em", fontWeight: "bold", ...(m.badges.includes("peak") ? { color: BADGE_COLORS.peak } : {}) }), rankMark(m.rank, big));
-  if (m.species) nameRow.append(text(CARD_TEXT.species(m.species), { fontSize: "0.8em", color: THEME.muted }));
-  if (m.role) nameRow.append(text(m.role, { fontSize: "0.8em", padding: "0 5px", color: THEME.accent, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px` })); // クラスの印（GD 157 章）
-  for (const b of m.badges) nameRow.append(text(CARD_TEXT.badges[b], { fontSize: "0.8em", padding: "0 5px", color: BADGE_COLORS[b], border: `1px solid ${BADGE_COLORS[b]}`, borderRadius: `${THEME.radius}px` }));
-  const sub = box({ display: "flex", flexWrap: "wrap", columnGap: "12px" });
+  const head = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" });
+  const lead = box({ display: "flex", flexWrap: big ? "wrap" : "nowrap", alignItems: "flex-start", gap: "6px 10px", flex: `1 1 ${size.leadMin}em`, minWidth: "0" });
+  const titles = box({ flex: `1 1 ${size.titleMin}em`, minWidth: "0", containerType: "inline-size" }); // 名前の大きさを、この欄の幅から決める
+  const nameRow = box({ display: "flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" });
+  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big), fontWeight: "bold", ...(m.badges.includes("peak") ? { color: BADGE_COLORS.peak } : {}) });
+  name.dataset.cardName = "";
+  nameRow.append(name, rankMark(m.rank, big));
+  const badges = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", fontSize: "0.8em", whiteSpace: "nowrap" });
+  if (m.species) badges.append(text(CARD_TEXT.species(m.species), { color: THEME.muted }));
+  if (m.role) badges.append(badge(m.role, THEME.accent)); // クラスの印（GD 157 章）
+  for (const b of m.badges) badges.append(badge(CARD_TEXT.badges[b], BADGE_COLORS[b]));
+  const sub = box({ display: "flex", flexWrap: "wrap", columnGap: "12px", whiteSpace: "nowrap" });
   const total = text(CARD_TEXT.ivTotal(m.total.value), {});
   total.append(diffMark(m.total.diff));
   sub.append(text(CARD_TEXT.level(m.level), {}), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
-  titles.append(nameRow, sub);
-  head.append(picture(ally, big ? size.bigScale : size.spriteScale), titles);
+  titles.append(nameRow, ...(badges.childElementCount ? [badges] : []), sub);
+  const portrait = allyPortrait(ally, big ? size.bigScale : size.spriteScale);
+  portrait.dataset.titleSprite = "";
+  portrait.style.margin = "0 auto"; // 名前が下の行へ回ったときは中央に
+  lead.append(portrait, titles);
+  head.append(lead);
 
-  const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px", fontSize: "0.92em" });
-  const info = box({ flex: `1 1 ${size.infoMin}px`, minWidth: "0" });
+  const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px" }); // 横に広いカードだけ、表の右にスキルと装備が並ぶ
+  const tables = box({ display: "flex", flexWrap: "wrap", gap: "6px 1em", flex: `1 1 ${size.tablesMin}em`, minWidth: "0", fontSize: "0.85em" });
+  tables.append(ivTable(m.stats, !!rival), statTable(m.stats, !!rival));
+  const info = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
   info.append(skillList(m.skills, tooltip));
   if (!gear) info.append(equipmentList(m.equipment));
-  body.append(statTable(m.stats, size.statsMin), info);
+  body.append(tables, info);
   el.append(head, body);
   if (gear) el.append(gear);
   for (const n of notes) el.append(text(n, { fontSize: "0.92em" }));
@@ -59,49 +66,59 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
 }
 
 /**
- * 絵（色違いはその色でキラキラし、中ボス・ぬしと S ランクは光、SS は金色の炎をまとう）。
- * @param {Ally} ally
- * @param {number} scale
- * @returns {HTMLElement}
+ * 名前の文字の大きさ: 折り返さず、欄の幅からランクの印を引いた残りに収まるまで小さくする（下限まで縮めても入らなければ省略）。
+ * @param {string} name @param {string} rank @param {boolean} big @returns {string}
  */
-function picture(ally, scale) {
-  const look = monsterLook(ally);
-  const canvas = createSpriteCanvas(look.frames[0], look.palette, scale);
-  makePixelated(canvas);
-  canvas.style.flex = "none";
-  canvas.style.filter = cardGlow(ally, scale);
-  const sprite = withSparkle(withSsAura(canvas, auraOf(rankOf(ally.ivs)), look.frames[0], look.palette), ally.shiny ? "shiny" : null);
-  sprite.dataset.titleSprite = "";
-  return sprite;
+function nameSize(name, rank, big) {
+  const { min, minPx, normal, bigger, markPad } = MONSTER_CARD.name;
+  const width = [...name].reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 0.65 : 1), 0); // 文字の幅（em）
+  const mark = rank.length * (big ? RANK_FONT.big : RANK_FONT.normal) * 0.75;
+  return `clamp(max(${min}em, ${minPx}px), calc((100cqi - ${mark}em - ${markPad}px) / ${width}), ${big ? bigger : normal}em)`;
+}
+
+/** @param {string} label @param {string} color @returns {HTMLElement} 枠つきの小さな印 */
+function badge(label, color) {
+  return text(label, { padding: "0 5px", color, border: `1px solid ${color}`, borderRadius: `${THEME.radius}px` });
 }
 
 /** @param {string} rank @param {boolean} big @returns {HTMLElement} 色付きの大きなランクの印 */
 function rankMark(rank, big) {
   const color = RANK_COLORS[rank];
-  const el = text(rank, { color, border: `2px solid ${color}`, borderRadius: `${THEME.radius}px`, padding: "0 7px", lineHeight: "1.2", fontWeight: "bold", fontSize: big ? "1.7em" : "1.35em" });
+  const el = text(rank, { color, border: `2px solid ${color}`, borderRadius: `${THEME.radius}px`, padding: "0 7px", lineHeight: "1.2", fontWeight: "bold", flex: "none", fontSize: `${big ? RANK_FONT.big : RANK_FONT.normal}em` });
   el.dataset.rank = rank;
   return el;
 }
 
 /**
- * 能力の表: 能力の名前・個体値（★ と数字）・能力値。印の幅はいつも空けておき、列をそろえる。
- * @param {import("./card-model.js").StatRow[]} rows
- * @param {number} min 最小の幅（px。入らなければスキル・装備と上下に並ぶ）
+ * 見出しと行の表。列の幅は決めておき、中身が長いときだけその列が広がる（重ならない）。
+ * @param {string} title
+ * @param {string[]} columns 列の幅
+ * @param {HTMLElement[][]} rows
  * @returns {HTMLElement}
  */
-function statTable(rows, min) {
-  const el = box({
-    display: "grid", gridTemplateColumns: "max-content max-content max-content 1em max-content 1em", columnGap: "5px", alignContent: "start",
-    flex: `1 1 ${min}px`, minWidth: "0", whiteSpace: "nowrap",
-  });
-  const ivHead = text(CARD_TEXT.columnIv, { color: THEME.muted, gridColumn: "2 / 5" });
-  el.append(text("", {}), ivHead, text(CARD_TEXT.columnStat, { color: THEME.muted, gridColumn: "5 / 7" }));
-  for (const r of rows) {
-    const value = text(r.value, {});
-    if (r.bonus) value.append(text(` ${r.bonus}`, { color: r.bonus.startsWith("(−") ? THEME.danger : THEME.success, fontSize: "0.85em" }));
-    el.append(text(r.label, { color: THEME.muted }), text(r.stars, {}), text(String(r.iv), { textAlign: "right" }), diffMark(r.ivDiff), value, diffMark(r.valueDiff));
-  }
+function table(title, columns, rows) {
+  const el = box({ display: "grid", gridTemplateColumns: columns.join(" "), columnGap: "0.35em", alignContent: "start", flex: "1 1 auto", whiteSpace: "nowrap" });
+  el.dataset.cardTable = title;
+  el.append(text(title, { color: THEME.muted, gridColumn: "1 / -1", borderBottom: `1px solid ${THEME.border}`, marginBottom: "2px" }), ...rows.flat());
   return el;
+}
+
+/** 個体値の表: 能力の名前・★・数字（比べるときは印も） @param {import("./card-model.js").StatRow[]} rows @param {boolean} compared @returns {HTMLElement} */
+function ivTable(rows, compared) {
+  const { label, stars, iv, diff } = MONSTER_CARD.columns;
+  return table(CARD_TEXT.columnIv, [label, stars, iv, ...(compared ? [diff] : [])], rows.map((r) => [
+    text(r.label, { color: THEME.muted }), text(r.stars, {}), text(String(r.iv), { textAlign: "right" }), ...(compared ? [diffMark(r.ivDiff)] : []),
+  ]));
+}
+
+/** 能力値の表: 能力の名前・値・装備の補正（あるときだけ。比べるときは印も） @param {import("./card-model.js").StatRow[]} rows @param {boolean} compared @returns {HTMLElement} */
+function statTable(rows, compared) {
+  const { label, value, bonus, diff } = MONSTER_CARD.columns;
+  const geared = rows.some((r) => r.bonus);
+  return table(CARD_TEXT.columnStat, [label, value, ...(geared ? [bonus] : []), ...(compared ? [diff] : [])], rows.map((r) => [
+    text(r.label, { color: THEME.muted }), text(r.value, { textAlign: "right" }),
+    ...(geared ? [text(r.bonus, { color: r.bonus.startsWith("(−") ? THEME.danger : THEME.success })] : []), ...(compared ? [diffMark(r.valueDiff)] : []),
+  ]));
 }
 
 /**

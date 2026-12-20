@@ -14,14 +14,18 @@ export const DIFF_MARKS = Object.freeze({
 });
 
 /**
- * 大きさ: spriteScale は今の仲間の絵の倍率、bigScale は新しい仲間とステータス画面の絵の倍率。
+ * 大きさ: spriteScale は一覧の絵の倍率、bigScale は新しい仲間とステータス画面の絵の倍率。
  * 入れ替え画面の幅は compareWidth（px）まで。freshMin と listMin は新しい仲間と今の仲間の列の最小の幅で、並べて入らなければ上下に並ぶ。
- * statsMin と infoMin はカードの中の能力の表とスキル・装備の最小の幅（入らなければ上下に並ぶ）。titleMin は名前の行の最小の幅（入らなければボタンが次の行へ）
- * compact は入れ替え画面の詰めた大きさ（PC でもスマホでも 1 画面に収める。GD 156 章）: font は文字の大きさ（画面の高さと幅に合わせる）、絵の倍率、最小の幅
+ * gridMin は一覧のカード 1 枚の最小の幅（em。2 枚入らなければ 1 列）。leadMin は絵と名前の段（入らなければボタンが次の行へ）、titleMin は大きな絵の横の名前（入らなければ絵の下へ）、
+ * tablesMin と infoMin は 2 つの表とスキル・装備の最小の幅（em。入らなければ上下に並ぶ）。columns は表の列の幅、name は名前の文字の大きさ（em。minPx は px の下限）とランクの印の余白（px）
+ * compact は一覧と入れ替え画面の詰めた大きさ（GD 156 章）: font は文字の大きさ（画面の高さと幅に合わせる）
  */
 export const MONSTER_CARD = Object.freeze({
-  spriteScale: 3, bigScale: 6, compareWidth: 980, sheetWidth: 460, freshMin: 270, listMin: 440, statsMin: 215, infoMin: 180, titleMin: 190,
-  compact: Object.freeze({ font: "clamp(10px, min(1.75dvh, 2.9vw), 14px)", spriteScale: 2, bigScale: 4, freshMin: 230, listMin: 380, statsMin: 160, infoMin: 120, titleMin: 140 }),
+  spriteScale: 6, bigScale: 12, compareWidth: 980, sheetWidth: 460, gridMin: 18.5, leadMin: 19, titleMin: 11, tablesMin: 19, infoMin: 14,
+  rankFont: Object.freeze({ normal: 1.35, big: 1.7 }),
+  name: Object.freeze({ min: 0.65, minPx: 10, normal: 1.1, bigger: 1.3, markPad: 26 }),
+  columns: Object.freeze({ label: "2.2em", stars: "minmax(5em, max-content)", iv: "1.6em", value: "minmax(4.4em, max-content)", bonus: "minmax(2.6em, max-content)", diff: "1em" }),
+  compact: Object.freeze({ font: "clamp(10px, min(1.75dvh, 2.9vw), 14px)", spriteScale: 4, bigScale: 8, freshMin: 230, listMin: 380, leadMin: 19, titleMin: 18, tablesMin: 19, infoMin: 14 }),
 });
 
 export const CARD_TEXT = Object.freeze({
