@@ -1,5 +1,5 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
-import { THEME, TEXT } from "../data/view.js";
+import { SHEET_FIT, THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { heroPortrait } from "./hero.js";
@@ -16,6 +16,7 @@ import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
 import { createAllotPanel } from "./allot-panel.js";
+import { fitHeight } from "./ui-scale.js";
 import { fusePanel } from "./fuse-panel.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
@@ -46,7 +47,7 @@ import { giveView } from "../input/give.js";
  * 重ねる画面を作る。中のクリックは外へ伝えない。state か view が変わったときだけ作り直す（押している途中のボタンとスクロールの位置を保つ）。
  * @param {(cmd: UiCommand) => void} onUi
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明
- * @returns {{ element: HTMLElement, update: (state: GameState, view: OverlayView) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, view: OverlayView) => void, fit: () => void }} fit は表示領域が変わったときに、ステータス画面を高さに収め直す
  */
 export function createOverlay(onUi, tooltip) {
   const element = document.createElement("div");
@@ -63,8 +64,9 @@ export function createOverlay(onUi, tooltip) {
    * @param {HTMLElement[]} body
    * @param {[string, UiCommand][]} buttons 空なら下のボタンの列を出さない
    * @param {string} [width] 画面の幅（省くと中身に合わせる）
+   * @param {boolean} [fitted] 高さに収まるように縮めるか
    */
-  const show = (title, body, buttons, width = "max-content") => {
+  const show = (title, body, buttons, width = "max-content", fitted = false) => {
     const head = document.createElement("div");
     Object.assign(head.style, { color: THEME.accent, whiteSpace: "pre-wrap", fontSize: "1.1em" });
     head.textContent = title;
@@ -78,7 +80,11 @@ export function createOverlay(onUi, tooltip) {
     element.replaceChildren(...(title ? [head] : []), ...body, ...(buttons.length > 0 ? [row] : []));
     element.style.width = width;
     element.style.display = "flex";
+    fitting = fitted;
+    fitHeight(element, fitting);
   };
+  let fitting = false;
+  const sheetWidth = (/** @type {number} */ max) => `min(calc(94 * var(--vw, 1vw)), ${max}px)`;
 
   /**
    * 相手を選ぶボタンを縦に並べる（番号キーの案内つき）。extra はボタンの中に足す行。
@@ -108,6 +114,7 @@ export function createOverlay(onUi, tooltip) {
   let lastPlace = "";
   return {
     element,
+    fit: () => { if (element.style.display !== "none") fitHeight(element, fitting); },
     update(state, view) {
       const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook]);
       if (state === lastState && key === lastView) return;
@@ -158,7 +165,8 @@ export function createOverlay(onUi, tooltip) {
         const summary = document.createElement("div");
         Object.assign(summary.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" });
         summary.append(portrait, lines(sheet.lines));
-        show(sheet.title, [summary, createAllotPanel(state, view.sheet?.plan ?? {}, onUi), gearList(state.player.equipment, "player"), lines(sheet.details)], [[TEXT.sheetClose, { type: "back" }]]);
+        const body = columns([summary, createAllotPanel(state, view.sheet?.plan ?? {}, onUi)], [gearList(state.player.equipment, "player")], [lines(sheet.details)]);
+        show(sheet.title, [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
@@ -168,19 +176,32 @@ export function createOverlay(onUi, tooltip) {
           [TEXT.cancel, { type: "back" }],
         ]);
       } else if (ally) {
-        const card = createMonsterCard(ally, tooltip, { big: true, notes: allyNotes(state, ally), gear: gearList(ally.equipment, ally.id) });
+        const card = createMonsterCard(ally, tooltip, { big: true, gearApart: true });
         card.style.border = "none";
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [card], [...buttons, [TEXT.sheetClose, { type: "back" }]], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.sheetWidth}px)`);
+        show("", [columns([card], [gearList(ally.equipment, ally.id), lines(allyNotes(state, ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
       } else {
         element.style.display = "none";
       }
     },
   };
+}
+
+/** ステータス画面の横に並ぶ列（幅が足りない列は下に並ぶ） @param {HTMLElement[][]} groups @returns {HTMLElement} */
+function columns(...groups) {
+  const el = document.createElement("div");
+  Object.assign(el.style, { display: "flex", flexWrap: "wrap", gap: "8px 16px" });
+  el.append(...groups.map((group) => {
+    const column = document.createElement("div");
+    Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px", flex: `1 1 ${SHEET_FIT.columnMin}px`, minWidth: "0" });
+    column.append(...group);
+    return column;
+  }));
+  return el;
 }
 
 /**

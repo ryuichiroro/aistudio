@@ -197,6 +197,7 @@ export function createRenderer(root, handlers) {
     tabs = plan.tabs;
     applyLayout(parts, plan);
     panel.setTabs(tabs);
+    overlay.fit();
     if (last && lastView) updateLists(last, lastView);
   };
 

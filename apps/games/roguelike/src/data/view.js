@@ -10,6 +10,8 @@ export const UNKNOWN_COLOR = COLOR.void;
 export const BOARD_VIEW = Object.freeze({ minCells: 11, scaledMinCells: 9, maxCellPx: 64 });
 /** 冒険中の画面の表示倍率（ui/ui-scale.js）: 最大 max 倍。倍率を掛けた中の広さは minWidth×minHeight（px）を下回らない。step は倍率の刻み */
 export const UI_SCALE = Object.freeze({ max: 1.5, minWidth: 960, minHeight: 560, step: 0.05 });
+/** ステータス画面の大きさ（GD 203 章）: 幅は自分が heroWidth（3 列）、仲間が allyWidth（2 列）（px）まで。列の最小の幅は columnMin で、入らない列は下に並ぶ。それでも高さが余るときは、画面の倍率と掛けて minScale 倍になるまで縮める */
+export const SHEET_FIT = Object.freeze({ heroWidth: 1120, allyWidth: 820, columnMin: 340, minScale: 0.85 });
 
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、

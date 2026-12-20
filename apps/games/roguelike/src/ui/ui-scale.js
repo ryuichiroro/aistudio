@@ -1,6 +1,6 @@
 // 冒険中の画面（文字・ボタン・盤面）の表示倍率。タイトルとそこから開く窓は 1 倍（GD 203 章）。#app に CSS の zoom を掛ける。
 // 掛けた中の px はすべて倍率ぶん大きくなるので、clientWidth などは「倍率で割った広さ」を返す。マウスの位置と getBoundingClientRect は画面の px のまま。
-import { UI_SCALE } from "../data/view.js";
+import { SHEET_FIT, UI_SCALE } from "../data/view.js";
 
 let current = 1;
 
@@ -20,6 +20,28 @@ export function applyUiScale(root, inRun) {
   root.style.setProperty("zoom", String(current));
   root.style.setProperty("--vw", `calc(1vw / ${current})`);
   root.style.setProperty("--dvh", `calc(1dvh / ${current})`);
+}
+
+/**
+ * 中身を高さに収めるための縮小率。画面の倍率と掛けて SHEET_FIT.minScale 倍より小さくはしない（残りはスクロール）。
+ * @param {number} content 中身の高さ @param {number} room 使える高さ @param {number} scale 画面の表示倍率 @returns {number} 1 以下
+ */
+export function fitZoom(content, room, scale) {
+  if (content <= room) return 1;
+  return Math.min(1, Math.max(Math.floor((room / content) * 100) / 100, SHEET_FIT.minScale / scale));
+}
+
+/** 重ねた画面を、中身が高さに収まるように縮める（on が false なら等倍に戻す）。大きさの上限は var(--vw)・var(--dvh) で決めておくこと。 @param {HTMLElement} element @param {boolean} on */
+export function fitHeight(element, on) {
+  const top = element.scrollTop;
+  const set = (/** @type {number} */ zoom) => {
+    element.style.setProperty("zoom", String(zoom));
+    element.style.setProperty("--vw", `calc(1vw / ${current * zoom})`);
+    element.style.setProperty("--dvh", `calc(1dvh / ${current * zoom})`);
+  };
+  set(1);
+  if (on) set(fitZoom(element.scrollHeight, element.clientHeight, current));
+  element.scrollTop = top;
 }
 
 /** @returns {number} 今の表示倍率 */
