@@ -16,7 +16,7 @@ import { nextItemStep, nextKeyHints } from "./control-settings.js";
  * @param {boolean} phone スマホか（キーの表示の行を出さない）
  * @param {() => void} onRename 主人公の名前を変える
  * @param {() => void} onLeave セーブしてタイトルに戻る
- * @returns {{ elements: HTMLElement[], update: (s: ControlSettings, heroName: string | null, playing: boolean) => void }} playing は冒険中か（冒険中だけ「セーブしてタイトルへ」を出す）
+ * @returns {{ lead: HTMLElement[], elements: HTMLElement[], update: (s: ControlSettings, heroName: string | null, playing: boolean) => void }} lead は設定画面のいちばん上に置く行。playing は冒険中か（冒険中だけ「セーブしてタイトルへ」を出す）
  */
 export function createSettingRows(onChange, phone, onRename, onLeave) {
   /** @type {ControlSettings | null} */
@@ -42,7 +42,8 @@ export function createSettingRows(onChange, phone, onRename, onLeave) {
   leave.button.textContent = PLAY_TEXT.leave;
   leave.button.style.borderColor = THEME.accent;
   return {
-    elements: [name.element, ...rows.map((r) => r.element), leave.element],
+    lead: [leave.element],
+    elements: [name.element, ...rows.map((r) => r.element)],
     update(s, heroName, playing) {
       now = s;
       name.button.textContent = heroName || MESSAGES.you;

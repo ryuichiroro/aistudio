@@ -108,7 +108,7 @@ export const KEYS_HELP = Object.freeze([
   "攻撃: F（向いている方の隣へ）　向きだけ変える: X のあと移動キー",
   "足踏み: スペース　足元: G　階段を降りる: 階段の上で Enter",
   "持ち物: I（番号キーで使う）　仲間: P（続けて番号キーでその仲間の作戦）　作戦（全員）: R　ステータス: T　全体マップ: M",
-  "スキル 1〜6: Y U J K L N　図鑑: B　設定: O　遊び方: H か ?　確認: Enter / Esc",
+  "スキル 1〜6: Y U J K L N　図鑑: B　設定: O　遊び方: H か ?　確認: Enter / Esc　メニュー: Esc",
 ]);
 
 export const GUIDE_TEXT = Object.freeze({

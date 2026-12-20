@@ -36,6 +36,7 @@ import { createInventory } from "./inventory.js";
 import { createSkillBar } from "./skill-bar.js";
 import { createAllyGrowth } from "./ally-growth.js";
 import { createFootDialog } from "./foot.js";
+import { createPauseMenu } from "./pause.js";
 import { createPanel } from "./panel.js";
 import { initKeyText, setKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
@@ -44,8 +45,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、pause は冒険中のメニューで選んでいる番目（閉じていれば null。GD 198 章）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, pause: number | null, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -66,6 +67,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onCloseLevelUp レベルアップの画面を閉じた
  * @property {() => void} onStay 階段の確認でとどまる
  * @property {(index: number) => void} onFootChoose 足元の画面で選んだ（選択肢の番目）
+ * @property {(index: number) => void} onPauseChoose 冒険中のメニューで選んだ（項目の番目。GD 198 章）
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップの「閉じる」か地図の外を押した
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
@@ -145,6 +147,7 @@ export function createRenderer(root, handlers) {
   const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp, onUi: handlers.onUi });
   const aim = createAimHint({ onCancel: handlers.onCancelAim });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
+  const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   /** @type {keyof typeof import("../data/fx.js").QUALITY} */
   let quality = "normal";
@@ -164,7 +167,7 @@ export function createRenderer(root, handlers) {
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element);
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -260,6 +263,7 @@ export function createRenderer(root, handlers) {
       redrawBoard();
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
+      pause.update(view);
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ

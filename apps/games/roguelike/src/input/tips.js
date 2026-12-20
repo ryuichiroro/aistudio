@@ -43,7 +43,7 @@ export function createTips(storage) {
       active = null;
       return null;
     }
-    if (currentChoice(s) || v.help !== null || v.levelUp || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
+    if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.levelUp || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
     if (active && active.seed === s.seed && s.turn >= active.turn && s.turn - active.turn < TIP_RULES.turns) return TIPS[active.id];

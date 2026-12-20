@@ -18,7 +18,7 @@ const MOVE_LIMIT = 10;
 export function closesOutside(state, view, open) {
   if (open.expeditions || view.naming) return true;
   if (view.started && state.bossOffer) return false;
-  if (view.levelUp || view.help !== null || view.soundOpen || view.dexOpen) return true;
+  if (view.levelUp || view.pause !== null || view.help !== null || view.soundOpen || view.dexOpen) return true;
   if (!view.started || state.status !== "playing") return false;
   if (view.mapOpen || view.aiming !== null || view.skillAim !== null || view.turning) return false;
   if (state.skillOffer || state.levelChoice || state.allyPick) return false;

@@ -44,7 +44,7 @@ export function createClicks(ctx) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
 
-  const stop = () => { walk = null; clearTimeout(timer); };
+  const stop = () => { const was = walk !== null; walk = null; clearTimeout(timer); return was; };
   /** 1 歩進め、止まる理由がなければ次の 1 歩を予約する */
   const stepWalk = () => {
     if (!walk) return;
@@ -88,7 +88,7 @@ export function createClicks(ctx) {
   };
 
   return {
-    /** 自動移動を止める（キー入力・もう一度のクリック） */
+    /** 自動移動を止める（キー入力・もう一度のクリック）。返り値は歩いていたか */
     stop,
     /** @returns {boolean} 自動移動中か */
     walking: () => walk !== null,

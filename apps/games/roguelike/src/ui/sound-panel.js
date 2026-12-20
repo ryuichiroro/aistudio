@@ -10,7 +10,7 @@ const TOUCH_SIZE = 44;
 
 /**
  * 設定画面を作る。ボタンを押すと onChange に新しい設定を渡す。
- * @param {{ onChange: (s: SoundSettings) => void, onClose: () => void, extra?: HTMLElement[] }} handlers extra は閉じるボタンの前に足す行
+ * @param {{ onChange: (s: SoundSettings) => void, onClose: () => void, lead?: HTMLElement[], extra?: HTMLElement[] }} handlers lead は見出しのすぐ下、extra は閉じるボタンの前に足す行
  * @returns {{ element: HTMLElement, update: (s: SoundSettings, open: boolean) => void }}
  */
 export function createSoundPanel(handlers) {
@@ -25,7 +25,7 @@ export function createSoundPanel(handlers) {
   const title = document.createElement("div");
   title.textContent = SOUND_TEXT.title;
   title.style.color = THEME.accent;
-  element.append(title);
+  element.append(title, ...(handlers.lead ?? []));
 
   /** @type {SoundSettings | null} */
   let current = null;

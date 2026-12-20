@@ -93,7 +93,7 @@ export const KEY_BINDINGS = Object.freeze({
   KeyK: { type: "skill", slot: 3 },
   KeyL: { type: "skill", slot: 4 },
   KeyN: { type: "skill", slot: 5 },
-  // メニュー・持ち物・ステータス画面を閉じる
+  // 開いている画面を閉じる。何も開いていなければ冒険中のメニューを開く（GD 198 章）
   Escape: { type: "close" },
 });
 
