@@ -12,6 +12,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
+/** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
 /**
  * 1 回の冒険の記録。cause は倒れた原因: kind（foe 普通の敵 / mid 中ボス / boss 大ボス / hunger 空腹 / other）と種族 id、
  * ailed はそのとき毒・眠り・足止めだったもの。picked・used はアイテム id → 数。lowSatiety は満腹度が警告の値まで減った回数、starved は 0 になった回数
@@ -26,6 +27,7 @@ import { STYLES, decide } from "./bot.js";
  * @property {{ kind: "foe" | "mid" | "boss" | "hunger" | "other", species: string, ailed: string[] } | null} cause
  * @property {Record<number, MidFight>} mids
  * @property {string} boss
+ * @property {BossFight | null} [bossFight] 大ボスを見ていなければ null（前の版の記録には無い）
  * @property {Record<string, number>} picked
  * @property {Record<string, number>} used
  * @property {string[]} left 終わったときの持ち物
@@ -49,14 +51,15 @@ const STALL_TURNS = 400;
  * @param {number} seed
  * @param {keyof typeof STYLES} style
  * @param {boolean} [quiet] ログを省く（既定。速いだけで記録は同じ）
+ * @param {import("../src/data/dungeons.js").DungeonId} [dungeon] 挑むダンジョン（既定は通常）
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true) {
-  let s = createGame(seed);
+export function measureRun(seed, style, quiet = true, dungeon = "normal") {
+  let s = createGame(seed, { dungeon });
   if (quiet) s = { ...s, quiet, log: [] };
   /** @type {RunRecord} */
   const r = {
-    seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],
+    seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", bossFight: null, picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesAtEnd: 0, shiny: 0, nushi: 0,
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
@@ -127,6 +130,9 @@ function record(r, before, s, action, met) {
   const fight = r.mids[s.floor];
   if (fight && !fight.won && s.status !== "dead" && !s.monsters.some((m) => m.home)) { fight.won = true; fight.turns = s.turn - fight.turns; }
   if (!r.boss && s.bossRoom) r.boss = s.monsters.find((m) => speciesById(m.species).boss)?.species ?? "";
+  const metTurn = s.monsters.find((m) => speciesById(m.species).boss)?.metTurn;
+  if (!r.bossFight && metTurn !== undefined) r.bossFight = { level: s.player.level, won: false, turns: metTurn, hpLeft: 0 };
+  if (r.bossFight && s.status !== "playing") r.bossFight = { ...r.bossFight, won: s.status === "cleared", turns: s.turn - r.bossFight.turns, hpLeft: Math.max(0, s.player.hp) / playerPower(s).hp };
   if (s.status === "dead") r.cause = causeOf(before, s);
 }
 

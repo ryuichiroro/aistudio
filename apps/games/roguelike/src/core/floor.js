@@ -86,7 +86,7 @@ export function enterFloor(draft, rng, options = {}) {
     const room = hall;
     const p = roomCenter(room); // 大部屋の真ん中で待つ（GD 100 章）
     draft.bossRoom = { ...room };
-    const boss = createBoss({ id: draft.nextId, species: pickBoss(rng, options.boss), x: p.x, y: p.y });
+    const boss = createBoss({ id: draft.nextId, species: pickBoss(rng, options.boss), x: p.x, y: p.y, dungeon: draft.dungeon });
     draft.monsters.push(boss);
     enlarge(draft, boss);
     draft.nextId += 1;

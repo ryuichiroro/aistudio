@@ -159,16 +159,16 @@ export function foePower(floor) {
 }
 
 /**
- * ボスを作る（Lv・個体値は BOSS の固定値、色違いにならない。rng は使わない）。
- * @param {{ id: number, species: string, x: number, y: number }} spec
+ * ボスを作る（Lv・個体値は BOSS の固定値で、Lv と HP・攻撃・防御はダンジョンごとに上がる。GD 190 章。色違いにならない。rng は使わない）。
+ * @param {{ id: number, species: string, x: number, y: number, dungeon?: string }} spec dungeon がなければ通常
  * @returns {Monster}
  */
 export function createBoss(spec) {
-  const ivs = uniformIvs(BOSS.iv);
-  const own = bossInfo(spec.species);
+  const { bossLevelBonus, bossPower, bossHpRate } = dungeonById(spec.dungeon);
+  const [own, level] = [bossInfo(spec.species), BOSS.level + bossLevelBonus];
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level: BOSS.level, hp: 0, ivs, shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * (own?.hpRate ?? BOSS.hpRate), power: foePower(FLOORS.last) * (own?.might ?? 1), home: null,
-    skills: initialSkills(/** @type {any} */ (null), spec.species, BOSS.level), ail: noAilments(), buff: null };
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs: uniformIvs(BOSS.iv), shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * (own?.hpRate ?? BOSS.hpRate) * bossHpRate, power: foePower(FLOORS.last) * (own?.might ?? 1) * bossPower, home: null,
+    skills: initialSkills(/** @type {any} */ (null), spec.species, level), ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
 }

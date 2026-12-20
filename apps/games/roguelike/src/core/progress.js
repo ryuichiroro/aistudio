@@ -1,5 +1,7 @@
 // 経験値とレベル（GD 5 章）、スコア（GD 11 章）。プレイヤーと仲間は同じ式でレベルが上がる。
 import { LEVEL, SCORE } from "../data/rules.js";
+import { dungeonById } from "../data/dungeons.js";
+import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { playerStats, rollLuckUp } from "./stats.js";
 import { monsterName, monsterStats } from "./monster.js";
@@ -20,6 +22,16 @@ import { expRate } from "./gear-effects.js";
  */
 export function expForNext(level) {
   return Math.floor(LEVEL.expFactor * level * level);
+}
+
+/**
+ * 敵 1 体の経験値（分ける前）: floor(種族の経験値 × 敵の Lv × ダンジョンの倍率)。
+ * @param {{ species: string, level: number }} foe
+ * @param {string} [dungeon] ダンジョンの id（なければ通常）
+ * @returns {number}
+ */
+export function foeExp(foe, dungeon) {
+  return Math.floor(speciesById(foe.species).exp * foe.level * dungeonById(dungeon).expRate);
 }
 
 /**

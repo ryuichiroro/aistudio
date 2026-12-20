@@ -28,6 +28,10 @@ export function strengthOf(species) {
  * @property {readonly number[]} levelBonus 雑魚の Lv に足す値（1 階から。表より深い階は最後の値）
  * @property {number} nushiScale ぬしの出現率の倍率
  * @property {number} shinyScale 色違いの出現率の倍率
+ * @property {number} expRate 敵の経験値の倍率（端数は切り捨て。1 体から得る最低値 EXP_SHARE.min は変わらない）
+ * @property {number} bossLevelBonus 5 階の大ボスの Lv（BOSS.level）に足す値
+ * @property {number} bossPower 5 階の大ボスの HP・攻撃・防御の倍率
+ * @property {number} bossHpRate 5 階の大ボスの HP にさらに掛ける倍率
  * @property {Readonly<Record<Strength, number>>} weights 強さの区分ごとの、出現の重みの倍率（0 にはしない）
  */
 
@@ -36,11 +40,13 @@ export const DUNGEONS = Object.freeze([
   Object.freeze({
     id: "normal", name: "通常ダンジョン", note: "いつもの冒険です。",
     initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), nushiScale: 1, shinyScale: 1,
+    expRate: 1, bossLevelBonus: 0, bossPower: 1, bossHpRate: 1,
     weights: Object.freeze({ weak: 1, normal: 1, strong: 1 }),
   }),
   Object.freeze({
     id: "hard", name: "強敵ダンジョン", note: "敵が多く、深い階の敵が早く現れます。ぬしと色違いにも会いやすくなります。",
     initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), nushiScale: 3, shinyScale: 3,
+    expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),
 ]);

@@ -9,7 +9,7 @@ import { allyMayHit } from "./combo.js";
 import { monsterName } from "./monster.js";
 import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyGainExp, gainExp } from "./progress.js";
+import { allyGainExp, foeExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, aimable, midBossDown, parryAttack } from "./midboss-guard.js";
@@ -255,7 +255,7 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   harvest(draft, killer);
   feastOnKill(draft, killer);
   plagueSpread(draft, target, killer);
-  const base = species.exp * target.level;
+  const base = foeExp(target, draft.dungeon);
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);

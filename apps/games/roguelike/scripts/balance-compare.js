@@ -13,6 +13,7 @@ const LEVELS = Object.freeze({ clear: 2.58, maybe: 1.96 });
 const one = () => 1;
 const yes = (/** @type {boolean} */ v) => (v ? 1 : 0);
 const cleared = (/** @type {RunRecord} */ r) => yes(r.result === "cleared");
+const won = (/** @type {RunRecord} */ r) => yes(r.bossFight?.won === true);
 const food = (/** @type {Record<string, number>} */ map) => Object.entries(map).reduce((n, [id, c]) => n + (itemById(id).effect === "food" ? c : 0), 0);
 const rate = (/** @type {string} */ name, /** @type {Metric["num"]} */ num, /** @type {Metric["den"]} */ den = one) => ({ name, unit: "%", scale: 100, num, den });
 
@@ -23,6 +24,9 @@ export const METRICS = [
   { name: "平均到達階", unit: "F", scale: 1, num: (r) => r.floor, den: one },
   { name: "クリアまでのターン", unit: "", scale: 1, num: (r) => cleared(r) * r.turns, den: cleared },
   { name: "5F に着いたときの Lv", unit: "", scale: 1, num: (r) => r.floors[FLOORS.last - 1]?.level ?? 0, den: (r) => yes(r.floors.length >= FLOORS.last) },
+  rate("大ボス戦の勝率", won, (r) => yes(Boolean(r.bossFight))),
+  { name: "大ボス戦のターン（勝った回）", unit: "", scale: 1, num: (r) => won(r) * (r.bossFight?.turns ?? 0), den: won },
+  rate("大ボス戦のあとの残り HP（勝った回）", (r) => won(r) * (r.bossFight?.hpLeft ?? 0), won),
   { name: "申し出の回数（5F まで着いた回）", unit: "回", scale: 1, num: (r) => (r.floor === FLOORS.last ? r.offers.reduce((a, b) => a + b, 0) : 0), den: (r) => yes(r.floor === FLOORS.last) },
   rate("食べ物を使った割合", (r) => food(r.used), (r) => food(r.picked)),
   rate("空腹の警告が出たクリア", (r) => cleared(r) * yes(r.lowSatiety > 0), cleared),

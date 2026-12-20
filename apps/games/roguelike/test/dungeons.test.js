@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRng } from "@kit/rng";
 import { intoDungeon } from "../src/core/new-game.js";
-import { pickSpecies, speciesForFloor } from "../src/core/monster.js";
+import { monsterStats, pickSpecies, speciesForFloor } from "../src/core/monster.js";
 import { nushiChance } from "../src/core/nushi.js";
+import { foeExp } from "../src/core/progress.js";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
 import { rollShiny } from "../src/core/stats.js";
+import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { DUNGEONS, dungeonById, strengthOf } from "../src/data/dungeons.js";
-import { speciesById } from "../src/data/monsters.js";
+import { SPECIES, speciesById } from "../src/data/monsters.js";
+import { fromAscii } from "./helpers.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -47,11 +50,41 @@ test("ぬしと色違いが出やすい", () => {
   assert.ok(shinies(hard.shinyScale) > shinies(1) * 2);
 });
 
-test("5 階の大ボスは通常と同じ", () => {
-  const boss = (/** @type {GameState} */ s) => s.monsters.find((m) => speciesById(m.species).boss);
-  for (let seed = 1; seed <= 5; seed++) {
-    assert.deepEqual(boss(createGame(seed, { startFloor: 5, dungeon: "hard" })), boss(createGame(seed, { startFloor: 5 })));
+test("5 階の大ボスは、通常と同じ種類のまま Lv と能力が高い", () => {
+  const boss = (/** @type {GameState} */ s) => /** @type {import("../src/core/monster.js").Monster} */ (s.monsters.find((m) => speciesById(m.species).boss));
+  for (const id of BOSS_CHOICES) {
+    const strong = boss(createGame(1, { startFloor: 5, dungeon: "hard", boss: id }));
+    const usual = boss(createGame(1, { startFloor: 5, boss: id }));
+    assert.equal(strong.species, usual.species);
+    assert.ok(strong.level > usual.level, id);
+    const [high, low] = [monsterStats(strong), monsterStats(usual)];
+    for (const k of /** @type {const} */ (["hp", "atk", "def"])) assert.ok(high[k] > low[k], `${id} ${k}`);
+    assert.ok(high.spd >= low.spd && high.luk >= low.luk, id);
+    assert.equal(strong.hp, high.hp);
   }
+  for (let seed = 1; seed <= 5; seed++) assert.equal(boss(createGame(seed, { startFloor: 5, dungeon: "hard" })).species, boss(createGame(seed, { startFloor: 5 })).species);
+});
+
+test("同じ敵（種族と Lv が同じ）の経験値は、強敵が通常より少ないか同じ", () => {
+  assert.ok(hard.expRate < 1);
+  for (const { id, exp } of SPECIES) for (let level = 1; level <= 12; level++) {
+    const foe = { species: id, level };
+    assert.equal(foeExp(foe), exp * level);
+    assert.ok(foeExp(foe, "hard") <= foeExp(foe), `${id} Lv${level}`);
+  }
+});
+
+test("倒して得る経験値にもダンジョンの倍率が効く", () => {
+  /** @param {GameState} s */
+  const fightEast = (s) => { for (let i = 0; i < 200 && s.monsters.length > 0; i++) { s = reduce(s, { type: "move", dir: "e" }); s = { ...s, player: { ...s.player, hp: 999 } }; } return s; };
+  const gained = (/** @type {string | undefined} */ dungeon) => {
+    const base = fromAscii(["#####", "#@k.#", "#####"], { level: 4, rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
+    let s = dungeon ? { ...base, dungeon } : base;
+    s = fightEast(s);
+    assert.equal(s.kills, 1);
+    return s.player.exp;
+  };
+  assert.ok(gained("hard") < gained(undefined));
 });
 
 test("通常の冒険の state は変わらず、強敵の冒険は保存して続けられる。知らないダンジョンの保存は使わない", () => {
