@@ -30,6 +30,7 @@ import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/t
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
+import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { createAchievements, createAchievementStore } from "./input/achievements.js";
 import { createRunClock } from "./input/run-clock.js";
 import { createCommands } from "./input/commands.js";
@@ -76,7 +77,7 @@ const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 const expeditionStore = createExpeditionStore();
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds });
+const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds, onEarned: (ids) => cheer.show(ids) });
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
 const saveRun = (run) => saves.save(run, achievements.earned());
 state = achievements.equip(state);
@@ -149,6 +150,7 @@ const clicks = createClicks({
 });
 const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); }, phone, () => title.rename(), () => { closePanels(); view.soundOpen = false; clock.pause(); title.leave(); });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, extra: settingRows.elements });
+const cheer = createAchievementCheer(root, { holding: screen.holding, quality: () => settings.quality ?? "normal", play: () => sound.play("achievement") }); // 実績達成のお祝い（GD 197 章）
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 function redraw() {

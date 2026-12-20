@@ -1,4 +1,5 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+import { COLOR } from "@kit/styles";
 import { LEVEL, RECRUIT } from "./rules.js";
 
 /**
@@ -80,6 +81,7 @@ export const ACHIEVEMENTS = Object.freeze([
 /** 実績画面の文言 */
 export const ACHIEVEMENT_TEXT = Object.freeze({
   title: "実績",
+  cheer: "実績達成！",
   runTitle: "今回獲得した実績",
   runNext: "{Enter / }クリック・タップで今回獲得した実績へ",
   runClose: "{Enter / Esc / }トップへ戻る",
@@ -104,6 +106,17 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   stockLevel: (level) => `持ち帰った仲間（ストック）が Lv${level} から始まる`,
   /** @param {string} text */
   condition: (text) => `条件: ${text}`,
+});
+
+/**
+ * 達成した瞬間のお祝い（GD 197 章）。時間はミリ秒: 達成から出るまで delayMs、ほかの演出を待つ間隔 pollMs、1 件を出す長さ showMs（飛び出し popMs・消える fadeMs を含む）。
+ * カードは上から top・幅は width px まで。rays は光の筋（中心はカードの上端から down px、turn は回る角度）、confetti は紙吹雪（横 spread vw・上 up vh まで弾け、fall vh 落ちる）
+ */
+export const ACHIEVEMENT_CHEER = Object.freeze({
+  delayMs: 500, pollMs: 100, showMs: 4800, popMs: 450, fadeMs: 500, top: "12%", width: 460,
+  flash: Object.freeze({ peak: 0.45, ms: 600 }),
+  rays: Object.freeze({ size: "min(150vw, 900px)", count: 12, alpha: 0.35, turn: 90, down: 70 }),
+  confetti: Object.freeze({ count: 70, size: 7, spread: 48, up: 22, fall: 85, ms: 3600, colors: Object.freeze([COLOR.accent, COLOR.success, COLOR.danger, COLOR.cold, COLOR.text]) }),
 });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */

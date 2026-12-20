@@ -13,9 +13,9 @@ export function createAchievementStore(storage) {
 
 /**
  * 起動時に、これまでの記録で満たしている実績を知らせずに達成済みにする。
- * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean, runIds?: readonly string[] }} options enabled が false（開発用の ?debug）なら達成も保存もしない。runIds は途中セーブの獲得分。
+ * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean, runIds?: readonly string[], onEarned?: (ids: readonly string[]) => void }} options enabled が false（開発用の ?debug）なら達成も保存もしない。runIds は途中セーブの獲得分。onEarned は新しく達成したときに呼ぶ（起動時の分は呼ばない）。
  */
-export function createAchievements({ store, records, enabled, runIds }) {
+export function createAchievements({ store, records, enabled, runIds, onEarned }) {
   const saved = store.load();
   let done = saved.done;
   let earned = enabled && Array.isArray(runIds) ? runIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
@@ -36,6 +36,7 @@ export function createAchievements({ store, records, enabled, runIds }) {
   const announce = (state, fresh) => {
     if (fresh.length === 0) return state;
     earned = [...earned, ...fresh];
+    onEarned?.(fresh);
     const next = { ...withPerks(state, done), log: [...state.log] };
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;

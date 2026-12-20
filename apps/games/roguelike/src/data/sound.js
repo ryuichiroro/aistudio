@@ -68,6 +68,12 @@ export const SFX = Object.freeze({
     { wave: "square", freq: 392, duration: 100, volume: 0.45 }, { wave: "square", freq: 523, at: 100, duration: 100, volume: 0.45 },
     { wave: "square", freq: 659, at: 200, duration: 100, volume: 0.45 }, { wave: "triangle", freq: 1047, at: 300, duration: 360, volume: 0.5 },
   ]),
+  achievement: sfx([ // 実績達成: 短い連打から駆け上がり、明るい和音が長く残る
+    { wave: "square", freq: 784, duration: 70, volume: 0.45 }, { wave: "square", freq: 784, at: 100, duration: 70, volume: 0.45 }, { wave: "square", freq: 784, at: 200, duration: 70, volume: 0.45 },
+    { wave: "square", freq: 1047, at: 300, duration: 200, volume: 0.45 }, { wave: "square", freq: 932, at: 510, duration: 130, volume: 0.45 }, { wave: "square", freq: 1175, at: 650, duration: 130, volume: 0.45 },
+    { wave: "square", freq: 1319, at: 790, duration: 800, volume: 0.4 }, { wave: "square", freq: 1047, at: 790, duration: 800, volume: 0.25 }, { wave: "square", freq: 784, at: 790, duration: 800, volume: 0.25 },
+    { wave: "triangle", freq: 262, at: 300, duration: 480, volume: 0.6 }, { wave: "triangle", freq: 131, at: 790, duration: 900, volume: 0.7 }, { wave: "noise", freq: 7000, freqEnd: 2500, at: 790, duration: 500, volume: 0.25 },
+  ]),
   gameOver: sfx([
     { wave: "triangle", freq: 392, duration: 220, volume: 0.6 }, { wave: "triangle", freq: 330, at: 220, duration: 220, volume: 0.6 },
     { wave: "triangle", freq: 262, at: 440, duration: 220, volume: 0.6 }, { wave: "triangle", freq: 196, at: 660, duration: 600, volume: 0.6 },

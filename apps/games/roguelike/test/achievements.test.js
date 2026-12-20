@@ -50,6 +50,18 @@ test("クリアで初踏破を達成してログに出し、二度は知らせ�
   assert.notEqual(ACHIEVEMENT_STORE.key, SAVE.key);
 });
 
+test("達成した瞬間に 1 度だけ知らせる。起動時に満たしていた分は知らせない", () => {
+  /** @type {string[][]} */
+  const told = [];
+  const onEarned = (/** @type {readonly string[]} */ ids) => { told.push([...ids]); };
+  const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true, onEarned });
+  const cleared = victory();
+  flow.check(flow.check(cleared));
+  assert.deepEqual(told, [["firstClear"]]);
+  createAchievements({ store: createAchievementStore(memory()), records: { ...none, cleared: true }, enabled: true, onEarned }).check(cleared);
+  assert.equal(told.length, 1);
+});
+
 test("ゲームオーバーや、大ボス以外の撃破では達成しない", () => {
   const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true });
   /** @type {import("../src/core/reduce.js").GameState} */
