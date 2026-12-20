@@ -3,6 +3,7 @@ import { RETURNED_ALLY_CHANGELOG } from "./strings.ja.js";
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-21 03:53", text: "スマホのタイトル画面で、『続きから』の下の階・Lv・ターン数がボタンからはみ出していたのを修正" },
   { at: "2026-12-21 03:50", text: "タイトル画面のサブタイトルを『仲間モンスターと連携して挑む、ターン制ローグライク』に変えました" },
   { at: "2026-12-21 03:47", text: "ゲームの名前が『ダンジョンパレード』に決まりました" },
   { at: "2026-12-21 03:39", text: "冒険中の画面（文字・ボタン・盤面）を最大 1.5 倍に大きくしました。小さめの画面では収まる範囲で大きくなり、スマホの大きさは今までどおりです" },

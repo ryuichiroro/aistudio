@@ -104,7 +104,7 @@
 
 .title-menu button:first-child { height: var(--title-menu-primary); color: var(--title-accent); }
 .title-menu button:disabled { opacity: 0.42; cursor: default; }
-.title-menu button small { margin-top: 2px; color: var(--title-muted); font-size: 0.56em; line-height: 1.05; }
+.title-menu button small { margin-top: 2px; color: var(--title-muted); font-size: 0.56em; line-height: 1.05; white-space: nowrap; }
 .title-menu button small:empty { display: none; }
 .title-menu button:not(:disabled):hover,
 .title-menu button[data-current] { border-color: var(--title-link); }
@@ -245,7 +245,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .title-menu button:first-child { grid-column: 1 / -1; }
+  /* 「はじめる」と、階・Lv・ターン数が付く「続きから」は横いっぱい */
+  .title-menu button:nth-child(-n + 2) { grid-column: 1 / -1; }
   .title-window { width: 100%; height: 100%; border: 0; border-radius: 0; }
   .title-window [data-dex-sprite] { zoom: 1.15; }
 }
