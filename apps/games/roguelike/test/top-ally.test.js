@@ -1,0 +1,179 @@
+// 実績「至高の相棒」（GD 188 章）: SS の判定、途中での保存、出発時に連れて行ける数。
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { recordsOf } from "../src/core/achievements.js";
+import { hurtParty } from "../src/core/actions.js";
+import { emptyDex } from "../src/core/dex.js";
+import { clearEntry, emptyExpeditions, recordClear, startWithStock } from "../src/core/expeditions.js";
+import { createGame, reduce } from "../src/core/reduce.js";
+import { rankOf } from "../src/core/stats.js";
+import { ACHIEVEMENT_STORE } from "../src/data/achievements.js";
+import { EXPEDITIONS } from "../src/data/expeditions.js";
+import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
+import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
+import { achievementRows } from "../src/ui/achievements.js";
+import { fromAscii } from "./helpers.js";
+
+/** @typedef {import("../src/core/reduce.js").GameState} GameState */
+
+const LOG = "実績『至高の相棒』を達成！ ストックから2体連れて行けるようになった";
+const none = { cleared: false, topAlly: false };
+const SS = { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 };
+const S = { ...SS, luk: 14 };
+assert.deepEqual([rankOf(SS), rankOf(S)], ["SS", "S"]);
+
+function memory(/** @type {[string, string][]} */ raw = []) {
+  const data = new Map(raw);
+  return { getItem: (/** @type {string} */ key) => data.get(key) ?? null, setItem: (/** @type {string} */ key, /** @type {string} */ value) => data.set(key, value) };
+}
+
+const open = (storage = memory(), records = none) => createAchievements({ store: createAchievementStore(storage), records, enabled: true });
+
+/** 申し出を受けて仲間にした次の state @param {import("../src/core/stats.js").Stats} ivs */
+function recruited(ivs) {
+  const state = fromAscii(["#######", "#@....#", "#######"]);
+  state.offer = { species: "karatoge", level: 1, ivs, shiny: false, x: 3, y: 1, skills: [] };
+  const next = reduce(state, { type: "recruit", accept: true });
+  assert.equal(next.allies.length, 1);
+  return next;
+}
+
+/** @param {number} id @param {import("../src/core/stats.js").Stats} [ivs] */
+const entry = (id, ivs = S) => ({ id, species: "karatoge", ivs, shiny: false, name: `仲間${id}` });
+
+test("仲間にしたとき: SS なら達成してログに一度だけ出し、S では達成しない", () => {
+  const flow = open();
+  const low = recruited(S);
+  assert.equal(flow.check(low), low);
+  assert.equal(flow.departSlots(), 1);
+  const top = recruited(SS);
+  const after = flow.check(top);
+  assert.equal(after.log.at(-1), LOG);
+  assert.equal(flow.departSlots(), 2);
+  assert.equal(flow.check(after), after);
+});
+
+test("大ボスが SS で加わっても達成し、断れば達成しない", () => {
+  const base = fromAscii(["#####", "#@..#", "#####"]);
+  /** @type {GameState} */
+  const state = { ...base, status: "cleared", bossOffer: { species: "karatoge", level: 1, ivs: SS, shiny: false, x: 1, y: 1, skills: [] } };
+  const flow = open();
+  flow.check(reduce(state, { type: "recruit", accept: false }));
+  assert.equal(flow.departSlots(), 1);
+  flow.check(reduce(state, { type: "recruit", accept: true }));
+  assert.equal(flow.departSlots(), 2);
+});
+
+test("クリア後の更新: ストックの個体値が SS になれば達成し、S では達成しない", () => {
+  for (const [ivs, slots] of /** @type {const} */ ([[S, 1], [SS, 2]])) {
+    const storage = memory();
+    const store = createExpeditionStore(storage);
+    const old = entry(1, { ...S, hp: 10 });
+    let state = startWithStock(createGame(8), old, "tank");
+    state.allies[0].ivs = { ...ivs };
+    Object.assign(state, { adventureId: "run", status: "cleared" });
+    const clear = clearEntry(state, 1, 1);
+    assert.ok(clear);
+    store.save(recordClear({ ...emptyExpeditions(), stock: [old], nextId: 2 }, clear));
+    const achievements = open(storage);
+    const flow = createExpeditionFlow({ store, state: () => state, redraw() {}, enabled: true, onStock: (stock) => { state = achievements.checkStock(state, stock); } });
+    flow.cleared(1);
+    flow.open("register");
+    flow.pickRegistration(state.allies[0].id);
+    assert.deepEqual(store.load().stock[0].ivs, ivs);
+    assert.equal(achievements.departSlots(), slots);
+    assert.equal(state.log.includes(LOG), slots === 2);
+  }
+});
+
+test("途中で達成したその場で保存し、仲間もろとも倒れても達成済みが残る", () => {
+  const storage = memory();
+  const flow = open(storage);
+  const state = flow.check(recruited(SS));
+  assert.equal(open(storage).departSlots(), 2, "冒険の途中でも保存されている");
+  hurtParty(state, state.allies[0], 9999);
+  flow.check({ ...state, status: "dead" });
+  assert.equal(state.allies.length, 0);
+  assert.equal(open(storage).departSlots(), 2);
+});
+
+test("加わったそのターンに倒れた SS の仲間でも達成する", () => {
+  const state = recruited(SS);
+  hurtParty(state, state.allies[0], 9999);
+  assert.equal(state.allies.length, 0);
+  const flow = open();
+  flow.check(state);
+  assert.equal(flow.departSlots(), 2);
+});
+
+test("ストックに SS がいれば読み込み時に達成済み。S だけ・壊れた保存データでは達成せず、落ちない", () => {
+  const records = (/** @type {ReturnType<typeof memory>} */ storage) => recordsOf(createExpeditionStore(storage).load(), [], emptyDex());
+  for (const [ivs, slots] of /** @type {const} */ ([[S, 1], [SS, 2]])) {
+    const storage = memory();
+    createExpeditionStore(storage).save({ ...emptyExpeditions(), stock: [entry(1, ivs)], nextId: 2 });
+    assert.equal(open(storage, records(storage)).departSlots(), slots);
+  }
+  for (const raw of ["{", "null", '{"v":1,"data":null}', '{"v":1,"data":{"done":3}}', '{"v":1,"data":{"stock":[{"id":1}],"clears":[],"nextId":2}}']) {
+    const storage = memory([[EXPEDITIONS.key, raw], [ACHIEVEMENT_STORE.key, raw]]);
+    assert.equal(open(storage, records(storage)).departSlots(), 1, raw);
+  }
+});
+
+/** 出発の画面を、ストック count 体・枠 slots で開く @param {number} slots @param {number} [count] */
+function departure(slots, count = 3) {
+  const store = createExpeditionStore(memory());
+  store.save({ ...emptyExpeditions(), stock: Array.from({ length: count }, (_, i) => entry(i + 1)), nextId: count + 1 });
+  /** @type {{ state: GameState | null }} */
+  const started = { state: null };
+  const flow = createExpeditionFlow({ store, state: () => createGame(1), redraw() {}, enabled: true, slots: () => slots });
+  flow.beforeNew((prepare) => { const fresh = createGame(16); started.state = prepare ? prepare(fresh) : fresh; return started.state !== null; });
+  return { flow, started, stockIds: () => started.state?.allies.map((a) => a.stockId) };
+}
+
+test("未達成は 1 体を選ぶと出発し、達成後は 2 体目まで選んでから出発する", () => {
+  const one = departure(1);
+  one.flow.pickDeparture(1);
+  one.flow.depart("tank");
+  assert.deepEqual(one.stockIds(), [1]);
+
+  const two = departure(2);
+  two.flow.pickDeparture(1);
+  two.flow.depart("tank");
+  assert.equal(two.started.state, null);
+  assert.equal(two.flow.view().panel?.kind, "departure");
+  two.flow.pickDeparture(1);
+  assert.equal(two.flow.view().panel?.kind, "departure", "同じ仲間は 2 度選べない");
+  two.flow.pickDeparture(3);
+  two.flow.depart("support");
+  assert.deepEqual(two.stockIds(), [1, 3]);
+  const [a, b] = /** @type {GameState} */ (two.started.state).allies;
+  assert.deepEqual([a.role, b.role], ["tank", "support"]);
+  assert.notEqual(a.id, b.id);
+  assert.ok(a.x !== b.x || a.y !== b.y);
+  assert.equal(startWithStock(/** @type {GameState} */ (two.started.state), entry(2), "tank", 2), two.started.state, "3 体目は加わらない");
+});
+
+test("達成後でも 1 体やひとりで出発でき、戻ると最後に決めた仲間を外す。ストックが 1 体ならすぐ出発する", () => {
+  const { flow, stockIds } = departure(2);
+  flow.pickDeparture(1);
+  flow.depart("tank");
+  flow.close();
+  assert.deepEqual([flow.view().panel?.kind, flow.view().party], ["departure", []]);
+  flow.pickDeparture(2);
+  flow.depart("tank");
+  flow.depart();
+  assert.deepEqual(stockIds(), [2]);
+  const alone = departure(2);
+  alone.flow.depart();
+  assert.deepEqual(alone.stockIds(), []);
+  const single = departure(2, 1);
+  single.flow.pickDeparture(1);
+  single.flow.depart("tank");
+  assert.deepEqual(single.stockIds(), [1]);
+});
+
+test("実績画面: 達成後だけ解放内容を出す", () => {
+  const row = (/** @type {string[]} */ done) => JSON.stringify(achievementRows(done).find((r) => r.id === "topAlly"));
+  assert.ok(row(["topAlly"]).includes("2体連れて行ける"));
+  assert.ok(!row([]).includes("2体"));
+});

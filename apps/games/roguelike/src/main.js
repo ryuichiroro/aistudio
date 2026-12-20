@@ -80,7 +80,7 @@ let state = saved ?? newGame(start.firstSeed());
 const expeditionStore = createExpeditionStore();
 /** 実績（GD 188 章）: 冒険とは別のキー */
 const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load()), enabled: !start.debug });
-const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, slots: achievements.departSlots, onStock: (stock) => { state = achievements.checkStock(state, stock); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,

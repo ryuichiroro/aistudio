@@ -1,16 +1,35 @@
 // 実績の判定（GD 188 章）。純粋関数だけ。保存と通知は input/achievements.js。
-import { ACHIEVEMENTS } from "../data/achievements.js";
+import { ACHIEVEMENTS, TOP_ALLY_RANK } from "../data/achievements.js";
 import { DUNGEONS } from "../data/dungeons.js";
+import { EXPEDITIONS } from "../data/expeditions.js";
+import { withBossMate } from "./boss-recruit.js";
 import { bossesCleared } from "./expeditions.js";
+import { lostAllies } from "./revive.js";
+import { rankOf } from "./stats.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
-/** @typedef {{ cleared: boolean }} Records これまでの記録のうち、実績の判定に使うもの */
+/** @typedef {{ cleared: boolean, topAlly: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか */
 /** @typedef {{ done: string[] }} Achieved 保存する達成状態（達成した実績の id） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records) => boolean>>} */
 const CONDITIONS = Object.freeze({
   clear: (events, records) => records.cleared || events.some((e) => e.kind === "defeat" && e.boss),
+  topAlly: (_, records) => records.topAlly,
 });
+
+/** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members 仲間やストック @returns {boolean} */
+export function hasTopAlly(members) {
+  return members.some((m) => rankOf(m.ivs) === TOP_ALLY_RANK);
+}
+
+/**
+ * 冒険中の判定に使うもの。加わったターンのうちに倒れた仲間と、持ち帰り候補の大ボスも見る。踏破はそのターンの事実で決まるので、ここでは false。
+ * @param {import("./reduce.js").GameState} state
+ * @returns {Records}
+ */
+export function recordsInRun(state) {
+  return { cleared: false, topAlly: hasTopAlly([...withBossMate(state).allies, ...lostAllies(state)]) };
+}
 
 /**
  * 新しく達成した実績の id（定義の順）。達成済みのものは返さない。
@@ -31,7 +50,7 @@ export function newAchievements(events, records, done) {
  * @returns {Records}
  */
 export function recordsOf(expeditions, scores, dex) {
-  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0 };
+  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock) };
 }
 
 /**
@@ -44,6 +63,11 @@ export function openDungeons(done) {
     const keys = ACHIEVEMENTS.filter((a) => a.unlocks === d.id);
     return keys.length === 0 || keys.some((a) => done.includes(a.id));
   });
+}
+
+/** 出発時にストックから連れて行ける数 @param {readonly string[]} done 達成済みの id @returns {number} */
+export function departSlots(done) {
+  return Math.max(EXPEDITIONS.departSlots, ...ACHIEVEMENTS.filter((a) => done.includes(a.id)).map((a) => a.departSlots ?? 0));
 }
 
 /**

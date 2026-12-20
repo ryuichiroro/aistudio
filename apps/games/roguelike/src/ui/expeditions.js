@@ -69,7 +69,7 @@ export function createExpeditionPanel(flow, tooltip, select) {
     element,
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved }) {
-      const { panel, data, dungeons, canManage } = flow.view();
+      const { panel, data, party, slots, dungeons, canManage } = flow.view();
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       pick = null;
@@ -86,12 +86,14 @@ export function createExpeditionPanel(flow, tooltip, select) {
         pick.focus();
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
-        const cards = data.stock.map((entry) => createMonsterCard(stockAlly(entry), tooltip, {
+        const shown = selecting ? data.stock.filter((entry) => !party.some((p) => p.entry.id === entry.id)) : data.stock;
+        const cards = shown.map((entry) => createMonsterCard(stockAlly(entry), tooltip, {
           compact: true, action: button(selecting ? T.pickAlly : T.seeAlly, () => selecting ? flow.pickDeparture(entry.id) : flow.inspect(entry.id)),
         }));
         show(selecting ? T.depart : T.stock, [line(T.stockCount(data.stock.length, EXPEDITIONS.stockLimit), THEME.accent),
-          ...(selecting ? [line(T.departHint, THEME.muted)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
-        selecting ? [button(T.departAlone, () => flow.depart()), back] : [back]);
+          ...(selecting ? [line(T.departHint(slots), THEME.muted)] : []),
+          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(stockAlly(p.entry))).join("・"), slots - party.length), THEME.text)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+        selecting ? [button(party.length ? T.departReady : T.departAlone, () => flow.depart()), back] : [back]);
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
           const registration = stockRegistration(data.stock, ally);

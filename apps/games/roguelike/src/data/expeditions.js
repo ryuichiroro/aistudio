@@ -1,5 +1,5 @@
-// クリア記録とモンスターのストック（GD 12.2）。
-export const EXPEDITIONS = Object.freeze({ key: "aistudio.roguelike.expeditions", version: 1, stockLimit: 10, startLevel: 1 });
+// クリア記録とモンスターのストック（GD 12.2）。departSlots は出発時に連れて行ける数（実績で増える。data/achievements.js）。
+export const EXPEDITIONS = Object.freeze({ key: "aistudio.roguelike.expeditions", version: 1, stockLimit: 10, startLevel: 1, departSlots: 1 });
 
 const register = "仲間をストックに入れる";
 export const EXPEDITION_TEXT = Object.freeze({
@@ -18,7 +18,11 @@ export const EXPEDITION_TEXT = Object.freeze({
   noStock: "ストックに仲間がいません。",
   noClears: "まだクリア記録がありません。",
   depart: "一緒に冒険に行く仲間を選ぶ",
-  departHint: "1体まで同行できます。連れて行く仲間は3枠のうち1枠を使います。",
+  /** @param {number} slots */
+  departHint: (slots) => `${slots}体まで同行できます。連れて行く仲間は3枠のうち${slots}枠を使います。`,
+  /** @param {string} names @param {number} left */
+  departPicked: (names, left) => `同行する仲間 ${names}（あと${left}体）`,
+  departReady: "この仲間で出発",
   departAlone: "ひとりで出発",
   pickAlly: "連れて行く",
   seeAlly: "ステータスを見る",

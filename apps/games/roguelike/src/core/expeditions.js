@@ -151,9 +151,15 @@ export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }) {
   return { ...ally, stockId: entry.id, joinedIvs: { ...entry.ivs } };
 }
 
-/** @param {GameState} state @param {StockEntry} entry @param {ClassId} role @returns {GameState} */
-export function startWithStock(state, entry, role) {
-  if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || state.allies.some((ally) => ally.stockId !== undefined)) return state;
+/**
+ * 出発前の冒険に、ストックの仲間を 1 体加えた state。加えられなければ同じ state。
+ * @param {GameState} state @param {StockEntry} entry @param {ClassId} role
+ * @param {number} [slots] ストックから連れて行ける数
+ * @returns {GameState}
+ */
+export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlots) {
+  const mates = state.allies.filter((ally) => ally.stockId !== undefined);
+  if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || mates.length >= slots || mates.some((ally) => ally.stockId === entry.id)) return state;
   const position = freeCellNear(state, state.player);
   if (!position || !classById(role)) return state;
   const ally = stockAlly(entry, state.nextId, position);

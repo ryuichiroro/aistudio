@@ -16,8 +16,8 @@ import { line } from "./learn.js";
  * @returns {AchievementRow[]}
  */
 export function achievementRows(done, list = ACHIEVEMENTS) {
-  return list.map(({ id, name, note, condition, unlocks }) => done.includes(id)
-    ? { id, name, done: true, note, unlocks: unlocks ? dungeonById(unlocks).name : null }
+  return list.map(({ id, name, note, condition, unlocks, departSlots }) => done.includes(id)
+    ? { id, name, done: true, note, unlocks: unlocks ? dungeonById(unlocks).name : departSlots ? T.departSlots(departSlots) : null }
     : { id, name, done: false, condition });
 }
 

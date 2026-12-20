@@ -28,9 +28,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[] }} options dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number }} options slots はストックから連れて行ける数、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, dungeons = () => [dungeonById()] }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -39,6 +39,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   /** @type {ClearEntry | null} */
   let current = null;
   let dungeon = dungeonById().id;
+  /** 出発に決めた仲間（選んだ順） @type {{ entry: import("../core/expeditions.js").StockEntry, role: ClassId }[]} */
+  let party = [];
   let notice = "";
   let clearNotice = "";
 
@@ -65,6 +67,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     if (!save(next)) return;
     const mate = run.bossMate;
     if (mate?.id === id) onBossMate?.(mate);
+    onStock?.(next.stock);
     const ally = run.allies.find((entry) => entry.id === id);
     clearNotice = ally?.stockId === undefined ? T.saved : T.updated;
     select("confirm");
@@ -72,7 +75,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   }
 
   const flow = {
-    view: () => ({ panel, data, dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
+    view: () => ({ panel, data, party, slots: slots(), dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
@@ -112,6 +115,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       if (panel?.kind === "details") show({ kind: "stock" });
       else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
       else if (panel?.kind === "class") show({ kind: "departure" });
+      else if (panel?.kind === "departure" && party.length > 0) { party = party.slice(0, -1); show({ kind: "departure" }); }
       else if (panel?.kind === "departure" && dungeons().length > 1) show({ kind: "dungeon" });
       else if (panel?.kind === "replace" && panel.target !== undefined) show({ kind: "replace", ally: panel.ally });
       else if (panel?.kind === "replace") show({ kind: "register" });
@@ -128,6 +132,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       const choosing = dungeons().length > 1;
       if (!choosing && data.stock.length === 0) return false;
       begin = start;
+      party = [];
       panel = { kind: choosing ? "dungeon" : "departure" };
       notice = "";
       return true;
@@ -158,19 +163,24 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     },
     /** @param {number} id */
     pickDeparture(id) {
-      if (panel?.kind === "departure" && data.stock.some((entry) => entry.id === id)) show({ kind: "class", id });
+      if (panel?.kind === "departure" && data.stock.some((entry) => entry.id === id) && !party.some((p) => p.entry.id === id)) show({ kind: "class", id });
     },
-    /** @param {ClassId} [role] */
+    /** 選んでいる仲間のクラスを決める。まだ連れて行けるなら次の仲間選びへ、そうでなければ出発する。role がなければ、決めた仲間だけで出発する @param {ClassId} [role] */
     depart(role) {
       if (!begin) return;
       const id = panel?.kind === "class" ? panel.id : undefined;
       const entry = data.stock.find((candidate) => candidate.id === id);
       if (role !== undefined && !entry) return;
+      const team = role !== undefined && entry ? [...party, { entry, role }] : party;
+      if (role !== undefined && team.length < slots() && data.stock.length > team.length) { party = team; select("confirm"); show({ kind: "departure" }); return; }
       const started = begin((fresh) => {
-        const next = intoDungeon(fresh, dungeon);
-        if (role === undefined || !entry) return next;
-        const moved = startWithStock(next, entry, role);
-        return next === moved ? null : moved;
+        let next = intoDungeon(fresh, dungeon);
+        for (const mate of team) {
+          const moved = startWithStock(next, mate.entry, mate.role, slots());
+          if (moved === next) return null;
+          next = moved;
+        }
+        return next;
       });
       if (!started) { select("blocked"); notice = T.cannotPlace; redraw(); return; }
       select("confirm");

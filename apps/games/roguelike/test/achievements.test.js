@@ -11,7 +11,7 @@ import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
 import { SAVE } from "../src/data/rules.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 
-const none = { cleared: false };
+const none = { cleared: false, topAlly: false };
 const LOG = "実績『初踏破』を達成！ 強敵ダンジョンが解放された";
 
 /** @param {string} [raw] 最初から入っている保存データ */
@@ -75,14 +75,14 @@ test("既存の踏破記録（クリア記録・ハイスコア・図鑑のど�
 test("壊れた保存データでも落ちず、記録から達成状態を作り直す。知らない id は無視する", () => {
   for (const raw of ["{", "null", "[]", '{"v":1}', '{"v":1,"data":null}', '{"v":1,"data":{"done":3}}', '{"v":1,"data":{"done":[1]}}']) {
     assert.equal(createAchievements({ store: createAchievementStore(memory(raw)), records: none, enabled: true }).dungeons().length, 1, raw);
-    assert.equal(createAchievements({ store: createAchievementStore(memory(raw)), records: { cleared: true }, enabled: true }).dungeons().length, 2, raw);
+    assert.equal(createAchievements({ store: createAchievementStore(memory(raw)), records: { ...none, cleared: true }, enabled: true }).dungeons().length, 2, raw);
   }
   assert.equal(openDungeons(["unknown"]).length, 1);
 });
 
 test("開発用の冒険では達成も保存もしない", () => {
   const storage = memory();
-  const flow = createAchievements({ store: createAchievementStore(storage), records: { cleared: true }, enabled: false });
+  const flow = createAchievements({ store: createAchievementStore(storage), records: { ...none, cleared: true }, enabled: false });
   const cleared = victory();
   assert.equal(flow.check(cleared), cleared);
   assert.equal(storage.data.size, 0);
