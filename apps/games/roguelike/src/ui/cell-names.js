@@ -34,9 +34,13 @@ export function cellNames(state, cell) {
   if (visible) {
     for (const m of state.monsters) if (at(m)) {
       names.push(m.disguised ? BOARD_TEXT.disguised : m.under ? BOARD_TEXT.burrowed : m.dormant ? BOARD_TEXT.sleeping(monsterName(m)) : m.locked ? BOARD_TEXT.guarded(monsterName(m)) : m.armor ? BOARD_TEXT.armored(monsterName(m), m.armor) : m.fuse ? BOARD_TEXT.lit(monsterName(m), m.fuse) : m.stance ? BOARD_TEXT.stance(monsterName(m)) : m.mask ? BOARD_TEXT.mask[m.mask](monsterName(m)) : monsterName(m));
+      if (m.vinnagiForm === 2 && (m.vinnagiDefDown ?? 0) > 0) names.push(BOARD_TEXT.exposedStar);
       if (!m.disguised && !m.under) effects(m);
     }
     for (const k of state.marks ?? []) if (at(k)) names.push(BOARD_TEXT[k.kind]);
+    if (map.tiles[i] === TILE.icePillar) names.push(BOARD_TEXT.icePillar);
+    if (state.vinnagi?.water.some(at)) names.push(BOARD_TEXT.waterPuddle);
+    if (state.vinnagi?.fire.some(at)) names.push(BOARD_TEXT.burningTile);
     for (const it of state.items) if (at(it)) names.push(withCount(itemById(it.kind).name, it.n ?? 1));
   }
   for (const a of state.allies) if (at(a)) { names.push(BOARD_TEXT.ally(monsterName(a))); effects(a); } // 仲間はいつも見える（GD 76 章）

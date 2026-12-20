@@ -66,3 +66,16 @@ export function canStep(map, from, to) {
   if (dx === 0 || dy === 0) return true;
   return walkableAt(map, to.x, from.y) && walkableAt(map, from.x, to.y);
 }
+
+/**
+ * マスの種類を変える。前の state と共有している地図は書き換えない。
+ * @param {{ map: DungeonMap }} draft
+ * @param {readonly Point[]} cells
+ * @param {number} tile
+ */
+export function setTiles(draft, cells, tile) {
+  if (cells.length === 0) return;
+  const tiles = draft.map.tiles.slice();
+  for (const p of cells) tiles[toIndex(p, draft.map.width)] = tile;
+  draft.map = { ...draft.map, tiles };
+}

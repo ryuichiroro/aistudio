@@ -11,6 +11,7 @@ import { aimable } from "./midboss-guard.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { venomsOf } from "./skills.js";
 import { canSee, sightLimit } from "./vision.js";
+import { formInterrupted } from "./boss-gate.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -65,7 +66,7 @@ export function tickPoison(draft, rng) {
   }
   if (lines.length > 0) pushLog(draft, POISON_TEXT.log(lines));
   for (const { unit, loss } of dying) {
-    if (draft.status !== "playing") return;
+    if (draft.status !== "playing" || formInterrupted(draft)) return;
     const foe = draft.monsters.find((m) => m === unit);
     if (foe) damageEnemy(draft, rng, foe, loss, draft.player);
     else if (unit === draft.player || draft.allies.includes(/** @type {Ally} */ (unit))) hurtParty(draft, /** @type {Player | Ally} */ (unit), loss);

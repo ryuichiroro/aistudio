@@ -96,6 +96,44 @@ export const BOSSES = Object.freeze([
 /** 冒険の最初に選ばれうる大ボス（形態が変わったあとの姿は除く） */
 export const BOSS_CHOICES = Object.freeze(["ooguro", "nagihara", "mayunonushi", "sumikui", "mergoa"]);
 
+/** 変身の動作確認用。戦闘用の絵・曲は既存のヴィンナギから仮に借りる。 */
+export const VINNAGI_TRIAL = Object.freeze({
+  playerHp: 999,
+  waterPreviewCount: 3,
+  hpRate: 0.5,
+  quickHpRate: 0.002,
+  forms: /** @type {const} */ ([
+    { species: "nagihara", name: "ヴィンナギ（氷）", element: "ice", line: "この翼は、まだ凍りつかぬ", atk: 0.9, def: 1.4, spd: 0.65 },
+    { species: "nagihara2", name: "ヴィンナギ（炎）", element: "fire", line: "ヴィンナギは 炎の中から よみがえった！", atk: 1.2, def: 0.65, spd: 1.25 },
+    { species: "nagihara", name: "ヴィンナギ（氷炎）", element: "thunder", line: "氷と炎が ひとつになった……！", atk: 1.1, def: 1, spd: 1 },
+  ]),
+});
+
+/** ヴィンナギのリワークの戦闘値（試作用）。 */
+export const VINNAGI = Object.freeze({
+  ice: Object.freeze({ pillarEvery: 4, pillarLimit: 6, pillarDamage: 10, breathEvery: 3, breathRange: 3, breathPower: 0.9, rearRate: 1.5, freezeTurns: 1 }),
+  fire: Object.freeze({ dashEvery: 3, dashRange: 4, dashPower: 1, flameTurns: 3, flameDamage: 13, wingEvery: 2, bumpDamage: 8, waterTurns: 2, waterDefense: 0.6, waterDamage: 0.5 }),
+  final: Object.freeze({ openTurns: 2, openDefense: 0.4, burnTurns: 3, burnDamage: 9, auroraEvery: 5, auroraLead: 2, auroraPower: 2.1, rageHp: 0.1 }),
+  text: Object.freeze({
+    pillar: "床から氷柱がせり出した！",
+    shatter: "氷柱が砕け、周りに氷のかけらが飛び散った！",
+    breath: "ヴィンナギが凍てつく息を吐いた！",
+    freeze: "凍結して動けない！",
+    dash: "ヴィンナギが炎の尾を引いて突進した！",
+    floorFire: "燃える床から炎が上がった！",
+    burn: "やけどがうずいた！",
+    wing: "ヴィンナギの羽ばたきが周囲を吹き飛ばした！",
+    damp: "水たまりに入ったヴィンナギの守りが下がった！",
+    left: "左翼が冷気をはね返した！",
+    right: "右翼が炎をはね返した！",
+    open: "両翼を打たれ、胸の星が露出した！",
+    auroraCross: "氷炎の極光が来る！ 2ターン以内に中央の境目へ！",
+    auroraDiagonal: "氷炎の極光が斜めに走る！ 2ターン以内に中央の境目へ！",
+    aurora: "氷炎の極光が部屋を貫いた！",
+    rage: "ヴィンナギが怒り、1ターンに2回動く！",
+  }),
+});
+
 /**
  * 種族の大ボスの設定。大ボスでなければ null。
  * @param {string} species

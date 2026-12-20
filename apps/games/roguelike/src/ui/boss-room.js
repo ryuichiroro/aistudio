@@ -1,8 +1,10 @@
 // ボス部屋のタイル選び（GD 13.2）: 部屋の内側は絨毯（中央に魔法陣）、囲む壁は赤い目地の石壁（角は柱、上の壁に燭台）。DOM を使わない。
 import { pickFrame } from "@kit/pixel";
+import { fromIndex } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
 import { BOSS_TILES } from "../data/sprites/index.js";
 import { bossInfo } from "../data/bosses.js";
+import { VINNAGI_TERRAIN } from "../data/board-view.js";
 import { FX, FX_COLORS } from "../data/fx.js";
 import { spriteCanvas } from "./sprite-cache.js";
 
@@ -35,6 +37,10 @@ export function bossTileLayers(room, tile, x, y, lit, timeMs, boss) {
     const center = x === room.x + Math.floor(room.w / 2) && y === room.y + Math.floor(room.h / 2);
     if (center) layers.push({ rows: B.circle, palette });
     if (tile === TILE.block) layers.push({ rows: B.pillar, palette }); // 突風をしのぐ柱（GD 105 章）
+    if (tile === TILE.icePillar) {
+      const ice = VINNAGI_TERRAIN.ice;
+      layers.push({ rows: ice.rows, palette: lit ? ice.palette : ice.seen });
+    }
     return layers;
   }
   const corner = (x === left || x === right) && (y === top || y === bottom);
@@ -83,9 +89,11 @@ export function bossPalettes(boss) {
  * @param {number} cell
  * @param {number} scale
  * @param {number} timeMs
+ * @param {boolean} [reduced] 動きを減らす
  */
-export function drawBossMarks(ctx, state, visible, cell, scale, timeMs) {
+export function drawBossMarks(ctx, state, visible, cell, scale, timeMs, reduced = false) {
   const width = state.map.width;
+  drawVinnagiGround(ctx, state, visible, cell, scale, reduced ? 0 : timeMs);
   for (const c of state.candles) {
     if (!visible.has(c.y * width + c.x)) continue;
     const rows = c.lit ? pickFrame(BOSS_TILES.candle, timeMs + c.x * 97, BOSS_TILES.candleFrameMs) : BOSS_TILES.candle[0];
@@ -98,8 +106,104 @@ export function drawBossMarks(ctx, state, visible, cell, scale, timeMs) {
   for (const m of state.monsters) {
     for (const p of m.omen?.cells ?? []) if (visible.has(p.y * width + p.x)) ctx.fillRect(p.x * cell, p.y * cell, cell, cell);
   }
+  const aurora = state.monsters.find((m) => m.vinnagiForm === 2 && m.omen);
+  const room = state.bossRoom;
+  if (aurora?.omen && room) {
+    const style = VINNAGI_TERRAIN.aurora;
+    const centerX = room.x + Math.floor(room.w / 2);
+    const centerY = room.y + Math.floor(room.h / 2);
+    const widthPx = style.size * scale;
+    ctx.globalAlpha = style.alpha;
+    for (const p of aurora.omen.cells) {
+      if (!visible.has(p.y * width + p.x)) continue;
+      const dx = p.x - centerX;
+      const dy = p.y - centerY;
+      const marked = aurora.diagonal ? Math.abs(dx) === Math.abs(dy) : Math.abs(dx) === 1 || dy === 0;
+      if (!marked) continue;
+      ctx.fillStyle = dx < 0 ? style.cold : style.warm;
+      const inset = Math.floor((cell - widthPx) / 2);
+      ctx.fillRect(p.x * cell + inset, p.y * cell + inset, widthPx, widthPx);
+    }
+  }
   for (const m of state.monsters) for (const p of m.omen?.rocks ?? []) if (visible.has(p.y * width + p.x)) drawRockOmen(ctx, p.x * cell, p.y * cell, cell, scale, timeMs + p.x * 131 + p.y * 57);
   ctx.restore();
+}
+
+/**
+ * 見えている床に霜・陽炎、水たまり、炎を重ねる。技の予告と駒はこの上に描く。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import("../core/reduce.js").GameState} state
+ * @param {Set<number>} visible
+ * @param {number} cell
+ * @param {number} scale
+ * @param {number} timeMs
+ */
+function drawVinnagiGround(ctx, state, visible, cell, scale, timeMs) {
+  const { bossRoom: room, vinnagi, map } = state;
+  if (!room || !vinnagi) return;
+  const { frost, heat, safe, shimmer, water, fire } = VINNAGI_TERRAIN;
+  const boss = state.monsters.find((m) => m.vinnagiForm !== undefined);
+  if ((boss?.vinnagiForm ?? 0) >= 2) {
+    const center = room.x + Math.floor(room.w / 2);
+    const shimmerStep = Math.floor(timeMs / shimmer.periodMs);
+    ctx.save();
+    for (const tile of visible) {
+      if (map.tiles[tile] !== TILE.floor) continue;
+      const { x, y } = fromIndex(tile, map.width);
+      if (x < room.x || x >= room.x + room.w || y < room.y || y >= room.y + room.h) continue;
+      const left = x * cell;
+      const top = y * cell;
+      if (x === center) {
+        ctx.fillStyle = safe.color;
+        ctx.globalAlpha = safe.alpha;
+        ctx.fillRect(left, top, safe.edge * scale, safe.dash * scale);
+        ctx.fillRect(left + cell - safe.edge * scale, top, safe.edge * scale, safe.dash * scale);
+        continue;
+      }
+      const style = x < center ? frost : heat;
+      ctx.globalAlpha = style.alpha;
+      ctx.fillStyle = style.color;
+      ctx.fillRect(left, top, cell, cell);
+      const alternate = (x + y + shimmerStep) % 2 === 0;
+      const px = left + (alternate ? shimmer.firstX : shimmer.nextX) * scale;
+      const py = top + (alternate ? shimmer.firstY : shimmer.nextY) * scale;
+      ctx.globalAlpha = style.shimmerAlpha;
+      ctx.fillStyle = style.detail;
+      ctx.fillRect(px, py, scale, scale);
+      if (x < center) ctx.fillRect(px - scale, py + scale, scale * 3, scale);
+      else ctx.fillRect(px + scale, py - scale, scale, scale);
+    }
+    ctx.restore();
+  }
+  for (const p of vinnagi.water) {
+    if (visible.has(p.y * map.width + p.x)) ctx.drawImage(spriteCanvas(water.rows, water.palette, scale), p.x * cell, p.y * cell);
+  }
+  for (const p of vinnagi.fire) {
+    if (visible.has(p.y * map.width + p.x)) ctx.drawImage(spriteCanvas(fire.rows, fire.palette, scale), p.x * cell, p.y * cell);
+  }
+}
+
+/**
+ * 挟み撃ちで露出した星を、踏み込みや反動で動く駒の胸に重ねる。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import("./actor-draw.js").Figure} figure
+ */
+export function drawExposedStar(ctx, figure) {
+  const s = VINNAGI_TERRAIN.exposed;
+  const x = Math.round(figure.left + figure.rows[0].length * figure.dotX / 2);
+  const y = Math.round(figure.top + figure.rows.length * figure.dotY * s.centerY);
+  const dot = figure.dot;
+  const reach = s.length * dot;
+  const width = s.width * dot;
+  const rim = s.rim * dot;
+  ctx.fillStyle = s.outer;
+  ctx.fillRect(x - reach - rim, y - width / 2 - rim, (reach + rim) * 2, width + rim * 2);
+  ctx.fillRect(x - width / 2 - rim, y - reach - rim, width + rim * 2, (reach + rim) * 2);
+  ctx.fillStyle = s.rays;
+  ctx.fillRect(x - reach, y - width / 2, reach * 2, width);
+  ctx.fillRect(x - width / 2, y - reach, width, reach * 2);
+  ctx.fillStyle = s.center;
+  ctx.fillRect(x - width / 2, y - width / 2, width, width);
 }
 
 /**

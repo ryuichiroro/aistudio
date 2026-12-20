@@ -22,7 +22,7 @@ import { eventTimes, isShot } from "./fx-timing.js";
  *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean, light?: boolean }
  *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean, disguised?:boolean, under?:number }, light?:boolean }
  *   | { kind: "glow", at: Point, color?: string }
- *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, home?: Point | null }
+ *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, home?: Point | null, vinnagiForm?: number }
  *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
  *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }
@@ -161,17 +161,18 @@ export function createFx(options) {
             break;
           }
           case "defeat": {
-            const ghost = prev.monsters.find(m => m.id === e.id) ?? (e.species ? { species: e.species, size: e.size } : undefined);
             const unit = prev.monsters.find(m => m.id === e.id);
+            const ghost = unit ?? (e.species ? { species: e.species, size: e.size } : undefined);
+            const trialArt = unit?.vinnagiForm === undefined ? {} : { vinnagiForm: unit.vinnagiForm };
             if (ghost && prev !== next && hit > 0 && !unit?.disguised && !unit?.under) {
-              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home }, hit, now, { speed });
+              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home, ...trialArt }, hit, now, { speed });
             }
             add({ kind: "particles", at: e.at, seed: e.id, light, ghost }, FX.defeat.duration, FX.lunge.duration / 2);
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
               const duration = FX.bossDefeat.endDelay + flash.duration;
-              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration }, duration, FX.lunge.duration / 2);
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration, ...trialArt }, duration, FX.lunge.duration / 2);
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;

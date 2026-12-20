@@ -5,8 +5,9 @@ import { visibleMonsterAt } from "../core/command.js";
 import { countAt } from "../core/bag.js";
 import { canDrop } from "../core/items.js";
 import { hasFoot } from "./foot.js";
-import { isWalkable } from "../core/map.js";
+import { isWalkable, tileAt } from "../core/map.js";
 import { walkStep, walkStop } from "../core/walk.js";
+import { TILE } from "../data/dungeon.js";
 import { isAimed, itemById, withCount } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
 import { BOARD_TEXT } from "../data/board-view.js";
@@ -119,6 +120,10 @@ export function createClicks(ctx) {
       const m = visibleMonsterAt(state, cell);
       if (m) { ctx.select?.("confirm"); ctx.screen.menu.open(state, m, left, top); return; }
       const dir = chebyshev(p, cell) === 1 ? directionTo(p, cell) : null;
+      if (dir && tileAt(state.map, cell) === TILE.icePillar) {
+        ctx.dispatch({ type: "attack", dir });
+        return;
+      }
       if (dir) { ctx.input({ type: "move", dir }); return; }
       const known = cell.x >= 0 && cell.y >= 0 && cell.x < state.map.width && cell.y < state.map.height && state.seen[toIndex(cell, state.map.width)] === 1;
       if (known && isWalkable(state.map, cell)) start({ goal: cell, target: null });

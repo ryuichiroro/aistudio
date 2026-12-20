@@ -27,7 +27,7 @@ export function pushLog(draft, text) {
  *   | { kind: "waypoint", at: Point, index: number } | { kind: "chest", at: Point }
  *   | { kind: "floor", floor: number, name: string }
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
- *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
+ *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element, interruptingBoss?: number }
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "weaken", from?: Point, skill?: string }
  *   | { kind: "venom", at: Point, unit: UnitRef, amount: number }

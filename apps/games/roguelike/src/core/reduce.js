@@ -31,6 +31,8 @@ import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
+import { breakIce, canBreakIce } from "./vinnagi-terrain.js";
+import { isVinnagiFrozen, stopForVinnagiFreeze } from "./vinnagi-combat.js";
 export { createGame };
 /** @typedef {import("@kit/grid").Point} Point @typedef {import("@kit/grid").Dir} Dir */
 /**
@@ -96,6 +98,7 @@ export { createGame };
  * @property {boolean} [quiet] true ならログを残さない（画面のない自動プレイ用。遊びの結果は変わらない）
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
+ * @property {import("./vinnagi-terrain.js").VinnagiTerrain} [vinnagi] リワーク試遊用の地形
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
  * @property {import("./dungeon.js").Room | null} midRoom 中ボスのいる部屋（階段の部屋。中ボスがいない階は null）と、その予兆を出したか omen（GD 26.5）
  * @property {boolean} omen
@@ -195,13 +198,18 @@ export function reduce(state, action) {
   if (action.type === "pickup" && action.free) {
     return canPickUp(state) ? instant(state, pickUp) : state;
   }
+  if (isVinnagiFrozen(state.player, state.turn) && TURN_ACTIONS.includes(action.type)) {
+    return playTurn(state, (draft) => { stopForVinnagiFreeze(draft, draft.player); });
+  }
   if (state.player.ail.sleep > 0 && TURN_ACTIONS.includes(action.type)) {
     return playTurn(state, (draft) => { draft.player.ail.sleep -= 1; pushLog(draft, MESSAGES.asleep(heroName(draft))); });
   }
   switch (action.type) {
     case "move": {
-      if (!isDir(action.dir) || !canMove(state.map, state.player, action.dir)) return state;
+      if (!isDir(action.dir)) return state;
       const to = step(state.player, action.dir);
+      if (action.bump !== false && canBreakIce(state, state.player, to)) return playTurn(state, (draft, rng) => { breakIce(draft, rng, draft.player, to); });
+      if (!canMove(state.map, state.player, action.dir)) return state;
       const index = monsterIndexAt(state, to);
       const allyIndex = allyIndexAt(state, to);
       if (index >= 0 && action.bump === false) {
@@ -222,7 +230,9 @@ export function reduce(state, action) {
     case "attack": {
       const dir = "id" in action ? attackDir(state, action.id) : isDir(action.dir) ? action.dir : null;
       if (!dir) return state;
-      const index = canMove(state.map, state.player, dir) ? monsterIndexAt(state, step(state.player, dir)) : -1;
+      const to = step(state.player, dir);
+      if (canBreakIce(state, state.player, to)) return playTurn(state, (draft, rng) => { breakIce(draft, rng, draft.player, to); });
+      const index = canMove(state.map, state.player, dir) ? monsterIndexAt(state, to) : -1;
       if (index >= 0) return playTurn(state, (draft, rng) => heroStrike(draft, rng, index));
       const draft = copyState(state);
       pushLog(draft, MESSAGES.attackNobody);

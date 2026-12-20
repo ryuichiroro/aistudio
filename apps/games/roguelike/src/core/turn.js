@@ -4,6 +4,7 @@ import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
 import { dungeonById } from "../data/dungeons.js";
 import { ALLY, ALLY_MOVE, DOUBLE_ACTION_RATIO } from "../data/rules.js";
+import { VINNAGI } from "../data/bosses.js";
 import { monsterStats } from "./monster.js";
 import { playerStats } from "./stats.js";
 import { revealFrom, sightLimit } from "./vision.js";
@@ -29,6 +30,10 @@ import { rollBossRecruit } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
 import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
+import { formInterrupted } from "./boss-gate.js";
+import { onVinnagiWater, tickVinnagiTerrain } from "./vinnagi-terrain.js";
+import { vinnagiRage, wetVinnagi } from "./vinnagi-combat.js";
+import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -50,6 +55,7 @@ export function playTurn(state, playerAction) {
   draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
   const foes = foesInSight(draft);
   playerAction(draft, rng);
+  if (formInterrupted(draft)) return finishTurn(draft, state, rng, true);
   stepOnMarks(draft);
   if (chebyshev(start, draft.player) > ALLY.warpDistance) draft.trail = []; // 遠くへ飛んだ: 仲間が元の場所へ戻ろうとしないように
   else if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
@@ -74,13 +80,19 @@ export function playTurn(state, playerAction) {
       if ((second && !fastIds.has(a.id)) || !draft.allies.includes(a)) continue;
       const was = { x: a.x, y: a.y };
       results.push(allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a)));
+      if (formInterrupted(draft)) return finishTurn(draft, state, rng, true);
       leaveSlime(draft, a, was);
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
-      if ((second && !fastIds.has(m.id)) || !draft.monsters.includes(m)) continue;
+      const fast = m.vinnagiForm === undefined || m.vinnagiForm === 1 ? fastIds.has(m.id) : vinnagiRage(m);
+      if ((second && !fast) || !draft.monsters.includes(m)) continue;
       const was = { x: m.x, y: m.y };
+      const wasWet = m.vinnagiForm === 1 && onVinnagiWater(draft, m);
+      if (vinnagiRage(m) && !m.enraged) { m.enraged = true; pushLog(draft, VINNAGI.text.rage); }
       enemyTurn(draft, rng, m);
+      if (formInterrupted(draft)) return finishTurn(draft, state, rng, true);
+      if (m.vinnagiForm === 1) wetVinnagi(draft, m, wasWet);
       leaveSlime(draft, m, was);
       if (m.x !== was.x || m.y !== was.y) stickFoe(draft, m);
     }
@@ -90,10 +102,12 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") warpStrayAllies(draft);
   tickStuck(draft, results);
   tickStyles(draft);
+  if (draft.status === "playing") tickVinnagiTerrain(draft);
   draft.turn += 1;
   tickRetreat(draft);
   if (draft.status === "playing") tickSurvival(draft);
   if (draft.status === "playing") tickPoison(draft, rng);
+  if (formInterrupted(draft)) return finishTurn(draft, state, rng);
   if (draft.status === "playing") tickStatus(draft);
   if (draft.status === "playing") tickBossHint(draft);
   const { interval, max } = dungeonById(draft.dungeon);
@@ -101,6 +115,12 @@ export function playTurn(state, playerAction) {
     addMonster(draft, rng);
   }
   if (draft.status === "playing") restockItems(draft, rng);
+  return finishTurn(draft, state, rng);
+}
+
+/** @param {GameState} draft @param {GameState} state @param {Rng} rng @param {boolean} [advance] ターンの途中で変身したときだけターン番号を進める */
+function finishTurn(draft, state, rng, advance = false) {
+  if (advance) draft.turn += 1;
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
   markMet(draft);
   if (draft.status === "playing") nextAllyPick(draft, rng);

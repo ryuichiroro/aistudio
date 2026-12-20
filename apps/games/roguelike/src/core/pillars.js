@@ -3,7 +3,7 @@ import { step } from "@kit/grid";
 import { GALE } from "../data/bosses.js";
 import { TILE } from "../data/dungeon.js";
 import { distance } from "./body.js";
-import { isWalkable, tileAt } from "./map.js";
+import { isWalkable, setTiles, tileAt } from "./map.js";
 import { doorways } from "./midboss-place.js";
 import { isOccupied } from "./units.js";
 
@@ -78,16 +78,4 @@ export function shelterCells(state, dir) {
 export function galeShelter(state) {
   const m = state.monsters.find((x) => x.aloft && x.wind);
   return m?.wind ? shelterCells(state, m.wind.dir) : null;
-}
-
-/**
- * マスの種類を変える（地図は前の state と共有しているので、写してから書く）。
- * @param {GameState} draft
- * @param {readonly Point[]} cells
- * @param {number} tile
- */
-function setTiles(draft, cells, tile) {
-  const tiles = draft.map.tiles.slice();
-  for (const p of cells) tiles[p.y * draft.map.width + p.x] = tile;
-  draft.map = { ...draft.map, tiles };
 }
