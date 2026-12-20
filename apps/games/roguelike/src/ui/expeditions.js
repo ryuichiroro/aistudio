@@ -42,21 +42,31 @@ export function createExpeditionPanel(flow, tooltip, select) {
   const dialog = document.createElement("section");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
+  dialog.dataset.choiceSound = "none"; // 枠の中の余白では音を鳴らさない
   Object.assign(dialog.style, { boxSizing: "border-box", width: "min(94vw, 840px)", maxHeight: "92dvh", overflowY: "auto",
     padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
-  element.addEventListener("click", (event) => event.stopPropagation());
+  let outsideCloses = false; // 枠の外を押して閉じられる画面か（実績だけ）
+  let pressedOutside = false; // 枠の中から外へなぞって離したときは閉じない
+  element.addEventListener("pointerdown", (event) => { pressedOutside = event.target === element; });
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (outsideCloses && pressedOutside && event.target === element) flow.close();
+  });
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
   element.style.outline = "none";
   /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
   let pick = null;
   element.addEventListener("keydown", (event) => pick?.key(event));
 
-  /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions */
-  function show(title, body, actions) {
+  /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions @param {HTMLElement} [corner] 見出しの右に置くボタン */
+  function show(title, body, actions, corner) {
     const heading = document.createElement("h2");
     heading.style.margin = "0 0 10px";
     heading.textContent = title;
+    const top = document.createElement("div");
+    Object.assign(top.style, { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" });
+    top.append(heading, ...(corner ? [corner] : []));
     dialog.setAttribute("aria-label", title);
     const controls = document.createElement("div");
     Object.assign(controls.style, { marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
@@ -64,7 +74,7 @@ export function createExpeditionPanel(flow, tooltip, select) {
     const alert = line(notice, THEME.danger);
     alert.setAttribute("role", "status");
     controls.append(...actions);
-    dialog.replaceChildren(heading, ...body, ...(notice ? [alert] : []), controls);
+    dialog.replaceChildren(top, ...body, ...(notice ? [alert] : []), controls);
     dialog.scrollTop = 0;
   }
 
@@ -77,13 +87,19 @@ export function createExpeditionPanel(flow, tooltip, select) {
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       pick = null;
+      outsideCloses = panel?.kind === "achievements";
+      element.dataset.choiceSound = outsideCloses ? "cancel" : "none";
       if (!panel) return;
-      const back = button(TEXT.sheetClose, flow.close);
-      back.dataset.choiceSound = "cancel";
+      const closeButton = () => {
+        const b = button(TEXT.sheetClose, flow.close);
+        b.dataset.choiceSound = "cancel";
+        return b;
+      };
+      const back = closeButton();
       if (panel.kind === "history") {
         show(T.openRecords, recordList(highScores, data.clears, dex), [back]);
       } else if (panel.kind === "achievements") {
-        show(ACHIEVEMENT_TEXT.title, achievementList(achieved), [back]);
+        show(ACHIEVEMENT_TEXT.title, achievementList(achieved), [back], closeButton());
       } else if (panel.kind === "dungeon") {
         pick = createDungeonPick(dungeons, flow.pickDungeon, select);
         show(DUNGEON_TEXT.pick, [pick.element], [back]);
