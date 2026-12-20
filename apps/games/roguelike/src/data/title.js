@@ -10,7 +10,7 @@ export const TITLE_WALK = Object.freeze({
   cycleMs: 2250, strideMs: 430 / 1.5, bounce: 0.065, phase: 85,
   minCell: 16, maxCell: 80, cellStep: 8, widthCells: 6.5, heightCells: 4.7, maxPixelRatio: 2,
   desktopHeightRatio: 0.26, panelGapPx: 2,
-  actorScale: 2, // 歩く隊列の大きさ（床の 1 マスに対する倍率）
+  actorScale: 1, // 歩く隊列は床の1マスと同じ大きさ
 });
 
 /** 既存の石床と光源の設定。 */
