@@ -12,7 +12,7 @@ import { isWalkable } from "./map.js";
 import { canSee } from "./vision.js";
 import { monsterName, monsterStats } from "./monster.js";
 import { isOccupied } from "./units.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
 import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
 import { allyPower, partySpecial, passiveAmount } from "./effective.js";
 import { noAilments, rollLearn } from "./skills.js";
@@ -169,6 +169,7 @@ export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) 
   draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;
+  pushEvent(draft, { kind: "recruit", id: ally.id, nushi: ally.nushi === true });
   pushLog(draft, MESSAGES.recruitJoin(name));
   queueClass(draft, { who: ally.id, kind: "class" });
 }

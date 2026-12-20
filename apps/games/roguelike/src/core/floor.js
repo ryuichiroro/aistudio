@@ -26,6 +26,7 @@ import { uniqueMidBoss } from "../data/midbosses.js";
 import { lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { enlarge } from "./units.js";
 import { placeLord } from "./lords.js";
+import { makeSureNushi } from "./nushi.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -100,8 +101,13 @@ export function enterFloor(draft, rng, options = {}) {
   const avoid = [draft.player, ...draft.waypoints, ...draft.chests, ...draft.shrines, ...draft.allies, ...draft.items, ...draft.monsters, ...(stairs ? [stairs] : [])];
   placeBlockers(map, rng, draft.theme, avoid, draft.bossRoom ? [draft.bossRoom] : []);
   const count = isLast ? FLOORS.bossEscorts : dungeonById(draft.dungeon).initial;
-  const goal = draft.monsters.length + count; // 群れも 1 体ずつ数える
+  const before = draft.monsters.length;
+  const goal = before + count; // 群れも 1 体ずつ数える
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
+  for (const m of isLast ? [] : makeSureNushi(rng, draft.monsters.slice(before), dungeonById(draft.dungeon).nushiSure)) {
+    enlarge(draft, m);
+    announceNushi(draft, m);
+  }
   placeLord(draft, options.lord);
   draft.seen = revealFrom(draft.seen, map, draft.player);
   markMet(draft);
@@ -155,10 +161,13 @@ export function addMonster(draft, rng, limit) {
   const spawned = { ...draft.spawned };
   for (const m of group) spawned[m.species] = (spawned[m.species] ?? 0) + 1;
   draft.spawned = spawned;
-  for (const m of group.filter((g) => g.nushi)) { // ぬしが現れた（GD 32 章）: ログと画面の知らせ
-    pushLog(draft, MESSAGES.nushiOmen);
-    pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id });
-  }
+  for (const m of group.filter((g) => g.nushi)) announceNushi(draft, m);
+}
+
+/** ぬしが現れた（GD 32 章）: ログと画面の知らせ @param {GameState} draft @param {import("./monster.js").Monster} m */
+function announceNushi(draft, m) {
+  pushLog(draft, MESSAGES.nushiOmen);
+  pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id });
 }
 
 /**

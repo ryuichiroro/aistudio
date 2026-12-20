@@ -6,7 +6,7 @@
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる）
+ * @property {"clear" | "topAlly" | "nushi"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、nushi はぬしを累計 NUSHI_GOAL 体仲間にした）
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
  * @property {string} log 達成したときのログ
@@ -14,6 +14,9 @@
 
 /** 実績「至高の相棒」の条件になる個体値ランク */
 export const TOP_ALLY_RANK = "SS";
+
+/** 実績「ぬし使い」の条件になる、仲間にしたぬしの累計（冒険をまたいで数える） */
+export const NUSHI_GOAL = 3;
 
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
@@ -24,6 +27,10 @@ export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
     id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", when: "topAlly", departSlots: 2,
     log: "実績『至高の相棒』を達成！ ストックから2体連れて行けるようになった",
+  }),
+  Object.freeze({
+    id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
+    log: "実績『ぬし使い』を達成！ ぬしの巣窟が解放された",
   }),
 ]);
 

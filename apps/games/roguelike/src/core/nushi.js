@@ -44,6 +44,20 @@ export function rollNushi(rng, state, m) {
 }
 
 /**
+ * ぬしでない雑魚 count 体を選んでぬしにし、なった個体を返す（m を書き換える。候補が足りなければいるだけ。ぬしの巣窟。GD 192 章）。count が 0 なら rng は進まない。
+ * @param {Rng} rng
+ * @param {readonly Monster[]} mobs
+ * @param {number} count
+ * @returns {Monster[]}
+ */
+export function makeSureNushi(rng, mobs, count) {
+  if (count <= 0) return [];
+  const chosen = rng.shuffle(mobs.filter((m) => !m.nushi && !m.home && canBeNushi(m.species))).slice(0, count);
+  for (const m of chosen) makeNushi(m, rng.int(0, NUSHI_TITLES.length - 1));
+  return chosen;
+}
+
+/**
  * m をぬしにする: 印と二つ名、能力値 × statScale、専用の特技（スキルが埋まっていれば最後のものと入れ替える）。HP は最大に。
  * @param {Monster} m
  * @param {number} title NUSHI_TITLES の番号

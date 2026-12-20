@@ -1,6 +1,6 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] … 試し（既定 200 回・normal。強敵は hard）。docs は変えない
+// npm run balance trial <名前> [回数] [ダンジョン] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen）。docs は変えない
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

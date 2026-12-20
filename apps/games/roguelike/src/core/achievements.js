@@ -1,5 +1,5 @@
 // 実績の判定（GD 188 章）。純粋関数だけ。保存と通知は input/achievements.js。
-import { ACHIEVEMENTS, TOP_ALLY_RANK } from "../data/achievements.js";
+import { ACHIEVEMENTS, NUSHI_GOAL, TOP_ALLY_RANK } from "../data/achievements.js";
 import { DUNGEONS } from "../data/dungeons.js";
 import { EXPEDITIONS } from "../data/expeditions.js";
 import { withBossMate } from "./boss-recruit.js";
@@ -8,13 +8,14 @@ import { lostAllies } from "./revive.js";
 import { rankOf } from "./stats.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
-/** @typedef {{ cleared: boolean, topAlly: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか */
-/** @typedef {{ done: string[] }} Achieved 保存する達成状態（達成した実績の id） */
+/** @typedef {{ cleared: boolean, topAlly: boolean, nushi: number }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、nushi は仲間にしたぬしの累計 */
+/** @typedef {{ done: string[], nushi?: number }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records) => boolean>>} */
 const CONDITIONS = Object.freeze({
   clear: (events, records) => records.cleared || events.some((e) => e.kind === "defeat" && e.boss),
   topAlly: (_, records) => records.topAlly,
+  nushi: (_, records) => records.nushi >= NUSHI_GOAL,
 });
 
 /** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members 仲間やストック @returns {boolean} */
@@ -22,13 +23,24 @@ export function hasTopAlly(members) {
   return members.some((m) => rankOf(m.ivs) === TOP_ALLY_RANK);
 }
 
+/** そのターンに仲間にしたぬしの数 @param {readonly GameEvent[]} events @returns {number} */
+export function nushiJoined(events) {
+  return events.filter((e) => e.kind === "recruit" && e.nushi).length;
+}
+
+/** 仲間にしたぬしの累計の始まり: 保存した累計（なければ・壊れていれば 0）と、ストックにいるぬしの数の多いほう @param {Achieved} saved @param {Records} records @returns {number} */
+export function nushiTotal(saved, records) {
+  return Math.max(Number.isSafeInteger(saved.nushi) ? saved.nushi ?? 0 : 0, records.nushi);
+}
+
 /**
  * 冒険中の判定に使うもの。加わったターンのうちに倒れた仲間と、持ち帰り候補の大ボスも見る。踏破はそのターンの事実で決まるので、ここでは false。
  * @param {import("./reduce.js").GameState} state
+ * @param {number} nushi 仲間にしたぬしの累計
  * @returns {Records}
  */
-export function recordsInRun(state) {
-  return { cleared: false, topAlly: hasTopAlly([...withBossMate(state).allies, ...lostAllies(state)]) };
+export function recordsInRun(state, nushi) {
+  return { cleared: false, topAlly: hasTopAlly([...withBossMate(state).allies, ...lostAllies(state)]), nushi };
 }
 
 /**
@@ -50,7 +62,7 @@ export function newAchievements(events, records, done) {
  * @returns {Records}
  */
 export function recordsOf(expeditions, scores, dex) {
-  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock) };
+  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock), nushi: expeditions.stock.filter((m) => m.nushi).length };
 }
 
 /**
