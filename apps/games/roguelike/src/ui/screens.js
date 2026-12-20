@@ -7,6 +7,7 @@ import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
+import { runAchievementCards } from "./achievements.js";
 import { clearSummary, scoreRows } from "./records.js";
 
 /** タイトルのボタンの列の幅 */
@@ -15,7 +16,7 @@ const TITLE_WIDTH = "min(94%, 560px)";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/highscores.js").ScoreEntry} ScoreEntry */
 /** @typedef {ReturnType<ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>["view"]>} ExpeditionView */
-/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, runTime: number | null, resumable: boolean, retry: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。runTime は直前の冒険の時間（秒）。resumable はタイトルの state が保存した続きか、retry は倒れて、やり直すかを選ぶところか（GD 96 章） */
+/** @typedef {{ started: boolean, highScores: readonly ScoreEntry[], lastRank: number, runTime: number | null, resumable: boolean, retry: boolean, achievementSummary?: readonly import("./achievements.js").RunAchievementRow[] | null, achievementSummaryOpen?: boolean }} ScreenView lastRank は直前の冒険の順位（0 始まり、入らなければ −1）。runTime は直前の冒険の時間（秒）。resumable はタイトルの state が保存した続きか、retry は倒れて、やり直すかを選ぶところか（GD 96 章）。achievementSummary は今回獲得した実績の表示内容。 */
 
 /**
  * 重ねる画面を作る。どこをタップしても onConfirm（開始・続きから / タイトルへ）。続きがあるタイトルでは「はじめから」ボタンで onNewGame。タイトルの小さいボタンのうち「図鑑」ボタンで onOpenDex（GD 31 章）、「遊び方」ボタンで onOpenGuide（GD 49 章）。倒れてやり直せるときは「やり直す」で onRetry、「やり直さずに終わる」で onGiveUp（ほかの所を押しても何も起きない）。
@@ -84,6 +85,17 @@ export function createScreens(handlers) {
   giveUpButton.textContent = TEXT.giveUp;
   giveUpButton.dataset.choiceSound = "cancel";
   giveUpButton.addEventListener("click", (e) => { e.stopPropagation(); handlers.onGiveUp(); });
+  const summaryClose = /** @type {HTMLButtonElement} */ (fresh.cloneNode(true));
+  setKeyText(summaryClose, ACHIEVEMENT_TEXT.runClose);
+  summaryClose.addEventListener("click", (e) => { e.stopPropagation(); handlers.onConfirm(); });
+  const summary = document.createElement("section");
+  Object.assign(summary.style, { width: TITLE_WIDTH, flexShrink: "0", padding: "0.6em 0", overflowWrap: "anywhere" });
+  const summaryTitle = document.createElement("h2");
+  Object.assign(summaryTitle.style, { color: THEME.accent, margin: "0 0 0.4em", fontSize: "1.4em" });
+  summaryTitle.textContent = ACHIEVEMENT_TEXT.runTitle;
+  const summaryList = document.createElement("div");
+  summaryList.style.textAlign = "left";
+  summary.append(summaryTitle, summaryList, summaryClose);
   // 大きいボタン。ほかのボタンの元になる fresh は、写し終えてから大きくする
   for (const b of [begin, fresh]) Object.assign(b.style, { flex: "1 1 240px", maxWidth: "360px", minHeight: "56px", margin: "0", fontSize: "1.1em", fontWeight: "bold", whiteSpace: "normal" });
   Object.assign(begin.style, { background: THEME.accent, borderColor: THEME.accent, color: THEME.background });
@@ -91,7 +103,8 @@ export function createScreens(handlers) {
   starts.style.marginTop = "0.6em";
   const log = createChangelog(); // タイトルにだけ出す（GD 89 章）
   log.dataset.choiceSound = "none";
-  element.append(title, body, starts, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log);
+  const content = [title, body, starts, actions, record, register, progressStatus, scores, hint, retryButton, giveUpButton, log];
+  element.append(...content);
   for (const el of [title, body, record, scores, hint, retryButton, giveUpButton, starts, actions, register, progressStatus]) el.style.flexShrink = "0"; // 低い画面では調整ログから縮める
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
 
@@ -107,6 +120,19 @@ export function createScreens(handlers) {
       asking = shown && view.retry;
       element.dataset.choiceSound = asking ? "none" : "confirm";
       if (!shown) return;
+      if (view.achievementSummaryOpen && view.achievementSummary) {
+        element.dataset.screen = "run-achievements";
+        if (summary.parentNode !== element) {
+          summaryList.replaceChildren(...runAchievementCards(view.achievementSummary));
+          element.replaceChildren(summary);
+          element.scrollTop = 0;
+        }
+        return;
+      }
+      if (summary.parentNode === element) {
+        element.replaceChildren(...content);
+        element.scrollTop = 0;
+      }
       const clear = state.status === "cleared" ? progress.current : null;
       register.style.display = clear && progress.canRegister ? "inline-block" : "none";
       progressStatus.textContent = clear ? progress.clearNotice : "";
@@ -118,7 +144,7 @@ export function createScreens(handlers) {
         const result = TEXT.endStats({ ...state, level: state.player.level, score: scoreOf(state), time: view.runTime });
         body.textContent = [...result, ...(clear ? clearSummary(clear) : [])].join("\n");
         record.textContent = view.lastRank >= 0 ? TEXT.newRecord(view.lastRank) : "";
-        setKeyText(hint, view.retry ? TEXT.retryHint : TEXT.endHint);
+        setKeyText(hint, view.retry ? TEXT.retryHint : view.achievementSummary ? ACHIEVEMENT_TEXT.runNext : TEXT.endHint);
         if (state.checkpoint) retryButton.textContent = TEXT.retry({ ...state.checkpoint, level: state.checkpoint.player.level });
       } else {
         title.textContent = TEXT.gameTitle;

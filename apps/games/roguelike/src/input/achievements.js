@@ -13,11 +13,12 @@ export function createAchievementStore(storage) {
 
 /**
  * 起動時に、これまでの記録で満たしている実績を知らせずに達成済みにする。
- * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean }} options enabled が false（開発用の ?debug）なら達成も保存もしない
+ * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean, runIds?: readonly string[] }} options enabled が false（開発用の ?debug）なら達成も保存もしない。runIds は途中セーブの獲得分。
  */
-export function createAchievements({ store, records, enabled }) {
+export function createAchievements({ store, records, enabled, runIds }) {
   const saved = store.load();
   let done = saved.done;
+  let earned = enabled && Array.isArray(runIds) ? runIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
   /** 仲間にしたぬしの累計。加わったターンに保存し、減らさない */
   let nushi = nushiTotal(saved, records);
   let savedNushi = saved.nushi;
@@ -34,12 +35,17 @@ export function createAchievements({ store, records, enabled }) {
   /** 新しく達成した実績をログに足した state（なければ同じ state） @param {GameState} state @param {readonly string[]} fresh @returns {GameState} */
   const announce = (state, fresh) => {
     if (fresh.length === 0) return state;
+    earned = [...earned, ...fresh];
     const next = { ...withPerks(state, done), log: [...state.log] };
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;
   };
   achieve([], { ...records, nushi });
   return {
+    /** 今回の実績を引き継ぐのは、同じ冒険の続きから始めるとき @param {boolean} resumed */
+    begin: (resumed) => { if (!resumed) earned = []; },
+    /** 今回獲得した実績の id @returns {readonly string[]} */
+    earned: () => earned,
     /** 1 ターン進んだあとの state を、1 ターンに 1 度だけ渡す（ぬしの累計を数えるため）。新しく達成したら、その場で保存し、ログに足した state を返す（なければ同じ state） @param {GameState} state @returns {GameState} */
     check: (state) => {
       nushi += nushiJoined(state.events);

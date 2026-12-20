@@ -8,11 +8,11 @@ import { createGame } from "../src/core/reduce.js";
 import { createRng } from "@kit/rng";
 import { fromAscii } from "./helpers.js";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
-import { SAVE } from "../src/data/rules.js";
+import { LEVEL, SAVE } from "../src/data/rules.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createEnding } from "../src/input/ending.js";
+import { createRunSave } from "../src/input/run-save.js";
 import { runAchievementSummary } from "../src/ui/achievements.js";
-import { LEVEL } from "../src/data/rules.js";
 
 const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const LOG = "実績『初踏破』を達成！ 強敵ダンジョンが解放された";
@@ -95,14 +95,14 @@ test("実績の id は重ならない", () => {
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length);
 });
 
-/** @param {import("../src/core/reduce.js").GameState} initial @param {ReturnType<typeof createAchievements>} achievements */
-function endFlow(initial, achievements) {
+/** @param {import("../src/core/reduce.js").GameState} initial @param {ReturnType<typeof createAchievements>} achievements @param {ReturnType<typeof createRunSave>} [saves] */
+function endFlow(initial, achievements, saves) {
   let state = initial;
   let titleVisits = 0;
   /** @type {Parameters<typeof createEnding>[0]["view"]} */
   const view = { retry: false, runTime: null, highScores: [], lastRank: -1 };
   const end = createEnding({
-    view, state: () => state, setState: (next) => { state = next; }, save: () => {}, redraw: () => {},
+    view, state: () => state, setState: (next) => { state = next; }, save: (next) => saves?.save(next, achievements.earned()), redraw: () => {},
     clock: { seconds: () => 10, finish: () => 12 }, scores: null, earned: achievements.earned,
   });
   return { view, end, state: () => state, confirm: () => end.confirm(() => { titleVisits++; }), titleVisits: () => titleVisits };
@@ -110,7 +110,10 @@ function endFlow(initial, achievements) {
 
 test("クリア結果のあとに今回の実績だけを出し、閉じるとタイトルへ戻る", () => {
   const store = createAchievementStore(memory());
-  const achievements = createAchievements({ store, records: { ...none, heroMax: true }, enabled: true });
+  const achievements = createAchievements({ store, records: none, enabled: true });
+  const previous = createGame(1);
+  achievements.check({ ...previous, player: { ...previous.player, level: LEVEL.maxLevel } });
+  achievements.begin(false);
   const cleared = achievements.check(victory());
   assert.deepEqual(store.load().done, ["heroMax", "firstClear"]);
   const flow = endFlow(cleared, achievements);
@@ -140,23 +143,35 @@ test("今回の実績が 0 件ならクリア結果・ゲームオーバーか�
 });
 
 test("道しるべより後に獲得した実績も、続きから再開してゲームオーバーになると表示される", () => {
-  const store = createAchievementStore(memory());
+  const storage = memory();
+  const store = createAchievementStore(storage);
+  const saves = createRunSave(true, storage);
   const achievements = createAchievements({ store, records: none, enabled: true });
   const { checkpoint: _, ...checkpoint } = createGame(1);
   const state = achievements.check({
     ...checkpoint, checkpoint, status: "dead", player: { ...checkpoint.player, level: LEVEL.maxLevel },
   });
-  const first = endFlow(state, achievements);
+  const first = endFlow(state, achievements, saves);
   first.end.ended();
   assert.equal(first.view.retry, true);
   first.confirm();
   assert.equal(first.state().status, "playing");
   assert.ok(first.state().player.level < LEVEL.maxLevel);
-  const resumed = createAchievements({ store, records: none, enabled: true, runIds: achievements.earned() });
+  const { saved, runIds } = createRunSave(true, storage).load();
+  assert.ok(saved);
+  assert.deepEqual(runIds, ["heroMax"]);
+  const resumed = createAchievements({ store, records: none, enabled: true, runIds });
   resumed.begin(true);
-  const flow = endFlow({ ...first.state(), status: "dead" }, resumed);
+  const flow = endFlow({ ...saved, status: "dead" }, resumed);
   flow.end.ended();
   flow.confirm();
   assert.equal(flow.view.achievementSummaryOpen, true);
   assert.deepEqual(flow.view.achievementSummary, [{ name: "極めし者", reward: "称号『極めし者』" }]);
+});
+
+test("獲得した実績を複数表示し、未知の id や同じ実績が重複していても行を増やさない", () => {
+  assert.deepEqual(runAchievementSummary(["heroMax", "firstClear", "firstClear", "unknown"]), [
+    { name: "初踏破", reward: "強敵ダンジョンが解放された" },
+    { name: "極めし者", reward: "称号『極めし者』" },
+  ]);
 });

@@ -9,9 +9,8 @@ import { isHighScoreList } from "./core/highscores.js";
 import { emptyDex, isDex, updateDex } from "./core/dex.js";
 import { DEX_STORE } from "./data/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
-import { tidyBag } from "./core/bag.js";
-import { isSavedGame, resumeChoices } from "./core/save.js";
-import { HIGH_SCORES, SAVE } from "./data/rules.js";
+import { HIGH_SCORES } from "./data/rules.js";
+import { createRunSave } from "./input/run-save.js";
 import { GUIDE_STORE } from "./data/guide.js";
 import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
@@ -58,12 +57,9 @@ const newGame = start.newGame;
 /** 図鑑（GD 31 章）: 冒険とは別のキー。開発用の ?debug では読むだけで保存しない */
 const dexStore = createStore({ key: DEX_STORE.key, version: DEX_STORE.version, defaults: emptyDex(), validate: isDex });
 
-/** 途中セーブ: 毎ターンの冒険の state（終わったら null）。?seed= と ?debug のときは使わない */
-const saves = createStore({ key: SAVE.key, version: SAVE.version, defaults: /** @type {import("./core/reduce.js").GameState | null} */ (null), validate: (v) => v === null || isSavedGame(v) });
 const useSave = !start.debug && !start.hasSeed;
-const loaded = useSave ? saves.load() : null;
-const saved = loaded && tidyBag(loaded); // 重ねられなかったころの持ち物をまとめる（GD 109 章）
-if (saved) resumeChoices(saved);
+const saves = createRunSave(useSave);
+const { saved, runIds } = saves.load();
 /** ダンジョン時間（GD 56 章）: 冒険中の操作のたびに進める */
 const clock = createRunClock({ persist: useSave });
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
@@ -79,9 +75,11 @@ const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 const expeditionStore = createExpeditionStore();
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug });
+const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds });
+/** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
+const saveRun = (run) => saves.save(run, achievements.earned());
 state = achievements.equip(state);
-const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, resumable: saved !== null,
@@ -130,18 +128,19 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saves.save(null), keep: () => { if (useSave) saves.save(state); },
+  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
+    achievements.begin(resumed);
     if (!start.debug && !state.adventureId) {
       state = { ...state, adventureId: adventureId() };
-      if (useSave) saves.save(state);
+      saveRun(state);
     }
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
 });
-const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: (s) => { if (useSave) saves.save(s); }, scores: start.debug ? null : scores, onClear: expeditions.cleared });
+const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: saveRun, scores: start.debug ? null : scores, onClear: expeditions.cleared, earned: achievements.earned });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
@@ -184,7 +183,7 @@ function dispatch(action) {
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
   state = achievements.check(next);
   clock.tick();
-  if (useSave && state.status === "playing") saves.save(state);
+  if (state.status === "playing") saveRun(state);
   if (ended) {
     ending.ended();
     closePanels();
@@ -223,13 +222,17 @@ function handleInput(input) {
   if (expeditions.isOpen()) { expeditions.input(input); return; }
   if (view.naming) { if (input.type === "close") { select("cancel"); title.name(null); } return; }
   if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; }
-  if (input.type === "confirm" && !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || state.status !== "playing")) {
-    const viewBeforeConfirm = view.started && state.status !== "playing" && !view.retry;
-    if (view.retry) ending.retry();
+  const ended = view.started && state.status !== "playing";
+  if ((input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
+    !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || ended)) {
+    if (ended && screen.holding()) return;
+    const choice = ended && !view.retry ? "cancel" : "confirm";
+    if (ended) ending.confirm(title.confirm);
     else title.confirm();
-    select(viewBeforeConfirm ? "cancel" : "confirm");
+    select(choice);
     return;
   }
+  if (view.achievementSummaryOpen) return;
   if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
     if (input.type === "confirm" || input.type === "close") { select("cancel"); view.levelUp = null; redraw(); }
     return;

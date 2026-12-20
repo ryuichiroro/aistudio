@@ -71,6 +71,11 @@ export const ACHIEVEMENTS = Object.freeze([
 /** 実績画面の文言 */
 export const ACHIEVEMENT_TEXT = Object.freeze({
   title: "実績",
+  runTitle: "今回獲得した実績",
+  runNext: "{Enter / }クリック・タップで今回獲得した実績へ",
+  runClose: "{Enter / Esc / }トップへ戻る",
+  /** @param {string} name */
+  dungeonUnlocked: (name) => `${name}が解放された`,
   /** @param {number} done @param {number} all */
   count: (done, all) => `達成 ${done} / ${all}`,
   /** @param {string} name */
