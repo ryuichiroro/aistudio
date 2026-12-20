@@ -4,22 +4,35 @@ import assert from "node:assert/strict";
 import { createGame } from "../src/core/reduce.js";
 import { isExpeditions } from "../src/core/expeditions.js";
 import { isHighScoreList, scoreEntry } from "../src/core/highscores.js";
-import { ACHIEVEMENTS } from "../src/data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
 import { dungeonById } from "../src/data/dungeons.js";
 import { inDungeon } from "../src/input/in-dungeon.js";
-import { achievementRows } from "../src/ui/achievements.js";
+import { achievementRows, unlockedPerks } from "../src/ui/achievements.js";
 import { nextChoice } from "../src/ui/dungeon-pick.js";
 import { clearHeading, scoreRows } from "../src/ui/records.js";
 
+/** 強敵ダンジョンの解放内容 */
+const hardText = ACHIEVEMENT_TEXT.dungeon(dungeonById("hard").name, dungeonById("hard").note);
+
 test("実績画面: 達成済みは名前・説明・解放内容、未達成は名前と条件だけ", () => {
   const [a] = ACHIEVEMENTS;
-  assert.deepEqual(achievementRows([a.id])[0], { id: a.id, name: a.name, done: true, note: a.note, unlocks: dungeonById("hard").name });
+  assert.deepEqual(achievementRows([a.id])[0], { id: a.id, name: a.name, done: true, note: a.note, unlocks: `【ダンジョン解放】${hardText}` });
   assert.deepEqual(achievementRows([])[0], { id: a.id, name: a.name, done: false, condition: a.condition });
   const plain = { ...a, id: "plain", unlocks: undefined };
   const rows = achievementRows(["plain", "unknown"], [a, plain]);
   assert.deepEqual(rows.map((r) => [r.id, r.done]), [[a.id, false], ["plain", true]], "定義の順に並び、知らない id は出ない");
   assert.equal(/** @type {any} */ (rows[1]).unlocks, null, "解放するものがない実績");
   for (const row of achievementRows([])) assert.ok(!JSON.stringify(row).includes(dungeonById("hard").name), "未達成では解放内容を明かさない");
+});
+
+test("実績画面: 解放済みの効果を種類ごとにまとめ、未達成のものは出さない", () => {
+  assert.deepEqual(unlockedPerks([]), []);
+  assert.deepEqual(unlockedPerks(["firstClear"]), [{ kind: "ダンジョン解放", items: [hardText] }]);
+  const all = unlockedPerks(ACHIEVEMENTS.map((a) => a.id));
+  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 4], ["ダンジョン解放", 2], ["称号", 2]]);
+  for (const [done, up] of /** @type {const} */ ([[["fuseMaster"], 1], [["fuseMaster", "fuseExpert"], 2]])) {
+    assert.deepEqual(unlockedPerks(done), [{ kind: "パッシブ", items: [ACHIEVEMENT_TEXT.fuseUp(up)] }], "合成の上がり幅は合計を 1 行で出す");
+  }
 });
 
 test("記録とハイスコア: ダンジョンの種類が付き、保存の形に合う。種類のない前の記録は通常", () => {

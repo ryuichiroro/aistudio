@@ -54,7 +54,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『ぬし使い』を達成！ ぬしの巣窟が解放された",
   }),
   Object.freeze({
-    id: "fuseMaster", name: "極みの合成", note: "合成を極めた証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1,
+    id: "fuseMaster", name: "極みの合成", note: "合成の極意をつかんだ証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1,
     log: "実績『極みの合成』を達成！ 合成の極意を身につけた",
   }),
   Object.freeze({
@@ -68,7 +68,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: `実績『合成の頂』を達成！ ＋${FUSE_GOALS.peak} の仲間に称号『頂』が付いた`,
   }),
   Object.freeze({
-    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者", reward: "称号『極めし者』",
+    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者", reward: "主人公に称号『極めし者』が付く",
     log: "実績『極めし者』を達成！ 称号『極めし者』を手に入れた",
   }),
   Object.freeze({
@@ -83,14 +83,19 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   runTitle: "今回獲得した実績",
   runNext: "{Enter / }クリック・タップで今回獲得した実績へ",
   runClose: "{Enter / Esc / }トップへ戻る",
-  /** @param {string} name */
-  dungeonUnlocked: (name) => `${name}が解放された`,
   /** @param {number} done @param {number} all */
   count: (done, all) => `達成 ${done} / ${all}`,
   /** @param {string} name */
   achieved: (name) => `★ ${name}`,
-  /** @param {string} name */
-  unlocks: (name) => `解放: ${name}`,
+  /** 解放内容の種類 */
+  kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号" }),
+  /** @param {string} kind @param {string} text */
+  reward: (kind, text) => `【${kind}】${text}`,
+  perksTitle: "解放済みの効果（パッシブは自動で効きます）",
+  /** @param {string} text */
+  perk: (text) => `・${text}`,
+  /** @param {string} name @param {string} note ダンジョンの説明 */
+  dungeon: (name, note) => `${name}（冒険を始めるときに選べる）: ${note}`,
   /** @param {number} slots */
   departSlots: (slots) => `出発時にストックから${slots}体連れて行ける`,
   /** @param {number} up */
