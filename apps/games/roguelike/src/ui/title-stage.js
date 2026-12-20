@@ -5,10 +5,12 @@ import { TITLE_STAGE as S, TITLE_TORCH, TITLE_WALK as W } from "../data/title.js
 import { WALK_MS } from "../data/actor-animation.js";
 import { actorPainter } from "./actor-draw.js";
 import { auraPainter } from "./actor-aura.js";
+import { runCellPx } from "./layout.js";
 import { themeTileLayers } from "./scenery.js";
 import { spriteCanvas } from "./sprite-cache.js";
+import { pixelRatio } from "./ui-scale.js";
 import { nextTitleParty, titleCompanion, titleFrame } from "./title-walk.js";
-import { chooseTitleRoute, titlePosition, titleRouteCandidates, titleStageCell, titleWalkBand } from "./title-paths.js";
+import { chooseTitleRoute, titlePosition, titleRouteCandidates } from "./title-paths.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("./ss-aura.js").Quality} Quality */
@@ -126,46 +128,30 @@ function placeParty(ctx, cell, route, frame, members, look, quality) {
   };
 }
 
-/** タイトルが開いているときだけ描く、ゲームの乱数や状態から独立した隊列。
- * @param {{ brand: HTMLElement, menu: HTMLElement, lane: HTMLElement, scroll: HTMLElement, log: HTMLElement, compact: () => boolean }} layoutParts */
-export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
+/** タイトルが開いているときだけ描く、ゲームの乱数や状態から独立した隊列。駒と床の1マスは、同じ画面の大きさでの冒険中の盤面とそろえる。 */
+export function createTitleStage() {
   const canvas = document.createElement("canvas");
   canvas.className = "title-stage";
   canvas.setAttribute("aria-hidden", "true");
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   const floor = document.createElement("canvas");
   const shade = /** @type {CanvasRenderingContext2D} */ (document.createElement("canvas").getContext("2d"));
-  let width = 0, height = 0, ratio = 0, cell = 0;
-  let actor = 0; // 駒の大きさ。道の幅・間隔・光もこれに合わせる（床は cell のまま）
+  let width = 0, height = 0, ratio = 0, cell = 0; // cell は床の1マスと駒の大きさ（CSS px）。道の幅・間隔・光もこれに合わせる
   /** @type {Walker[]} */
   let walkers = [];
-  let seed = 0, dirty = true, layoutDirty = true;
+  let seed = 0, dirty = true;
   let pathLayout = "", started = false;
   /** @type {Quality} */
   let quality = "normal";
   /** @type {HeroLook} */
   let look = HERO_LOOK.default;
-  const invalidateLayout = () => { layoutDirty = true; };
-  const resize = new ResizeObserver(invalidateLayout);
-  for (const el of [canvas, brand, menu, lane, log]) resize.observe(el);
-  scroll.addEventListener("scroll", invalidateLayout, { passive: true });
 
-  /** @param {DOMRect} bounds @param {number} scale @param {number} now */
-  function layout(bounds, scale, now) {
-    const { width: w, height: h } = bounds;
-    const rect = (/** @type {HTMLElement} */ el) => {
-      const { top, bottom } = el.getBoundingClientRect();
-      return { top: top - bounds.top, bottom: bottom - bounds.top };
-    };
-    const laneRect = rect(lane), nav = rect(menu), narrow = compact();
-    const area = narrow ? laneRect : {
-      top: Math.max(h / 2, Math.min(laneRect.top, nav.bottom + W.panelGapPx)),
-      bottom: Math.max(laneRect.bottom, rect(log).top - W.panelGapPx),
-    };
-    const band = titleWalkBand(h, rect(brand).bottom, nav, area);
-    const nextCell = titleStageCell(w, h, band.height, narrow);
-    if (w !== width || h !== height || scale !== ratio || nextCell !== cell) {
-      width = w; height = h; ratio = scale; cell = nextCell;
+  /** @param {number} w @param {number} h @param {number} dots 1px あたりのデバイスピクセル @param {number} now */
+  function layout(w, h, dots, now) {
+    const scale = Math.min(dots, W.maxPixelRatio);
+    const nextCell = runCellPx(w, h, dots);
+    if (w !== width || h !== height || dots !== ratio) {
+      width = w; height = h; ratio = dots; cell = nextCell;
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
       shade.canvas.width = Math.ceil(w);
@@ -174,21 +160,19 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
       ctx.imageSmoothingEnabled = false;
       tileFloor(floor, width, height, cell);
     }
-    actor = cell * W.actorScale;
     const key = [w, h, cell].join("/");
     if (key !== pathLayout) {
       pathLayout = key;
       restart(now);
     }
     dirty = true;
-    layoutDirty = false;
   }
 
   /** 1人を新しい仲間と道で、少し待ってから歩かせる。
    * @param {number} index @param {number} now @param {number} maxDelayMs */
   function launch(index, now, maxDelayMs) {
     const party = nextTitleParty(seed, walkers.flatMap(walker => walker.species));
-    const next = chooseTitleRoute(titleRouteCandidates({ width, height }, actor, party.seed), party.seed, actor, {
+    const next = chooseTitleRoute(titleRouteCandidates({ width, height }, cell, party.seed), party.seed, cell, {
       previous: walkers[index]?.route?.direction, maxDelayMs,
       others: walkers.flatMap((walker, i) => i !== index && walker.route ? [walker.route.visible] : []),
     });
@@ -208,10 +192,10 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   /** @param {number} now */
   function draw(now) {
     if (!started) return;
-    const bounds = canvas.getBoundingClientRect(), { width: w, height: h } = bounds;
+    const { clientWidth: w, clientHeight: h } = canvas;
     if (w < 1 || h < 1) return;
-    const scale = Math.min(window.devicePixelRatio || 1, W.maxPixelRatio);
-    if (layoutDirty || w !== width || h !== height || scale !== ratio) layout(bounds, scale, now);
+    const dots = pixelRatio();
+    if (!pathLayout || w !== width || h !== height || dots !== ratio) layout(w, h, dots, now);
     if (quality === "off" && !dirty) return;
     dirty = false;
     ctx.drawImage(floor, 0, 0);
@@ -222,7 +206,7 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
       const walker = walkers[i];
       if (!walker.route || (quality !== "off" && now < walker.startsAt)) return [];
       const frame = titleFrame(now - walker.startsAt, walker.route.duration, quality);
-      return [placeParty(ctx, actor, walker.route, frame, walker.members, looks[i % looks.length], quality)];
+      return [placeParty(ctx, cell, walker.route, frame, walker.members, looks[i % looks.length], quality)];
     });
     lightFloor(ctx, shade, visible.map(view => view.light));
     const actors = visible.flatMap(view => view.actors).sort((a, b) => a.y - b.y);
@@ -233,7 +217,7 @@ export function createTitleStage({ brand, menu, lane, scroll, log, compact }) {
   return {
     canvas,
     /** @param {number} first 演出専用の乱数のシード */
-    start(first) { seed = first; started = true; walkers = []; pathLayout = ""; dirty = layoutDirty = true; },
+    start(first) { seed = first; started = true; walkers = []; pathLayout = ""; dirty = true; },
     /** @param {Quality} next @param {HeroLook} heroLook @param {number} now */
     update(next, heroLook, now) {
       if (next === quality && look === heroLook) return;

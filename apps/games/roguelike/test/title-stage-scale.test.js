@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { runCellPx } from "../src/ui/layout.js";
 import { monsterPortrait } from "../src/ui/monster-portrait.js";
 import { createTitleStage } from "../src/ui/title-stage.js";
 
 class Element {
-  /** @param {number} [top] @param {number} [bottom] */
-  constructor(top = 0, bottom = 800) {
-    this.bounds = { width: 1280, height: 800, top, bottom };
-  }
   className = "";
   width = 0;
   height = 0;
@@ -17,7 +14,8 @@ class Element {
   append() {}
   setAttribute() {}
   addEventListener() {}
-  getBoundingClientRect() { return this.bounds; }
+  clientWidth = 1280;
+  clientHeight = 800;
   getContext() {
     const noop = () => {};
     return {
@@ -30,9 +28,9 @@ class Element {
   }
 }
 
-test("タイトルの駒と床の描画倍率は一覧の絵の枠の大きさに左右されない", (t) => {
+test("タイトルの駒と床は冒険中の盤面と同じ大きさで、一覧の絵の枠の大きさに左右されない", (t) => {
   const env = /** @type {any} */ (globalThis);
-  const { document, window, ResizeObserver, matchMedia } = env;
+  const { document, window, matchMedia } = env;
   /** @type {Element[]} */
   const canvases = [];
   env.document = { createElement: (/** @type {string} */ tag) => {
@@ -41,18 +39,14 @@ test("タイトルの駒と床の描画倍率は一覧の絵の枠の大きさ�
     return node;
   } };
   env.window = { devicePixelRatio: 1 };
-  env.ResizeObserver = class { observe() {} };
   env.matchMedia = () => ({ matches: true });
-  t.after(() => Object.assign(env, { document, window, ResizeObserver, matchMedia }));
+  t.after(() => Object.assign(env, { document, window, matchMedia }));
 
   /** @param {number} listScale */
   function draw(listScale) {
     const portrait = monsterPortrait({ species: "nehori" }, listScale);
     const start = canvases.length;
-    const stage = createTitleStage(/** @type {any} */ ({
-      brand: new Element(41, 173), menu: new Element(41, 607), lane: new Element(620, 749),
-      log: new Element(762, 780), scroll: new Element(), compact: () => false,
-    }));
+    const stage = createTitleStage();
     stage.start(8);
     stage.update("off", "A", 0);
     const [canvas, floor] = canvases.slice(start);
@@ -63,8 +57,9 @@ test("タイトルの駒と床の描画倍率は一覧の絵の枠の大きさ�
   const small = draw(2);
   const large = draw(6);
   assert.notEqual(small.listWidth, large.listWidth);
-  assert.equal(small.tile, 40);
-  assert.deepEqual(small.heroes, [40, 40, 40, 40]);
+  const cell = runCellPx(1280, 800, 1);
+  assert.equal(small.tile, cell);
+  assert.deepEqual(small.heroes, [cell, cell, cell, cell]);
   assert.equal(large.tile, small.tile);
   assert.deepEqual(large.heroes, small.heroes);
 });

@@ -18,7 +18,7 @@ export function createPauseMenu(handlers) {
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-label", PAUSE_TEXT.title);
   Object.assign(dialog.style, {
-    display: "flex", flexDirection: "column", gap: "10px", boxSizing: "border-box", width: "min(88vw, 320px)", maxHeight: "92dvh", overflowY: "auto", padding: "18px",
+    display: "flex", flexDirection: "column", gap: "10px", boxSizing: "border-box", width: "min(calc(88 * var(--vw, 1vw)), 320px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto", padding: "18px",
     background: THEME.panel, border: `2px solid ${THEME.accent}`, borderRadius: `${THEME.buttonRadius}px`,
   });
   const title = document.createElement("div");

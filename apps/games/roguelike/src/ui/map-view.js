@@ -1,5 +1,6 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
 import { belowBossBar } from "../data/board-view.js";
+import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
@@ -68,7 +69,7 @@ export function drawMap(canvas, state, cellPx, full) {
   (state.waypoints ?? []).forEach((w, i) => { // 道しるべは見ていなくても印。全体マップでは番号も（GD 53 章）
     mark(w, w.lit ? colors.waypoint : colors.waypointDark, MAP_VIEW.markSize.waypoint);
     if (!full) return;
-    ctx.font = `bold ${Math.round(MAP_VIEW.numberPx * (globalThis.devicePixelRatio || 1))}px ${THEME.font}`;
+    ctx.font = `bold ${Math.round(MAP_VIEW.numberPx * pixelRatio())}px ${THEME.font}`;
     Object.assign(ctx, { textAlign: "center", textBaseline: "bottom", lineWidth: 3, strokeStyle: colors.outline, fillStyle: w.lit ? colors.waypoint : colors.player });
     const [x, y] = [(w.x + 0.5) * cellPx, (w.y - 0.6) * cellPx];
     ctx.strokeText(String(i + 1), x, y);
@@ -184,7 +185,7 @@ export function createMapViews(board, handlers) {
     const { width, height } = last.map;
     const room = { width: board.clientWidth, height: board.clientHeight };
     const css = fullCellPx(room, last.map, zoomed);
-    drawMap(fullCanvas, last, Math.max(1, Math.round(css * (window.devicePixelRatio || 1))), true);
+    drawMap(fullCanvas, last, Math.max(1, Math.round(css * pixelRatio())), true);
     Object.assign(fullCanvas.style, { width: `${width * css}px`, height: `${height * css}px`, cursor: zoomed ? "zoom-out" : "zoom-in" });
     Object.assign(frame.style, { width: `${Math.min(width * css, Math.floor(room.width * MAP_VIEW.fullWidth))}px`, height: `${Math.min(height * css, Math.floor(room.height * MAP_VIEW.fullHeight))}px` });
     setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
@@ -199,7 +200,7 @@ export function createMapViews(board, handlers) {
   fullCanvas.addEventListener("keydown", () => { fullCanvas.dataset.choiceSound = "cursor"; drag = null; });
   frame.addEventListener("pointermove", (e) => {
     if (!drag || e.buttons === 0) return;
-    const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
+    const [dx, dy] = [(e.clientX - drag.x) / currentUiScale(), (e.clientY - drag.y) / currentUiScale()];
     if (Math.max(Math.abs(dx), Math.abs(dy)) > MAP_VIEW.dragPx) drag.moved = true;
     if (drag.moved) {
       fullCanvas.dataset.choiceSound = "none";
@@ -220,7 +221,7 @@ export function createMapViews(board, handlers) {
 
   return {
     update(state, open) {
-      const ratio = window.devicePixelRatio || 1;
+      const ratio = pixelRatio();
       const { width, height } = state.map;
       const miniCss = Math.max(1, Math.min(MAP_VIEW.miniCellPx, Math.floor((board.clientWidth * MAP_VIEW.miniWidthRatio) / width)));
       drawMap(mini, state, Math.max(1, Math.round(miniCss * ratio)), false);

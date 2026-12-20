@@ -16,19 +16,19 @@
 }
 
 .title-layout {
-  --title-pad-top: clamp(16px, 3.2vw, 50px);
-  --title-row-gap: clamp(8px, 1.6vh, 16px);
+  --title-pad-top: clamp(16px, calc(3.2 * var(--vw, 1vw)), 50px);
+  --title-row-gap: clamp(8px, calc(1.6 * var(--dvh, 1dvh)), 16px);
   box-sizing: border-box;
   min-height: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding: var(--title-pad-top) clamp(20px, 4.3vw, 64px) clamp(12px, 2.5vh, 24px);
+  padding: var(--title-pad-top) clamp(20px, calc(4.3 * var(--vw, 1vw)), 64px) clamp(12px, calc(2.5 * var(--dvh, 1dvh)), 24px);
   display: grid;
   grid-template:
-    "brand menu" minmax(calc(50dvh - var(--title-pad-top) - var(--title-row-gap)), auto)
-    "lane lane" minmax(min(150px, 15dvh), 1fr)
-    "log log" auto / minmax(0, 1fr) clamp(252px, 36vw, 488px);
-  gap: var(--title-row-gap) clamp(16px, 3.5vw, 52px);
+    "brand menu" minmax(calc(calc(50 * var(--dvh, 1dvh)) - var(--title-pad-top) - var(--title-row-gap)), auto)
+    "lane lane" minmax(min(150px, calc(15 * var(--dvh, 1dvh))), 1fr)
+    "log log" auto / minmax(0, 1fr) clamp(252px, calc(36 * var(--vw, 1vw)), 488px);
+  gap: var(--title-row-gap) clamp(16px, calc(3.5 * var(--vw, 1vw)), 52px);
 }
 
 .title-brand { grid-area: brand; align-self: start; justify-self: start; max-width: 100%; }
@@ -37,7 +37,7 @@
   margin: 0;
   color: var(--title-ink);
   font-family: inherit;
-  font-size: clamp(3rem, 6.8vw, 6.1rem);
+  font-size: clamp(3rem, calc(6.8 * var(--vw, 1vw)), 6.1rem);
   font-weight: 800;
   line-height: 1.04;
   letter-spacing: 0.044em;
@@ -48,7 +48,7 @@
 .title-brand p {
   margin: 0.9em 0 0;
   color: var(--title-muted);
-  font: 500 clamp(0.86rem, 1.45vw, 1.1rem)/1.45 system-ui, sans-serif;
+  font: 500 clamp(0.86rem, calc(1.45 * var(--vw, 1vw)), 1.1rem)/1.45 system-ui, sans-serif;
   letter-spacing: 0.085em;
 }
 
@@ -138,7 +138,7 @@
 .title-window-backdrop[hidden] { display: none; }
 
 .title-window {
-  --title-window-padding: clamp(14px, 2.7vw, 38px);
+  --title-window-padding: clamp(14px, calc(2.7 * var(--vw, 1vw)), 38px);
   box-sizing: border-box;
   position: relative;
   width: 70%;
@@ -151,7 +151,7 @@
   border: 1px solid var(--title-window-border);
   border-radius: 6px;
   outline: none;
-  font-size: clamp(1rem, 1.58vw, 1.4rem);
+  font-size: clamp(1rem, calc(1.58 * var(--vw, 1vw)), 1.4rem);
   line-height: 1.5;
 }
 
@@ -194,13 +194,13 @@
 .title-window > [data-title-pane]:not([data-title-pane="expeditions"]) > :first-child,
 .title-window > [data-title-pane="expeditions"] > section > :first-child {
   box-sizing: border-box;
-  min-height: clamp(44px, 6dvh, 56px);
+  min-height: clamp(44px, calc(6 * var(--dvh, 1dvh)), 56px);
   padding-inline-end: 5em;
 }
 
 .title-window :is(button, input, select) {
   font-size: max(1rem, 1em) !important;
-  min-height: clamp(44px, 6dvh, 56px) !important;
+  min-height: clamp(44px, calc(6 * var(--dvh, 1dvh)), 56px) !important;
 }
 
 .title-window [data-title-pane="name"] > label,
@@ -211,9 +211,9 @@
   font-weight: 700;
 }
 
-.title-window .name-look-choices { gap: clamp(8px, 2vw, 20px) !important; }
+.title-window .name-look-choices { gap: clamp(8px, calc(2 * var(--vw, 1vw)), 20px) !important; }
 .title-window .name-look-choices button { min-width: 0; padding: 8px 5px !important; }
-.title-window .name-look-choices canvas { width: min(192px, 100%, 45dvh) !important; height: auto; }
+.title-window .name-look-choices canvas { width: min(192px, 100%, calc(45 * var(--dvh, 1dvh))) !important; height: auto; }
 .name-look-detail { display: none; }
 .title-window .name-look-detail { display: block; font-size: max(0.92rem, 0.84em); }
 .title-window .name-look-note { color: inherit !important; font-size: max(0.95rem, 0.9em) !important; }
@@ -223,17 +223,17 @@
 @media (min-width: 721px), (min-width: 521px) and (orientation: landscape) {
   .title-window .dex-monster-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr)) !important; }
   .title-window [data-dex-sprite] { zoom: 1.5; }
-  .title-window .dex-monster-detail { grid-template-columns: auto minmax(0, 1fr); gap: clamp(16px, 3vw, 40px); }
+  .title-window .dex-monster-detail { grid-template-columns: auto minmax(0, 1fr); gap: clamp(16px, calc(3 * var(--vw, 1vw)), 40px); }
 }
 
 @media (max-width: 720px) and (orientation: portrait), (max-width: 520px) {
   .title-layout {
-    grid-template: "brand" auto "lane" minmax(clamp(18px, calc(18dvh - 16px), 165px), 1fr) "menu" auto "log" auto / minmax(0, 1fr);
-    padding: clamp(8px, 2dvh, 17px) clamp(12px, 4vw, 24px) 14px;
-    gap: clamp(4px, 1.45dvh, 12px);
+    grid-template: "brand" auto "lane" minmax(clamp(18px, calc(calc(18 * var(--dvh, 1dvh)) - 16px), 165px), 1fr) "menu" auto "log" auto / minmax(0, 1fr);
+    padding: clamp(8px, calc(2 * var(--dvh, 1dvh)), 17px) clamp(12px, calc(4 * var(--vw, 1vw)), 24px) 14px;
+    gap: clamp(4px, calc(1.45 * var(--dvh, 1dvh)), 12px);
   }
 
-  .title-brand h1 { font-size: clamp(2.4rem, 10vw, 4rem); }
+  .title-brand h1 { font-size: clamp(2.4rem, calc(10 * var(--vw, 1vw)), 4rem); }
   .title-brand p { margin-top: 0.42em; }
 
   .title-menu {

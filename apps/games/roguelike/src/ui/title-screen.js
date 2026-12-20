@@ -80,7 +80,7 @@ export function createTitleScreen(handlers) {
   scroll.className = "title-scroll";
   const updates = document.createElement("details");
   updates.className = "title-updates";
-  const stage = createTitleStage({ brand, menu, lane, scroll, log: updates, compact: () => compact.matches });
+  const stage = createTitleStage();
   const summary = document.createElement("summary");
   summary.textContent = CHANGELOG_TEXT.title;
   updates.append(summary, createChangelog());

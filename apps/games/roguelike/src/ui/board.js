@@ -6,8 +6,10 @@ import { actorPainter } from "./actor-draw.js";
 import { trackMotion } from "./actor-motion.js";
 import { pointToCell } from "@kit/input";
 import { SPRITE_SIZE, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
-import { UNKNOWN_COLOR, BOARD_VIEW } from "../data/view.js";
-import { boardRange, fitScale, scrollOffset } from "./camera.js";
+import { UNKNOWN_COLOR } from "../data/view.js";
+import { boardRange, scrollOffset } from "./camera.js";
+import { boardCell } from "./layout.js";
+import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
 import { inCells } from "../core/body.js";
 import { partyView } from "../core/vision.js";
@@ -68,11 +70,9 @@ export function createBoard(onResize) {
     element,
     draw(state, timeMs, fx, facing, reduced = false, foeHp = true, heroLook = HERO_LOOK.default, quality = "normal") {
       const { width, height } = state.map;
-      const ratio = window.devicePixelRatio || 1;
-      const w = Math.max(1, Math.floor(element.clientWidth * ratio));
-      const h = Math.max(1, Math.floor(element.clientHeight * ratio));
-      const scale = fitScale(w, h, SPRITE_SIZE, BOARD_VIEW.minCells, (BOARD_VIEW.maxCellPx * ratio) / SPRITE_SIZE);
-      const cell = SPRITE_SIZE * scale;
+      const ratio = pixelRatio();
+      const { width: w, height: h, cell } = boardCell({ width: element.clientWidth, height: element.clientHeight }, ratio, currentUiScale());
+      const scale = cell / SPRITE_SIZE;
       view = { ox: scrollOffset(state.player.x, cell, w), oy: scrollOffset(state.player.y, cell, h), cell, ratio };
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
@@ -219,11 +219,12 @@ export function createBoard(onResize) {
     setPreview(cells) { preview = cells && cells.length > 0 ? cells : null; },
     cellRect(c) {
       const r = canvas.getBoundingClientRect();
-      const size = view.cell / view.ratio;
-      return { left: r.left + (c.x * view.cell - view.ox) / view.ratio, top: r.top + (c.y * view.cell - view.oy) / view.ratio, width: size, height: size };
+      const ratio = view.ratio / currentUiScale(); // 画面の px あたり
+      const size = view.cell / ratio;
+      return { left: r.left + (c.x * view.cell - view.ox) / ratio, top: r.top + (c.y * view.cell - view.oy) / ratio, width: size, height: size };
     },
     cellAt(clientX, clientY) {
-      return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio });
+      return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio / currentUiScale() });
     },
   };
 }

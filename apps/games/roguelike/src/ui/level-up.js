@@ -17,7 +17,7 @@ export function createLevelUpDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
-    flexDirection: "column", gap: "8px", padding: "12px 16px", width: "max-content", maxWidth: "min(92vw, 420px)", maxHeight: "86dvh", overflowY: "auto",
+    flexDirection: "column", gap: "8px", padding: "12px 16px", width: "max-content", maxWidth: "min(calc(92 * var(--vw, 1vw)), 420px)", maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "levelUp";

@@ -135,7 +135,7 @@ test("リサイズや拡大率で画面の実寸が変わっても、全員の�
 });
 
 test("道は毎回変わり、PCでもスマホ縦でも画面の上から下まで使う", () => {
-  for (const { width, height, cell } of [{ width: 1280, height: 800, cell: 40 }, { width: 360, height: 640, cell: 32 }]) {
+  for (const { width, height, cell } of [{ width: 1920, height: 953, cell: 96 }, { width: 1280, height: 800, cell: 80 }, { width: 360, height: 640, cell: 24 }]) {
     const used = new Set(), rows = new Set();
     let seed = 3;
     for (let i = 0; i < 60; i++) {

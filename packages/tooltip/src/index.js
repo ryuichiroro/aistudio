@@ -87,8 +87,9 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
     const tip = element.getBoundingClientRect();
     const view = doc.documentElement;
     const p = placer(anchor, tip, { width: view.clientWidth, height: view.clientHeight }, gap);
-    element.style.left = `${p.left}px`;
-    element.style.top = `${p.top}px`;
+    const zoom = Number(element.style.getPropertyValue("zoom")) || 1; // 利用者が element を拡大していれば、left・top もその分大きくなる
+    element.style.left = `${p.left / zoom}px`;
+    element.style.top = `${p.top / zoom}px`;
     element.style.visibility = "visible";
   };
   const hide = () => { element.style.display = "none"; };

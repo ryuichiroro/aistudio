@@ -12,7 +12,7 @@ export function createHelp(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "3",
-    flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(94vw, 620px)", height: "min(88dvh, 520px)",
+    flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(94 * var(--vw, 1vw)), 620px)", height: "min(calc(88 * var(--dvh, 1dvh)), 520px)",
     boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "help";

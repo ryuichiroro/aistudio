@@ -25,7 +25,7 @@ export function createLearnDialog(handlers, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
-    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(94vw, 720px)", maxHeight: "92dvh", overflowY: "auto",
+    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "learn";

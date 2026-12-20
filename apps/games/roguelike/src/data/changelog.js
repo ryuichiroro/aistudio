@@ -3,6 +3,8 @@ import { RETURNED_ALLY_CHANGELOG } from "./strings.ja.js";
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-21 03:39", text: "冒険中の画面（文字・ボタン・盤面）を最大 1.5 倍に大きくしました。小さめの画面では収まる範囲で大きくなり、スマホの大きさは今までどおりです" },
+  { at: "2026-12-21 03:34", text: "タイトル画面を歩く主人公とモンスターを、冒険中と同じ大きさにしました" },
   { at: "2026-12-21 03:28", text: "仲間のカードの決定ボタンを金色にして見つけやすく。出発の仲間選びでは、選んだ仲間のカードが光って『選択中』と出て、もう一度押すと外せます。クラスを決めてもすぐには出発せず、『この仲間で出発』で始まります" },
   { at: "2026-12-21 03:22", text: "タイトル画面を歩く主人公が、2種類それぞれ2人ずつの合計4人に。1人ずつ別の仲間を連れて、ばらばらのタイミングで出入りします" },
   { at: "2026-12-21 03:20", text: RETURNED_ALLY_CHANGELOG.rename },
@@ -261,7 +263,7 @@ export const CHANGELOG = Object.freeze([
 ]);
 
 /** 調整ログの枠: 高さの範囲と幅。latest は畳んでいるときの件数、openHeight は「もっと見る」で広げたときの高さの上限 */
-export const CHANGELOG_VIEW = Object.freeze({ latest: 3, minHeight: "4.5em", openHeight: "45dvh", width: "min(94%, 560px)" });
+export const CHANGELOG_VIEW = Object.freeze({ latest: 3, minHeight: "4.5em", openHeight: "calc(45 * var(--dvh, 1dvh))", width: "min(94%, 560px)" });
 
 export const CHANGELOG_TEXT = Object.freeze({
   title: "調整ログ",

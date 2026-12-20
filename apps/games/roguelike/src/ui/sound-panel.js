@@ -17,7 +17,7 @@ export function createSoundPanel(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "3",
-    flexDirection: "column", gap: "12px", padding: "14px 16px", minWidth: "min(292px, 92vw)", maxWidth: "92vw", maxHeight: "94dvh", boxSizing: "border-box", overflowY: "auto",
+    flexDirection: "column", gap: "12px", padding: "14px 16px", minWidth: "min(292px, calc(92 * var(--vw, 1vw)))", maxWidth: "calc(92 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))", boxSizing: "border-box", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "sound";

@@ -51,10 +51,10 @@ export function createAchievementCheer(root, { holding, quality, play }) {
 /** @param {Row} row @returns {HTMLElement} */
 function cheerCard({ name, reward }) {
   const card = layer({
-    left: "50%", top: C.top, transform: "translateX(-50%)", boxSizing: "border-box", width: `min(92vw, ${C.width}px)`, padding: "14px 18px", textAlign: "center", overflowWrap: "anywhere",
+    left: "50%", top: C.top, transform: "translateX(-50%)", boxSizing: "border-box", width: `min(calc(92 * var(--vw, 1vw)), ${C.width}px)`, padding: "14px 18px", textAlign: "center", overflowWrap: "anywhere",
     border: `3px solid ${THEME.accent}`, borderRadius: `${THEME.buttonRadius}px`, background: THEME.panel, color: THEME.text, boxShadow: `0 0 12px ${THEME.accent}, 0 0 48px ${THEME.accent}`,
   });
-  card.append(text(T.cheer, THEME.accent, "1.1em"), text(T.achieved(name), THEME.accent, "clamp(24px, 7vw, 38px)"));
+  card.append(text(T.cheer, THEME.accent, "1.1em"), text(T.achieved(name), THEME.accent, "clamp(24px, calc(7 * var(--vw, 1vw)), 38px)"));
   if (reward) card.append(text(reward, THEME.success, "1em"));
   return card;
 }

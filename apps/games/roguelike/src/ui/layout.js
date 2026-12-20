@@ -1,7 +1,10 @@
 // 画面の並べ方（GD 37.3）: 横長なら盤面の右に、縦長なら盤面の下に情報パネル。表示領域いっぱいに広げ、ページはスクロールさせない。
 // 盤面とパネルの大きさは表示領域の大きさだけから px で決める（中身の量では変わらない）。
-import { THEME, LAYOUT, TOUCH } from "../data/view.js";
+import { BOARD_VIEW, THEME, LAYOUT, TOUCH } from "../data/view.js";
+import { SPRITE_SIZE } from "../data/sprites/index.js";
 import { PANEL } from "../data/panel.js";
+import { fitScale } from "./camera.js";
+import { uiScale } from "./ui-scale.js";
 
 /**
  * @typedef {object} LayoutParts
@@ -41,6 +44,26 @@ export function layoutPlan(width, height) {
 }
 
 /**
+ * 盤面の 1 マスの大きさ。
+ * @param {Size} board 盤面の枠（CSS px） @param {number} ratio CSS px あたりのデバイスピクセル @param {number} [scale] 冒険中の画面の表示倍率（ratio に含めておく）
+ * @returns {{ width: number, height: number, cell: number }} どれもデバイスピクセル
+ */
+export function boardCell(board, ratio, scale = 1) {
+  const width = Math.max(1, Math.floor(board.width * ratio));
+  const height = Math.max(1, Math.floor(board.height * ratio));
+  return { width, height, cell: SPRITE_SIZE * fitScale(width, height, SPRITE_SIZE, scale > 1 ? BOARD_VIEW.scaledMinCells : BOARD_VIEW.minCells, (BOARD_VIEW.maxCellPx * ratio) / SPRITE_SIZE) };
+}
+
+/**
+ * この広さの画面で冒険を始めたときの、盤面の 1 マスの見た目の大きさ（CSS px）。タイトル画面の駒と床をそろえるのに使う。
+ * @param {number} width 表示領域の幅（CSS px） @param {number} height @param {number} ratio CSS px あたりのデバイスピクセル
+ */
+export function runCellPx(width, height, ratio) {
+  const scale = uiScale(width, height);
+  return boardCell(layoutPlan(width / scale, height / scale).board, ratio * scale, scale).cell / ratio;
+}
+
+/**
  * 決まった部分の style を付ける。大きさを変えるのは applyLayout。
  * @param {LayoutParts} p
  */
@@ -51,7 +74,7 @@ export function initLayout(p) {
   Object.assign(document.body.style, { margin: "0", height: "100%", overflow: "hidden", background: THEME.background });
   const gap = `${LAYOUT.gap}px`;
   Object.assign(p.root.style, {
-    position: "relative", display: "flex", boxSizing: "border-box", width: "100%", height: "100dvh", gap, padding: gap, overflow: "hidden",
+    position: "relative", display: "flex", boxSizing: "border-box", width: "100%", height: "calc(100 * var(--dvh, 1dvh))", gap, padding: gap, overflow: "hidden",
     color: THEME.text, fontFamily: THEME.font, fontSize: `${LAYOUT.fontSize}px`, lineHeight: "1.35", overflowWrap: "anywhere",
   });
   Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "hidden" });

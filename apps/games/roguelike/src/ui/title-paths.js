@@ -6,25 +6,6 @@ import { TITLE_DIRECTIONS, TITLE_WALK as T } from "../data/title.js";
 /** @typedef {{ width: number, height: number }} TitleViewport */
 /** @typedef {{ a: Point, b: Point }} Segment */
 
-/** 画面に見えている歩行用の行から、見出しとメニューが占める高さを除く。駒と床の大きさを決めるのに使う（道は全画面）。
- * @param {number} height @param {number} brandBottom
- * @param {{ top: number, bottom: number }} menu @param {{ top: number, bottom: number }} lane */
-export function titleWalkBand(height, brandBottom, menu, lane) {
-  const menuAbove = menu.top <= lane.top;
-  const top = Math.max(0, lane.top, brandBottom, menuAbove ? menu.bottom : 0);
-  const bottom = Math.min(height, lane.bottom, menuAbove ? height : menu.top);
-  return { top, height: Math.max(0, bottom - top) };
-}
-
-/** タイトルの床の1マスの大きさ。駒はこれに actorScale を掛ける。
- * @param {number} width @param {number} height @param {number} bandHeight @param {boolean} compact */
-export function titleStageCell(width, height, bandHeight, compact) {
-  const preferredHeight = compact ? bandHeight : Math.max(bandHeight, height * T.desktopHeightRatio);
-  const limit = compact ? Infinity : bandHeight / (T.pathTop + T.pathBottom + T.clearance);
-  const cell = Math.floor(Math.min(width / T.widthCells, preferredHeight / T.heightCells, limit) / T.cellStep) * T.cellStep;
-  return Math.max(T.minCell, Math.min(T.maxCell, cell));
-}
-
 /** @param {Point[]} points @returns {Segment[]} */
 const segmentsOf = points => points.slice(1).map((b, i) => ({ a: points[i], b }));
 

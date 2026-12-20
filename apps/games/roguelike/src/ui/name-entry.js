@@ -15,8 +15,8 @@ import { setKeyText } from "./key-text.js";
 export function createNameEntry(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, { // 上寄りに置き、スマホの文字入力で隠れないようにする
-    position: "absolute", left: "50%", top: "4%", maxHeight: "92dvh", overflowY: "auto", touchAction: "pan-y", transform: "translateX(-50%)", display: "none", zIndex: "4", boxSizing: "border-box",
-    flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(92vw, 360px)",
+    position: "absolute", left: "50%", top: "4%", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto", touchAction: "pan-y", transform: "translateX(-50%)", display: "none", zIndex: "4", boxSizing: "border-box",
+    flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(92 * var(--vw, 1vw)), 360px)",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "name";
@@ -64,7 +64,7 @@ export function createNameEntry(handlers) {
     option.value = id;
     Object.assign(option.style, { padding: "6px 0", fontSize: "14px", borderWidth: "2px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
-    Object.assign(canvas.style, { display: "block", margin: "auto", width: "min(96px, 22dvh)", imageRendering: "pixelated" });
+    Object.assign(canvas.style, { display: "block", margin: "auto", width: "min(96px, calc(22 * var(--dvh, 1dvh)))", imageRendering: "pixelated" });
     const description = document.createElement("span");
     description.className = "name-look-detail";
     description.textContent = detail;

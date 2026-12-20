@@ -4,9 +4,12 @@ import { COLOR, FONT, RADIUS } from "@kit/styles";
 export const UNKNOWN_COLOR = COLOR.void;
 /**
  * 盤面の表示: 短い辺に少なくとも minCells マス見える最大の整数倍で描く（デバイスピクセル単位なのでぼけない）。
+ * 冒険中の画面を拡大しているときは scaledMinCells マスまで減らして、盤面も大きくする。
  * 1 マスは CSS で maxCellPx を超えない。盤面はプレイヤー中心にスクロールし、マップが小さければ中央に置く
  */
-export const BOARD_VIEW = Object.freeze({ minCells: 11, maxCellPx: 64 });
+export const BOARD_VIEW = Object.freeze({ minCells: 11, scaledMinCells: 9, maxCellPx: 64 });
+/** 冒険中の画面の表示倍率（ui/ui-scale.js）: 最大 max 倍。倍率を掛けた中の広さは minWidth×minHeight（px）を下回らない。step は倍率の刻み */
+export const UI_SCALE = Object.freeze({ max: 1.5, minWidth: 960, minHeight: 560, step: 0.05 });
 
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、

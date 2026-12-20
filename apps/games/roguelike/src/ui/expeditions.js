@@ -52,7 +52,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   const dialog = document.createElement("section");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
-  Object.assign(dialog.style, { boxSizing: "border-box", width: "min(94vw, 840px)", maxHeight: "92dvh", overflowY: "auto",
+  Object.assign(dialog.style, { boxSizing: "border-box", width: "min(calc(94 * var(--vw, 1vw)), 840px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）

@@ -115,7 +115,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
 export const ACHIEVEMENT_CHEER = Object.freeze({
   delayMs: 500, pollMs: 100, showMs: 4800, popMs: 450, fadeMs: 500, top: "12%", width: 460,
   flash: Object.freeze({ peak: 0.45, ms: 600 }),
-  rays: Object.freeze({ size: "min(150vw, 900px)", count: 12, alpha: 0.35, turn: 90, down: 70 }),
+  rays: Object.freeze({ size: "min(calc(150 * var(--vw, 1vw)), 900px)", count: 12, alpha: 0.35, turn: 90, down: 70 }),
   confetti: Object.freeze({ count: 70, size: 7, spread: 48, up: 22, fall: 85, ms: 3600, colors: Object.freeze([COLOR.accent, COLOR.success, COLOR.danger, COLOR.cold, COLOR.text]) }),
 });
 

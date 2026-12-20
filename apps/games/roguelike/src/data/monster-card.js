@@ -28,7 +28,7 @@ export const MONSTER_CARD = Object.freeze({
   rankFont: Object.freeze({ normal: 1.35, big: 1.7 }),
   name: Object.freeze({ min: 0.65, minPx: 10, normal: 1.1, bigger: 1.3, markPad: 26 }),
   columns: Object.freeze({ label: "2.2em", stars: "minmax(5em, max-content)", iv: "1.6em", value: "minmax(4.4em, max-content)", bonus: "minmax(2.6em, max-content)", diff: "1em" }),
-  compact: Object.freeze({ font: "clamp(10px, min(1.75dvh, 2.9vw), 14px)", spriteScale: 4, bigScale: 8, freshMin: 230, listMin: 380, leadMin: 19, titleMin: 18, tablesMin: 19, infoMin: 14 }),
+  compact: Object.freeze({ font: "clamp(10px, min(calc(1.75 * var(--dvh, 1dvh)), calc(2.9 * var(--vw, 1vw))), 14px)", spriteScale: 4, bigScale: 8, freshMin: 230, listMin: 380, leadMin: 19, titleMin: 18, tablesMin: 19, infoMin: 14 }),
 });
 
 export const CARD_TEXT = Object.freeze({

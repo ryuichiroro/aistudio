@@ -41,6 +41,7 @@ import { createPauseMenu } from "./pause.js";
 import { createPanel } from "./panel.js";
 import { initKeyText, setKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
+import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
@@ -110,8 +111,8 @@ export function createRenderer(root, handlers) {
   main.append(status.element, board.element);
   const tooltip = createTooltip();
   const inventory = createInventory(tooltip, (index, x, y) => {
-    const rect = root.getBoundingClientRect();
-    handlers.onUse(index, x - rect.left, y - rect.top);
+    const at = pointIn(root, x, y);
+    handlers.onUse(index, at.x, at.y);
   });
   const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), tooltip);
   const pad = createTouchPad(handlers.onInput);
@@ -188,7 +189,10 @@ export function createRenderer(root, handlers) {
     handlers.onInput({ type: "move", dir });
   });
   let tabs = false;
+  let inRun = false; // 表示倍率は冒険中だけ掛ける（GD 203 章）
   const layout = () => { // 大きさは表示領域だけで決める（GD 37.3）
+    applyUiScale(root, inRun);
+    tooltip.element.style.setProperty("zoom", String(currentUiScale()));
     const plan = layoutPlan(root.clientWidth, root.clientHeight);
     tabs = plan.tabs;
     applyLayout(parts, plan);
@@ -204,8 +208,8 @@ export function createRenderer(root, handlers) {
     if (!last) return;
     e.stopPropagation();
     if (performance.now() - swipedAt < TOUCH.swipeClickGuardMs) return;
-    const rect = root.getBoundingClientRect();
-    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), e.clientX - rect.left, e.clientY - rect.top);
+    const at = pointIn(root, e.clientX, e.clientY);
+    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), at.x, at.y);
   });
   /** @type {ViewState | null} */
   let lastView = null;
@@ -249,6 +253,7 @@ export function createRenderer(root, handlers) {
   };
   layout();
   new ResizeObserver(layout).observe(root);
+  window.addEventListener("resize", layout); // 倍率が変わって中の広さが同じままのときのため
 
   return {
     menu,
@@ -258,6 +263,7 @@ export function createRenderer(root, handlers) {
     titleInput: screens.titleInput,
     titleSettings: (element) => titleWindow.register("sound", element),
     draw(state, view) {
+      if (inRun !== view.started) { inRun = view.started; layout(); }
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
         setSsAuraQuality(quality);

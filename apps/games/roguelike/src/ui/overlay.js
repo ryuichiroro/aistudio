@@ -52,7 +52,7 @@ export function createOverlay(onUi, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
     position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "94vw", maxHeight: "94dvh",
+    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "calc(94 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))",
     overflowY: "auto", boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "overlay";
@@ -120,7 +120,7 @@ export function createOverlay(onUi, tooltip) {
       const fuse = playing && view.fuse ? fusePanel(state, view.fuse, onUi, tooltip) : null;
       if (fuse) {
         tooltip.hide();
-        show(fuse.title, fuse.body, [.../** @type {[string, UiCommand][]} */ (fuse.confirm ? [[fuse.confirm, { type: "fuseApply" }]] : []), [TEXT.cancel, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
+        show(fuse.title, fuse.body, [.../** @type {[string, UiCommand][]} */ (fuse.confirm ? [[fuse.confirm, { type: "fuseApply" }]] : []), [TEXT.cancel, { type: "back" }]], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.sheetWidth}px)`);
         return;
       }
       if (playing && view.compare && state.offer) {
@@ -128,7 +128,7 @@ export function createOverlay(onUi, tooltip) {
         const compare = createAllyCompare(fresh, state.allies, tooltip, {
           decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }), chooseLabel: FUSE_TEXT.pick,
         });
-        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(94vw, ${MONSTER_CARD.compareWidth}px)`);
+        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.compareWidth}px)`);
         return;
       }
       const pickIndex = playing ? view.equipPick : null;
@@ -175,7 +175,7 @@ export function createOverlay(onUi, tooltip) {
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [card], [...buttons, [TEXT.sheetClose, { type: "back" }]], `min(94vw, ${MONSTER_CARD.sheetWidth}px)`);
+        show("", [card], [...buttons, [TEXT.sheetClose, { type: "back" }]], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.sheetWidth}px)`);
       } else {
         element.style.display = "none";
       }
