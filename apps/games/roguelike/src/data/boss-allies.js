@@ -41,7 +41,7 @@ export const BOSS_ALLY_SKILLS = [
   { id: "bossCharge", name: "鋼殻突進", kind: "ranged", power: 1.8, range: 3, leap: true, push: 1, cooldown: 5, desc: "まっすぐ 3 マス先までの敵のそばへ駆け込み、突き飛ばす（攻撃 ×1.8）。グロガネス専用" },
   { id: "bossTriple", name: "緋翅三連", kind: "strike", power: 0.8, hits: 3, cooldown: 4, desc: "隣の敵を燃える翅で 3 回切りつける（1 回ごとに攻撃 ×0.8）。グロガネス専用" },
   { id: "bossGale", name: "嵐の通り道", kind: "ranged", power: 1.5, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを嵐で貫く（攻撃 ×1.5）。ヴィンナギ専用" },
-  { id: "bossFluff", name: "綿毛大爆発", kind: "area", power: 1.2, range: 2, push: 2, cooldown: 5, desc: "2 マス以内の敵すべてを綿毛ではじき、2 マスまで吹き飛ばす（攻撃 ×1.2）。中ボス・ボスは動かない。ヴィンナギ専用" },
+  { id: "bossFluff", name: "氷炎旋風", kind: "area", power: 1.2, range: 2, push: 2, cooldown: 5, desc: "2 マス以内の敵すべてを氷と炎の風ではじき、2 マスまで吹き飛ばす（攻撃 ×1.2）。中ボス・ボスは動かない。ヴィンナギ専用" },
   { id: "bossCocoon", name: "千年の繭", kind: "buff", buff: { atk: 1, def: 1.8 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.8 倍。マユラギア専用" },
   { id: "bossScales", name: "夢見の鱗粉", kind: "area", power: 1.2, range: 2, ail: "haze", turns: 3, cooldown: 5, desc: "2 マス以内の敵すべてに鱗粉を浴びせ（攻撃 ×1.2）、3 ターンかすみにする（通常の攻撃が当たりにくい）。マユラギア専用" },
   { id: "bossDecree", name: "女王の勅命", kind: "buff", buff: { atk: 1.5, def: 1.3 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.5 倍、防御を 1.3 倍。マユラギア専用" },
