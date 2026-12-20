@@ -3,6 +3,7 @@ import { RETURNED_ALLY_CHANGELOG } from "./strings.ja.js";
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-21 04:48", text: "ぬしの巣窟で、ぬし専用モンスターが約3倍出やすくなりました（2〜4階でそれぞれ15%）" },
   { at: "2026-12-21 04:34", text: "自分と仲間のステータス画面を、画面に収まる大きさに。広い画面では横に並べ、小さい画面では少し縮めて表示します" },
   { at: "2026-12-21 03:53", text: "スマホのタイトル画面で、『続きから』の下の階・Lv・ターン数がボタンからはみ出していたのを修正" },
   { at: "2026-12-21 03:50", text: "タイトル画面のサブタイトルを『仲間モンスターと連携して挑む、ターン制ローグライク』に変えました" },
