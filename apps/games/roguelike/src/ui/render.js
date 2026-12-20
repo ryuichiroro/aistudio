@@ -29,6 +29,7 @@ import { createOfferDialog, createAllyCards } from "./allies.js";
 import { createOverlay } from "./overlay.js";
 import { TIP_RULES } from "../data/tips.js";
 import { createScreens } from "./screens.js";
+import { createTitleWindow, titleWindowPane } from "./title-window.js";
 import { createExpeditionPanel } from "./expeditions.js";
 import { createDex } from "./dex.js";
 import { createToolbar, createTouchPad } from "./controls.js";
@@ -71,7 +72,8 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップの「閉じる」か地図の外を押した
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
- * @property {() => void} onNewGame タイトルで「はじめから」を選んだ
+ * @property {() => void} onNewGame タイトルで「はじめる」を選んだ
+ * @property {() => void} onContinue タイトルで「続きから」を選んだ
  * @property {(name: string | null, look?: import("../data/hero-look.js").HeroLook) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）
  * @property {() => number | null} playTime 今の冒険のプレイ時間（秒。GD 65 章）
@@ -81,7 +83,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * @property {() => readonly string[]} achieved 達成済みの実績の id
  * @property {() => readonly string[]} perksOff 効果を OFF にした実績の id
  * @property {(id: string) => void} onTogglePerk 実績の効果の ON / OFF を押した（GD 199 章）
- * @property {() => void} onConfirm タイトル / 終了画面をタップした
+ * @property {() => void} onConfirm 終了画面をタップした
  */
 
 /**
@@ -90,7 +92,7 @@ import { initLayout, applyLayout, layoutPlan } from "./layout.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -164,12 +166,21 @@ export function createRenderer(root, handlers) {
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
-  const screens = createScreens({ onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }), onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open });
+  const screens = createScreens({
+    onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onContinue: handlers.onContinue, onCursor: () => handlers.onSelect("cursor"),
+    onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }),
+    onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open,
+  });
   const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect, handlers.onTogglePerk);
   const nameEntry = createNameEntry({ onName: handlers.onName });
+  const titleWindow = createTitleWindow(() => handlers.onInput({ type: "close" }));
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
+  titleWindow.register("name", nameEntry.element);
+  titleWindow.register("help", help.element);
+  titleWindow.register("dex", dex.element);
+  titleWindow.register("expeditions", expeditions.element);
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -218,7 +229,8 @@ export function createRenderer(root, handlers) {
   const tick = () => {
     const now = performance.now();
     const idleFrame = Math.floor(now / Math.min(IDLE_FRAME_MS, AMBIENT.frameMs));
-    if (last && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
+    if (last && lastView?.started && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
+    else if (!lastView?.started) screens.drawTitle(now);
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
     if (wasHolding && !holding && last && lastView) {
@@ -243,6 +255,8 @@ export function createRenderer(root, handlers) {
     popup,
     holding: () => fx.holding(performance.now()),
     dexBack: dex.back,
+    titleInput: screens.titleInput,
+    titleSettings: (element) => titleWindow.register("sound", element),
     draw(state, view) {
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -266,6 +280,11 @@ export function createRenderer(root, handlers) {
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
       pause.update(view);
+      const expeditionOpen = handlers.expeditions.isOpen();
+      const titlePane = titleWindowPane(view, expeditionOpen);
+      titleWindow.show(titlePane);
+      main.inert = side.inert = titlePane !== null;
+      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || expeditionOpen;
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
@@ -282,7 +301,6 @@ export function createRenderer(root, handlers) {
       toolbar.update(state);
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
-      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || handlers.expeditions.isOpen();
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff() });
       nameEntry.update(view);

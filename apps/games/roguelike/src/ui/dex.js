@@ -35,7 +35,9 @@ function picture(id, form, silhouette, scale, rank) {
   const look = monsterLook({ species: id, shiny: form === "shiny", nushi: form === "nushi" });
   const pic = dexPicture(look.frames[0], look.palette, silhouette, scale);
   if (form === "nushi") pic.style.filter = `drop-shadow(0 0 6px ${MIGHTY_AURA.color})`;
-  return withSsAura(pic, silhouette ? null : auraOf(rank), look.frames[0], look.palette);
+  const sprite = withSsAura(pic, silhouette ? null : auraOf(rank), look.frames[0], look.palette);
+  sprite.dataset.dexSprite = "";
+  return sprite;
 }
 
 /**
@@ -91,7 +93,9 @@ export function createDex(handlers) {
     const title = document.createElement("div");
     title.style.color = THEME.accent;
     title.textContent = DEX_TEXT.title;
-    head.append(title, button(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, "cancel"));
+    const close = button(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, "cancel");
+    close.dataset.titlePaneBack = "";
+    head.append(title, close);
     element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
   }
 
@@ -131,6 +135,7 @@ export function createDex(handlers) {
       heading.textContent = DEX_TEXT.section(DEX_TEXT.sections[id] ?? lineageById(id).name, species.filter((s) => hasSeen(dex, s.id)).length, species.length);
       Object.assign(heading.style, { color: THEME.accent, borderBottom: `1px solid ${THEME.border}` });
       const grid = dexGrid();
+      grid.className = "dex-monster-grid";
       for (const s of species) {
         const seen = hasSeen(dex, s.id);
         const card = dexCard(picture(s.id, "normal", !seen, LIST_SCALE, dex.species[s.id]?.bestRank ?? null), s.name, seen, () => { form = firstForm(dex, s.id); openDetail(s.id); });
@@ -171,7 +176,10 @@ export function createDex(handlers) {
     ];
     const boss = dex.bosses[id];
     if (boss || s.boss || (s.unique && !s.lord)) lines.push(DEX_TEXT.bossRow(boss?.met ?? 0, boss?.defeated ?? 0, boss?.bestTurns ?? null));
-    return [top, name, pic, dexBody(lines)];
+    const detailBody = document.createElement("div");
+    detailBody.className = "dex-monster-detail";
+    detailBody.append(pic, dexBody(lines));
+    return [top, name, detailBody];
   }
 
   return {

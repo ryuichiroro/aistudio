@@ -22,6 +22,23 @@ import { speciesById } from "../data/monsters.js";
 
 /** @type {WeakMap<Pixmap, { palette: Palette, cell: number, outline: string, canvas: HTMLCanvasElement }[]>} */
 const heroCanvases = new WeakMap();
+/** @type {WeakMap<Pixmap, WeakMap<Palette, Map<string, HTMLCanvasElement>>>} */
+const monsterOutlines = new WeakMap();
+
+/** @param {Pixmap} rows @param {Palette} palette @param {string} color */
+function outlinedMonster(rows, palette, color) {
+  let byPalette = monsterOutlines.get(rows);
+  if (!byPalette) { byPalette = new WeakMap(); monsterOutlines.set(rows, byPalette); }
+  let byColor = byPalette.get(palette);
+  if (!byColor) { byColor = new Map(); byPalette.set(palette, byColor); }
+  let canvas = byColor.get(color);
+  if (!canvas) {
+    const art = outlineOutside(rows, palette, color);
+    canvas = spriteCanvas(art.rows, art.palette, 1);
+    byColor.set(color, canvas);
+  }
+  return canvas;
+}
 
 /** 元絵を 1 マスいっぱいに描き（64px のマスで 1 ドットが 2px ちょうど）、足元をマスの下端に揃え、外側にだけ元絵の 1 ドット幅の輪郭を付ける。
  * 輪郭はマスの中だけに出る（足の裏の下と、頭がマスの上端に届く所は切れる）。
@@ -60,8 +77,8 @@ export function actorPainter(ctx, cell, timeMs, fx) {
   const scale = cell / SPRITE_SIZE;
   /** 絵と付け位置を同じ拡縮・踏み込み・反動で画面に置く。
    * @param {Unit} unit @param {ActorFrame} frame @param {Palette} palette @param {keyof Pick<typeof ACTOR_SHADOW, "small" | "medium" | "large">} shadowSize
-   * @param {boolean} padded @param {HeroStyle} [hero] */
-  function place(unit, frame, palette, shadowSize, padded, hero) {
+   * @param {boolean} padded @param {HeroStyle} [hero] @param {string} [outline] */
+  function place(unit, frame, palette, shadowSize, padded, hero, outline) {
     const key = String(unit.id);
     const size = sizeOf(unit), body = size * cell;
     const o = fx?.offsets[key];
@@ -86,6 +103,8 @@ export function actorPainter(ctx, cell, timeMs, fx) {
         if (hero) {
           const outline = hero === "plain" ? "" : blink ? FX_COLORS.blink : HERO_LOOK.boardOutline;
           ctx.drawImage(heroCell(rows, pal, cell, outline), px, py);
+        } else if (outline) {
+          ctx.drawImage(outlinedMonster(rows, pal, outline), left - dotX, top - dotY, (columns + 2) * dotX, (rows.length + 2) * dotY);
         } else ctx.drawImage(spriteCanvas(rows, pal, padded ? dotX : dotScale(rows, scale * size)), left, top, columns * dotX, rows.length * dotY);
       },
       shadow() {
@@ -104,13 +123,13 @@ export function actorPainter(ctx, cell, timeMs, fx) {
     };
   }
 
-  /** @param {Monster} unit @param {ActionPose} [action] */
-  function monster(unit, action = fx?.poses[String(unit.id)]) {
+  /** @param {Monster} unit @param {ActionPose} [action] @param {string} [outline] */
+  function monster(unit, action = fx?.poses[String(unit.id)], outline) {
     const animation = monsterAnimation(unit, attackFacing(unit.facing ?? "s", action));
     const { boss, unique } = speciesById(unit.species);
     const medium = boss || unique || unit.nushi || unit.home || MONSTER_SPRITES[unit.species].frames[0].length >= ACTOR_SHADOW.mediumArtSize;
     const shadowSize = sizeOf(unit) > 1 ? "large" : medium ? "medium" : "small";
-    return place(unit, chooseActorFrame(animation, timeMs, unit.movedAt ?? -Infinity, !!unit.asleep, action), animation.palette, shadowSize, animation.padded);
+    return place(unit, chooseActorFrame(animation, timeMs, unit.movedAt ?? -Infinity, !!unit.asleep, action), animation.palette, shadowSize, animation.padded, undefined, outline);
   }
 
   /** @param {Unit & { equipment: import("./hero.js").Worn }} unit @param {import("../data/hero-look.js").HeroLook} look @param {HeroStyle} [style] */

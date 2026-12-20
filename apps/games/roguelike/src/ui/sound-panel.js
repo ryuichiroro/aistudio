@@ -75,6 +75,7 @@ export function createSoundPanel(handlers) {
   element.append(blurRow, ...(handlers.extra ?? []));
   const close = button(SOUND_TEXT.close, handlers.onClose);
   close.dataset.choiceSound = "cancel";
+  close.dataset.titlePaneBack = "";
   close.style.alignSelf = "flex-end";
   element.append(close);
 

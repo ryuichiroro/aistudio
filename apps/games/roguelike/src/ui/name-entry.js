@@ -33,6 +33,7 @@ export function createNameEntry(handlers) {
   input.style.setProperty("-webkit-user-select", "text");
   input.addEventListener("contextmenu", (e) => e.stopPropagation()); // 貼り付けのメニューは出す
   const note = document.createElement("div");
+  note.className = "name-look-note";
   Object.assign(note.style, { color: THEME.muted, fontSize: "0.85em" });
   const discard = document.createElement("div");
   discard.textContent = NAME_TEXT.discard;
@@ -40,6 +41,7 @@ export function createNameEntry(handlers) {
   const row = document.createElement("div");
   Object.assign(row.style, { display: "flex", gap: `${TOUCH.gap * 2}px`, flexWrap: "wrap" });
   const choices = document.createElement("div");
+  choices.className = "name-look-choices";
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", HERO_LOOK.label);
   Object.assign(choices.style, { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" });
@@ -56,14 +58,17 @@ export function createNameEntry(handlers) {
       option.style.background = active ? THEME.background : "transparent";
     }
   }
-  for (const { id, name, sprite } of HERO_CHOICES) {
+  for (const { id, name, detail, sprite } of HERO_CHOICES) {
     const option = button("", () => choose(id), THEME.border);
     option.dataset.choiceSound = "cursor";
     option.value = id;
     Object.assign(option.style, { padding: "6px 0", fontSize: "14px", borderWidth: "2px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
     Object.assign(canvas.style, { display: "block", margin: "auto", width: "min(96px, 22dvh)", imageRendering: "pixelated" });
-    option.append(canvas, id + "　" + name);
+    const description = document.createElement("span");
+    description.className = "name-look-detail";
+    description.textContent = detail;
+    option.append(canvas, id + "　" + name, description);
     choices.append(option);
   }
   const submit = () => { input.blur(); handlers.onName(input.value, selected); };
@@ -71,6 +76,7 @@ export function createNameEntry(handlers) {
   const ok = button(NAME_TEXT.ok, submit, THEME.accent);
   const back = button(NAME_TEXT.cancel, cancel, THEME.border);
   back.dataset.choiceSound = "cancel";
+  back.dataset.titlePaneBack = "";
   row.append(ok, back);
   element.append(title, choices, input, note, discard, row);
   element.addEventListener("click", (e) => e.stopPropagation());

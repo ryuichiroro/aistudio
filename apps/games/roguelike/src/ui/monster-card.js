@@ -70,7 +70,9 @@ function picture(ally, scale) {
   makePixelated(canvas);
   canvas.style.flex = "none";
   canvas.style.filter = cardGlow(ally, scale);
-  return withSparkle(withSsAura(canvas, auraOf(rankOf(ally.ivs)), look.frames[0], look.palette), ally.shiny ? "shiny" : null);
+  const sprite = withSparkle(withSsAura(canvas, auraOf(rankOf(ally.ivs)), look.frames[0], look.palette), ally.shiny ? "shiny" : null);
+  sprite.dataset.titleSprite = "";
+  return sprite;
 }
 
 /** @param {string} rank @param {boolean} big @returns {HTMLElement} 色付きの大きなランクの印 */

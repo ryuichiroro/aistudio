@@ -256,12 +256,6 @@ export const TEXT = Object.freeze({
   retry: (s) => `最後に触れた道しるべからやり直す（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
   retryHint: "やり直せるのは 1 回の冒険で 1 度だけ。自分と仲間は、その時の姿で全回復して目を覚ます",
   giveUp: "やり直さずに終わる",
-  gameTitle: "ローグライク",
-  gameSubtitle: "5 階の主を倒せ。倒したモンスターが仲間になることも",
-  titleHint: "はじめから{（Enter）}",
-  /** @param {{ floor: number, level: number, turn: number }} s */
-  continueHint: (s) => `続きから{（Enter）}（${s.floor}F・Lv ${s.level}・ターン ${s.turn}）`,
-  newGame: "はじめから",
   highScoresTitle: "ハイスコア",
   noHighScores: "まだ記録がない",
   /** @param {number} rank 0 始まり @param {{ score: number, floor: number, level: number, cleared: boolean, time?: number, name?: string }} e */

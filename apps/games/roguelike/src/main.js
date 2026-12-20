@@ -129,6 +129,7 @@ const screen = createRenderer(root, {
   perksOff: achievements.off,
   onTogglePerk: (id) => { if (!achievements.toggle(id)) select("blocked"); else if (!view.started) state = achievements.equip(state); redraw(); },
   onNewGame: () => title.restart(),
+  onContinue: () => { if (!view.started && view.resumable) title.confirm(); },
   onName: (name, look) => title.name(name, look),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
@@ -156,6 +157,7 @@ const settingRows = createSettingRows((change) => { Object.assign(settings, chan
 /** 冒険中のメニュー（GD 198 章） */
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
+screen.titleSettings(sound.element);
 const cheer = createAchievementCheer(root, { holding: screen.holding, quality: () => settings.quality ?? "normal", play: () => sound.play("achievement") }); // 実績達成のお祝い（GD 197 章）
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
@@ -234,12 +236,11 @@ function handleInput(input) {
   if (view.naming) { if (input.type === "close") { select("cancel"); title.name(null); } return; }
   if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; }
   const ended = view.started && state.status !== "playing";
-  if ((input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
-    !view.soundOpen && !view.dexOpen && view.help === null && (!view.started || ended)) {
-    if (ended && screen.holding()) return;
-    const choice = ended && !view.retry ? "cancel" : "confirm";
-    if (ended) ending.confirm(title.confirm);
-    else title.confirm();
+  if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
+    !view.soundOpen && !view.dexOpen && view.help === null) {
+    if (screen.holding()) return;
+    const choice = view.retry ? "confirm" : "cancel";
+    ending.confirm(title.confirm);
     select(choice);
     return;
   }
@@ -263,7 +264,7 @@ function handleInput(input) {
   if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
   if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
   if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
-  if (!view.started) return;
+  if (!view.started) { screen.titleInput(input); return; }
   if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
     if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
     else if (input.type === "slot") warp(input.index);

@@ -68,6 +68,7 @@ export function createGameSound(root, handlers) {
   };
 
   return {
+    element: panel.element,
     selection,
     /** 効果音を 1 つ鳴らす @param {import("../data/sound.js").SfxName} name */
     play: (name) => engine.playEffect(SFX[name]),

@@ -87,6 +87,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
       const closeButton = () => {
         const b = button(TEXT.sheetClose, flow.close);
         b.dataset.choiceSound = "cancel";
+        b.dataset.titlePaneBack = "";
         return b;
       };
       const back = closeButton();

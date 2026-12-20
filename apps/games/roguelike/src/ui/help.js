@@ -39,6 +39,7 @@ export function createHelp(handlers) {
   const close = button(GUIDE_TEXT.close, () => handlers.onPage(null));
   prev.dataset.choiceSound = next.dataset.choiceSound = "cursor";
   close.dataset.choiceSound = "cancel";
+  close.dataset.titlePaneBack = "";
   close.style.marginLeft = "auto";
   foot.append(prev, next, close);
   element.append(title, tabs, body, note, foot);
