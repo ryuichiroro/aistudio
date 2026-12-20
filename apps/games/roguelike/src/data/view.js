@@ -153,6 +153,8 @@ export const TEXT = Object.freeze({
   itemDrop: "置く",
   /** @param {number} level */
   allyCardLevel: (level) => `Lv ${level}`,
+  /** 称号つきの名前（GD 194 章） @param {string} title @param {string} name */
+  titledName: (title, name) => `《${title}》${name}`,
   /** @param {number} hp @param {number} maxHp */
   allyCardHp: (hp, maxHp) => `HP ${hp}/${maxHp}`,
   /** @param {number} count @param {number} max */

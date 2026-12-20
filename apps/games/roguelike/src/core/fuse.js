@@ -5,6 +5,7 @@ import { NUSHI_SKILLS } from "../data/nushi.js";
 import { speciesById } from "../data/monsters.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
+import { FUSE_GOALS } from "../data/achievements.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { allyFromOffer, takeOffer } from "./allies.js";
 import { allyPower } from "./effective.js";
@@ -57,6 +58,11 @@ export function isRare(material) {
 /** 合成で上がる合成値: 素材の合成値 + 1 回分（上限まで。上限なら 0） @param {Ally} base @param {Ally} material @param {number} [up] 実績で増えた上がり幅（state.fuseUp） @returns {number} */
 export function fuseGain(base, material, up = 0) {
   return Math.max(0, Math.min(FUSE.max - (base.fuse ?? 0), (material.fuse ?? 0) + FUSE.gain + up + (sameLineage(base, material) ? FUSE.sameLineage : 0) + (isRare(material) ? FUSE.rare : 0)));
+}
+
+/** 合成値が頂に届いた仲間か（名前が金色になり、称号が付く。GD 194 章） @param {{ fuse?: number }} ally @returns {boolean} */
+export function isFusePeak(ally) {
+  return (ally.fuse ?? 0) >= FUSE_GOALS.peak;
 }
 
 /** 素材のほうが高い個体値（差の大きい順） @param {Ally} base @param {Ally} material @returns {import("../data/monsters.js").StatKey[]} */

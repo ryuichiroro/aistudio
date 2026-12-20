@@ -10,7 +10,8 @@ export const EXPEDITION_TEXT = Object.freeze({
   register,
   registrationAction: { available: register, unknownIvs: register, alreadyStocked: "すでにストックにいます", update: "ストックの個体値を更新する" },
   registerTitle: "残しておきたい仲間を1体選ぶ",
-  registerHint: "新しく登録する仲間は、加入時の個体値とLv1の状態で連れて行けます。",
+  /** @param {number} level */
+  registerHint: (level) => `新しく登録する仲間は、加入時の個体値とLv${level}の状態で連れて行けます。`,
   registerUnknownIvs: "仲間になった時点の個体値の記録がないため、今回は登録できません。",
   skipRegister: "入れずに戻る",
   replaceYes: "入れ替える",

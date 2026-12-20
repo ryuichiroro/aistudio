@@ -36,7 +36,7 @@ export function playerSheet(state) {
   const p = state.player;
   const stats = playerPower(state);
   return {
-    title: heroName(state),
+    title: state.heroTitle ? TEXT.titledName(state.heroTitle, heroName(state)) : heroName(state),
     lines: [
       levelLine(p),
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,

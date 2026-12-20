@@ -1,7 +1,7 @@
 // 実績の保存と、達成したときのログ（GD 188 章）。判定は core/achievements.js。
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
-import { departSlots, hasTopAlly, isAchieved, newAchievements, nushiJoined, nushiTotal, openDungeons, recordsInRun, withFuseUp } from "../core/achievements.js";
+import { departSlots, hasTopAlly, isAchieved, newAchievements, nushiJoined, nushiTotal, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
 import { pushLog } from "../core/log.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -34,7 +34,7 @@ export function createAchievements({ store, records, enabled }) {
   /** 新しく達成した実績をログに足した state（なければ同じ state） @param {GameState} state @param {readonly string[]} fresh @returns {GameState} */
   const announce = (state, fresh) => {
     if (fresh.length === 0) return state;
-    const next = { ...withFuseUp(state, done), log: [...state.log] };
+    const next = { ...withPerks(state, done), log: [...state.log] };
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;
   };
@@ -46,14 +46,16 @@ export function createAchievements({ store, records, enabled }) {
       return announce(state, achieve(state.events, recordsInRun(state, nushi)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
-    checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), nushi, fuse: 0 })),
-    /** 冒険を始める・続ける・やり直すときの state に、達成済みの実績の効果（合成の上がり幅）を載せる @param {GameState} state @returns {GameState} */
-    equip: (state) => withFuseUp(state, done),
+    checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), nushi, fuse: 0, heroMax: false, allyMax: false })),
+    /** 冒険を始める・続ける・やり直すときの state に、達成済みの実績の効果（合成の上がり幅・称号）を載せる @param {GameState} state @returns {GameState} */
+    equip: (state) => withPerks(state, done),
     /** 達成済みの id */
     done: () => done,
     /** いま選べるダンジョン */
     dungeons: () => openDungeons(done),
     /** いま出発時にストックから連れて行ける数 */
     departSlots: () => departSlots(done),
+    /** いまストックから連れて行く仲間が始まる Lv */
+    stockLevel: () => stockLevel(done),
   };
 }

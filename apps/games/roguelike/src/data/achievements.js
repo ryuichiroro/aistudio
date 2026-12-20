@@ -1,4 +1,5 @@
-// 実績（GD 188 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+// 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+import { LEVEL } from "./rules.js";
 
 /**
  * @typedef {object} Achievement
@@ -6,10 +7,14 @@
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly" | "nushi" | "fuse"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、nushi はぬしを累計 NUSHI_GOAL 体仲間にした、fuse は仲間の合成値が FUSE_GOAL 以上）
+ * @property {"clear" | "topAlly" | "nushi" | "fuse" | "heroMax" | "allyMax"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、nushi はぬしを累計 NUSHI_GOAL 体仲間にした、fuse は仲間の合成値が goal 以上、heroMax・allyMax は主人公・仲間が最大 Lv（data/rules.js の LEVEL.maxLevel）になった）
+ * @property {number} [goal] when が fuse のときの、条件になる合成値
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
+ * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
+ * @property {string} [heroTitle] 達成すると、主人公の名前に付く称号
+ * @property {string} [reward] 解放内容の文（なければ上の項目から作る）
  * @property {string} log 達成したときのログ
  */
 
@@ -19,8 +24,11 @@ export const TOP_ALLY_RANK = "SS";
 /** 実績「ぬし使い」の条件になる、仲間にしたぬしの累計（冒険をまたいで数える） */
 export const NUSHI_GOAL = 3;
 
-/** 実績「極みの合成」の条件になる、仲間の合成値 */
-export const FUSE_GOAL = 99;
+/** 合成の実績の条件になる、仲間の合成値（master 極みの合成、expert 合成の達人、peak 合成の頂。peak の仲間は名前が金色になる） */
+export const FUSE_GOALS = Object.freeze({ master: 30, expert: 50, peak: 99 });
+
+/** 実績「育ての親」のあと、ストックの仲間が始まる Lv */
+const RAISED_START = 3;
 
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
@@ -37,8 +45,26 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『ぬし使い』を達成！ ぬしの巣窟が解放された",
   }),
   Object.freeze({
-    id: "fuseMaster", name: "極みの合成", note: "合成を極めた証。", condition: `合成で＋${FUSE_GOAL} に到達する`, when: "fuse", fuseUp: 1,
+    id: "fuseMaster", name: "極みの合成", note: "合成を極めた証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1,
     log: "実績『極みの合成』を達成！ 合成の極意を身につけた",
+  }),
+  Object.freeze({
+    id: "fuseExpert", name: "合成の達人", note: "極意のその先へ進んだ証。", condition: `合成で＋${FUSE_GOALS.expert} に到達する`, when: "fuse", goal: FUSE_GOALS.expert, fuseUp: 1,
+    reward: "合成の極意・二（合成するときの＋の上がり幅がさらに 1 増える）",
+    log: "実績『合成の達人』を達成！ 合成の極意・二を身につけた",
+  }),
+  Object.freeze({
+    id: "fusePeak", name: "合成の頂", note: "これ以上ない高みまで合成した証。", condition: `合成で＋${FUSE_GOALS.peak} に到達する`, when: "fuse", goal: FUSE_GOALS.peak,
+    reward: `＋${FUSE_GOALS.peak} の仲間の名前が金色になり、称号『頂』が付く`,
+    log: `実績『合成の頂』を達成！ ＋${FUSE_GOALS.peak} の仲間に称号『頂』が付いた`,
+  }),
+  Object.freeze({
+    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者", reward: "称号『極めし者』",
+    log: "実績『極めし者』を達成！ 称号『極めし者』を手に入れた",
+  }),
+  Object.freeze({
+    id: "allyMax", name: "育ての親", note: "仲間を最後まで育て上げた証。", condition: `仲間が Lv${LEVEL.maxLevel} になる`, when: "allyMax", stockLevel: RAISED_START,
+    log: `実績『育ての親』を達成！ ストックの仲間が Lv${RAISED_START} から始まるようになった`,
   }),
 ]);
 
@@ -55,6 +81,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   departSlots: (slots) => `出発時にストックから${slots}体連れて行ける`,
   /** @param {number} up */
   fuseUp: (up) => `合成の極意（合成するときの＋の上がり幅が ${up} 増える）`,
+  /** @param {number} level */
+  stockLevel: (level) => `持ち帰った仲間（ストック）が Lv${level} から始まる`,
   /** @param {string} text */
   condition: (text) => `条件: ${text}`,
 });

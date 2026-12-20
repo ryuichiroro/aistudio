@@ -5,7 +5,8 @@ import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
-import { CARD_TEXT } from "../data/monster-card.js";
+import { BADGE_COLORS, CARD_TEXT } from "../data/monster-card.js";
+import { isFusePeak } from "../core/fuse.js";
 import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
@@ -75,7 +76,7 @@ export function createAllyCards(onSelect, onTactic, tooltip) {
       title.style.color = selected ? THEME.accent : THEME.muted;
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
-      const rows = state.allies.map((a) => ({ a, name: monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
+      const rows = state.allies.map((a) => ({ a, name: isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
       const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, news.get(r.a.id)?.text, r.effects])]);
       if (key === shown) return;
       shown = key;
@@ -131,6 +132,7 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   const text = document.createElement("div");
   text.dataset.name = "";
   Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  if (isFusePeak(a)) text.style.color = BADGE_COLORS.peak;
   setKeyText(text, name);
   top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
   const bar = document.createElement("div");

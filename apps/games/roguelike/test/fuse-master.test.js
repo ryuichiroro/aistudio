@@ -1,4 +1,4 @@
-// 実績「極みの合成」（GD 193 章）: ＋99 の判定、途中での保存、合成の上がり幅。
+// 実績「極みの合成」（GD 193 章）: ＋30 の判定、途中での保存、合成の上がり幅。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { recordsOf } from "../src/core/achievements.js";
@@ -6,16 +6,17 @@ import { hurtParty } from "../src/core/actions.js";
 import { emptyDex } from "../src/core/dex.js";
 import { emptyExpeditions } from "../src/core/expeditions.js";
 import { reduce } from "../src/core/reduce.js";
-import { FUSE_GOAL } from "../src/data/achievements.js";
+import { FUSE_GOALS } from "../src/data/achievements.js";
 import { FUSE } from "../src/data/fuse.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { fuseOptions } from "../src/input/fuse.js";
 import { achievementRows } from "../src/ui/achievements.js";
 import { fromAscii } from "./helpers.js";
 
+const FUSE_GOAL = FUSE_GOALS.master;
 const LOG = "実績『極みの合成』を達成！ 合成の極意を身につけた";
 const NONE = { iv: null, skill: null, forget: null };
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0 };
+const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 
 function memory() {
   const data = new Map();
@@ -34,7 +35,7 @@ function party(fuse) {
 /** 1 体目に 2 体目を合成する（系統違い・珍しくないので +1） @param {import("../src/core/reduce.js").GameState} s */
 const fuse = (s) => reduce(s, { type: "fuse", base: s.allies[0].id, material: s.allies[1].id, plan: NONE });
 
-test("合成で ＋98 では未達成、＋99 で達成してログに一度だけ出す", () => {
+test("合成で ＋29 では未達成、＋30 で達成してログに一度だけ出す", () => {
   assert.ok(FUSE_GOAL <= FUSE.max);
   const flow = open();
   const low = fuse(party(FUSE_GOAL - 2));
@@ -46,7 +47,7 @@ test("合成で ＋98 では未達成、＋99 で達成してログに一度だ�
   assert.equal(flow.check(top), top);
 });
 
-test("入れ替えで迎えた仲間が ＋99 になっても達成する", () => {
+test("入れ替えで迎えた仲間が ＋30 になっても達成する", () => {
   const s = party(FUSE_GOAL - 1);
   s.allies.push({ ...s.allies[1], id: 98, x: 4 });
   s.offer = { species: "karatoge", level: 5, ivs: { ...s.allies[0].ivs }, shiny: false, x: 5, y: 1, skills: [] };
@@ -65,7 +66,7 @@ test("達成したその場で保存し、仲間もろとも倒れてゲーム�
   assert.deepEqual(open(storage).done(), ["fuseMaster"]);
 });
 
-test("途中セーブの仲間が ＋99 なら読み込み時に達成済み、＋98 なら未達成", () => {
+test("途中セーブの仲間が ＋30 なら読み込み時に達成済み、＋29 なら未達成", () => {
   for (const [value, done] of /** @type {const} */ ([[FUSE_GOAL - 1, []], [FUSE_GOAL, ["fuseMaster"]]])) {
     const storage = memory();
     const flow = open(storage, recordsOf(emptyExpeditions(), [], emptyDex(), party(value)));

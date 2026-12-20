@@ -77,6 +77,9 @@ export function createStatusBar(onOpen, playTime) {
   Object.assign(hero.style, { display: "flex", alignItems: "center", gap: `${LAYOUT.gap * 1.5}px`, height: `${PANEL.heroLine}px`, whiteSpace: "nowrap" });
   const name = document.createElement("span");
   Object.assign(name.style, { color: THEME.accent, fontWeight: "bold", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  const title = document.createElement("span"); // 実績の称号（GD 194 章）。狭いときは名前より先に縮む
+  title.dataset.status = "title";
+  Object.assign(title.style, { color: THEME.muted, fontSize: "0.8em", flex: "0 1000 auto", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
   const level = document.createElement("span");
   level.style.flex = "none";
   const points = document.createElement("span"); // まだ振っていない能力ポイント（GD 172 章）
@@ -86,7 +89,7 @@ export function createStatusBar(onOpen, playTime) {
   const hp = document.createElement("span");
   hp.style.flex = "none";
   const { bar, fill } = createBar("hp", HERO_BAR);
-  hero.append(name, level, points, hp, bar);
+  hero.append(name, title, level, points, hp, bar);
   const detail = document.createElement("div");
   Object.assign(detail.style, { display: "flex", alignItems: "center", gap: "0.5em", height: `${PANEL.statusLine}px`, whiteSpace: "nowrap", overflow: "hidden" });
   const time = document.createElement("span");
@@ -120,6 +123,8 @@ export function createStatusBar(onOpen, playTime) {
       const maxHp = playerPower(state).hp;
       const { percent, danger } = hpBar(p.hp, maxHp);
       name.textContent = heroName(state);
+      title.textContent = state.heroTitle ?? "";
+      title.style.display = state.heroTitle ? "" : "none";
       level.textContent = TEXT.allyCardLevel(p.level);
       const left = pointsLeft(p);
       points.textContent = left > 0 ? ALLOT_TEXT.badge(left) : "";

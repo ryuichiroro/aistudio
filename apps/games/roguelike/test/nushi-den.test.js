@@ -15,7 +15,7 @@ import { fromAscii } from "./helpers.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
 const LOG = "実績『ぬし使い』を達成！ ぬしの巣窟が解放された";
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0 };
+const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const ivs = { hp: 5, atk: 5, def: 5, spd: 5, luk: 5 };
 
 function memory() {

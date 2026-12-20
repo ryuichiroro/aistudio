@@ -9,6 +9,7 @@ import { itemById } from "../data/items.js";
 import { bossFormNumber } from "../core/boss-recruit.js";
 import { slotSkill } from "../core/skills.js";
 import { ivTotal, rankOf } from "../core/stats.js";
+import { isFusePeak } from "../core/fuse.js";
 import { monsterName } from "../core/monster.js";
 import { allyPower, equipBonus } from "../core/effective.js";
 import { ivStars } from "./sheet-text.js";
@@ -17,11 +18,11 @@ import { ivStars } from "./sheet-text.js";
 /** 比べる相手より高い / 低い / 同じか比べない @typedef {"up" | "down" | null} Diff */
 /** @typedef {{ key: import("../data/monsters.js").StatKey, label: string, stars: string, iv: number, ivDiff: Diff, value: string, bonus: string, valueDiff: Diff }} StatRow */
 /**
- * カードの中身。species は名前と違うときだけ（同じなら null）、badges は大ボスの仲間の形態・色違い・ぬしの印、skills は特性（あれば先頭。GD 86 章）とスキルで、tip は乗せる・長押しの説明、equipment は着けているものだけ
+ * カードの中身。species は名前と違うときだけ（同じなら null）、badges は合成の頂の称号・大ボスの仲間の形態・色違い・ぬしの印、skills は特性（あれば先頭。GD 86 章）とスキルで、tip は乗せる・長押しの説明、equipment は着けているものだけ
  * @typedef {object} CardModel
  * @property {string} name
  * @property {string | null} species
- * @property {("shiny" | "nushi" | "boss" | "form1" | "form2" | "form3")[]} badges
+ * @property {("peak" | "shiny" | "nushi" | "boss" | "form1" | "form2" | "form3")[]} badges
  * @property {string | null} role クラスの印と名前（まだ選んでいなければ null。GD 157 章）
  * @property {string} rank
  * @property {number} level
@@ -67,7 +68,7 @@ export function cardModel(ally, rival) {
     name,
     species: species === name ? null : species,
     role: ((c) => (c ? `${c.mark} ${c.name}` : null))(classById(ally.role)),
-    badges: [...(bossFormNumber(ally.species) ? [/** @type {"form1" | "form2" | "form3"} */ (`form${bossFormNumber(ally.species)}`)] : []), ...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
+    badges: [...(isFusePeak(ally) ? [/** @type {const} */ ("peak")] : []), ...(bossFormNumber(ally.species) ? [/** @type {"form1" | "form2" | "form3"} */ (`form${bossFormNumber(ally.species)}`)] : []), ...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
     rank: rankOf(ally.ivs),
     level: ally.level,
     fuse: ally.fuse ?? 0,

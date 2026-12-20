@@ -69,7 +69,8 @@ export function createExpeditionPanel(flow, tooltip, select) {
     element,
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved }) {
-      const { panel, data, party, slots, dungeons, canManage } = flow.view();
+      const { panel, data, party, slots, stockLevel, dungeons, canManage } = flow.view();
+      const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => stockAlly(entry, undefined, undefined, stockLevel);
       element.style.display = panel ? "flex" : "none";
       element.dataset.view = panel?.kind ?? "";
       pick = null;
@@ -87,12 +88,12 @@ export function createExpeditionPanel(flow, tooltip, select) {
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
         const shown = selecting ? data.stock.filter((entry) => !party.some((p) => p.entry.id === entry.id)) : data.stock;
-        const cards = shown.map((entry) => createMonsterCard(stockAlly(entry), tooltip, {
+        const cards = shown.map((entry) => createMonsterCard(fromStock(entry), tooltip, {
           compact: true, action: button(selecting ? T.pickAlly : T.seeAlly, () => selecting ? flow.pickDeparture(entry.id) : flow.inspect(entry.id)),
         }));
         show(selecting ? T.depart : T.stock, [line(T.stockCount(data.stock.length, EXPEDITIONS.stockLimit), THEME.accent),
           ...(selecting ? [line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(stockAlly(p.entry))).join("・"), slots - party.length), THEME.text)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(fromStock(p.entry))).join("・"), slots - party.length), THEME.text)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [button(party.length ? T.departReady : T.departAlone, () => flow.depart()), back] : [back]);
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
@@ -103,15 +104,15 @@ export function createExpeditionPanel(flow, tooltip, select) {
         });
         const skip = button(T.skipRegister, flow.skipRegistration);
         skip.dataset.choiceSound = "cancel";
-        show(T.registerTitle, [line(T.registerHint, THEME.muted), grid(cards)], [skip]);
+        show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), grid(cards)], [skip]);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
         if (!ally) { show(T.register, [], [back]); return; }
         const target = data.stock.find((entry) => entry.id === panel.target);
         if (target) {
-          show(T.register, [line(T.replace(monsterName(stockAlly(target)), monsterName(ally)), THEME.text)], [button(T.replaceYes, flow.replace), back]);
+          show(T.register, [line(T.replace(monsterName(fromStock(target)), monsterName(ally)), THEME.text)], [button(T.replaceYes, flow.replace), back]);
         } else {
-          const compare = createAllyCompare(ally, data.stock.map((entry) => stockAlly(entry)), tooltip, {
+          const compare = createAllyCompare(ally, data.stock.map((entry) => fromStock(entry)), tooltip, {
             decline: flow.skipRegistration, choose: flow.pickReplacement, skipLabel: T.skipRegister,
           });
           show(T.stockFull, [compare], [back]);
@@ -119,7 +120,7 @@ export function createExpeditionPanel(flow, tooltip, select) {
       } else if ("id" in panel) {
         const entry = data.stock.find((candidate) => candidate.id === panel.id);
         if (!entry) { show(T.stock, [], [back]); return; }
-        const ally = stockAlly(entry);
+        const ally = fromStock(entry);
         if (panel.kind === "class") {
           show(T.depart, pickRows({ allies: [ally] }, { kind: "class", who: ally.id }, (i) => {
             if (i !== null && CLASSES[i]) flow.depart(CLASSES[i].id);

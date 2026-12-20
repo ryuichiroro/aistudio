@@ -12,6 +12,8 @@ import { allyPower } from "./effective.js";
 import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
+import { nextAllyPick, trimSkills } from "./ally-class.js";
+import { expForNext } from "./progress.js";
 import { ivTotal } from "./stats.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -141,32 +143,34 @@ export function releaseStock(data, id) {
 }
 
 /**
- * ストックから Lv1 の仲間を作る。カードのプレビューと冒険で初期スキルをそろえる。
- * @param {StockEntry} entry @param {number} [id] @param {import("@kit/grid").Point} [position]
+ * ストックから連れて行く Lv の仲間を作る。カードのプレビューと冒険で初期スキルをそろえる。途中の Lv から始めるときは、そこまでの経験値を持ち、3 つ目からのスキルはあとで選ぶ（GD 194 章）。
+ * @param {StockEntry} entry @param {number} [id] @param {import("@kit/grid").Point} [position] @param {number} [level] 始まる Lv
  * @returns {Ally}
  */
-export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }) {
-  const level = EXPEDITIONS.startLevel;
+export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }, level = EXPEDITIONS.startLevel) {
   const ally = allyFromOffer({ nextId: id }, { ...entry, ...position, level, skills: initialSkills(createRng(entry.id), entry.species, level) });
-  return { ...ally, stockId: entry.id, joinedIvs: { ...entry.ivs } };
+  trimSkills(ally);
+  return { ...ally, exp: expForNext(level - 1), stockId: entry.id, joinedIvs: { ...entry.ivs } };
 }
 
 /**
  * 出発前の冒険に、ストックの仲間を 1 体加えた state。加えられなければ同じ state。
  * @param {GameState} state @param {StockEntry} entry @param {ClassId} role
  * @param {number} [slots] ストックから連れて行ける数
+ * @param {number} [level] 始まる Lv
  * @returns {GameState}
  */
-export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlots) {
+export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlots, level = EXPEDITIONS.startLevel) {
   const mates = state.allies.filter((ally) => ally.stockId !== undefined);
   if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || mates.length >= slots || mates.some((ally) => ally.stockId === entry.id)) return state;
   const position = freeCellNear(state, state.player);
   if (!position || !classById(role)) return state;
-  const ally = stockAlly(entry, state.nextId, position);
+  const ally = stockAlly(entry, state.nextId, position, level);
   ally.role = role;
   ally.hp = allyPower(ally).hp;
   const result = { ...state, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };
   pushLog(result, MESSAGES.recruitJoin(monsterName(ally)));
+  if (ally.picks) nextAllyPick(result);
   return result;
 }
 

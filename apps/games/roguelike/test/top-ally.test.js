@@ -17,7 +17,7 @@ import { fromAscii } from "./helpers.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
 const LOG = "実績『至高の相棒』を達成！ ストックから2体連れて行けるようになった";
-const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0 };
+const none = { cleared: false, topAlly: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const SS = { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 };
 const S = { ...SS, luk: 14 };
 assert.deepEqual([rankOf(SS), rankOf(S)], ["SS", "S"]);

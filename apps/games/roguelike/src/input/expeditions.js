@@ -28,9 +28,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number }} options slots はストックから連れて行ける数、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number }} options slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -75,7 +75,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   }
 
   const flow = {
-    view: () => ({ panel, data, party, slots: slots(), dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
+    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
@@ -176,7 +176,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       const started = begin((fresh) => {
         let next = intoDungeon(fresh, dungeon);
         for (const mate of team) {
-          const moved = startWithStock(next, mate.entry, mate.role, slots());
+          const moved = startWithStock(next, mate.entry, mate.role, slots(), stockLevel());
           if (moved === next) return null;
           next = moved;
         }
