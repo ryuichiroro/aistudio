@@ -60,7 +60,7 @@ export const BOSSES = Object.freeze([
     line: "風の通り道に立つな。……と、言っておいてやろう",
     awaken: "nagihara2", carpet: BLUE_CARPET,
   }),
-  // かわいい: 嵐で羽根が全部抜け、まんまるの綿毛に。怒って風をやたらに吹かせるが、押す力は弱い
+  // 氷と炎の四枚翼に金の冠。怒って風をやたらに吹かせるが、押す力は弱い
   Object.freeze({
     species: "nagihara2", style: "gale", song: "galeSongRise", element: "thunder", interval: 2, range: 6, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 3, push: 3, lead: 3, stormPower: 2, stun: 4,
     line: "み、見たな……！ もう許さないんだからな！", carpet: BLUE_CARPET,

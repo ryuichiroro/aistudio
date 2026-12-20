@@ -64,7 +64,7 @@ const FUSION = Object.freeze([
   "................k...............",
 ]);
 
-// 第二形態は本番の綿雲王ヴィンナギ（64×64）と同じ絵。記号と色はこのパレットにそろえてある
+// 第二形態は本番の氷炎王ヴィンナギ（64×64）と同じ絵。記号と色はこのパレットにそろえてある
 const FUSION_FINE = NAGIHARA2_SPRITE.frames[0];
 
 /** @type {readonly (import("@kit/pixel").Pixmap)[]} */

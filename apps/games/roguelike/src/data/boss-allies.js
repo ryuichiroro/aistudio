@@ -26,7 +26,7 @@ export const BOSS_ALLY_SPECIES = Object.freeze([
   ally("ooguro", "鋼殻王グロガネス", "insect", [44, 15, 12, 5, 3], [5.4, 2.4, 1.8, 0.5, 0.4], "carapace1"),
   ally("ooguro2", "緋翅王グロガネス", "insect", [45, 16, 12, 6, 3], [5.4, 2.5, 1.8, 0.6, 0.4], "carapace2"),
   ally("nagihara", "嵐翼王ヴィンナギ", "bird", [35, 16, 8, 7, 4], [4.2, 2.6, 1.2, 0.7, 0.5], "windread1"),
-  ally("nagihara2", "綿雲王ヴィンナギ", "bird", [40, 17, 8, 7, 4], [4.8, 2.8, 1.2, 0.7, 0.5], "windread2"),
+  ally("nagihara2", "氷炎王ヴィンナギ", "bird", [40, 17, 8, 7, 4], [4.8, 2.8, 1.2, 0.7, 0.5], "windread2"),
   ally("mayunonushi", "繭冠王マユラギア", "insect", [46, 12, 13, 4, 4], [5.7, 2.1, 1.8, 0.4, 0.5], "cocoon1"),
   ally("mayunonushi2", "羽化マユラギア", "insect", [46, 13, 13, 5, 4], [5.7, 2.3, 1.8, 0.5, 0.5], "cocoon2"),
   ally("mayuqueen", "女王マユラギア", "insect", [49, 14, 14, 5, 4], [6.1, 2.5, 1.9, 0.5, 0.5], "cocoon3"),
