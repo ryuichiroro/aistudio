@@ -84,6 +84,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
       element.dataset.view = panel?.kind ?? "";
       pick = null;
       if (!panel) return;
+      const stockTitle = T.stockCount(data.stock.length, EXPEDITIONS.stockLimit);
       const closeButton = () => {
         const b = button(TEXT.sheetClose, flow.close);
         b.dataset.choiceSound = "cancel";
@@ -109,8 +110,8 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         const cards = shown.map((entry) => createMonsterCard(fromStock(entry), tooltip, {
           compact: true, action: button(selecting ? T.pickAlly : T.seeAlly, () => selecting ? flow.pickDeparture(entry.id) : flow.inspect(entry.id)),
         }));
-        show(selecting ? T.depart : T.stock, [line(T.stockCount(data.stock.length, EXPEDITIONS.stockLimit), THEME.accent),
-          ...(selecting ? [line(T.departHint(slots), THEME.muted)] : []),
+        show(selecting ? T.depart : stockTitle, [
+          ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
           ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(fromStock(p.entry))).join("・"), slots - party.length), THEME.text)] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [button(party.length ? T.departReady : T.departAlone, () => flow.depart()), back] : [back]);
       } else if (panel.kind === "register") {
@@ -139,7 +140,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         }
       } else if ("id" in panel) {
         const entry = data.stock.find((candidate) => candidate.id === panel.id);
-        if (!entry) { show(T.stock, [], [back]); return; }
+        if (!entry) { show(stockTitle, [], [back]); return; }
         const ally = fromStock(entry);
         if (panel.kind === "class") {
           show(T.depart, pickRows({ allies: [ally] }, { kind: "class", who: ally.id }, (i) => {
@@ -150,7 +151,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
           question.style.whiteSpace = "pre-line";
           show(TEXT.sheetFarewell, [question], [button(TEXT.farewellYes, flow.farewell), back]);
         } else {
-          show(T.stock, [createMonsterCard(ally, tooltip, { big: true })], [...(canManage ? [button(TEXT.sheetFarewell, flow.askFarewell)] : []), back]);
+          show(stockTitle, [createMonsterCard(ally, tooltip, { big: true })], [...(canManage ? [button(TEXT.sheetFarewell, flow.askFarewell)] : []), back]);
         }
       }
     },

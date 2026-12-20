@@ -1,6 +1,7 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { COLOR } from "@kit/styles";
 import { LEVEL, RECRUIT } from "./rules.js";
+import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /**
  * @typedef {object} Achievement
@@ -48,7 +49,7 @@ export const ACHIEVEMENTS = Object.freeze([
   }),
   Object.freeze({
     id: "topTeam", name: "至高の絆", note: "個体値ランク SS の仲間だけで隊を組んだ証。", condition: `冒険中、仲間${RECRUIT.maxAllies}体が同時に個体値ランク SS になる`, when: "topTeam", departSlots: 2,
-    log: "実績『至高の絆』を達成！ ストックから2体連れて行けるようになった",
+    log: RETURNED_ALLY_TEXT.topTeamLog,
   }),
   Object.freeze({
     id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
@@ -74,7 +75,7 @@ export const ACHIEVEMENTS = Object.freeze([
   }),
   Object.freeze({
     id: "allyMax", name: "育ての親", note: "仲間を最後まで育て上げた証。", condition: `仲間が Lv${LEVEL.maxLevel} になる`, when: "allyMax", stockLevel: RAISED_START,
-    log: `実績『育ての親』を達成！ ストックの仲間が Lv${RAISED_START} から始まるようになった`,
+    log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
 ]);
 
@@ -99,12 +100,10 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   perk: (text) => `・${text}`,
   /** @param {string} name @param {string} note ダンジョンの説明 */
   dungeon: (name, note) => `${name}（冒険を始めるときに選べる）: ${note}`,
-  /** @param {number} slots */
-  departSlots: (slots) => `出発時にストックから${slots}体連れて行ける`,
+  departSlots: RETURNED_ALLY_TEXT.departSlots,
   /** @param {number} up */
   fuseUp: (up) => `合成の極意（合成するときの＋の上がり幅が ${up} 増える）`,
-  /** @param {number} level */
-  stockLevel: (level) => `持ち帰った仲間（ストック）が Lv${level} から始まる`,
+  stockLevel: RETURNED_ALLY_TEXT.stockLevel,
   /** @param {string} text */
   condition: (text) => `条件: ${text}`,
 });

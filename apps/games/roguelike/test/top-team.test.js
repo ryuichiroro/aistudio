@@ -19,7 +19,7 @@ import { fromAscii } from "./helpers.js";
 const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
 const SS = { hp: 15, atk: 15, def: 15, spd: 15, luk: 15 };
 const S = { ...SS, luk: 14 };
-const LOG = "実績『至高の絆』を達成！ ストックから2体連れて行けるようになった";
+const LOG = "実績『至高の絆』を達成！ 出発時に選べる仲間が2体に増えた";
 const RATE = ACHIEVEMENTS.find((a) => a.id === "topAlly")?.allyRate ?? 0;
 
 /** @param {unknown} [raw] 最初から入っている保存データ */
@@ -131,6 +131,6 @@ test("前の版の保存: 至高の相棒は極意ありで残り、2 体の枠�
 
 test("実績画面: 至高の絆は達成後だけ解放内容を出す", () => {
   const row = (/** @type {string[]} */ done) => JSON.stringify(achievementRows(done).find((r) => r.id === "topTeam"));
-  assert.ok(row(["topTeam"]).includes("2体連れて行ける"));
+  assert.ok(row(["topTeam"]).includes("出発時に連れて帰った仲間から2体選べる"));
   assert.ok(row([]).includes("3体が同時に") && !row([]).includes("2体"));
 });

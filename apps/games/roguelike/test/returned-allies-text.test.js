@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ACHIEVEMENTS, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
+import { BOSS_RECRUIT_TEXT } from "../src/data/boss-recruit.js";
+import { CHANGELOG } from "../src/data/changelog.js";
+import { EXPEDITION_TEXT as T } from "../src/data/expeditions.js";
+import { GUIDE_PAGES } from "../src/data/guide.js";
+import { adventureLogText } from "../src/data/strings.ja.js";
+
+test("仲間の画面や遊び方・実績・ログの表示文言に旧称が残らない", () => {
+  const previousLogs = [
+    "実績『至高の絆』を達成！ ストックから2体連れて行けるようになった",
+    "実績『育ての親』を達成！ ストックの仲間が Lv3 から始まるようになった",
+    "ネホリを、ストックに残す仲間の候補に加えた。",
+  ];
+  const text = [
+    T, T.stockCount(2, 10), T.registerHint(1), T.updateNote("HP 4 → 5"), T.replace("ネホリ", "ハリコロ"), T.departHint(2),
+    GUIDE_PAGES, BOSS_RECRUIT_TEXT, BOSS_RECRUIT_TEXT.accept("ネホリ"), ACHIEVEMENTS,
+    ACHIEVEMENT_TEXT.departSlots(2), ACHIEVEMENT_TEXT.stockLevel(3), CHANGELOG,
+    ...previousLogs.map(adventureLogText),
+  ];
+  assert.doesNotMatch(JSON.stringify(text), /ストック/u);
+  assert.equal(T.openStock, "仲間");
+  assert.equal(T.stockCount(2, 10), "連れて帰った仲間 2 / 10 体");
+});

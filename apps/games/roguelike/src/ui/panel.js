@@ -2,6 +2,7 @@
 import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
+import { adventureLogText } from "../data/strings.ja.js";
 import { setKeyText } from "./key-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -88,12 +89,13 @@ export function createPanel(parts) {
       setKeyText(buttons[0].b, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       setKeyText(buttons[1].b, TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies));
       buttons[2].b.textContent = PANEL_TEXT.logTitle;
-      const text = state.log.join("\n");
+      const lines = state.log.map(adventureLogText);
+      const text = lines.join("\n");
       if (text === shownLog) return;
       shownLog = text;
       log.textContent = text;
       log.scrollTop = log.scrollHeight;
-      latest.textContent = state.log.slice(-PANEL.overlayLines).join("\n");
+      latest.textContent = lines.slice(-PANEL.overlayLines).join("\n");
     },
   };
 }

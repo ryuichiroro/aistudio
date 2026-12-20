@@ -1,4 +1,5 @@
 // 大ボスを倒したときの勧誘（GD 184 章）。確率・回数・形態の重みは仮の値。仲間用の種族は boss-allies.js。
+import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /**
  * bossRecruitChance 仲間になりたがる確率（捕獲率を上げるパッシブ・アイテム・クラスは効かない）、bossRecruitMaxPerRun 1 回の冒険での申し出の上限、
@@ -17,9 +18,8 @@ export const BOSS_RECRUIT = Object.freeze({
 export const BOSS_RECRUIT_TEXT = Object.freeze({
   /** @param {string} name */
   offer: (name) => `${name}はあなたの力を認め、次の旅に加わりたがっている`,
-  note: "今の隊には入らず、ストックに残す仲間の候補に加わる",
-  /** @param {string} name */
-  accept: (name) => `${name}を、ストックに残す仲間の候補に加えた。`,
+  note: RETURNED_ALLY_TEXT.bossNote,
+  accept: RETURNED_ALLY_TEXT.bossAccept,
   /** @param {string} name */
   decline: (name) => `${name}は静かに去っていった。`,
 });

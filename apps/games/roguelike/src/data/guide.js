@@ -1,6 +1,7 @@
 // 遊び方の画面（GD 49 章）の文言。章を足すときは GUIDE_PAGES に 1 件足す。{…} はキーの案内（GD 37.1）。
 import { EAT_ALLY, FLOORS, RECRUIT } from "./rules.js";
 import { FUSE } from "./fuse.js";
+import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /** 見たかどうかの保存先（初回だけ自動で開く） */
 export const GUIDE_STORE = Object.freeze({ key: "aistudio.roguelike.guide", version: 1 });
@@ -35,7 +36,8 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
     title: "仲間",
     items: [
       ["増やす", `倒した敵が仲間になりたがることがある。連れて行けるのは ${RECRUIT.maxAllies} 体まで`],
-      ["大物", "赤いオーラで 4 マスの大きさの敵は、中ボス・ボス・ぬし。通路までは追ってこない。中ボスとぬしは、倒すと仲間になることがある。大ボスも、まれにストックに残す仲間の候補になる"],
+      ["大物", RETURNED_ALLY_TEXT.guideBoss],
+      [RETURNED_ALLY_TEXT.guideTitle, RETURNED_ALLY_TEXT.guideReturned],
       ["特別な仲間", "色違い・ぬし・中ボスは、仲間になると同じ Lv のふつうの仲間より HP・攻撃・防御が高い。とくに HP が多く、倒れにくい"],
       ["ぬし", "とても強いが、倒すと必ず「ぬしの装備」を落とす。系統ごとに 1 つずつ、8 種類ある"],
       ["強さ", "同じ種族でも個体ごとに素質が違い、SS〜D のランクで分かる。金色のオーラは S ランク以上のしるし。SS は個体値がすべて最大で、金色の炎と足元の金の輪をまとう"],
