@@ -9,194 +9,204 @@ const dawn = { r: "#713b68", R: "#c75978", f: "#ff997e", z: "#bc91bb" };
 
 /** @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
 export const LEGEND_SPRITES = Object.freeze({
-  // 冠をかぶって座る白獅子。葉の輪から耳と鬣が張り出る。
-  gekkeishishi: mirrored({ ...gold, ...leaf }, { g: "#ada97b", G: "#fff0aa", e: "#d7e4a3" }, `
+  // 月桂冠を頂く白獅子。金の鬣が顔を放射状に囲む。
+  gekkeishishi: mirrored({ ...gold, ...leaf, x: "#2a2030" },
+    { g: "#8a7fc0", G: "#d8ccff", e: "#e7dc8c", a: "#a08a3c" }, `
     ........
-    .....kg.
-    ...kgkk.
-    ..kgkk.g
-    ..kgkggg
-    .kwkkgkw
-    kwsswwww
-    kwsskwkw
-    kwswwwwk
-    .kswwwwk
-    .ksswwkk
-    .ksswwws
-    ..kwwssw
-    .kswwkww
-    .kwwskww
+    ....ka.k
+    ..kkaeka
+    .kgkeaae
+    .kGgkkee
+    kgGgwwwG
+    kGgwwwww
+    kgGwgxww
+    kGgwwwww
+    kgGgwwsk
+    .kGgwwsk
+    .kkgGwss
+    ..kwkGgG
+    ..kwwkgG
+    .kwwskkg
+    .kkkkkkk
+  `, 10),
+  // 大きな日輪を背負い、両翼を掲げる白い鳥。
+  taiyouba: mirrored({ ...gold, x: "#3a2434" },
+    { g: "#bd5f3f", G: "#ffbd6c", s: "#b8ccdc" }, `
+    .......g
+    ..g...kk
+    ...g.kGG
+    ....kGgg
+    g..kGgkk
+    .k.kgkww
+    kwkkgkxw
+    kwwkgkwG
+    kwswkkwg
+    .kwswkww
+    .kswwwww
+    ..kswwsw
+    ...kkwws
+    ....kGkw
+    ...kGkkg
+    ....k..k
+  `, 11),
+  // 金の冠をかぶった白い海馬。波のたてがみと、渦を巻く魚の尾を持つ。
+  uminouma: posed({ ...gold, ...water, x: "#123c4c" },
+    { e: "#a7a0e8", c: "#605eb5", x: "#2c2860" }, `
+    .....G.G........
+    ....kGgGk.......
+    ....kwwwkee.....
+    ...kwwwwkcee....
+    ..kwwxwwkecek...
+    .kwwwwwwwkcek...
+    .kswkkwwwkeck...
+    ..kk.kwwwkcek...
+    ....kswwwwkk.kk.
+    ..kkwwwwwwwkkeek
+    .kwwkswwwwekkcek
+    .kkk.kwwweckkck.
+    ...kkkkeeccekck.
+    ..kwwkkkceecck..
+    ..kkk...kkkkk...
+    ................
+  `, { 2: "....kwwwkke.....", 3: "...kwwwwkece....", 4: "..kwwxwwkcek....", 5: ".kwwwwwwwkeck...", 6: ".kswkkwwwkcek...", 7: "..kk.kwwwkeck..." }),
+  // 渦巻の柱頭と縦溝を持つ神殿の柱。溝の影で金の目が光り、拳を下げる。
+  dairiseki: mirrored({ ...gold, x: "#3a3040" },
+    { g: "#5c7eba", G: "#a8d8ff", s: "#9b9dbe" }, `
+    ........
+    .kkkkkkk
+    kwwGGGGG
+    kwkkwwww
+    kwgkwsss
+    .kkkkkkk
+    ...kwsws
+    ...kwxGx
+    ...kwsws
+    .kkkwsws
+    kwskwsws
+    kwskwsgG
+    .kkkwsws
+    ..kGGggg
+    .kwwwwss
+    .kkkkkkk
+  `, 8),
+  // 銀葉と紫の実の冠を茂らせ、白い衣をまとった小さな精。
+  olivemori: mirrored({ ...gold, ...leaf, c: "#8a5ab0", x: "#33402c" },
+    { e: "#f0c67e", a: "#a87848", c: "#b03c58" }, `
+    ...ke.ke
+    ..keakea
+    .keakcke
+    keakeaae
+    .kakaaea
+    keeakggg
+    .kkkwwwG
+    ...kwwww
+    ...kwxww
+    ...kwwws
+    ..kkkwww
+    .kwwkGGG
+    .kwkwwsw
+    ..kkwsww
+    ..kwwsws
     ..kkkkkk
-  `, 0, { 8: "kwswwswk" }),
-  // 細い日輪を背負って急降下する白い鳥。
-  taiyouba: mirrored(gold, { g: "#bd6f3f", G: "#ffbd6c", s: "#b8ccdc" }, `
-    ......g.
-    ...g..g.
-    ....gkgg
-    ..g.kGg.
-    ...kg...
-    .k.kg...
-    .kwkg.wk
-    kwskgkww
-    .kwswkwk
-    ..kwskww
-    ...kwkkg
-    ....ksww
-    .....kwk
-    ......kw
-    ......ks
-    ........
-  `, 0, { 8: ".kwswkww", 9: "..kwskwk" }),
-  // 波のたてがみと渦尾を持つ、水から跳ね上がる海馬。
-  uminouma: posed({ ...gold, ...water }, { e: "#a7a0e8", c: "#605eb5", a: "#413c83" }, `
-    ................
-    .......k...kwk..
-    ......kek.keeck.
-    .....kwskkecwk..
-    ....kwkwwkeck...
-    ....kwwwweecwk..
-    ...kwwksweceek..
-    ....kkkkwseck...
-    .......kwscwk...
-    ..kek..kwsck....
-    .kecwk.kweck....
-    ..kwcekkeecwk...
-    ...keweecccwk...
-    ....kkkwwwwkk...
-    .......kkkk.....
-    ................
-  `, { 1: ".......k....k...", 3: ".....kwskkeeck.." }),
-  // 渦巻飾りの柱頭と段のある台座。大きな拳と脚で歩く。
-  dairiseki: mirrored(gold, { g: "#8c9eba", G: "#d7ebff", s: "#9b9dbe" }, `
-    ........
-    ...kkkkk
-    ..kwGgww
-    ..kwksgs
-    ...ksksw
-    ....kwws
-    ....ksww
-    ..kkksww
-    .kwskwsw
-    kwsskwsw
-    kwkkkssw
-    .kkswwwg
-    ..kwGgss
-    ..kkkkkk
-    ..kwwk..
-    ..kkkk..
-  `, 0, { 14: "..kswk.." }),
-  // 枝を横に担いだ小さな精。銀葉の隙間に紫の果実。
-  olivemori: posed({ ...gold, ...leaf }, { e: "#e1b671", a: "#8d7157", c: "#6a325c" }, `
-    .....ke.........
-    ....kee..ke.....
-    ..k.kca.kee.....
-    .kek.kakkca.ke..
-    ..keakakakkkewk.
-    ...kkagagakeck..
-    ...kggagakkkk...
-    ..kwkkaggk......
-    .kwkswkgggk.....
-    .kwwskkswwk.....
-    ..kwwwwsskwk....
-    ...kswskwwsk....
-    ...kcewweck.....
-    ..kwkkcekwsk....
-    ..kk..kk.kk.....
-    ................
-  `, { 2: "..k.kca.kee..e..", 10: "..kwwswsskwk...." }),
-  // 横に広がった腕、縦の金弦、歯車の共鳴胴。
-  tategoto: mirrored({ ...gold, W: "#fffdf5", b: "#473b70" }, { g: "#9b67a4", G: "#efbef0", b: "#343b67" }, `
+  `, 4),
+  // 渦を巻く金の腕に弦を張った竪琴。白い共鳴胴が顔になる。
+  tategoto: mirrored({ ...gold, x: "#473b70" },
+    { g: "#9b67a4", G: "#efbef0", x: "#343b67" }, `
+    ..kkk...
+    .kGGgk..
+    .kGkGk..
+    .kgkkkkk
+    ..kGkggG
+    ..kGkkkk
+    .kGgk.G.
+    .kGk..G.
+    .kGk..G.
+    .kGgk.G.
+    ..kGgkkk
+    .kwwwwww
+    .kwwxwww
+    .kswwwgg
+    ..kkssss
+    ..kGkkkk
+  `, 8),
+  // 額に金の紋、大きな金の目。閉じた翼に星を散らした夜の梟。
+  yorunofukuro: mirrored({ ...gold, ...night, x: "#1a1430" },
+    { b: "#1e3d48", B: "#335c74", z: "#6eacc4" }, `
     ........
     ..kk....
-    .kGgk...
-    .kwwk...
-    ..kwg...
-    ..ksgwG.
-    ..ksgwG.
-    ...kwgG.
-    ...ksggw
-    ...kGgww
-    ..kswkbw
-    ..kwskgg
-    ..ksGGww
-    ...kkgkk
-    ...kck..
-    ...kk...
-  `, 0, { 11: "..kwskgW" }),
-  // 羽根に金色の星を散らした、翼を広げる夜の梟。
-  yorunofukuro: mirrored({ ...gold, ...night }, { b: "#1e3d48", B: "#335c74", z: "#6eacc4" }, `
-    ........
+    ..kBkkkk
+    ..kBBbbG
+    .kBkkkbG
+    .kkGGGkb
+    .kkGxGkg
+    kBkGGGkg
+    kBbBkkkk
+    kzbBbwws
+    kBGbbwsw
+    kbBbbsww
+    kbbGbkws
+    .kbbbkkw
+    ..kkkkgk
+    .....kkk
+  `, 11),
+  // 金の縁取りがある夜空色の石碑。上に星座、下に光る目を刻む。
+  hoshinoishi: posed({ ...gold, ...night },
+    { b: "#392036", B: "#663754" }, `
+    ................
+    .....kkkkkk.....
+    ...kkGGggggkk...
+    ..kGgkkkkkkggk..
+    ..kGkbbBBbbkgk..
+    .kGkbWbBBbbbkgk.
+    .kGkbgbbbbWbkgk.
+    .kGkbbgbbgbbkgk.
+    .kGkbbbWgbbbkgk.
+    .kGkbbbbbbbbkgk.
+    .kGkbWWbbWWbkgk.
+    .kGkbWWbbWWbkgk.
+    .kGkbbbbbbbbkgk.
+    kwwwwwsssssssssk
+    kwsskkkkkkkksssk
+    .kkk........kkk.
+  `, { 5: ".kGkbGbBBbbbkgk.", 6: ".kGkbgbbbbGbkgk.", 8: ".kGkbbbGgbbbkgk.", 10: ".kGkbbbbbbbbkgk." }),
+  // 三つ首の黒い番犬。金の目を光らせ、胸に門の鍵を下げる。
+  mefunoinu: mirrored({ ...gold, ...night, b: "#352d55", B: "#6a5c9e" },
+    { b: "#23394c", B: "#4d7690", g: "#5f9fa7", G: "#b7f6f3" }, `
     .....k..
-    .....kbk
-    ....kbBw
-    ....ksww
-    ....kwkk
-    ...kkwbG
-    .kkBbkww
-    kbbWbBkg
-    kbbzbBww
-    .kBbbzsk
-    .kbzgbsw
-    ..kkbBks
-    ....kkkw
-    ......kg
-    ......kk
-  `, 0, { 6: "...kkwsw", 11: ".kbzbgsw" }),
-  // 夜空色の石板に三角形の星座。白い破断面が光る。
-  hoshinoishi: posed({ ...gold, ...night }, { b: "#392036", B: "#663754", z: "#a2567c" }, `
-    ................
-    .......kkk......
-    ......kwsskk....
-    ....kkwBbwskk...
-    ...kwbBbzbbssk..
-    ..kwBbGbzbbbssk.
-    ..kwBgBbzbbwbsk.
-    ..kwGbbbgGbbbsk.
-    ..ksBgBgBzGsskk.
-    ..ksbBGbbbwwsk..
-    ...kswwsswssk...
-    ...kkgssssgkk...
-    ..kssk.kkskssk..
-    ..kkkk...kkkk...
-    ................
-    ................
-  `, { 4: "...kwbBbWbbssk..", 7: "..kwGbbbgWbbbsk." }),
-  // 青銅の鍵を提げた黒い番犬。胸を低く、耳を立てた横向き。
-  mefunoinu: posed({ ...gold, ...night }, { b: "#23394c", B: "#425c77", g: "#799fa7", G: "#b7f6f3" }, `
-    ................
-    ...........kk...
-    ..........kBkk..
-    .........kBBkbk.
-    .........kbBBbk.
-    ..kk...kkBbBbGk.
-    .kBbk.kkBbBBbbkk
-    ..kbkkBBbBbkbbbk
-    ...kBBbBbBbkkkk.
-    ...kbBbBbbckgk..
-    ...kbbbBbk.kGk..
-    ...kbkBbk..kgGk.
-    ...kk.kBk...kk..
-    .....kbk........
-    .....kk.........
-    ................
-  `, { 5: "..kk...kkBbBbbk.", 13: "......kk........" }),
-  // 金冠をかぶった悪魔。上に開いた羽根から朝焼けの色が落ちる。
-  akatsukiten: mirrored({ ...gold, ...dawn }, { r: "#363f78", R: "#646db6", f: "#9ba7eb" }, `
-    ........
-    .......k
-    k.....kg
-    kr.k..kG
-    krkrk.gg
-    .krrkwkw
-    .kRfkwkk
-    ..kRfkww
-    .kfRrkws
-    ..kfrrkw
-    ..kfrRkw
-    ...krrks
-    ....kkkz
-    .....krk
-    .....k.g
-    ........
-  `, 0, { 7: "..kRfksw", 13: ".....kRk" }),
+    .....kk.
+    .kk..kBk
+    .kBk.kBB
+    .kBBkkbB
+    kbBBkbGb
+    kGbGkbbb
+    kbbbkbbB
+    kkbkkkbk
+    .kkbbkww
+    ..kBbbkk
+    ..kBbbgg
+    ..kbBbkG
+    ..kbbkkG
+    .kBbbkkg
+    .kkkkkkk
+  `, 10),
+  // 割れて傾いた光輪と金の冠。黒い翼は内側だけ朝焼け色に燃え、羽根が落ちる。頬に火の涙。
+  akatsukiten: posed({ ...gold, ...dawn, x: "#3c2450" },
+    { r: "#363f78", R: "#646db6", f: "#9ba7eb", z: "#c8e0ff", x: "#1e2450" }, `
+    .....GGGg.......
+    ....G....g..g...
+    .kk..GkkkkG..kk.
+    kxxk.kGgGgk.kxxk
+    kxrkkzzzwzzkkrxk
+    kxrRkzzwwwzkRrxk
+    kxrRkzxwwxzkRrxk
+    kxrRkzfwwwzkRrxk
+    kxrRfkswwskfRrxk
+    kxrRfkxGGxkfRrxk
+    kxkRfkxrrxkfRkxk
+    .k.kfkxRrxkfk.k.
+    ...kfkxrRxkfk...
+    ....kkxRrxkk....
+    ..z...kffk......
+    .......kk....z..
+  `, { 1: "....G.......g...", 14: "......kffk......", 15: "..z....kk...z..." }),
 });
