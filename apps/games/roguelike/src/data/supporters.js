@@ -58,6 +58,11 @@ export const SUPPORT_LEARNSETS = {
   hanakanmuri: { learn: [{ id: "rally", level: 2 }, { id: "wiltsong", level: 5 }, { id: "nightdance", level: 7 }] },
   hoshikuzu: { learn: [{ id: "soothe", level: 2 }, { id: "silverward", level: 5 }, { id: "sunsong", level: 7 }] },
   omochabako: { learn: [{ id: "rally", level: 2 }, { id: "repair", level: 5 }, { id: "stonewall", level: 7 }] },
+  yakusokumaga: { learn: [{ id: "silverward", level: 2 }, { id: "frayweave", level: 5 }, { id: "stonewall", level: 7 }] },
+  usonakimaga: { learn: [{ id: "wiltsong", level: 2 }, { id: "braveflute", level: 5 }, { id: "frayweave", level: 7 }] },
+  fuusenkarakuri: { learn: [{ id: "repair", level: 2 }, { id: "braveflute", level: 5 }, { id: "silverward", level: 7 }] },
+  sunadokeiwa: { learn: [{ id: "soothe", level: 2 }, { id: "stonewall", level: 5 }, { id: "sunsong", level: 7 }] },
+  bonsaimori: { learn: [{ id: "soothe", level: 2 }, { id: "clearwater", level: 5 }, { id: "stonewall", level: 7 }] },
 };
 
 /** スキルの id → 属性 @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */

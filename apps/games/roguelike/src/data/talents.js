@@ -1,6 +1,6 @@
-// 特性（GD 86 章）: 種族が生まれつき持つ、いつも働く力。敵のときも仲間のときも同じ。種族の talent に id を書く。
+// 特性（GD 86 章）: 種族が生まれつき持つ力。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure" | "formationHeal" | "formationCheer" | "formationLight" | "formationGather"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure" | "formationHeal" | "formationCheer" | "formationLight" | "formationGather" | "magnetPull" | "rootRest"} TalentId */
 /** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
 
 /** @param {number} n */
@@ -9,6 +9,9 @@ const pct = (n) => `${Math.round(n * 100)}%`;
 export const FORMATION_TAUNT = 1.5;
 const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15, fang: 0.2, veil: 1.5, shade: 2, lure: 1, heal: 1, cheer: 0.15, light: 1, gather: 1 });
 export const FORMATION_HEAL_INTERVAL = 6;
+export const ROOT_REST_INTERVAL = 6;
+const MAGNET_PULL = 1;
+const ROOT_REST_HEAL = 1;
 /** 通路に残す糸の持続時間と、踏んだ敵を止める時間（設置・発動ターンを含む）。 */
 export const FORMATION_WEB = Object.freeze({ turns: 4, bind: 2 });
 /** @param {number} amount */
@@ -51,6 +54,8 @@ export const TALENTS = Object.freeze({
   formationCheer: Object.freeze({ name: "まんなかの応援", amount: FORMATION.cheer, desc: `並びの真ん中にいると、手が届く前後の仲間が攻撃と攻撃スキルで与えるダメージが ${pct(FORMATION.cheer)} 増える` }),
   formationLight: Object.freeze({ name: "先導の星明かり", amount: FORMATION.light, desc: `並びの先頭で主人公の隣にいると、暗闇を使う大ボスの部屋で主人公の視界が ${FORMATION.light} マス広がる` }),
   formationGather: Object.freeze({ name: "先頭の拾い手", amount: FORMATION.gather, desc: `並びの先頭で主人公の隣にいると、自動で拾う移動で足元に道具がないとき、主人公の隣の床から道具を拾う（${FORMATION.gather} か所まで）` }),
+  magnetPull: Object.freeze({ name: "磁鉄の引力", amount: MAGNET_PULL, desc: `仲間になっていると、飛び道具のスキルが当たった機械系の敵を ${MAGNET_PULL} マス引き寄せる。引き寄せ技なら距離が ${MAGNET_PULL} マス伸びる。中ボス・大ボスは動かない` }),
+  rootRest: Object.freeze({ name: "根ざしの休息", amount: ROOT_REST_HEAL, desc: `仲間になっていると、${ROOT_REST_INTERVAL} ターンごとに、ターンの初めと終わりが同じマスなら手が届く味方の HP を ${ROOT_REST_HEAL} 回復する` }),
 });
 
 export const TALENT_TEXT = Object.freeze({

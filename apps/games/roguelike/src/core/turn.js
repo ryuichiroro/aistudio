@@ -107,7 +107,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") tickVinnagiTerrain(draft);
   draft.turn += 1;
   tickRetreat(draft);
-  if (draft.status === "playing") tickSurvival(draft);
+  if (draft.status === "playing") tickSurvival(draft, state.allies);
   if (draft.status === "playing") tickPoison(draft, rng);
   if (formInterrupted(draft)) return finishTurn(draft, state, rng);
   if (draft.status === "playing") tickStatus(draft);

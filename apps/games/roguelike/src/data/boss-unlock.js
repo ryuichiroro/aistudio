@@ -69,6 +69,26 @@ export const BOSS_UNLOCK_SPECIES = Object.freeze([
     base: { hp: 15, atk: 8, def: 4, spd: 7, luk: 5 }, growth: { hp: 2.7, atk: 1.4, def: 0.8, spd: 0.7, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
   unlocked(3, { id: "milkneko", name: "ミルクネコ", lineage: "beast", talent: "formationFang",
     base: { hp: 14, atk: 8, def: 4, spd: 8, luk: 5 }, growth: { hp: 2.6, atk: 1.4, def: 0.7, spd: 0.8, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "yakusokumaga", name: "ヤクソクマガ", lineage: "demon",
+    base: { hp: 16, atk: 5, def: 5, spd: 5, luk: 8 }, growth: { hp: 2.9, atk: 0.9, def: 0.9, spd: 0.5, luk: 0.7 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(4, { id: "sakasamaga", name: "サカサマガ", lineage: "demon", talent: "wrath",
+    base: { hp: 14, atk: 8, def: 4, spd: 7, luk: 5 }, growth: { hp: 2.6, atk: 1.4, def: 0.7, spd: 0.7, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "usonakimaga", name: "ウソナキマガ", lineage: "demon",
+    base: { hp: 15, atk: 5, def: 4, spd: 7, luk: 8 }, growth: { hp: 2.8, atk: 0.9, def: 0.7, spd: 0.6, luk: 0.7 }, recruitRate: 0.16, exp: 6 }),
+  unlocked(4, { id: "fuusenkarakuri", name: "フウセンカラクリ", lineage: "machine",
+    base: { hp: 14, atk: 5, def: 5, spd: 7, luk: 6 }, growth: { hp: 2.6, atk: 0.9, def: 0.8, spd: 0.7, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(4, { id: "jabaramori", name: "ジャバラモリ", lineage: "machine", talent: "mirror",
+    base: { hp: 18, atk: 5, def: 8, spd: 4, luk: 4 }, growth: { hp: 3.4, atk: 0.9, def: 1.4, spd: 0.4, luk: 0.4 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "jishakugoro", name: "ジシャクゴロ", lineage: "stone", talent: "magnetPull",
+    base: { hp: 19, atk: 6, def: 8, spd: 3, luk: 4 }, growth: { hp: 3.4, atk: 1.0, def: 1.4, spd: 0.3, luk: 0.4 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "sunadokeiwa", name: "スナドケイワ", lineage: "stone", trait: "sleeper",
+    base: { hp: 17, atk: 5, def: 6, spd: 4, luk: 7 }, growth: { hp: 3.0, atk: 0.9, def: 1.1, spd: 0.4, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(4, { id: "hanehiraki", name: "ハネヒラキ", lineage: "bird",
+    base: { hp: 14, atk: 8, def: 4, spd: 8, luk: 5 }, growth: { hp: 2.6, atk: 1.4, def: 0.7, spd: 0.8, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "kobumori", name: "コブモリ", lineage: "beast",
+    base: { hp: 20, atk: 5, def: 7, spd: 4, luk: 4 }, growth: { hp: 3.5, atk: 0.9, def: 1.3, spd: 0.4, luk: 0.4 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(4, { id: "bonsaimori", name: "ボンサイモリ", lineage: "plant", trait: "sleeper", talent: "rootRest",
+    base: { hp: 17, atk: 5, def: 6, spd: 4, luk: 7 }, growth: { hp: 3.1, atk: 0.9, def: 1.0, spd: 0.4, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
 ]);
 
 export const BOSS_UNLOCK_DESC = Object.freeze({
@@ -102,6 +122,16 @@ export const BOSS_UNLOCK_DESC = Object.freeze({
   omochabako: "まるいバネの手足で歩くおもちゃ箱。足元に転がる道具を見つけると、小さな手が先に伸びる。",
   chibitsuno: "角が小さな豆ほどしかない、すみれ色の悪魔。しっぽを巻いて力をため、列の後ろから跳ねる。",
   milkneko: "ミルク色のふさふさした毛の猫。列の最後で大きな尾を低く伏せ、前足で勢いよく打つ。",
+  yakusokumaga: "署名だらけの契約書を胴に巻く悪魔。破れた紙を一枚拾ってやると、頼んでもいないのに守りの約束を結ぶ。",
+  sakasamaga: "足を上にして浮かぶ悪魔。長い角が床に触れそうになると、尾をばねのように曲げて跳ねる。",
+  usonakimaga: "笑いの面と泣きの面を細い手に一枚ずつ持つ悪魔。泣き顔を差し出しながら、笑い顔の裏から相手をのぞく。",
+  fuusenkarakuri: "大きさの違う風船にぶら下がるからくり。風船が一つしぼむたび、小さな弁から空気を吹き足す。",
+  jabaramori: "斜めに曲がる蛇腹で頭と胴をつないだからくり。攻撃を受けるとひだを畳み、伸びる勢いで跳ね返す。",
+  jishakugoro: "赤と青の磁極がむき出しの磁鉄岩。くぼみに鉄くずをためており、歩くたびに小さく鳴る。",
+  sunadokeiwa: "割れた岩肌に砂時計の形のくぼみがある。岩が傾くたび、上のくぼみから下のくぼみへ砂が落ちる。",
+  hanehiraki: "扇のように開く尾羽を持つ孔雀。尾羽の目玉模様がそろうと、ひと振りで風を切る。",
+  kobumori: "背の瘤に水を貯めて運ぶラクダ獣。水の少ない階でも、冷たいしずくを分けてくれる。",
+  bonsaimori: "曲がった松と浅い鉢を背負う根の獣。根をたたんで休んでいると、鉢から湿った土の匂いがする。",
 });
 
 /** @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
@@ -130,6 +160,11 @@ export const BOSS_UNLOCK_LEARNSETS = {
   yukidarumo: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 5 }] },
   chibitsuno: { learn: [{ id: "pounce", level: 2 }, { id: "darkflame", level: 5 }] },
   milkneko: { learn: [{ id: "pounce", level: 2 }, { id: "tailwhip", level: 5 }] },
+  sakasamaga: { learn: [{ id: "tailwhip", level: 2 }, { id: "darkflame", level: 5 }] },
+  jabaramori: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 5 }] },
+  jishakugoro: { learn: [{ id: "glintshot", level: 2 }, { id: "shell", level: 5 }] },
+  hanehiraki: { learn: [{ id: "whirl", level: 4 }, { id: "windblade", level: 6 }] },
+  kobumori: { learn: [{ id: "shell", level: 2 }, { id: "clearwater", level: 5 }] },
 };
 
 /** @type {Record<string, import("./skills.js").Skill>} */
@@ -164,6 +199,16 @@ const NUSHI = {
   omochabako: { id: "nOmochabako", name: "おもちゃの行進", kind: "buff", buff: { atk: 1.2, def: 1.3 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 4 ターン 1.2 倍、防御を 1.3 倍にする。ぬし専用" },
   chibitsuno: { id: "nChibitsuno", name: "豆角の飛び込み", kind: "ranged", leap: true, range: 3, power: 1.7, cooldown: 6, desc: "3 マス先まで飛び込み、小さな角で突く（攻撃 ×1.7）。ぬし専用" },
   milkneko: { id: "nMilkneko", name: "白手の連打", kind: "strike", power: 1.8, cooldown: 5, desc: "隣の敵を左右の前足で打つ（攻撃 ×1.8）。ぬし専用" },
+  yakusokumaga: { id: "nYakusokumaga", name: "守りの署名", kind: "buff", buff: { atk: 1, def: 1.5 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の防御を 4 ターン 1.5 倍にする。ぬし専用" },
+  sakasamaga: { id: "nSakasamaga", name: "逆さ落とし", kind: "ranged", leap: true, range: 3, power: 1.8, cooldown: 6, desc: "3 マス先まで飛び込み、逆さに突っ込む（攻撃 ×1.8）。ぬし専用" },
+  usonakimaga: { id: "nUsonakimaga", name: "空泣き", kind: "hex", weaken: { atk: 0.72, def: 1 }, range: 3, turns: 3, cooldown: 7, desc: "3 マス以内の敵 1 体の攻撃を 3 ターン 0.72 倍にする。ぬし専用" },
+  fuusenkarakuri: { id: "nFuusenkarakuri", name: "弁からの追い風", kind: "ranged", power: 1.1, range: 4, push: 2, cooldown: 6, desc: "まっすぐ 4 マス先までの敵を空気で打ち（攻撃 ×1.1）、2 マスまで吹き飛ばす。中ボス・ボスは動かない。ぬし専用" },
+  jabaramori: { id: "nJabaramori", name: "蛇腹の突っ張り", kind: "ranged", power: 1.6, range: 2, cooldown: 5, desc: "蛇腹を伸ばし、まっすぐ 2 マス先までの敵を打つ（攻撃 ×1.6）。ぬし専用" },
+  jishakugoro: { id: "nJishakugoro", name: "磁極寄せ", kind: "ranged", power: 1.1, range: 4, pull: 2, cooldown: 6, desc: "まっすぐ 4 マス先までの敵を磁力で打ち（攻撃 ×1.1）、2 マスまで引き寄せる。中ボス・ボスは動かない。ぬし専用" },
+  sunadokeiwa: { id: "nSunadokeiwa", name: "めぐり砂", kind: "heal", power: 0.2, all: true, range: 2, cooldown: 8, desc: "自分と 2 マス以内の味方の HP を最大の 20% 回復する。ぬし専用" },
+  hanehiraki: { id: "nHanehiraki", name: "扇羽の風切り", kind: "area", power: 1.5, cooldown: 6, desc: "尾羽で風を起こし、周りの敵すべてを切る（攻撃 ×1.5）。ぬし専用" },
+  kobumori: { id: "nKobumori", name: "瘤の泉", kind: "heal", range: 2, power: 0.32, cooldown: 7, desc: "自分か 2 マス以内の味方 1 体の HP を最大の 32% 回復する。ぬし専用" },
+  bonsaimori: { id: "nBonsaimori", name: "松の根の休息", kind: "heal", range: 2, all: true, power: 0.22, cooldown: 8, desc: "自分と 2 マス以内の味方の HP を最大の 22% 回復する。ぬし専用" },
 };
 
 export const BOSS_UNLOCK_SKILLS = Object.values(NUSHI);
@@ -175,4 +220,6 @@ export const BOSS_UNLOCK_ELEMENTS = /** @type {const} */ ({
   nYorunokuchi: "blade", nDoronuma: "water", nKarekiba: "leaf", nNejikugi: "blade", nKemonokage: "dark",
   nMochiusa: "light", nPurinhiyo: "wind", nAmedamagame: "water", nIchigomushi: "leaf", nHanakanmuri: "leaf",
   nYukidarumo: "ice", nHoshikuzu: "light", nOmochabako: "sound", nChibitsuno: "dark", nMilkneko: "blade",
+  nYakusokumaga: "light", nSakasamaga: "dark", nUsonakimaga: "sound", nFuusenkarakuri: "wind", nJabaramori: "blade",
+  nJishakugoro: "thunder", nSunadokeiwa: "earth", nHanehiraki: "wind", nKobumori: "water", nBonsaimori: "leaf",
 });

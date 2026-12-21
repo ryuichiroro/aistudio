@@ -8,6 +8,7 @@ import { NEWCOMER6_SPRITES } from "./newcomers6.js";
 import { BOSS_UNLOCK_SPRITES } from "./boss-unlock.js";
 import { HORROR_SPRITES } from "./boss-unlock-horror.js";
 import { CUTE_SPRITES } from "./boss-unlock-cute.js";
+import { MYSTERIOUS_SPRITES } from "./boss-unlock-mysterious.js";
 
 /** 種族 id → 絵 @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
 export const ALL_NEWCOMER_SPRITES = Object.freeze({
@@ -20,4 +21,5 @@ export const ALL_NEWCOMER_SPRITES = Object.freeze({
   ...BOSS_UNLOCK_SPRITES,
   ...HORROR_SPRITES,
   ...CUTE_SPRITES,
+  ...MYSTERIOUS_SPRITES,
 });

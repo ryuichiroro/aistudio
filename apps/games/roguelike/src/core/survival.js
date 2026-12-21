@@ -4,11 +4,14 @@ import { tickBoost } from "./buffs.js";
 import { REGEN, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { itemById } from "../data/items.js";
+import { ROOT_REST_INTERVAL } from "../data/talents.js";
+import { canReach } from "./body.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { reviveHero } from "./revive.js";
 import { formationHeal } from "./formation-talents.js";
-import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } from "./effective.js";
+import { talentAmount } from "./talents.js";
+import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount, unitPower } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -20,11 +23,13 @@ import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } fr
  * - それ以外: regenerate で回復
  * - 仲間は満腹度に関係なく regenerate で回復。仲間の特性「繭の加護」もここで働く（GD 183 章）
  * @param {GameState} draft
+ * @param {readonly import("./monster.js").Ally[]} [before] ターン開始時の仲間（根ざしの休息の判定用）
  */
-export function tickSurvival(draft) {
+export function tickSurvival(draft, before = []) {
   for (const a of draft.allies) regenerateTimes(a, allyPower(a).hp, specialAmount(a.equipment, "regen"));
   cocoonHeal(draft);
   formationHeal(draft);
+  rootRestHeal(draft, before);
   if (draft.boost && draft.boost.turns > 0) {
     draft.boost = tickBoost(draft.boost);
     if (!draft.boost) pushLog(draft, MESSAGES.boostEnd);
@@ -44,6 +49,21 @@ export function tickSurvival(draft) {
     return;
   }
   regenerateTimes(p, playerPower(draft).hp, specialAmount(p.equipment, "regen"), 1 + passiveAmount(p, "regen"));
+}
+
+/** 根ざしの休息。自分の近くにいる生存中の味方だけを回復する。 @param {GameState} draft @param {readonly import("./monster.js").Ally[]} before */
+function rootRestHeal(draft, before) {
+  if (draft.turn % ROOT_REST_INTERVAL !== 0) return;
+  for (const ally of draft.allies) {
+    const amount = talentAmount(ally, "rootRest");
+    if (!amount || ally.hp <= 0 || !before.some((a) => a.id === ally.id && a.x === ally.x && a.y === ally.y)) continue;
+    const targets = draft.player.satiety > 0 ? [draft.player, ...draft.allies] : draft.allies;
+    for (const near of targets) {
+      if (near === ally || near.hp <= 0 || !canReach(draft.map, ally, near)) continue;
+      const max = unitPower(draft, near).hp;
+      if (near.hp < max) near.hp = Math.min(max, near.hp + amount);
+    }
+  }
 }
 
 /**

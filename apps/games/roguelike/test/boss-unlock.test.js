@@ -15,9 +15,11 @@ import { fromAscii } from "./helpers.js";
 const wave = "bossMonsters1";
 const horrorWave = "bossMonsters2";
 const cuteWave = "bossMonsters3";
+const mysteriousWave = "bossMonsters4";
 const ids = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 1).map((s) => s.id).sort();
 const horrorIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 2).map((s) => s.id).sort();
 const cuteIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 3).map((s) => s.id).sort();
+const mysteriousIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 4).map((s) => s.id).sort();
 const emptyRecords = recordsOf(emptyExpeditions(), [], emptyDex());
 const arena = () => fromAscii(["#####", "#@B.#", "#####"]);
 
@@ -185,4 +187,59 @@ test("大ボス2種類のうち同じ大ボスをもう一度倒しても第3弾
   assert.deepEqual(flow.earned(), []);
   assert.ok(!flow.done().includes(cuteWave));
   assert.deepEqual(eligible(3, state.bossUnlock, cuteIds), []);
+});
+
+function threeBosses() {
+  const { flow, store, dex } = twoBosses();
+  flow.begin(false);
+  const third = defeat(dex, "sumikui2");
+  return { flow, store, dex: third.dex, state: flow.check(third.state, bossesCleared(third.dex)) };
+}
+
+test("大ボス3種類の撃破では、第4弾10体は未発見の図鑑に並ぶが出現しない", () => {
+  const { flow, dex, state } = threeBosses();
+  assert.equal(state.bossUnlock, 3);
+  for (const floor of [1, 2, 3, 4, 5]) assert.deepEqual(eligible(floor, state.bossUnlock, mysteriousIds), []);
+  const listed = dexSections().flatMap((group) => group.species).filter((s) => mysteriousIds.includes(s.id));
+  assert.equal(listed.length, 10);
+  assert.ok(listed.every((s) => !hasSeen(dex, s.id)));
+  assert.deepEqual(achievementRows(flow.done()).find((row) => row.id === mysteriousWave), {
+    id: mysteriousWave, name: "四つの王冠と逆さの影", done: false, condition: "大ボスを4種類倒す",
+  });
+});
+
+test("大ボス4種類の撃破で実績が解放され、第4弾10体が2〜4階に出現する", () => {
+  const { flow, store, dex } = threeBosses();
+  flow.begin(false);
+  const fourth = defeat(dex, "mergoa2");
+  const state = flow.check(fourth.state, bossesCleared(fourth.dex));
+  assert.equal(state.bossUnlock, 4);
+  assert.ok(store.load().done.includes(mysteriousWave));
+  assert.deepEqual(flow.earned(), [mysteriousWave]);
+  assert.equal(mysteriousIds.length, 10);
+  assert.deepEqual(eligible(1, state.bossUnlock, mysteriousIds), []);
+  assert.deepEqual(eligible(5, state.bossUnlock, mysteriousIds), []);
+  const rng = createRng(31);
+  for (const floor of [2, 3, 4]) {
+    assert.deepEqual(eligible(floor, state.bossUnlock, mysteriousIds), mysteriousIds);
+    const rolled = new Set(Array.from({ length: 600 }, () => pickSpecies(rng, floor, "mossCave", {}, dungeonById(), state.bossUnlock)));
+    assert.ok(mysteriousIds.every((id) => rolled.has(id)));
+  }
+  const row = achievementRows(flow.done()).find((entry) => entry.id === mysteriousWave);
+  assert.ok(row?.done && row.note && row.unlocks.includes("第4弾「ミステリアス系」の10体"));
+  const fromOldDex = createAchievements({ store: newFlow().store, records: recordsOf(emptyExpeditions(), [], fourth.dex), enabled: true });
+  assert.equal(fromOldDex.equip(arena()).bossUnlock, 4);
+  assert.deepEqual(fromOldDex.earned(), []);
+});
+
+test("3種類を倒したあとで同じ大ボスを2回目に倒しても、第4弾は解放されない", () => {
+  const { flow, store, dex } = threeBosses();
+  flow.begin(false);
+  const repeat = defeat(dex, "sumikui2");
+  assert.equal(bossesCleared(repeat.dex), 3);
+  const state = flow.check(repeat.state, bossesCleared(repeat.dex));
+  assert.equal(state.bossUnlock, 3);
+  assert.deepEqual(flow.earned(), []);
+  assert.ok(!store.load().done.includes(mysteriousWave));
+  assert.deepEqual(eligible(3, state.bossUnlock, mysteriousIds), []);
 });

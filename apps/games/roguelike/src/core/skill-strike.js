@@ -3,6 +3,7 @@ import { addBuff } from "./buffs.js";
 import { ailGuardRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
+import { speciesById } from "../data/monsters.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
@@ -10,7 +11,7 @@ import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
 import { formationPullBonus } from "./formation-talents.js";
-import { leech } from "./talents.js";
+import { leech, talentAmount } from "./talents.js";
 import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
@@ -70,7 +71,10 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
       if (skill.push && pushAway(draft, user, t, skill.push) && user === draft.player) bumpFoe(draft, rng, /** @type {Monster} */ (t), skill);
-      if (skill.pull) pullNear(draft, user, t, skill.pull + formationPullBonus(draft, user));
+      const magnet = !isEnemy && skill.kind === "ranged" ? talentAmount(user, "magnetPull") : 0;
+      const extra = magnet && "species" in t && speciesById(t.species).lineage === "machine" ? magnet : 0;
+      const pull = (skill.pull ? skill.pull + formationPullBonus(draft, user) : 0) + extra;
+      if (pull) pullNear(draft, user, t, pull);
     }
   }
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);

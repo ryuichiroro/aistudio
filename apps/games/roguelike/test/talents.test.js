@@ -25,7 +25,7 @@ function scene(species) {
 }
 
 test("4 種は特性を 1 つずつ持ち、出てくる階のすべてで住みかの景色に出る", () => {
-  const talents = new Set([...TALENTED_SPECIES, ...BOSS_UNLOCK_SPECIES].map((s) => s.talent));
+  const talents = new Set([...TALENTED_SPECIES, ...BOSS_UNLOCK_SPECIES].flatMap((s) => s.talent ? [s.talent] : []));
   assert.deepEqual([...talents].sort(), Object.entries(TALENTS).filter(([, t]) => !t.kind).map(([id]) => id).sort()); // kind つきは大ボスの固有特性（GD 183 章）
   for (const s of TALENTED_SPECIES) {
     const themes = /** @type {readonly string[]} */ (s.themes);
