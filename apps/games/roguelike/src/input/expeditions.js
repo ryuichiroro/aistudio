@@ -52,6 +52,9 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     redraw();
   }
 
+  /** 今回のクリアで「連れて帰らずに戻る」を選んだか */
+  let skipped = false;
+
   /** @param {Expeditions} next */
   function save(next) {
     if (!store.save(next)) { select("blocked"); notice = T.saveFailed; redraw(); return false; }
@@ -80,6 +83,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
+    /** 連れて帰る仲間を選んでいる途中か（入れ替えの相手選びと確認も） */
+    isRegistering: () => panel?.kind === "register" || panel?.kind === "replace",
     /** @param {import("../data/keys.js").KeyAction} input */
     input(input) {
       if (input.type === "close") flow.close();
@@ -99,6 +104,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       const entry = clearEntry(state(), time, Date.now());
       current = entry && inDungeon(entry, state());
       clearNotice = "";
+      skipped = false;
       if (!current) return;
       data = store.load();
       const next = recordClear(data, current);
@@ -123,7 +129,18 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       else { begin = null; show(null); }
     },
     skipRegistration() {
-      if (panel?.kind === "register" || panel?.kind === "replace") { select("cancel"); show(null); }
+      if (flow.isRegistering()) { skipped = true; select("cancel"); show(null); }
+    },
+    /**
+     * クリア画面から帰る前に、連れて帰れる仲間がいて、まだ選びも断りもしていなければ仲間選びを開く。
+     * @returns {boolean} 開いたか（true なら、まだ帰らない）
+     */
+    askRegistration() {
+      if (skipped || state().status !== "cleared" || !flow.view().canRegister) return false;
+      if (!withBossMate(state()).allies.some((ally) => "ivs" in stockRegistration(data.stock, ally))) return false;
+      select("confirm");
+      flow.open("register");
+      return true;
     },
     /** @param {Begin} start @returns {boolean} ダンジョンか同行者を選ぶ画面を開いたか */
     beforeNew(start) {

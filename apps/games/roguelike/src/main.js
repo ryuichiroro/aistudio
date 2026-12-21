@@ -240,7 +240,7 @@ function handleInput(input) {
   const ended = view.started && state.status !== "playing";
   if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
     !view.soundOpen && !view.dexOpen && view.help === null) {
-    if (screen.holding()) return;
+    if (screen.holding() || expeditions.askRegistration()) return;
     const choice = view.retry ? "confirm" : "cancel";
     ending.confirm(title.confirm);
     select(choice);
@@ -351,7 +351,7 @@ function handleInput(input) {
 }
 ignoreHeldEscape(window);
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
-bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });
+bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });
 document.addEventListener("click", () => { if (screen.menu.isOpen() || screen.popup.isOpen()) sound.selection.suggest("cancel"); closeMenus(); });
 if (start.direct) clock.begin(state.seed, false);
 redraw();

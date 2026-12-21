@@ -6,7 +6,7 @@ import { closesOutside } from "../src/input/outside.js";
 
 const idle = { started: true, naming: null, levelUp: null, help: null, soundOpen: false, pause: null, dexOpen: false, mapOpen: false, aiming: null, skillAim: null, turning: false, foot: null };
 /** @param {object} [state] @param {object} [view] @param {object} [open] */
-const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {any} */ ({ ...createGame(1), stairsPrompt: false, ...state }), /** @type {any} */ ({ ...idle, ...view }), { expeditions: false, overlay: false, ...open });
+const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {any} */ ({ ...createGame(1), stairsPrompt: false, ...state }), /** @type {any} */ ({ ...idle, ...view }), { expeditions: false, registering: false, overlay: false, ...open });
 
 test("枠の外: 閉じても元に戻るだけの画面は閉じる。何も開いていなければ何もしない", () => {
   assert.equal(closes(), false);
@@ -25,6 +25,11 @@ test("枠の外: 断ったことになる画面は閉じない。上に重ねた
   assert.equal(closes({ offer: {} }, {}, { overlay: true }), true, "申し出の上の比較は、申し出に戻るだけ");
   for (const state of [{ bossOffer: {} }, { skillOffer: {} }, { allyPick: {} }]) assert.equal(closes(state, {}, { overlay: true }), false, "閉じる操作が返事に使われる");
   assert.equal(closes({ bossOffer: {} }, { levelUp: {} }), false);
+});
+
+test("枠の外: クリア後に連れて帰る仲間を選ぶ画面は閉じない", () => {
+  assert.equal(closes({ status: "cleared" }, {}, { expeditions: true, registering: true }), false);
+  assert.equal(closes({ status: "cleared" }, {}, { expeditions: true }), true, "記録などは今までどおり閉じる");
 });
 
 test("枠の外: 地図と向き選びは、外を押す操作を別に使う", () => {

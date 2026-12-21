@@ -9,13 +9,14 @@ const MOVE_LIMIT = 10;
 
 /**
  * いま手前にある画面が、枠の外を押して閉じてよいものか。確かめる順は main.js の handleInput と同じ。
- * 閉じると断ったことになる画面（仲間の申し出・スキルを覚える・レベルアップの選択）と、外を押す操作を別に使う画面（地図・向き選び）は含めない。
+ * 閉じると断ったことになる画面（連れて帰る仲間選び・仲間の申し出・スキルを覚える・レベルアップの選択）と、外を押す操作を別に使う画面（地図・向き選び）は含めない。
  * @param {GameState} state
  * @param {ViewState} view
- * @param {{ expeditions: boolean, overlay: boolean }} open 記録やストックの画面と、ステータスなどの重ねる画面が開いているか
+ * @param {{ expeditions: boolean, registering: boolean, overlay: boolean }} open 記録やストックの画面、そのうち連れて帰る仲間選び（入れ替えも）、ステータスなどの重ねる画面が開いているか
  * @returns {boolean}
  */
 export function closesOutside(state, view, open) {
+  if (open.registering) return false;
   if (open.expeditions || view.naming) return true;
   if (view.started && state.bossOffer) return false;
   if (view.levelUp || view.pause !== null || view.help !== null || view.soundOpen || view.dexOpen) return true;

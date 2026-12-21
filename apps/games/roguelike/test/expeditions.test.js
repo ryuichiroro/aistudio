@@ -156,6 +156,23 @@ test("ストック由来の仲間は、どの個体値も上がっていなけ�
   assert.deepEqual([storedAlly.level, storedAlly.ivs], [1, ivs]);
 });
 
+test("クリア画面から帰る前に、連れて帰る仲間を選ばせる。断るか選ぶかしたら、もう開かない", () => {
+  const state = victory("ask");
+  const flow = createExpeditionFlow({ store: createExpeditionStore(memory()), state: () => state, redraw() {}, enabled: true });
+  flow.cleared(20);
+  assert.equal(flow.askRegistration(), true);
+  assert.equal(flow.isRegistering(), true);
+  flow.close();
+  assert.equal(flow.askRegistration(), true, "Esc で閉じただけなら、もう一度開く");
+  flow.skipRegistration();
+  assert.equal(flow.askRegistration(), false, "断ったら帰れる");
+  flow.cleared(20);
+  assert.equal(flow.askRegistration(), true);
+  flow.pickRegistration(state.allies[0].id);
+  assert.equal(flow.isOpen(), false);
+  assert.equal(flow.askRegistration(), false, "連れて帰ったら帰れる");
+});
+
 test("更新で上がるのは能力ごとに上限まで。上限より小さい伸びはその分だけ、下がった能力は元のまま", () => {
   assert.equal(EXPEDITIONS.ivGain, 2);
   const stored = { hp: 5, atk: 5, def: 5, spd: 5, luk: 14 };
