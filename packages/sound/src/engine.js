@@ -129,8 +129,8 @@ export function createSound(options = {}) {
     now.nextStep = until;
   };
 
-  /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする */
-  const startMusic = (fadeMs = 0) => {
+  /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする @param {number} [elapsed] 曲を再開する位置（秒） */
+  const startMusic = (fadeMs = 0, elapsed = 0) => {
     if (!ctx || !gains || !song) return;
     let tracks = parsed.get(song);
     if (!tracks) { tracks = song.tracks.map((t) => parseTrack(t.notes)); parsed.set(song, tracks); }
@@ -138,8 +138,11 @@ export function createSound(options = {}) {
     bus.connect(gains.bgm);
     bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), ctx.currentTime);
     if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeMs / 1000);
-    const inputs = createMix(ctx, bus, song.tracks, stepSeconds(song.bpm, song.stepsPerBeat));
-    playing = { tracks, loop: songLength(tracks), start: ctx.currentTime + 0.05, nextStep: 0, timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
+    const step = stepSeconds(song.bpm, song.stepsPerBeat);
+    const loop = songLength(tracks);
+    const offset = loop > 0 ? elapsed % (loop * step) : 0;
+    const inputs = createMix(ctx, bus, song.tracks, step);
+    playing = { tracks, loop, start: ctx.currentTime + 0.05 - offset, nextStep: Math.ceil(offset / step), timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
     schedule();
   };
 
@@ -162,17 +165,34 @@ export function createSound(options = {}) {
   };
 
   return {
-    /** クリックやキー入力の中で呼ぶ。初回は音声を作り、以降もブラウザによる中断からの再開を試す。 */
-    unlock() {
-      if (ctx) { if (!paused) resume(); return; }
-      try { ctx = createContext(); } catch { return; } // Web Audio のないところでは鳴らさない
+    /**
+     * クリックやキー入力の中で呼ぶ。recreate を渡すと、再生位置と設定を引き継いで音声を作り直す。
+     * @param {{ recreate?: boolean }} [options]
+     * @returns {boolean} AudioContext を作ったか
+     */
+    unlock({ recreate = false } = {}) {
+      const previous = ctx;
+      if (previous && (paused || (!recreate && previous.state !== "closed"))) {
+        if (!paused) resume();
+        return false;
+      }
+      let replacement;
+      try { replacement = createContext(); } catch { if (!paused) resume(); return false; }
+      const elapsed = previous && playing ? Math.max(0, previous.currentTime - playing.start) : 0;
+      haltMusic();
+      gains?.bgm.disconnect();
+      gains?.se.disconnect();
+      if (previous && previous.state !== "closed") void previous.close().catch(() => {});
+      ctx = replacement;
+      noise = null;
       gains = { bgm: ctx.createGain(), se: ctx.createGain() };
       gains.bgm.connect(ctx.destination);
       gains.se.connect(ctx.destination);
       applyVolumes();
       if (paused) void ctx.suspend().catch(() => {});
       else resume();
-      if (song) startMusic();
+      if (song) startMusic(0, elapsed);
+      return true;
     },
     /**
      * 一時停止する / 再開する。止めている間は時間も止まるので、BGM は止めたところから続く。止めている間の効果音は鳴らさない（後からも鳴らない）。

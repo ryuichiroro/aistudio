@@ -30,20 +30,26 @@ export function createGameSound(root, handlers) {
   let eventTimer = null;
 
   let page = { visible: true, focused: true };
+  let recreateAudio = false;
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
-  watchPage((next) => { page = next; applyPause(); }); // 見えない・フォーカスが外れたら止め、戻ったら続きから（GD 14.1）
+  watchPage((next) => {
+    if (!next.visible) recreateAudio = true;
+    page = next;
+    applyPause();
+  });
 
   /** @param {Event} event */
   const unlock = (event) => {
-    if (!page.visible || document.visibilityState === "hidden") return;
-    // 復帰後、focus の通知より先にタップが届くことがある。
-    if (event.isTrusted && !page.focused) {
-      page = { ...page, focused: true };
+    if (document.visibilityState === "hidden") return;
+    if (event.isTrusted && (!page.focused || !page.visible)) {
+      page = { visible: true, focused: true };
       if (engine.paused()) applyPause();
     }
-    engine.unlock();
+    // Safari では復帰しても AudioContext が無音のままになることがある。
+    const recreate = recreateAudio && event.isTrusted && event.type !== "pointerdown";
+    if (engine.unlock({ recreate })) recreateAudio = false;
   };
-  for (const type of ["pointerdown", "pointerup", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
+  for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
   const selection = createSelectionFeedback(kind => engine.playEffect(SFX[SELECTION_SFX[kind]]));
   bindSelectionSounds(root, selection);
 

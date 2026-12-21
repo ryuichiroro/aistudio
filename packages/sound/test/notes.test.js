@@ -77,17 +77,23 @@ test("pagehide から pageshow までは visibilityState が visible でも止�
 /** 呼ばれたことを記録するだけの AudioContext の代わり */
 function fakeContext() {
   const calls = /** @type {string[]} */ ([]);
-  const param = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
-  const node = () => ({ connect() {}, gain: param(), frequency: param() });
+  const notes = [];
+  const param = () => ({ value: 0, setValueAtTime(value) { this.value = value; }, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param() });
   const ctx = {
-    calls, currentTime: 0, state: "running", destination: {}, sampleRate: 8000,
+    calls, notes, currentTime: 0, state: "running", destination: {}, sampleRate: 8000,
     createGain: () => node(),
-    createOscillator: () => { calls.push("osc"); return { ...node(), type: "", start() {}, stop() {}, onended: null }; },
+    createOscillator: () => {
+      calls.push("osc");
+      return { ...node(), detune: param(), type: "", start() { notes.push(this.frequency.value); }, stop() {}, onended: null };
+    },
+    createStereoPanner: () => ({ ...node(), pan: param() }),
     createBiquadFilter: () => node(),
     createBuffer: () => ({ getChannelData: () => new Float32Array(8) }),
     createBufferSource: () => { calls.push("noise"); return { ...node(), buffer: null, loop: false, start() {}, stop() {}, onended: null }; },
     suspend: () => { calls.push("suspend"); ctx.state = "suspended"; return Promise.resolve(); },
     resume: () => { calls.push("resume"); ctx.state = "running"; return Promise.resolve(); },
+    close: () => { calls.push("close"); ctx.state = "closed"; return Promise.resolve(); },
   };
   return ctx;
 }
@@ -145,6 +151,34 @@ test("ブラウザに音声を止められた場合は、ページの停止設�
   sound.setPaused(false);
   assert.equal(ctx.state, "running");
   assert.deepEqual(ctx.calls, ["resume"]);
+});
+
+test("再開が完了しない AudioContext を、次の操作で曲の位置と設定を保って作り直す", (t) => {
+  const original = fakeContext();
+  const replacement = fakeContext();
+  const contexts = [original, replacement];
+  const sound = createSound({ createContext: () => contexts.shift() });
+  t.after(() => sound.stopMusic());
+  assert.equal(sound.unlock(), true);
+  sound.playMusic({ bpm: 120, tracks: [{ wave: "sine", notes: "C4 D4 E4 F4" }] });
+  original.currentTime = 0.24;
+  original.resume = () => new Promise(() => {});
+  sound.setPaused(true);
+  assert.equal(sound.unlock({ recreate: true }), false, "裏にいる間は作り直さない");
+  sound.setPaused(false);
+  original.state = "running"; // 状態だけ running になり、音声の時計は止まったままの Safari を再現
+
+  sound.setSettings({ bgm: { volume: 0.4, muted: false }, se: { volume: 1, muted: true } });
+  assert.equal(sound.unlock({ recreate: true }), true);
+  assert.equal(original.state, "closed");
+  assert.equal(sound.unlock(), false, "同じ操作の click で作り直さない");
+  assert.deepEqual(replacement.notes, [noteFrequency("E4"), noteFrequency("F4")]);
+  const tones = [{ wave: "square", freq: 880, duration: 50 }];
+  sound.playEffect(tones);
+  assert.equal(replacement.notes.length, 2, "作り直しても効果音のミュートを引き継ぐ");
+  sound.setSettings({ bgm: { volume: 0.4, muted: false }, se: { volume: 1, muted: false } });
+  sound.playEffect(tones);
+  assert.equal(replacement.notes.at(-1), 880);
 });
 
 test("fadeLevel: 直線で 0 → 1（in）/ 1 → 0（out）。範囲外は端の値、fadeMs が 0 なら終わった値", () => {

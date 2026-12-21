@@ -16,6 +16,7 @@ Web Audio API でその場で合成する効果音と、音符データからル
   - `shouldPause({ visible, focused, pauseOnBlur }): boolean` … 見えていなければ止める。pauseOnBlur ならフォーカスが外れても止める
   - `watchPage(onChange, { doc?, win? }): () => void` … visibilitychange・blur・focus・pagehide・pageshow で `{ visible, focused }` を知らせる（最初に 1 回）。返り値で見張りをやめる
 - `createSound({ createContext? })` … 鳴らす係。クリックやキー入力の中で `unlock()` を呼ぶ。初回は音声を作り、以降はブラウザが音声を止めていれば再開を試す
+  - `unlock({ recreate: true })` … 音声を作り直し、再生中の曲の位置と音量設定を引き継ぐ。AudioContext を作ったときは `true`
   - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song, { fadeMs? })` / `stopMusic({ fadeMs? })` / `ready()` … fadeMs で前の曲をフェードアウトしつつ次の曲をフェードイン
 - `fadeLevel(elapsedMs, fadeMs, "in" | "out"): number` … フェードの音量（0〜1、直線。fadeMs ≤ 0 なら終わった値）
   - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
