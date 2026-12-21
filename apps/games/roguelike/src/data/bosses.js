@@ -60,10 +60,10 @@ export const BOSSES = Object.freeze([
     line: "風の通り道に立つな。……と、言っておいてやろう",
     awaken: "nagihara2", carpet: BLUE_CARPET,
   }),
-  // 氷と炎の四枚翼に金の冠。怒って風をやたらに吹かせるが、押す力は弱い
+  // 嵐が極まり、雷をまとった猛禽。怒って風をやたらに吹かせるが、押す力は弱い
   Object.freeze({
     species: "nagihara2", style: "gale", song: "galeSongRise", element: "thunder", interval: 2, range: 6, radius: 1, power: 2.2, volley: true, swift: true, allyRate: 0.5, windEvery: 3, push: 3, lead: 3, stormPower: 2, stun: 4,
-    line: "氷も炎も、この翼に従う。……吹き飛べ！", carpet: BLUE_CARPET,
+    line: "嵐は前触れにすぎぬ。……雷鳴とともに、散れ", carpet: BLUE_CARPET,
   }),
   Object.freeze({ species: "mayunonushi", might: 1.7, hpRate: 4, style: "brood", song: "deepPulse", forms: MAYU_FORMS, gates: MAYU_GATES, every: 4, hatch: 6, eggs: 3, blink: 0, sight: 0,
     line: "まだ眠っていたいのだ……起こすなら、覚悟せよ", carpet: GREEN_CARPET }),

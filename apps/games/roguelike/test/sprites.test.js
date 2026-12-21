@@ -48,8 +48,8 @@ test("全種族に 2 コマの絵と、通常・色違いのパレットがあ�
     assert.ok(sprite, `${s.id} の絵がない`);
     assert.equal(sprite.frames.length, 2, s.id);
     if (!s.unique && !s.boss) assert.notDeepEqual(sprite.shinyPalette, sprite.palette, `${s.id} の色違いが通常と同じ`); // 専用の中ボスと大ボスは色違いにならない
-    // 大ボスとぬし専用モンスターは 4 マスに 1 ドットずつ細かく描く（GD 57 章）。大ボスはさらに倍の 64×64 も使える
-    const size = s.boss && sprite.frames[0].length === SPRITE_SIZE * 4 ? SPRITE_SIZE * 4 : s.boss || s.lord ? SPRITE_SIZE * 2 : SPRITE_SIZE;
+    // 大ボスとぬし専用モンスターは 4 マスに 1 ドットずつ細かく描く（GD 57 章）
+    const size = s.boss || s.lord ? SPRITE_SIZE * 2 : SPRITE_SIZE;
     if (s.boss) for (const rows of [sprite.attack, sprite.down]) assertSprite(`${s.id} 攻撃・やられ`, rows ?? [], sprite.palette, size);
     sprite.frames.forEach((rows, i) => {
       assertSprite(`${s.id}[${i}]`, rows, sprite.palette, size);
