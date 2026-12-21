@@ -14,8 +14,10 @@ import { fromAscii } from "./helpers.js";
 
 const wave = "bossMonsters1";
 const horrorWave = "bossMonsters2";
+const cuteWave = "bossMonsters3";
 const ids = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 1).map((s) => s.id).sort();
 const horrorIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 2).map((s) => s.id).sort();
+const cuteIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 3).map((s) => s.id).sort();
 const emptyRecords = recordsOf(emptyExpeditions(), [], emptyDex());
 const arena = () => fromAscii(["#####", "#@B.#", "#####"]);
 
@@ -125,4 +127,62 @@ test("同じ大ボスを次の冒険で倒しても、別形態で倒しても�
   const record = second.dex.bosses.ooguro2;
   const bothForms = { ...second.dex, bosses: { ...second.dex.bosses, ooguro: record } };
   assert.equal(bossesCleared(bothForms), 1);
+});
+
+function twoBosses() {
+  const { flow, store } = newFlow();
+  const first = defeat(emptyDex());
+  flow.check(first.state, bossesCleared(first.dex));
+  flow.begin(false);
+  const second = defeat(first.dex, "nagihara2");
+  const state = flow.check(second.state, bossesCleared(second.dex));
+  return { flow, store, dex: second.dex, state };
+}
+
+test("大ボスを2種類倒した時点では第3弾は出ず、図鑑の10体は未発見のまま", () => {
+  const { flow, dex, state } = twoBosses();
+  assert.equal(state.bossUnlock, 2);
+  for (const floor of [1, 2, 3, 4, 5]) assert.deepEqual(eligible(floor, state.bossUnlock, cuteIds), []);
+  const listed = dexSections().flatMap((group) => group.species).filter((s) => cuteIds.includes(s.id));
+  assert.equal(listed.length, 10);
+  assert.ok(listed.every((s) => !hasSeen(dex, s.id)));
+  assert.deepEqual(achievementRows(flow.done()).find((row) => row.id === cuteWave), {
+    id: cuteWave, name: "三つの王冠と小さな足音", done: false, condition: "大ボスを3種類倒す",
+  });
+});
+
+test("大ボスを3種類倒すと実績を保存し、第3弾10体が2〜4階の出現候補に加わる", () => {
+  const { flow, store, dex } = twoBosses();
+  flow.begin(false);
+  const third = defeat(dex, "sumikui2");
+  const state = flow.check(third.state, bossesCleared(third.dex));
+  assert.equal(state.bossUnlock, 3);
+  assert.ok(store.load().done.includes(cuteWave));
+  assert.deepEqual(flow.earned(), [cuteWave]);
+  assert.equal(cuteIds.length, 10);
+  assert.deepEqual(eligible(1, state.bossUnlock, cuteIds), []);
+  assert.deepEqual(eligible(5, state.bossUnlock, cuteIds), []);
+  const rng = createRng(29);
+  for (const floor of [2, 3, 4]) {
+    assert.deepEqual(eligible(floor, state.bossUnlock, cuteIds), cuteIds);
+    const rolled = new Set(Array.from({ length: 600 }, () => pickSpecies(rng, floor, "mossCave", {}, dungeonById(), state.bossUnlock)));
+    assert.ok(cuteIds.every((id) => rolled.has(id)));
+  }
+  const row = achievementRows(flow.done()).find((entry) => entry.id === cuteWave);
+  assert.ok(row?.done && row.note && row.unlocks.includes("10体"));
+  const fromOldDex = createAchievements({ store: newFlow().store, records: recordsOf(emptyExpeditions(), [], third.dex), enabled: true });
+  assert.equal(fromOldDex.equip(arena()).bossUnlock, 3);
+  assert.deepEqual(fromOldDex.earned(), []);
+});
+
+test("大ボス2種類のうち同じ大ボスをもう一度倒しても第3弾は解放されない", () => {
+  const { flow, dex } = twoBosses();
+  flow.begin(false);
+  const repeat = defeat(dex, "nagihara2");
+  assert.equal(bossesCleared(repeat.dex), 2);
+  const state = flow.check(repeat.state, bossesCleared(repeat.dex));
+  assert.equal(state.bossUnlock, 2);
+  assert.deepEqual(flow.earned(), []);
+  assert.ok(!flow.done().includes(cuteWave));
+  assert.deepEqual(eligible(3, state.bossUnlock, cuteIds), []);
 });

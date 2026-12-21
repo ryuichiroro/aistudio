@@ -22,7 +22,7 @@ import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
-import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, useItem } from "./items.js";
+import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, pickUpOnMove, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
 import { attackDir } from "./command.js";
@@ -224,7 +224,7 @@ export function reduce(state, action) {
         draft.player.x = to.x;
         draft.player.y = to.y;
         if (action.pickup === false) noticeFoot(draft);
-        else pickUp(draft);
+        else pickUpOnMove(draft);
         draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
       });
     }

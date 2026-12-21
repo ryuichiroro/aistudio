@@ -106,6 +106,10 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "bossMonsters2", name: "二つの王冠の影", note: "二つ目の王冠が床に落ちた音を聞いて、通路の影がいっせいに振り向いた。", condition: "大ボスを2種類倒す", when: "bossKinds", goal: 2,
     reward: "第2弾「ホラー系」の10体が2〜4階に出現する", log: "実績『二つの王冠の影』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
+  Object.freeze({
+    id: "bossMonsters3", name: "三つの王冠と小さな足音", note: "三つ目の王冠が床に落ちたあと、通路の奥から小さな足音がいくつも近づいてきた。", condition: "大ボスを3種類倒す", when: "bossKinds", goal: 3,
+    reward: "第3弾「かわいい系」の10体が2〜4階に出現する", log: "実績『三つの王冠と小さな足音』を達成！ 2〜4階に新しいモンスターが現れるようになった",
+  }),
 ]);
 
 /** 実績画面の文言 */

@@ -1,13 +1,14 @@
 // 特性（GD 86 章）: 種族が生まれつき持つ、いつも働く力。敵のときも仲間のときも同じ。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure" | "formationHeal" | "formationCheer" | "formationLight" | "formationGather"} TalentId */
 /** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
 
 /** @param {number} n */
 const pct = (n) => `${Math.round(n * 100)}%`;
 /** 隊列先頭で、敵から何マス近くにいるものとして狙われるか */
 export const FORMATION_TAUNT = 1.5;
-const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15, fang: 0.2, veil: 1.5, shade: 2, lure: 1 });
+const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15, fang: 0.2, veil: 1.5, shade: 2, lure: 1, heal: 1, cheer: 0.15, light: 1, gather: 1 });
+export const FORMATION_HEAL_INTERVAL = 6;
 /** 通路に残す糸の持続時間と、踏んだ敵を止める時間（設置・発動ターンを含む）。 */
 export const FORMATION_WEB = Object.freeze({ turns: 4, bind: 2 });
 /** @param {number} amount */
@@ -46,6 +47,10 @@ export const TALENTS = Object.freeze({
   formationShade: Object.freeze({ name: "気配消し", amount: FORMATION.shade, desc: "仲間 2 体以上の並びの最後尾では敵に狙われにくくなる" }),
   formationWeb: Object.freeze({ name: "通路に張る糸", amount: FORMATION_WEB.turns, desc: "隊列の先頭以外で通路を歩くと、通った床に糸を残す。糸を踏んだ通常の敵は 1 ターン動けない。糸は隊で 1 本まで" }),
   formationLure: Object.freeze({ name: "先陣の誘い込み", amount: FORMATION.lure, desc: `仲間の並びの先頭では、引き寄せるスキルで敵を ${FORMATION.lure} マス余分に引き寄せる` }),
+  formationHeal: Object.freeze({ name: "おすそわけ", amount: FORMATION.heal, desc: `${FORMATION_HEAL_INTERVAL} ターンごとに、並びのひとつ前か後ろで手が届く仲間の HP を ${FORMATION.heal} 回復する` }),
+  formationCheer: Object.freeze({ name: "まんなかの応援", amount: FORMATION.cheer, desc: `並びの真ん中にいると、手が届く前後の仲間が攻撃と攻撃スキルで与えるダメージが ${pct(FORMATION.cheer)} 増える` }),
+  formationLight: Object.freeze({ name: "先導の星明かり", amount: FORMATION.light, desc: `並びの先頭で主人公の隣にいると、暗闇を使う大ボスの部屋で主人公の視界が ${FORMATION.light} マス広がる` }),
+  formationGather: Object.freeze({ name: "先頭の拾い手", amount: FORMATION.gather, desc: `並びの先頭で主人公の隣にいると、自動で拾う移動で足元に道具がないとき、主人公の隣の床から道具を拾う（${FORMATION.gather} か所まで）` }),
 });
 
 export const TALENT_TEXT = Object.freeze({

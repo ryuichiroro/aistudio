@@ -1,4 +1,4 @@
-// サポート向けの種族（GD 157 章）: 補助のスキル（回復・治す・能力アップ・守りの壁・敵を弱らせる）だけを覚える 5 種。通常の攻撃はする。
+// サポート向けの種族（GD 157 章）: 補助のスキル（回復・治す・能力アップ・守りの壁・敵を弱らせる）だけを覚える。通常の攻撃はする。
 // 種族・補助スキル・ぬしの特技・習得候補・属性をまとめて持つ。絵は sprites/supporters.js、図鑑の文は dex.js。
 
 /** @typedef {import("./monsters.js").Species} Species */
@@ -52,6 +52,12 @@ export const SUPPORT_LEARNSETS = {
   komoridake: { learn: [{ id: "stonewall", level: 2 }, { id: "soothe", level: 3 }, { id: "clearwater", level: 6 }, { id: "wiltsong", level: 9 }] },
   suzunari: { learn: [{ id: "braveflute", level: 2 }, { id: "frayweave", level: 4 }, { id: "wiltsong", level: 6 }, { id: "repair", level: 8 }] },
   kasumimori: { learn: [{ id: "wiltsong", level: 3 }, { id: "frayweave", level: 4 }, { id: "clearwater", level: 6 }, { id: "nightdance", level: 9 }] },
+  mochiusa: { learn: [{ id: "soothe", level: 2 }, { id: "rally", level: 5 }, { id: "silverward", level: 7 }] },
+  purinhiyo: { learn: [{ id: "rally", level: 2 }, { id: "braveflute", level: 5 }, { id: "sunsong", level: 7 }] },
+  ichigomushi: { learn: [{ id: "clearwater", level: 2 }, { id: "soothe", level: 4 }, { id: "frayweave", level: 6 }] },
+  hanakanmuri: { learn: [{ id: "rally", level: 2 }, { id: "wiltsong", level: 5 }, { id: "nightdance", level: 7 }] },
+  hoshikuzu: { learn: [{ id: "soothe", level: 2 }, { id: "silverward", level: 5 }, { id: "sunsong", level: 7 }] },
+  omochabako: { learn: [{ id: "rally", level: 2 }, { id: "repair", level: 5 }, { id: "stonewall", level: 7 }] },
 };
 
 /** スキルの id → 属性 @type {Readonly<Record<string, import("./skill-fx.js").Element>>} */

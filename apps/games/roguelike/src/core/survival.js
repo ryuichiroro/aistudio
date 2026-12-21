@@ -7,6 +7,7 @@ import { itemById } from "../data/items.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { reviveHero } from "./revive.js";
+import { formationHeal } from "./formation-talents.js";
 import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -23,6 +24,7 @@ import { allyPower, partySpecial, passiveAmount, playerPower, specialAmount } fr
 export function tickSurvival(draft) {
   for (const a of draft.allies) regenerateTimes(a, allyPower(a).hp, specialAmount(a.equipment, "regen"));
   cocoonHeal(draft);
+  formationHeal(draft);
   if (draft.boost && draft.boost.turns > 0) {
     draft.boost = tickBoost(draft.boost);
     if (!draft.boost) pushLog(draft, MESSAGES.boostEnd);

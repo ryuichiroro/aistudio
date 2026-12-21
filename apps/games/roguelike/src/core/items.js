@@ -7,13 +7,15 @@ import { isAimed, isGiven, itemById, withCount } from "../data/items.js";
 import { SATIETY, STACK_MAX } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { TILE } from "../data/dungeon.js";
-import { centerOf } from "./body.js";
+import { canReach, centerOf } from "./body.js";
 import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
 import { wearerOf } from "./equipment.js";
 import { monsterName } from "./monster.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
+import { talentAmount } from "./talents.js";
+import { monsterIndexAt } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -36,7 +38,21 @@ export function noticeFoot(draft) {
  */
 export function pickUp(draft) {
   const index = draft.items.findIndex((it) => it.x === draft.player.x && it.y === draft.player.y);
-  if (index < 0) return;
+  if (index >= 0) takeFloorStack(draft, index);
+}
+
+/** 移動時は足元を優先し、空なら先頭の拾い手がいるときに隣の床から拾う。 @param {GameState} draft */
+export function pickUpOnMove(draft) {
+  if (itemAt(draft, draft.player)) return pickUp(draft);
+  const lead = draft.allies[0];
+  if (!lead || lead.hp <= 0 || !talentAmount(lead, "formationGather") || !canReach(draft.map, lead, draft.player)) return;
+  const index = draft.items.findIndex((it) => canAdd(draft, it.kind) && canReach(draft.map, draft.player, it)
+    && monsterIndexAt(draft, it) < 0);
+  if (index >= 0) takeFloorStack(draft, index);
+}
+
+/** @param {GameState} draft @param {number} index */
+function takeFloorStack(draft, index) {
   const kind = draft.items[index].kind;
   const name = itemById(kind).name;
   if (!canAdd(draft, kind)) { pushLog(draft, MESSAGES.bagFull(name)); return; }

@@ -49,6 +49,26 @@ export const BOSS_UNLOCK_SPECIES = Object.freeze([
     base: { hp: 15, atk: 8, def: 5, spd: 6, luk: 4 }, growth: { hp: 2.7, atk: 1.5, def: 0.8, spd: 0.6, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
   unlocked(2, { id: "kemonokage", name: "ケモノカゲ", lineage: "beast", talent: "formationVeil",
     base: { hp: 15, atk: 5, def: 4, spd: 8, luk: 7 }, growth: { hp: 2.9, atk: 0.9, def: 0.8, spd: 0.7, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "mochiusa", name: "モチウサ", lineage: "beast", talent: "formationHeal",
+    base: { hp: 16, atk: 5, def: 5, spd: 6, luk: 7 }, growth: { hp: 3.0, atk: 0.9, def: 0.8, spd: 0.6, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "purinhiyo", name: "プリンヒヨ", lineage: "bird", talent: "formationCheer",
+    base: { hp: 13, atk: 5, def: 4, spd: 8, luk: 7 }, growth: { hp: 2.6, atk: 0.9, def: 0.7, spd: 0.8, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "amedamagame", name: "アメダマガメ", lineage: "water", talent: "formationGuard",
+    base: { hp: 19, atk: 5, def: 8, spd: 3, luk: 5 }, growth: { hp: 3.5, atk: 0.9, def: 1.4, spd: 0.3, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(3, { id: "ichigomushi", name: "イチゴムシ", lineage: "insect", talent: "formationHeal",
+    base: { hp: 14, atk: 5, def: 5, spd: 7, luk: 7 }, growth: { hp: 2.8, atk: 0.9, def: 0.8, spd: 0.7, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "hanakanmuri", name: "ハナカンムリ", lineage: "plant", talent: "formationCheer",
+    base: { hp: 15, atk: 5, def: 5, spd: 6, luk: 8 }, growth: { hp: 2.8, atk: 0.9, def: 0.9, spd: 0.6, luk: 0.7 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "yukidarumo", name: "ユキダルモ", lineage: "stone", talent: "formationGuard",
+    base: { hp: 20, atk: 5, def: 9, spd: 3, luk: 3 }, growth: { hp: 3.5, atk: 0.9, def: 1.5, spd: 0.3, luk: 0.4 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(3, { id: "hoshikuzu", name: "ホシクズ", lineage: "spirit", talent: "formationLight",
+    base: { hp: 14, atk: 5, def: 4, spd: 7, luk: 8 }, growth: { hp: 2.7, atk: 0.9, def: 0.8, spd: 0.7, luk: 0.7 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "omochabako", name: "オモチャバコ", lineage: "machine", talent: "formationGather",
+    base: { hp: 16, atk: 5, def: 6, spd: 5, luk: 7 }, growth: { hp: 2.9, atk: 0.9, def: 1.0, spd: 0.5, luk: 0.6 }, recruitRate: 0.17, exp: 6 }),
+  unlocked(3, { id: "chibitsuno", name: "チビツノ", lineage: "demon", talent: "formationDive",
+    base: { hp: 15, atk: 8, def: 4, spd: 7, luk: 5 }, growth: { hp: 2.7, atk: 1.4, def: 0.8, spd: 0.7, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
+  unlocked(3, { id: "milkneko", name: "ミルクネコ", lineage: "beast", talent: "formationFang",
+    base: { hp: 14, atk: 8, def: 4, spd: 8, luk: 5 }, growth: { hp: 2.6, atk: 1.4, def: 0.7, spd: 0.8, luk: 0.5 }, recruitRate: 0.15, exp: 6 }),
 ]);
 
 export const BOSS_UNLOCK_DESC = Object.freeze({
@@ -72,6 +92,16 @@ export const BOSS_UNLOCK_DESC = Object.freeze({
   karekiba: "枯れた幹の裂け目から牙が伸びた木。先頭に立つとむき出しの根を広げ、敵を口元へ引き寄せる。",
   nejikugi: "釘を関節に打たれて動く古い人形。前後の仲間に挟まれると、かたかた音を合わせて飛び出す。",
   kemonokage: "獣が消えても床に残った影。腰を落としたまま進み、隣を歩く仲間の影まで自分の姿に溶かす。",
+  mochiusa: "つきたての餅のような兎。短い耳をぺたりと伏せ、くっついて歩く仲間を温める。",
+  purinhiyo: "蜜色の羽と焦げ茶の寝ぐせを持つ雛。前と後ろから足音が聞こえると、嬉しくなって声を弾ませる。",
+  amedamagame: "丸い飴玉を背負った小さな亀。先頭で甲羅を鳴らし、敵の目を引く。",
+  ichigomushi: "赤い背に苺の種のような斑点を持つ虫。葉に似た触角で隣の仲間に甘い雫を分ける。",
+  hanakanmuri: "蔓を編んだ花の冠がひとりでに歩き出した。隊列の真ん中で小花を揺らし、両隣に香りを送る。",
+  yukidarumo: "霜をまとった白い石を二つ積んだ雪だるま。構えると足元が凍りつき、押されても踏みとどまる。",
+  hoshikuzu: "散った星の光を拾い集める霊。暗い部屋では列の先に寄り、透けた尾から光の粒をこぼす。",
+  omochabako: "まるいバネの手足で歩くおもちゃ箱。足元に転がる道具を見つけると、小さな手が先に伸びる。",
+  chibitsuno: "角が小さな豆ほどしかない、すみれ色の悪魔。しっぽを巻いて力をため、列の後ろから跳ねる。",
+  milkneko: "ミルク色のふさふさした毛の猫。列の最後で大きな尾を低く伏せ、前足で勢いよく打つ。",
 });
 
 /** @type {Record<string, { learn: readonly { id: string, level: number }[] }>} */
@@ -96,6 +126,10 @@ export const BOSS_UNLOCK_LEARNSETS = {
   karekiba: { learn: [{ id: "pounce", level: 2 }, { id: "venom", level: 5 }] },
   nejikugi: { learn: [{ id: "rockbreak", level: 2 }, { id: "glintshot", level: 5 }] },
   kemonokage: { learn: [{ id: "soothe", level: 2 }, { id: "perfume", level: 5 }] },
+  amedamagame: { learn: [{ id: "shell", level: 2 }, { id: "dewshot", level: 5 }] },
+  yukidarumo: { learn: [{ id: "shell", level: 2 }, { id: "rockbreak", level: 5 }] },
+  chibitsuno: { learn: [{ id: "pounce", level: 2 }, { id: "darkflame", level: 5 }] },
+  milkneko: { learn: [{ id: "pounce", level: 2 }, { id: "tailwhip", level: 5 }] },
 };
 
 /** @type {Record<string, import("./skills.js").Skill>} */
@@ -120,6 +154,16 @@ const NUSHI = {
   karekiba: { id: "nKarekiba", name: "朽根の牙噛み", kind: "strike", power: 1.7, drain: 0.25, cooldown: 6, desc: "隣の敵を噛み（攻撃 ×1.7）、与えたダメージの 25% を吸収する。ぬし専用" },
   nejikugi: { id: "nNejikugi", name: "きしみ釘雨", kind: "ranged", range: 4, power: 1.7, pierce: true, cooldown: 6, desc: "まっすぐ 4 マス先まで、並んだ敵すべてに釘を撃つ（攻撃 ×1.7）。ぬし専用" },
   kemonokage: { id: "nKemonokage", name: "影だまりの息吹", kind: "heal", range: 2, all: true, power: 0.22, cooldown: 8, desc: "自分と 2 マス以内の味方の HP を最大の 22% 回復する。ぬし専用" },
+  mochiusa: { id: "nMochiusa", name: "もちのぬくもり", kind: "heal", range: 2, all: true, power: 0.2, cooldown: 8, desc: "自分と 2 マス以内の味方の HP を最大の 20% 回復する。ぬし専用" },
+  purinhiyo: { id: "nPurinhiyo", name: "蜜色のさえずり", kind: "buff", buff: { atk: 1.3, def: 1 }, range: 2, turns: 3, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 3 ターン 1.3 倍にする。ぬし専用" },
+  amedamagame: { id: "nAmedamagame", name: "飴殻の盾", kind: "buff", buff: { atk: 1, def: 1.6 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の防御を 4 ターン 1.6 倍にする。ぬし専用" },
+  ichigomushi: { id: "nIchigomushi", name: "苺のしずく", kind: "heal", range: 3, power: 0.3, cooldown: 7, desc: "3 マス以内の味方 1 体の HP を最大の 30% 回復する。ぬし専用" },
+  hanakanmuri: { id: "nHanakanmuri", name: "花かざりの輪", kind: "buff", buff: { atk: 1.2, def: 1.2 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃と防御を 4 ターン 1.2 倍にする。ぬし専用" },
+  yukidarumo: { id: "nYukidarumo", name: "霜固め", kind: "buff", buff: { atk: 1, def: 1.6 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の防御を 4 ターン 1.6 倍にする。ぬし専用" },
+  hoshikuzu: { id: "nHoshikuzu", name: "星こぼし", kind: "heal", range: 2, all: true, power: 0.2, cooldown: 8, desc: "自分と 2 マス以内の味方の HP を最大の 20% 回復する。ぬし専用" },
+  omochabako: { id: "nOmochabako", name: "おもちゃの行進", kind: "buff", buff: { atk: 1.2, def: 1.3 }, range: 2, turns: 4, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 4 ターン 1.2 倍、防御を 1.3 倍にする。ぬし専用" },
+  chibitsuno: { id: "nChibitsuno", name: "豆角の飛び込み", kind: "ranged", leap: true, range: 3, power: 1.7, cooldown: 6, desc: "3 マス先まで飛び込み、小さな角で突く（攻撃 ×1.7）。ぬし専用" },
+  milkneko: { id: "nMilkneko", name: "白手の連打", kind: "strike", power: 1.8, cooldown: 5, desc: "隣の敵を左右の前足で打つ（攻撃 ×1.8）。ぬし専用" },
 };
 
 export const BOSS_UNLOCK_SKILLS = Object.values(NUSHI);
@@ -129,4 +173,6 @@ export const BOSS_UNLOCK_ELEMENTS = /** @type {const} */ ({
   nTsurugibana: "blade", nHougekikarakuri: "fire", nIwanokiba: "earth", nYaminotsubasa: "dark", nHikarinoyari: "light",
   nKuchisake: "blade", nMedamadarake: "dark", nKaminagashi: "dark", nHonekago: "light", nKumonosudama: "leaf",
   nYorunokuchi: "blade", nDoronuma: "water", nKarekiba: "leaf", nNejikugi: "blade", nKemonokage: "dark",
+  nMochiusa: "light", nPurinhiyo: "wind", nAmedamagame: "water", nIchigomushi: "leaf", nHanakanmuri: "leaf",
+  nYukidarumo: "ice", nHoshikuzu: "light", nOmochabako: "sound", nChibitsuno: "dark", nMilkneko: "blade",
 });

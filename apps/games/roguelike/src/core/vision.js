@@ -2,10 +2,11 @@
 import { computeFov } from "@kit/fov";
 import { chebyshev, fromIndex, inBounds, toIndex } from "@kit/grid";
 import { VISION } from "../data/rules.js";
-import { cellsOf, inCells } from "./body.js";
+import { canReach, cellsOf, inCells } from "./body.js";
 import { isSeeThrough, isWalkable } from "./map.js";
 import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
+import { talentAmount } from "./talents.js";
 
 /** @typedef {import("./dungeon.js").DungeonMap} DungeonMap */
 /** @typedef {import("./dungeon.js").Room} Room */
@@ -80,7 +81,11 @@ export function canSee(map, from, to, limit) {
 
 /**
  * 主人公の視界の上限（GD 33 章）: ボス部屋にいて、大ボスが暗くする（sight がある）ときだけ。暗闇のボスは灯った燭台 1 つごとに +1。ほかは undefined（上限なし）。
- * @param {{ map: DungeonMap, player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
+ * @typedef {{ map: DungeonMap, player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[], allies?: readonly Pick<import("./monster.js").Ally, "x" | "y" | "size" | "species" | "hp">[] }} SightState
+ */
+
+/** 視界制限のある大ボス部屋で、燭台と隊列先頭の明かりを反映する。
+ * @param {SightState} state
  * @returns {number | undefined}
  */
 export function sightLimit(state) {
@@ -89,7 +94,10 @@ export function sightLimit(state) {
   const boss = state.monsters.find((m) => speciesById(m.species).boss);
   const info = boss && bossInfo(boss.species);
   if (!info?.sight) return undefined;
-  return info.style === "dark" ? info.sight + state.candles.filter((c) => c.lit).length : info.sight;
+  if (info.style !== "dark") return info.sight;
+  const lead = state.allies?.[0];
+  const light = lead && lead.hp > 0 && canReach(state.map, lead, state.player) ? talentAmount(lead, "formationLight") : 0;
+  return info.sight + state.candles.filter((c) => c.lit).length + light;
 }
 
 /** 知っている所をたどる向き（上下左右） */
@@ -191,7 +199,7 @@ function across(map, p, near, known, { along, lo, hi }) {
 
 /**
  * 主人公から見えるマスの添字（視界の上限込み）。通路では、知っている所の少し先まで見える（GD 76 章）。
- * @param {{ map: DungeonMap, seen: readonly number[], player: Point, bossRoom?: Room | null, monsters: readonly { species: string }[], candles: readonly { lit: boolean }[] }} state
+ * @param {SightState & { seen: readonly number[] }} state
  * @returns {number[]}
  */
 export function partyView(state) {
