@@ -61,15 +61,23 @@ export function createTitleScreen(handlers) {
   content.className = "title-layout";
   const brand = document.createElement("header");
   brand.className = "title-brand";
+  const english = document.createElement("div");
+  english.className = "title-brand-english";
+  english.lang = "en";
+  english.textContent = TITLE_TEXT.nameEn;
   const heading = document.createElement("h1");
-  heading.textContent = TITLE_TEXT.name;
+  for (const part of TITLE_TEXT.nameParts) {
+    const word = document.createElement("span");
+    word.textContent = part;
+    heading.append(word);
+  }
   const subtitle = document.createElement("p");
   subtitle.append(...subtitleParts(TITLE_TEXT.subtitle).map((part) => {
     const span = document.createElement("span");
     span.textContent = part;
     return span;
   }));
-  brand.append(heading, subtitle);
+  brand.append(english, heading, subtitle);
   const menu = document.createElement("nav");
   menu.className = "title-menu";
   menu.setAttribute("aria-label", TITLE_TEXT.menu);

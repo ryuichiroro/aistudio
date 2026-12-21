@@ -3,6 +3,7 @@ import { RETURNED_ALLY_CHANGELOG } from "./strings.ja.js";
 
 /** 新しい順 @type {readonly Readonly<{ at: string, text: string }>[]} at は "YYYY-MM-DD HH:MM" */
 export const CHANGELOG = Object.freeze([
+  { at: "2026-12-21 20:31", text: "タイトルロゴを明るい金とピンクに変え、サブタイトルを読みやすくしました" },
   { at: "2026-12-21 20:02", text: "実績『隊列の指揮者』を追加しました。仲間3人が全員生きてクリアすると、出発前と敵が見えていないときに仲間の順番を変更できます" },
   { at: "2026-12-21 16:50", text: "タイトル画面に、笛とハープで奏でる冒険の行進曲を追加しました。最初の操作で流れます" },
   { at: "2026-12-21 16:28", text: "ぬし専用モンスターがまだ見えていなくても、住みかに近づくと画面に『危険』と表示されるよう修正しました" },

@@ -1,8 +1,9 @@
+const titleNameParts = Object.freeze(["ダンジョン", "パレード"]);
+
 /**
  * ゲーム名の正本。画面はここから読む。HTML・package.json・README は同じ表記にそろえる（test/game-name.test.js で確かめる）。
- * en は今は表示しない。
  */
-export const GAME_NAME = Object.freeze({ ja: "ダンジョンパレード", en: "Dungeon Parade", short: "ダンパレ" });
+export const GAME_NAME = Object.freeze({ ja: titleNameParts.join(""), en: "Dungeon Parade", short: "ダンパレ" });
 
 /** サブタイトルの正本（扱いは GAME_NAME と同じ。改行は入れず、幅に応じて画面側で分ける）。 */
 export const GAME_SUBTITLE = Object.freeze({
@@ -13,9 +14,11 @@ export const GAME_SUBTITLE = Object.freeze({
 /** ブラウザのタブに出す名前。 */
 export const PAGE_TITLE = `${GAME_NAME.ja}｜${GAME_SUBTITLE.ja}`;
 
-/** タイトル画面の日本語。 */
+/** タイトル画面の文言。 */
 export const TITLE_TEXT = Object.freeze({
   name: GAME_NAME.ja,
+  nameParts: titleNameParts,
+  nameEn: GAME_NAME.en.toUpperCase(),
   subtitle: GAME_SUBTITLE.ja,
   menu: "タイトルメニュー",
   start: "はじめる",

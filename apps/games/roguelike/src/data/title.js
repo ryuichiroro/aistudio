@@ -22,9 +22,16 @@ export const TITLE_STAGE = Object.freeze({
 });
 export const TITLE_TORCH = Object.freeze({ weapon: "club", armor: null, accessory: null });
 
+const logoPink = `color-mix(in srgb, ${COLOR.rare}, ${COLOR.danger} 56%)`;
+
 /** タイトル画面の配色。CSS にはカスタムプロパティで渡す。 */
 export const TITLE_COLORS = Object.freeze({
   ink: COLOR.white, muted: COLOR.text, border: COLOR.border, background: COLOR.background,
-  panel: COLOR.surface + "d4", button: COLOR.background + "db", outline: COLOR.void,
+  panel: COLOR.surface + "d4", button: COLOR.background + "db",
   accent: COLOR.accent, link: COLOR.cold,
+  "logo-outline": `color-mix(in srgb, ${COLOR.earth} 34%, ${COLOR.void})`,
+  "logo-gold-low": `color-mix(in srgb, ${COLOR.accent} 78%, ${COLOR.void})`,
+  "logo-pink-high": `color-mix(in srgb, ${logoPink} 26%, ${COLOR.white})`,
+  "logo-pink": logoPink,
+  "logo-pink-low": `color-mix(in srgb, ${logoPink} 78%, ${COLOR.void})`,
 });
