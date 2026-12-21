@@ -95,7 +95,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
   Object.freeze({
-    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間がちょうど${PARTY_CLEAR_SIZE}人いて、全員HP1以上でクリアする`, when: "partyClear",
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear",
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
 ]);
