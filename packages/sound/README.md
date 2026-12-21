@@ -15,7 +15,7 @@ Web Audio API でその場で合成する効果音と、音符データからル
 - バックグラウンド
   - `shouldPause({ visible, focused, pauseOnBlur }): boolean` … 見えていなければ止める。pauseOnBlur ならフォーカスが外れても止める
   - `watchPage(onChange, { doc?, win? }): () => void` … visibilitychange・blur・focus・pagehide・pageshow で `{ visible, focused }` を知らせる（最初に 1 回）。返り値で見張りをやめる
-- `createSound({ createContext? })` … 鳴らす係。`unlock()` を最初のクリックかキー入力の中で呼ぶまで鳴らさない
+- `createSound({ createContext? })` … 鳴らす係。クリックやキー入力の中で `unlock()` を呼ぶ。初回は音声を作り、以降はブラウザが音声を止めていれば再開を試す
   - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song, { fadeMs? })` / `stopMusic({ fadeMs? })` / `ready()` … fadeMs で前の曲をフェードアウトしつつ次の曲をフェードイン
 - `fadeLevel(elapsedMs, fadeMs, "in" | "out"): number` … フェードの音量（0〜1、直線。fadeMs ≤ 0 なら終わった値）
   - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
@@ -28,7 +28,7 @@ Web Audio API でその場で合成する効果音と、音符データからル
 ```js
 import { createSound } from "@kit/sound";
 const sound = createSound();
-addEventListener("pointerdown", () => sound.unlock(), { once: true });
+addEventListener("click", () => sound.unlock());
 sound.playMusic({ bpm: 120, tracks: [{ wave: "square", notes: "C5:2 E5:2 G5:4" }, { wave: "triangle", notes: "C3:4 G2:4" }] });
 sound.playEffect([{ wave: "square", freq: 880, freqEnd: 440, duration: 80 }]);
 ```

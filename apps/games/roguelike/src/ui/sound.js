@@ -33,7 +33,16 @@ export function createGameSound(root, handlers) {
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
   watchPage((next) => { page = next; applyPause(); }); // 見えない・フォーカスが外れたら止め、戻ったら続きから（GD 14.1）
 
-  const unlock = () => engine.unlock();
+  /** @param {Event} event */
+  const unlock = (event) => {
+    if (!page.visible || document.visibilityState === "hidden") return;
+    // 復帰後、focus の通知より先にタップが届くことがある。
+    if (event.isTrusted && !page.focused) {
+      page = { ...page, focused: true };
+      if (engine.paused()) applyPause();
+    }
+    engine.unlock();
+  };
   for (const type of ["pointerdown", "pointerup", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
   const selection = createSelectionFeedback(kind => engine.playEffect(SFX[SELECTION_SFX[kind]]));
   bindSelectionSounds(root, selection);

@@ -19,7 +19,13 @@ export function shouldPause(page) {
 export function watchPage(onChange, options = {}) {
   const doc = options.doc ?? document;
   const win = options.win ?? window;
-  const report = () => onChange({ visible: doc.visibilityState !== "hidden", focused: doc.hasFocus() });
+  let pageHidden = false;
+  /** @param {Event} [event] */
+  const report = (event) => {
+    if (event?.type === "pagehide") pageHidden = true;
+    else if (event?.type === "pageshow") pageHidden = false;
+    onChange({ visible: !pageHidden && doc.visibilityState !== "hidden", focused: doc.hasFocus() });
+  };
   const events = /** @type {const} */ (["blur", "focus", "pagehide", "pageshow"]);
   doc.addEventListener("visibilitychange", report);
   for (const e of events) win.addEventListener(e, report);

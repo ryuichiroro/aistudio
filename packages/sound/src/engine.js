@@ -53,6 +53,13 @@ export function createSound(options = {}) {
   /** @type {WeakMap<Song, ParsedTrack[]>} */
   const parsed = new WeakMap();
 
+  /** @param {boolean} [afterPause] 停止直後は、suspend の反映を待たず resume を予約する */
+  const resume = (afterPause = false) => {
+    if (!ctx || ctx.state === "closed" || (!afterPause && ctx.state === "running")) return;
+    // ブラウザが再開を拒んだ場合も、フォーカスが戻ったときや次の操作で再試行できる。
+    void ctx.resume().catch(() => {});
+  };
+
   const applyVolumes = () => {
     if (!ctx || !gains) return;
     gains.bgm.gain.setValueAtTime(effectiveVolume(settings.bgm), ctx.currentTime);
@@ -155,15 +162,16 @@ export function createSound(options = {}) {
   };
 
   return {
-    /** 最初のクリックかキー入力の中で呼ぶ。2 回目以降は何もしない（止まっていれば再開する） */
+    /** クリックやキー入力の中で呼ぶ。初回は音声を作り、以降もブラウザによる中断からの再開を試す。 */
     unlock() {
-      if (ctx) { if (ctx.state === "suspended" && !paused) void ctx.resume(); return; }
+      if (ctx) { if (!paused) resume(); return; }
       try { ctx = createContext(); } catch { return; } // Web Audio のないところでは鳴らさない
       gains = { bgm: ctx.createGain(), se: ctx.createGain() };
       gains.bgm.connect(ctx.destination);
       gains.se.connect(ctx.destination);
       applyVolumes();
-      if (paused) void ctx.suspend();
+      if (paused) void ctx.suspend().catch(() => {});
+      else resume();
       if (song) startMusic();
     },
     /**
@@ -171,11 +179,11 @@ export function createSound(options = {}) {
      * @param {boolean} next
      */
     setPaused(next) {
-      if (paused === next) return;
+      const changed = paused !== next;
       paused = next;
       if (!ctx) return;
-      if (paused) void ctx.suspend();
-      else void ctx.resume();
+      if (!paused) resume(changed);
+      else if (changed) void ctx.suspend().catch(() => {});
     },
     /** @returns {boolean} 一時停止中か */
     paused: () => paused,

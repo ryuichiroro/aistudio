@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, createSound, fadeLevel } from "../src/index.js";
+import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, watchPage, createSound, fadeLevel } from "../src/index.js";
 
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≈ ${b}`);
 
@@ -61,6 +61,19 @@ test("止めるかの判断: 見えていなければ止める。フォーカス
   assert.equal(isSoundSettings({ bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false }, pauseOnBlur: "no" }), false);
 });
 
+test("pagehide から pageshow までは visibilityState が visible でも止める", () => {
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible", hasFocus: () => true });
+  const win = new EventTarget();
+  const visibility = [];
+  const stop = watchPage(({ visible }) => visibility.push(visible), { doc, win });
+  win.dispatchEvent(new Event("pagehide"));
+  win.dispatchEvent(new Event("focus"));
+  win.dispatchEvent(new Event("pageshow"));
+  stop();
+  win.dispatchEvent(new Event("pagehide"));
+  assert.deepEqual(visibility, [true, false, false, true]);
+});
+
 /** 呼ばれたことを記録するだけの AudioContext の代わり */
 function fakeContext() {
   const calls = /** @type {string[]} */ ([]);
@@ -103,6 +116,35 @@ test("unlock より前に止めた場合は、unlock しても止まったまま
   assert.equal(ctx.state, "suspended");
   sound.unlock();
   assert.ok(!ctx.calls.includes("resume"), "止めている間は unlock で再開しない");
+});
+
+test("ページ復帰時の再開を拒まれても、次の操作で中断状態から戻る", () => {
+  const ctx = fakeContext();
+  const sound = createSound({ createContext: () => ctx });
+  sound.unlock();
+  sound.setPaused(true);
+  const resume = ctx.resume;
+  ctx.resume = () => {
+    ctx.state = "interrupted";
+    return Promise.reject(new Error("操作が必要"));
+  };
+  sound.setPaused(false);
+  assert.equal(ctx.state, "interrupted");
+  ctx.resume = resume;
+  sound.unlock();
+  assert.equal(ctx.state, "running");
+  assert.deepEqual(ctx.calls, ["suspend", "resume"]);
+});
+
+test("ブラウザに音声を止められた場合は、ページの停止設定が変わらなくても再開する", () => {
+  const ctx = fakeContext();
+  const sound = createSound({ createContext: () => ctx });
+  sound.unlock();
+  ctx.state = "interrupted";
+  sound.setPaused(false);
+  sound.setPaused(false);
+  assert.equal(ctx.state, "running");
+  assert.deepEqual(ctx.calls, ["resume"]);
 });
 
 test("fadeLevel: 直線で 0 → 1（in）/ 1 → 0（out）。範囲外は端の値、fadeMs が 0 なら終わった値", () => {
