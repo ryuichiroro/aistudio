@@ -13,10 +13,10 @@ import { reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
 import { fromAscii } from "./helpers.js";
 
-test("全169種×3クラスでLv4以降の空き枠を2択で埋められ、固定技と種族の候補を保つ", () => {
+test("全179種×3クラスでLv4以降の空き枠を2択で埋められ、固定技と種族の候補を保つ", () => {
   const rng = createRng(45);
   const all = SPECIES.filter(sp => !sp.boss);
-  assert.equal(all.length, 169);
+  assert.equal(all.length, 179);
   for (const sp of all) for (const role of CLASSES) {
     const a = fromAscii(["####", "#@M#", "####"]).allies[0];
     const { fixed = [], learn } = LEARNSETS[sp.id];

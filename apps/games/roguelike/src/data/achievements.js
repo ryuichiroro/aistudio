@@ -102,6 +102,10 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "bossMonsters1", name: "王を越えた者", note: "最初の王が倒れた夜、中層に鋭い牙と翼を持つ者たちが姿を現した。", condition: "大ボスを1種類倒す", when: "bossKinds", goal: 1,
     reward: "第1弾「かっこいい系」の10体が2〜4階に出現する", log: "実績『王を越えた者』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
+  Object.freeze({
+    id: "bossMonsters2", name: "二つの王冠の影", note: "二つ目の王冠が床に落ちた音を聞いて、通路の影がいっせいに振り向いた。", condition: "大ボスを2種類倒す", when: "bossKinds", goal: 2,
+    reward: "第2弾「ホラー系」の10体が2〜4階に出現する", log: "実績『二つの王冠の影』を達成！ 2〜4階に新しいモンスターが現れるようになった",
+  }),
 ]);
 
 /** 実績画面の文言 */

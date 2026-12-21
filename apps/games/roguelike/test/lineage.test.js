@@ -15,9 +15,9 @@ test("全部の種族（ボス・中ボスも）に、一覧にある系統が 1
   for (const s of SPECIES) assert.equal(lineageById(s.lineage).id, s.lineage, s.id);
 });
 
-test("雑魚は解放で加わる10種を含めて148種。初期の雑魚は9系統あり、どの系統も5〜16種", () => {
-  assert.equal(zako.length, 148);
-  assert.equal(SPECIES.filter((s) => !s.lord).length, 175, "中ボス・大ボスも入れて 175 種（ぬし専用モンスターは別）");
+test("雑魚は解放で加わる20種を含めて158種。初期の雑魚は9系統あり、どの系統も5〜16種", () => {
+  assert.equal(zako.length, 158);
+  assert.equal(SPECIES.filter((s) => !s.lord).length, 185, "中ボス・大ボスも入れて 185 種（ぬし専用モンスターは別）");
   assert.equal(LINEAGES.length, 9);
   const counts = LINEAGES.map((l) => zako.filter((s) => s.lineage === l.id && !s.bossUnlock).length);
   assert.ok(counts.every((n) => n >= 5 && n <= 16), counts.join(","));

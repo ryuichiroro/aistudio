@@ -1,17 +1,27 @@
 // 隊列は state.allies の並び。マップ上の距離は連携や援護が届くかにだけ使う。
+import { TILE } from "../data/dungeon.js";
 import { FORMATION_TAUNT } from "../data/talents.js";
 import { distance } from "./body.js";
+import { tileAt } from "./map.js";
 import { talentAmount } from "./talents.js";
+import { isOccupied } from "./units.js";
 import { roomAt } from "./vision.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("./monster.js").Ally | import("./reduce.js").Player} PartyUnit */
 
-/** 先頭にいる盾役は敵から近くにいるものとして狙われる。 @param {GameState | undefined} state @param {object} unit */
+/** 敵が狙うときの距離補正。先頭の盾役は近く、隠れた仲間は遠くにいるとみなす。 @param {GameState | undefined} state @param {object} unit */
 export function formationTaunt(state, unit) {
-  const lead = state?.allies[0];
-  return lead === unit && lead.hp > 0 && talentAmount(lead, "formationGuard") > 0 ? FORMATION_TAUNT : 0;
+  if (!state) return 0;
+  const i = state.allies.findIndex((ally) => ally === unit);
+  if (i < 0) return 0;
+  const ally = state.allies[i];
+  const guard = i === 0 && ally.hp > 0 && talentAmount(ally, "formationGuard") > 0 ? FORMATION_TAUNT : 0;
+  const shade = i > 0 && i === state.allies.length - 1 ? talentAmount(ally, "formationShade") : 0;
+  const veil = Math.max(0, ...[state.allies[i - 1], state.allies[i + 1]].map((near) =>
+    near && near.hp > 0 && distance(near, ally) <= 1 ? talentAmount(near, "formationVeil") : 0));
+  return guard - Math.max(shade, veil);
 }
 
 /** 隊列の位置と間合いによるダメージ倍率。 @param {GameState} state @param {PartyUnit} unit @param {Monster} target @param {import("../data/skills.js").Skill} [skill] */
@@ -22,10 +32,30 @@ export function formationAttackRate(state, unit, target, skill) {
   const after = state.allies[i + 1];
   const link = talentAmount(unit, "formationLink");
   if (link && before.hp > 0 && after && after.hp > 0 && distance(unit, before) <= 1 && distance(unit, after) <= 1) return 1 + link;
-  if (!after && skill?.leap) return 1 + talentAmount(unit, "formationDive");
+  if (!after) {
+    const dive = skill?.leap ? talentAmount(unit, "formationDive") : 0;
+    const fang = skill?.leap || skill?.kind === "strike" || (!skill && distance(unit, target) <= 1) ? talentAmount(unit, "formationFang") : 0;
+    if (dive || fang) return 1 + dive + fang;
+  }
   const cover = talentAmount(unit, "formationCover");
   if (cover && before.hp > 0 && (!skill || skill.kind === "ranged") && distance(unit, target) > 1 && !roomAt(state.map, unit)) return 1 + cover;
   return 1;
+}
+
+/** 先頭にいる仲間の、引き寄せるスキルの追加距離。 @param {GameState} state @param {object} unit */
+export function formationPullBonus(state, unit) {
+  return state.allies[0] === unit ? talentAmount(unit, "formationLure") : 0;
+}
+
+/** 先頭以外の仲間が通路を移動したあと、空いた床に隊の糸を残す。 @param {GameState} draft @param {import("./monster.js").Ally} ally @param {import("@kit/grid").Point} from */
+export function leaveFormationWeb(draft, ally, from) {
+  const turns = talentAmount(ally, "formationWeb");
+  if (!turns || ally.hp <= 0 || draft.allies.indexOf(ally) < 1 || (ally.x === from.x && ally.y === from.y)) return;
+  if (roomAt(draft.map, from) || tileAt(draft.map, from) !== TILE.floor || isOccupied(draft, from)) return;
+  const marks = draft.marks ?? [];
+  if (marks.some((mark) => (mark.kind === "web" && mark.ours) || (mark.x === from.x && mark.y === from.y))) return;
+  marks.push({ kind: "web", x: from.x, y: from.y, t: turns, ours: true });
+  draft.marks = marks;
 }
 
 /** 先頭の構えと、1つ後ろの仲間による通路での援護。 @param {GameState} state @param {object} unit */

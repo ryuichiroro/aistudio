@@ -13,7 +13,9 @@ import { achievementRows } from "../src/ui/achievements.js";
 import { fromAscii } from "./helpers.js";
 
 const wave = "bossMonsters1";
-const ids = BOSS_UNLOCK_SPECIES.map((s) => s.id).sort();
+const horrorWave = "bossMonsters2";
+const ids = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 1).map((s) => s.id).sort();
+const horrorIds = BOSS_UNLOCK_SPECIES.filter((s) => s.bossUnlock === 2).map((s) => s.id).sort();
 const emptyRecords = recordsOf(emptyExpeditions(), [], emptyDex());
 const arena = () => fromAscii(["#####", "#@B.#", "#####"]);
 
@@ -23,18 +25,18 @@ function newFlow() {
   return { store, flow: createAchievements({ store, records: emptyRecords, enabled: true }) };
 }
 
-function defeat(dex) {
+function defeat(dex, species = "ooguro2") {
   const state = arena();
   const boss = state.monsters[0];
-  Object.assign(boss, { species: "ooguro2", gate: 99 });
+  Object.assign(boss, { species, gate: 99 });
   const prev = structuredClone(state);
   damageEnemy(state, createRng(1), boss, 9999, state.player);
   assert.equal(state.status, "cleared");
   return { dex: updateDex(dex, prev, state), state };
 }
 
-/** 第1弾のうち指定階で出る種族。 */
-const eligible = (floor, unlock) => speciesForFloor(floor, undefined, dungeonById("hard").floorsAhead, unlock).filter((id) => ids.includes(id)).sort();
+/** 指定した弾のうち、その階で出る種族。 */
+const eligible = (floor, unlock, waveIds = ids) => speciesForFloor(floor, undefined, dungeonById("hard").floorsAhead, unlock).filter((id) => waveIds.includes(id)).sort();
 
 test("大ボスの撃破がないと第1弾10体は出ず、図鑑では未発見のまま掲載される", () => {
   const { flow } = newFlow();
@@ -69,6 +71,46 @@ test("大ボスを1種類倒すと実績を保存して、2〜4階の通常出�
   assert.deepEqual(fromOldDex.earned(), []);
 });
 
+test("大ボスを1種類倒しただけでは第2弾は出ず、図鑑には未発見で10体が並ぶ", () => {
+  const { flow } = newFlow();
+  const battle = defeat(emptyDex());
+  const state = flow.check(battle.state, bossesCleared(battle.dex));
+  assert.equal(state.bossUnlock, 1);
+  for (const floor of [1, 2, 3, 4, 5]) assert.deepEqual(eligible(floor, state.bossUnlock, horrorIds), []);
+  const listed = dexSections().flatMap((group) => group.species).filter((s) => horrorIds.includes(s.id));
+  assert.equal(listed.length, 10);
+  assert.ok(listed.every((s) => !hasSeen(battle.dex, s.id)));
+  assert.deepEqual(achievementRows(flow.done()).find((row) => row.id === horrorWave), {
+    id: horrorWave, name: "二つの王冠の影", done: false, condition: "大ボスを2種類倒す",
+  });
+});
+
+test("異なる大ボスを2種類倒すと実績を保存し、第2弾10体が第1弾とともに2〜4階で出る", () => {
+  const { flow, store } = newFlow();
+  const first = defeat(emptyDex());
+  flow.check(first.state, bossesCleared(first.dex));
+  flow.begin(false);
+  const second = defeat(first.dex, "nagihara2");
+  const state = flow.check(second.state, bossesCleared(second.dex));
+  assert.equal(state.bossUnlock, 2);
+  assert.ok(store.load().done.includes(horrorWave));
+  assert.deepEqual(flow.earned(), [horrorWave]);
+  assert.deepEqual(eligible(1, state.bossUnlock, horrorIds), []);
+  assert.deepEqual(eligible(5, state.bossUnlock, horrorIds), []);
+  const rng = createRng(26);
+  for (const floor of [2, 3, 4]) {
+    assert.deepEqual(eligible(floor, state.bossUnlock, horrorIds), horrorIds);
+    assert.deepEqual(eligible(floor, state.bossUnlock), ids);
+    const rolled = new Set(Array.from({ length: 600 }, () => pickSpecies(rng, floor, "mossCave", {}, dungeonById(), state.bossUnlock)));
+    assert.ok(horrorIds.every((id) => rolled.has(id)));
+  }
+  const row = achievementRows(flow.done()).find((entry) => entry.id === horrorWave);
+  assert.ok(row?.done && row.note && row.unlocks.includes("10体"));
+  const fromOldDex = createAchievements({ store: newFlow().store, records: recordsOf(emptyExpeditions(), [], second.dex), enabled: true });
+  assert.equal(fromOldDex.equip(arena()).bossUnlock, 2);
+  assert.deepEqual(fromOldDex.earned(), []);
+});
+
 test("同じ大ボスを次の冒険で倒しても、別形態で倒しても撃破種類数と解放は増えない", () => {
   const { flow } = newFlow();
   const first = defeat(emptyDex());
@@ -78,6 +120,8 @@ test("同じ大ボスを次の冒険で倒しても、別形態で倒しても�
   assert.equal(bossesCleared(second.dex), 1);
   assert.equal(flow.check(second.state, bossesCleared(second.dex)).bossUnlock, 1);
   assert.deepEqual(flow.earned(), []);
+  assert.ok(!flow.done().includes(horrorWave));
+  assert.deepEqual(eligible(3, flow.equip(arena()).bossUnlock, horrorIds), []);
   const record = second.dex.bosses.ooguro2;
   const bothForms = { ...second.dex, bosses: { ...second.dex.bosses, ooguro: record } };
   assert.equal(bossesCleared(bothForms), 1);

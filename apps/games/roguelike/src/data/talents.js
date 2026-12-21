@@ -1,13 +1,15 @@
 // 特性（GD 86 章）: 種族が生まれつき持つ、いつも働く力。敵のときも仲間のときも同じ。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure"} TalentId */
 /** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
 
 /** @param {number} n */
 const pct = (n) => `${Math.round(n * 100)}%`;
 /** 隊列先頭で、敵から何マス近くにいるものとして狙われるか */
 export const FORMATION_TAUNT = 1.5;
-const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15 });
+const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15, fang: 0.2, veil: 1.5, shade: 2, lure: 1 });
+/** 通路に残す糸の持続時間と、踏んだ敵を止める時間（設置・発動ターンを含む）。 */
+export const FORMATION_WEB = Object.freeze({ turns: 4, bind: 2 });
 /** @param {number} amount */
 const carapace = (amount) => Object.freeze({ name: "王の甲殻", kind: /** @type {const} */ ("carapace"), amount, desc: `敵の攻撃とスキルで受けるダメージを ${pct(amount)} 減らす` });
 /** @param {number} amount */
@@ -39,6 +41,11 @@ export const TALENTS = Object.freeze({
   formationDive: Object.freeze({ name: "最後尾の奇襲", amount: FORMATION.dive, desc: `仲間 2 体以上の並びの最後尾では、飛び込んで攻撃するスキルのダメージが ${pct(FORMATION.dive)} 増える` }),
   formationCover: Object.freeze({ name: "通路の援護射撃", amount: FORMATION.cover, desc: `通路で並びの先頭以外にいると、離れた敵への攻撃と射撃スキルのダメージが ${pct(FORMATION.cover)} 増える` }),
   formationShelter: Object.freeze({ name: "灯槍の護り", amount: FORMATION.shelter, desc: `通路にいると、並びのひとつ前で隣接する仲間が受ける攻撃とスキルのダメージを ${pct(FORMATION.shelter)} 減らす` }),
+  formationFang: Object.freeze({ name: "最後尾の牙", amount: FORMATION.fang, desc: `仲間 2 体以上の並びの最後尾では、隣への攻撃と飛び込み技のダメージが ${pct(FORMATION.fang)} 増える` }),
+  formationVeil: Object.freeze({ name: "隣を隠す帳", amount: FORMATION.veil, desc: "隊列でひとつ前か後ろにいる、隣接した仲間が敵に狙われにくくなる" }),
+  formationShade: Object.freeze({ name: "気配消し", amount: FORMATION.shade, desc: "仲間 2 体以上の並びの最後尾では敵に狙われにくくなる" }),
+  formationWeb: Object.freeze({ name: "通路に張る糸", amount: FORMATION_WEB.turns, desc: "隊列の先頭以外で通路を歩くと、通った床に糸を残す。糸を踏んだ通常の敵は 1 ターン動けない。糸は隊で 1 本まで" }),
+  formationLure: Object.freeze({ name: "先陣の誘い込み", amount: FORMATION.lure, desc: `仲間の並びの先頭では、引き寄せるスキルで敵を ${FORMATION.lure} マス余分に引き寄せる` }),
 });
 
 export const TALENT_TEXT = Object.freeze({

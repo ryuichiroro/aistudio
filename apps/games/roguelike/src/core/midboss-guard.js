@@ -18,7 +18,7 @@ import { stanceBack, styleOf } from "./foe-guard.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: "web" | "bud" | "pillar" | "egg" | "slime", x: number, y: number, t: number, ours?: boolean }} Mark slime は粘液（t は消えるまでのターン。ours なら敵だけを止める。foe-styles.js）。床の糸・柱（t は使わない。柱は pillars.js）と、花の芽・卵（t は咲く・かえるまでのターン） */
+/** @typedef {{ kind: "web" | "bud" | "pillar" | "egg" | "slime", x: number, y: number, t: number, ours?: boolean }} Mark 粘液と味方の糸は t ターンで消え、ours なら敵だけを止める。中ボスの糸と柱は t を使わず、芽と卵は t ターンで咲くかかえる。 */
 
 /**
  * 仲間が狙う相手か（影・化けた姿・土の中・天井の上・休んでいるぬし専用モンスターは狙わない。仲間は見分けて本体を狙う）。
@@ -138,7 +138,11 @@ export function midBossDown(draft, m) {
   }
   if (m.swallowed) spitOut(draft, m);
   if (uniqueMidBoss(m.species)?.style === "puppet") freePuppets(draft);
-  if (!draft.monsters.some((x) => x.home && x.id !== m.id)) delete draft.marks;
+  if (!draft.monsters.some((x) => x.home && x.id !== m.id)) {
+    const webs = draft.marks?.filter((mark) => mark.kind === "web" && mark.ours);
+    if (webs?.length) draft.marks = webs;
+    else delete draft.marks;
+  }
 }
 
 /**

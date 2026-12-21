@@ -2,6 +2,8 @@
 import { DIRECTIONS, step } from "@kit/grid";
 import { TILE } from "../data/dungeon.js";
 import { FOE_STYLES, STYLE_TEXT } from "../data/newcomers2.js";
+import { MIDBOSS_TEXT } from "../data/midbosses.js";
+import { FORMATION_WEB } from "../data/talents.js";
 import { damageEnemy } from "./actions.js";
 import { around, bearing, centerOf, covers, distance } from "./body.js";
 import { canDodge, strikeCells } from "./boss-danger.js";
@@ -211,7 +213,7 @@ function stanceTurn(draft, m) {
 }
 
 /**
- * ターンの終わり: 戦い方のクールタイム・構え・床の粘液の残りを 1 減らす。
+ * ターンの終わり: 戦い方のクールタイム・構え・床の粘液と味方の糸の残りを 1 減らす。
  * @param {GameState} draft
  */
 export function tickStyles(draft) {
@@ -224,10 +226,11 @@ export function tickStyles(draft) {
     delete u.stance;
     u.charge = FOE_STYLES.stance.rest;
   }
-  if (draft.marks?.some((k) => k.kind === "slime")) {
-    for (const k of draft.marks) if (k.kind === "slime") k.t -= 1;
-    draft.marks = draft.marks.filter((k) => k.kind !== "slime" || k.t > 0);
-  }
+  if (!draft.marks?.length) return;
+  const timed = (/** @type {import("./midboss-guard.js").Mark} */ k) => k.kind === "slime" || (k.kind === "web" && k.ours);
+  if (!draft.marks.some(timed)) return;
+  for (const k of draft.marks) if (timed(k)) k.t -= 1;
+  draft.marks = draft.marks.filter((k) => !timed(k) || k.t > 0);
 }
 
 /**
@@ -247,15 +250,16 @@ export function leaveSlime(draft, u, was) {
 }
 
 /**
- * 粘液を踏んだ敵の足を止める（中ボス・大ボスと、粘液を出す種族は平気）。敵が動いたあとに呼ぶ。
+ * 粘液や味方の糸を踏んだ通常の敵の足を止める。敵が動いたあとに呼ぶ。
  * @param {GameState} draft
  * @param {Monster} m
  */
 export function stickFoe(draft, m) {
-  const i = draft.marks?.findIndex((k) => k.kind === "slime" && covers(m, k)) ?? -1;
-  if (i < 0 || !draft.marks || !draft.monsters.includes(m) || styleOf(m) === "slime" || isStrongFoe(m)) return;
-  draft.marks.splice(i, 1);
-  m.ail.bind = Math.max(m.ail.bind, FOE_STYLES.slime.bind);
-  pushLog(draft, STYLE_TEXT.slimed(monsterName(m)));
+  const i = draft.marks?.findIndex((k) => covers(m, k) && ((k.kind === "web" && k.ours) || (k.kind === "slime" && styleOf(m) !== "slime"))) ?? -1;
+  if (i < 0 || !draft.marks || !draft.monsters.includes(m) || isStrongFoe(m)) return;
+  const [mark] = draft.marks.splice(i, 1);
+  const web = mark.kind === "web";
+  m.ail.bind = Math.max(m.ail.bind, web ? FORMATION_WEB.bind : FOE_STYLES.slime.bind);
+  pushLog(draft, web ? MIDBOSS_TEXT.webbed(monsterName(m)) : STYLE_TEXT.slimed(monsterName(m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
 }

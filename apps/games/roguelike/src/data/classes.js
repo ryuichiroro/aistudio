@@ -35,6 +35,8 @@ export const CLASSES = Object.freeze([
 export const RECOMMENDED_CLASS = Object.freeze({
   kenookami: "attacker", tategamilion: "tank", hayabusagiri: "attacker", kuroganesasori: "attacker", yoroiwani: "tank",
   tsurugibana: "attacker", hougekikarakuri: "attacker", iwanokiba: "tank", yaminotsubasa: "attacker", hikarinoyari: "support",
+  kuchisake: "attacker", medamadarake: "support", kaminagashi: "attacker", honekago: "tank", kumonosudama: "support",
+  yorunokuchi: "attacker", doronuma: "tank", karekiba: "attacker", nejikugi: "attacker", kemonokage: "support",
   // タンク: 防御が高い種
   karatoge: "tank", tsuchikure: "tank", kaimoguri: "tank", yakeiwa: "tank", neishi: "tank", harisui: "tank",
   tetsumori: "tank", koroishi: "tank", kooriiwa: "tank", ishibane: "tank", hasamizu: "tank", kabaigame: "tank",

@@ -118,7 +118,7 @@ function addMarks(draft, marks) {
  * @returns {boolean}
  */
 function spinWebs(draft, rng, m, u, foes) {
-  const room = (u.max ?? 0) - (draft.marks ?? []).filter((k) => k.kind === "web").length;
+  const room = (u.max ?? 0) - (draft.marks ?? []).filter((k) => k.kind === "web" && !k.ours).length;
   const near = (/** @type {Point} */ p) => Math.min(...foes.map((f) => distance(f, p)));
   const cells = freeCells(draft, m.home ?? m, MIDBOSS.leash + (u.radius ?? 1)).filter((p) => near(p) >= 1).sort((a, b) => near(a) - near(b)).slice(0, (u.count ?? 0) * 3);
   const n = Math.min(u.count ?? 0, room, cells.length);

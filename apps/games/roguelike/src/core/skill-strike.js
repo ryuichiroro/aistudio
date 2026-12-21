@@ -9,6 +9,7 @@ import { rollAttack } from "./combat.js";
 import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
+import { formationPullBonus } from "./formation-talents.js";
 import { leech } from "./talents.js";
 import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
@@ -69,7 +70,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
       if (skill.push && pushAway(draft, user, t, skill.push) && user === draft.player) bumpFoe(draft, rng, /** @type {Monster} */ (t), skill);
-      if (skill.pull) pullNear(draft, user, t, skill.pull);
+      if (skill.pull) pullNear(draft, user, t, skill.pull + formationPullBonus(draft, user));
     }
   }
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);

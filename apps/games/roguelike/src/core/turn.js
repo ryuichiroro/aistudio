@@ -30,6 +30,7 @@ import { rollBossRecruit } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
 import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
+import { leaveFormationWeb } from "./formation-talents.js";
 import { formInterrupted } from "./boss-gate.js";
 import { onVinnagiWater, tickVinnagiTerrain } from "./vinnagi-terrain.js";
 import { vinnagiRage, wetVinnagi } from "./vinnagi-combat.js";
@@ -82,6 +83,7 @@ export function playTurn(state, playerAction) {
       results.push(allyTurn(draft, rng, a, rank[a.id] ?? draft.allies.indexOf(a)));
       if (formInterrupted(draft)) return finishTurn(draft, state, rng, true);
       leaveSlime(draft, a, was);
+      leaveFormationWeb(draft, a, was);
     }
     for (const m of draft.monsters.slice()) {
       if (draft.status !== "playing") break;
