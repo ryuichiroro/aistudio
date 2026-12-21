@@ -79,7 +79,7 @@ export function createFx(options) {
         if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash"].includes(e.kind)) return;
         if (e.kind === "attack" || e.kind === "throw" || e.kind === "guard" || e.kind === "counter") {
           if (!visible(e.from) || !visible(e.to)) return;
-        } else if ("at" in e && !visible(e.at)) return;
+        } else if (e.kind !== "danger" && "at" in e && !visible(e.at)) return;
         if (e.kind === "effect" && e.from && !visible(e.from)) return;
         if (e.kind === "blast" && !e.cells.some(visible)) return;
         const { start, hit } = times[i];

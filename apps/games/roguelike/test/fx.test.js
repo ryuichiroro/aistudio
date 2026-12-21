@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createGame, reduce } from "../src/core/reduce.js";
+import { visibleAt } from "../src/ui/combat-fx.js";
 import { createFx } from "../src/ui/fx.js";
 import { FX } from "../src/data/fx.js";
 import { fromAscii } from "./helpers.js";
@@ -51,6 +53,17 @@ test("ボス部屋に入ると揺れと名前の表示", () => {
   const f = fx.frame(50);
   assert.ok(Math.abs(f.shake.x) + Math.abs(f.shake.y) > 0);
   assert.equal(f.banner?.text, "オオグロガネ");
+});
+
+test("ぬし専用モンスターが視界外でも住みかの接近警告は表示する", () => {
+  const start = createGame(3, { startFloor: 3, startLevel: 6, lord: "bargrea" });
+  const state = reduce({ ...start, monsters: start.monsters.filter((m) => m.lair) }, { type: "wait" });
+  const warning = state.events.find((e) => e.kind === "danger");
+  assert.ok(warning && warning.kind === "danger");
+  assert.equal(visibleAt(state)(warning.at), false);
+  const fx = createFx({ reduced: () => false, visibility: visibleAt });
+  fx.play(state, 0, 1);
+  assert.equal(fx.frame(50).banner?.text, "⚠ 危険 ★★★★★");
 });
 
 test("動きを減らす設定では揺れ・フラッシュが弱く短く、点滅は 1 回", () => {
