@@ -136,7 +136,7 @@ export function takeOffer(draft) {
 
 /**
  * 申し出に答える（canAnswer が true のときだけ呼ぶ）。加えるなら倒れた場所の近く（だめならプレイヤーの近く）に置く。
- * 入れ替えなら replaceId の仲間を素材にして（GD 177 章。装備は新しい仲間が引き継ぐ。着けられないものだけ持ち物へ。GD 156 章）、その場所（空いていなければ近く）に置く。
+ * 入れ替えなら replaceId の仲間を素材にして、同じ隊列の順番と場所（空いていなければ近く）に入れる。装備も引き継ぐ（GD 156・177 章）。
  * @param {GameState} draft
  * @param {boolean} accept
  * @param {number} [replaceId]
@@ -145,29 +145,28 @@ export function takeOffer(draft) {
 export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) {
   const offer = draft.offer;
   if (!offer) return;
-  takeOffer(draft);
   let ally = allyFromOffer(draft, offer);
   const name = monsterName(ally);
-  if (!accept) { pushLog(draft, MESSAGES.recruitDecline(name)); return; }
+  if (!accept) { takeOffer(draft); pushLog(draft, MESSAGES.recruitDecline(name)); return; }
+  const index = draft.allies.findIndex((a) => a.id === replaceId);
+  const old = draft.allies[index];
+  const placement = old ? { ...draft, allies: draft.allies.filter((a) => a !== old) } : draft;
+  const pos = freeCellNear(placement, old ?? offer) ?? freeCellNear(placement, draft.player);
+  if (!pos) return;
+  takeOffer(draft);
   trimSkills(ally); // 3 つ目からのスキルはあとで選ぶ（GD 157 章）。受け継ぐ技を外さないよう、合成より先に
   const joinedIvs = { ...ally.ivs }; // 合成で上がる前の値（GD 12.2）
-  /** @type {Point} */
-  let origin = offer;
-  const old = draft.allies.find((a) => a.id === replaceId);
   if (old) {
-    origin = { x: old.x, y: old.y };
     inheritEquipment(draft, old, ally);
     ally = merge(ally, old);
     ally.hp = allyPower(ally).hp; // 引き継いだ装備の分も満タンで迎える
-    draft.allies = draft.allies.filter((a) => a.id !== old.id);
     pushLog(draft, FUSE_TEXT.done(name, monsterName(old), ally.fuse ?? 0));
   }
-  const pos = freeCellNear(draft, origin) ?? freeCellNear(draft, draft.player);
-  if (!pos) return;
   ally.x = pos.x;
   ally.y = pos.y;
   ally.joinedIvs = joinedIvs;
-  draft.allies.push(ally);
+  if (old) draft.allies[index] = ally;
+  else draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;
   pushEvent(draft, { kind: "recruit", id: ally.id, nushi: ally.nushi === true });

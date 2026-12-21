@@ -28,7 +28,7 @@ test("入れ替え: お別れした仲間の装備は新しい仲間が着け、
   const gone = s.allies[1];
   gone.equipment = { ...emptyEquipment(), weapon: "dagger", armor: "vest" };
   const after = reduce(s, { type: "recruit", accept: true, replace: gone.id });
-  const fresh = after.allies.at(-1);
+  const fresh = after.allies[1];
   assert.ok(fresh);
   assert.deepEqual([fresh.equipment.weapon, fresh.equipment.armor, fresh.equipment.accessory], ["dagger", "vest", null]);
   assert.deepEqual(after.inventory, s.inventory);

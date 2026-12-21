@@ -139,13 +139,13 @@ function crowded() {
 test("入れ替え: 別れる仲間が素材になり、合成値・個体値・スキルを新しい仲間が受け継ぐ。ターンは使わない（GD 177 章）", () => {
   const s = crowded(), [old] = s.allies;
   const next = reduce(s, { type: "recruit", accept: true, replace: old.id, plan: { iv: "def", skill: "drowse", forget: null } });
-  const fresh = next.allies.at(-1);
+  const fresh = next.allies[0];
   assert.ok(fresh);
   assert.deepEqual([next.allies.length, fresh.species, fresh.fuse, fresh.ivs.def, fresh.ivs.atk, next.turn, next.offer], [3, "karatoge", 11, 15, 15, 0, null]);
   assert.deepEqual(fresh.skills.map((k) => k.id), ["venom", "pounce", "drowse"], "選び直しの整理のあとで受け継ぐので消えない");
   assert.equal(fresh.joinedIvs?.def, 4, "ストックに残るのは合成前の個体値");
   assert.equal(fresh.hp, monsterStats(fresh).hp);
-  assert.equal(reduce(s, { type: "recruit", accept: true, replace: old.id }).allies.at(-1)?.fuse, 11, "何も選ばなくても合成値は引き継ぐ");
+  assert.equal(reduce(s, { type: "recruit", accept: true, replace: old.id }).allies[0]?.fuse, 11, "何も選ばなくても合成値は引き継ぐ");
   assert.equal(reduce(s, { type: "recruit", accept: true, replace: old.id, plan: { iv: "atk", skill: null, forget: null } }), s, "低い個体値は受け継げない");
 });
 
@@ -163,7 +163,7 @@ test("画面: 入れ替えで素材を選ぶと受け継ぐものを選び、決
   c.handleUi({ type: "pick", id: s.allies[0].id });
   c.handleUi({ type: "fuseApply" });
   assert.deepEqual([view.fuse, view.compare, sent.length, sent[0].type, sent[0].replace], [null, null, 1, "recruit", s.allies[0].id]);
-  assert.equal(reduce(s, sent[0]).allies.at(-1)?.fuse, 11);
+  assert.equal(reduce(s, sent[0]).allies[0]?.fuse, 11);
 });
 
 test("合成で個体値が全部最大になると SS ランク。オーラと素材の価値は S と同じで、図鑑の最高ランクにも残る（GD 178 章）", () => {

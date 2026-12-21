@@ -39,17 +39,16 @@ test("満員で加えるには別れる仲間を選ぶ必要がある（選ば�
   assert.equal(reduce(s, { type: "recruit", accept: true, replace: 999 }), s);
 });
 
-test("入れ替え: 選んだ仲間が消え、新しい個体が HP 全快でその場所に加わり、ほかの 2 体は変わらない。ターンを使わない", () => {
+test("入れ替え: 新しい仲間が HP 全快で素材の場所と隊列の順番を引き継ぐ。ターンを使わない", () => {
   const s = offerAfterKill(FULL);
   const [keep1, gone, keep2] = s.allies;
   s.allies[1].hp = 1;
   const after = reduce(s, { type: "recruit", accept: true, replace: gone.id });
   assert.equal(after.allies.length, RECRUIT.maxAllies);
   assert.ok(!after.allies.some((a) => a.id === gone.id));
-  assert.deepEqual(after.allies.find((a) => a.id === keep1.id), keep1);
-  assert.deepEqual(after.allies.find((a) => a.id === keep2.id), keep2);
-  const fresh = after.allies.at(-1);
-  assert.ok(fresh);
+  const [first, fresh, last] = after.allies;
+  assert.deepEqual([first, last], [keep1, keep2]);
+  assert.equal(fresh.id, s.nextId);
   assert.equal(fresh.hp, monsterStats(fresh).hp);
   assert.deepEqual([fresh.x, fresh.y], [gone.x, gone.y]);
   assert.equal(after.offer, null);
