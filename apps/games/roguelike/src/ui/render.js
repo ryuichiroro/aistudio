@@ -26,6 +26,7 @@ import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog, createAllyCards } from "./allies.js";
+import { allyOrderStatus } from "../core/ally-order.js";
 import { createOverlay } from "./overlay.js";
 import { TIP_RULES } from "../data/tips.js";
 import { createScreens } from "./screens.js";
@@ -114,7 +115,7 @@ export function createRenderer(root, handlers) {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
   });
-  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), tooltip);
+  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), (id, target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip);
   const pad = createTouchPad(handlers.onInput);
   const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
@@ -250,7 +251,7 @@ export function createRenderer(root, handlers) {
   const updateLists = (state, view) => {
     panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen });
     inventory.update(state, view.inventoryOpen, !tabs);
-    allyCards.update(state, view.alliesOpen, !tabs);
+    allyCards.update(state, view.alliesOpen, !tabs, allyOrderStatus(handlers.achieved(), state.allies.length, state));
   };
   layout();
   new ResizeObserver(layout).observe(root);

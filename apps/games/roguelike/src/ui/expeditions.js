@@ -1,5 +1,6 @@
 // 記録・ストック・実績・ダンジョン選びを重ねる画面。選択の結果は input/expeditions.js に渡す。
 import { withBossMate } from "../core/boss-recruit.js";
+import { allyOrderStatus } from "../core/ally-order.js";
 import { stockAlly, stockRegistration } from "../core/expeditions.js";
 import { withMastery } from "../core/effective.js";
 import { monsterName } from "../core/monster.js";
@@ -12,6 +13,7 @@ import { STAT_KEYS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
 import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
+import { createAllyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
 import { createMonsterCard } from "./monster-card.js";
@@ -61,7 +63,12 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   element.style.outline = "none";
   /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
   let pick = null;
-  element.addEventListener("keydown", (event) => pick?.key(event));
+  element.addEventListener("keydown", (event) => {
+    pick?.key(event);
+    const kind = element.dataset.view;
+    if ((kind === "departure" || kind === "class") && event.target instanceof HTMLButtonElement &&
+      (event.key === "Enter" || event.key === " ")) event.stopPropagation();
+  });
 
   /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions @param {HTMLElement} [corner] 見出しの右に置くボタン */
   function show(title, body, actions, corner) {
@@ -117,19 +124,30 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         const selecting = panel.kind === "departure";
         const top = before === "departure" ? dialog.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま
         const pressed = document.activeElement?.closest("[data-card]")?.getAttribute("data-card");
+        const focusedOrder = selecting ? focusedAllyOrder() : undefined;
+        const members = party.map(({ entry }) => ({ id: entry.id, name: monsterName(fromStock(entry)) }));
+        const status = allyOrderStatus(achieved, members.length);
         const cards = data.stock.map((entry) => {
           const choice = departChoice(party, slots, entry.id);
           const action = selecting ? decideButton(choice.label, () => flow.pickDeparture(entry.id), choice) : decideButton(T.seeAlly, () => flow.inspect(entry.id));
-          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action, selected: selecting && choice.selected });
+          if (selecting && choice.selected) {
+            const order = createAllyOrder(entry.id, status, members, (target) => flow.reorderDeparture(entry.id, target));
+            const row = document.createElement("div");
+            Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" });
+            row.append(action, order.button, order.choices);
+            return createMonsterCard(fromStock(entry), tooltip, { compact: true, action: row, selected: true });
+          }
+          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action });
         });
         const leave = () => decideButton(T.departReady, () => flow.depart());
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [line(T.departPicked(party.map((p) => monsterName(fromStock(p.entry))).join("・"), slots - party.length), THEME.text), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+          ...(selecting && party.length ? [line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [party.length ? leave() : button(T.departAlone, () => flow.depart()), back] : [back]);
         if (selecting) {
           dialog.scrollTop = top;
-          if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
+          if (focusedOrder) restoreAllyOrderFocus(dialog, focusedOrder);
+          else if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
         }
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {

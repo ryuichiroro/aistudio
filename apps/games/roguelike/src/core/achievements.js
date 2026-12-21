@@ -23,6 +23,7 @@ const CONDITIONS = Object.freeze({
   fuse: (_, records, goal) => records.fuse >= goal,
   heroMax: (_, records) => records.heroMax,
   allyMax: (_, records) => records.allyMax,
+  partyClear: (events) => events.some((e) => e.kind === "defeat" && e.boss && e.partyClear === true),
 });
 
 /** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members 仲間やストック @returns {boolean} */

@@ -17,7 +17,7 @@ export function pushLog(draft, text) {
 /**
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
  * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string, critical?: boolean }
- *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string, size?: number }
+ *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string, size?: number, partyClear?: boolean }
  *   | { kind: "allyDown", at: Point, id: number } | { kind: "recruit", id: number, nushi: boolean }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
  *   | { kind: "heal", unit: UnitRef, amount: number }

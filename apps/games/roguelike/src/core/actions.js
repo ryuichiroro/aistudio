@@ -3,6 +3,7 @@ import { heroName } from "./hero-name.js";
 import { ailGuardRate, harvest, leechHeal } from "./passive-effects.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
+import { PARTY_CLEAR_SIZE } from "../data/achievements.js";
 import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { allyMayHit } from "./combo.js";
@@ -244,7 +245,9 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   draft.kills += 1;
   pushLog(draft, MESSAGES.defeat(name));
   const species = speciesById(target.species);
-  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss: species.boss === true, ...(species.boss ? { species: target.species, size: target.size ?? 1 } : {}) });
+  const boss = species.boss === true;
+  const partyClear = boss && draft.allies.length === PARTY_CLEAR_SIZE && draft.allies.every((a) => a.hp >= 1);
+  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss, ...(boss ? { species: target.species, size: target.size ?? 1, partyClear } : {}) });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));

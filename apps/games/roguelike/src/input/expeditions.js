@@ -5,6 +5,7 @@ import { CLASSES } from "../data/classes.js";
 import { dungeonById } from "../data/dungeons.js";
 import { inDungeon } from "./in-dungeon.js";
 import { intoDungeon } from "../core/new-game.js";
+import { allyOrderStatus, swapOrder } from "../core/ally-order.js";
 import { withBossMate } from "../core/boss-recruit.js";
 import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockRegistration } from "../core/expeditions.js";
 
@@ -28,9 +29,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number }} options slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number }} options achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -167,6 +168,15 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       if (party.some((p) => p.entry.id === id)) { party = party.filter((p) => p.entry.id !== id); select("cancel"); show(panel); }
       else if (party.length >= slots()) select("blocked");
       else show({ kind: "class", id });
+    },
+    /** 出発前に選んだ仲間2人の順番を入れ替える @param {number} id @param {number} target */
+    reorderDeparture(id, target) {
+      if (panel?.kind !== "departure" || allyOrderStatus(achieved(), party.length) !== "ready") return;
+      const next = swapOrder(party, party.findIndex((p) => p.entry.id === id), party.findIndex((p) => p.entry.id === target));
+      if (next === party) return;
+      party = next;
+      select("confirm");
+      show(panel);
     },
     /** role があれば、選んでいる仲間のクラスを決めて仲間選びへ戻る。なければ、選んだ仲間と出発する @param {ClassId} [role] */
     depart(role) {

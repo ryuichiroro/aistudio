@@ -9,7 +9,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax"} when 達成の条件の種類（topAlly は個体値ランクが TOP_ALLY_RANK の仲間がいる、topTeam は仲間の枠いっぱい（RECRUIT.maxAllies 体）が同時に TOP_ALLY_RANK、nushi はぬしを累計 NUSHI_GOAL 体仲間にした、fuse は仲間の合成値が goal 以上、heroMax・allyMax は主人公・仲間が最大 Lv（data/rules.js の LEVEL.maxLevel）になった）
+ * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear"} when 達成条件の種類
  * @property {number} [goal] when が fuse のときの、条件になる合成値
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
@@ -35,6 +35,23 @@ export const FUSE_GOALS = Object.freeze({ master: 30, expert: 50, peak: 99 });
 
 /** 実績「育ての親」のあと、ストックの仲間が始まる Lv */
 const RAISED_START = 3;
+
+/** 実績「隊列の指揮者」の条件になる、クリア時の同行者数 */
+export const PARTY_CLEAR_SIZE = 3;
+export const ALLY_ORDER_ID = "partyLeader";
+const ALLY_ORDER_NAME = "隊列の指揮者";
+
+/** 仲間カードの順番変更に使う文言 */
+export const ALLY_ORDER_TEXT = Object.freeze({
+  button: "順番",
+  lockedButton: "🔒 順番",
+  locked: `実績『${ALLY_ORDER_NAME}』で解放`,
+  enemy: "敵が見えている間は順番を変更できない",
+  alone: "仲間が2人以上いると順番を変更できる",
+  label: "仲間の順番を変更",
+  /** @param {number} position @param {string} name */
+  swapWith: (position, name) => `${position}番の${name}と入れ替える`,
+});
 
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
@@ -77,6 +94,10 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "allyMax", name: "育ての親", note: "仲間を最後まで育て上げた証。", condition: `仲間が Lv${LEVEL.maxLevel} になる`, when: "allyMax", stockLevel: RAISED_START,
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
+  Object.freeze({
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間がちょうど${PARTY_CLEAR_SIZE}人いて、全員HP1以上でクリアする`, when: "partyClear",
+    reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
+  }),
 ]);
 
 /** 実績画面の文言 */
@@ -91,7 +112,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   /** @param {string} name */
   achieved: (name) => `★ ${name}`,
   /** 解放内容の種類 */
-  kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号" }),
+  kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放" }),
   /** @param {string} kind @param {string} text */
   reward: (kind, text) => `【${kind}】${text}`,
   perksTitle: "解放済みの効果",

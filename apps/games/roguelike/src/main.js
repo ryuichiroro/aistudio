@@ -31,6 +31,7 @@ import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/t
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
+import { reorderAllies } from "./core/ally-order.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { createAchievements, createAchievementStore } from "./input/achievements.js";
 import { createRunClock } from "./input/run-clock.js";
@@ -82,7 +83,7 @@ const achievements = createAchievements({ store: createAchievementStore(), recor
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
 const saveRun = (run) => saves.save(run, achievements.earned());
 state = achievements.equip(state);
-const expeditions = createExpeditionFlow({ store: expeditionStore, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, started: start.direct, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
@@ -314,6 +315,16 @@ function handleInput(input) {
       else if (view.alliesOpen) select("blocked");
       return;
     case "tactic": commands.cycleTactic(input.id); return;
+    case "allyOrder": {
+      if (input.target === undefined) return;
+      const next = reorderAllies(state, achievements.done(), input.id, input.target);
+      if (next === state) { select("blocked"); return; }
+      state = next;
+      saveRun(state);
+      select("confirm");
+      redraw();
+      return;
+    }
     case "attack": // 向いている方の隣を攻撃（GD 35.4）
       closeMenus(); dispatch({ type: "attack", dir: view.facing }); return;
     case "turn": closeMenus(); commands.toggleTurn(); return;

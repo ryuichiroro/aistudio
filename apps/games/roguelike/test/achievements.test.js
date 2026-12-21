@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newAchievements, openDungeons, recordsOf } from "../src/core/achievements.js";
+import { allyOrderStatus, reorderAllies } from "../src/core/ally-order.js";
 import { damageEnemy } from "../src/core/actions.js";
 import { emptyDex } from "../src/core/dex.js";
 import { emptyExpeditions } from "../src/core/expeditions.js";
 import { createGame } from "../src/core/reduce.js";
 import { createRng } from "@kit/rng";
 import { fromAscii } from "./helpers.js";
-import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT, ALLY_ORDER_ID } from "../src/data/achievements.js";
 import { dungeonById } from "../src/data/dungeons.js";
 import { LEVEL, SAVE } from "../src/data/rules.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
@@ -24,15 +25,60 @@ function memory(raw) {
   return { data, getItem: (/** @type {string} */ key) => data.get(key) ?? null, setItem: (/** @type {string} */ key, /** @type {string} */ value) => data.set(key, value) };
 }
 
-/** 大ボスを実際に倒してクリアした state */
-function victory() {
-  const state = fromAscii(["#####", "#@B.#", "#####"]);
+/** 大ボスを実際に倒してクリアした state @param {import("../src/core/reduce.js").GameState} [state] */
+function victory(state = fromAscii(["#####", "#@B.#", "#####"])) {
   const boss = state.monsters[0];
   Object.assign(boss, { species: "ooguro2", gate: 99 }); // 変身も HP の関門も済んだあと
   damageEnemy(state, createRng(1), boss, 9999, state.player);
   assert.equal(state.status, "cleared");
   return state;
 }
+
+test("仲間2人でクリアしても、持ち帰り候補を含めて隊列の指揮者を達成することはない", () => {
+  const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true });
+  const cleared = victory(fromAscii(["######", "#@BMU#", "######"]));
+  const [candidate] = fromAscii(["###", "#K#", "###"]).allies;
+  flow.check({ ...cleared, bossMate: { ...candidate, id: 102 } });
+  assert.equal(allyOrderStatus(flow.done(), 2), "locked");
+  assert.ok(!flow.done().includes(ALLY_ORDER_ID));
+});
+
+test("仲間3人のうち1人のHPが0でクリアすると隊列の指揮者を達成しない", () => {
+  const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true });
+  const run = fromAscii(["#######", "#@BMUK#", "#######"]);
+  run.allies[2].hp = 0;
+  const cleared = victory(run);
+  cleared.allies[2].hp = 1;
+  flow.check(cleared);
+  assert.ok(!flow.done().includes(ALLY_ORDER_ID));
+});
+
+test("仲間3人が全員生存してクリアすると隊列の指揮者を達成して順番変更を解放する", () => {
+  const flow = createAchievements({ store: createAchievementStore(memory()), records: none, enabled: true });
+  const run = fromAscii(["#######", "#@BMUK#", "#######"]);
+  run.allies[2].hp = 1;
+  flow.check(run);
+  assert.equal(allyOrderStatus(flow.done(), 3), "locked");
+  flow.check(victory(run));
+  assert.ok(flow.earned().includes(ALLY_ORDER_ID));
+  assert.equal(allyOrderStatus(flow.done(), 3), "ready");
+});
+
+test("再読み込み後も仲間の並び順と隊列の指揮者による解放を維持する", () => {
+  const storage = memory();
+  const flow = createAchievements({ store: createAchievementStore(storage), records: none, enabled: true });
+  flow.check(victory(fromAscii(["#######", "#@BMUK#", "#######"])));
+  const run = fromAscii(["#######", "#@.MUK#", "#######"]);
+  const [first, middle, last] = run.allies.map((a) => a.id);
+  const ordered = reorderAllies(run, flow.done(), first, last);
+  createRunSave(true, storage).save(ordered, []);
+
+  const { saved } = createRunSave(true, storage).load();
+  assert.ok(saved);
+  assert.deepEqual(saved.allies.map((a) => a.id), [last, middle, first]);
+  const again = createAchievements({ store: createAchievementStore(storage), records: none, enabled: true });
+  assert.equal(allyOrderStatus(again.done(), saved.allies.length, saved), "ready");
+});
 
 test("クリアで初踏破を達成してログに出し、二度は知らせない。再読み込みしても達成済みのまま", () => {
   const storage = memory();
