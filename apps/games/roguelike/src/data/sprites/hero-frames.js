@@ -102,7 +102,7 @@ export function heroFrameArt(look, view, pose, index, armed) {
       put((straight ? 12 : 9) + headOffset + (i > 3 ? flutter : 0),13+i+bob,row);
     }
   }
-  const handX = attack ? 25 : side ? 20 : back ? 22 : silver ? 21 : 19;
+  const handX = attack ? 25 : side ? 20 : back ? 22 : silver ? 21 : straight ? 22 : 19;
   const handY = attack ? 14 : 21 + bob;
   if (attack) {
     for (const [i,row] of ["...kffk","..kfttk",".ksskk","kccsk","kCck","kkk"].entries()) put(21,13+i,row);

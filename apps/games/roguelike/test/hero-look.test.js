@@ -5,7 +5,8 @@ import { checkSprite, flipX, spriteSize } from "@kit/pixel";
 import { HERO_CHOICES } from "../src/data/hero-look.js";
 import { ITEMS } from "../src/data/items.js";
 import { EPIC_GEAR } from "../src/data/epic-gear.js";
-import { HERO_FACING, WORN_GEAR } from "../src/data/sprites/index.js";
+import { HERO_FACING } from "../src/data/sprites/index.js";
+import { HELD_GEAR } from "../src/data/sprites/held-gear.js";
 import { HERO_SHIFT, heroFrameArt } from "../src/data/sprites/hero-frames.js";
 import { gearLayer, heroImage, heroPortrait } from "../src/ui/hero.js";
 import { createBoard } from "../src/ui/board.js";
@@ -43,19 +44,33 @@ test("全武器の色と取り付け位置は、32×32 の8方向・全ポーズ
     const front = view === "down" && pose === "idle"; // 正面の待機だけは選択画面の絵から作る
     const hand = front ? weapon.hand : heroFrameArt(id, view, pose, index, true).anchors.hand;
     for (const item of ITEMS.filter(i => i.slot === "weapon")) {
-      const layer = gearLayer(WORN_GEAR[item.id].art, hand, 2);
+      const layer = gearLayer(HELD_GEAR[item.id], hand);
       const img = heroImage({ ...bare, weapon: item.id }, dir, pose, index, id);
       const rows = flip ? flipX(img.rows) : img.rows;
       layer.rows.forEach((row, dy) => [...row].forEach((k, dx) => {
         if (layer.palette[k] === null) return;
         const x = layer.x + dx + (front ? HERO_SHIFT[id] : 0);
         let y = layer.y + dy;
+        if (x < 0 || x >= 32 || y < 0 || y >= 32) return; // 大きな武器の先は枠の端で切れる
         if (front && index === 1) { // 体が 1 ドット沈むコマ。24 行目は足元との境目で消える
           if (y === 24) return;
           if (y < 24) y++;
         }
         assert.equal(img.palette[rows[y]?.[x]], layer.palette[k], [id, dir, pose, index, item.id, x, y].join(" "));
       }));
+    }
+  }
+});
+
+test("全武器に 32×32 用の手持ちの絵があり、正面の待機と歩きで持つ位置と向きが変わらない", () => {
+  for (const item of ITEMS.filter(i => i.slot === "weapon")) {
+    const held = HELD_GEAR[item.id];
+    assert.ok(held, item.id);
+    for (const [name, p] of Object.entries(held.poses)) assert.deepEqual(checkSprite(p.rows, held.palette), [], item.id + "." + name);
+    for (const { id } of HERO_CHOICES) {
+      const hands = /** @type {const} */ (["idle", "walk"]).map(pose => heroImage({ ...bare, weapon: item.id }, "s", pose, 0, id).anchors.hand);
+      assert.equal(hands[0].x, hands[1].x, id + " " + item.id);
+      assert.ok(Math.abs(hands[0].y - hands[1].y) <= 1, id + " " + item.id);
     }
   }
 });

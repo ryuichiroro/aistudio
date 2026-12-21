@@ -2,6 +2,7 @@ import { HERO_SHIFT, heroFrameArt } from "../data/sprites/hero-frames.js";
 // 主人公の絵を選んで組み立てる（8 方向、待機・歩き・攻撃のコマ、武器の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
+import { HELD_GEAR } from "../data/sprites/held-gear.js";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { ACTOR_SHADOW, defaultAnchors, flipAnchors } from "../data/actor-animation.js";
 
@@ -45,7 +46,7 @@ export function heroImage(equipment, facing, pose, index, look) {
   const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
   const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
   if (weapon) {
-    layers.push(chosen ? gearLayer(weapon.art, hand, 2) : attachLayer(weapon.art, hand));
+    layers.push(chosen ? gearLayer(HELD_GEAR[equipment.weapon ?? ""], hand) : attachLayer(weapon.art, hand));
   }
   const image = composeLayers(layers);
   const anchors = heroAnchors(image.rows, hand);
@@ -79,14 +80,14 @@ function frontIdle({ rows, palette }, shift, index) {
  */
 export function heroPortrait(equipment, look = HERO_LOOK.default) {
   const choice = HERO_CHOICES.find(c => c.id === look) ?? HERO_CHOICES[0];
-  const weapon = WORN_GEAR[equipment.weapon ?? ""];
+  const weapon = HELD_GEAR[equipment.weapon ?? ""];
   if (!weapon) return choice.sprite;
   const { hand, firstRow, cutFrom } = choice.weapon;
   const rows = choice.sprite.rows.map((row, y) => {
     const cut = cutFrom[y - firstRow];
     return cut === undefined ? row : row.slice(0, cut).padEnd(row.length, ".");
   });
-  return composeLayers([{ rows, palette: choice.sprite.palette }, gearLayer(weapon.art, hand, 2)]);
+  return composeLayers([{ rows, palette: choice.sprite.palette }, gearLayer(weapon, hand)]);
 }
 
 /** 武器の色記号を主人公と衝突しない範囲へ移し、表示する絵の基準ドット幅で重ねる。
