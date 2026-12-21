@@ -1,48 +1,21 @@
-// ヨビガネの絵（16×16、待機 2 コマ）。目のある金の釣鐘。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// ヨビガネの絵（16×16、待機 2 コマ）。怒った顔が浮かぶ金の釣鐘。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#16100a", w: "#fffbe0", f: "#d8a836", F: "#8f6a1c", l: "#ffe48a", p: "#5a3a1a",
-});
-
-export const YOBIGANE_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      ".......kk.......",
-      "......kFFk......",
-      ".....kllFFk.....",
-      "....kllffFFk....",
-      "....kllffFFk....",
-      "...kllffffFFk...",
-      "...kllffffFFk...",
-      "..kllfwffwfFFk..",
-      "..kllfkffkfFFk..",
-      ".kllffffffffFFk.",
-      ".kllffppppffFFk.",
-      "kllffffffffffFFk",
-      "kllffffffffffFFk",
-      "kFFFFFFFFFFFFFFk",
-      ".kkkkkkppkkkkkk.",
-      "......kpk.......",
-    ]),
-    Object.freeze([
-      ".......kk.......",
-      "......kFFk......",
-      ".....kllFFk.....",
-      "....kllffFFk....",
-      "....kllffFFk....",
-      "...kllffffFFk...",
-      "...kllffffFFk...",
-      "..kllfwffwfFFk..",
-      "..kllfkffkfFFk..",
-      ".kllffffffffFFk.",
-      ".kllffppppffFFk.",
-      "kllffffffffffFFk",
-      "kllffffffffffFFk",
-      "kFFFFFFFFFFFFFFk",
-      ".kkkkkkkppkkkkk.",
-      ".......kpk......",
-    ]),
-  ]),
-});
+export const YOBIGANE_SPRITE = mirrored({ l: "#fff0a0", y: "#e8b83c", Y: "#a87420", e: "#ff4a2a", r: "#c83a2a" }, {}, `
+  .....kkk
+  .....kYk
+  ....kkYY
+  ...klyyy
+  ..klyyyy
+  ..klyyyY
+  ..kYYYYY
+  .klkkyyy
+  .klykkky
+  .klyeeyy
+  .klyyyyy
+  .klykkkk
+  klyykrrr
+  klyyykkk
+  kYYYYYYY
+  kkkkkkkk
+`, 5);

@@ -1,48 +1,21 @@
-// アシモグリの絵（16×16、待機 2 コマ）。大きな爪のモグラ。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// アシモグリの絵（16×16、待機 2 コマ）。大きな爪で土から飛び出す獣。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", f: "#6a5040", F: "#4a3428", n: "#ff8aa0", c: "#e8e0c8", d: "#8a6a4a",
-});
-
-export const ASHIMOGURI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "................",
-      "................",
-      ".....kkkkkk.....",
-      "...kkffffffkk...",
-      "..kffffffffffk..",
-      "..kfkfffffkffk..",
-      ".kfffffnnffffFk.",
-      ".kFffffffffffFk.",
-      "kcckFffffffFkcck",
-      "kckkFFFFFFFFkkck",
-      ".k..kkkkkkkk..k.",
-      "................",
-      "..d.d.d..d.d.d..",
-      "................",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "................",
-      "................",
-      ".....kkkkkk.....",
-      "...kkffffffkk...",
-      "..kffffffffffk..",
-      "..kfkfffffkffk..",
-      ".kfffffnnffffFk.",
-      ".kFffffffffffFk.",
-      "kcckFffffffFkcck",
-      "kckkFFFFFFFFkkck",
-      ".k..kkkkkkkk..k.",
-      "................",
-      "..d.d.d..d.d.d..",
-      "................",
-    ]),
-  ]),
-});
+export const ASHIMOGURI_SPRITE = mirrored({ m: "#8a6448", M: "#553826", a: "#d8a880", p: "#ff8aa0", w: "#fff4dc", e: "#ff4a3a", t: "#fff4dc", r: "#a02840", d: "#c08850", D: "#7a5028" }, {}, `
+  .....kkk
+  ...kkmmm
+  ..kmmmmm
+  ..kmkkmm
+  ..kmmekm
+  .k.kmmaa
+  kwkwkmap
+  kwkwkmap
+  kwwwkakk
+  kmmmktkt
+  kmmmmkrr
+  kMmmmktk
+  .kMMmmkk
+  kkkkMMMM
+  kddDkkkk
+  DDdddDdd
+`, 2);

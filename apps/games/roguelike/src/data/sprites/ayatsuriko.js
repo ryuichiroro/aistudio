@@ -1,48 +1,21 @@
-// アヤツリコの絵（16×16、待機 2 コマ）。糸で吊られた人形使い。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// アヤツリコの絵（16×16、待機 2 コマ）。両手の糸をたぐる仮面の人形使い。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", d: "#8a3a6a", D: "#5a2244", f: "#f0d8c8", h: "#2a1a2a", s: "#e0e0ff", e: "#4affd0", m: "#c04a5a",
-});
-
-export const AYATSURIKO_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "..s....s....s...",
-      "..s....s....s...",
-      "..s..kkkkk..s...",
-      "..s.khhhhhk.s...",
-      "..skhfffffhks...",
-      "...khfekefhk....",
-      "...khfffffhk....",
-      "....kkfmfkk.....",
-      "...kddkkkddk....",
-      "..kdddDdDdddk...",
-      ".kfkdDdDdDdkfk..",
-      "..k.kdDdDdDk.k..",
-      "....kDDDDDDk....",
-      "....kk.kk.kk....",
-      "................",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "..s....s....s...",
-      "..s....s....s...",
-      "..s..kkkkk..s...",
-      "..s.khhhhhk.s...",
-      "..skhfffffhks...",
-      "...khfekefhk....",
-      "...khfffffhk....",
-      "....kkfmfkk.....",
-      "...kddkkkddk....",
-      "..kdddDdDdddk...",
-      ".kfkdDdDdDdkfk..",
-      "..k.kdDdDdDk.k..",
-      "....kDDDDDDk....",
-      "....kk.kk.kk....",
-      "................",
-    ]),
-  ]),
-});
+export const AYATSURIKO_SPRITE = mirrored({ h: "#4a2c5c", H: "#7a4c94", w: "#fff0e8", c: "#4af0d0", e: "#0d0d14", r: "#e83a5a", m: "#c8407c", M: "#7c2454", y: "#ffd860", t: "#d8d4ff" }, {}, `
+  t...kkkk
+  t..kHHHH
+  t.kHhhhh
+  t.khhhww
+  t.khhwww
+  t.khwwkk
+  t.khwkce
+  t.khwwkk
+  kkkhkwww
+  kwwkkkrr
+  kwwmmkkk
+  .kkmMmyy
+  ..kmMmmy
+  ..kMMmmm
+  .kMMMmmm
+  .kkkkkkk
+`, 3);

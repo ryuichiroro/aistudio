@@ -1,5 +1,5 @@
 // P51 の中ボス 4 体の絵（GD 167 章）: 太鼓腹のタヌキ・鎌を持つかかし・怒りと笑いの面・からくりの奇術師。中ボスは色違いにならない。
-import { mirrored } from "./mirror.js";
+import { mirrored, posed } from "./mirror.js";
 
 /** 種族 id → 絵 @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
 export const BOSS_SPRITES2 = Object.freeze({
@@ -21,24 +21,24 @@ export const BOSS_SPRITES2 = Object.freeze({
     .kBkcccc
     ..kkkkkk
   `, 12),
-  kakashigama: mirrored({ s: "#f0d080", S: "#b88c40", h: "#a06838", H: "#684024", t: "#4898a0", T: "#2c5c70", m: "#d8e4ec", r: "#e04848" }, {}, `
-    .....kkk
-    ....khhh
-    ...khhhh
-    .kkhHHHH
-    khhhhhhh
-    kkkkkkkk
-    ...ksssS
-    ...ksrks
-    ...kssss
-    .kk.kSkk
-    kmmkkttr
-    kmkssttT
-    .kkSSttT
-    ..kkkktt
-    ....kkkS
-    ......kS
-  `, 9),
+  kakashigama: posed({ h: "#c4803c", H: "#7c4a22", s: "#f0d088", o: "#9a6430", r: "#e04a3c", t: "#4a9ca4", T: "#2c5c70", w: "#eef4fa", W: "#9cb0c4", e: "#ff3a2a" }, {}, `
+    ....kkkkk.kkkk..
+    ...khhhhhkwwwwk.
+    ...khhhhhkWkkwwk
+    .kkkrrrrrkkkkkwk
+    khhhhhhhhhhhkkwk
+    .kkkkkkkkkkkkokk
+    ..ksskskskkkkok.
+    ..ksesssekkkkok.
+    ..kskkkkkskkkok.
+    ...kssssskkttok.
+    .kkkrrrrrkttkok.
+    kttttrrrttttkok.
+    kssktttttttkkok.
+    .kk.kTTTTTk.kk..
+    ....kTkTkTk.....
+    .....k.k.k......
+  `, { 7: "..ksesssekkkkok.", 13: ".kk.kTTTTTkkkk..", 14: ".....kTkTkk....." }),
   omotegae: mirrored({ r: "#e05848", R: "#942c34", w: "#fff6e0", p: "#685888", P: "#3c3058", y: "#ffd860", g: "#68c070", G: "#2c7048" }, {}, `
     .k............k.
     krk..kkkkkk..kgk

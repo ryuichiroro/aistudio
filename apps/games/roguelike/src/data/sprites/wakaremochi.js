@@ -1,48 +1,21 @@
-// ワカレモチの絵（16×16、待機 2 コマ）。真ん中にくびれのある大きな餅。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// ワカレモチの絵（16×16、待機 2 コマ）。割れ目をはさんで 2 つの顔が怒る大餅。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#140d12", w: "#ffffff", f: "#f2e6ea", F: "#c9a9b6", l: "#ffffff", p: "#e889a8",
-});
-
-export const WAKAREMOCHI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "................",
-      "................",
-      "................",
-      ".....kkkkkk.....",
-      "...kkllffffkk...",
-      "..klllffpffffk..",
-      ".klllfffFfffffk.",
-      "klllffffpffffffk",
-      "kllfwfwfFfwfwffk",
-      "kFffkfkfpfkfkfFk",
-      "kFFfffffFffffFFk",
-      ".kFffpffpffpfFk.",
-      "..kFFfffFffFFk..",
-      "...kkFFFpFFkk...",
-      ".....kkkkkk.....",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "................",
-      "................",
-      "................",
-      ".....kkkkkk.....",
-      "...kklffpffkk...",
-      "..kllfffFffffk..",
-      ".kllffffpfffffk.",
-      "kllfwfwfFfwfwffk",
-      "kFffkfkfpfkfkfFk",
-      "kFffffffFfffffFk",
-      ".kFffpffpffpfFk.",
-      "..kFffffFfffFk..",
-      "...kkFFFpFFkk...",
-      ".....kkkkkk.....",
-    ]),
-  ]),
-});
+export const WAKAREMOCHI_SPRITE = mirrored({ w: "#fff8f4", s: "#ecd4dc", S: "#c49aac", p: "#f58aa8", P: "#d05c84", e: "#d8304a", v: "#7a1c34" }, {}, `
+  ...kkkk.
+  .kkwwwwk
+  .kwwwwwp
+  kwwwwwwp
+  kwkwwwkp
+  kwekwkep
+  kwwwwwwp
+  kwkkkkwP
+  kwkvvkwP
+  kwwkkwwP
+  kswwwwwP
+  kswwwwwP
+  kssswwsP
+  kSssssss
+  .kSSSSSS
+  ..kkkkkk
+`, 10);

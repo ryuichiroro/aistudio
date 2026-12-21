@@ -1,48 +1,21 @@
-// ウツシミの絵（16×16、待機 2 コマ）。目のある石の鏡。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// ウツシミの絵（16×16、待機 2 コマ）。石の枠の中から顔がにらむ大鏡。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", f: "#8a8070", F: "#5a5248", g: "#b8e0f0", G: "#7ab0d0", h: "#ffffff", e: "#ff4ad0",
-});
-
-export const UTSUSHIMI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "......kkkk......",
-      "....kkffffkk....",
-      "...kfFggggFfk...",
-      "..kfFgghggGFfk..",
-      "..kfghgggGGGfk..",
-      "..kfgekggkeGfk..",
-      "..kfggggGGGGfk..",
-      "..kfFgGGGGGFfk..",
-      "...kfFGGGGFfk...",
-      "....kkffffkk....",
-      "......kffk......",
-      ".....kFFFFk.....",
-      "....kFFFFFFk....",
-      "....kkkkkkkk....",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "......kkkk......",
-      "....kkffffkk....",
-      "...kfFggggFfk...",
-      "..kfFgghggGFfk..",
-      "..kfghgggGGGfk..",
-      "..kfgekggkeGfk..",
-      "..kfggggGGGGfk..",
-      "..kfFgGGGGGFfk..",
-      "...kfFGGGGFfk...",
-      "....kkffffkk....",
-      "......kffk......",
-      ".....kFFFFk.....",
-      "....kFFFFFFk....",
-      "....kkkkkkkk....",
-    ]),
-  ]),
-});
+export const UTSUSHIMI_SPRITE = mirrored({ s: "#b4a890", S: "#6e6454", a: "#a8e0f4", l: "#f0fcff", b: "#5a9cc8", r: "#e84a8a", e: "#ff3a9a" }, {}, `
+  .....kkk
+  ...kkssr
+  ..kssSkk
+  .kssklla
+  kssklaaa
+  ksSklaaa
+  ksSkkkaa
+  kssklekk
+  ksskaeea
+  ksSkaaaa
+  ksSkakkk
+  kssskbbk
+  .kSSkbbb
+  ..kSSkkk
+  .kkkSSSS
+  kkSSSSss
+`, 5);

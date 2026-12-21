@@ -1,48 +1,21 @@
-// イトマキグモの絵（16×16、待機 2 コマ）。糸を垂らす大グモ。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// イトマキグモの絵（16×16、待機 2 コマ）。糸を巻いた腹と太い脚を持つ大グモ。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", b: "#5a4a6a", B: "#3a2e48", e: "#ff4a4a", w: "#e8e8f0",
-});
-
-export const ITOMAKIGUMO_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "k..k........k..k",
-      ".k..k......k..k.",
-      "..k..kkkkkk..k..",
-      "...kkbbbbbbkk...",
-      "kk.kbebbbbebk.kk",
-      "..kkbbbbbbbbkk..",
-      "kk.kbBbbbbBbk.kk",
-      "...kbbBBBBbbk...",
-      "..k.kbbbbbbk.k..",
-      ".k..kBbwwbBk..k.",
-      "k..k.kBBBBk.k..k",
-      ".....kkkkkk.....",
-      ".......w........",
-      ".......w........",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "k..k........k..k",
-      ".k..k......k..k.",
-      "..k..kkkkkk..k..",
-      "...kkbbbbbbkk...",
-      "kk.kbebbbbebk.kk",
-      "..kkbbbbbbbbkk..",
-      "kk.kbBbbbbBbk.kk",
-      "...kbbBBBBbbk...",
-      "..k.kbbbbbbk.k..",
-      ".k..kBbwwbBk..k.",
-      "k..k.kBBBBk.k..k",
-      ".....kkkkkk.....",
-      ".......w........",
-      ".......w........",
-    ]),
-  ]),
-});
+export const ITOMAKIGUMO_SPRITE = mirrored({ d: "#4a3a66", m: "#7a64a4", a: "#e4e6f4", A: "#9ca2c8", e: "#ff4a4a", l: "#fff4e0" }, {}, `
+  .....kkk
+  .kk.kaaa
+  kmmkkAAa
+  kmkkaaAA
+  kmkkAAaa
+  .kmkkkkk
+  kkkmkddd
+  kmmmkded
+  kmkkeedd
+  kmkkdeed
+  kk.kdddd
+  .kkkkddd
+  kmmkmklk
+  kmkkkklk
+  kmk...k.
+  kk......
+`, 4);
