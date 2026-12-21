@@ -21,24 +21,24 @@ export const ENCHANTER_SPRITES = Object.freeze({
     ...kBBbb
     ....kkkk
   `, 9),
-  kurobara: mirrored({ r: "#4a2a4e", R: "#2a1630", x: "#a02848", w: "#f0e8e0", g: "#3a7048", y: "#e8c060" }, { r: "#e8e0f0", R: "#a898c0", x: "#4a70d0", g: "#50607a" }, `
+  kurobara: mirrored({ r: "#6a3a70", R: "#3a2044", x: "#d03a5c", w: "#f4ece4", g: "#4a9058", y: "#f0c860" }, { r: "#ece4f6", R: "#a898c8", x: "#4a78e0", g: "#6a7c9c" }, `
     ....kkkk
-    ..kkrRrr
-    .krRrrxx
-    krrrxxRR
-    kRrxRrxx
-    krRrxxrr
-    .krrRRrr
-    ..kkwwww
-    ..kykkyw
-    ...kwwww
-    ....kkwx
-    ...kggkr
-    ..kgkrrr
-    ...kkRrr
-    ..kRrRrr
+    ..kkrrrr
+    .krrrxxx
+    krrxxRRR
+    krxRRrxx
+    krrxxxRR
+    kRrrrrxx
+    .kRRRrrr
+    ..kkkkkk
+    ..kwwwww
+    ..kkkykk
+    ..kwkkkw
+    ...kwwwx
+    .kkgkkww
+    kggkrrkk
     .kkkkkkk
-  `, 12),
+  `, 13),
   yoiageha: mirrored({ p: "#6a3aa0", P: "#3a1e68", y: "#ffd060", b: "#2a2038", w: "#fff4d0" }, { p: "#b03058", P: "#681830", y: "#a0f0ff" }, `
     .....k..
     kk....k.

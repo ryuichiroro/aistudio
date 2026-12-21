@@ -21,24 +21,24 @@ export const NEWCOMER5_SPRITES = Object.freeze({
     .kcckckw
     .kk.k.kw
   `, 4),
-  koganeibara: mirrored({ y: "#f0c850", Y: "#a87820", e: "#ff5838", w: "#fff4c8" }, { y: "#c8d4e0", Y: "#70809c", e: "#b060ff", w: "#ffffff" }, `
-    ...k...k
-    .k.kk.ky
-    kyk.kyky
-    .kyk.kyy
-    k.kykkyy
-    yk.kyyYy
-    .kkkyyyy
-    ..kyyyYY
-    ..kykkyy
-    ..kykeky
-    ..kyykkY
-    ..kYyyyk
-    ...kYykw
-    .kkkYYkk
-    kyykYYYY
-    .kkkkkkk
-  `, 6),
+  koganeibara: mirrored({ y: "#f4cc50", Y: "#a87420", e: "#ff5030", w: "#fff6cc", r: "#d83a50" }, { y: "#d0dcea", Y: "#70809c", e: "#b060ff", w: "#ffffff", r: "#5a6ad0" }, `
+    ......kk
+    .kk..krr
+    kwyk.krr
+    .kyykkkr
+    ..kyyyyk
+    kkkyYYYy
+    wyyYkkkk
+    kkyYkeek
+    .kyYkkek
+    kkyyYkkk
+    wyyyyYYY
+    kkkyyyyy
+    ..kYYyyy
+    kkyyYYYY
+    kwyYkkYY
+    kkkkk.kk
+  `, 12),
   hainomiko: mirrored({ o: "#ff8830", y: "#ffe080", w: "#d8d0c8", W: "#a09488", e: "#ffb040", a: "#4c4450", A: "#302c38" }, { o: "#48a0f0", y: "#d0f4ff", w: "#e8d0d8", W: "#b08c9c", e: "#68e8ff", a: "#604838", A: "#403024" }, `
     ...kkkkk
     ..koyoyo

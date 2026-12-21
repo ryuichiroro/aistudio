@@ -1,48 +1,21 @@
-// ネムリタケの絵（16×16、待機 2 コマ）。目を閉じた茸。胞子が舞う。
+// ネムリタケの絵（16×16、待機 2 コマ）。大きな傘を傾けて眠る茸。寝息が上がる。
+import { posed } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", c: "#b4609a", C: "#7c3d68", d: "#f4dcea", s: "#efe3c6", S: "#c4ae86", z: "#e6d8ff",
-});
-
-export const NEMURITAKE_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: Object.freeze({ ...palette, c: "#5fa8d8", C: "#3a6e98", d: "#e8fbff" }),
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      ".z...........z..",
-      ".....kkkkkk.....",
-      "...kkcccdcckk...",
-      "..kcdccccccdck..",
-      ".kcccccdcccccCk.",
-      ".kcdccccccccdCk.",
-      ".kCCCCCCCCCCCCk.",
-      "..kkkkkkkkkkkk..",
-      "....kssssssSk...",
-      "....kskssksSk...",
-      "....ksssssSSk...",
-      "....kssssssSk...",
-      "...kSSSSSSSSSk..",
-      "....kkkkkkkkk...",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      ".z...........z..",
-      ".....kkkkkk.....",
-      "...kkcccdcckk...",
-      "..kcdccccccdck..",
-      ".kcccccdcccccCk.",
-      ".kcdccccccccdCk.",
-      ".kCCCCCCCCCCCCk.",
-      "..kkkkkkkkkkkk..",
-      "....kssssssSk...",
-      "....kskssksSk...",
-      "....ksssssSSk...",
-      "....kssssssSk...",
-      "...kSSSSSSSSSk..",
-      "....kkkkkkkkk...",
-    ]),
-  ]),
-});
+export const NEMURITAKE_SPRITE = posed({ c: "#b8629c", C: "#7c3a72", w: "#fbe8f8", s: "#f4e8c8", S: "#c4b088", p: "#f0a0a0", z: "#d8c8ff" }, { c: "#58a8d8", C: "#2f6a98", w: "#eefaff", z: "#a8f0d8" }, `
+  ...........zzz..
+  ....kkkkk...z...
+  ..kkcccwwkkzzz..
+  .kcccccwwccck...
+  .kcwwccccccck.z.
+  kccwwccccwwcck..
+  kcccccccccwwcck.
+  kCCccccccccccck.
+  .kCCCCCCCCCCCk..
+  ..kkkkkkkkkkkk..
+  ...ksssssssSk...
+  ...ksssssssSk...
+  ...kkkssskkkk...
+  ...kpsskksspk...
+  ...kSssssssSk...
+  ....kkkkkkkk....
+`, { 0: "............zzz.", 1: "....kkkkk....z..", 2: "..kkcccwwkk.zzz.", 4: ".kcwwccccccck..z" });

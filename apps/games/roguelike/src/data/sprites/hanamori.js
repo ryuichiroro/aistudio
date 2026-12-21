@@ -1,48 +1,21 @@
-// ハナモリの絵（16×16、待機 2 コマ）。花の顔をした番人。中ボス専用（色違いにならないので shinyPalette は同じ）。
+// ハナモリの絵（16×16、待機 2 コマ）。大きな花びらに囲まれた顔の番人。中ボス専用（色違いにならないので shinyPalette は同じ）。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", l: "#4a8a3a", L: "#2e5a22", p: "#ff8ac0", P: "#c05a8a", y: "#ffe06a",
-});
-
-export const HANAMORI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: palette,
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "......kkkk......",
-      "....kkppppkk....",
-      "...kpppPPpppk...",
-      "..kppkyyyykppk..",
-      "..kPkyykkyykPk..",
-      "..kPkyyyyyykPk..",
-      "...kpkkyykkpk...",
-      "....kkpPPpkk....",
-      "......klk.......",
-      "..kkk.klk.kkk...",
-      ".klllkklkklllk..",
-      "..kLLllllllLk...",
-      "...kkLLLLLkk....",
-      "....kkkkkkk.....",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "......kkkk......",
-      "....kkppppkk....",
-      "...kpppPPpppk...",
-      "..kppkyyyykppk..",
-      "..kPkyykkyykPk..",
-      "..kPkyyyyyykPk..",
-      "...kpkkyykkpk...",
-      "....kkpPPpkk....",
-      "......klk.......",
-      "..kkk.klk.kkk...",
-      ".klllkklkklllk..",
-      "..kLLllllllLk...",
-      "...kkLLLLLkk....",
-      "....kkkkkkk.....",
-    ]),
-  ]),
-});
+export const HANAMORI_SPRITE = mirrored({ p: "#ff8ac0", P: "#c84f88", y: "#ffe070", g: "#5cb048", G: "#2f7434", l: "#a4e070", w: "#ffd8ec" }, {}, `
+  ....kk..
+  ..kkwpkk
+  .kwppkpp
+  .kpppkPP
+  kkkppkkk
+  kwpkkyyy
+  kppkyyyy
+  kPpkykyy
+  .kkkykyy
+  .kPPkyyk
+  ..kkkkkk
+  .kkgkggl
+  kllkkgll
+  kgllkggg
+  .kGggGGG
+  ..kkkkkk
+`, 10);

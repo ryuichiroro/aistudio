@@ -21,23 +21,23 @@ export const NEWCOMER3_SPRITES = Object.freeze({
     .kkBBkkk
     ..kkk...
   `, 4),
-  hanedane: mirrored({ g: "#88c850", G: "#508830", w: "#e8f4d8", W: "#a8cc90", s: "#c88848", S: "#885428" }, { g: "#f0a0b8", G: "#b86080", w: "#fff0c8", W: "#e0c080", s: "#8888c8", S: "#585890" }, `
-    ......kk
-    .....kgg
-    ......kG
-    ......kG
-    kkk..kkk
-    kwwkkkss
-    kwwwksss
+  hanedane: mirrored({ g: "#98d858", G: "#508830", w: "#f0fae0", W: "#a8cc90", s: "#d89850", S: "#8c5628", h: "#f4c888" }, { g: "#f0a0b8", G: "#b86080", w: "#fff0c8", W: "#e0c080", s: "#8c8cd0", S: "#5a5a98", h: "#bcbcf4" }, `
+    .....kkk
+    ....kggk
+    .....kkG
+    .kkk..kG
+    kwwwkkkk
+    kwwwwkhs
+    kwwwkhss
     kWwwksss
-    .kWwkkws
-    .kWWksss
+    .kWwksks
+    .kWWksks
     ..kkksss
+    ....kssk
     ....kSss
-    .....kSs
     .....kSS
-    ......kk
-    ........
+    ......kS
+    .......k
   `, 11),
   watasuzume: mirrored({ w: "#fcf8f0", W: "#d0c8c0", y: "#f0a838", p: "#f8b0b0", c: "#b08860" }, { w: "#c8e4fc", W: "#90b4d8", c: "#5878a8", p: "#f8d0e8" }, `
     ........

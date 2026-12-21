@@ -1,48 +1,21 @@
-// ツタマキの絵（16×16、待機 2 コマ）。目のある動くツタの塊。
+// ツタマキの絵（16×16、待機 2 コマ）。ぐるぐる巻いたツタの塊。すき間の闇から目がのぞく。
+import { posed } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0d0d14", v: "#4f8a3a", V: "#2e5a22", l: "#8fcf5a", e: "#f0e080",
-});
-
-export const TSUTAMAKI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: Object.freeze({ ...palette, v: "#8a5a3a", V: "#5a3a22", l: "#e0a050" }),
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "...kk.....kk....",
-      "..klk....klk....",
-      "..kvk.kk.kvk....",
-      "...kvkvvkvk.....",
-      "...kvvvvvvvk....",
-      "..kvvlvvvlvvk...",
-      ".kvvekvvvekvvk..",
-      ".kvvvvvvvvvvVk..",
-      ".kVvvlvvvvlvVVk.",
-      ".kVVvvvvvvvvVVk.",
-      "..kVVVVVVVVVVk..",
-      ".kvk.kVVVVk.kvk.",
-      ".kk...kkkk...kk.",
-      "................",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "...kk.....kk....",
-      "..klk....klk....",
-      "..kvk.kk.kvk....",
-      "...kvkvvkvk.....",
-      "...kvvvvvvvk....",
-      "..kvvlvvvlvvk...",
-      ".kvvekvvvekvvk..",
-      ".kvvvvvvvvvvVk..",
-      ".kVvvlvvvvlvVVk.",
-      ".kVVvvvvvvvvVVk.",
-      "..kVVVVVVVVVVk..",
-      ".kvk.kVVVVk.kvk.",
-      ".kk...kkkk...kk.",
-      "................",
-    ]),
-  ]),
-});
+export const TSUTAMAKI_SPRITE = posed({ G: "#2f6a34", g: "#4f9c40", l: "#8fd45a", e: "#ffe07a" }, { G: "#6a4020", g: "#a86a34", l: "#e0a458", e: "#8af0ff" }, `
+  ..kk............
+  .kllk....kkkk...
+  .kglkkkkkllggk..
+  ..kkllllgkkkgk..
+  ..klggggggGk.k..
+  .klgkkkkkggGk...
+  .kgkkkkkkkgGGk..
+  klgkekkekkgkkGk.
+  kggkekkekkgglkk.
+  kGggkkkkkgglgGk.
+  klkGgggggglgGGk.
+  kgllkkkkllgGGkkk
+  .kggllllggGGkllk
+  kkkGggggGGkkkglk
+  kllkkkkkkkgllgk.
+  .kkk....kkkkkk..
+`, { 0: "................", 1: "..kk.....kkkk...", 2: ".kllkkkkkllggk..", 7: "klgkkkkkkkgkkGk.", 15: ".kkk.....kkkkk.." });

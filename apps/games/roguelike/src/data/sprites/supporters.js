@@ -39,24 +39,24 @@ export const SUPPORT_SPRITES = Object.freeze({
     ..k.k..k
     ........
   `, 10),
-  komoridake: mirrored({ c: "#5878c8", C: "#344c8c", w: "#e8f0ff", s: "#f0e4c8", S: "#b8a880" }, { c: "#d86848", C: "#8c3424", w: "#fff0c0" }, `
-    ....kkkk
-    ..kkcccc
-    .kccwccc
-    kccccccw
-    kcCccccc
-    kCCCCCCC
-    .kkkkkkk
-    ...kssss
-    ...kskss
-    ...kssss
-    ...kSsss
-    ...kSSss
-    ...kSsss
-    ..kkkkkk
-    ..kk.kkk
-    ........
-  `, 9),
+  komoridake: mirrored({ c: "#5878c8", C: "#344c8c", l: "#9cb8f0", w: "#f0f6ff", s: "#f0e4c8", S: "#b8a880", m: "#7a5a48" }, { c: "#d86848", C: "#8c3424", l: "#f8a888", w: "#fff0c0" }, `
+    .......k
+    ....kkkl
+    ..kklllc
+    .kllcccc
+    kllccwwc
+    klcccwwc
+    kccccccc
+    kCcCccCc
+    kCkCkkCk
+    .k.kksss
+    ....ksks
+    ....ksks
+    ....ksss
+    ....kSss
+    .kkkmSSs
+    kmmkkkmk
+  `, 13),
   suzunari: mirrored({ g: "#e0b848", G: "#946c20", w: "#fff8e0" }, { g: "#b8c8d8", G: "#6a7c90", w: "#e0fff0" }, `
     .......k
     ......kG
