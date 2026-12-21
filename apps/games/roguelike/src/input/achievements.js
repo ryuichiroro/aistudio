@@ -51,10 +51,10 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     begin: (resumed) => { if (!resumed) earned = []; },
     /** 今回獲得した実績の id @returns {readonly string[]} */
     earned: () => earned,
-    /** 1 ターン進んだあとの state を、1 ターンに 1 度だけ渡す（ぬしの累計を数えるため）。新しく達成したら、その場で保存し、ログに足した state を返す（途中で加わった仲間にも、達成済みの効果を載せる。変わらなければ同じ state） @param {GameState} state @returns {GameState} */
-    check: (state) => {
+    /** 1 ターン進んだあとの state を、一度だけ渡す。新しい実績を保存してログに足した state を返す。 @param {GameState} state @param {number} [bossKinds] 図鑑更新後の大ボス撃破種類数 @returns {GameState} */
+    check: (state, bossKinds) => {
       nushi += nushiJoined(state.events);
-      return announce(withPerks(state, active()), achieve(state.events, recordsInRun(state, nushi)));
+      return announce(withPerks(state, active()), achieve(state.events, recordsInRun(state, nushi, bossKinds)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
     checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),

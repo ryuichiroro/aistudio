@@ -1,6 +1,7 @@
 // モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/newcomers.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
 import { BOSS_ALLY_SPECIES } from "./boss-allies.js";
 import { BOSS_SPECIES } from "./boss-species.js";
+import { BOSS_UNLOCK_SPECIES } from "./boss-unlock.js";
 import { LORD_SPECIES } from "./lords.js";
 import { MORE_SPECIES } from "./monsters2.js";
 import { NEWCOMER_SPECIES } from "./newcomers.js";
@@ -25,6 +26,7 @@ import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js
  * @property {number} exp 経験値（P3 で使う）
  * @property {Readonly<{ min: number, max: number }>} floors 出現階（両端を含む。ボスは BOSS の設定で出す）
  * @property {number} [finalHpRate] 四捨五入後の最大 HP に掛ける倍率
+ * @property {number} [bossUnlock] 出現解放に必要な大ボスの撃破種類数（実績で解放する）
  * @property {boolean} [boss] ボスなら true（通常の出現・仲間・色違いの対象外）
  * @property {readonly string[]} [themes] 出やすい景色の id（あればその景色にだけ出て、重みは SPAWN.nativeWeight。なければどの景色にも重み 1。GD 28 章）
  * @property {Trait} [trait] 行動の特徴（数値は data/rules.js の BEHAVIOR。GD 28 章）
@@ -220,6 +222,7 @@ export const SPECIES = Object.freeze([
   ...NEWCOMER2_SPECIES,
   ...NEWCOMER3_SPECIES,
   ...NEWCOMER4_SPECIES,
+  ...BOSS_UNLOCK_SPECIES,
   ...SUPPORT_SPECIES,
   ...BOSS_SPECIES,
   ...LORD_SPECIES,

@@ -1,0 +1,84 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRng } from "@kit/rng";
+import { recordsOf } from "../src/core/achievements.js";
+import { damageEnemy } from "../src/core/actions.js";
+import { dexSections, emptyDex, hasSeen, updateDex } from "../src/core/dex.js";
+import { bossesCleared, emptyExpeditions } from "../src/core/expeditions.js";
+import { pickSpecies, speciesForFloor } from "../src/core/monster.js";
+import { BOSS_UNLOCK_SPECIES } from "../src/data/boss-unlock.js";
+import { dungeonById } from "../src/data/dungeons.js";
+import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
+import { achievementRows } from "../src/ui/achievements.js";
+import { fromAscii } from "./helpers.js";
+
+const wave = "bossMonsters1";
+const ids = BOSS_UNLOCK_SPECIES.map((s) => s.id).sort();
+const emptyRecords = recordsOf(emptyExpeditions(), [], emptyDex());
+const arena = () => fromAscii(["#####", "#@B.#", "#####"]);
+
+function newFlow() {
+  const data = new Map();
+  const store = createAchievementStore({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) });
+  return { store, flow: createAchievements({ store, records: emptyRecords, enabled: true }) };
+}
+
+function defeat(dex) {
+  const state = arena();
+  const boss = state.monsters[0];
+  Object.assign(boss, { species: "ooguro2", gate: 99 });
+  const prev = structuredClone(state);
+  damageEnemy(state, createRng(1), boss, 9999, state.player);
+  assert.equal(state.status, "cleared");
+  return { dex: updateDex(dex, prev, state), state };
+}
+
+/** 第1弾のうち指定階で出る種族。 */
+const eligible = (floor, unlock) => speciesForFloor(floor, undefined, dungeonById("hard").floorsAhead, unlock).filter((id) => ids.includes(id)).sort();
+
+test("大ボスの撃破がないと第1弾10体は出ず、図鑑では未発見のまま掲載される", () => {
+  const { flow } = newFlow();
+  const state = flow.equip(arena());
+  for (const floor of [1, 2, 3, 4, 5]) assert.deepEqual(eligible(floor, state.bossUnlock), []);
+  const listed = dexSections().flatMap((group) => group.species).filter((s) => ids.includes(s.id));
+  assert.equal(listed.length, 10);
+  assert.ok(listed.every((s) => !hasSeen(emptyDex(), s.id)));
+  const row = achievementRows(flow.done()).find((entry) => entry.id === wave);
+  assert.deepEqual(row, { id: wave, name: "王を越えた者", done: false, condition: "大ボスを1種類倒す" });
+});
+
+test("大ボスを1種類倒すと実績を保存して、2〜4階の通常出現に第1弾10体が加わる", () => {
+  const { flow, store } = newFlow();
+  const battle = defeat(emptyDex());
+  const state = flow.check(battle.state, bossesCleared(battle.dex));
+  assert.equal(state.bossUnlock, 1);
+  assert.ok(store.load().done.includes(wave));
+  assert.ok(flow.earned().includes(wave));
+  assert.deepEqual(eligible(1, state.bossUnlock), []);
+  assert.deepEqual(eligible(5, state.bossUnlock), []);
+  const rng = createRng(23);
+  for (const floor of [2, 3, 4]) {
+    assert.deepEqual(eligible(floor, state.bossUnlock), ids);
+    const rolled = new Set(Array.from({ length: 600 }, () => pickSpecies(rng, floor, "mossCave", {}, dungeonById(), state.bossUnlock)));
+    assert.ok(ids.every((id) => rolled.has(id)));
+  }
+  const row = achievementRows(flow.done()).find((entry) => entry.id === wave);
+  assert.ok(row?.done && row.note && row.unlocks.includes("10体"));
+  const fromOldDex = createAchievements({ store: newFlow().store, records: recordsOf(emptyExpeditions(), [], battle.dex), enabled: true });
+  assert.equal(fromOldDex.equip(arena()).bossUnlock, 1);
+  assert.deepEqual(fromOldDex.earned(), []);
+});
+
+test("同じ大ボスを次の冒険で倒しても、別形態で倒しても撃破種類数と解放は増えない", () => {
+  const { flow } = newFlow();
+  const first = defeat(emptyDex());
+  flow.check(first.state, bossesCleared(first.dex));
+  flow.begin(false);
+  const second = defeat(first.dex);
+  assert.equal(bossesCleared(second.dex), 1);
+  assert.equal(flow.check(second.state, bossesCleared(second.dex)).bossUnlock, 1);
+  assert.deepEqual(flow.earned(), []);
+  const record = second.dex.bosses.ooguro2;
+  const bothForms = { ...second.dex, bosses: { ...second.dex.bosses, ooguro: record } };
+  assert.equal(bossesCleared(bothForms), 1);
+});

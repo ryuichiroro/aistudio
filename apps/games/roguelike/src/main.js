@@ -31,6 +31,7 @@ import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/t
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
+import { bossesCleared } from "./core/expeditions.js";
 import { reorderAllies } from "./core/ally-order.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { createAchievements, createAchievementStore } from "./input/achievements.js";
@@ -193,7 +194,7 @@ function dispatch(action) {
     if (asksRest(state, next) || (settings.itemStep === "ask" && asksFoot(state, next, action))) view.foot = openingFoot(next, true);
   }
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
-  state = achievements.check(next);
+  state = achievements.check(next, next.events.some((e) => e.kind === "defeat" && e.boss) ? bossesCleared(dex) : undefined);
   clock.tick();
   if (state.status === "playing") saveRun(state);
   if (ended) {

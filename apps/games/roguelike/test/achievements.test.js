@@ -125,12 +125,15 @@ test("既存の踏破記録（クリア記録・ハイスコア・図鑑のど�
     recordsOf(emptyExpeditions(), [score], emptyDex()),
     recordsOf(emptyExpeditions(), [], { ...emptyDex(), bosses: { ooguro2: { met: 1, defeated: 1, bestTurns: 5 } } }),
   ]) {
-    assert.deepEqual(newAchievements([], records, []), ["firstClear"]);
-    assert.deepEqual(newAchievements([], records, ["firstClear"]), []);
+    const expected = records.bossKinds ? ["firstClear", "bossMonsters1"] : ["firstClear"];
+    assert.deepEqual(newAchievements([], records, []), expected);
+    assert.deepEqual(newAchievements([], records, expected), []);
     const flow = createAchievements({ store: createAchievementStore(memory()), records, enabled: true });
     assert.equal(flow.dungeons().length, 2);
     const cleared = victory();
-    assert.equal(flow.check(cleared), cleared);
+    const equipped = flow.equip(cleared);
+    assert.equal(equipped.bossUnlock, records.bossKinds || undefined);
+    assert.equal(flow.check(equipped), equipped);
   }
 });
 

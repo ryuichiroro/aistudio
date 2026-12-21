@@ -21,6 +21,7 @@ function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel }) {
 /** 解放内容の種類 @param {Achievement} a @returns {keyof typeof T.kinds} */
 function kindOf(a) {
   if (a.unlocks) return "dungeon";
+  if (a.when === "bossKinds") return "monster";
   if (a.id === ALLY_ORDER_ID) return "feature";
   return isPassive(a) ? "passive" : "title";
 }
@@ -82,7 +83,7 @@ function achievementCard(name, done, details) {
   const card = document.createElement("div");
   card.dataset.achievement = done ? "done" : "locked";
   Object.assign(card.style, { marginTop: "8px", padding: "8px 10px", border: `1px solid ${done ? THEME.accent : THEME.border}`, borderRadius: `${THEME.radius}px`, overflowWrap: "anywhere" });
-  const heading = line(done ? T.achieved(name) : name, done ? THEME.accent : THEME.text);
+  const heading = line(done ? T.achieved(name) : name, done ? THEME.accent : THEME.muted);
   heading.style.fontWeight = "bold";
   card.append(heading, ...details);
   return card;

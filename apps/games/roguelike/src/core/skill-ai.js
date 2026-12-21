@@ -43,7 +43,7 @@ const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex
 export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, support = null) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
-  const foes = isEnemy ? byTaunt([draft.player, ...draft.allies])
+  const foes = isEnemy ? byTaunt([draft.player, ...draft.allies], draft)
     : user.role === "tank" ? rankThreats(draft, user, draft.monsters.filter(aimable)) : draft.monsters.filter(aimable);
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
   const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support);

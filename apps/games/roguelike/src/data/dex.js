@@ -3,6 +3,7 @@ import { LORD_DESC } from "./lords.js";
 import { NEWCOMER2_DESC } from "./newcomers2.js";
 import { NEWCOMER3_DESC } from "./newcomers3.js";
 import { NEWCOMER4_DESC } from "./newcomers4.js";
+import { BOSS_UNLOCK_DESC } from "./boss-unlock.js";
 
 /** 図鑑の保存先のキーとデータの形の版（冒険の途中セーブとは別。倒れても消えない） */
 export const DEX_STORE = Object.freeze({ key: "aistudio.roguelike.dex", version: 1 });
@@ -13,6 +14,7 @@ export const DEX_DESC = Object.freeze({
   ...NEWCOMER2_DESC,
   ...NEWCOMER3_DESC,
   ...NEWCOMER4_DESC,
+  ...BOSS_UNLOCK_DESC,
   mokori: "丸い毛玉。ころころ転がって近づき、ぶつかってくる。人なつこく、仲間になりやすい。",
   tsunousa: "額の角で突いてくる、よく跳ねる獣。打たれ弱いが一撃が鋭い。",
   karatoge: "棘だらけの甲羅を背負う虫。足は遅いが、まともに叩いても刃が通りにくい。",

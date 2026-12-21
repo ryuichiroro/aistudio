@@ -8,7 +8,7 @@ import { IV_RANGE } from "../data/rules.js";
 import { TITLE_STAGE, TITLE_WALK } from "../data/title.js";
 
 /** @typedef {import("./ss-aura.js").Quality} Quality */
-const catalog = dexSections().flatMap((section) => section.species.map(({ id }) => id));
+const catalog = dexSections().flatMap((section) => section.species);
 const T = TITLE_WALK;
 const normalIvs = ivsOf(IV_RANGE.min);
 const perfectIvs = ivsOf(IV_RANGE.max);
@@ -19,14 +19,15 @@ function ivsOf(value) {
 }
 
 /**
- * 図鑑の掲載種全体から、1人が連れて歩く仲間を重複なく選ぶ。
+ * 図鑑の掲載種から、1人が連れて歩く解放済みの仲間を重複なく選ぶ。
  * @param {number} seed 演出専用の乱数状態
  * @param {readonly string[]} [taken] 選ばない種族（ほかの人が連れている・前に自分が連れていた）
+ * @param {number} [bossUnlock] 大ボス撃破で解放済みの追加弾
  */
-export function nextTitleParty(seed, taken = []) {
+export function nextTitleParty(seed, taken = [], bossUnlock = 0) {
   const rng = createRng(seed);
-  const members = rng.shuffle(catalog.filter(id => !taken.includes(id)))
-    .slice(0, T.followers).map((species) => ({
+  const members = rng.shuffle(catalog.filter((s) => (s.bossUnlock ?? 0) <= bossUnlock && !taken.includes(s.id)))
+    .slice(0, T.followers).map(({ id: species }) => ({
       species, shiny: rng.chance(T.shinyRate), ivs: rng.chance(T.ssRate) ? perfectIvs : normalIvs,
     }));
   return { members, seed: rng.getState() };

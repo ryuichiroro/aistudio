@@ -33,6 +33,8 @@ export const CLASSES = Object.freeze([
 
 /** モンスターの種 → クラスを選ぶ画面で「おすすめ」を付けるクラス（全種。GD 181 章）。種を足したらここにも 1 件。迷う種だけ理由を添える @type {Readonly<Record<string, ClassId>>} */
 export const RECOMMENDED_CLASS = Object.freeze({
+  kenookami: "attacker", tategamilion: "tank", hayabusagiri: "attacker", kuroganesasori: "attacker", yoroiwani: "tank",
+  tsurugibana: "attacker", hougekikarakuri: "attacker", iwanokiba: "tank", yaminotsubasa: "attacker", hikarinoyari: "support",
   // タンク: 防御が高い種
   karatoge: "tank", tsuchikure: "tank", kaimoguri: "tank", yakeiwa: "tank", neishi: "tank", harisui: "tank",
   tetsumori: "tank", koroishi: "tank", kooriiwa: "tank", ishibane: "tank", hasamizu: "tank", kabaigame: "tank",

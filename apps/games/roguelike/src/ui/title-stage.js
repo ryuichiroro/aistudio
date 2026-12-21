@@ -140,6 +140,7 @@ export function createTitleStage() {
   /** @type {Walker[]} */
   let walkers = [];
   let seed = 0, dirty = true;
+  let bossUnlock = 0;
   let pathLayout = "", started = false;
   /** @type {Quality} */
   let quality = "normal";
@@ -171,7 +172,7 @@ export function createTitleStage() {
   /** 1人を新しい仲間と道で、少し待ってから歩かせる。
    * @param {number} index @param {number} now @param {number} maxDelayMs */
   function launch(index, now, maxDelayMs) {
-    const party = nextTitleParty(seed, walkers.flatMap(walker => walker.species));
+    const party = nextTitleParty(seed, walkers.flatMap(walker => walker.species), bossUnlock);
     const next = chooseTitleRoute(titleRouteCandidates({ width, height }, cell, party.seed), party.seed, cell, {
       previous: walkers[index]?.route?.direction, maxDelayMs,
       others: walkers.flatMap((walker, i) => i !== index && walker.route ? [walker.route.visible] : []),
@@ -216,8 +217,8 @@ export function createTitleStage() {
 
   return {
     canvas,
-    /** @param {number} first 演出専用の乱数のシード */
-    start(first) { seed = first; started = true; walkers = []; pathLayout = ""; dirty = true; },
+    /** @param {number} first 演出専用の乱数のシード @param {number} [unlocked] 大ボス撃破で解放済みの追加弾 */
+    start(first, unlocked = 0) { seed = first; bossUnlock = unlocked; started = true; walkers = []; pathLayout = ""; dirty = true; },
     /** @param {Quality} next @param {HeroLook} heroLook @param {number} now */
     update(next, heroLook, now) {
       if (next === quality && look === heroLook) return;

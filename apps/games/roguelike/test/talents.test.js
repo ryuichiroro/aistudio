@@ -9,6 +9,7 @@ import { enterFloor } from "../src/core/floor.js";
 import { monsterStats, pickSpecies } from "../src/core/monster.js";
 import { initialSkills } from "../src/core/skills.js";
 import { TALENTED_SPECIES } from "../src/data/monsters3.js";
+import { BOSS_UNLOCK_SPECIES } from "../src/data/boss-unlock.js";
 import { FLOORS } from "../src/data/rules.js";
 import { skillById } from "../src/data/skills.js";
 import { TALENTS } from "../src/data/talents.js";
@@ -24,7 +25,8 @@ function scene(species) {
 }
 
 test("4 種は特性を 1 つずつ持ち、出てくる階のすべてで住みかの景色に出る", () => {
-  assert.deepEqual(TALENTED_SPECIES.map((s) => s.talent).sort(), Object.entries(TALENTS).filter(([, t]) => !t.kind).map(([id]) => id).sort()); // kind つきは大ボスの固有特性（GD 183 章）
+  const talents = new Set([...TALENTED_SPECIES, ...BOSS_UNLOCK_SPECIES].map((s) => s.talent));
+  assert.deepEqual([...talents].sort(), Object.entries(TALENTS).filter(([, t]) => !t.kind).map(([id]) => id).sort()); // kind つきは大ボスの固有特性（GD 183 章）
   for (const s of TALENTED_SPECIES) {
     const themes = /** @type {readonly string[]} */ (s.themes);
     const used = new Set();

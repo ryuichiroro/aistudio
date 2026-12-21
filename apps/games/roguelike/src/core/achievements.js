@@ -11,7 +11,7 @@ import { rankOf } from "./stats.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
-/** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean }} Records 記録や隊のうち、実績の判定に使うもの。topAlly は SS の仲間がいるか、topTeam は仲間の枠いっぱいが同時に SS か、nushi は仲間にしたぬしの累計、fuse は仲間のいちばん高い合成値、heroMax・allyMax は主人公・仲間が最大 Lv になったか */
+/** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean, bossKinds?: number }} Records 実績の判定に使う記録。bossKinds は図鑑に記録された大ボスの撃破種類数 */
 /** @typedef {{ done: string[], nushi?: number, off?: string[] }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない。off は効果を OFF にした実績の id で、なければすべて ON） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
@@ -24,6 +24,7 @@ const CONDITIONS = Object.freeze({
   heroMax: (_, records) => records.heroMax,
   allyMax: (_, records) => records.allyMax,
   partyClear: (events) => events.some((e) => e.kind === "defeat" && e.boss && e.partyClear === true),
+  bossKinds: (_, records, goal) => (records.bossKinds ?? 0) >= goal,
 });
 
 /** 個体値ランクが SS の個体がいるか @param {readonly { ivs: import("./stats.js").Stats }[]} members 仲間やストック @returns {boolean} */
@@ -62,10 +63,11 @@ export function nushiTotal(saved, records) {
  * 冒険中の判定に使うもの。踏破はそのターンの事実で決まるので、ここでは false。
  * @param {GameState} state
  * @param {number} nushi 仲間にしたぬしの累計
+ * @param {number} [bossKinds] 図鑑に記録された大ボスの撃破種類数
  * @returns {Records}
  */
-export function recordsInRun(state, nushi) {
-  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), topTeam: isTopTeam(state), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax) };
+export function recordsInRun(state, nushi, bossKinds) {
+  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), topTeam: isTopTeam(state), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax), bossKinds };
 }
 
 /**
@@ -89,8 +91,9 @@ export function newAchievements(events, records, done) {
  */
 export function recordsOf(expeditions, scores, dex, run = null) {
   const heroes = [...expeditions.clears, ...scores, ...(run ? [run.player] : [])];
-  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossesCleared(dex) > 0, topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
-    heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax) };
+  const bossKinds = bossesCleared(dex);
+  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossKinds > 0, topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
+    heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax), ...(bossKinds ? { bossKinds } : {}) };
 }
 
 /**
@@ -134,9 +137,11 @@ export function withPerks(state, done) {
   const fuseUp = got.reduce((n, a) => n + (a.fuseUp ?? 0), 0);
   const heroTitle = got.find((a) => a.heroTitle)?.heroTitle;
   const allyRate = Math.max(1, ...got.map((a) => a.allyRate ?? 1));
-  if ((state.fuseUp ?? 0) === fuseUp && state.heroTitle === heroTitle && (state.allyRate ?? 1) === allyRate && state.allies.every((a) => (a.mastery ?? 1) === allyRate)) return state;
-  const { heroTitle: _, allyRate: __, ...rest } = state;
-  return { ...rest, fuseUp, ...(heroTitle ? { heroTitle } : {}), ...(allyRate > 1 ? { allyRate } : {}), allies: state.allies.map((a) => withMastery(a, allyRate)) };
+  const bossUnlock = Math.max(0, ...got.filter((a) => a.when === "bossKinds").map((a) => a.goal ?? 0));
+  if ((state.fuseUp ?? 0) === fuseUp && state.heroTitle === heroTitle && (state.allyRate ?? 1) === allyRate
+    && (state.bossUnlock ?? 0) === bossUnlock && state.allies.every((a) => (a.mastery ?? 1) === allyRate)) return state;
+  const { heroTitle: _, allyRate: __, bossUnlock: ___, ...rest } = state;
+  return { ...rest, fuseUp, ...(heroTitle ? { heroTitle } : {}), ...(allyRate > 1 ? { allyRate } : {}), ...(bossUnlock > 0 ? { bossUnlock } : {}), allies: state.allies.map((a) => withMastery(a, allyRate)) };
 }
 
 /**

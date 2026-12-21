@@ -12,8 +12,8 @@ import { chooseTitleRoute, titlePathGap, titlePosition, titleRouteCandidates } f
 
 const species = dexSections().flatMap((section) => section.species);
 
-test("隊列は図鑑の全掲載種から重複なく3体を選び、種・個体はシードで再現できる", () => {
-  const allowed = new Set(species.map(s => s.id));
+test("隊列は図鑑の解放済み掲載種から重複なく3体を選び、種・個体はシードで再現できる", () => {
+  const allowed = new Set(species.filter(s => !s.bossUnlock).map(s => s.id));
   const sampled = new Set();
   let shiny = 0, ss = 0;
   for (let seed = 0; seed < 500; seed++) {

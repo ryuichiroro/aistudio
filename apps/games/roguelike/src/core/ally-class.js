@@ -12,6 +12,7 @@ import { canSee } from "./vision.js";
 import { pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { allyPower } from "./effective.js";
+import { formationTaunt } from "./formation-talents.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -181,7 +182,7 @@ export function tauntedTarget(draft, from, candidates) {
   let best = null;
   let bestScore = Infinity;
   for (const c of candidates) {
-    const score = distance(from, c) - tauntOf(c);
+    const score = distance(from, c) - tauntOf(c) - formationTaunt(draft, c);
     if (score >= bestScore || !canSee(draft.map, from, c)) continue;
     best = c;
     bestScore = score;
@@ -193,10 +194,11 @@ export function tauntedTarget(draft, from, candidates) {
  * 並びを、狙われやすい順（taunt の大きい順。同じなら元の並び）にした新しい配列。敵のスキルの相手選びに使う。
  * @template {object} T
  * @param {T[]} units
+ * @param {GameState} [state] 隊列特性の引きつけを含めるときの state
  * @returns {T[]}
  */
-export function byTaunt(units) {
-  return units.map((u, i) => ({ u, i, t: tauntOf(u) })).sort((a, b) => b.t - a.t || a.i - b.i).map((x) => x.u);
+export function byTaunt(units, state) {
+  return units.map((u, i) => ({ u, i, t: tauntOf(u) + formationTaunt(state, u) })).sort((a, b) => b.t - a.t || a.i - b.i).map((x) => x.u);
 }
 
 /** @param {object} unit @returns {number} クラスの狙われやすさ（クラスが無ければ 0） */

@@ -9,8 +9,8 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear"} when 達成条件の種類
- * @property {number} [goal] when が fuse のときの、条件になる合成値
+ * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "bossKinds"} when 達成条件の種類
+ * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
  * @property {number} [allyRate] 達成すると、仲間全員の攻撃・防御に掛かる倍率
@@ -98,6 +98,10 @@ export const ACHIEVEMENTS = Object.freeze([
     id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear",
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
+  Object.freeze({
+    id: "bossMonsters1", name: "王を越えた者", note: "最初の王が倒れた夜、中層に鋭い牙と翼を持つ者たちが姿を現した。", condition: "大ボスを1種類倒す", when: "bossKinds", goal: 1,
+    reward: "第1弾「かっこいい系」の10体が2〜4階に出現する", log: "実績『王を越えた者』を達成！ 2〜4階に新しいモンスターが現れるようになった",
+  }),
 ]);
 
 /** 実績画面の文言 */
@@ -112,7 +116,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   /** @param {string} name */
   achieved: (name) => `★ ${name}`,
   /** 解放内容の種類 */
-  kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放" }),
+  kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放", monster: "モンスター解放" }),
   /** @param {string} kind @param {string} text */
   reward: (kind, text) => `【${kind}】${text}`,
   perksTitle: "解放済みの効果",

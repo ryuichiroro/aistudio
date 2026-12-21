@@ -151,7 +151,7 @@ export function createTitleScreen(handlers) {
     show(state, view) {
       const first = !active;
       active = true;
-      if (first) stage.start(state.seed);
+      if (first) stage.start(state.seed, state.bossUnlock);
       if (first) fitMenu();
       if (first || resumable !== view.resumable) {
         resumable = view.resumable;

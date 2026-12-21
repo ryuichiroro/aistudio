@@ -1,10 +1,13 @@
 // 特性（GD 86 章）: 種族が生まれつき持つ、いつも働く力。敵のときも仲間のときも同じ。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter"} TalentId */
 /** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
 
 /** @param {number} n */
 const pct = (n) => `${Math.round(n * 100)}%`;
+/** 隊列先頭で、敵から何マス近くにいるものとして狙われるか */
+export const FORMATION_TAUNT = 1.5;
+const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15 });
 /** @param {number} amount */
 const carapace = (amount) => Object.freeze({ name: "王の甲殻", kind: /** @type {const} */ ("carapace"), amount, desc: `敵の攻撃とスキルで受けるダメージを ${pct(amount)} 減らす` });
 /** @param {number} amount */
@@ -31,6 +34,11 @@ export const TALENTS = Object.freeze({
   cocoon1: cocoon(0.02), cocoon2: cocoon(0.03), cocoon3: cocoon(0.04),
   feast1: feast(0.15), feast2: feast(0.2),
   pressure1: pressure(0.1), pressure2: pressure(0.15),
+  formationGuard: Object.freeze({ name: "先陣の構え", amount: FORMATION.guard, desc: `仲間の並びの先頭では敵に狙われやすく、受ける攻撃とスキルのダメージが ${pct(FORMATION.guard)} 減る` }),
+  formationLink: Object.freeze({ name: "挟撃の呼吸", amount: FORMATION.link, desc: `並びの前後にいる仲間が両方とも隣接していると、攻撃と攻撃スキルのダメージが ${pct(FORMATION.link)} 増える` }),
+  formationDive: Object.freeze({ name: "最後尾の奇襲", amount: FORMATION.dive, desc: `仲間 2 体以上の並びの最後尾では、飛び込んで攻撃するスキルのダメージが ${pct(FORMATION.dive)} 増える` }),
+  formationCover: Object.freeze({ name: "通路の援護射撃", amount: FORMATION.cover, desc: `通路で並びの先頭以外にいると、離れた敵への攻撃と射撃スキルのダメージが ${pct(FORMATION.cover)} 増える` }),
+  formationShelter: Object.freeze({ name: "灯槍の護り", amount: FORMATION.shelter, desc: `通路にいると、並びのひとつ前で隣接する仲間が受ける攻撃とスキルのダメージを ${pct(FORMATION.shelter)} 減らす` }),
 });
 
 export const TALENT_TEXT = Object.freeze({

@@ -2,6 +2,7 @@
 import { TALENT_TEXT } from "../data/talents.js";
 import { distance } from "./body.js";
 import { unitPower } from "./effective.js";
+import { formationGuardRate } from "./formation-talents.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { talentRate } from "./talents.js";
@@ -13,7 +14,7 @@ import { canSee } from "./vision.js";
 /** @typedef {import("./monster.js").Monster} Monster */
 
 /**
- * 主人公か仲間が、敵の攻撃とスキルで受けるダメージの倍率: 王の甲殻（受ける本人）× 深海の重圧（攻撃する敵の隣にいる仲間のうち、いちばん強いもの）。
+ * 主人公か仲間が、敵の攻撃とスキルで受けるダメージの倍率。王の甲殻、深海の重圧、隊列特性が重なる。
  * @param {GameState} state
  * @param {object} attacker 敵
  * @param {object} target
@@ -21,7 +22,7 @@ import { canSee } from "./vision.js";
  */
 export function bossGuardRate(state, attacker, target) {
   const press = Math.max(0, ...state.allies.filter((a) => distance(a, /** @type {Monster} */ (attacker)) <= 1).map((a) => talentRate(a, "pressure")));
-  return (1 - talentRate(target, "carapace")) * (1 - press);
+  return (1 - talentRate(target, "carapace")) * (1 - press) * formationGuardRate(state, target);
 }
 
 /**
