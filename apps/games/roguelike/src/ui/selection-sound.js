@@ -15,7 +15,7 @@ export function actionSelection(prev, next, action) {
     case "stay": return next === prev ? "blocked" : "cancel";
     case "recruit": return next === prev ? "blocked" : action.accept ? "confirm" : "cancel";
     case "learn": return next === prev ? "blocked" : action.forget === null ? "cancel" : "confirm";
-    case "allyPick": return next === prev ? "blocked" : action.index === null ? "cancel" : "confirm";
+    case "allyPick": return next === prev ? "blocked" : action.index === null ? "cancel" : prev.allyPick?.kind === "class" ? "classPick" : "confirm";
     case "tactic": case "skillToggle": return next === prev ? "blocked" : "cursor";
     case "skill": return next.turn === prev.turn ? "blocked" : "confirm";
     case "descend": return next.floor === prev.floor ? "blocked" : "confirm";

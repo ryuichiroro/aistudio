@@ -266,7 +266,7 @@ test("クリア結果の確定、見送り、出発前のクラス選びが画�
   flow.input({ type: "slot", index: 99 });
   assert.deepEqual(sounds.splice(0), ["blocked"]);
   flow.input({ type: "slot", index: 2 });
-  assert.deepEqual(sounds.splice(0), ["confirm"]);
+  assert.deepEqual(sounds.splice(0), ["classPick"]);
   flow.depart();
   assert.deepEqual(sounds.splice(0), ["confirm"]);
   assert.equal(/** @type {import("../src/core/reduce.js").GameState | null} */ (started)?.allies[0].role, "support");

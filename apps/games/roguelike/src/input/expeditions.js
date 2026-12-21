@@ -201,7 +201,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       const id = panel?.kind === "class" ? panel.id : undefined;
       const entry = data.stock.find((candidate) => candidate.id === id);
       if (role !== undefined && !entry) return;
-      if (role !== undefined && entry) { party = [...party, { entry, role }]; select("confirm"); show({ kind: "departure" }); return; }
+      if (role !== undefined && entry) { party = [...party, { entry, role }]; select("classPick"); show({ kind: "departure" }); return; }
       const started = begin((fresh) => {
         let next = intoDungeon(fresh, dungeon);
         for (const mate of party) {

@@ -127,7 +127,7 @@ test("足元・スキル・対象選び・クラスのキー操作は入れ子�
   answerOffer(state, true);
   const tank = CLASSES.findIndex(c => c.id === "tank");
   run(() => commands.learnInput({ type: "close" }), "blocked");
-  run(() => commands.learnInput({ type: "slot", index: tank }), "confirm");
+  run(() => commands.learnInput({ type: "slot", index: tank }), "classPick");
   assert.equal(state.allies[0].role, "tank");
   run(() => commands.handleUi({ type: "openSheet", target: state.allies[0].id }), "confirm");
   run(() => commands.handleUi({ type: "back" }), "cancel");
