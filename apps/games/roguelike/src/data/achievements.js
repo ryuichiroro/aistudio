@@ -114,6 +114,10 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "bossMonsters4", name: "四つの王冠と逆さの影", note: "四つ目の王冠が落ちたとき、砂が上へ流れ、天井に小さな影が揺れた。", condition: "大ボスを4種類倒す", when: "bossKinds", goal: 4,
     reward: "第4弾「ミステリアス系」の10体が2〜4階に出現する", log: "実績『四つの王冠と逆さの影』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
+  Object.freeze({
+    id: "bossMonsters5", name: "五つの王冠と白金の伝承", note: "五つ目の王冠が落ちると、白い柱のあいだから竪琴が鳴り、黄金の光が通路を照らした。", condition: "大ボスを5種類倒す", when: "bossKinds", goal: 5,
+    reward: "第5弾「神話モチーフ・レジェンド系」の10体が2〜4階に出現する", log: "実績『五つの王冠と白金の伝承』を達成！ 2〜4階に新しいモンスターが現れるようになった",
+  }),
 ]);
 
 /** 実績画面の文言 */

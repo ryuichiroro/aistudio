@@ -3,6 +3,7 @@ import { TILE } from "../data/dungeon.js";
 import { FORMATION_HEAL_INTERVAL, FORMATION_TAUNT } from "../data/talents.js";
 import { canReach, distance } from "./body.js";
 import { allyPower } from "./effective.js";
+import { legendAttack, legendCheer, legendGuard } from "./legend-talents.js";
 import { tileAt } from "./map.js";
 import { talentAmount } from "./talents.js";
 import { isOccupied } from "./units.js";
@@ -29,13 +30,13 @@ export function formationTaunt(state, unit) {
 export function formationAttackRate(state, unit, target, skill) {
   const i = state.allies.findIndex((ally) => ally === unit);
   if (i < 0) return 1;
-  const cheer = 1 + Math.max(0, ...[i - 1, i + 1]
+  const cheer = (1 + legendAttack(state, i)) * (1 + Math.max(legendCheer(state, i), ...[i - 1, i + 1]
     .filter((j) => j > 0 && j < state.allies.length - 1)
     .map((j) => {
       const supporter = state.allies[j];
       const rate = talentAmount(supporter, "formationCheer");
       return rate && supporter.hp > 0 && canReach(state.map, supporter, unit) ? rate : 0;
-    }));
+    })));
   if (i === 0) return cheer;
   const before = state.allies[i - 1];
   const after = state.allies[i + 1];
@@ -89,5 +90,5 @@ export function formationGuardRate(state, unit) {
   const after = state.allies[i + 1];
   const lead = i === 0 ? talentAmount(ally, "formationGuard") : 0;
   const shelter = after && after.hp > 0 && distance(after, ally) <= 1 && !roomAt(state.map, after) ? talentAmount(after, "formationShelter") : 0;
-  return (1 - lead) * (1 - shelter);
+  return (1 - lead) * (1 - Math.max(shelter, legendGuard(state, i)));
 }

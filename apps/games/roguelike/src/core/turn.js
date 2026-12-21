@@ -31,6 +31,7 @@ import { copyState } from "./copy.js";
 import { stepOnMarks } from "./midboss-guard.js";
 import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
 import { leaveFormationWeb } from "./formation-talents.js";
+import { markMarbleGuard, sunSpeedBonus, tickLegendTalents } from "./legend-talents.js";
 import { formInterrupted } from "./boss-gate.js";
 import { onVinnagiWater, tickVinnagiTerrain } from "./vinnagi-terrain.js";
 import { vinnagiRage, wetVinnagi } from "./vinnagi-combat.js";
@@ -51,6 +52,7 @@ export function playTurn(state, playerAction) {
   const draft = copyState(state);
   const rng = createRng(state.rngState);
   const start = { x: draft.player.x, y: draft.player.y };
+  markMarbleGuard(draft);
   /** @type {Record<number, number>} 仲間の id → 一列の何番目に付くか（ターンの初めに主人公に近い順。同じ距離は加わった順） */
   const rank = {};
   draft.allies.map((a, i) => ({ id: a.id, d: chebyshev(a, start), i })).sort((p, q) => p.d - q.d || p.i - q.i).forEach((e, n) => { rank[e.id] = n; });
@@ -72,7 +74,8 @@ export function playTurn(state, playerAction) {
   // 主人公の装備の速さは、敵の 2 回行動だけを防ぐ（仲間の 2 回行動は減らさない）。ぬし専用モンスターは一撃が重いので、いつも 1 回（GD 91 章）
   const foeSpd = playerPower(draft).spd * DOUBLE_ACTION_RATIO;
   const allySpd = playerStats(draft.player.level).spd * DOUBLE_ACTION_RATIO;
-  const fastIds = new Set([...draft.allies.filter((a) => allyPower(a).spd >= allySpd), ...draft.monsters.filter((m) => !m.lair && monsterStats(m).spd >= foeSpd)].map((m) => m.id));
+  const fastAllies = draft.allies.filter((a) => allyPower(a).spd + sunSpeedBonus(draft, a) >= allySpd);
+  const fastIds = new Set([...fastAllies, ...draft.monsters.filter((m) => !m.lair && monsterStats(m).spd >= foeSpd)].map((m) => m.id));
   /** @type {import("./ally-fight.js").AllyResult[]} */
   const results = [];
   for (const second of [false, true]) {
@@ -110,7 +113,10 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") tickSurvival(draft, state.allies);
   if (draft.status === "playing") tickPoison(draft, rng);
   if (formInterrupted(draft)) return finishTurn(draft, state, rng);
-  if (draft.status === "playing") tickStatus(draft);
+  if (draft.status === "playing") {
+    tickStatus(draft);
+    tickLegendTalents(draft);
+  }
   if (draft.status === "playing") tickBossHint(draft);
   const { interval, max } = dungeonById(draft.dungeon);
   if (draft.status === "playing" && draft.turn % interval === 0 && draft.monsters.length < max) {

@@ -10,6 +10,7 @@ import { allyPower, playerPower } from "./effective.js";
 import { monsterName } from "./monster.js";
 import { takeOne } from "./bag.js";
 import { pushEvent, pushLog } from "./log.js";
+import { graveRevivalRate } from "./legend-talents.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -81,6 +82,7 @@ export function reviveAlly(draft, ally, rate) {
 export function bringBack(draft, old, rate) {
   const at = freeCellNear(draft, draft.player);
   if (!at) return null;
+  const hpRate = graveRevivalRate(draft, old.id, rate);
   const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
   Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), ...(old.fuse ? { fuse: old.fuse } : {}), useSkills: old.useSkills, tactic: old.tactic });
   if (old.joinedIvs) ally.joinedIvs = { ...old.joinedIvs };
@@ -90,7 +92,7 @@ export function bringBack(draft, old, rate) {
   if (draft.fallen?.id === old.id) draft.fallen = null;
   if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id);
   draft.allies.push(ally);
-  reviveAlly(draft, ally, rate);
+  reviveAlly(draft, ally, hpRate);
   pushEvent(draft, { kind: "effect", at, effect: "warp" });
   return ally;
 }

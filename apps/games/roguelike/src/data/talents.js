@@ -1,6 +1,6 @@
 // 特性（GD 86 章）: 種族が生まれつき持つ力。種族の talent に id を書く。
 
-/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure" | "formationHeal" | "formationCheer" | "formationLight" | "formationGather" | "magnetPull" | "rootRest"} TalentId */
+/** @typedef {"rebirth" | "mirror" | "wrath" | "leech" | "carapace1" | "carapace2" | "windread1" | "windread2" | "cocoon1" | "cocoon2" | "cocoon3" | "feast1" | "feast2" | "pressure1" | "pressure2" | "formationGuard" | "formationLink" | "formationDive" | "formationCover" | "formationShelter" | "formationFang" | "formationVeil" | "formationShade" | "formationWeb" | "formationLure" | "formationHeal" | "formationCheer" | "formationLight" | "formationGather" | "magnetPull" | "rootRest" | "laurelLead" | "sunRush" | "waveVeil" | "marbleStand" | "oliveGift" | "lyreBeat" | "nightGuide" | "starLink" | "graveWatch" | "dawnOath"} TalentId */
 /** @typedef {"carapace" | "windread" | "cocoon" | "feast" | "pressure"} BossTalentKind 仲間になった大ボスの固有特性（形態ごとに量が違う。GD 183 章。効き目は core/boss-talents.js） */
 
 /** @param {number} n */
@@ -10,6 +10,13 @@ export const FORMATION_TAUNT = 1.5;
 const FORMATION = Object.freeze({ guard: 0.15, link: 0.2, dive: 0.25, cover: 0.2, shelter: 0.15, fang: 0.2, veil: 1.5, shade: 2, lure: 1, heal: 1, cheer: 0.15, light: 1, gather: 1 });
 export const FORMATION_HEAL_INTERVAL = 6;
 export const ROOT_REST_INTERVAL = 6;
+export const LEGEND = Object.freeze({
+  laurel: 0.2, sunSpeed: 3, sunInterval: 3, wave: 0.18, marble: 0.25,
+  oliveInterval: 6, oliveHeal: 2, oliveDef: 0.15, oliveTurns: 2,
+  lyreInterval: 5, lyreCut: 1, lyreMin: 1,
+  nightThemes: Object.freeze(["sunkenRuins", "boneVale"]), nightHit: 0.15, star: 0.12,
+  graveDamage: 0.25, graveHp: 0.2, dawn: 0.4, dawnBelow: 0.4, dawnParty: 3,
+});
 const MAGNET_PULL = 1;
 const ROOT_REST_HEAL = 1;
 /** 通路に残す糸の持続時間と、踏んだ敵を止める時間（設置・発動ターンを含む）。 */
@@ -56,6 +63,16 @@ export const TALENTS = Object.freeze({
   formationGather: Object.freeze({ name: "先頭の拾い手", amount: FORMATION.gather, desc: `並びの先頭で主人公の隣にいると、自動で拾う移動で足元に道具がないとき、主人公の隣の床から道具を拾う（${FORMATION.gather} か所まで）` }),
   magnetPull: Object.freeze({ name: "磁鉄の引力", amount: MAGNET_PULL, desc: `仲間になっていると、飛び道具のスキルが当たった機械系の敵を ${MAGNET_PULL} マス引き寄せる。引き寄せ技なら距離が ${MAGNET_PULL} マス伸びる。中ボス・大ボスは動かない` }),
   rootRest: Object.freeze({ name: "根ざしの休息", amount: ROOT_REST_HEAL, desc: `仲間になっていると、${ROOT_REST_INTERVAL} ターンごとに、ターンの初めと終わりが同じマスなら手が届く味方の HP を ${ROOT_REST_HEAL} 回復する` }),
+  laurelLead: Object.freeze({ name: "月桂の号令", amount: LEGEND.laurel, desc: `先頭にいると、手が届くひとつ後ろの仲間の攻撃と攻撃スキルのダメージが ${pct(LEGEND.laurel)} 増える` }),
+  sunRush: Object.freeze({ name: "日輪の早駆け", amount: LEGEND.sunSpeed, desc: `${LEGEND.sunInterval} ターンごとに、最後尾でひとつ前の仲間に手が届くなら、2 回行動の判定に速さを ${LEGEND.sunSpeed} 足す。1 ターンに最大 2 回行動` }),
+  waveVeil: Object.freeze({ name: "白波のたてがみ", amount: LEGEND.wave, desc: `手が届くひとつ前の仲間が受ける攻撃とスキルのダメージを ${pct(LEGEND.wave)} 減らす` }),
+  marbleStand: Object.freeze({ name: "神殿の台座", amount: LEGEND.marble, desc: `先頭でターン開始時と同じマスにいると、受ける攻撃とスキルのダメージが ${pct(LEGEND.marble)} 減る` }),
+  oliveGift: Object.freeze({ name: "銀葉の献杯", amount: LEGEND.oliveHeal, desc: `${LEGEND.oliveInterval} ターンごとに、手が届くひとつ前の仲間が負傷していれば HP を ${LEGEND.oliveHeal} 回復し、防御を ${LEGEND.oliveTurns} ターン ${pct(LEGEND.oliveDef)} 上げる` }),
+  lyreBeat: Object.freeze({ name: "金弦の拍子", amount: LEGEND.lyreCut, desc: `${LEGEND.lyreInterval} ターンごとに、手が届くひとつ前の仲間の残りクールタイムが最も長いスキルを ${LEGEND.lyreCut} ターン早める（最低 ${LEGEND.lyreMin}）` }),
+  nightGuide: Object.freeze({ name: "夜羽の道標", amount: LEGEND.nightHit, desc: `沈みの遺跡と骨の谷で、最後尾から手が届くひとつ前の仲間と自分の攻撃・攻撃スキルの命中率を ${pct(LEGEND.nightHit)} 分上げる` }),
+  starLink: Object.freeze({ name: "星座の結び目", amount: LEGEND.star, desc: `並びの真ん中で前後両方の仲間に手が届くと、その 2 体の攻撃とスキルのダメージが ${pct(LEGEND.star)} 増え、受ける攻撃とスキルのダメージが ${pct(LEGEND.star)} 減る` }),
+  graveWatch: Object.freeze({ name: "門鍵の番", amount: LEGEND.graveDamage, desc: `先頭で仲間の墓の隣にいると、攻撃と攻撃スキルのダメージが ${pct(LEGEND.graveDamage)} 増える。その墓の仲間を呼び戻すと、復帰時の HP に最大 HP の ${pct(LEGEND.graveHp)} が加わる` }),
+  dawnOath: Object.freeze({ name: "曙の誓い", amount: LEGEND.dawn, desc: `HP が ${pct(LEGEND.dawnBelow)} 以下で、仲間 ${LEGEND.dawnParty} 体が並び順に手の届く間隔でつながり、自分が最後尾なら、攻撃と攻撃スキルのダメージが ${pct(LEGEND.dawn)} 増える` }),
 });
 
 export const TALENT_TEXT = Object.freeze({

@@ -18,6 +18,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
 import { vinnagiRearRate } from "./vinnagi-combat.js";
 import { formationAttackRate } from "./formation-talents.js";
+import { legendHitRate } from "./legend-talents.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -136,7 +137,8 @@ export function evadeChance(state, unit, attacker) {
  * @returns {number} 0〜1
  */
 export function hitChance(state, unit) {
-  return COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit) - (unit.ail.haze ? SKILL_RULES.hazeHit : 0); // かすみ（GD 83 章）
+  const base = COMBAT.hitRate + Math.min(LUCK.hitMax, unitPower(state, unit).luk * LUCK.hit) - (unit.ail.haze ? SKILL_RULES.hazeHit : 0); // かすみ（GD 83 章）
+  return legendHitRate(state, unit, base);
 }
 
 /**

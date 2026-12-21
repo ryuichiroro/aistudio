@@ -41,6 +41,8 @@ export const RECOMMENDED_CLASS = Object.freeze({
   yukidarumo: "tank", hoshikuzu: "support", omochabako: "support", chibitsuno: "attacker", milkneko: "attacker",
   yakusokumaga: "support", sakasamaga: "attacker", usonakimaga: "support", fuusenkarakuri: "support", jabaramori: "tank",
   jishakugoro: "tank", sunadokeiwa: "support", hanehiraki: "attacker", kobumori: "tank", bonsaimori: "support",
+  gekkeishishi: "tank", taiyouba: "attacker", uminouma: "tank", dairiseki: "tank", olivemori: "support",
+  tategoto: "support", yorunofukuro: "support", hoshinoishi: "support", mefunoinu: "attacker", akatsukiten: "attacker",
   // タンク: 防御が高い種
   karatoge: "tank", tsuchikure: "tank", kaimoguri: "tank", yakeiwa: "tank", neishi: "tank", harisui: "tank",
   tetsumori: "tank", koroishi: "tank", kooriiwa: "tank", ishibane: "tank", hasamizu: "tank", kabaigame: "tank",

@@ -11,6 +11,7 @@ import { skillHitRate } from "./combo.js";
 import { boosted, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
 import { formationPullBonus } from "./formation-talents.js";
+import { legendHitRate } from "./legend-talents.js";
 import { leech, talentAmount } from "./talents.js";
 import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
@@ -89,7 +90,8 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
   const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
-  const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, isEnemy ? skill.hitRate : skillHitRate(/** @type {Monster} */ (t), skill));
+  const hitRate = isEnemy ? skill.hitRate : legendHitRate(draft, user, skillHitRate(/** @type {Monster} */ (t), skill));
+  const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, hitRate);
   const evaded = roll.hit && isEnemy && rollEvade(draft, rng, t, user); // 味方は敵のスキルもかわす。敵はスキルをかわさない（GD 170 章）
   const hit = roll.hit && !evaded;
   const result = { critical: false };
