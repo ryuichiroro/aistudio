@@ -165,7 +165,7 @@ function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.tip = tip(state, view, settings.tips && !start.debug);
   screen.draw(state, view);
-  sound.update(state, view.started && state.status === "playing", view.soundOpen && !view.naming);
+  sound.update(state, view.started, view.soundOpen && !view.naming);
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
 }
 

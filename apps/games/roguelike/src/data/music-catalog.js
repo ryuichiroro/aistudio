@@ -1,7 +1,8 @@
 // 開発用の試聴・計測で表示する名前と出番。曲と出番はゲームの定義から引く。
 import { parseTrack, songLength, stepSeconds } from "@kit/sound";
-import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "./music/index.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "./music/index.js";
 import { VOICES } from "./music/arrange.js";
+import { FINAL_BATTLE_SONG } from "./music/final-battle.js";
 import { BOSSES } from "./bosses.js";
 import { MIDBOSS_MUSIC } from "./midbosses.js";
 import { NUSHI_DUEL, NUSHI_SONG } from "./nushi.js";
@@ -13,6 +14,7 @@ import { THEMES, floorSong } from "./themes/index.js";
 
 /** @type {Record<string, string>} 曲データのコメントにある曲名。進化曲には元の曲名を使う。 */
 const TITLES = {
+  titleTheme: "タイトルBGM", finalBattle: "ラスボス戦アレンジ",
   corridor: "石の回廊", spring: "地下の泉", draft: "風の抜け道", ruins: "眠る遺跡", crystal: "水晶のきらめき",
   ember: "灼ける裂け目", grove: "木漏れ日の小径", tide: "満ち引きの間", glimmer: "きらめく鉱脈",
   rootbeat: "根の鼓動", lantern: "茸のともしび", mirage: "砂の蜃気楼", marrow: "骨鳴り", frost: "霜の子守歌",
@@ -64,7 +66,9 @@ function catalog(songs, scenes, group) {
 }
 
 export const MUSIC_CATALOG = [
+  ...catalog({ titleTheme: TITLE_SONG }, new Map([["titleTheme", "タイトル画面"]]), "タイトル"),
   ...catalog(NORMAL_SONGS, normalScenes, "景色"),
   ...catalog(BOSS_SONGS, bossScenes, "戦闘"),
   ...catalog(EVENT_SONGS, eventScenes, "イベント"),
+  ...catalog({ finalBattle: FINAL_BATTLE_SONG }, new Map([["finalBattle", "将来のラスボス戦用"]]), "試作"),
 ];

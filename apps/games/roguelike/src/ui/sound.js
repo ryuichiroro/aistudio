@@ -2,7 +2,7 @@
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
-import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../data/music/index.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
@@ -58,6 +58,7 @@ export function createGameSound(root, handlers) {
     if (eventTimer !== null) clearTimeout(eventTimer);
     eventTimer = null;
     if (!current || current.kind === "stop") engine.stopMusic({ fadeMs });
+    else if (current.kind === "title") engine.playMusic(TITLE_SONG, { fadeMs: MUSIC_FADE_MS });
     else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
   };
   /** 出来事の曲を 1 周流し、終わったら current に戻す @param {import("@kit/sound").Song} song */
@@ -83,11 +84,11 @@ export function createGameSound(root, handlers) {
     /**
      * 描き直すたびに BGM の切り替えと設定画面の表示を更新する。
      * @param {GameState} state
-     * @param {boolean} playing 冒険の画面か
+     * @param {boolean} started 冒険を開始したか（終了画面を含む）
      * @param {boolean} soundOpen 設定画面を出すか
      */
-    update(state, playing, soundOpen) {
-      const choice = chooseMusic(seen, state, playing, current);
+    update(state, started, soundOpen) {
+      const choice = chooseMusic(seen, state, started, current);
       seen = state;
       if (choice) {
         current = choice;

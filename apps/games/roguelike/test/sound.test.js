@@ -5,7 +5,8 @@ import { parseTrack, songLength } from "@kit/sound";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues, stepVolume, toggleMute, togglePauseOnBlur } from "../src/ui/sound-cues.js";
 import { NUSHI_DUEL, NUSHI_SONG } from "../src/data/nushi.js";
-import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
+import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../src/data/music/index.js";
+import { FINAL_BATTLE_SONG } from "../src/data/music/final-battle.js";
 import { MORE_NORMAL_SONGS } from "../src/data/music/normal2.js";
 import { MIDBOSS_MUSIC } from "../src/data/midbosses.js";
 import { THEMES, floorSong, themeById } from "../src/data/themes/index.js";
@@ -24,12 +25,18 @@ const memory = () => {
 test("曲は通常 14・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 14);
   assert.equal(Object.keys(BOSS_SONGS).length, 15);
-  for (const song of [...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
+  for (const song of [TITLE_SONG, FINAL_BATTLE_SONG, ...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
     assert.ok(loop > 0 && loop % 16 === 0);
     for (const t of tracks) assert.equal(loop % t.length, 0);
   }
+});
+
+test("決戦曲の25小節目から、タイトル曲の主題を一節そのまま引用する", () => {
+  const title = TITLE_SONG.tracks[0].notes.split(" | ");
+  const battle = FINAL_BATTLE_SONG.tracks[0].notes.split(" | ");
+  assert.deepEqual(battle.slice(24, 28), title.slice(0, 4));
 });
 
 test("景色ごとに通常曲が決まり（4 景色は 2 曲を階ごとに交互）、どの曲もどこかの景色で使う", () => {
@@ -41,7 +48,7 @@ test("景色ごとに通常曲が決まり（4 景色は 2 曲を階ごとに交
   assert.deepEqual([...new Set(songs)].sort(), Object.keys(NORMAL_SONGS).sort());
 });
 
-test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同じ曲なら変えない）、ボス部屋でボス曲、同じ階では変えず、冒険中でなければ止める", () => {
+test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同じ曲なら変えない）、ボス部屋でボス曲、同じ階では変えず、冒険が終わったら止める", () => {
   const s = createGame(5);
   const first = chooseMusic(null, s, true, null);
   assert.deepEqual(first, { kind: "normal", song: floorSong(themeById(s.theme), s.floor) });
@@ -67,8 +74,22 @@ test("曲選び: 新しい冒険と階が変わったら景色の通常曲（同
   const hatched = { ...met, monsters: met.monsters.map((m) => (m.species === "mayunonushi" ? { ...m, species: "mayunonushi2" } : m)) };
   assert.deepEqual(chooseMusic(met, hatched, true, bossSong), { kind: "boss", song: bossInfo("mayunonushi2")?.song }, "形態が変わったら曲も変わる");
   for (const b of BOSS_CHOICES) assert.ok(BOSS_SONGS[/** @type {string} */ (bossInfo(b)?.song)], b);
-  assert.deepEqual(chooseMusic(s, s, false, first), { kind: "stop" });
-  assert.equal(chooseMusic(s, s, false, { kind: "stop" }), null);
+  const dead = { ...s, status: /** @type {const} */ ("dead") };
+  assert.deepEqual(chooseMusic(s, dead, true, first), { kind: "stop" });
+  assert.equal(chooseMusic(dead, dead, true, { kind: "stop" }), null);
+});
+
+test("タイトルの設定や仲間選びで曲を続け、冒険の開始・再開とタイトルに戻るときに切り替える", () => {
+  const s = createGame(5);
+  const title = chooseMusic(null, s, false, null);
+  assert.deepEqual(title, { kind: "title" });
+  assert.equal(chooseMusic(s, s, false, title), null);
+  const normal = chooseMusic(s, s, true, title);
+  assert.deepEqual(normal, { kind: "normal", song: floorSong(themeById(s.theme), s.floor) });
+  const saved = { ...s, turn: s.turn + 1 };
+  assert.deepEqual(chooseMusic(saved, saved, false, normal), title);
+  assert.deepEqual(chooseMusic(saved, saved, true, title), normal);
+  assert.deepEqual(chooseMusic(s, s, false, { kind: "stop" }), title);
 });
 
 test("曲選びはゲームの乱数の状態を変えない（state を読むだけ）", () => {

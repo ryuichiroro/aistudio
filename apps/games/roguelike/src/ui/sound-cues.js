@@ -20,7 +20,7 @@ import { floorSong, themeById } from "../data/themes/index.js";
 /** @typedef {import("../data/sound.js").SfxName} SfxName */
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
 /** @typedef {{ name: SfxName, delay: number }} Cue delay はミリ秒 */
-/** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
+/** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "title" } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
 
 /**
  * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、時刻は fx-timing.js で決める（命中は踏み込みの半分か、飛んで着いたとき）。speed は早送りの倍率。
@@ -107,17 +107,18 @@ const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) =
 const inside = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
 
 /**
- * BGM を変えるか。冒険中でなければ止め、新しい冒険と階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
+ * BGM を変えるか。タイトルでは専用曲、終了画面では止める。新しい冒険や階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
  * ボス部屋にいる間はそのボスの曲（GD 25・186 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲、同じ部屋にいる間は対決の曲で、いなくなったら景色の曲に戻す（GD 32・187 章）。中ボスと戦っている間は、ぬしがいても中ボスの曲（GD 55 章）。state は読むだけ（ゲームの乱数を使わない）。
  * @param {GameState | null} prev 前に見た state（初めてなら null）
  * @param {GameState} next
- * @param {boolean} playing 冒険の画面か（タイトル・終了画面なら false）
+ * @param {boolean} started 冒険を開始したか（終了画面を含む。タイトルなら false）
  * @param {MusicChoice} current 今流している曲
  * @returns {MusicChoice}
  */
-export function chooseMusic(prev, next, playing, current) {
-  if (!playing || next.status !== "playing") return current?.kind === "stop" ? null : { kind: "stop" };
-  const fresh = !prev || prev.seed !== next.seed || next.turn < prev.turn || current === null || current.kind === "stop";
+export function chooseMusic(prev, next, started, current) {
+  if (!started) return current?.kind === "title" ? null : { kind: "title" };
+  if (next.status !== "playing") return current?.kind === "stop" ? null : { kind: "stop" };
+  const fresh = !prev || prev.seed !== next.seed || next.turn < prev.turn || current === null || current.kind === "stop" || current.kind === "title";
   const boss = next.bossMet && (!next.bossRoom || inside(next.bossRoom, next.player)) ? next.monsters.find((m) => speciesById(m.species).boss) : undefined;
   const bossSong = boss && bossInfo(boss.species)?.song;
   if (bossSong) return current?.kind === "boss" && current.song === bossSong ? null : { kind: "boss", song: bossSong };
