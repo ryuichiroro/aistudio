@@ -37,6 +37,7 @@ export function monsterPortrait(monster, scale, { silhouette = false, aura = nul
   const side = `${(SPRITE_SIZE + PORTRAIT_MARGIN * 2) * scale}px`;
   Object.assign(frame.style, {
     display: "block", flex: "none", width: side, height: side, position: "relative",
+    background: THEME.portraitBackground, borderRadius: `${THEME.radius}px`,
   });
   const art = document.createElement("span");
   Object.assign(art.style, { position: "absolute", inset: "0", pointerEvents: "none", clipPath: `inset(${-Math.min(scale, PORTRAIT_TOP_ROOM)}px 0 0 0)` });

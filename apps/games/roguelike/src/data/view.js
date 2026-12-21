@@ -25,6 +25,7 @@ export const THEME = Object.freeze({
   background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
   rare: COLOR.rare,
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
+  portraitBackground: `color-mix(in srgb, ${COLOR.border} 84%, ${COLOR.text})`,
 });
 
 /** アイテムのレア度ごとの名前の色と呼び名（コモンは色を付けない。GD 71 章） @type {Readonly<Record<"rare" | "legendary" | "epic", string>>} */
