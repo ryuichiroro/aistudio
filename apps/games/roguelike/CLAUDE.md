@@ -31,6 +31,7 @@
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
+- `monster-gallery/` … 公開用のモンスター素材一覧。系統ごとに通常色の代表コマを掲載する
 
 ## 設計ルール
 - **core は純粋。** DOM・`Math.random`・`localStorage`・`Date` 禁止。乱数は `@kit/rng`、その状態は state に数値で持つ
@@ -41,5 +42,6 @@
 - 依存の向き: ui → core → data
 - **キーの案内を含む文言は `{…}` で囲み、`ui/key-text.js` の setKeyText で出す**（GD 37.1・85。設定「キーの表示」が「常に表示」のときだけ出る）
 - **遊びに関わる変更をしたら、`src/data/changelog.js` のいちばん上に日時（日本時間）と 1 行を足す**（タイトル画面の調整ログ。GD 89 章）
+- **モンスターの絵を変更・追加したら、同じ変更で `npm run gallery` を実行し、`monster-gallery/` も更新する（忘れると test/gallery.test.js が失敗する）。** 掲載内容が変わる場合は、`index.html` の名前・ID・件数と画像サイズもシートに揃える。セルの背景色は暗色の輪郭が見える青灰色を使い、系統名と件数はページの見出しに置く。
 - 名前・文言はオリジナル。既存作品の名称や決まり文句を使わない
 - 「あとで足す」機能（GD 12 章）は作らない。ただし種族・階層・アイテムは data の追加だけで増やせる形にする

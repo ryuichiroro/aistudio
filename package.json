@@ -15,7 +15,8 @@
     "check": "node scripts/check.js",
     "sync": "node scripts/sync.js",
     "ai": "node scripts/ai.js",
-    "balance": "node apps/games/roguelike/scripts/balance.js"
+    "balance": "node apps/games/roguelike/scripts/balance.js",
+    "gallery": "node apps/games/roguelike/scripts/gallery.js"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

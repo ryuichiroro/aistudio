@@ -9,6 +9,7 @@
 - `packages/<名前>/` … 共有パッケージ `@kit/<名前>`。入口は `src/index.js`、README 冒頭に API 要約
 - `scripts/` … dev-server.js, sync.js, test.js, check.js（共通処理は lib/workspace.js）
 - `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ ／ `docs/BALANCE.md` … ローグライクのバランスの計測と提案
+- `docs/design-review/` … ユーザーが用意したデザイン候補のローカル共有先。候補の確認を依頼されたら、ここに置かれた画像を参照する。Git と公開サイトの対象外。
 
 ## ルール
 1. **作る前に packages を探す。** 各 README 冒頭の API 要約を見てから書く
@@ -26,6 +27,7 @@
 - `npm run sync` … import map を生成
 - `npm run ai` … Windows Terminal を 2 画面で開く（左 Claude Code＋dev サーバ・右 Codex）。デスクトップの aistudio.cmd はこれを呼ぶだけ
 - `npm run balance` … ローグライクの自動プレイで `docs/BALANCE.md` の計測の部分を作り直す。試しと前後の比較は `trial`・`compare`（スキル `/balance`）
+- `npm run gallery` … ローグライクの公開用モンスター素材一覧（monster-gallery/）のうち、絵・名前が変わった系統を作り直す
 
 ## 規約
 - コミットは Conventional Commits。スコープはパッケージ名かアプリ名（例: `feat(rng): ...`, `fix(roguelike): ...`）
