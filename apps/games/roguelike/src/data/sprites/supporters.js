@@ -21,24 +21,26 @@ export const SUPPORT_SPRITES = Object.freeze({
     ....ko.k
     ....kk..
   `, 9),
-  tsuyuhami: mirrored({ g: "#78c050", G: "#467a2c", b: "#70c8f0", w: "#f4fcff" }, { g: "#d090e0", G: "#8a4a9a", b: "#f0c860" }, `
-    ........
-    ......kk
-    .....kbb
-    .....kbw
-    ......kb
-    ....kkkk
-    ..kkgggg
-    .kggGggg
-    kgggggwk
-    kggggkkk
-    kgGgggGg
-    .kgGgggG
-    .kgggggg
-    ..kkkkkk
-    ..k.k..k
-    ........
-  `, 10),
+  // 葉の形の羽で、体より高い大きな露を支える小虫。
+  tsuyuhami: mirrored({ g: "#78c050", G: "#467a2c", l: "#b4e878", b: "#70c8f0", B: "#3a8cc8", w: "#f4fcff", e: "#1c2c24", p: "#f49aa0" },
+    { g: "#d090e0", G: "#8a4a9a", l: "#f0c0f8", b: "#f0c860", B: "#c08830", e: "#30203c" }, `
+    .......kk.......
+    ......kbbk......
+    .....kwbbBk.....
+    ....kwwbbbBk....
+    ....kwbbbbBk....
+    .kk.kbbbbBBk.kk.
+    klgkkbBB
+    kglgggkk
+    .kGglggg
+    ..kggggg
+    .kggwegg
+    .kggeegg
+    .kgpgggk
+    ..kGgggg
+    ..kkGGGG
+    ..k.kkkk
+  `, 9),
   komoridake: mirrored({ c: "#5878c8", C: "#344c8c", l: "#9cb8f0", w: "#f0f6ff", s: "#f0e4c8", S: "#b8a880", m: "#7a5a48" }, { c: "#d86848", C: "#8c3424", l: "#f8a888", w: "#fff0c0" }, `
     .......k
     ....kkkl
