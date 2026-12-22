@@ -111,8 +111,8 @@ export const MESSAGES = Object.freeze({
   enemyHitAlly: (enemy, ally, damage) => `${enemy}の攻撃。${ally}が ${damage} のダメージを受けた。`,
   /** @param {string} enemy @param {string} ally */
   enemyMissAlly: (enemy, ally) => `${ally}は${enemy}の攻撃をかわした。`,
-  /** @param {string} ally */
-  allyDown: (ally) => `${ally}は倒れて、冒険から離れていった……`,
+  /** @param {string} ally @param {string | null} cause 原因の文（分からなければ null） */
+  allyDown: (ally, cause) => `${ally}は${cause ? `${cause}で` : ""}倒れて、冒険から離れていった……`,
   /** @param {string} item */
   graveDrop: (item) => `墓のそばに${item}が落ちた。`,
   /** @param {string} ally @param {number} level @param {string} gains statGains の文（なければ空） */

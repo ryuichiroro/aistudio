@@ -18,9 +18,12 @@ import { stairsSealed } from "../core/units.js";
 /** 未表示で、今の状況に合う案内を一つ選ぶ。隠れた敵は知らせない。道しるべと階段は、通り過ぎたあとでも見つけていれば案内する。
  * @param {GameState} s @param {readonly Tip[]} seen @returns {Tip | null} */
 function nextTip(s, seen) {
+  const guard = !seen.includes("guard") && s.allies.some((a) => a.warned) ? "guard" : null;
+  if (s.floor !== TIP_RULES.floor) return guard;
   const sees = heroSight(s);
   if (!seen.includes("attack") && s.monsters.some(m => aimable(m) && canReach(s.map, s.player, m) && sees(m))) return "attack";
   if (!seen.includes("corner") && DIRECTIONS.some(d => cornerFoe(s, d))) return "corner";
+  if (guard) return guard;
   if (!seen.includes("rest") && s.player.hp <= playerPower(s).hp * HP_DANGER_RATIO) return "rest";
   if (!seen.includes("move")) return "move";
   if (!seen.includes("stairs") && stairsSealed(s) && stairsFound(s)) return "stairs";
@@ -44,7 +47,7 @@ export function createTips(storage, now = () => performance.now()) {
   let active = null;
   /** @param {GameState} s @param {View} v @param {boolean} enabled @param {boolean} [bump] 設定「ぶつかると攻撃」 */
   return function tip(s, v, enabled, bump = false) {
-    if (!enabled || !v.started || s.status !== "playing" || s.floor !== TIP_RULES.floor) {
+    if (!enabled || !v.started || s.status !== "playing") {
       active = null;
       return null;
     }

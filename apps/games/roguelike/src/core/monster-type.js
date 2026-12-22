@@ -71,8 +71,8 @@
 
 /**
  * 仲間。fuse は合成値（GD 176 章）。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
- * joinedIvs は迎えた時点の個体値、stockId は同行元のストック ID（GD 12.2）、mastery は仲間の極意の倍率（state.allyRate と同じ。GD 195 章）。
- * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, name?: string, mastery?: number, marbleAt?: Point & { turn: number } }} Ally
+ * warned は HP が少ないと知らせたか（GD 216 章）。joinedIvs は迎えた時点の個体値、stockId は同行元のストック ID（GD 12.2）、mastery は仲間の極意の倍率（state.allyRate と同じ。GD 195 章）。
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, warned?: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, name?: string, mastery?: number, marbleAt?: Point & { turn: number } }} Ally
  */
 
 export {};

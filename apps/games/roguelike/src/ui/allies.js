@@ -11,6 +11,7 @@ import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
+import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
 import { allyBoost } from "../core/allies.js";
 import { allyPower } from "../core/effective.js";
 import { allyPortrait } from "./monster-portrait.js";
@@ -46,7 +47,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${PANEL.allyMinWidth}px), 1fr))`, gap: ALLY_CARD.gap, marginTop: "2px", outlineOffset: "-1px" });
   element.append(head, list);
   let shown = "";
-  /** 仲間の id → レベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number }>} */
+  /** 仲間の id → 危ない知らせかレベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number, danger: boolean }>} */
   const news = new Map();
   /** @type {GameState | null} */
   let last = null;
@@ -61,8 +62,9 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
       const now = performance.now();
       if (last && state !== last) { // 最初の描画（途中セーブの再開）では出さない
         for (const a of state.allies) {
-          const text = allyNews(state.events, a.id);
-          if (text) { news.set(a.id, { text, until: now + ALLY_NEWS_MS }); setTimeout(() => { if (last) self.update(last, lastSelected, lastTitled, lastOrder); }, ALLY_NEWS_MS + 50); }
+          const danger = state.events.some((e) => e.kind === "allyDanger" && e.id === a.id);
+          const text = danger ? ALLY_DANGER_TEXT.card : allyNews(state.events, a.id);
+          if (text) { news.set(a.id, { text, until: now + ALLY_NEWS_MS, danger }); setTimeout(() => { if (last) self.update(last, lastSelected, lastTitled, lastOrder); }, ALLY_NEWS_MS + 50); }
         }
       }
       last = state;
@@ -77,7 +79,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
       const rows = state.allies.map((a) => ({ a, name: isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
-      const key = JSON.stringify([selected, order, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, news.get(r.a.id)?.text, r.effects])]);
+      const key = JSON.stringify([selected, order, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, r.a.warned, news.get(r.a.id)?.text, r.effects])]);
       if (key === shown) return;
       shown = key;
       list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
@@ -97,7 +99,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
           return chip;
         });
         const controls = createAllyOrder(a.id, order, party, (target) => onOrder(a.id, target), () => onOrder(a.id));
-        return card(a, selected ? `{${i + 1}. }${name}` : name, maxHp, news.get(a.id)?.text ?? "", chips, skillChips(a, tooltip), onSelect, onTactic, controls);
+        return card(a, `${selected ? `{${i + 1}. }` : ""}${a.warned ? ALLY_DANGER_TEXT.mark : ""}${name}`, maxHp, news.get(a.id) ?? null, chips, skillChips(a, tooltip), onSelect, onTactic, controls);
       }));
       restoreAllyOrderFocus(list, focused);
     },
@@ -110,7 +112,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
  * @param {import("../core/monster.js").Ally} a
  * @param {string} name
  * @param {number} maxHp
- * @param {string} note レベルアップの短い文（なければ空）
+ * @param {{ text: string, danger: boolean } | null} note 危ない知らせか、レベルアップの短い文
  * @param {HTMLElement[]} chips 一時的な効果の札
  * @param {HTMLElement} skills スキルの札の列
  * @param {(id: number) => void} onSelect
@@ -146,8 +148,8 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic, order) {
   body.append(top, bar, skills);
   if (note) {
     const el = document.createElement("div");
-    el.textContent = note;
-    Object.assign(el.style, { color: THEME.success, fontSize: "0.8em", marginTop: "2px" });
+    el.textContent = note.text;
+    Object.assign(el.style, { color: note.danger ? THEME.danger : THEME.success, fontSize: "0.8em", marginTop: "2px" });
     body.append(el);
   }
   const tactic = smallButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));

@@ -4,6 +4,7 @@ import { EQUIP_SLOTS } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
 import { MESSAGES } from "../data/messages.js";
 import { itemById } from "../data/items.js";
+import { causeText } from "./ally-danger.js";
 import { returnEquipment } from "./equipment.js";
 import { canMove, tileAt } from "./map.js";
 import { monsterName } from "./monster.js";
@@ -18,12 +19,13 @@ import { pushEvent, pushLog } from "./log.js";
  * 落とせるマスがない装備は持ち物へ戻す。
  * @param {GameState} draft
  * @param {import("./monster.js").Ally} ally 仲間の一覧から外したあとの個体（装備は外れる）
+ * @param {import("./ally-danger.js").DownCause} [cause] 倒れた原因（ログに出す）
  */
-export function buryAlly(draft, ally) {
+export function buryAlly(draft, ally, cause) {
   const fell = { x: ally.x, y: ally.y };
   const name = monsterName(ally);
-  pushLog(draft, MESSAGES.allyDown(name));
-  pushEvent(draft, { kind: "allyDown", at: fell, id: ally.id });
+  pushLog(draft, MESSAGES.allyDown(name, cause ? causeText(cause) : null));
+  pushEvent(draft, { kind: "allyDown", at: fell, id: ally.id, ...(cause ? { cause } : {}) });
   const clear = tileAt(draft.map, fell) === TILE.floor && !graveAt(draft, fell);
   const at = clear ? fell : (nearestFree(draft, fell) ?? fell);
   draft.graves = [...(draft.graves ?? []), { x: at.x, y: at.y, id: ally.id, name }];

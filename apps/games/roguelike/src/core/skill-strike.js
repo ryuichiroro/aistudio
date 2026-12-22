@@ -18,6 +18,7 @@ import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe, monsterName } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
+import { blame, blameSkill } from "./ally-danger.js";
 import { partyHit, hurtParty } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
@@ -48,7 +49,7 @@ export const HALF = 0.5;
 export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new Set()) {
   if (!isEnemy && skill.kind === "strike") { // 反撃の構え（GD 164 章）: 隣を打つ技は届かない
     const back = stanceBack(draft, rng, /** @type {Monster} */ (t), /** @type {Player | Ally} */ (user), unitPower(draft, user).def);
-    if (back !== null) { hurtParty(draft, /** @type {Player | Ally} */ (user), back); return; }
+    if (back !== null) { hurtParty(draft, /** @type {Player | Ally} */ (user), back, blame(/** @type {Monster} */ (t), "counter")); return; }
   }
   if (skill.leap) leapTo(draft, user, t);
   let total = 0;
@@ -104,7 +105,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
   if (isEnemy) {
-    hurtParty(draft, /** @type {Player | Ally} */ (t), damage);
+    hurtParty(draft, /** @type {Player | Ally} */ (t), damage, blameSkill(/** @type {Monster} */ (user), skill.id));
     leech(draft, /** @type {Monster} */ (user), damage, unitPower(draft, user).hp, nameOf(draft, user));
   } else partyHit(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), damage, excluded);
   return damage;

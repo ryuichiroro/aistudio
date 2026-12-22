@@ -1,6 +1,7 @@
 // 固有の戦い方（GD 164 章）のうち、攻撃を受けたときに働くもの: 反撃の構え（stance）と、隣の味方をかばう（guard）。自分の番の動きは foe-styles.js。
 import { ALLY_STYLES, FOE_STYLES, STYLE_TEXT } from "../data/newcomers2.js";
 import { speciesById } from "../data/monsters.js";
+import { blame } from "./ally-danger.js";
 import { damageEnemy, hurtParty } from "./actions.js";
 import { canReach, centerOf, contact, distance } from "./body.js";
 import { rollDamage } from "./combat.js";
@@ -94,6 +95,6 @@ export function shareHit(draft, rng, t, damage, by) {
   pushEvent(draft, { kind: "guard", from: centerOf(g), to: centerOf(t) });
   pushEvent(draft, { kind: "damage", at: centerOf(g), target: g.id, amount: share });
   if (foe) damageEnemy(draft, rng, g, share, /** @type {Player | Ally} */ (by));
-  else hurtParty(draft, /** @type {Ally} */ (g), share);
+  else hurtParty(draft, /** @type {Ally} */ (g), share, blame(/** @type {Monster} */ (by), "attack"));
   return damage - share;
 }

@@ -10,7 +10,7 @@ import { enlarge } from "./units.js";
 import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
-import { helpStep } from "./ally-gimmick.js";
+import { helpStep, safeAt } from "./ally-gimmick.js";
 import { allyMode, retreatSpot } from "./tactics.js";
 import { advanceTank, rankThreats } from "./tank.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
@@ -142,7 +142,7 @@ export function allyTurn(draft, rng, a, index) {
   if (puppetTurn(draft, rng, a, stepToward) || enchantedAllyTurn(draft, rng, a, MOVES)) return "idle";
   const help = helpStep(draft, a);
   if (help && help !== "hold") return moveTo(a, help);
-  const mode = help ? "fight" : allyMode(draft, a); // ギミックのために動かない間（GD 105 章）は、その場で戦う
+  const mode = allyMode(draft, a); // ギミックのために動かない間（GD 105 章）も作戦どおり。戦うならその場で、下がる・付いてくるなら危ないマスを踏まずに動く（GD 216 章）
   const adjacent = () => {
     const foes = draft.monsters.filter(m => allyMayHit(m) && canHitFrom(draft, a, [m]));
     return a.role === "tank" ? rankThreats(draft, a, foes)[0] : foes[0];
@@ -153,6 +153,7 @@ export function allyTurn(draft, rng, a, index) {
     const spot = retreatSpot(draft, a);
     if (spot) moveTo(a, spot);
     else follow(draft, a, index);
+    if (help && !safeAt(draft, a)) moveTo(a, from);
     if (mode === "stay" || a.x !== from.x || a.y !== from.y) return "idle";
     const blocker = adjacent();
     if (!blocker) return "idle";

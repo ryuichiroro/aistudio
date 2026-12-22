@@ -15,6 +15,7 @@ import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, aimable, midBossDown, parryAttack } from "./midboss-guard.js";
 import { gateHit, realDamage } from "./boss-gate.js";
+import { blame } from "./ally-danger.js";
 import { buryAlly } from "./graves.js";
 import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
@@ -45,7 +46,7 @@ export function playerAttack(draft, rng, index) {
   const target = draft.monsters[index];
   const name = monsterName(target);
   const back = parryAttack(draft, rng, target, draft.player, boosted(draft, playerPower(draft).atk), playerPower(draft).def);
-  if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back); return; }
+  if (back !== null) { if (back > 0) hurtParty(draft, draft.player, back, blame(target, "counter")); return; }
   const roll = rollAttack(rng, boosted(draft, playerPower(draft).atk), monsterPower(target).def * defFactor(draft.player.equipment), hitChance(draft, draft.player));
   const evaded = roll.hit && rollEvade(draft, rng, target, draft.player);
   const hit = roll.hit && !evaded;
@@ -119,7 +120,7 @@ function mirrorBack(draft, m, unit, damage) {
   const isPlayer = unit === draft.player;
   pushLog(draft, TALENT_TEXT.mirror(isPlayer ? heroName(draft) : monsterName(/** @type {Ally} */ (unit)), back));
   pushEvent(draft, { kind: "attack", ...contact(m, unit), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (unit).id, hit: true, damage: back });
-  hurtParty(draft, unit, back);
+  hurtParty(draft, unit, back, blame(m, "counter"));
 }
 
 /**
@@ -133,7 +134,7 @@ function mirrorBack(draft, m, unit, damage) {
 export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
   const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
-  if (back !== null) { if (back > 0) hurtParty(draft, ally, back); return; }
+  if (back !== null) { if (back > 0) hurtParty(draft, ally, back, blame(target, "counter")); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
@@ -174,7 +175,7 @@ export function enemyAttack(draft, rng, m, target) {
     return;
   }
   pushLog(draft, isPlayer ? MESSAGES.enemyHit(name, damage) : MESSAGES.enemyHitAlly(name, allyName, damage));
-  hurtParty(draft, target, damage);
+  hurtParty(draft, target, damage, blame(m, "attack"));
   const back = thornsDamage(target.equipment, damage, def);
   if (back > 0 && draft.status === "playing" && draft.monsters.includes(m)) {
     pushLog(draft, specialAmount(target.equipment, "retaliate") > 0 ? MESSAGES.retaliate(name, back) : MESSAGES.thorns(name, back));
@@ -193,8 +194,9 @@ export function enemyAttack(draft, rng, m, target) {
  * @param {GameState} draft
  * @param {Player | Ally} target
  * @param {number} damage
+ * @param {import("./ally-danger.js").DownCause} [cause] 倒れたときにログへ出す原因
  */
-export function hurtParty(draft, target, damage) {
+export function hurtParty(draft, target, damage, cause) {
   const maxHp = target === draft.player ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (target)).hp;
   if (endures(target.equipment, target.hp, maxHp, damage)) {
     target.hp = 1;
@@ -214,7 +216,7 @@ export function hurtParty(draft, target, damage) {
   const ally = /** @type {Ally} */ (target);
   if (riseAgain(draft, ally, maxHp, monsterName(ally))) return;
   draft.allies.splice(draft.allies.indexOf(ally), 1);
-  buryAlly(draft, ally);
+  buryAlly(draft, ally, cause);
   draft.lost = [...lostAllies(draft), ally].slice(-WAYPOINTS.lostMax);
   draft.fallen = ally;
 }

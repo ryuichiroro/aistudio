@@ -68,6 +68,6 @@ export function tickPoison(draft, rng) {
     if (draft.status !== "playing") return;
     const foe = draft.monsters.find((m) => m === unit);
     if (foe) damageEnemy(draft, rng, foe, loss, draft.player);
-    else if (unit === draft.player || draft.allies.includes(/** @type {Ally} */ (unit))) hurtParty(draft, /** @type {Player | Ally} */ (unit), loss);
+    else if (unit === draft.player || draft.allies.includes(/** @type {Ally} */ (unit))) hurtParty(draft, /** @type {Player | Ally} */ (unit), loss, { how: "poison" });
   }
 }
