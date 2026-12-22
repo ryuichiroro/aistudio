@@ -87,7 +87,7 @@ test("仲間は主人公の Lv − 1 で加わる（最低 1）。HP の倍率�
 });
 
 test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、速さは変わらない。雑魚・中ボス・大ボスに付く", () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 9].map(foePower), [1.38, 1.58, 1.8, 1.85, 2.01, 2.01]);
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map((floor) => foePower(floor, "hard")), [1.38, 1.58, 1.8, 1.85, 2.01, 2.01]);
   const foe = createMonster(createRng(1), { ...at, species: "mokori", level: 6, power: foePower(3) });
   const now = monsterStats(foe);
   const plain = monsterStats({ ...foe, power: 1 });

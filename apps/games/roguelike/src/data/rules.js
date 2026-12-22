@@ -4,10 +4,10 @@ import { SAVE_KEYS } from "./save-keys.js";
 /** 能力の並び @type {readonly import("./monsters.js").StatKey[]} */
 export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd", "luk"]));
 
-/** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた。速さ 6 は個体値の効きを弱めた分の埋め合わせ）。個体値は全能力この値で固定 */
+/** プレイヤーの能力（GD 5 章の目安から調整: 1F で囲まれるとすぐ倒れたため HP・攻・防と成長を上げた。速さ 6 は個体値の効きを弱めた分の埋め合わせ）。個体値は全能力この値で固定。攻撃は、硬い敵に 1 しか入らないことがあるので 7 → 8（GD 222 章） */
 export const PLAYER = Object.freeze({
   name: "あなた",
-  base: Object.freeze({ hp: 30, atk: 7, def: 5, spd: 6, luk: 2 }),
+  base: Object.freeze({ hp: 30, atk: 8, def: 5, spd: 6, luk: 2 }),
   growth: Object.freeze({ hp: 4, atk: 1.1, def: 0.8, spd: 0.5, luk: 0.3 }), // 減らした分は能力ポイントで振る（GD 172 章。data/allot.js）
   iv: 8,
   startLevel: 1,

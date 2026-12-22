@@ -82,7 +82,7 @@ function targetTable(runs) {
   const death = floors.map((f) => pct(f.died, f.reached));
   const use = (/** @type {string[]} */ effects) => pct(mean(runs.map((r) => countOf(r.used, effects))), mean(runs.map((r) => countOf(r.picked, effects))));
   add("クリア率", pct(won.length, runs.length), TARGETS.clear, "%");
-  death.forEach((v, i) => add(`${i + 1}F で倒れる割合`, v, TARGETS.floorDeath, "%"));
+  death.forEach((v, i) => add(`${i + 1}F で倒れる割合`, v, i === 0 ? TARGETS.firstFloorDeath : TARGETS.floorDeath, "%"));
   add("となりの階との差のいちばん大きいもの", Math.max(...death.slice(1).map((v, i) => Math.abs(v - death[i]))), TARGETS.floorStep, "pt");
   add("クリアまでのターン", mean(won.map((r) => r.turns)), TARGETS.turns);
   floors.slice(1).forEach((f) => add(`${f.floor}F に着いたときの Lv`, mean(f.entries.map((e) => e.level)), TARGETS.level[f.floor - 1], "", 1));

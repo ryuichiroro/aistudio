@@ -15,6 +15,7 @@ PowerShell で、リポジトリのルートから
 npm run balance trial before        # 調整の前。200 回を .balance/before.json に残す
 npm run balance trial after         # 調整の後。同じシードで回す
 npm run balance trial hard 200 hard # 強敵ダンジョンを測る（3 つ目はダンジョンの id）
+npm run balance trial first 200 normal locked # まっさらな保存データ（クラスのロックあり）で測る
 npm run balance compare before after  # 表を出し、.balance/before-after.json に残す
 npm run balance                     # 最終確認。400 回を .balance/latest.json に残し、docs/BALANCE.md の自動の部分を作り直す
 ```
