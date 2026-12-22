@@ -109,6 +109,13 @@ export const SOUND_SETTINGS = Object.freeze({
   step: 0.1,
 });
 
+/** 音の確認用の表示（?audiodebug）: URL の名前、書き直す間隔（ミリ秒）、ない値、本文 */
+export const AUDIO_DEBUG = Object.freeze({
+  param: "audiodebug", intervalMs: 250, none: "なし",
+  /** @param {{ state: string, time: number, session: string, song: string, volume: number, fade: number, recreated: number }} s */
+  text: (s) => `state ${s.state}\ntime ${s.time.toFixed(2)}\nsession ${s.session}\n曲 ${s.song}\n音量 ${s.volume.toFixed(2)} × フェード ${s.fade.toFixed(2)}\n作り直し ${s.recreated}`,
+});
+
 /** 音の設定画面の文言 */
 export const SOUND_TEXT = Object.freeze({
   title: "設定",

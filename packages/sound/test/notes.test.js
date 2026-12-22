@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds, isSoundSettings, effectiveVolume, shouldPause, watchPage, createSound, fadeLevel } from "../src/index.js";
+import { fakeContext, fakeTime } from "./fake-context.js";
 
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≈ ${b}`);
 
@@ -74,30 +75,6 @@ test("pagehide から pageshow までは visibilityState が visible でも止�
   assert.deepEqual(visibility, [true, false, false, true]);
 });
 
-/** 呼ばれたことを記録するだけの AudioContext の代わり */
-function fakeContext() {
-  const calls = /** @type {string[]} */ ([]);
-  const notes = [];
-  const param = () => ({ value: 0, setValueAtTime(value) { this.value = value; }, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
-  const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param() });
-  const ctx = {
-    calls, notes, currentTime: 0, state: "running", destination: {}, sampleRate: 8000,
-    createGain: () => node(),
-    createOscillator: () => {
-      calls.push("osc");
-      return { ...node(), detune: param(), type: "", start() { notes.push(this.frequency.value); }, stop() {}, onended: null };
-    },
-    createStereoPanner: () => ({ ...node(), pan: param() }),
-    createBiquadFilter: () => node(),
-    createBuffer: () => ({ getChannelData: () => new Float32Array(8) }),
-    createBufferSource: () => { calls.push("noise"); return { ...node(), buffer: null, loop: false, start() {}, stop() {}, onended: null }; },
-    suspend: () => { calls.push("suspend"); ctx.state = "suspended"; return Promise.resolve(); },
-    resume: () => { calls.push("resume"); ctx.state = "running"; return Promise.resolve(); },
-    close: () => { calls.push("close"); ctx.state = "closed"; return Promise.resolve(); },
-  };
-  return ctx;
-}
-
 test("一時停止: AudioContext を止めて再開する。止めている間の効果音は鳴らさない", () => {
   const ctx = fakeContext();
   const sound = createSound({ createContext: () => /** @type {any} */ (ctx) });
@@ -154,6 +131,7 @@ test("ブラウザに音声を止められた場合は、ページの停止設�
 });
 
 test("再開が完了しない AudioContext を、次の操作で曲の位置と設定を保って作り直す", (t) => {
+  const time = fakeTime(t);
   const original = fakeContext();
   const replacement = fakeContext();
   const contexts = [original, replacement];
@@ -169,9 +147,11 @@ test("再開が完了しない AudioContext を、次の操作で曲の位置と
   original.state = "running"; // 状態だけ running になり、音声の時計は止まったままの Safari を再現
 
   sound.setSettings({ bgm: { volume: 0.4, muted: false }, se: { volume: 1, muted: true } });
+  assert.equal(sound.unlock({ recreate: true }), false, "止まっていると分かるまでは作り直さない");
+  time.pass(1600);
   assert.equal(sound.unlock({ recreate: true }), true);
   assert.equal(original.state, "closed");
-  assert.equal(sound.unlock(), false, "同じ操作の click で作り直さない");
+  assert.equal(sound.unlock({ recreate: true }), false, "同じ操作の click で作り直さない");
   assert.deepEqual(replacement.notes, [noteFrequency("E4"), noteFrequency("F4")]);
   const tones = [{ wave: "square", freq: 880, duration: 50 }];
   sound.playEffect(tones);
