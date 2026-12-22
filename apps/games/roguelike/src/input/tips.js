@@ -1,6 +1,6 @@
 import { createStore } from "@kit/storage";
 import { DIRECTIONS } from "@kit/grid";
-import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIPS, TIP_RULES, URGENT_TIPS } from "../data/tips.js";
+import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIPS, TIP_RULES, TIP_URGENCY } from "../data/tips.js";
 import { HP_DANGER_RATIO } from "../data/view.js";
 import { heroSight } from "../core/vision.js";
 import { canReach } from "../core/body.js";
@@ -19,11 +19,12 @@ import { stairsSealed } from "../core/units.js";
  * @param {GameState} s @param {readonly Tip[]} seen @returns {Tip | null} */
 function nextTip(s, seen) {
   const guard = !seen.includes("guard") && s.allies.some((a) => a.warned) ? "guard" : null;
-  if (s.floor !== TIP_RULES.floor) return guard;
+  const support = !seen.includes("support") && s.allies.length > 0 ? "support" : null;
+  if (s.floor !== TIP_RULES.floor) return guard ?? support;
   const sees = heroSight(s);
   if (!seen.includes("attack") && s.monsters.some(m => aimable(m) && canReach(s.map, s.player, m) && sees(m))) return "attack";
   if (!seen.includes("corner") && DIRECTIONS.some(d => cornerFoe(s, d))) return "corner";
-  if (guard) return guard;
+  if (guard ?? support) return guard ?? support;
   if (!seen.includes("rest") && s.player.hp <= playerPower(s).hp * HP_DANGER_RATIO) return "rest";
   if (!seen.includes("move")) return "move";
   if (!seen.includes("stairs") && stairsSealed(s) && stairsFound(s)) return "stairs";
@@ -62,7 +63,7 @@ export function createTips(storage, now = () => performance.now()) {
     };
     const showing = active && active.seed === s.seed && s.turn >= active.turn && (s.turn - active.turn < TIP_RULES.turns || now() - active.at < TIP_RULES.readMs) ? active : null;
     const id = seen.length === total ? null : nextTip(s, seen);
-    if (showing && !(id && URGENT_TIPS.includes(id) && !URGENT_TIPS.includes(showing.id))) return text(showing.id);
+    if (showing && !(id && (TIP_URGENCY[id] ?? 0) > (TIP_URGENCY[showing.id] ?? 0))) return text(showing.id);
     if (!id) return null;
     active = { id, seed: s.seed, turn: s.turn, at: now() };
     seen.push(id);

@@ -6,6 +6,7 @@ import { CLASS_RULES } from "../data/classes.js";
 import { SAVE } from "../data/rules.js";
 import { nextAllyPick } from "./ally-class.js";
 import { advanceLevel } from "./level-choice.js";
+import { choosingFirstSkill } from "./first-skill.js";
 import { isAllot } from "./allot.js";
 import { playerPower } from "./effective.js";
 import { lostAllies } from "./revive.js";
@@ -45,7 +46,7 @@ export function resumeChoices(draft) {
     } else draft.allyPick = { ...pick, options: ids.slice(0, CLASS_RULES.choices) };
   }
   const choice = draft.levelChoice;
-  if (choice && choice.level !== PASSIVE_FINDS.level) {
+  if (choice && choice.level !== PASSIVE_FINDS.level && !choosingFirstSkill(draft)) {
     const skills = choice.options.filter(o => o.kind === "skill" && !draft.player.skills.some(k => k.id === o.id));
     const ids = [...new Set(skills.map(o => o.id))];
     if (ids.length < LEVEL_CHOICE.skills) {

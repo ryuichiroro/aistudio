@@ -8,7 +8,7 @@ import { ITEMS, itemById } from "../src/data/items.js";
 import { FLOORS, INVENTORY_MAX, SATIETY } from "../src/data/rules.js";
 import { TILE, layoutFor } from "../src/data/dungeon.js";
 import { ITEM_SPRITES } from "../src/data/sprites/index.js";
-import { fromAscii, onOpenStairs } from "./helpers.js";
+import { fromAscii, onOpenStairs, settle } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -63,7 +63,7 @@ test("招き笛: その階の仲間率 +25%、次の階で 0 に戻る", () => {
 });
 
 test("見通しの紙: 通れるマスとそれに接する壁がすべて既知になる", () => {
-  const s = createGame(11);
+  const s = settle(createGame(11));
   const next = reduce({ ...s, inventory: ["chart"] }, { type: "use", index: 0 });
   s.map.tiles.forEach((t, i) => { if (t !== TILE.wall) assert.equal(next.seen[i], 1, `マス ${i}`); });
   assert.ok(next.seen.includes(0), "通路から離れた岩盤は見えないまま");

@@ -33,6 +33,7 @@ import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
+import { skillConfirms } from "./core/skill-choice.js";
 import { WALK_REASON } from "./data/first-steps.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
@@ -87,7 +88,7 @@ const screen = createRenderer(root, {
   onApproach: (id) => clicks.approach(id),
   onSkill(slot, dir) {
     screen.menu.close();
-    if (dir === undefined) commands.chooseSkill(slot); // 相手を選ぶスキルなら相手選びへ
+    if (dir === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
     else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
   onUse: (index, left, top) => clicks.item(index, left, top),
@@ -138,7 +139,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
 });
 const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: saveRun, scores: start.debug ? null : scores, onClear: expeditions.cleared, earned: achievements.earned });
 const clicks = createClicks({
-  state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
+  state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp && view.pause === null,
 });

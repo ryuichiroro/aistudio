@@ -4,6 +4,8 @@ import { COLOR } from "@kit/styles";
 export const FX = Object.freeze({
   /** 攻撃する側の踏み込み */
   lunge: Object.freeze({ duration: 140, amplitude: 0.3 }),
+  /** 仲間の援護（GD 223 章）: 前の味方の横まで大きく踏み込み、体が光る。長さは普通の踏み込みと同じで、あとの出来事を待たせない */
+  support: Object.freeze({ lunge: Object.freeze({ duration: 140, amplitude: 0.7 }), glow: 420, popup: 900 }),
   /** 斬撃（プレイヤー・仲間の命中）と衝撃（敵の命中） */
   strike: Object.freeze({ duration: 180 }),
   /** 同じ相手への 2 発目（追い風の双剣。GD 80 章）: 1 発目から待つ時間と、数字を横へずらす幅（マス） */
@@ -98,6 +100,7 @@ export const FX_COLORS = Object.freeze({
   sleep: COLOR.accent,
   skill: COLOR.accent,
   notice: COLOR.danger,
+  support: COLOR.success,
   poison: COLOR.rare,
   bind: COLOR.muted,
   enchant: COLOR.rare,
@@ -130,6 +133,7 @@ export const FX_TEXT = Object.freeze({
   haze: "かすみ",
   weaken: "弱体",
   notice: "！",
+  support: "援護！",
   guard: "かばう！",
   counter: "反撃！",
   crash: "激突！",

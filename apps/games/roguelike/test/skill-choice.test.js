@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillChoices, skillArea, skillOpening, hasArea } from "../src/core/skill-choice.js";
+import { skillChoices, skillArea, skillConfirms, skillOpening, skillReach, hasArea } from "../src/core/skill-choice.js";
 import { directionToward } from "../src/core/command.js";
 import { reduce } from "../src/core/reduce.js";
+import { createCommands } from "../src/input/commands.js";
+import { createInputRouter } from "../src/input/router.js";
 import { fromAscii } from "./helpers.js";
 
 /** @param {string[]} ids @param {number[]} [cds] */
@@ -94,4 +96,49 @@ test("ねらい目のスキル: 届く所に相性のよい敵がいて、今す
   const waiting = make("#@m...#", { bind: 2 });
   for (const k of waiting.player.skills) k.cd = 1;
   assert.deepEqual(all(waiting), [null, null, null, null], "クールタイム中");
+});
+
+test("使う前の表示: 届くマスと、当たる敵・見えているのに当たらない敵を分ける。クールタイム中でも同じ", () => {
+  const s = fromAscii(["########", "#@.m.m.#", "#.m....#", "#...m..#", "########"], { rooms: room(6, 3) });
+  const [near, behind, diagonal, off] = s.monsters;
+  s.player.skills = slots(["frostlance", "whirl", "rockbreak", "soothe"], [0, 2, 0, 0]);
+  const ids = (/** @type {{ id: number }[]} */ list) => list.map((m) => m.id);
+  const lance = skillReach(s, 0);
+  assert.deepEqual(ids(lance.hits), ids([near, diagonal]), "8 方向のどれかで届く。後ろの敵には届かない");
+  assert.deepEqual(ids(lance.misses), ids([behind, off]));
+  assert.deepEqual(ids(skillReach(s, 0, "e").hits), ids([near]));
+  assert.deepEqual(ids(skillReach(s, 1).hits), ids([diagonal]));
+  assert.ok(skillReach(s, 2).cells.some((c) => c.x === 2 && c.y === 1), "隣を打つ技もマスが出る");
+  assert.deepEqual([skillReach(s, 3).hits, skillReach(s, 3).misses], [[], []], "敵を相手にしない技は敵に印を付けない");
+  behind.disguised = true;
+  assert.deepEqual(ids(skillReach(s, 0).misses), ids([off]), "化けた敵がいることは知らせない");
+  assert.deepEqual(["whirl", "glare", "frostlance", "soothe"].map(skillConfirms), [true, true, false, false]);
+});
+
+test("周りに当たる技は、範囲を見てから、もう一度選ぶか決定で使う。届く敵がいなければ使わない。ほかの技に替えられる", () => {
+  const s = fromAscii(["#####", "#@m.#", "#####"], { rooms: room(3, 1) });
+  s.player.skills = slots(["whirl", "frostlance"]);
+  const view = /** @type {any} */ ({ started: true, naming: null, help: null, levelUp: null, pause: null, aiming: null, skillAim: null, turning: false, foot: null, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null });
+  /** @type {any[]} */
+  const sent = [];
+  const ctx = /** @type {any} */ ({ state: () => s, view, dispatch: (/** @type {any} */ a) => sent.push(a), redraw() {}, select() {}, closeMenus() {}, clicks: { stop: () => false }, expeditions: { isOpen: () => false } });
+  ctx.commands = createCommands(ctx);
+  const input = createInputRouter(ctx);
+  input({ type: "skill", slot: 0 });
+  assert.deepEqual([view.skillAim, sent], [0, []]);
+  input({ type: "move", dir: "e" });
+  assert.deepEqual([view.skillAim, sent], [0, []], "移動キーでは使わない");
+  input({ type: "skill", slot: 1 });
+  assert.equal(view.skillAim, 1);
+  input({ type: "skill", slot: 0 });
+  input({ type: "skill", slot: 0 });
+  assert.deepEqual([view.skillAim, sent], [null, [{ type: "skill", slot: 0 }]]);
+  ctx.commands.chooseSkill(0, true);
+  assert.equal(sent.length, 2, "敵のメニューで範囲を見たあとは、そのまま使う");
+  s.monsters = [];
+  input({ type: "skill", slot: 0 });
+  input({ type: "confirm" });
+  assert.deepEqual([view.skillAim, sent.length], [0, 2]);
+  input({ type: "close" });
+  assert.equal(view.skillAim, null);
 });

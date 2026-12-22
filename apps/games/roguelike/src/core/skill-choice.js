@@ -3,6 +3,7 @@ import { DIRECTIONS, isDir, step } from "@kit/grid";
 import { skillById } from "../data/skills.js";
 import { covers, distance } from "./body.js";
 import { heroOpening } from "./hero-synergy.js";
+import { aimable } from "./midboss-guard.js";
 import { canStep, isWalkable } from "./map.js";
 import { heroSight } from "./vision.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
@@ -72,6 +73,44 @@ export function hasArea(id) {
   const skill = skillById(id);
   if (skill.kind === "buff") return (skill.range ?? 0) > 0;
   return ["ranged", "status", "area", "daunt", "dash"].includes(skill.kind);
+}
+
+/** 敵に当てるスキルの種類（当たる敵と当たらない敵を盤面に出す） @type {readonly import("../data/skills.js").SkillKind[]} */
+const FOE_KINDS = ["strike", "ranged", "status", "area", "daunt"];
+
+/**
+ * 向きは要らないが、使う前に範囲を見せて確かめるスキルか（周りの敵に当たるもの。GD 223 章）。
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function skillConfirms(id) {
+  return ["area", "daunt"].includes(skillById(id).kind);
+}
+
+/**
+ * 使う前に盤面に出すもの: 届くマスと、当たる敵・見えているのに当たらない敵。
+ * @typedef {{ cells: Point[], hits: import("./monster.js").Monster[], misses: import("./monster.js").Monster[] }} SkillReach
+ */
+
+/**
+ * スキルを使うと、どのマスのどの敵に当たるか。クールタイム中でも、使えるものとして調べる。敵を相手にしないスキルは届くマスだけ。
+ * @param {GameState} state
+ * @param {number} slot
+ * @param {Dir} [dir] 向きの要るスキルで省くと、8 方向のどれかで届くもの
+ * @returns {SkillReach}
+ */
+export function skillReach(state, slot, dir) {
+  const s = state.player.skills[slot];
+  if (!s) return { cells: [], hits: [], misses: [] };
+  const ready = { ...state, player: { ...state.player, skills: state.player.skills.map((k) => ({ ...k, cd: 0 })) } };
+  const dirs = !skillNeedsDir(s.id) ? [undefined] : dir ? [dir] : DIRECTIONS;
+  /** @type {Map<string, Point>} */
+  const cells = new Map();
+  for (const d of dirs) for (const c of skillArea(ready, slot, d)) cells.set(`${c.x},${c.y}`, c);
+  if (!FOE_KINDS.includes(skillById(s.id).kind)) return { cells: [...cells.values()], hits: [], misses: [] };
+  const reached = new Set(dirs.flatMap((d) => heroSkillTargets(ready, slot, d) ?? []));
+  const foes = state.monsters.filter((m) => aimable(m) && heroSight(state)(m)); // 化けた敵や土の中の敵は、いることを知らせない
+  return { cells: [...cells.values()], hits: foes.filter((m) => reached.has(m)), misses: foes.filter((m) => !reached.has(m)) };
 }
 
 /**

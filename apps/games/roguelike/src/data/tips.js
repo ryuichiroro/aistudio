@@ -1,4 +1,4 @@
-// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。guard（仲間の守り方。GD 216 章）だけは、どの階でも出す。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。
+// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。guard（仲間の守り方。GD 216 章）と support（援護の並び方。GD 223 章）だけは、どの階でも出す。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。
 import { SAVE_KEYS } from "./save-keys.js";
 export const TIP_RULES = Object.freeze({
   key: SAVE_KEYS.tips, version: 1, floor: 1, turns: 3, readMs: 6000,
@@ -17,8 +17,8 @@ export const MOVE_BUMP_TIP = "おすすめ: 移動は WASD、ほかはクリッ�
 /** 設定「アイテムに乗ったとき」が「自動で拾う」のときの item（GD 219 章） */
 export const ITEM_AUTO_TIP = "床のアイテムは、乗ると自動で拾うよ。持ち物がいっぱいのときだけ、どうするか選べる。";
 
-/** 出ている案内を待たずに切り替えるもの（今すぐ要る案内） @type {readonly string[]} */
-export const URGENT_TIPS = Object.freeze(["attack", "corner", "guard"]);
+/** 急ぐ案内の度合い（ないものは 0）。出ている案内より大きければ、待たずに切り替える @type {Readonly<Record<string, number>>} */
+export const TIP_URGENCY = Object.freeze({ attack: 2, corner: 2, guard: 2, support: 1 });
 
 /** 案内の文。PC_TIPS にあるものは、指で操作する端末だけに出す */
 export const TIPS = Object.freeze({
@@ -27,6 +27,7 @@ export const TIPS = Object.freeze({
   corner: "壁の角をはさんだ斜めの敵には、お互いに攻撃が届かない。縦か横に並ぼう。",
   rest: "HP が減ったら敵から離れよう。安全な場所で足踏み{（スペース）}すると少しずつ回復する。",
   ally: "仲間は自分で戦うよ。仲間の欄から作戦を変えられる。",
+  support: "「敵・自分・仲間」と一直線に並ぶと、後ろの仲間が「援護！」で攻撃する。並びやすいのは通路。",
   guard: "仲間が危ない！ 作戦を「ついて」にすると戦わない。薬草は仲間にも使える。",
   skill: "敵を押すと使えるスキルが分かるよ。使った後は数ターン待とう。",
   item: "床のアイテムに乗ってみよう。拾わずに残した物は「足元」から拾えるよ。",

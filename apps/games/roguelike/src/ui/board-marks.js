@@ -1,6 +1,7 @@
 // 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、仲間の輪と申し出中のハート（GD 219）、スキルの範囲。canvas に描くだけ。
 import { ALLY_RING, ITEM_MARK, OFFER_HEART, SKILL_PREVIEW } from "../data/board-view.js";
 import { cellHash } from "./scenery.js";
+import { sizeOf } from "../core/body.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 
@@ -88,13 +89,52 @@ export function drawItemGlint(ctx, at, cell, scale, timeMs) {
 }
 
 /**
+ * スキルを使う前の表示: 届くマス、当たる敵を囲む枠、当たらない敵の × （GD 223 章）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import("../core/skill-choice.js").SkillReach} reach
+ * @param {number} cell
+ * @param {number} scale
+ */
+export function drawReach(ctx, { cells, hits, misses }, cell, scale) {
+  drawPreview(ctx, cells, cell, scale);
+  const { hit, miss, rim } = SKILL_PREVIEW;
+  /** 暗い縁を付けた線 @param {readonly (readonly [number, number])[][]} paths @param {string} color @param {number} width */
+  const lines = (paths, color, width) => {
+    for (const [style, w] of /** @type {const} */ ([[rim, width + scale], [color, width]])) {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (const path of paths) path.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+    }
+  };
+  ctx.save();
+  ctx.lineCap = "square";
+  for (const m of misses) {
+    const size = sizeOf(m) * cell, x = m.x * cell, y = m.y * cell;
+    ctx.globalAlpha = miss.shade;
+    ctx.fillStyle = rim;
+    ctx.fillRect(x, y, size, size);
+    ctx.globalAlpha = 1;
+    const r = (cell * miss.size) / 2, cx = x + size / 2, cy = y + size / 2;
+    lines([[[cx - r, cy - r], [cx + r, cy + r]], [[cx + r, cy - r], [cx - r, cy + r]]], miss.color, miss.width * scale);
+  }
+  for (const m of hits) {
+    const size = sizeOf(m) * cell, inset = (hit.width * scale) / 2, arm = cell * hit.arm;
+    const [l, t, r, b] = [m.x * cell + inset, m.y * cell + inset, m.x * cell + size - inset, m.y * cell + size - inset];
+    lines([[[l, t + arm], [l, t], [l + arm, t]], [[r - arm, t], [r, t], [r, t + arm]], [[r, b - arm], [r, b], [r - arm, b]], [[l + arm, b], [l, b], [l, b - arm]]], hit.color, hit.width * scale);
+  }
+  ctx.restore();
+}
+
+/**
  * スキルの範囲のマスをうっすら塗り、外周に細い縁を付ける。
  * @param {CanvasRenderingContext2D} ctx
  * @param {readonly Point[]} cells
  * @param {number} cell
  * @param {number} scale
  */
-export function drawPreview(ctx, cells, cell, scale) {
+function drawPreview(ctx, cells, cell, scale) {
   const has = new Set(cells.map((c) => `${c.x},${c.y}`));
   const inside = (/** @type {number} */ x, /** @type {number} */ y) => has.has(`${x},${y}`);
   ctx.fillStyle = SKILL_PREVIEW.color;

@@ -58,7 +58,7 @@ test("中ボス: ボス階以外の階段の隣に 1 体。Lv = 階 + levelBonus
 });
 
 test("中ボスがいる間は降りられず（ターンを使わずログ）、倒すと落とし物を残して降りられる", () => {
-  const onStairs = (/** @type {number} */ seed) => { const g = createGame(seed); return { ...g, player: { ...g.player, ...stairsOf(g) } }; };
+  const onStairs = (/** @type {number} */ seed) => { const g = settle(createGame(seed)); return { ...g, player: { ...g.player, ...stairsOf(g) } }; };
   const seed = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => { const g = onStairs(n); const m = g.monsters.find((x) => x.home); return m && attackDir(g, m.id); }); // 中ボスが階段の隣にいるシード
   assert.ok(seed);
   const s = onStairs(seed);

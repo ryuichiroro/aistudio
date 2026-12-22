@@ -3,6 +3,7 @@ import { reorderAllies } from "../core/ally-order.js";
 import { FX } from "../data/fx.js";
 import { awaitsAnswer } from "./foot.js";
 import { guideStep } from "./guide.js";
+import { skillConfirms, skillReach } from "../core/skill-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
@@ -100,9 +101,16 @@ export function createInputRouter(ctx) {
       return;
     }
     if (view.foot && view.equipPick === null && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
-    if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
+    if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）。ほかのスキルを選ぶと、そちらに替わる
       const slot = view.skillAim;
-      if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
+      if (input.type === "skill" && input.slot !== slot) commands.chooseSkill(input.slot);
+      else if (skillConfirms(state.player.skills[slot].id) && input.type !== "close") { // 周りの敵に当たるスキルの範囲を見ている: 決定か、もう一度同じスキルで使う（GD 223 章）
+        if ((input.type !== "confirm" && input.type !== "skill") || skillReach(state, slot).hits.length === 0) { select("blocked"); return; }
+        view.skillAim = null;
+        dispatch({ type: "skill", slot });
+        redraw();
+      }
+      else if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
       else if (input.type === "close") { select("cancel"); view.skillAim = null; redraw(); }
       return;
     }

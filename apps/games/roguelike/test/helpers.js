@@ -63,18 +63,19 @@ export function fromAscii(rows, options = {}) {
 }
 
 /**
- * 階段の上に立たせ、中ボスを取り除いた（封印を解いた）state。
+ * 階段の上に立たせ、中ボスを取り除いた（封印を解いた）state。最初の技をまだ選んでいなければ、先頭を選んでおく。
  * @param {import("../src/core/reduce.js").GameState} s
  * @returns {import("../src/core/reduce.js").GameState}
  */
 export function onOpenStairs(s) {
+  s = settle(s);
   const i = s.map.tiles.indexOf(TILE.stairs);
   const p = { x: i % s.map.width, y: Math.floor(i / s.map.width) };
   return { ...s, player: { ...s.player, ...p }, monsters: s.monsters.filter((m) => m.home === null) };
 }
 
 /**
- * レベルアップの選択（GD 47 章）が残っていれば、先頭を選んで終わらせる（スキルの枠は空いている前提）。
+ * 最初の技（GD 223 章）かレベルアップの選択（GD 47 章）が残っていれば、先頭を選んで終わらせる（スキルの枠は空いている前提）。
  * @param {import("../src/core/reduce.js").GameState} state
  * @returns {import("../src/core/reduce.js").GameState}
  */

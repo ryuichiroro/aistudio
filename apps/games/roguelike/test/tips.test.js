@@ -4,6 +4,7 @@ import { createTips } from "../src/input/tips.js";
 import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
 import { plainText } from "../src/ui/key-text.js";
+import { GUIDE_PAGES } from "../src/data/guide.js";
 import { fromAscii } from "./helpers.js";
 
 function memory() {
@@ -76,7 +77,7 @@ test("加入・道しるべ・階段・アイテムは条件が重なっても�
   s.items = [{ kind: "herb", x: 2, y: 1 }];
   s.seen = s.seen.map(() => 1);
   s.monsters = [{ ...fromAscii(["m@"]).monsters[0], x: 0, y: 0, home: { x: 0, y: 0 }, disguised: true }]; // 階段を封印している、まだ正体の見えない中ボス
-  for (const expected of [TIPS.move, TIPS.stairs, TIPS.waypoint, TIPS.ally, TIPS.item, null]) {
+  for (const expected of [TIPS.support, TIPS.move, TIPS.stairs, TIPS.waypoint, TIPS.ally, TIPS.item, null]) {
     assert.equal(tip(s, v, true), expected);
     s.turn += TIP_RULES.turns;
     clock += TIP_RULES.readMs;
@@ -145,4 +146,16 @@ test("開始時・最初の戦闘・アイテムのヒントは、今の設定�
     storage.setItem(TIP_RULES.key, JSON.stringify({ v: TIP_RULES.version, data: ["move"] }));
     assert.equal(createTips(storage)(lying, playing(), true, true, auto), auto ? ITEM_AUTO_TIP : TIPS.item);
   }
+});
+
+test("援護の並び方は、仲間が初めて加わったときに 1 回だけ、どの階でも出す。遊び方から読み直せる", () => {
+  const storage = memory();
+  const tip = createTips(storage, () => 0);
+  const alone = start(), v = playing();
+  assert.equal(tip(alone, v, true), TIPS.move);
+  const s = { ...fromAscii(["#####", "#@M.#", "#####"]), turn: alone.turn };
+  assert.equal(tip(s, v, true), TIPS.support, "出ている案内を待たない");
+  assert.equal(createTips(storage, () => 0)({ ...s, floor: 3 }, v, true), null, "2 回目は出ない");
+  assert.equal(createTips(memory(), () => 0)({ ...s, floor: 3 }, v, true), TIPS.support);
+  assert.ok(GUIDE_PAGES.some((p) => p.items.some(([title, text]) => title === "援護" && text.includes("一直線"))));
 });

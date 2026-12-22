@@ -12,7 +12,7 @@ import { NUSHI, NUSHI_SKILLS, NUSHI_TITLES } from "../src/data/nushi.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { skillById } from "../src/data/skills.js";
 import { STAT_KEYS } from "../src/data/rules.js";
-import { fromAscii, onOpenStairs } from "./helpers.js";
+import { fromAscii, onOpenStairs, settle } from "./helpers.js";
 
 /**
  * floor の階・倍率で n 体出したときにぬしになった数。
@@ -104,7 +104,7 @@ test("倒すと高い確率で仲間になりたがり、仲間になっても�
 });
 
 test("主寄せの香炉: 使うとこの階の倍率が上がり、次の階で元に戻る。図鑑はぬしを別に記録する", () => {
-  let s = createGame(4);
+  let s = settle(createGame(4));
   s = { ...s, inventory: ["nushilure"] };
   s = reduce(s, { type: "use", index: 0 });
   assert.equal(s.nushiLure, 8);

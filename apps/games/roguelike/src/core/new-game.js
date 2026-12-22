@@ -11,11 +11,12 @@ import { addItem } from "./bag.js";
 import { withHeroName } from "./hero-name.js";
 import { lockClasses } from "./class-lock.js";
 import { chooseLevel, startChoice } from "./level-choice.js";
+import { firstSkillChoice } from "./first-skill.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
 /**
- * 新しい冒険を始める。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。lord ならそのぬし専用モンスターを置き、住みかの入口に立って始める。
+ * 新しい冒険を始める。1 階から Lv1 で始めるなら、最初の技を選ぶところから（GD 223 章）。options は開発用（?debug=boss・?debug=theme-<id>）: startFloor の階から、startLevel の Lv で、nearBoss ならボス部屋の入口に立って、theme なら最初の階をその景色にして、midboss ならその中ボスを置き nearMidboss なら中ボスの部屋の入口に立って、boss なら大ボスをその種族にして始める。nushiScale はぬしの出現率の倍率（?debug=nushi）。lord ならそのぬし専用モンスターを置き、住みかの入口に立って始める。
  * @param {number} seed
  * @param {{ startFloor?: number, startLevel?: number, nearBoss?: boolean, theme?: string, midboss?: string, nearMidboss?: boolean, boss?: string, nushiScale?: number, lord?: string, dungeon?: import("../data/dungeons.js").DungeonId }} [options] dungeon はダンジョンの種類（開発用ではない。GD 188 章）
  * @returns {GameState}
@@ -43,6 +44,7 @@ export function createGame(seed, options = {}) {
     state.levelChoice = null;
   }
   state.skillOffer = null;
+  if (level === PLAYER.startLevel && state.floor === 1) state.levelChoice = firstSkillChoice(state.seed);
   const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : options.lord ? state.monsters.find((m) => m.lair)?.lair ?? null : null;
   const door = near ? doorwayOf(state.map, near) : null;
   if (door) {

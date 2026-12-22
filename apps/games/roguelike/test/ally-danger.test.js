@@ -165,7 +165,7 @@ test("守り方のヒントは、どの階でも初めて危なくなったと�
   let clock = 0;
   const tip = createTips(storage, () => clock);
   const s = { ...room(["#####", "#@M.#", "#####"]), floor: 3 };
-  assert.equal(tip(s, v, true), null);
+  assert.equal(tip(s, v, true), TIPS.support, "仲間がいれば、先に援護の案内");
   s.allies[0].hp = 1;
   watchAllies(s);
   assert.equal(tip(s, v, true), TIPS.guard);

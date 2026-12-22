@@ -31,6 +31,7 @@ import { skillOpening } from "../core/skill-choice.js";
  * @property {(input: KeyAction) => void} input キーと同じ入力（投げる向きの選択中なら向きになる）
  * @property {(index: number) => void} chooseItem 持ち物を選ぶ（装備は相手選び、投げる物は向き選び、ほかは使う）
  * @property {() => boolean} aiming 投げる向き・スキルの向きを選んでいるか
+ * @property {() => boolean} [confirming] 向きの要らないスキルの範囲を確かめているか（盤面を押すと使う。GD 223 章）
  * @property {(cell: Point) => void} face クリックしたマスの方向を向く（GD 20 章）
  * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
  * @property {import("../ui/selection-sound.js").Select} [select]
@@ -121,6 +122,7 @@ export function createClicks(ctx) {
       if (!ctx.canAct()) return;
       const state = ctx.state();
       const p = state.player;
+      if (ctx.confirming?.()) { ctx.input({ type: "confirm" }); return; }
       if (ctx.aiming()) { // 投げる向き: クリックしたマスの方向
         const dir = directionTo(p, cell);
         if (dir) ctx.input({ type: "move", dir });

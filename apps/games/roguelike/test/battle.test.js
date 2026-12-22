@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { SPAWN } from "../src/data/rules.js";
 import { TILE } from "../src/data/dungeon.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, settle } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
@@ -137,7 +137,7 @@ function inputs(n) {
 
 test("同じシード + 同じ入力列で同じ結果、入力 state は変わらない", () => {
   for (const seed of [3, 1234, 99999]) {
-    const run = () => inputs(300).reduce(reduce, createGame(seed));
+    const run = () => inputs(300).reduce(reduce, settle(createGame(seed)));
     const a = run();
     assert.deepEqual(a, run());
     assert.ok(a.turn > 0);
