@@ -4,7 +4,7 @@ import { classById } from "../data/classes.js";
 import { SPECIES, speciesById } from "../data/monsters.js";
 import { dungeonById, strengthOf } from "../data/dungeons.js";
 import { SHINY_MARK, MIDBOSS_MARK } from "../data/messages.js";
-import { VINNAGI_TRIAL, bossInfo } from "../data/bosses.js";
+import { bossInfo } from "../data/bosses.js";
 import { BEHAVIOR, BOSS, ENEMY_HP_RATE, FLOORS, FLOOR_HP_RATE, FLOOR_SCALE, FOE_POWER, MIDBOSS, SPAWN, STAT_KEYS } from "../data/rules.js";
 import { FUSE } from "../data/fuse.js";
 import { randomPointInRoom } from "./dungeon.js";
@@ -113,7 +113,7 @@ export function monsterName(m) {
 
 /**
  * 個体の現在の能力値（最大値）。倍率 scale があれば各能力に（HP・攻撃・防御には power も）掛けて切り捨て、敵の HP にはさらに hpRate を掛けて四捨五入する。
- * @param {Pick<Monster, "species" | "ivs" | "level" | "role" | "vinnagiForm"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number, fuse?: number }} m
+ * @param {Pick<Monster, "species" | "ivs" | "level" | "role"> & { scale?: number, hpRate?: number, power?: number, luckUp?: number, fuse?: number }} m
  * @returns {Stats}
  */
 export function monsterStats(m) {
@@ -125,8 +125,6 @@ export function monsterStats(m) {
     if (rate !== 1) stats[k] = Math.floor(stats[k] * rate);
   }
   stats.hp = Math.round(stats.hp * (m.hpRate ?? 1)) * (species.finalHpRate ?? 1);
-  const form = m.vinnagiForm === undefined ? undefined : VINNAGI_TRIAL.forms[m.vinnagiForm];
-  if (form) for (const key of /** @type {const} */ (["atk", "def", "spd"])) stats[key] = Math.max(1, Math.floor(stats[key] * form[key]));
   if (m.fuse) for (const k of STAT_KEYS) stats[k] = Math.round(stats[k] * (1 + FUSE.rate * m.fuse)); // 合成値（GD 176 章）
   stats.luk += m.luckUp ?? 0;
   return stats;

@@ -110,7 +110,7 @@ export const TILE_PALETTES = Object.freeze({ lit: TILE_PALETTE, seen: TILE_SEEN_
 export const TILE_ART = Object.freeze({ floor: FLOOR, wall: WALL, stairs: Object.freeze([STAIRS]) });
 
 /** マスの種類 → 模様違いの並び（block は床の上に景色の通れない飾りを重ねる。景色の絵は data/themes） @type {Readonly<Record<number, readonly Pixmap[]>>} */
-export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]), [TILE.block]: FLOOR, [TILE.icePillar]: FLOOR });
+export const TILE_SPRITES = Object.freeze({ [TILE.wall]: WALL, [TILE.floor]: FLOOR, [TILE.stairs]: Object.freeze([STAIRS]), [TILE.block]: FLOOR });
 
 /**
  * ボス部屋の絵（GD 13.2）。floor・wall は模様違い、pillar は角の壁の代わり、candle は上の壁に重ねる炎のコマ（candleFrameMs ごと）、circle は中央の床に重ねる。

@@ -5,7 +5,7 @@ import { playerStats } from "./stats.js";
 import { monsterStats } from "./monster.js";
 import { withWrath } from "./talents.js";
 import { passiveById } from "../data/passives.js";
-import { VINNAGI, VINNAGI_TRIAL, bossInfo } from "../data/bosses.js";
+import { bossInfo } from "../data/bosses.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -82,9 +82,7 @@ export function withPassives(stats, passives, buff = null) {
  */
 export function playerPower(state) {
   const p = state.player;
-  const stats = withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives, p.buff);
-  if (state.vinnagi) stats.hp = VINNAGI_TRIAL.playerHp;
-  return stats;
+  return withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives, p.buff);
 }
 
 /**
@@ -126,7 +124,6 @@ export function withMastery(ally, rate = 1) {
  */
 export function monsterPower(m) {
   const stats = withBuff(withWrath(monsterStats(m), m), m.buff);
-  if (m.vinnagiDefDown) stats.def = Math.floor(stats.def * (m.vinnagiForm === 2 ? VINNAGI.final.openDefense : VINNAGI.fire.waterDefense));
   const ward = m.ward ? (bossInfo(m.species)?.ward ?? 0) * m.ward : 0; // 燭台のボスは消えている燭台ごとに守りが上がる（GD 25 章）
   return ward > 0 ? { ...stats, def: Math.round(stats.def * (1 + ward)) } : stats;
 }

@@ -130,18 +130,17 @@ export function createFx(options) {
             break;
           }
           case "defeat": {
+            const ghost = prev.monsters.find(m => m.id === e.id) ?? (e.species ? { species: e.species, size: e.size } : undefined);
             const unit = prev.monsters.find(m => m.id === e.id);
-            const ghost = unit ?? (e.species ? { species: e.species, size: e.size } : undefined);
-            const trialArt = unit?.vinnagiForm === undefined ? {} : { vinnagiForm: unit.vinnagiForm };
             if (ghost && prev !== next && hit > 0 && !unit?.disguised && !unit?.under) {
-              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home, ...trialArt }, hit, now, { speed });
+              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home }, hit, now, { speed });
             }
             add({ kind: "particles", at: e.at, seed: e.id, light, ghost }, FX.defeat.duration, FX.lunge.duration / 2);
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
               const duration = FX.bossDefeat.endDelay + flash.duration;
-              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration, ...trialArt }, duration, FX.lunge.duration / 2);
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration }, duration, FX.lunge.duration / 2);
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;

@@ -21,7 +21,6 @@ export function copyState(state) {
     events: [],
     retreat: { ...state.retreat },
     candles: state.candles.map((c) => ({ ...c })),
-    ...(state.vinnagi ? { vinnagi: { ...state.vinnagi } } : {}),
     ...(state.marks ? { marks: state.marks.map((k) => ({ ...k })) } : {}),
   };
 }

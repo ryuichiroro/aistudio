@@ -5,7 +5,7 @@ import { BIG_SIZE, FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { around, cellsOf, centerOf, distance } from "./body.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
-import { createBoss, createMidBoss, monsterName, spawnMonsters } from "./monster.js";
+import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
 import { placeChests } from "./chests.js";
 import { placeShrines } from "./shrines.js";
 import { placeItems } from "./item-place.js";
@@ -21,7 +21,7 @@ import { pickTheme, placeBlockers } from "./scenery.js";
 import { pickMidBoss } from "./midboss-ai.js";
 import { setupMidBoss } from "./midboss-guard.js";
 import { pickBoss, setupBossRoom } from "./boss-ai.js";
-import { VINNAGI_TRIAL, bossInfo } from "../data/bosses.js";
+import { bossInfo } from "../data/bosses.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { enlarge } from "./units.js";
@@ -198,8 +198,7 @@ export function meetBoss(draft) {
   if (!inRoom && !(boss && distance(boss, draft.player) <= 1)) return;
   draft.bossMet = true;
   if (!boss) return;
-  const name = monsterName(boss);
-  const line = boss.vinnagiForm === undefined ? bossInfo(boss.species)?.line : VINNAGI_TRIAL.forms[boss.vinnagiForm]?.line;
-  pushLog(draft, MESSAGES.bossLine(name, line ?? ""));
+  const name = speciesById(boss.species).name;
+  pushLog(draft, MESSAGES.bossLine(name, bossInfo(boss.species)?.line ?? ""));
   pushEvent(draft, { kind: "bossRoom", name });
 }

@@ -18,14 +18,12 @@ test("公開用ビルドに art-archive（使っていない旧素材）が入�
   }
 });
 
-test("公開用ビルドに試遊の絵とその入口が入らず、どのファイルの読み込み先も実在する", () => {
+test("公開用ビルドの、どのファイルの読み込み先も実在する", () => {
   const dir = mkdtempSync(join(tmpdir(), "pages-"));
   try {
     const site = buildSite(join(dir, "site")), app = join(site, "apps", "games", "roguelike");
     const scripts = readdirSync(site, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js")).map((f) => join(site, f));
     assert.ok(scripts.length > 200);
-    assert.deepEqual(scripts.filter((f) => f.endsWith("vinnagi-trial.js") || f.endsWith(".public.js")), []);
-    assert.match(readFileSync(join(app, "src", "data", "trial-art.js"), "utf8"), /TRIAL_FORMS = Object\.freeze\(\[\]\)/);
 
     const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(app, "index.html"), "utf8"));
     /** @type {Record<string, string>} */
@@ -38,7 +36,6 @@ test("公開用ビルドに試遊の絵とその入口が入らず、どのフ�
         assert.ok(existsSync(target), `${file} → ${name}`);
         checked++;
       }
-      assert.ok(!code.includes("sprites/vinnagi-trial.js"), file);
     }
     assert.ok(checked > 500, `調べた読み込み ${checked}`);
   } finally {
@@ -46,9 +43,16 @@ test("公開用ビルドに試遊の絵とその入口が入らず、どのフ�
   }
 });
 
-test("試遊の絵が空なら、試遊の URL でもふつうの冒険になる", async () => {
-  const art = await import("../src/data/trial-art.public.js");
-  assert.equal(art.TRIAL_FORMS.length, 0);
-  assert.deepEqual(Object.keys(art).sort(), Object.keys(await import("../src/data/trial-art.js")).sort());
-  assert.match(readFileSync(new URL("../src/start.js", import.meta.url), "utf8"), /vinnagi = TRIAL_FORMS\.length > 0 && /);
+test("REL4 で消した試遊版のファイルが戻らず、コードにも名前が残っていない", () => {
+  const root = new URL("../../../../", import.meta.url);
+  const gone = /vinnagi-(?:trial|combat|terrain|rework)|trial-art|VINNAGI_TRIAL|vinnagiForm|boss-winragi/;
+  for (const dir of ["apps/", "packages/", "scripts/"]) {
+    const files = readdirSync(new URL(dir, root), { recursive: true, encoding: "utf8" })
+      .map((f) => f.replaceAll("\\", "/")).filter((f) => /\.(?:js|html|css|json)$/.test(f) && !/(?:^|\/)(?:node_modules|test)\//.test(f));
+    assert.ok(files.length > 0, dir);
+    for (const file of files) {
+      assert.doesNotMatch(file, gone);
+      assert.doesNotMatch(readFileSync(new URL(dir + file, root), "utf8"), gone, dir + file);
+    }
+  }
 });

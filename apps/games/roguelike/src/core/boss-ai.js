@@ -9,7 +9,6 @@ import { galeTurn } from "./boss-gale.js";
 import { tideTurn } from "./boss-tide.js";
 import { canDodge, strikeCells } from "./boss-danger.js";
 import { armorTurn, broodTurn, darkTurn, flinchBoss } from "./boss-gimmicks.js";
-import { vinnagiTurn } from "./vinnagi-combat.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -76,7 +75,6 @@ export function lightCandles(draft) {
 export function bossAction(draft, rng, m) {
   const info = bossInfo(m.species);
   if (!info || !draft.bossMet) return false;
-  if (m.vinnagiForm !== undefined) return vinnagiTurn(draft, rng, m);
   switch (info.style) {
     case "armor": return armorTurn(draft, rng, m, info);
     case "gale": return galeTurn(draft, rng, m, info, () => omenTurn(draft, rng, m, info), (cells, power) => strikeCells(draft, rng, m, cells, power, info.allyRate));

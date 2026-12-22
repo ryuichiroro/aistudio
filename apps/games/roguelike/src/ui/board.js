@@ -16,7 +16,7 @@ import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
-import { bossTileLayers, drawBossMarks, drawExposedStar } from "./boss-room.js";
+import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
@@ -24,7 +24,7 @@ import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
-import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA, VINNAGI_AURA } from "../data/board-view.js";
+import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
 import { itemById } from "../data/items.js";
 import { auraPainter } from "./actor-aura.js";
@@ -108,7 +108,7 @@ export function createBoard(onResize) {
 
       const painter = actorPainter(ctx, cell, timeMs, fx);
       const aura = auraPainter(ctx, cell, scale, timeMs, fx, reduced, quality);
-      drawBossMarks(ctx, state, visible, cell, scale, timeMs, reduced);
+      drawBossMarks(ctx, state, visible, cell, scale, timeMs);
       /** @param {import("@kit/grid").Point} p */
       const visibleFx = p => visible.has(Math.round(p.y) * width + Math.round(p.x));
       for (const w of state.waypoints ?? []) {
@@ -170,14 +170,12 @@ export function createBoard(onResize) {
       for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
       for (const { m, actor } of foes) {
         const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
-        const trialAura = m.vinnagiForm === undefined ? undefined : VINNAGI_AURA[m.vinnagiForm];
-        const style = charging ? CHARGE_AURA : trialAura ?? FORM_AURA[m.species] ?? MIGHTY_AURA;
+        const style = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
         aura.rank(m, actor.figure, true, style);
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         actor.draw();
         ctx.globalAlpha = 1;
-        if (m.vinnagiForm === 2 && (m.vinnagiDefDown ?? 0) > 0) drawExposedStar(ctx, actor.figure);
         aura.rank(m, actor.figure, false, style);
         aura.shiny(m);
         if (m.facing) drawMirror(ctx, m, cell, scale);

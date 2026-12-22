@@ -7,7 +7,6 @@
  * @typedef {object} Monster
  * @property {number} id 出現順の通し番号
  * @property {string} species 種族 id
- * @property {string} [name] 種族名とは別の表示名
  * @property {number} x
  * @property {number} y
  * @property {number} [size] 体の一辺のマス数（大物の敵は 2。なければ 1。x・y は左上のマス。GD 51 章）
@@ -57,10 +56,6 @@
  * @property {number} [puppet] 仲間が操られている残りターン（アヤツリコ）
  * @property {number} [armor] 鎧のボスの残りの鎧の層（GD 33 章）
  * @property {number} [gate] 大ボスが越えた HP の関門の数
- * @property {number} [vinnagiForm] 開発用のヴィンナギの形態番号（0 から）
- * @property {number} [vinnagiAction] 今の形態での行動回数
- * @property {number} [vinnagiDefDown] 水や胸の星の露出で守りが下がる残りターン
- * @property {{turn: number, left: boolean, right: boolean}} [vinnagiWings] 同じターンに攻撃された翼
  * @property {boolean} [locked] 大ボスが関門で止まっている（ギミックを解くまで削れない）
  * @property {boolean} [aloft] 風のボスが天井へ舞い上がっている（攻撃が当たらない）
  * @property {{ dir: import("@kit/grid").Dir, turn: number, at?: number }} [wind] 風のボスが知らせた風向きと、知らせたターン、突風の吹くターン（舞い上がっている間だけ）
@@ -77,7 +72,7 @@
 /**
  * 仲間。fuse は合成値（GD 176 章）。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
  * joinedIvs は迎えた時点の個体値、stockId は同行元のストック ID（GD 12.2）、mastery は仲間の極意の倍率（state.allyRate と同じ。GD 195 章）。
- * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, mastery?: number, marbleAt?: Point & { turn: number } }} Ally
+ * @typedef {Monster & { exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, name?: string, mastery?: number, marbleAt?: Point & { turn: number } }} Ally
  */
 
 export {};

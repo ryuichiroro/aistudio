@@ -16,7 +16,7 @@ import { speciesById } from "../data/monsters.js";
 /** @typedef {import("../data/actor-animation.js").ActorFrame} ActorFrame */
 /** @typedef {import("./actor-motion.js").ActionPose} ActionPose */
 /** @typedef {import("../core/body.js").Body & { id?: number | "player", movedAt?: number, facing?: Dir, asleep?: boolean }} Unit */
-/** @typedef {Unit & { species: string, shiny?: boolean, nushi?: boolean, home?: import("@kit/grid").Point | null, vinnagiForm?: number }} Monster */
+/** @typedef {Unit & { species: string, shiny?: boolean, nushi?: boolean, home?: import("@kit/grid").Point | null }} Monster */
 /** @typedef {"plain" | "outline"} HeroStyle */
 /** @typedef {{ rows: Pixmap, palette: Palette, left: number, top: number, dotX: number, dotY: number, foot: import("@kit/grid").Point, shadowSize: "small" | "medium" | "large", dot: number }} Figure 画面に置いた絵（オーラを重ねる基準）。dotX・dotY は絵の 1 ドット、dot は盤面の 1 ドット */
 

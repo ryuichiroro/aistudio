@@ -38,7 +38,7 @@ export function bossBar(state) {
   const max = monsterPower(m).hp;
   if (m.metTurn === undefined && m.hp >= max) return null;
   const info = bossInfo(m.species);
-  const gates = m.vinnagiForm === undefined ? (info?.gates ?? BOSS_GATES).map((g) => g * 100) : [];
+  const gates = (info?.gates ?? BOSS_GATES).map((g) => g * 100);
   const name = (m.locked && bossHint(state, m)?.text) || monsterName(m); // 守りが固い間は、解き方を出す（GD 101 章）
   return { name, ...hpBar(m.hp, max), locked: m.locked === true, gates };
 }

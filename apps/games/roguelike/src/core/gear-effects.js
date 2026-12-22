@@ -16,7 +16,6 @@ import { passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { isStrongFoe, monsterName, monsterStats } from "./monster.js";
 import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
-import { vinnagiRearRate } from "./vinnagi-combat.js";
 import { formationAttackRate } from "./formation-talents.js";
 import { legendHitRate } from "./legend-talents.js";
 
@@ -278,6 +277,5 @@ export function partyDamage(draft, rng, unit, target, base, skill, result) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
   const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * toughRate(target, skill)
     * formationAttackRate(draft, unit, target, skill);
-  const damage = rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft), result);
-  return Math.floor(damage * vinnagiRearRate(target, unit));
+  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft), result);
 }

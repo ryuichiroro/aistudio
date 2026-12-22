@@ -9,7 +9,7 @@ import { pushLog } from "./log.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {{ id: string, cd: number, plus?: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える）、plus は合成で重ねて強めた段階（GD 176 章） */
-/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[], freeze?: number, freezeAfter?: number, frozenTurn?: number, burn?: number, burnAfter?: number }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
+/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[] }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
 /** @typedef {{ id: string, turns: number }} Venom 毒 1 つ: かけたスキルか装備・アイテムの id と、残りターン（GD 123 章） */
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
@@ -21,7 +21,7 @@ import { pushLog } from "./log.js";
  */
 export function isAiling(unit) {
   const a = unit.ail;
-  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || Boolean(a.freeze || a.burn) || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
+  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
 }
 
 /**
@@ -176,7 +176,6 @@ export function tickStatus(draft) {
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);
-    if ("vinnagiDefDown" in u && typeof u.vinnagiDefDown === "number" && u.vinnagiDefDown > 0) u.vinnagiDefDown -= 1;
     if (u.ail.bind > 0) u.ail.bind -= 1;
     for (const k of /** @type {const} */ (["enchant", "haze"])) {
       const left = (u.ail[k] ?? 0) - 1;

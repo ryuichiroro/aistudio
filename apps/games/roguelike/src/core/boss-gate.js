@@ -1,6 +1,6 @@
 // 大ボスの HP の関門（GD 33 章）: HP が 2/3・1/3 のところで止まり、そのボスのギミックを解くとまた削れる。受けるダメージの倍率（鎧・暗闇）もここ。HP が半分になったときの進化（GD 57 章）も。
 import { DIRECTIONS } from "@kit/grid";
-import { AWAKEN_AT, BOSS_GATES, BOSS_TEXT, VINNAGI_TRIAL, bossInfo } from "../data/bosses.js";
+import { AWAKEN_AT, BOSS_GATES, BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
 import { cellsOf, centerOf, distance } from "./body.js";
@@ -12,7 +12,6 @@ import { doorways } from "./midboss-place.js";
 import { canStand } from "./units.js";
 import { initialSkills } from "./skills.js";
 import { pushEvent, pushLog } from "./log.js";
-import { changeVinnagiTerrain } from "./vinnagi-terrain.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -39,7 +38,6 @@ export function isExposed(draft, m) {
 export function realDamage(draft, m, damage) {
   const info = bossInfo(m.species);
   if (!info || damage <= 0) return damage;
-  if (m.vinnagiForm !== undefined && formInterrupted(draft, m.id)) return 0;
   if (m.aloft || m.locked) return 0;
   if (info.style === "armor" && (m.armor ?? 0) > 0) return Math.max(1, Math.floor(damage * (info.armorRate ?? 1)));
   if (info.style === "dark") return Math.max(1, Math.floor(damage * ((isExposed(draft, m) ? info.exposedRate : info.dimRate) ?? 1)));
@@ -60,17 +58,6 @@ export function gateHit(draft, m, damage) {
   if (m.aloft) { pushLog(draft, BOSS_TEXT.aloft); return 0; }
   if (m.locked) { pushLog(draft, BOSS_TEXT.blocked(monsterName(m))); return 0; }
   damage = realDamage(draft, m, damage);
-  if (m.vinnagiForm !== undefined) {
-    const next = VINNAGI_TRIAL.forms[m.vinnagiForm + 1];
-    if (!next || damage < m.hp) return damage;
-    m.vinnagiForm += 1;
-    m.vinnagiAction = 0;
-    delete m.vinnagiWings;
-    delete m.vinnagiDefDown;
-    changeForm(draft, m, next.species, 1, next);
-    changeVinnagiTerrain(draft, m.vinnagiForm);
-    return 0;
-  }
   const gate = m.gate ?? 0;
   const gates = info.gates ?? BOSS_GATES;
   const max = monsterStats(m).hp;
@@ -87,30 +74,19 @@ export function gateHit(draft, m, damage) {
 }
 
 /**
- * 撃破をきっかけに変身して、ターンの残りを中断したか。
- * @param {GameState} draft
- * @param {number} [id] 調べるボスの id。省略時はどのボスでもよい
- */
-export function formInterrupted(draft, id) {
-  return draft.events.some((e) => e.kind === "phase" && e.interruptingBoss !== undefined && (id === undefined || e.interruptingBoss === id));
-}
-
-/**
  * 姿を変える: 名前・絵・能力・スキル・戦い方が into のものになり、HP は新しい姿の最大 × rate。予告・風・数え・能力アップは消える（眠り・ひるみは残る）。鎧は新しい姿の枚数になる。
  * @param {GameState} draft
  * @param {Monster} m
  * @param {string} into
  * @param {number} rate
- * @param {{name: string, line: string, element: import("../data/skill-fx.js").Element}} [rebirth]
  */
-function changeForm(draft, m, into, rate, rebirth) {
+function changeForm(draft, m, into, rate) {
   const before = monsterName(m);
-  const name = rebirth?.name ?? speciesById(into).name;
+  const name = speciesById(into).name;
   const info = /** @type {BossInfo} */ (bossInfo(into));
   m.species = into;
-  if (rebirth) m.name = name;
   m.hp = Math.ceil(monsterStats(m).hp * rate);
-  m.skills = rebirth ? [] : initialSkills(/** @type {any} */ (null), into, m.level); // 大ボスのスキルは固定（rng を使わない）
+  m.skills = initialSkills(/** @type {any} */ (null), into, m.level); // 大ボスのスキルは固定（rng を使わない）
   m.buff = null;
   m.charge = 0;
   m.gust = 0;
@@ -119,8 +95,8 @@ function changeForm(draft, m, into, rate, rebirth) {
   m.wind = undefined;
   if (info.style === "armor") m.armor = info.layers ?? 0;
   pushLog(draft, BOSS_TEXT.form(before, name));
-  pushLog(draft, rebirth?.line ?? MESSAGES.bossLine(name, info.line));
-  pushEvent(draft, { kind: "phase", at: centerOf(m), name, evolve: rebirth?.element ?? info.element, ...(rebirth ? { interruptingBoss: m.id } : {}) });
+  pushLog(draft, MESSAGES.bossLine(name, info.line));
+  pushEvent(draft, { kind: "phase", at: centerOf(m), name, evolve: info.element });
 }
 
 /**

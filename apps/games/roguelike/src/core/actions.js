@@ -28,7 +28,6 @@ import { shareHit, strikeBack } from "./foe-guard.js";
 import { plagueSpread } from "./hero-synergy.js";
 import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, guardRate, inflict, partyDamage, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
-import { hitVinnagiWing } from "./vinnagi-combat.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -72,8 +71,6 @@ export function playerAttack(draft, rng, index) {
 export function partyHit(draft, rng, unit, target, damage, excluded = new Set()) {
   damageEnemy(draft, rng, target, damage, unit, true);
   if (draft.status !== "playing") return;
-  if (damage > 0 && target.vinnagiForm === 2 && draft.monsters.includes(target)
-    && !draft.events.some((e) => e.kind === "phase" && e.interruptingBoss === target.id)) hitVinnagiWing(draft, target, unit);
   afterStrike(draft, rng, unit, unitPower(draft, unit).hp, "species" in unit ? monsterName(unit) : heroName(draft), target, damage);
   const again = specialAmount(unit.equipment, "doubleHit");
   const sweep = specialAmount(unit.equipment, "cleave");

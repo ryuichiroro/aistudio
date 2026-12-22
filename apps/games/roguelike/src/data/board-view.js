@@ -4,80 +4,6 @@ import { COLOR } from "@kit/styles";
 /** 一度見て今は見えていないマス（GD 64 章）: 見えているマスと同じ絵に、この色をこの濃さで重ねる（敵とアイテムが見えない範囲だと分かるだけの、うっすらした暗さ） */
 export const SEEN_SHADE = Object.freeze({ color: COLOR.void, alpha: 0.22 });
 
-/** ヴィンナギの床の印。水は横長の波、火は尖った炎、氷柱は床から伸びる結晶で見分ける。 */
-export const VINNAGI_TERRAIN = Object.freeze({
-  ice: Object.freeze({
-    palette: Object.freeze({ ".": null, k: COLOR.border, c: COLOR.cold, w: COLOR.white, s: COLOR.muted }),
-    seen: Object.freeze({ ".": null, k: COLOR.background, c: COLOR.border, w: COLOR.muted, s: COLOR.surface }),
-    rows: Object.freeze([
-      "......k.........",
-      ".....kwk........",
-      ".....kwck.......",
-      ".....kwck..k....",
-      "....kwwck.kck...",
-      "....kwcckkwck...",
-      "...kwwcckkcck...",
-      "..kkwccckwcck...",
-      ".kwkwccckccck...",
-      ".kwkcccskccsk...",
-      ".kckcccskcssk...",
-      ".kckcsssksssk...",
-      "..kkcsssksskk...",
-      "...kkssskkkk....",
-      "....kkkkkk......",
-      "................",
-    ]),
-  }),
-  water: Object.freeze({
-    palette: Object.freeze({ ".": null, k: COLOR.surface, c: COLOR.cold, w: COLOR.white }),
-    rows: Object.freeze([
-      "................",
-      "................",
-      "................",
-      "................",
-      "................",
-      "......cccc......",
-      "....cckkkkccc...",
-      "...ckkwwkkkkkc..",
-      "..ckkkkkkwwkkc..",
-      "..ckcckkkkkkc...",
-      "...ckkkkccccc...",
-      "....cccccc......",
-      "................",
-      "................",
-      "................",
-      "................",
-    ]),
-  }),
-  fire: Object.freeze({
-    palette: Object.freeze({ ".": null, r: COLOR.blood, o: COLOR.hot, g: COLOR.accent, w: COLOR.white }),
-    rows: Object.freeze([
-      "................",
-      "................",
-      "......o.........",
-      "....o...ro......",
-      "....ro..ro......",
-      "....rorrog.o....",
-      "...roogogor.....",
-      "...roogwgoor....",
-      "..orogwwggor....",
-      "..rrooggoooro...",
-      "..rroooooorro...",
-      "...rrroorrrro...",
-      "....rrrrrrr.....",
-      "................",
-      "................",
-      "................",
-    ]),
-  }),
-  frost: Object.freeze({ color: COLOR.cold, detail: COLOR.white, alpha: 0.17, shimmerAlpha: 0.58 }),
-  heat: Object.freeze({ color: COLOR.hot, detail: COLOR.accent, alpha: 0.16, shimmerAlpha: 0.5 }),
-  safe: Object.freeze({ color: COLOR.white, alpha: 0.75, edge: 1, dash: 3 }),
-  shimmer: Object.freeze({ periodMs: 800, firstX: 3, firstY: 4, nextX: 11, nextY: 10 }),
-  aurora: Object.freeze({ cold: COLOR.cold, warm: COLOR.accent, size: 2, alpha: 0.9 }),
-  exposed: Object.freeze({ centerY: 0.55, outer: COLOR.void, rays: COLOR.accent, center: COLOR.white, length: 5, width: 2, rim: 1 }),
-});
-
 /** スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ */
 export const SKILL_PREVIEW = Object.freeze({ color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55 });
 
@@ -120,13 +46,6 @@ export const MIGHTY_AURA = Object.freeze({
   glow: Object.freeze({ periodMs: 1100, minAlpha: 0.75, maxAlpha: 1, radius: 0.74, swell: 0.14, inner: 0.34, y: 0.55 }),
   motes: Object.freeze({ count: 14, riseMs: 900, bottom: 1, rise: 1.15, size: 2 }),
 });
-
-/** 仮の駒を使うローカル試作でも、氷・炎・氷炎を輪郭と粒の色で見分けられる。 */
-export const VINNAGI_AURA = Object.freeze([
-  Object.freeze({ ...MIGHTY_AURA, color: COLOR.cold, moteColor: COLOR.white }),
-  Object.freeze({ ...MIGHTY_AURA, color: COLOR.hot, moteColor: COLOR.accent }),
-  Object.freeze({ ...MIGHTY_AURA, color: COLOR.cold, moteColor: COLOR.hot }),
-]);
 
 /**
  * 中ボスでランク S の個体（仲間になっても）のオーラ（GD 111 章）。赤いオーラの後ろに金色の大きな光・回る光の筋・広がる輪を、前に金の粒を多めに重ねる。形は RANK_AURA と同じ。
@@ -180,10 +99,6 @@ export const BOARD_TEXT = Object.freeze({
   slime: "粘液（踏むと 1 ターン動けない。しばらくすると消える）",
   bud: "花の芽（咲くと中ボスが回復する。踏むと摘める）",
   pillar: "柱（風下に隠れると、突風をしのげる）",
-  icePillar: "氷柱（通常攻撃で壊せる。破片が周囲に飛ぶ）",
-  waterPuddle: "水たまり（ヴィンナギの防御が下がり、味方が受ける炎ダメージは半分）",
-  burningTile: "燃える床（立っていると毎ターンダメージ）",
-  exposedStar: "胸の星が露出している（防御が下がっている）",
   /** @param {string} name @param {number} turns */
   lit: (name, turns) => `${name}（点火中。あと ${turns} ターンで爆発）`,
   /** @param {string} name */

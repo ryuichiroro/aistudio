@@ -25,8 +25,6 @@ import { enchantedAllyTurn, enchantedFoeTurn } from "./enchant.js";
 import { allyStyleTurn } from "./ally-styles.js";
 import { calmStyle, foeStyleTurn } from "./foe-styles.js";
 import { dormantTurn, fleeTurn, holdsAim } from "./traits.js";
-import { stopForVinnagiFreeze } from "./vinnagi-combat.js";
-import { breakIce, canBreakIce } from "./vinnagi-terrain.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("./monster.js").Ally} Ally */
@@ -140,7 +138,6 @@ function bossTurn(draft, rng, m, room, open = () => true) {
  * @returns {import("./ally-fight.js").AllyResult}
  */
 export function allyTurn(draft, rng, a, index) {
-  if (stopForVinnagiFreeze(draft, a)) return "idle";
   if (a.ail.sleep > 0) { a.ail.sleep -= 1; return "idle"; }
   if (puppetTurn(draft, rng, a, stepToward) || enchantedAllyTurn(draft, rng, a, MOVES)) return "idle";
   const help = helpStep(draft, a);
@@ -180,8 +177,6 @@ export function allyTurn(draft, rng, a, index) {
   if (a.ail.bind) return "idle"; // 足止め中は動けない
   const toward = stepToAttack(draft, a);
   if (toward) return moveTo(a, toward);
-  const ice = draft.vinnagi?.ice.find((p) => canBreakIce(draft, a, p));
-  if (ice && breakIce(draft, rng, a, ice)) return "acted";
   const back = stepBack(draft, a);
   if (back) { moveTo(a, back.step); return back.support ? "moved" : "stuck"; }
   if (!holdsPlace(draft, a)) follow(draft, a, index);

@@ -45,7 +45,7 @@ export const CORRIDORS = Object.freeze({ jitter: 0.6, loopRate: 0.3, loopNeighbo
 export const MAX_REGENERATE = 50;
 
 /** マスの種類（state には数値で入る）。block は通れない飾り（景色の飾りの絵で描く） */
-export const TILE = Object.freeze({ wall: 0, floor: 1, stairs: 2, block: 3, icePillar: 4 });
+export const TILE = Object.freeze({ wall: 0, floor: 1, stairs: 2, block: 3 });
 
 /** 通れるマスの種類 @type {readonly number[]} */
 export const WALKABLE_TILES = Object.freeze([TILE.floor, TILE.stairs]);
