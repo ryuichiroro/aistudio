@@ -18,6 +18,19 @@ export const PANEL = Object.freeze({ tabsBelow: 560, heroLine: 22, statusLine: 1
 /** 仲間のカードのスキルの札（GD 81 章）: 文字の大きさと、スキルを使わない仲間の薄さ */
 export const ALLY_SKILLS = Object.freeze({ fontSize: "0.7em", offOpacity: "0.5" });
 
+/**
+ * スマホの仲間欄（GD 226 章）: カードの絵の倍率・文字の大きさ・行の高さ・HP バーの高さ（px）・押せる高さ（px）・余白と間。nameMin は名前の幅の目安（これより狭くなるなら絵の下へ）、hintMin は案内の幅の目安
+ */
+export const PHONE_ALLY = Object.freeze({ spriteScale: 1, fontSize: "12px", lineHeight: "1.2", barHeight: 4, tapHeight: 44, tapPadding: "0 8px", padding: "3px", gap: "4px", rowGap: "2px", chipPadding: "0 2px", nameMin: "3em", hintMin: "7em" });
+
+export const PHONE_ALLY_TEXT = Object.freeze({
+  hint: "仲間を押すと、技とステータス",
+  /** @param {number} level */
+  level: (level) => `Lv${level}`,
+  /** @param {number} hp @param {number} maxHp */
+  hp: (hp, maxHp) => `HP${hp}/${maxHp}`,
+});
+
 export const PANEL_TEXT = Object.freeze({
   keyHintsSetting: "キーの表示",
   keyHints: Object.freeze({ never: "表示しない", always: "常に表示" }),

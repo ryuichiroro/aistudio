@@ -18,6 +18,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
  * @property {string} [heroTitle] 主人公の名前に付く称号（選んでいなければ、達成したもののうち定義順で最後の称号を表示。GD 221 章）
  * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
+ * @property {true} [openReward] まだのときも実績画面に解放内容を出す（ほかに解放の条件を知る所がない機能）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る。称号があれば、そのあとに足す）
  * @property {string} log 達成したときのログ
  */
@@ -52,6 +53,8 @@ export const ALLY_ORDER_TEXT = Object.freeze({
   label: "仲間の順番を変更",
   /** @param {number} position @param {string} name */
   swapWith: (position, name) => `${position}番の${name}と入れ替える`,
+  /** スマホの、仲間欄に 1 つだけのボタンで選ぶ 2 体（GD 226 章） @param {number} a @param {string} nameA @param {number} b @param {string} nameB */
+  swapPair: (a, nameA, b, nameB) => `${a}番の${nameA} ⇄ ${b}番の${nameB}`,
 });
 
 /** @type {readonly Readonly<Achievement>[]} */
@@ -117,7 +120,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
   Object.freeze({
-    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear", feature: true,
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear", feature: true, openReward: true,
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({

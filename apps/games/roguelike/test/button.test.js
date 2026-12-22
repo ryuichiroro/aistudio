@@ -76,7 +76,7 @@ const OWN_BUTTONS = {
 };
 /** ボタンの役割を持つ、カード・絵・欄 @type {Record<string, string>} */
 const ROLE_BUTTONS = {
-  "allies.js": "仲間のカード", "dex-parts.js": "図鑑のカード", "inventory.js": "持ち物のマス", "map-view.js": "ミニマップと地図の絵", "status-bar.js": "名前と HP の表示",
+  "allies.js": "仲間のカード", "ally-phone.js": "スマホの仲間のカード", "dex-parts.js": "図鑑のカード", "inventory.js": "持ち物のマス", "map-view.js": "ミニマップと地図の絵", "status-bar.js": "名前と HP の表示",
 };
 
 test("src/ui のボタンは共通の部品で作る。例外は理由付きの一覧だけ", () => {

@@ -27,8 +27,8 @@ import { createBoard } from "./board.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
-import { createOfferDialog, createAllyCards } from "./allies.js";
-import { allyOrderStatus } from "../core/ally-order.js";
+import { createOfferDialog } from "./allies.js";
+import { createAllyPanel } from "./ally-panel.js";
 import { createOverlay } from "./overlay.js";
 import { createNotes } from "./notes.js";
 import { createScreens } from "./screens.js";
@@ -78,9 +78,9 @@ export function createRenderer(root, handlers) {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
   });
-  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), (id, target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip);
+  const allies = createAllyPanel(handlers, openAlly, tooltip);
   const pad = createTouchPad(handlers.onInput);
-  const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
+  const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
@@ -230,7 +230,7 @@ export function createRenderer(root, handlers) {
   const updateLists = (state, view) => {
     panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen });
     inventory.update(state, view.inventoryOpen, !tabs);
-    allyCards.update(state, view.alliesOpen, !tabs, allyOrderStatus(handlers.achieved(), state.allies.length, state));
+    allies.update(state, view, tabs);
   };
   layout();
   new ResizeObserver(layout).observe(root);
