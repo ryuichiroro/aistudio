@@ -27,7 +27,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @property {import("../ui/selection-sound.js").Select} select 選択操作の結果を描画側へ伝える
  * @property {() => void} closeMenus 盤面のメニューを閉じる
  * @property {(index: number) => void} warp 道しるべへ飛ぶ
- * @property {() => void} closeCheer 出ている達成のバナーを閉じる
+ * @property {() => boolean} closeCheer 見えている達成のバナーを 1 つ閉じる。閉じたら true
  * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
  */
 
@@ -85,8 +85,9 @@ export function createInputRouter(ctx) {
       else if (input.type === "slot") warp(input.index);
       return;
     }
-    if (view.cheerFirst) { // クラスの選択の前に出ている達成のバナー: 決定か閉じるで先へ（GD 220 章）
-      if (input.type === "confirm" || input.type === "close") ctx.closeCheer();
+    if (view.cheerFirst) { // クラスの選択の前に出ている達成のバナー: 決定か閉じるで先へ（GD 220 章）。上にステータスなどを重ねていれば、そちらを先に閉じる
+      if (input.type === "close" && commands.overlayOpen()) commands.handleUi({ type: "back" });
+      else if (input.type === "confirm" || input.type === "close") ctx.closeCheer();
       return;
     }
     if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
@@ -159,7 +160,7 @@ export function createInputRouter(ctx) {
         if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
         if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
         if (view.inventoryOpen || view.alliesOpen || screen.menu.isOpen() || screen.popup.isOpen()) select("cancel");
-        else if (!walked && state.status === "playing") { pause.open(); return; } // 閉じるものがなければメニュー（歩いていたら止まるだけ）
+        else if (!walked && state.status === "playing") { if (!ctx.closeCheer()) pause.open(); return; } // 達成のバナーを閉じ、それもなければメニュー（歩いていたら止まるだけ）
         closeMenus();
         view.inventoryOpen = view.alliesOpen = false;
         redraw();

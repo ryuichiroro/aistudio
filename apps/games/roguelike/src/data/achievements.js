@@ -147,6 +147,10 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   title: "実績",
   cheer: "実績達成",
   cheerIcon: "🏅",
+  cheerCloseMark: "×",
+  cheerClose: "達成の知らせを閉じる",
+  /** このあとに待っているバナーの数 @param {number} n */
+  cheerRest: (n) => `あと${n}件`,
   /** バナーのダンジョン解放（長い説明は終了画面と実績画面に任せる） @param {string} name */
   cheerDungeon: (name) => `${name}（次の冒険から選べる）`,
   runTitle: "今回獲得した実績",
@@ -179,10 +183,10 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
 });
 
 /**
- * 達成した瞬間のバナー（GD 197 章）。showMs は 1 件を出す長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
- * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ（px）
+ * 達成した瞬間のバナー（GD 197 章）。閉じるまで出したままにする。wornMs は「名乗った」を見せる長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
+ * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
  */
-export const ACHIEVEMENT_CHEER = Object.freeze({ showMs: 3000, pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900 });
+export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900, closePx: 44, gap: 12, padding: "4px 4px 4px 10px" });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
 export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });
