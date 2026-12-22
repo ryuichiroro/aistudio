@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRng } from "@kit/rng";
+import { readFileSync } from "node:fs";
 import { computeFov } from "@kit/fov";
-import * as reference from "./reference.js";
 
 /**
  * 図から見通し判定を作る。# 見通せない、それ以外は見通せる、@ は視点。範囲外は見通せない。
@@ -87,14 +86,33 @@ test("不正な半径は RangeError", () => {
   assert.throws(() => computeFov(origin, Infinity, isTransparent), RangeError);
 });
 
-test("速くする前の実装（reference.js）と、並び順まで完全に同じ", () => {
-  const rng = createRng(11);
-  for (let n = 0; n < 500; n++) {
-    const size = rng.int(3, 30);
-    const open = Array.from({ length: size * size }, () => !rng.chance(0.25));
-    const see = (/** @type {{x:number,y:number}} */ p) => p.x >= 0 && p.y >= 0 && p.x < size && p.y < size && open[p.y * size + p.x];
-    const origin = { x: rng.int(0, size - 1), y: rng.int(0, size - 1) };
-    const radius = rng.float() * 20;
-    assert.deepEqual(computeFov(origin, radius, see), reference.computeFov(origin, radius, see));
+/**
+ * golden.json は、2026-12-22 に書き直す前の computeFov の結果（ゲームのダンジョン 240 と、ばらばらに壁を置いたマップ 120）。
+ * open と cells はビットの並び（行優先、base64）。cells は視点を中心にした (2r+1)² の範囲、calls は isTransparent を呼んだ回数。
+ * @type {{ maps: { kind: string, seed: number, w: number, h: number, open: string, views: { x: number, y: number, radius: number, count: number, calls: number, cells: string }[] }[] }}
+ */
+const golden = JSON.parse(readFileSync(new URL("./golden.json", import.meta.url), "utf8"));
+
+/** @param {Buffer} bits @param {number} i */
+const bit = (bits, i) => ((bits[i >> 3] >> (i & 7)) & 1) === 1;
+
+test("書き直す前の結果と、360 マップの全視点で見えるマスが完全に同じ。見通しを調べる回数も増えない", () => {
+  assert.ok(new Set(golden.maps.map((m) => `${m.kind}${m.seed}`)).size >= 200);
+  let calls = 0, before = 0;
+  for (const { kind, seed, w, h, open, views } of golden.maps) {
+    const map = Buffer.from(open, "base64");
+    for (const view of views) {
+      const got = computeFov(view, view.radius, (p) => {
+        calls++;
+        return p.x >= 0 && p.y >= 0 && p.x < w && p.y < h && bit(map, p.y * w + p.x);
+      });
+      const want = Buffer.from(view.cells, "base64"), r = Math.floor(view.radius), side = r * 2 + 1;
+      const label = `${kind} ${seed} (${view.x},${view.y}) 半径 ${view.radius}`;
+      assert.equal(got.length, view.count, label);
+      assert.equal(keys(got).size, view.count, `重複なし ${label}`);
+      assert.ok(got.every((p) => bit(want, (p.y - view.y + r) * side + p.x - view.x + r)), label);
+      before += view.calls;
+    }
   }
+  assert.ok(calls <= before, `isTransparent の呼び出し ${before} → ${calls}`);
 });

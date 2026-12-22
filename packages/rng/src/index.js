@@ -1,4 +1,6 @@
 // シード付き乱数（mulberry32）。状態は 32bit 符号なし整数 1 つで、取得・復元できる。
+// mulberry32 は Tommy Ettinger 作（2017）、CC0 1.0（パブリックドメイン）。
+// 出典: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
 
 /**
  * @typedef {object} Rng

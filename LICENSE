@@ -12,7 +12,7 @@ redistributed or sold without prior written permission from the copyright holder
 他者の素材 / Third-party materials
 ------------------------------------------------------------
 
-フォントなど他者が権利を持つ素材には、上の条件ではなく、それぞれの元のライセンスが
+フォントやアルゴリズムなど他者が作った素材には、上の条件ではなく、それぞれの元のライセンスが
 適用されます。
 
 Third-party materials are not covered by the terms above. They remain under their
@@ -27,3 +27,9 @@ original licenses.
   Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)
   SIL Open Font License, Version 1.1
   apps/games/roguelike/fonts/OFL-DotGothic16.txt
+
+- mulberry32（乱数のアルゴリズム / random number generator）
+  Written in 2017 by Tommy Ettinger
+  CC0 1.0 Universal (Public Domain Dedication)
+  https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  packages/rng/src/index.js

@@ -31,6 +31,7 @@
 | `docs/history/` | 経緯。フェーズごとの計測と変更の一覧。今の仕様の根拠にはしない |
 | `docs/ROADMAP.md` | 予定と完了 |
 | `src/data/changelog.js` | 遊ぶ人向けの変更の知らせ |
+| `docs/ASSETS.md` | 素材の作り方・根拠・確認の状態 |
 | この文書の決定ログ | 作り方の判断と理由 |
 
 ## 共有の仕組み
@@ -291,3 +292,5 @@
 - 2026-12-22 roguelike: 大きな型定義は型だけのファイル（core/game-state.js・core/monster-type.js・ui/fx-types.js・ui/render-types.js）に分け、元のファイルから引けるままにする — 実行時に読み込まれないので、公開時のファイルが増えない。main.js の入力の振り分けは input/router.js に移した。
 - 2026-12-22 roguelike: DOC1 で GD の頭に索引を置き、章の並びと番号は変えない — コードと文書の「GD ○○ 章」がそのまま使える。索引の章・ファイルと文書のリンクは test/docs.test.js で見る。
 - 2026-12-22 workspace: REL1 で画面のバージョンは data の定数にし、package.json との一致をテストで見る — package.json は公開しないので、画面から読めない。LICENSE は公開用ビルドにも入れる。
+- 2026-12-22 workspace: REL2 で、公開版だけ中身を変えたいファイルは `X.public.js` を隣に置き、scripts/pages.js が `X.js` として載せる — ビルドなしのまま、読み込み切れも実行時の判定も作らずに開発用の素材を外すため。
+- 2026-12-22 fov: 参照元の記録がなかった視界計算を書き直し、返す順番は決めないことにした — 使う側はどこも集まりとして扱う。前の結果は test/golden.json に残し、処理の重さは見通しを調べる回数で比べる（時間で比べると機械によって揺れるため）。

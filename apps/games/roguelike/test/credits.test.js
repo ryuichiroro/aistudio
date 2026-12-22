@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildSite } from "../../../../scripts/pages.js";
-import { CREDITS_TEXT, FONT_CREDITS, VERSION } from "../src/data/credits.js";
+import { CODE_CREDITS, CREDITS_TEXT, FONT_CREDITS, VERSION } from "../src/data/credits.js";
 
 const read = (/** @type {string} */ path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const packages = ["../../../../package.json", "../package.json"];
@@ -30,6 +30,14 @@ test("同梱フォントはすべてクレジットと LICENSE に載り、著�
     assert.ok(text.includes(font.license), font.name);
     assert.ok(css.includes(`font-family: "${font.name}"`) && css.includes(font.file), font.name);
     for (const part of [font.name, font.copyright, font.license, font.licenseFile]) assert.ok(license.includes(part), `LICENSE: ${part}`);
+  }
+});
+
+test("他者のプログラムは、クレジットと LICENSE とコードのコメントに同じ出典が載る", () => {
+  const license = read("../../../../LICENSE");
+  for (const code of CODE_CREDITS) {
+    for (const part of [code.name, code.author, code.license, code.url, code.file]) assert.ok(license.includes(part), part);
+    assert.ok(read(`../../../../${code.file}`).includes(code.url), code.file);
   }
 });
 

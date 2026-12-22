@@ -7,6 +7,7 @@ import { THEMES } from "./data/themes/index.js";
 import { UNIQUE_MIDBOSSES } from "./data/midbosses.js";
 import { BOSS_CHOICES, VINNAGI_TRIAL } from "./data/bosses.js";
 import { LORD, LORDS } from "./data/lords.js";
+import { TRIAL_FORMS } from "./data/trial-art.js";
 import { monsterStats } from "./core/monster.js";
 import { changeVinnagiTerrain, raiseIce } from "./core/vinnagi-terrain.js";
 
@@ -29,7 +30,7 @@ export function readStart(search) {
   const theme = THEMES.find((t) => t.id === after("theme-")) ?? null;
   const midboss = UNIQUE_MIDBOSSES.find((u) => u.species === after("midboss-")) ?? null;
   const boss = BOSS_CHOICES.find((id) => id === after("boss-"));
-  const vinnagi = debug === "boss-vinnagi-rework" || debug === "boss-winragi";
+  const vinnagi = TRIAL_FORMS.length > 0 && (debug === "boss-vinnagi-rework" || debug === "boss-winragi"); // 公開版には絵がないので入れない
   const lord = LORDS.find((l) => l.species === after("lord-"));
   const nushi = debug === "nushi";
   const seed = Number.parseInt(params.get("seed") ?? "", 10);

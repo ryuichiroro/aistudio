@@ -15,6 +15,14 @@ export const FONT_CREDITS = Object.freeze([
   Object.freeze({ name: "DotGothic16", file: "dotgothic16.woff2", copyright: "Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)", license: OFL, licenseFile: "OFL-DotGothic16.txt" }),
 ]);
 
+/**
+ * 他者が作ったプログラム。file はリポジトリ直下からの場所。
+ * @type {readonly Readonly<{ name: string, author: string, license: string, url: string, file: string }>[]}
+ */
+export const CODE_CREDITS = Object.freeze([
+  Object.freeze({ name: "mulberry32", author: "Written in 2017 by Tommy Ettinger", license: "CC0 1.0 Universal (Public Domain Dedication)", url: "https://gist.github.com/tommyettinger/46a874533244883189143505d203312c", file: "packages/rng/src/index.js" }),
+]);
+
 /** フォントとライセンス文書の置き場所（index.html から） */
 export const FONT_DIR = "./fonts/";
 
@@ -30,5 +38,8 @@ export const CREDITS_TEXT = Object.freeze({
   terms: "無断での利用・再配布を禁じます。",
   fonts: "使用フォント",
   fontNote: "タイトルロゴに使う文字だけを抜き出して同梱しています。",
+  code: "使用プログラム",
+  codeNote: "乱数の計算に使っています。",
+  source: "出典（別のタブで開く）",
   fullLicense: "ライセンス全文（別のタブで開く）",
 });

@@ -17,5 +17,5 @@ const next = { ...state, rngState: rng.getState() };
 ```
 
 ## メモ
-- アルゴリズムは mulberry32。状態は 32bit 符号なし整数 1 つなので JSON にそのまま入る
+- アルゴリズムは mulberry32（Tommy Ettinger 作、CC0 1.0。出典は src/index.js）。状態は 32bit 符号なし整数 1 つなので JSON にそのまま入る
 - `Math.random` は使わない。純粋なロジックからも呼べる

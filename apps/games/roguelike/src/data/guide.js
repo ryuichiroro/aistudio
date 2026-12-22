@@ -2,6 +2,7 @@
 import { SAVE_KEYS } from "./save-keys.js";
 import { EAT_ALLY, FLOORS, RECRUIT } from "./rules.js";
 import { FUSE } from "./fuse.js";
+import { NUSHI_GEAR } from "./nushi-gear.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /** 見たかどうかの保存先（初回だけ自動で開く） */
@@ -14,7 +15,7 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
   {
     title: "目的",
     items: [
-      ["めざすもの", `${FLOORS.last}F にいる大ボスを倒せばクリア。倒れると最初からやり直し`],
+      ["めざすもの", `${FLOORS.last}F にいる大ボスを倒せばクリア。倒れても、道しるべに触れていれば 1 回だけそこからやり直せる`],
       ["階段", "その階の中ボスを倒すまで封印されている。倒すと降りられる"],
       ["育てる", "敵を倒すと自分も仲間も強くなる。急いで降りず、仲間と Lv を上げてから進もう"],
       ["操作ヒント", "1 階では、今の状況に合うヒントが盤面の下に一度ずつ出る。設定{（O）}で OFF にできる"],
@@ -40,7 +41,7 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
       ["大物", RETURNED_ALLY_TEXT.guideBoss],
       [RETURNED_ALLY_TEXT.guideTitle, RETURNED_ALLY_TEXT.guideReturned],
       ["特別な仲間", "色違い・ぬし・中ボスは、仲間になると同じ Lv のふつうの仲間より HP・攻撃・防御が高い。とくに HP が多く、倒れにくい"],
-      ["ぬし", "とても強いが、倒すと必ず「ぬしの装備」を落とす。系統ごとに 1 つずつ、8 種類ある"],
+      ["ぬし", `とても強いが、倒すと必ず「ぬしの装備」を落とす。系統ごとに 1 つずつ、${Object.keys(NUSHI_GEAR).length} 種類ある`],
       ["強さ", "同じ種族でも個体ごとに素質が違い、SS〜D のランクで分かる。金色のオーラは S ランク以上のしるし。SS は個体値がすべて最大で、金色の炎と足元の金の輪をまとう"],
       ["作戦", "カードの右のボタンで切り替える。「戦う」「ついて」「自由」"],
       ["逃げる", "敵から離れ始めると、仲間も戦いをやめてついてくる"],

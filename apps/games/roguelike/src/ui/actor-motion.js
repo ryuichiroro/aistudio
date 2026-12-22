@@ -2,7 +2,7 @@ import { delta } from "@kit/grid";
 import { actorClips, actorFrame, CLIP_TIMING, WALK_MS } from "../data/actor-animation.js";
 import { NUSHI_PAD } from "../data/nushi-look.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
-import { VINNAGI_FORMS, VINNAGI_PALETTE } from "../data/sprites/vinnagi-trial.js";
+import { TRIAL_FORMS, TRIAL_PALETTE } from "../data/trial-art.js";
 import { heroImage, nextMotion } from "./hero.js";
 import { monsterLook } from "./nushi-look.js";
 
@@ -27,12 +27,12 @@ function cardinal(step) {
  * @param {{ species: string, shiny?: boolean, nushi?: boolean, vinnagiForm?: number }} unit @param {Dir} [facing]
  * @returns {Animation} */
 export function monsterAnimation(unit, facing = "s") {
-  const trial = unit.vinnagiForm === undefined ? undefined : VINNAGI_FORMS[unit.vinnagiForm];
+  const trial = unit.vinnagiForm === undefined ? undefined : TRIAL_FORMS[unit.vinnagiForm];
   if (trial) {
     const key = `vinnagi-trial/${unit.vinnagiForm}`;
     let animation = monsters.get(key);
     if (!animation) {
-      animation = { clips: actorClips({ idle: [{ rows: trial }] }), palette: VINNAGI_PALETTE, padded: false };
+      animation = { clips: actorClips({ idle: [{ rows: trial }] }), palette: TRIAL_PALETTE, padded: false };
       monsters.set(key, animation);
     }
     return animation;
