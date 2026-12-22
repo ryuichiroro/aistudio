@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { skillChoices, skillArea, skillConfirms, skillOpening, skillReach, hasArea } from "../src/core/skill-choice.js";
+import { skillChoices, skillArea, skillConfirms, skillOpening, skillReach, skillSign, hasArea } from "../src/core/skill-choice.js";
 import { directionToward } from "../src/core/command.js";
 import { reduce } from "../src/core/reduce.js";
 import { createCommands } from "../src/input/commands.js";
@@ -141,4 +141,27 @@ test("周りに当たる技は、範囲を見てから、もう一度選ぶか�
   assert.deepEqual([view.skillAim, sent.length], [0, 2]);
   input({ type: "close" });
   assert.equal(view.skillAim, null);
+});
+
+test("技の印: 今すぐ使えて、見えている敵に当たる技だけに付く。ねらい目と重なれば、ねらい目だけ（GD 154 章）", () => {
+  const signs = (/** @type {import("../src/core/reduce.js").GameState} */ s) => s.player.skills.map((_, i) => skillSign(s, i));
+  const make = (/** @type {string} */ row) => {
+    const s = fromAscii(["########", row, "########"], { rooms: room(6, 1) });
+    s.player.skills = slots(["rockbreak", "whirl", "frostlance", "soothe", "shell", "beckon"]);
+    return s;
+  };
+  assert.deepEqual(signs(make("#@m....#")), ["hit", "hit", "hit", null, null, null], "回復・強化・呼び寄せには付かない");
+  assert.deepEqual(signs(make("#@..m..#")), [null, null, "hit", null, null, null], "届く技だけ");
+  assert.deepEqual(signs(make("#@.....#")), Array(6).fill(null), "敵がいない");
+  const waiting = make("#@m....#");
+  for (const k of waiting.player.skills) k.cd = 1;
+  assert.deepEqual(signs(waiting), Array(6).fill(null), "待ちターン中");
+  for (const hide of [{ disguised: true }, { under: 1 }]) {
+    const s = make("#@m....#");
+    Object.assign(s.monsters[0], hide);
+    assert.deepEqual(signs(s), Array(6).fill(null), JSON.stringify(hide));
+  }
+  const bound = make("#@m....#");
+  bound.monsters[0].ail.bind = 2;
+  assert.deepEqual(signs(bound).slice(0, 3), ["hit", "hit", "prey"]);
 });

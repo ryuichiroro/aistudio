@@ -1,6 +1,6 @@
 import { createStore } from "@kit/storage";
 import { DIRECTIONS } from "@kit/grid";
-import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIPS, TIP_RULES, TIP_URGENCY } from "../data/tips.js";
+import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, SETTING_TIPS, TIPS, TIP_RULES, TIP_URGENCY } from "../data/tips.js";
 import { HP_DANGER_RATIO } from "../data/view.js";
 import { heroSight } from "../core/vision.js";
 import { canReach } from "../core/body.js";
@@ -13,10 +13,11 @@ import { stairsSealed } from "../core/units.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {keyof typeof TIPS} Tip */
+/** @typedef {Tip | keyof typeof SETTING_TIPS} SeenTip 見たことを覚える案内 */
 /** @typedef {import("../ui/render.js").ViewState} View */
 
 /** 未表示で、今の状況に合う案内を一つ選ぶ。隠れた敵は知らせない。道しるべと階段は、通り過ぎたあとでも見つけていれば案内する。
- * @param {GameState} s @param {readonly Tip[]} seen @returns {Tip | null} */
+ * @param {GameState} s @param {readonly SeenTip[]} seen @returns {Tip | null} */
 function nextTip(s, seen) {
   const guard = !seen.includes("guard") && s.allies.some((a) => a.warned) ? "guard" : null;
   const support = !seen.includes("support") && s.allies.length > 0 ? "support" : null;
@@ -36,38 +37,52 @@ function nextTip(s, seen) {
 }
 
 /** 1 階のヒントの表示期間と既読を管理する。画面の開閉だけでは次の案内に進まない。
+ * 返す関数の bumped は、「ぶつかると攻撃」が OFF で敵の方へ動こうとしたときに呼ぶ。初めてなら案内を出す（描き直しが要れば true）。
  * @param {Pick<Storage, "getItem" | "setItem">} [storage] @param {() => number} [now] ミリ秒の時計 */
 export function createTips(storage, now = () => performance.now()) {
   const store = createStore({
-    key: TIP_RULES.key, version: TIP_RULES.version, defaults: /** @type {Tip[]} */ ([]), storage,
-    validate: /** @returns {v is Tip[]} */ (/** @type {unknown} */ v) => Array.isArray(v) && v.every(k => typeof k === "string" && Object.hasOwn(TIPS, k)),
+    key: TIP_RULES.key, version: TIP_RULES.version, defaults: /** @type {SeenTip[]} */ ([]), storage,
+    validate: /** @returns {v is SeenTip[]} */ (/** @type {unknown} */ v) => Array.isArray(v) && v.every(k => typeof k === "string" && (Object.hasOwn(TIPS, k) || Object.hasOwn(SETTING_TIPS, k))),
   });
   const seen = store.load();
-  const total = Object.keys(TIPS).length;
-  /** @type {{ seed: number, turn: number, at: number, id: Tip } | null} */
+  /** @type {{ seed: number, turn: number, at: number, id: SeenTip } | null} */
   let active = null;
+  /** @param {GameState} s @param {SeenTip} id */
+  const start = (s, id) => {
+    active = { id, seed: s.seed, turn: s.turn, at: now() };
+    seen.push(id);
+    store.save(seen);
+  };
   /** @param {GameState} s @param {View} v @param {boolean} enabled @param {boolean} [bump] 設定「ぶつかると攻撃」 @param {boolean} [auto] 設定「アイテムに乗ったとき」が「自動で拾う」か */
-  return function tip(s, v, enabled, bump = false, auto = false) {
+  const tip = (s, v, enabled, bump = false, auto = false) => {
     if (!enabled || !v.started || s.status !== "playing") {
       active = null;
       return null;
     }
-    if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.levelUp || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
+    if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
-    const text = (/** @type {Tip} */ id) => {
+    const text = (/** @type {SeenTip} */ id) => {
+      if (id === "bumpOff") return SETTING_TIPS[id];
+      if (id === "move" && v.phone && !v.showPad) return TIPS.move + MOVE_PAD_TIP;
       if (id === "attack" && bump) return ATTACK_BUMP_TIP[v.phone ? "touch" : "pc"];
       if (id === "move" && bump && !v.phone) return MOVE_BUMP_TIP;
       if (id === "item" && auto) return ITEM_AUTO_TIP;
       return (v.phone ? null : PC_TIPS[id]) ?? TIPS[id];
     };
     const showing = active && active.seed === s.seed && s.turn >= active.turn && (s.turn - active.turn < TIP_RULES.turns || now() - active.at < TIP_RULES.readMs) ? active : null;
-    const id = seen.length === total ? null : nextTip(s, seen);
+    const id = Object.keys(TIPS).every((k) => seen.includes(/** @type {Tip} */ (k))) ? null : nextTip(s, seen);
     if (showing && !(id && (TIP_URGENCY[id] ?? 0) > (TIP_URGENCY[showing.id] ?? 0))) return text(showing.id);
     if (!id) return null;
-    active = { id, seed: s.seed, turn: s.turn, at: now() };
-    seen.push(id);
-    store.save(seen);
+    start(s, id);
     return text(id);
   };
+  return Object.assign(tip, {
+    /** @param {GameState} s @param {boolean} enabled ヒントを出す設定か */
+    bumped(s, enabled) {
+      if (!enabled || seen.includes("bumpOff")) return false;
+      start(s, "bumpOff");
+      return true;
+    },
+  });
 }

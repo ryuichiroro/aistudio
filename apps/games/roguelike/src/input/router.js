@@ -29,6 +29,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @property {(index: number) => void} warp 道しるべへ飛ぶ
  * @property {() => boolean} closeCheer 見えている達成のバナーを 1 つ閉じる。閉じたら true
  * @property {() => boolean} closeNushi ぬしの知らせを閉じる
+ * @property {() => boolean} closeSign ぬしの気配の札を閉じる。出ていなければ false
  * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
  */
 
@@ -61,10 +62,6 @@ export function createInputRouter(ctx) {
       return;
     }
     if (view.achievementSummaryOpen) { if (input.type === "move" && screen.summaryMove(input.dir)) select("cursor"); return; } // 「名乗る」とトップへ戻るを選ぶ（GD 221 章）
-    if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
-      if (input.type === "confirm" || input.type === "close") { select("cancel"); view.levelUp = null; redraw(); }
-      return;
-    }
     if (view.help !== null) {
       const page = guideStep(view.help, input);
       if (page !== view.help) { select(page === null ? "cancel" : "cursor"); openGuide(page); }
@@ -162,7 +159,7 @@ export function createInputRouter(ctx) {
         if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
         if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
         if (view.inventoryOpen || view.alliesOpen || screen.menu.isOpen() || screen.popup.isOpen()) select("cancel");
-        else if (!walked && state.status === "playing") { if (!ctx.closeCheer()) pause.open(); return; } // 達成のバナーを閉じ、それもなければメニュー（歩いていたら止まるだけ）
+        else if (!walked && state.status === "playing") { if (!ctx.closeCheer() && !ctx.closeSign()) pause.open(); return; } // 達成のバナー、ぬしの気配の札の順に閉じ、どちらもなければメニュー（歩いていたら止まるだけ）
         closeMenus();
         view.inventoryOpen = view.alliesOpen = false;
         redraw();

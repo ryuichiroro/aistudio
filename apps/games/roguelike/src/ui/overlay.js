@@ -42,9 +42,9 @@ import { giveView } from "../input/give.js";
  *   | { type: "equipTo", target: "player" | number }
  *   | { type: "giveTo", target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("../core/equipment.js").EquipSlot }
- *   | { type: "allotPlan", plan: import("../core/allot.js").Allot } | { type: "allotApply" }
+ *   | { type: "allotPlan", plan: import("../core/allot.js").Allot } | { type: "allotApply" } | { type: "allotOpen" } | { type: "allotClose" }
  *   | { type: "askFuse" } | { type: "fusePick", id: number } | { type: "fusePlan", plan: import("../core/fuse.js").FusePlan } | { type: "fuseApply" }
- *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
+ *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる。allotOpen・allotClose はレベルアップの選択の中の、能力ポイントを振る欄
  */
 
 /** 取り消せない操作（お別れ・食べる・合成。ボタンを危険の見た目にする） @type {readonly UiCommand["type"][]} */

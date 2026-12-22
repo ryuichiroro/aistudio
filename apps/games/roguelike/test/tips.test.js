@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTips } from "../src/input/tips.js";
-import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
+import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, SETTING_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
 import { plainText } from "../src/ui/key-text.js";
 import { GUIDE_PAGES } from "../src/data/guide.js";
+import { bumpsFoe } from "../src/core/command.js";
 import { fromAscii } from "./helpers.js";
 
 function memory() {
@@ -15,7 +16,7 @@ function memory() {
   };
 }
 const playing = () => /** @type {import("../src/ui/render.js").ViewState} */ ({
-  started: true, help: null, aiming: null, skillAim: null, equipPick: null, phone: true,
+  started: true, help: null, aiming: null, skillAim: null, equipPick: null, phone: true, showPad: true,
 });
 const start = () => fromAscii(["#####", "#@..#", "#####"]);
 
@@ -158,4 +159,33 @@ test("援護の並び方は、仲間が初めて加わったときに 1 回だ�
   assert.equal(createTips(storage, () => 0)({ ...s, floor: 3 }, v, true), null, "2 回目は出ない");
   assert.equal(createTips(memory(), () => 0)({ ...s, floor: 3 }, v, true), TIPS.support);
   assert.ok(GUIDE_PAGES.some((p) => p.items.some(([title, text]) => title === "援護" && text.includes("一直線"))));
+});
+
+test("スマホで初めて移動のヒントを出すときだけ、8 方向のボタンの設定を伝える。もう出している人と PC には足さない", () => {
+  const storage = memory(), s = start(), v = { ...playing(), showPad: false };
+  assert.equal(createTips(storage)(s, v, true), TIPS.move + MOVE_PAD_TIP);
+  assert.equal(createTips(storage)(s, v, true), null, "1 回だけ");
+  assert.equal(createTips(memory())(s, { ...v, phone: false }, true), PC_TIPS.move);
+});
+
+test("「ぶつかると攻撃」が OFF で敵の方へ動いたときの案内は、どの階でも 1 回だけ。ヒントが OFF なら出さず、見たことにもしない", () => {
+  const storage = memory(), s = fromAscii(["#####", "#@m.#", "#####"]), v = playing();
+  s.floor = 3;
+  let clock = 0;
+  const tip = createTips(storage, () => clock);
+  assert.equal(tip.bumped(s, false), false);
+  assert.equal(tip(s, v, false), null);
+  assert.equal(tip.bumped(s, true), true);
+  assert.equal(tip(s, v, true), SETTING_TIPS.bumpOff);
+  s.turn += TIP_RULES.turns;
+  assert.equal(tip(s, v, true), SETTING_TIPS.bumpOff, "読む時間は残す");
+  clock += TIP_RULES.readMs;
+  assert.equal(tip(s, v, true), null);
+  assert.equal(tip.bumped(s, true), false);
+  const again = createTips(storage);
+  assert.equal(again.bumped(s, true), false, "開き直しても 2 回目は出ない");
+  assert.equal(again({ ...s, floor: 1 }, v, true), TIPS.attack, "ほかのヒントの既読は変わらない");
+  assert.deepEqual([bumpsFoe(s, "e"), bumpsFoe(s, "w")], [true, false]);
+  s.monsters[0].disguised = true;
+  assert.equal(bumpsFoe(s, "e"), false, "化けた敵がいることは知らせない");
 });

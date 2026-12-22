@@ -159,18 +159,18 @@ function setup(first) {
   const seen = /** @type {string[]} */ ([]), cheers = /** @type {string[]} */ ([]);
   const view = /** @type {any} */ ({
     started: true, naming: null, help: null, pause: null, levelUp: null, foot: null, aiming: null, skillAim: null, equipPick: null, sheet: null,
-    soundOpen: false, dexOpen: false, mapOpen: false, inventoryOpen: false, alliesOpen: false, turning: false, facing: "e", nushi: null,
+    soundOpen: false, dexOpen: false, mapOpen: false, inventoryOpen: false, alliesOpen: false, turning: false, facing: "e", nushi: null, nushiSign: null,
   });
   const dispatch = (/** @type {any} */ a) => { state = reduce(state, a); redraw(); };
   const redraw = () => { nushi.update(); view.cheerFirst = cheerFirst(state, cheer.pending()); };
-  const nushi = createNushiNotice({ state: () => state, view, overlayOpen: () => false, dispatch, onOpen: () => { seen.push(view.nushi.kind); }, guard: createOpenGuard(() => time) });
+  const nushi = createNushiNotice({ state: () => state, view, overlayOpen: () => false, dispatch, onOpen: () => { seen.push((view.nushi ?? view.nushiSign).kind); }, guard: createOpenGuard(() => time) });
   const cheer = createCheerControl({
     blocked: () => !cheerFirst(state, cheer.pending()) && (view.nushi !== null || state.allyPick != null), ended: () => false, wornMs: 1, wear: () => true, rest() {},
     show: (id) => { if (id) cheers.push(id); }, onDone: () => redraw(),
   });
   const closed = { isOpen: () => false, close() {} };
   const input = createInputRouter(/** @type {any} */ ({
-    state: () => state, view, select() {}, redraw, closeMenus() {}, clicks: { stop: () => false }, expeditions: closed, closeNushi: nushi.close, closeCheer: cheer.close,
+    state: () => state, view, select() {}, redraw, closeMenus() {}, clicks: { stop: () => false }, expeditions: closed, closeNushi: nushi.close, closeSign: nushi.closeSign, closeCheer: cheer.close,
     screen: { menu: closed, popup: closed, holding: () => false }, pause: { open() { view.pause = 0; }, input() { view.pause = null; redraw(); } }, dispatch,
     commands: { overlayOpen: () => false, learnInput: (/** @type {any} */ i) => dispatch(state.allyPick ? { type: "allyPick", index: i.index } : { type: "choose", index: i.index }) },
   }));
@@ -181,65 +181,94 @@ const ENTER = { type: "confirm" }, ESC = { type: "close" };
 
 test("時間がたっても消えず、移動や攻撃では閉じず state も変わらない。出た直後は閉じず、Enter・Esc・外を押すと閉じる", () => {
   for (const key of [ENTER, ESC]) {
-    const g = setup(scene());
+    const g = setup(near());
     const before = g.state();
     g.input(key);
     g.pass(OPEN_GUARD_MS - 1);
     g.input(key);
-    assert.equal(g.view.nushi?.kind, "sign", "出た直後の連打では閉じない");
+    assert.equal(g.view.nushi?.kind, "meet", "出た直後の連打では閉じない");
     g.pass(600000);
     for (const i of [{ type: "move", dir: "e" }, { type: "attack" }, { type: "wait" }, { type: "map" }, { type: "help" }, { type: "sound" }, { type: "dex" }, { type: "inventory" }, { type: "slot", index: 0 }]) g.input(i);
     assert.equal(g.state(), before);
-    assert.deepEqual([g.view.nushi?.kind, g.view.mapOpen, g.view.help], ["sign", false, null]);
+    assert.deepEqual([g.view.nushi?.kind, g.view.mapOpen, g.view.help], ["meet", false, null]);
     assert.equal(closesOutside(g.state(), g.view, { expeditions: false, registering: false, overlay: false }), true);
     g.input(key);
     assert.equal(g.view.nushi, null);
-    g.input({ type: "move", dir: "e" });
+    g.input({ type: "wait" });
     assert.equal(g.state().turn, before.turn + 1);
-    assert.deepEqual(g.seen, ["sign"]);
+    assert.deepEqual(g.seen, ["meet"]);
   }
 });
 
-test("続けて 2 つ出るときは、次の窓も出た直後は閉じない", () => {
+test("気配は操作を止めない札で出る。移動しても残り、Esc で閉じるまで消えない。出た直後は閉じず、メニューも開かない", () => {
+  const g = setup(scene());
+  assert.deepEqual([g.view.nushi, g.view.nushiSign?.kind, g.seen], [null, "sign", ["sign"]]);
+  g.input(ESC);
+  assert.deepEqual([g.view.nushiSign?.kind, g.view.pause], ["sign", null]);
+  g.pass(600000);
+  const turn = g.state().turn;
+  g.input({ type: "move", dir: "e" });
+  g.input({ type: "map" });
+  assert.deepEqual([g.state().turn, g.view.mapOpen, g.view.nushiSign, g.seen], [turn + 1, true, null, ["sign"]], "地図の下では隠れる");
+  g.input({ type: "map" });
+  assert.deepEqual([g.view.nushiSign?.kind, g.seen], ["sign", ["sign"]], "戻っても音は鳴らし直さない");
+  g.input(ESC);
+  assert.deepEqual([g.view.nushiSign, g.view.pause], [null, null]);
+  g.input(ESC);
+  assert.equal(g.view.pause, 0);
+});
+
+test("続けて 2 つ出るときは、次の知らせも出た直後は閉じない", () => {
   const s = near();
   s.monsters.push(...scene().monsters.slice(0, 1).map((m) => ({ ...m, id: 9 })));
   const g = setup(s);
   g.pass(1000);
   g.input(ENTER);
-  g.input(ENTER);
-  assert.deepEqual([g.seen, g.view.nushi?.kind], [["meet", "sign"], "sign"]);
+  g.input(ESC);
+  assert.deepEqual([g.seen, g.view.nushi, g.view.nushiSign?.kind], [["meet", "sign"], null, "sign"]);
 });
 
-test("遊び方・設定・図鑑・メニュー・地図・レベルアップ・足元・階段の確認が閉じてから出る", () => {
-  for (const [key, open, shut] of /** @type {[string, any, any][]} */ ([["help", 0, null], ["soundOpen", true, false], ["dexOpen", true, false], ["pause", 0, null], ["mapOpen", true, false], ["levelUp", {}, null], ["foot", {}, null]])) {
+test("遊び方・設定・図鑑・メニュー・地図・足元・階段の確認が閉じてから出る", () => {
+  for (const [key, open, shut] of /** @type {[string, any, any][]} */ ([["help", 0, null], ["soundOpen", true, false], ["dexOpen", true, false], ["pause", 0, null], ["mapOpen", true, false], ["foot", {}, null]])) {
     const s = scene();
     const g = setup({ ...s, monsters: [] });
     g.view[key] = open;
     Object.assign(g.state(), { monsters: s.monsters });
     g.redraw();
-    assert.equal(g.view.nushi, null, key);
+    assert.equal(g.view.nushiSign, null, key);
     g.view[key] = shut;
     g.redraw();
-    assert.deepEqual([g.view.nushi?.kind, g.seen], ["sign", ["sign"]], key);
+    assert.deepEqual([g.view.nushiSign?.kind, g.seen], ["sign", ["sign"]], key);
   }
   const g = setup({ ...scene(), stairsPrompt: true });
-  assert.equal(g.view.nushi, null);
+  assert.equal(g.view.nushiSign, null);
   g.input(ESC);
-  assert.equal(g.view.nushi?.kind, "sign");
+  assert.equal(g.view.nushiSign?.kind, "sign");
 });
 
-test("達成のバナーと重なると、窓が閉じるまでバナーが待ち、両方 1 回ずつ読める", () => {
-  const g = setup(scene());
+test("達成のバナーと重なると、対面の窓が閉じるまでバナーが待ち、両方 1 回ずつ読める", () => {
+  const g = setup(near());
   g.cheer.add(["a"]);
   g.redraw();
   g.pass(5000);
-  assert.deepEqual([g.seen, g.cheers], [["sign"], []]);
+  assert.deepEqual([g.seen, g.cheers], [["meet"], []]);
   g.input(ESC);
   g.pass(100);
   assert.deepEqual([g.view.nushi, g.cheers], [null, ["a"]]);
   g.input(ESC);
   g.pass(5000);
-  assert.deepEqual([g.cheer.pending(), g.view.pause, g.seen, g.cheers], [false, null, ["sign"], ["a"]]);
+  assert.deepEqual([g.cheer.pending(), g.view.pause, g.seen, g.cheers], [false, null, ["meet"], ["a"]]);
+});
+
+test("気配の札は達成のバナーと一緒に出て、Esc はバナー → 札 → メニューの順", () => {
+  const g = setup(scene());
+  g.cheer.add(["a"]);
+  g.pass(5000);
+  assert.deepEqual([g.cheers, g.view.nushiSign?.kind], [["a"], "sign"]);
+  g.input(ESC);
+  assert.deepEqual([g.cheer.pending(), g.view.nushiSign?.kind], [false, "sign"]);
+  g.input(ESC);
+  assert.deepEqual([g.view.nushiSign, g.view.pause], [null, null]);
 });
 
 test("クラスの解放と重なると、バナー → クラスの選択 → ぬしの知らせの順で、最後まで進める", () => {
@@ -251,13 +280,11 @@ test("クラスの解放と重なると、バナー → クラスの選択 → �
   g.cheer.add(["fullParty"]);
   g.redraw();
   g.pass(1000);
-  assert.deepEqual([g.view.cheerFirst, g.view.nushi, g.cheers], [true, null, ["fullParty"]]);
+  assert.deepEqual([g.view.cheerFirst, g.view.nushiSign, g.cheers], [true, null, ["fullParty"]]);
   g.input(ENTER);
-  assert.deepEqual([g.cheer.pending(), g.view.nushi, g.state().allyPick?.kind], [false, null, "class"]);
+  assert.deepEqual([g.cheer.pending(), g.view.nushiSign, g.state().allyPick?.kind], [false, null, "class"]);
   for (let i = 0; i < 3; i++) g.input({ type: "slot", index: i });
-  assert.deepEqual([g.state().allyPick ?? null, g.view.nushi?.kind], [null, "sign"]);
-  g.pass(1000);
-  g.input(ENTER);
+  assert.deepEqual([g.state().allyPick ?? null, g.view.nushiSign?.kind], [null, "sign"]);
   g.input({ type: "move", dir: "e" });
-  assert.deepEqual([g.view.nushi, g.state().turn], [null, s.turn + 1]);
+  assert.equal(g.state().turn, s.turn + 1, "札は操作を止めない");
 });

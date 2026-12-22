@@ -17,8 +17,14 @@ export const MOVE_BUMP_TIP = "おすすめ: 移動は WASD、ほかはクリッ�
 /** 設定「アイテムに乗ったとき」が「自動で拾う」のときの item（GD 219 章） */
 export const ITEM_AUTO_TIP = "床のアイテムは、乗ると自動で拾うよ。持ち物がいっぱいのときだけ、どうするか選べる。";
 
+/** スマホの move の後ろに足す文（GD 227 章）。8 方向のボタンをもう出していれば足さない */
+export const MOVE_PAD_TIP = "設定で 8 方向のボタンも出せる。";
+
+/** 設定で変えられることの案内（GD 227 章）。困った場面で、どの階でも 1 回だけ出す。bumpOff は「ぶつかると攻撃」が OFF で敵の方へ動いたとき */
+export const SETTING_TIPS = Object.freeze({ bumpOff: "移動では攻撃しない設定。設定の「ぶつかると攻撃」で変えられる" });
+
 /** 急ぐ案内の度合い（ないものは 0）。出ている案内より大きければ、待たずに切り替える @type {Readonly<Record<string, number>>} */
-export const TIP_URGENCY = Object.freeze({ attack: 2, corner: 2, guard: 2, support: 1 });
+export const TIP_URGENCY = Object.freeze({ bumpOff: 3, attack: 2, corner: 2, guard: 2, support: 1 });
 
 /** 案内の文。PC_TIPS にあるものは、指で操作する端末だけに出す */
 export const TIPS = Object.freeze({

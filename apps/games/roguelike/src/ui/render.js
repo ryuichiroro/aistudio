@@ -12,7 +12,6 @@ import { createStairsDialog } from "./stairs.js";
 import { createNushiDialog } from "./nushi-notice.js";
 import { createLearnDialog } from "./learn.js";
 import { createChoiceDialog } from "./level-choice.js";
-import { createLevelUpDialog } from "./level-up.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";
@@ -107,8 +106,7 @@ export function createRenderer(root, handlers) {
   const nushi = createNushiDialog(handlers.onCloseNushi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
-  const choice = createChoiceDialog({ onChoose: handlers.onChoose });
-  const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp, onUi: handlers.onUi });
+  const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi });
   const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });
@@ -137,7 +135,7 @@ export function createRenderer(root, handlers) {
   const titleWindow = createTitleWindow(() => handlers.onInput({ type: "close" }));
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, learn.element, choice.element, foot.element, levelUp.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
   titleWindow.register("name", nameEntry.element);
   titleWindow.register("help", help.element);
   titleWindow.register("dex", dex.element);
@@ -154,7 +152,7 @@ export function createRenderer(root, handlers) {
     const pane = titleWindowPane(view, handlers.expeditions.isOpen());
     const all = [
       at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
-      at("learn", learn.element, { soft: true }), at("choice", choice.element, { soft: true }), at("levelUp", levelUp.element), at("pause", pause.element, { under: view.pause !== null }),
+      at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
       at("screens", screens.element, { base: true }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
       at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame }),
     ];
@@ -274,20 +272,18 @@ export function createRenderer(root, handlers) {
       titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
-      const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
-      levelUp.update(view.levelUp, state);
-      const front = held ? null : currentChoice(state);
-      growth.update(state, held || front !== null || view.foot !== null);
+      const front = currentChoice(state);
+      growth.update(state, front !== null || view.foot !== null);
       offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       nushi.update(state, view.nushi ?? null, quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
       learn.update(state, view.cheerFirst || (front !== "learn" && front !== "allyPick"));
-      choice.update(state, front !== "choose");
+      choice.update(state, front !== "choose", view.levelUp, view.levelAllot);
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
-      foot.update(state, held || view.equipPick !== null ? null : view.foot);
+      foot.update(state, view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });

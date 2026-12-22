@@ -1,4 +1,4 @@
-// ぬしの知らせの窓（GD 225 章）: 気配（どこかにいる）と対面（絵・名前。ふつうのぬしは Lv、ぬし専用モンスターは危険度）。どこを押しても閉じる。描画のみ。
+// ぬしの知らせ（GD 225 章）: 対面の窓（絵・名前。ふつうのぬしは Lv、ぬし専用モンスターは危険度）と、気配（どこかにいる）の札。どこを押しても閉じる。描画のみ。
 import { dangerOf } from "../core/lords.js";
 import { monsterName } from "../core/monster.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
@@ -12,7 +12,7 @@ import { monsterPortrait } from "./monster-portrait.js";
 /** @typedef {import("../core/nushi-notice.js").NushiNotice} NushiNotice */
 /** monster は対面の相手（気配では null。ふつうのぬしの名前も出さない） @typedef {{ title: string, lines: string[], monster: import("../core/monster.js").Monster | null }} NoticeView */
 
-/** 窓に出す文 @param {GameState} state @param {NushiNotice} notice @returns {NoticeView} */
+/** 窓と札に出す文 @param {GameState} state @param {NushiNotice} notice @returns {NoticeView} */
 export function noticeView(state, { kind, ids }) {
   const foes = state.monsters.filter((m) => ids.includes(m.id));
   if (kind === "sign") {
@@ -26,7 +26,45 @@ export function noticeView(state, { kind, ids }) {
 }
 
 /**
- * 窓を作る。
+ * 気配の札を作る。操作は止めず、押すか Esc で閉じるまで残る。盤面の下の案内の上に積む。
+ * @param {() => void} onClose
+ * @returns {{ element: HTMLElement, update: (state: GameState, notice: NushiNotice | null) => void }}
+ */
+export function createNushiSign(onClose) {
+  const element = document.createElement("div");
+  element.dataset.bar = "nushiSign";
+  element.dataset.choiceSound = "none";
+  element.setAttribute("role", "status");
+  Object.assign(element.style, {
+    display: "none", alignItems: "center", gap: "8px", padding: "4px 4px 4px 8px", pointerEvents: "auto", cursor: "pointer", background: THEME.panel, borderLeft: `3px solid ${N.border}`, lineHeight: "1.35", fontSize: "0.92em",
+  });
+  element.addEventListener("click", (e) => { e.stopPropagation(); onClose(); }); // 「×」もここで受ける。下のマスは押さない
+  const text = document.createElement("div");
+  Object.assign(text.style, { flex: "1 1 0", minWidth: "0", overflowWrap: "anywhere" });
+  const close = createButton(T.signCloseMark, undefined, { sound: "none" });
+  close.setAttribute("aria-label", T.signClose);
+  Object.assign(close.style, { flex: "none", width: `${N.closePx}px`, minHeight: `${N.closePx}px`, padding: "0" });
+  element.append(text, close);
+  let shown = "";
+  return {
+    element,
+    update(state, notice) {
+      const key = notice ? `${notice.ids}` : "";
+      if (key === shown) return;
+      shown = key;
+      element.style.display = notice ? "flex" : "none";
+      if (!notice) return;
+      const view = noticeView(state, notice);
+      const title = document.createElement("div");
+      title.textContent = view.title;
+      Object.assign(title.style, { color: N.border, fontWeight: "bold" });
+      text.replaceChildren(title, view.lines.join("　"));
+    },
+  };
+}
+
+/**
+ * 対面の窓を作る。
  * @param {() => void} onClose
  * @returns {{ element: HTMLElement, update: (state: GameState, notice: NushiNotice | null, still: boolean) => void }} still は動かさない（動きを減らす設定）
  */

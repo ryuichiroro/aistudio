@@ -15,10 +15,10 @@ import { canSwap, canWear, footInBag } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
-/** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5） */
+/** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean, offerAuto?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5）、offerAuto は「これからは自動で拾う」を出すか */
 /**
- * 1 つの選択肢。use なら足元のアイテムをその場で使う（向きや相手を選ぶものはその画面へ。GD 156 章）。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。equip なら持ち物からと同じ、装備する相手を選ぶ画面を開く（GD 78 章）。
- * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, equip?: true, use?: true }} FootOption
+ * 1 つの選択肢。use なら足元のアイテムをその場で使う（向きや相手を選ぶものはその画面へ。GD 156 章）。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。equip なら持ち物からと同じ、装備する相手を選ぶ画面を開く（GD 78 章）。auto なら、その場で拾い、設定も「自動で拾う」に変える（GD 35.5）。
+ * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, equip?: true, use?: true, auto?: true }} FootOption
  */
 
 /**
@@ -44,10 +44,11 @@ export function asksRest(prev, next) {
  * 開くときの足元の画面。加護の残った道しるべの上なら加護が先。
  * @param {GameState} state
  * @param {boolean} [asked] 乗った直後の確認か
+ * @param {import("../ui/control-settings.js").ItemStep} [itemStep] 設定「アイテムに乗ったとき」。もう自動なら、自動で拾う案内を出さない
  * @returns {FootView}
  */
-export function openingFoot(state, asked = false) {
-  const foot = /** @type {FootView} */ ({ step: canRest(state) ? "rest" : "menu", cursor: 0, ...(asked ? { asked } : {}) });
+export function openingFoot(state, asked = false, itemStep = "auto") {
+  const foot = /** @type {FootView} */ ({ step: canRest(state) ? "rest" : "menu", cursor: 0, ...(asked ? { asked } : {}), ...(asked && itemStep !== "auto" ? { offerAuto: true } : {}) });
   return foot.step === "rest" ? { ...foot, cursor: footOptions(state, foot).findIndex((o) => !o.disabled) } : foot;
 }
 
@@ -109,7 +110,7 @@ export function footTitle(state, foot) {
 
 /**
  * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
- * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない。
+ * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない / これからは自動で拾う（offerAuto で、いっぱいでないとき）。
  * 足元が装備品なら、どちらも 2 番目に 装備する（持ち物がいっぱいでも選べる）が入る（相手を選ぶ画面へ）。
  * rest は みんなの HP を回復 / 仲間をよみがえらせる / （アイテムもあれば）足元のアイテム / あとで。revive は倒れた仲間（新しい順）→ 戻る。
  * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。
@@ -140,6 +141,7 @@ export function footOptions(state, foot) {
       ...use,
       ...wear,
       { label: PLAY_TEXT.askLeave, disabled: false, close: true },
+      ...(foot.offerAuto && !full ? [/** @type {FootOption} */ ({ label: PLAY_TEXT.askAuto, disabled: false, auto: true, action: { type: "pickup", free: true } })] : []),
     ];
   }
   return [

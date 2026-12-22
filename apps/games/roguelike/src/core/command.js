@@ -54,6 +54,18 @@ export function cornerFoe(state, dir) {
 }
 
 /**
+ * dir へ動くと、見えている敵にぶつかるか（化けた敵や土の中の敵がいることは知らせない）。
+ * @param {GameState} state
+ * @param {Dir} dir
+ * @returns {boolean}
+ */
+export function bumpsFoe(state, dir) {
+  const to = step(state.player, dir);
+  const m = canStep(state.map, state.player, to) ? visibleMonsterAt(state, to) : null;
+  return m !== null && aimable(m);
+}
+
+/**
  * 調べた結果（GD 6.2・6.3・16 章）。ランクは個体値の合計から。name は色違いなら印つき。スキルは名前・説明・残りのクールタイム。
  * @param {Monster} m
  * @returns {{ name: string, level: number, rank: string, shiny: boolean, skills: { name: string, desc: string, cd: number }[] }}

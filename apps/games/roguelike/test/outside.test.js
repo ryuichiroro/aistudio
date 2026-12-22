@@ -10,7 +10,7 @@ const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {an
 
 test("枠の外: 閉じても元に戻るだけの画面は閉じる。何も開いていなければ何もしない", () => {
   assert.equal(closes(), false);
-  for (const view of [{ dexOpen: true }, { soundOpen: true }, { pause: 0 }, { help: 0 }, { levelUp: {} }, { naming: "rename" }, { foot: {} }]) assert.equal(closes({}, view), true, JSON.stringify(view));
+  for (const view of [{ dexOpen: true }, { soundOpen: true }, { pause: 0 }, { help: 0 }, { naming: "rename" }, { foot: {} }]) assert.equal(closes({}, view), true, JSON.stringify(view));
   assert.equal(closes({}, {}, { overlay: true }), true);
   assert.equal(closes({ stairsPrompt: true }), true);
   for (const view of [{ dexOpen: true }, { soundOpen: true }, { help: 0 }]) assert.equal(closes({}, { ...view, started: false }), true, "タイトルでも");
@@ -24,7 +24,7 @@ test("枠の外: 断ったことになる画面は閉じない。上に重ねた
   }
   assert.equal(closes({ offer: {} }, {}, { overlay: true }), true, "申し出の上の比較は、申し出に戻るだけ");
   for (const state of [{ bossOffer: {} }, { skillOffer: {} }, { allyPick: {} }]) assert.equal(closes(state, {}, { overlay: true }), false, "閉じる操作が返事に使われる");
-  assert.equal(closes({ bossOffer: {} }, { levelUp: {} }), false);
+  assert.equal(closes({ levelChoice: {} }, { levelUp: {}, levelAllot: {} }), false, "能力の変化と選択は 1 枚なので、外を押しても閉じない");
 });
 
 test("枠の外: クリア後に連れて帰る仲間を選ぶ画面は閉じない", () => {

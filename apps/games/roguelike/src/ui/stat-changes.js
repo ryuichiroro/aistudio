@@ -44,3 +44,17 @@ export function createStatChanges(changes) {
   el.append(...changes.flatMap(statRow));
   return el;
 }
+
+/**
+ * 表を 2 つに分けて横に並べる。入らない幅では下へ折り返す。
+ * @param {readonly StatChange[]} changes
+ * @returns {HTMLElement}
+ */
+export function createStatPair(changes) {
+  const el = document.createElement("div");
+  el.dataset.stats = "";
+  Object.assign(el.style, { display: "flex", flexWrap: "wrap", alignItems: "flex-start", columnGap: "12px", rowGap: "2px" });
+  const half = Math.ceil(changes.length / 2);
+  el.append(createStatChanges(changes.slice(0, half)), createStatChanges(changes.slice(half)));
+  return el;
+}
