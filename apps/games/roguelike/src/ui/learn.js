@@ -13,6 +13,7 @@ import { recommendedClass } from "../core/ally-class.js";
 import { unlockStep } from "../core/class-lock.js";
 import { allyPower } from "../core/effective.js";
 import { createMonsterCard } from "./monster-card.js";
+import { createStatChanges } from "./stat-changes.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -102,6 +103,16 @@ export function card(title, lines, tag) {
   return el;
 }
 
+/** クラス 1 つの枠: 説明と、選ぶ前と後の能力 @param {number} i @param {typeof CLASSES[number]} c @param {import("../core/monster.js").Ally | undefined} ally */
+function classCard(i, c, ally) {
+  const el = card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc], "button");
+  if (!ally) return el;
+  const stats = createStatChanges(CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id })));
+  Object.assign(stats.style, { fontSize: "0.85em", marginTop: "4px" });
+  el.append(stats);
+  return el;
+}
+
 /**
  * カードを「おすすめ」にする（GD 181 章）: 枠を強調色にし、右上に札を少しはみ出して付ける。点滅は index.html の .recommend-badge。
  * @param {HTMLElement} el
@@ -134,7 +145,7 @@ export function pickRows(state, pick, onPick, tooltip) {
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "6px" });
   const options = pick.kind === "class"
-    ? CLASSES.map((c, i) => card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc, ...(ally ? [CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id }))] : [])], "button")) // 今の Lv までの伸びにも効く（GD 157 章）
+    ? CLASSES.map((c, i) => classCard(i, c, ally)) // 今の Lv までの伸びにも効く（GD 157 章）
     : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
   options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
   const best = pick.kind === "class" && ally ? recommendedClass(ally.species, CLASSES.map((c) => c.id)) : null;

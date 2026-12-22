@@ -16,6 +16,8 @@ import { LORD, LORDS, LORD_TEXT } from "../src/data/lords.js";
 import { NUSHI_GEAR } from "../src/data/nushi-gear.js";
 import { TILE } from "../src/data/dungeon.js";
 import { monsterLook } from "../src/ui/nushi-look.js";
+import { cellNames } from "../src/ui/cell-names.js";
+import { emptyDex, updateDex } from "../src/core/dex.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -62,7 +64,7 @@ test("まれに住みつき、住みかを通らずに階段へ行ける。広�
     const stairs = { x: at % s.map.width, y: Math.floor(at / s.map.width) };
     assert.ok(findPath(s.player, stairs, { canPass: (a, b) => canStep(s.map, a, b) && !inside(b) }), `seed ${seed}`);
     assert.ok(sizeOf(m) === 2 && m.still && inside(m));
-    assert.ok(s.log.includes(LORD_TEXT.arrive(monsterName(m))));
+    assert.ok(s.log.includes(LORD_TEXT.arrive));
   }
   assert.ok(found > 10 && found < 50, `${found}/900`);
   for (const floor of [1, 5]) for (let seed = 1; seed <= 20; seed++) assert.ok(!createGame(seed, { startFloor: floor }).monsters.some((m) => m.lair));
@@ -88,6 +90,26 @@ test("近づくと危険度の警告が 1 回出て、自動の移動が止ま�
   assert.equal(walkStop({ ...next, player: { ...next.player, x: next.player.x + 1 } }, next, { goal: { x: 0, y: 0 } }), "enemy");
   assert.ok(visibleEnemies(next).length >= 0);
   assert.ok(!reduce(next, { type: "wait" }).events.some((x) => x.kind === "danger"));
+});
+
+test("名前は、対面の窓を読むまでログ・警告・マスの名前・図鑑のどれにも出ない。読んだあとの警告には出る（GD 225 章）", () => {
+  for (const l of LORDS) {
+    const { name } = speciesById(l.species);
+    const start = createGame(3, { startFloor: 3, startLevel: 6, lord: l.species });
+    const near = reduce({ ...start, monsters: start.monsters.filter((m) => m.lair) }, { type: "wait" });
+    assert.ok(near.log.includes(LORD_TEXT.warn("何者か", dangerOf(near, lord(near)).stars)), l.species);
+    const met = duel(l.species);
+    const woke = rest(met); // 目覚めの台詞は、窓を読むより先に出る
+    assert.ok(woke.log.some((t) => t === LORD_TEXT.line("何者か", l.line)));
+    assert.ok(cellNames(woke, lord(woke)).includes("何者か"));
+    for (const s of [start, near, woke]) assert.ok(!JSON.stringify([s.log, s.events]).includes(name), l.species);
+    assert.equal(updateDex(emptyDex(), met, woke).species[l.species], undefined);
+    const told = reduce(woke, { type: "nushiTold" });
+    assert.equal(monsterName(lord(told)), name);
+    assert.equal(updateDex(emptyDex(), woke, told).species[l.species].seen.nushi, 1);
+    const again = reduce({ ...near, monsters: near.monsters.map((m) => ({ ...m, told: /** @type {const} */ ("met"), warned: false })) }, { type: "wait" });
+    assert.ok(again.log.includes(LORD_TEXT.warn(name, dangerOf(again, lord(again)).stars)));
+  }
 });
 
 test("入ると目覚め、予告したマスだけに当たる。どの型にもよけられるマスがある", () => {

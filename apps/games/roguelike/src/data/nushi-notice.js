@@ -8,8 +8,8 @@ export const NUSHI_NOTICE_TEXT = Object.freeze({
   sign: "ただならぬ気配……",
   /** @param {number} n ぬしの数（ぬし専用モンスターも数える） */
   here: (n) => (n === 1 ? "この階に、ぬしがいる。地図の印が居場所" : `この階に、ぬしが ${n} 体いる。地図の印が居場所`),
-  /** ぬし専用モンスター @param {string} name */
-  lair: (name) => `この階には${name}が棲んでいる。住みかは地図の印の場所`,
+  /** ぬし専用モンスター（名前は対面まで伏せる） */
+  lair: "この階の奥に、とてつもなく強いものが棲んでいる。住みかは地図の印の場所",
   meet: "ぬしが現れた！",
   /** @param {number} level */
   level: (level) => `Lv ${level}`,

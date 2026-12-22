@@ -69,7 +69,7 @@ test("途中セーブ: 振った数が残る。前のセーブは Lv の分を�
 test("レベルアップの画面に、もらったポイントが出る", () => {
   const stats = playerPower(at(1));
   const up = (/** @type {number} */ level) => ({ kind: /** @type {const} */ ("levelUp"), unit: /** @type {const} */ ("player"), level, before: stats, after: stats, learned: null });
-  assert.match(levelUpView([up(2), up(3)])?.rows.join() ?? "", /能力ポイント \+2/);
+  assert.match(levelUpView([up(2), up(3)])?.points ?? "", /能力ポイント \+2/);
 });
 
 test("レベルアップの選択を待っている間も振れて、選択はそのまま残る", () => {

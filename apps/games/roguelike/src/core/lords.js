@@ -61,7 +61,7 @@ export function placeLord(draft, forced) {
     m.hp = monsterStats(m).hp;
     draft.monsters.push(m);
     draft.nextId += 1;
-    pushLog(draft, LORD_TEXT.arrive(monsterName(m)));
+    pushLog(draft, LORD_TEXT.arrive);
     return;
   }
 }

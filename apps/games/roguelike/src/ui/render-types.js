@@ -8,7 +8,7 @@
  */
 /**
  * @typedef {object} Handlers
- * @property {(cell: import("@kit/grid").Point, left: number, top: number) => void} onBoardClick 盤面のマスと、root 内のクリック位置
+ * @property {(cell: import("@kit/grid").Point, left: number, top: number, touch: import("@kit/grid").Point | null) => void} onBoardClick 盤面のマスと、root 内のクリック位置。touch は指で押した位置（マス単位の小数。マウスなら null）
  * @property {import("./selection-sound.js").Select} onSelect 選択結果の通知
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ

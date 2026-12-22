@@ -5,6 +5,7 @@ import { visibleMonsterAt } from "../core/command.js";
 import { countAt } from "../core/bag.js";
 import { canDrop } from "../core/items.js";
 import { hasFoot } from "./foot.js";
+import { touchCell } from "./touch-cell.js";
 import { canReach } from "../core/body.js";
 import { isWalkable } from "../core/map.js";
 import { walkBlock, walkStep, walkStop } from "../core/walk.js";
@@ -111,9 +112,10 @@ export function createClicks(ctx) {
     walking: () => walk !== null,
     /**
      * 盤面のマスをクリックした（left・top は root 内の位置）。歩いている途中なら止めるだけ。
-     * @param {Point} cell @param {number} left @param {number} top
+     * 指で歩けない所を押したら、すぐ近くの歩けるマスを押したことにする（touch-cell.js）。
+     * @param {Point} cell @param {number} left @param {number} top @param {Point | null} [touch] 指で押した位置（マス単位の小数）。マウスなら null
      */
-    board(cell, left, top) {
+    board(cell, left, top, touch = null) {
       if (ctx.select && (ctx.screen.menu.isOpen() || ctx.screen.popup.isOpen())) ctx.select("cancel");
       ctx.screen.menu.close();
       ctx.screen.popup.close();
@@ -129,6 +131,7 @@ export function createClicks(ctx) {
         else ctx.select?.("blocked");
         return;
       }
+      if (touch) cell = touchCell(state, cell, touch);
       ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
         ctx.select?.("confirm");

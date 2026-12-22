@@ -78,7 +78,7 @@ function newEntry() {
 
 /**
  * 1 手の前後から図鑑を更新した新しい図鑑（dex は変えない。何も変わらなければ dex をそのまま返す）。
- * 見つけた: 主人公から見えている敵（化けている中ボスは正体を現してから）。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
+ * 見つけた: 主人公から見えている敵（化けている中ボスは正体を現してから、ぬし専用モンスターは対面の窓を読んでから）。倒した: そのターンの defeat の出来事。仲間にした: 増えた仲間（最高ランクも）。スキル: 敵か仲間が使った skill の出来事。
  * ボス: metTurn が付いたら「出会った」、倒して同じ種族の中ボス・大ボスがいなくなったら「倒した」（ターン数 = 倒したターン − metTurn）。
  * 手に入れた: 持っている・着けているアイテム（core/dex-items.js）。
  * 形態の変わる大ボスは、どの姿で出会っても倒しても全部の姿に同じ回数とターン数を付ける（GD 36.3。食い違っている前の版の記録は、多いほうの回数・短いほうのターン数に揃える）。
@@ -104,7 +104,7 @@ export function updateDex(dex, prev, next) {
   };
   const visible = new Set(partyView(next));
   for (const m of next.monsters) {
-    if (m.disguised || !inCells(visible, m, next.map.width)) continue;
+    if (m.disguised || (m.lair && m.told !== "met") || !inCells(visible, m, next.map.width)) continue;
     const f = formOf(m);
     if (!(current().species[m.species]?.seen[f] > 0)) entry(m.species).seen[f] = 1;
   }

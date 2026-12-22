@@ -39,8 +39,10 @@ export const PLAY_TEXT = Object.freeze({
   reviveOption: (name, level, rank) => `${name}　Lv ${level}　ランク ${rank}`,
   /** @param {number} from @param {number} to */
   levelTitle: (from, to) => `レベルアップ！　Lv ${from} → ${to}`,
-  /** @param {string} name @param {number} before @param {number} after */
-  statRow: (name, before, after) => `${name} ${before} → ${after}（+${after - before}）`,
+  /** 能力の変化の表（ui/stat-changes.js）の、前と後の間と、差 */
+  arrow: "→",
+  /** @param {number} n */
+  gain: (n) => (n > 0 ? `+${n}` : `−${-n}`),
   noGain: "能力は変わらなかった",
   ok: "閉じる{（Enter / Esc）}",
   /** @param {string} name @param {number} from @param {number} to */

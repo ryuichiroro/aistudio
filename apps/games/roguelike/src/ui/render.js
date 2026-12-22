@@ -162,12 +162,16 @@ export function createRenderer(root, handlers) {
   let last = null;
   /** スワイプの直後に来るクリックは無視する（スワイプを敵のクリックと取り違えない） */
   let swipedAt = -Infinity;
+  let pointer = "mouse"; // 最後に押した指の種類
+  board.element.addEventListener("pointerdown", (e) => { pointer = e.pointerType; });
   board.element.addEventListener("click", (e) => {
     if (!last) return;
     e.stopPropagation();
     if (performance.now() - swipedAt < TOUCH.swipeClickGuardMs) return;
     const at = pointIn(root, e.clientX, e.clientY);
-    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), at.x, at.y);
+    const cell = board.cellAt(e.clientX, e.clientY);
+    const r = board.cellRect(cell);
+    handlers.onBoardClick(cell, at.x, at.y, pointer === "touch" ? { x: cell.x + (e.clientX - r.left) / r.width, y: cell.y + (e.clientY - r.top) / r.height } : null);
   });
   /** @type {ViewState | null} */
   let lastView = null;

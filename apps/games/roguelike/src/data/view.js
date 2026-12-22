@@ -46,8 +46,8 @@ export const GEAR_MARK = Object.freeze({
   colors: Object.freeze({ weapon: COLOR.danger, armor: COLOR.accent, accessory: COLOR.text }),
 });
 
-/** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
-export const TOUCH = Object.freeze({ buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
+/** タッチ操作: 歩けない所を押したとき、近くの歩けるマスを探す距離（マス）、画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
+export const TOUCH = Object.freeze({ reach: 0.5, buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
 
 /** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
 export const OPEN_GUARD_MS = 300;

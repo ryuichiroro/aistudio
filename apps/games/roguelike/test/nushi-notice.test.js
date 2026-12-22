@@ -97,7 +97,7 @@ test("2 体以上なら、気配は 1 つにまとめて数を出し、対面は
   assert.deepEqual(ids, [1, 2]);
 });
 
-test("文言: ふつうのぬしの気配に名前は出ず、対面で二つ名と Lv が出る。ぬし専用モンスターは気配で名前、対面で危険度", () => {
+test("文言: ふつうのぬしの気配に名前は出ず、対面で二つ名と Lv が出る。ぬし専用モンスターは気配で名前を伏せ、対面で名前と危険度が出て、Lv は出ない", () => {
   const s = scene();
   const m = s.monsters[0];
   assert.ok(!JSON.stringify(noticeView(s, { kind: "sign", ids: [1] })).includes("モコリ"));
@@ -106,8 +106,12 @@ test("文言: ふつうのぬしの気配に名前は出ず、対面で二つ名
   const lord = g.monsters.find((x) => x.lair);
   assert.ok(lord);
   const sign = noticeView(g, { kind: "sign", ids: [lord.id] });
-  assert.deepEqual(sign.lines, [T.lair("獄焔竜バルグレア")]);
-  assert.match(noticeView(g, { kind: "meet", ids: [lord.id] }).lines.join(), /獄焔竜バルグレア.*危険度 ★/u);
+  assert.deepEqual(sign.lines, [T.lair]);
+  assert.ok(!JSON.stringify([sign, g.log]).includes("バルグレア"));
+  const { lines } = noticeView(g, { kind: "meet", ids: [lord.id] });
+  assert.equal(lines[0], "獄焔竜バルグレア");
+  assert.match(lines[1], /^危険度 ★/u);
+  assert.ok(lines.length === 3 && !lines.join().includes("Lv"));
 });
 
 test("姿を隠している個体と、仲間になったぬしでは出さない", () => {
