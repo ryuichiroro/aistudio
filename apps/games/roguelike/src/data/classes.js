@@ -164,6 +164,8 @@ export const CLASS_TEXT = Object.freeze({
   reviveTitle: (name) => `${name}がよみがえった。クラスを選び直してください`,
   /** @param {string} name */
   classTitle: (name) => `${name}が仲間になった。クラスを選んでください`,
+  /** クラスを選ぶ画面の説明（GD 220 章） */
+  about: "クラスとは: 仲間の戦い方を決める役割。能力の伸び方や、スキルを使ったあとの待ち時間が変わる。決めたあとは変えられない（倒れて復活したときは選び直す）",
   /** 解放した直後の選択の見出し（GD 220 章） */
   unlocked: "クラスが解放された！ 仲間の役割を選ぼう",
   /** @param {number} step @param {number} all @param {string} name */

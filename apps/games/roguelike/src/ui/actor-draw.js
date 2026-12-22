@@ -118,8 +118,7 @@ export function actorPainter(ctx, cell, timeMs, fx) {
         ctx.fill();
         ctx.restore();
       },
-      /** @param {boolean} front */
-      ring(front) { drawAllyRing(ctx, anchors.foot, body, scale * size, front); },
+      ring() { drawAllyRing(ctx, anchors.foot, body, scale, columns >= ACTOR_SHADOW.mediumArtSize ? "large" : "small"); },
     };
   }
 

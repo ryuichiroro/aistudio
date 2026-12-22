@@ -48,12 +48,9 @@ function characters(ctx, actors, frame, elapsed, appearance) {
   const fallen = painter.fallenActors();
   fallen("shadow");
   for (const { actor } of placed) actor.shadow();
+  for (const { actor, ally } of placed) if (ally) actor.ring();
   fallen("draw");
-  for (const { actor, ally } of placed) {
-    if (ally) actor.ring(false);
-    actor.draw();
-    if (ally) actor.ring(true);
-  }
+  for (const { actor } of placed) actor.draw();
 }
 
 /**
