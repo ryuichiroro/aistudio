@@ -5,3 +5,4 @@ dist/
 Thumbs.db
 _site/
 .balance/
+/docs/design-review/
