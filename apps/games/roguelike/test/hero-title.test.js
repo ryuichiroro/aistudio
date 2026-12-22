@@ -84,10 +84,10 @@ test("称号のある達成だけ、バナーと「今回獲得した実績」�
     assert.deepEqual(cheerRow(a.id)?.title, a.heroTitle ? { id: a.id, title: a.heroTitle } : undefined, a.id);
     assert.deepEqual(runAchievementSummary([a.id])?.[0].title, cheerRow(a.id)?.title);
   }
-  const { showMs, wornMs } = ACHIEVEMENT_CHEER, view = { blocked: false, ended: false };
-  let s = lastCheer(stepCheers(addCheers(NO_CHEER, ["a"]), view, 100, showMs), wornMs);
+  const { wornMs } = ACHIEVEMENT_CHEER, view = { blocked: false, ended: false };
+  let s = lastCheer(stepCheers(addCheers(NO_CHEER, ["a"]), view, 100), wornMs);
   assert.ok(cheerPending(s));
-  s = stepCheers(s, view, wornMs, showMs);
+  s = stepCheers(s, view, wornMs);
   assert.equal(cheerPending(s), false);
   assert.deepEqual(lastCheer(NO_CHEER, wornMs), NO_CHEER);
 });
