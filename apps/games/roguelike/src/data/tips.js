@@ -8,8 +8,14 @@ export const TIP_RULES = Object.freeze({
 /** 設定「ぶつかると攻撃」が ON のときの attack。touch は指で操作する端末 */
 export const ATTACK_BUMP_TIP = Object.freeze({
   touch: "隣の敵の方へ動くか、敵を押して「攻撃」を選ぶと攻撃できる。",
-  pc: "隣の敵の方へ動いても、敵をクリックして「攻撃」を選んでも攻撃できる。{F でも攻撃できる。}",
+  pc: "隣の敵には、その方向へ動くか、クリックで「攻撃」を選ぶと攻撃できる。{F でも攻撃できる。}",
 });
+
+/** 設定「ぶつかると攻撃」が ON のときの、PC の move（GD 219 章） */
+export const MOVE_BUMP_TIP = "おすすめ: 移動は WASD、ほかはクリック。斜めは Q・E・Z・C、その場で待つのはスペース。敵には移動で攻撃、クリックで技。";
+
+/** 設定「アイテムに乗ったとき」が「自動で拾う」のときの item（GD 219 章） */
+export const ITEM_AUTO_TIP = "床のアイテムは、乗ると自動で拾うよ。持ち物がいっぱいのときだけ、どうするか選べる。";
 
 /** 出ている案内を待たずに切り替えるもの（今すぐ要る案内） @type {readonly string[]} */
 export const URGENT_TIPS = Object.freeze(["attack", "corner", "guard"]);

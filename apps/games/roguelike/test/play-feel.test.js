@@ -116,6 +116,22 @@ test("アイテムに乗ったときの設定: 自動で拾う（pickup: true）
   assert.deepEqual([leave.inventory, leave.items.length, leave.turn], [[], 1, 1]);
 });
 
+test("「自動で拾う」は、持ち物がいっぱいで拾えなかったときだけ確認を出す。「拾わない」は出さない", () => {
+  const go = /** @type {const} */ ({ type: "move", dir: "e", pickup: true, bump: true });
+  const room = beside("bread"), picked = reduce(room, go);
+  assert.deepEqual([picked.inventory, asksFoot(room, picked, go, "auto")], [["bread"], false]);
+  assert.ok(picked.log.some((l) => l.includes("パン")), "拾った物はログに出る");
+  const full = beside("bread", new Array(INVENTORY_MAX).fill("herb")), on = reduce(full, go);
+  assert.deepEqual([on.items.length, on.inventory.includes("bread"), asksFoot(full, on, go, "auto")], [1, false, true]);
+  assert.equal(asksFoot(full, on, go, "leave"), false);
+});
+
+test("「ぶつかると攻撃」が ON でも、仲間のマスへの移動は入れ替わる", () => {
+  const s = fromAscii(["#####", "#@M.#", "#####"]);
+  const next = reduce(s, { type: "move", dir: "e", pickup: true, bump: true });
+  assert.deepEqual([next.player.x, next.allies[0].hp, next.turn], [2, s.allies[0].hp, 1]);
+});
+
 test("アイテムの確認は、仲間の申し出・スキルの入れ替え・階段の確認に答えるまで待つ", () => {
   const s = beside("bread");
   assert.ok(!awaitsAnswer(s));

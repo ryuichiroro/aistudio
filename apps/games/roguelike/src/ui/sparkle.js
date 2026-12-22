@@ -47,6 +47,7 @@ export function drawStars(ctx, stars, left, top, size, scale) {
     ctx.fillStyle = s.color;
     ctx.fillRect(x, y - s.size * scale, scale, (s.size * 2 + 1) * scale);
     ctx.fillRect(x - s.size * scale, y, (s.size * 2 + 1) * scale, scale);
+    if (s.size > 1) ctx.fillRect(x - scale, y - scale, scale * 3, scale * 3); // 中を太くして ✦ の形にする（地図の ＋ と取り違えない）
   }
   ctx.globalAlpha = 1;
 }

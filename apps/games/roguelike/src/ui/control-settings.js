@@ -2,6 +2,7 @@ import { QUALITY } from "../data/fx.js";
 // 操作の設定（GD 17.3・35.4・35.5）: 8 方向パッドを出すか、アイテムに乗ったときどうするか、ぶつかると攻撃するか、キーの表示（GD 37.1）。保存と読み込みだけ（DOM を使わない）。
 import { createStore } from "@kit/storage";
 import { KEY_HINTS } from "../data/panel.js";
+import { MOVED_KEYS, SAVE_KEYS } from "../data/save-keys.js";
 import { CONTROL_SETTINGS } from "../data/view.js";
 
 /** @typedef {"ask" | "auto" | "leave"} ItemStep アイテムに乗ったとき: 確認する / 自動で拾う / 拾わない */
@@ -42,6 +43,34 @@ export function createControlSettingsStore(storage) {
 export function loadControlSettings(store) {
   const { autoPickup, keyHints = CONTROL_SETTINGS.defaults.keyHints, ...saved } = store.load();
   return { ...CONTROL_SETTINGS.defaults, ...(autoPickup === false ? { itemStep: /** @type {const} */ ("leave") } : {}), ...saved, keyHints: keyHints === "auto" ? "never" : keyHints };
+}
+
+/**
+ * 遊んだ記録か操作の設定が残っているか（前の版の名前のキーも見る。音の設定だけなら、まだ遊んでいない）。保存先に触れなければ false。
+ * @param {Pick<Storage, "getItem">} [storage] 既定は localStorage
+ * @returns {boolean}
+ */
+export function hasPlayed(storage) {
+  try {
+    const from = storage ?? globalThis.localStorage;
+    return [...Object.values(SAVE_KEYS).filter((k) => k !== SAVE_KEYS.sound), ...Object.values(MOVED_KEYS)].some((k) => from.getItem(k) !== null);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 起動時の操作の設定（GD 219 章）。新しく始める人は今の初期設定にして、その場で保存する（次からは記録があるので、保存しないと前の動きに戻ってしまう）。
+ * ほかの保存を書く前に呼ぶ。
+ * @param {ReturnType<typeof createControlSettingsStore>} store
+ * @param {Pick<Storage, "getItem">} [storage] 既定は localStorage
+ * @returns {ControlSettings}
+ */
+export function startControlSettings(store, storage) {
+  if (hasPlayed(storage)) return loadControlSettings(store);
+  const settings = { ...CONTROL_SETTINGS.defaults, ...CONTROL_SETTINGS.fresh };
+  store.save(settings);
+  return settings;
 }
 
 /**

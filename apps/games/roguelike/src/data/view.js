@@ -55,8 +55,9 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 /** 仲間のカード: 絵の倍率と HP バーの高さ（px）、余白・カードの間・行の高さ・名前と数字の文字の大きさ、名前の幅の目安（これより狭くなるなら数字を次の行へ）、効果の札の余白（GD 106 章） */
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 3, padding: "2px 4px", gap: "3px", lineHeight: "1.25", fontSize: "0.85em", nameWidth: "5.5em", chipPadding: "0 3px" });
 
-/** 操作の設定の保存と標準: 1 階のヒント、8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: SAVE_KEYS.controls, version: 1, defaults: Object.freeze({ tips: true, showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
+/** 操作の設定の保存と標準（defaults は遊んだ記録のある人の足りない項目、fresh は新しく始める人だけに重ねる。GD 219 章）: 1 階のヒント、8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: SAVE_KEYS.controls, version: 1, defaults: Object.freeze({ tips: true, showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }),
+  fresh: Object.freeze({ itemStep: /** @type {"ask" | "auto" | "leave"} */ ("auto"), bumpAttack: true }) });
 
 /** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
 export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });

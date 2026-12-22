@@ -70,13 +70,15 @@ export function footNeedsAttention(state) {
 }
 
 /**
- * 1 手のあとに、乗ったアイテムの確認を出すか（GD 35.5）: 移動で別のマスに移り、そこにアイテムがあるとき。
+ * 1 手のあとに、乗ったアイテムの確認を出すか（GD 35.5）: 移動で別のマスに移り、そこにアイテムがあるとき。「自動で拾う」なら、持ち物がいっぱいで拾えなかったときだけ（GD 219 章）。
  * @param {GameState} prev
  * @param {GameState} next
  * @param {Action} action
+ * @param {import("../ui/control-settings.js").ItemStep} [itemStep] 設定「アイテムに乗ったとき」
  * @returns {boolean}
  */
-export function asksFoot(prev, next, action) {
+export function asksFoot(prev, next, action, itemStep = "ask") {
+  if (itemStep === "leave" || (itemStep === "auto" && !footNeedsAttention(next))) return false;
   return action.type === "move" && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
 }
 

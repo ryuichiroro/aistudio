@@ -41,8 +41,8 @@ export const GROUND = Object.freeze({
   shade: Object.freeze({ color: COLOR.void, alpha: 0.4, size: 2 }),
 });
 
-/** 盤面の入口の印: 両脇の柱と、まだ先がある入口だけに出す矢印（長さと太さはドット） */
-export const ENTRANCE_MARK = Object.freeze({ post: COLOR.text, postLength: 6, postWidth: 2, arrow: COLOR.cold, rim: COLOR.void, arrowSize: 7 });
+/** 盤面の入口の印（GD 219 章）: 両側の壁ぎわの線（line 太さ、foot 部屋の側で外へ折る長さ）と、まだ先がある入口だけに出す矢印（ドット） */
+export const ENTRANCE_MARK = Object.freeze({ line: 1, foot: 4, arrow: COLOR.cold, rim: COLOR.void, arrowSize: 7 });
 
 /** まだ先がある所の印（core/ways.js）: spacing 印どうしをこのマス数以上離す（地図の印の大きさ 2.2 マスが重ならない）、short 分かれ道のある通路は、この歩数までを同じ短い通路とみなす */
 export const WAYS = Object.freeze({ spacing: 3, short: 8 });

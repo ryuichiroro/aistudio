@@ -48,24 +48,27 @@ export function drawGround(ctx, state, x, y, cell, scale) {
 }
 
 /**
- * 見つけた入口の両脇に柱を、まだ先がある入口には進む向きの矢印を描く。
+ * 枠を出す入口の両側の壁ぎわに細い線を、まだ先がある入口には進む向きの矢印を描く。線は床に引いた印に見えるよう、部屋の側で外へ折る。
  * @param {CanvasRenderingContext2D} ctx
  * @param {GameState} state
  * @param {number} cell @param {number} scale drawGround と同じ
  */
 export function drawEntrances(ctx, state, cell, scale) {
-  const { post, postLength, postWidth, arrow, rim, arrowSize } = ENTRANCE_MARK;
-  for (const { cells, at, out, open, toward } of foundEntrances(state)) {
-    const across = out.x === 0;
-    const [w, h] = (across ? [postWidth, postLength] : [postLength, postWidth]).map((n) => n * scale);
-    const [first, last] = [cells[0], cells[cells.length - 1]];
-    const middle = (cell - postLength * scale) / 2;
-    for (const [c, end] of /** @type {const} */ ([[first, 0], [last, cell - postWidth * scale]])) {
-      const [left, top] = across ? [end, middle] : [middle, end];
-      ctx.fillStyle = rim;
-      ctx.fillRect(c.x * cell + left - scale, c.y * cell + top - scale, w + scale * 2, h + scale * 2);
-      ctx.fillStyle = post;
-      ctx.fillRect(c.x * cell + left, c.y * cell + top, w, h);
+  const { line, foot, arrow, rim, arrowSize } = ENTRANCE_MARK;
+  for (const { at, out, open, toward, framed } of foundEntrances(state)) {
+    if (framed) {
+      ctx.fillStyle = arrow;
+      const w = line * scale, f = foot * scale;
+      const [x, y] = [at.x * cell, at.y * cell];
+      for (const side of [-1, 1]) {
+        if (out.x === 0) {
+          ctx.fillRect(side < 0 ? x - w : x + cell, y, w, cell);
+          ctx.fillRect(side < 0 ? x - f : x + cell, out.y < 0 ? y + cell - w : y, f, w);
+        } else {
+          ctx.fillRect(x, side < 0 ? y - w : y + cell, cell, w);
+          ctx.fillRect(out.x < 0 ? x + cell - w : x, side < 0 ? y - f : y + cell, w, f);
+        }
+      }
     }
     if (!open) continue;
     const [cx, cy] = [(at.x + 0.5) * cell, (at.y + 0.5) * cell];
