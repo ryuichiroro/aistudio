@@ -14,8 +14,8 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 /** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
-/** @typedef {"history" | "stock" | "achievements" | "credits" | "register"} OpenPanel */
-/** @typedef {{ kind: OpenPanel | "departure" | "dungeon" } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
+/** @typedef {"history" | "stock" | "achievements" | "titles" | "credits" | "register"} OpenPanel */
+/** titles の back は、閉じたら実績画面に戻るか @typedef {{ kind: Exclude<OpenPanel, "titles"> | "departure" | "dungeon" } | { kind: "titles", back?: boolean } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
 export function createExpeditionStore(storage) {
@@ -117,8 +117,15 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       data = store.load();
       show({ kind });
     },
+    /** 実績画面から称号の一覧を開く。閉じると実績画面に戻る（GD 221 章） */
+    openTitles() {
+      if (panel?.kind !== "achievements") return;
+      select("confirm");
+      show({ kind: "titles", back: true });
+    },
     close() {
       select("cancel");
+      if (panel?.kind === "titles" && panel.back) { show({ kind: "achievements" }); return; }
       if (panel?.kind === "details") show({ kind: "stock" });
       else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
       else if (panel?.kind === "class") show({ kind: "departure" });

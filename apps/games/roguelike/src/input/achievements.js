@@ -2,6 +2,7 @@
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
 import { activePerks, departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, isPassive, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
+import { missingTitles, ownedTitles, withHeroTitle, wornTitle } from "../core/hero-title.js";
 import { lockClasses, unlockClasses } from "../core/class-lock.js";
 import { copyState } from "../core/copy.js";
 import { pushLog } from "../core/log.js";
@@ -22,10 +23,13 @@ export function createAchievements({ store, records, enabled, played = true, run
   let done = saved.done;
   /** 効果を OFF にした実績の id（GD 199 章） @type {string[]} */
   let off = Array.isArray(saved.off) ? saved.off.filter((id) => typeof id === "string") : [];
+  /** 選んだ称号（GD 221 章） @type {import("../core/hero-title.js").ChosenTitle} */
+  let title = saved.title === null || typeof saved.title === "string" ? saved.title : undefined;
   const active = () => activePerks(done, off);
+  const perked = (/** @type {GameState} */ state) => withPerks(state, active(), title);
   /** 仲間のクラスがロック中か。解放したら戻らない */
   let locked = enabled && (saved.classLocked === true || !played);
-  const save = () => store.save({ done, nushi, ...(off.length > 0 ? { off } : {}), ...(locked ? { classLocked: true } : {}) });
+  const save = () => store.save({ done, nushi, ...(off.length > 0 ? { off } : {}), ...(locked ? { classLocked: true } : {}), ...(title !== undefined ? { title } : {}) });
   let earned = enabled && Array.isArray(runIds) ? runIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
   /** 仲間にしたぬしの累計。加わったターンに保存し、減らさない */
   let nushi = nushiTotal(saved, records);
@@ -45,7 +49,7 @@ export function createAchievements({ store, records, enabled, played = true, run
     if (fresh.length === 0) return state;
     earned = [...earned, ...fresh];
     onEarned?.(fresh);
-    const next = { ...withPerks(state, active()), log: [...state.log] };
+    const next = { ...perked(state), log: [...state.log] };
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;
   };
@@ -67,12 +71,12 @@ export function createAchievements({ store, records, enabled, played = true, run
     check: (state, bossKinds) => {
       if (locked && !state.classLocked) { locked = false; save(); }
       nushi += nushiJoined(state.events);
-      return announce(withPerks(state, active()), achieve(state.events, recordsInRun(state, nushi, bossKinds)));
+      return announce(perked(state), achieve(state.events, recordsInRun(state, nushi, bossKinds)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
     checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),
     /** 冒険を始める・続ける・やり直すときの state に、達成済みで ON の実績の効果（合成の上がり幅・称号・仲間の極意）とクラスの解放を載せる @param {GameState} state @returns {GameState} */
-    equip: (state) => release(withPerks(state, active())),
+    equip: (state) => release(perked(state)),
     /** 作ったばかりの冒険に、クラスのロックを載せる @param {GameState} state @returns {GameState} */
     fresh: (state) => (locked ? lockClasses(state) : state),
     /** 仲間のクラスがロック中か */
@@ -86,6 +90,17 @@ export function createAchievements({ store, records, enabled, played = true, run
       save();
       return true;
     },
+    /** 名乗る称号を選んで保存する。null は称号なし。持っていないものは選べない @param {string | null} id @returns {boolean} 選べたか */
+    wear(id) {
+      if (!enabled || (id !== null && !ownedTitles(done).some((t) => t.id === id))) return false;
+      title = id;
+      save();
+      return true;
+    },
+    /** 名乗る称号だけを今の選び方に合わせた state。ほかは変えない @param {GameState} state @returns {GameState} */
+    titled: (state) => withHeroTitle(state, done, title),
+    /** 手に入れた称号・名乗っている称号・まだ持っていない称号の数 */
+    titles: () => ({ owned: ownedTitles(done), worn: wornTitle(done, title), missing: missingTitles(done) }),
     /** 達成済みの id */
     done: () => done,
     /** いま選べるダンジョン */

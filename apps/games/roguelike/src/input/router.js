@@ -58,7 +58,7 @@ export function createInputRouter(ctx) {
       select(choice);
       return;
     }
-    if (view.achievementSummaryOpen) return;
+    if (view.achievementSummaryOpen) { if (input.type === "move" && screen.summaryMove(input.dir)) select("cursor"); return; } // 「名乗る」とトップへ戻るを選ぶ（GD 221 章）
     if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
       if (input.type === "confirm" || input.type === "close") { select("cancel"); view.levelUp = null; redraw(); }
       return;

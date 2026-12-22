@@ -10,6 +10,7 @@ import { LEVEL, SATIETY } from "../data/rules.js";
 import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { heroName } from "../core/hero-name.js";
+import { createTitleBadge, flashTitleBadge } from "./title-badge.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -65,7 +66,7 @@ function label(content = "") {
  * 表示を作る。押すと onOpen（自分のステータス画面）。プレイ時間は 1 秒ごとに自分で書き直す。
  * @param {() => void} onOpen
  * @param {() => number | null} playTime 今の冒険のプレイ時間（秒。測れていなければ null で、何も出さない）
- * @returns {{ element: HTMLElement, update: (state: GameState) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState) => void, flashTitle: () => void }} flashTitle は称号の札を 1 回光らせる
  */
 export function createStatusBar(onOpen, playTime) {
   const element = document.createElement("div");
@@ -77,9 +78,9 @@ export function createStatusBar(onOpen, playTime) {
   Object.assign(hero.style, { display: "flex", alignItems: "center", gap: `${LAYOUT.gap * 1.5}px`, height: `${PANEL.heroLine}px`, whiteSpace: "nowrap" });
   const name = document.createElement("span");
   Object.assign(name.style, { color: THEME.accent, fontWeight: "bold", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
-  const title = document.createElement("span"); // 実績の称号（GD 194 章）。狭いときは名前より先に縮む
+  const title = createTitleBadge(); // 名乗っている称号（GD 221 章）。狭いときは名前と同じ割合で縮む
   title.dataset.status = "title";
-  Object.assign(title.style, { color: THEME.muted, fontSize: "0.8em", flex: "0 1000 auto", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  title.style.flex = "0 1 auto";
   const level = document.createElement("span");
   level.style.flex = "none";
   const points = document.createElement("span"); // まだ振っていない能力ポイント（GD 172 章）
@@ -118,13 +119,14 @@ export function createStatusBar(onOpen, playTime) {
   element.append(hero, detail);
   return {
     element,
+    flashTitle: () => flashTitleBadge(title),
     update(state) {
       const p = state.player;
       const maxHp = playerPower(state).hp;
       const { percent, danger } = hpBar(p.hp, maxHp);
       name.textContent = heroName(state);
       title.textContent = state.heroTitle ?? "";
-      title.style.display = state.heroTitle ? "" : "none";
+      title.style.display = state.heroTitle ? "inline-block" : "none";
       level.textContent = TEXT.allyCardLevel(p.level);
       const left = pointsLeft(p);
       points.textContent = left > 0 ? ALLOT_TEXT.badge(left) : "";

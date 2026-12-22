@@ -102,6 +102,33 @@
   text-shadow: 0 0.1em 0.22em var(--title-logo-outline);
 }
 
+/* 名前と称号（GD 221 章）。押すと称号の一覧を開く */
+.title-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 0.6em;
+  padding: 0 14px;
+  border: 1px solid var(--title-border);
+  border-radius: 4px;
+  background: var(--title-panel);
+  color: var(--title-ink);
+  font: 600 clamp(0.95rem, 3cqi, 1.15rem)/1.3 system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.title-hero[hidden] { display: none; }
+.title-hero > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.title-hero small { color: var(--title-muted); font-weight: 400; }
+.title-hero:hover,
+.title-hero[data-current] { border-color: var(--title-link); }
+.title-hero:focus-visible { outline: 2px solid var(--title-link); outline-offset: 2px; }
+
 /* 基本は「、」の後で折り返し、一区切りも入らない欄では中でも折り返す。 */
 .title-brand p span { display: inline-block; max-inline-size: 100%; }
 

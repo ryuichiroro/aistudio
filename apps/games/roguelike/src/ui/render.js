@@ -54,7 +54,7 @@ import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void, flashTitle: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -126,8 +126,9 @@ export function createRenderer(root, handlers) {
     onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onContinue: handlers.onContinue, onCursor: () => handlers.onSelect("cursor"),
     onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }),
     onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open,
+    titles: handlers.titles, onWear: handlers.onWear,
   });
-  const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect, handlers.onTogglePerk);
+  const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect, handlers.onTogglePerk, handlers.onWear);
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const titleWindow = createTitleWindow(() => handlers.onInput({ type: "close" }));
   const side = document.createElement("div");
@@ -218,6 +219,8 @@ export function createRenderer(root, handlers) {
     holding: () => fx.holding(performance.now()),
     dexBack: dex.back,
     titleInput: screens.titleInput,
+    summaryMove: screens.summaryMove,
+    flashTitle: status.flashTitle,
     titleSettings: (element) => titleWindow.register("sound", element),
     draw(state, view) {
       if (inRun !== view.started) { inRun = view.started; layout(); }
@@ -264,7 +267,7 @@ export function createRenderer(root, handlers) {
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen);
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
-      expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff() });
+      expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);
     },
   };

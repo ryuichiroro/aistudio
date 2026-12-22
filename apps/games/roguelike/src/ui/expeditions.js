@@ -11,6 +11,7 @@ import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
+import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
 import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
@@ -20,10 +21,11 @@ import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
 import { createMonsterCard } from "./monster-card.js";
 import { recordList } from "./records.js";
+import { createTitleList } from "./title-list.js";
 
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[], perksOff: readonly string[] }} Records 冒険とは別に残している記録 */
+/** @typedef {{ dex: import("../core/dex.js").Dex, highScores: readonly import("./records.js").ScoreRecord[], achieved: readonly string[], perksOff: readonly string[], titles: import("./achievements.js").Titles }} Records 冒険とは別に残している記録 */
 
 /**
  * 出発の仲間選びの、カードのボタンの文言と状態。枠が埋まっているとき、選んでいない仲間は押せない。
@@ -48,8 +50,9 @@ function grid(cards) {
  * @param {import("@kit/tooltip").Tooltip} tooltip
  * @param {import("./selection-sound.js").Select} select
  * @param {(id: string) => void} onTogglePerk 実績の効果の ON / OFF を押した（GD 199 章）
+ * @param {(id: string | null) => void} onWear 名乗る称号を選んだ（GD 221 章）
  */
-export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
+export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWear) {
   const element = document.createElement("div");
   element.dataset.dialog = "expeditions";
   Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "4" });
@@ -63,7 +66,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   element.addEventListener("click", (event) => event.stopPropagation());
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
   element.style.outline = "none";
-  /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
+  /** 選んでいる間だけある、ダンジョン選びか称号の一覧の部品 @type {{ key: (e: KeyboardEvent) => void } | null} */
   let pick = null;
   element.addEventListener("keydown", (event) => {
     pick?.key(event);
@@ -94,7 +97,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   return {
     element,
     /** @param {GameState} state @param {Records} records */
-    update(state, { dex, highScores, achieved, perksOff }) {
+    update(state, { dex, highScores, achieved, perksOff, titles }) {
       const { panel, data, party, slots, stockLevel, dungeons, canManage } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
@@ -117,13 +120,22 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
       } else if (panel.kind === "achievements") {
         const top = before === "achievements" ? dialog.scrollTop : 0; // 切り替えたときは、見ていた位置と押したボタンのまま
         const pressed = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.perk : undefined;
-        show(ACHIEVEMENT_TEXT.title, achievementList(achieved, perksOff, onTogglePerk), [back], closeButton());
+        show(ACHIEVEMENT_TEXT.title, achievementList(achieved, perksOff, onTogglePerk, titles, flow.openTitles), [back], closeButton());
         dialog.scrollTop = top;
         if (pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-perk="${pressed}"]`))?.focus({ preventScroll: true });
       } else if (panel.kind === "dungeon") {
-        pick = createDungeonPick(dungeons, flow.pickDungeon, select);
-        show(DUNGEON_TEXT.pick, [pick.element], [back]);
-        pick.focus();
+        const choose = createDungeonPick(dungeons, flow.pickDungeon, select);
+        pick = choose;
+        show(DUNGEON_TEXT.pick, [choose.element], [back]);
+        choose.focus();
+      } else if (panel.kind === "titles") {
+        const top = before === "titles" ? dialog.scrollTop : 0;
+        const pressed = before === "titles" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.heroTitle : undefined; // 選んだあとも、押した行のまま
+        const list = createTitleList(titles, onWear, select);
+        pick = list;
+        show(HERO_TITLE_TEXT.list, list.elements, [back], closeButton());
+        list.focus(pressed);
+        dialog.scrollTop = top;
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
         const top = before === "departure" ? dialog.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま

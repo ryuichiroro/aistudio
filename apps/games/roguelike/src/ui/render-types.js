@@ -40,6 +40,8 @@
  * @property {() => readonly string[]} achieved 達成済みの実績の id
  * @property {() => readonly string[]} perksOff 効果を OFF にした実績の id
  * @property {(id: string) => void} onTogglePerk 実績の効果の ON / OFF を押した（GD 199 章）
+ * @property {() => import("./achievements.js").Titles} titles 手に入れた称号と、名乗っている称号（GD 221 章）
+ * @property {(id: string | null) => void} onWear 名乗る称号を選んだ（null は称号なし）
  * @property {() => void} onConfirm 終了画面をタップした
  */
 

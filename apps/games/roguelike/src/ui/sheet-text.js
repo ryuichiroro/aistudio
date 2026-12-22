@@ -15,7 +15,7 @@ import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Ally} Ally */
-/** @typedef {{ title: string, lines: string[], details: string[] }} Sheet 見出しと、装備欄（ui/gear-list.js）の上・下に出す行 */
+/** @typedef {{ title: string, heroTitle: string | null, lines: string[], details: string[] }} Sheet 見出し（名前）と名乗っている称号、装備欄（ui/gear-list.js）の上・下に出す行 */
 
 /**
  * 個体値の ★ 表示: floor(個体値 / 3) 個の ★ と残りの ☆（全部で 5 個）。
@@ -36,7 +36,8 @@ export function playerSheet(state) {
   const p = state.player;
   const stats = playerPower(state);
   return {
-    title: state.heroTitle ? TEXT.titledName(state.heroTitle, heroName(state)) : heroName(state),
+    title: heroName(state),
+    heroTitle: state.heroTitle ?? null,
     lines: [
       levelLine(p),
       `${TEXT.sheetHp(p.hp, stats.hp)}　${TEXT.sheetSatiety(p.satiety, SATIETY.max)}`,

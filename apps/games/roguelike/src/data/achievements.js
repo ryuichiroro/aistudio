@@ -16,9 +16,9 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {number} [allyRate] 達成すると、仲間全員の攻撃・防御に掛かる倍率
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
- * @property {string} [heroTitle] 主人公の名前に付く称号（達成したもののうち定義順で最後の称号を表示）
+ * @property {string} [heroTitle] 主人公の名前に付く称号（選んでいなければ、達成したもののうち定義順で最後の称号を表示。GD 221 章）
  * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
- * @property {string} [reward] 解放内容の文（なければ上の項目から作る）
+ * @property {string} [reward] 解放内容の文（なければ上の項目から作る。称号があれば、そのあとに足す）
  * @property {string} log 達成したときのログ
  */
 
@@ -70,7 +70,7 @@ export const ACHIEVEMENTS = Object.freeze([
   }),
   Object.freeze({
     id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長", feature: true,
-    reward: "クラスが解放された（仲間の役割を選べる）。主人公に称号『小さな隊長』が付く",
+    reward: "クラスが解放された（仲間の役割を選べる）",
     log: "実績『小さなパレード』を達成！ クラスが解放された。称号『小さな隊長』を獲得した",
   }),
   Object.freeze({
@@ -109,7 +109,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: `実績『合成の頂』を達成！ ＋${FUSE_GOALS.peak} の仲間に称号『頂』が付いた`,
   }),
   Object.freeze({
-    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者", reward: "主人公に称号『極めし者』が付く",
+    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者",
     log: "実績『極めし者』を達成！ 称号『極めし者』を手に入れた",
   }),
   Object.freeze({
@@ -160,6 +160,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放", monster: "モンスター解放" }),
   /** @param {string} kind @param {string} text */
   reward: (kind, text) => `【${kind}】${text}`,
+  /** 解放内容が 2 つあるとき @param {string} first @param {string} second */
+  rewards: (first, second) => `${first}。${second}`,
   /** @param {string} title */
   heroTitle: (title) => `主人公に称号『${title}』が付く`,
   perksTitle: "解放済みの効果",
@@ -180,7 +182,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
  * 達成した瞬間のバナー（GD 197 章）。showMs は 1 件を出す長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
  * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ（px）
  */
-export const ACHIEVEMENT_CHEER = Object.freeze({ showMs: 3000, pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18 });
+export const ACHIEVEMENT_CHEER = Object.freeze({ showMs: 3000, pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900 });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
 export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });
