@@ -43,7 +43,7 @@ export function createMonster(rng, spec) {
 /**
  * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale（HP と強さは中ボスごとの倍率も。GD 116 章）、個体値は高めに出る、色違いにならない、持ち場はいるマス。
  * @param {Rng} rng
- * @param {{ id: number, species: string, floor: number, x: number, y: number }} spec
+ * @param {{ id: number, species: string, floor: number, x: number, y: number, dungeon?: string }} spec dungeon がなければ通常
  * @returns {Monster}
  */
 export function createMidBoss(rng, spec) {
@@ -53,7 +53,7 @@ export function createMidBoss(rng, spec) {
   /** @type {Monster} */
   const m = {
     id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs, shiny: false,
-    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor) * (own?.hpRate ?? MIDBOSS.hpRate), power: foePower(spec.floor) * (own?.might ?? 1), home: { x: spec.x, y: spec.y },
+    goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor) * (own?.hpRate ?? MIDBOSS.hpRate), power: foePower(spec.floor, spec.dungeon) * (own?.might ?? 1), home: { x: spec.x, y: spec.y },
     skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
   m.hp = monsterStats(m).hp;
@@ -79,12 +79,14 @@ export function enemyHpRate(floor) {
 }
 
 /**
- * その階の敵の HP・攻撃・防御の底上げ（data/rules.js の FOE_POWER。GD 99 章）。
+ * その階の敵の HP・攻撃・防御の底上げ（data/rules.js の FOE_POWER × ダンジョンの foePowerUp。GD 99・222 章）。
  * @param {number} floor
+ * @param {string} [dungeon] なければ通常
  * @returns {number}
  */
-export function foePower(floor) {
-  return FOE_POWER[Math.min(FOE_POWER.length, Math.max(1, floor)) - 1];
+export function foePower(floor, dungeon) {
+  const i = Math.min(FOE_POWER.length, Math.max(1, floor)) - 1;
+  return FOE_POWER[i] * dungeonById(dungeon).foePowerUp[i];
 }
 
 /**
@@ -96,7 +98,7 @@ export function createBoss(spec) {
   const { bossLevelBonus, bossPower, bossHpRate } = dungeonById(spec.dungeon);
   const [own, level] = [bossInfo(spec.species), BOSS.level + bossLevelBonus];
   /** @type {Monster} */
-  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs: uniformIvs(BOSS.iv), shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * (own?.hpRate ?? BOSS.hpRate) * bossHpRate, power: foePower(FLOORS.last) * (own?.might ?? 1) * bossPower, home: null,
+  const m = { id: spec.id, species: spec.species, x: spec.x, y: spec.y, level, hp: 0, ivs: uniformIvs(BOSS.iv), shiny: false, goal: null, sleep: 0, scale: 1, hpRate: enemyHpRate(FLOORS.last) * (own?.hpRate ?? BOSS.hpRate) * bossHpRate, power: foePower(FLOORS.last, spec.dungeon) * (own?.might ?? 1) * bossPower, home: null,
     skills: initialSkills(/** @type {any} */ (null), spec.species, level), ail: noAilments(), buff: null };
   m.hp = monsterStats(m).hp;
   return m;
@@ -203,7 +205,7 @@ export function spawnMonsters(rng, state, limit = dungeonById(state.dungeon).max
     const species = pickSpecies(rng, state.floor, state.theme, state.spawned, dungeon, state.bossUnlock);
     /** @param {Point} at */
     const make = (at) => {
-      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor) + dungeon.levelBonus[Math.min(dungeon.levelBonus.length, state.floor) - 1], x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor), power: foePower(state.floor), shinyScale: dungeon.shinyScale });
+      const m = createMonster(rng, { id: state.nextId + group.length, species, level: rollLevel(rng, state.floor) + dungeon.levelBonus[Math.min(dungeon.levelBonus.length, state.floor) - 1], x: at.x, y: at.y, scale: floorScale(state.floor), hpRate: enemyHpRate(state.floor), power: foePower(state.floor, state.dungeon), shinyScale: dungeon.shinyScale });
       if (speciesById(species).trait === "sleeper") m.dormant = true;
       if (rollNushi(rng, state, m)) enlarge({ map, player, allies: state.allies, monsters: [...monsters, ...group] }, m);
       group.push(m);

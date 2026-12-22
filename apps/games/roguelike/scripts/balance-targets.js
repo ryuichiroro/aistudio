@@ -7,6 +7,8 @@ export const TARGETS = Object.freeze({
   clear: Object.freeze([10, 25]),
   /** その階に着いた回のうち、その階で倒れた割合（%）。どの階もこの幅に入れば、急に難しくなる階がない */
   floorDeath: Object.freeze([18, 36]),
+  /** 1 階だけの幅。初めての人が最初の階で終わりにくいように低めにする（2026-12-23、BAL1） */
+  firstFloorDeath: Object.freeze([12, 20]),
   /** 次の階との倒れる割合の差（ポイント）の上限 */
   floorStep: Object.freeze([0, 8]),
   /** クリアした冒険のターン数（P63 の平均 3416 を基準に、2026-12-19 に 1200〜1800 から見直した） */

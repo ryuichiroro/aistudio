@@ -130,7 +130,7 @@ function placeMidBoss(draft, rng, stairs, plan, forced) {
   if (cells.length === 0) return;
   const p = rng.pick(cells);
   if (plan) draft.midRoom = { ...plan.room };
-  const boss = createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y });
+  const boss = createMidBoss(rng, { id: draft.nextId, species: pickMidBoss(rng, draft.floor, forced, draft.theme), floor: draft.floor, x: p.x, y: p.y, dungeon: draft.dungeon });
   draft.monsters.push(boss);
   draft.nextId += 1;
   if (uniqueMidBoss(boss.species)?.style !== "mimic") enlarge(draft, boss); // 化けるものは正体を現すまで 1 マス

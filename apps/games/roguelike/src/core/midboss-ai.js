@@ -74,7 +74,7 @@ export function uniqueTurn(draft, rng, m) {
     if (draft.monsters.filter((x) => x.by === m.id).length >= (u.minions ?? 0)) return false;
     const cell = fitBeside(draft, m);
     if (!cell) return false;
-    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme, 0, draft.bossUnlock)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor) });
+    const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme, 0, draft.bossUnlock)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor, draft.dungeon) });
     draft.monsters.push({ ...minion, by: m.id });
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSummon(monsterName(m)));

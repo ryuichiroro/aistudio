@@ -175,7 +175,7 @@ export function broodTurn(draft, rng, m, info) {
     egg.t -= 1;
     if (egg.t > 0 || isOccupied(draft, egg)) continue;
     draft.marks = (draft.marks ?? []).filter((k) => k !== egg);
-    const young = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: egg.x, y: egg.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor) });
+    const young = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: egg.x, y: egg.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor, draft.dungeon) });
     draft.monsters.push({ ...young, by: m.id });
     draft.nextId += 1;
     pushLog(draft, BOSS_TEXT.hatch(monsterName(young)));

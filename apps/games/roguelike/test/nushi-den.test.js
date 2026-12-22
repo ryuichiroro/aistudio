@@ -88,7 +88,7 @@ test("未解放ではぬしの巣窟を選べず、解放後は選べる", () =>
   assert.equal(started[0]?.dungeon, "nushiDen");
 });
 
-test("同じシードで、巣窟の 1〜4 階には必ずぬしがいて通常より多い。敵の数・Lv の幅・大ボスは通常と同じ", () => {
+test("同じシードで、巣窟の 1〜4 階には必ずぬしがいて通常より多い。敵の数・Lv の幅・大ボスの種類と Lv は通常と同じ", () => {
   const mobs = (/** @type {GameState} */ s) => s.monsters.filter((m) => !m.home && !m.lair && !speciesById(m.species).boss);
   const total = { normal: 0, nushiDen: 0 };
   for (let seed = 1; seed <= 40; seed++) for (let startFloor = 1; startFloor < FLOORS.last; startFloor++) {
@@ -104,13 +104,14 @@ test("同じシードで、巣窟の 1〜4 階には必ずぬしがいて通常�
   }
   assert.ok(total.nushiDen > total.normal + 40 * (FLOORS.last - 1), "必ず出る分のほかにも増える");
   const boss = (/** @type {"normal" | "nushiDen"} */ dungeon) => createGame(3, { dungeon, startFloor: FLOORS.last }).monsters.find((m) => speciesById(m.species).boss);
-  assert.deepEqual(boss("nushiDen"), boss("normal"));
+  const plain = (/** @type {"normal" | "nushiDen"} */ dungeon) => ({ ...boss(dungeon), hp: 0, power: 0 }); // 強さだけは、通常の 5 階の底上げの分ちがう（GD 222 章）
+  assert.deepEqual(plain("nushiDen"), plain("normal"));
 });
 
-test("巣窟の設定は、名前とぬしの出方のほかは通常と同じ", () => {
-  const { id, name, note, nushiScale, nushiSure, lordScale, ...rest } = dungeonById("nushiDen");
+test("巣窟の設定は、名前とぬしの出方と、5 階の敵の底上げ（GD 222 章）のほかは通常と同じ", () => {
+  const { id, name, note, nushiScale, nushiSure, lordScale, foePowerUp, ...rest } = dungeonById("nushiDen");
   const normal = dungeonById("normal");
-  assert.deepEqual({ ...normal, id, name, note, nushiScale, nushiSure, lordScale }, { ...rest, id, name, note, nushiScale, nushiSure, lordScale });
+  assert.deepEqual({ ...normal, id, name, note, nushiScale, nushiSure, lordScale, foePowerUp }, { ...rest, id, name, note, nushiScale, nushiSure, lordScale, foePowerUp });
   assert.ok(nushiScale > dungeonById("hard").nushiScale && nushiSure === 1);
 });
 

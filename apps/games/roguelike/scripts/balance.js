@@ -1,6 +1,6 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] [locked] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。locked は仲間のクラスをロックして始める）。docs は変えない
+// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。docs は変えない
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,8 @@ import { buildReport, replaceAuto } from "./balance-report.js";
 import { compareRuns, compareTable } from "./balance-compare.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
 import { readRuns, runAll, writeJson } from "./balance-run.js";
+import { stockRows } from "./balance-stock.js";
+import { CONDITIONS } from "./balance-conditions.js";
 
 const FULL_RUNS = 400;
 const TRIAL_RUNS = 200;
@@ -20,10 +22,10 @@ function fileOf(name) {
   return fileURLToPath(new URL(`.balance/${name}.json`, ROOT));
 }
 
-/** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] @param {boolean} [locked] */
-async function measure(name, count, dungeon, locked) {
+/** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] @param {Parameters<typeof runAll>[2]} [options] */
+async function measure(name, count, dungeon, options) {
   const file = fileOf(name);
-  const data = await runAll(count, dungeon, locked);
+  const data = await runAll(count, dungeon, options);
   writeJson(file, data);
   const rate = (data.runs.filter((r) => r.result === "cleared").length / count) * 100;
   console.log(`balance: クリア率 ${rate.toFixed(1)}%（${count} 回・${data.seconds} 秒）→ ${file}`);
@@ -48,14 +50,24 @@ try {
     if (!Number.isInteger(count) || count < 2) throw new Error(`回数は 2 以上の整数: ${args[1]}`);
     const dungeon = DUNGEONS.find((d) => d.id === (args[2] ?? "normal"));
     if (!dungeon) throw new Error(`ダンジョンは ${DUNGEONS.map((d) => d.id).join("・")} のどれか: ${args[2]}`);
-    if (args[3] !== undefined && args[3] !== "locked") throw new Error(`4 つ目は locked だけ: ${args[3]}`);
-    await measure(args[0], count, dungeon.id, args[3] === "locked");
+    const condition = CONDITIONS.find((c) => c === (args[3] ?? "open"));
+    if (!condition) throw new Error(`4 つ目は ${CONDITIONS.join("・")} のどれか: ${args[3]}`);
+    await measure(args[0], count, dungeon.id, { condition });
+  } else if (mode === "stock-list") {
+    console.log(["| 名前 | 系統 | 出る階 | クラス | Lv / HP / 攻撃 / 防御 / 速さ | 初期技 | 各ダンジョンの回数 |", "| --- | --- | --- | --- | --- | --- | ---: |", ...stockRows(TRIAL_RUNS)].join("\n"));
+  } else if (mode === "survey" && args[0] && ["normal", "special"].includes(args[1])) {
+    const cases = /** @type {[import("../src/data/dungeons.js").DungeonId, boolean][]} */ (args[1] === "normal" ? [["normal", false]] : [["hard", true], ["nushiDen", true], ["hard", false], ["nushiDen", false]]);
+    for (const [dungeon, stock] of cases) {
+      const name = `${args[0]}-${dungeon}-${stock ? "stock" : "solo"}`;
+      if (existsSync(fileOf(name))) { console.log(`balance: ${name} を再利用`); continue; }
+      await measure(name, dungeon === "normal" ? FULL_RUNS : TRIAL_RUNS, dungeon, { stock, halfThreads: true });
+    }
   } else if (mode === "compare" && args[1]) {
     const result = compareRuns(readRuns(fileOf(args[0])).runs, readRuns(fileOf(args[1])).runs);
     const file = fileOf(`${args[0]}-${args[1]}`);
     writeJson(file, result);
     console.log(`${compareTable(result)}\n\nbalance: → ${file}`);
-  } else throw new Error("使い方: npm run balance ／ npm run balance trial <名前> [回数] [ダンジョン] ／ npm run balance compare <前> <後>");
+  } else throw new Error("使い方: npm run balance ／ npm run balance trial <名前> [回数] [ダンジョン] [条件] ／ npm run balance compare <前> <後>");
 } catch (error) {
   console.error(`balance: ${error instanceof Error ? error.message : error}`);
   process.exitCode = 1;
