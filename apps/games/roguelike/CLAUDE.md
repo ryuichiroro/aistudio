@@ -1,7 +1,7 @@
 # roguelike
 
 「ダンジョンパレード」（名前の正本は src/data/strings.ja.js の GAME_NAME）。階層式ローグライク。倒したモンスターが個体値つきで仲間になる。
-**仕様は `GAME-DESIGN.md`**（必要な章だけ読む）。フェーズは `docs/ROADMAP.md`。
+**仕様は `GAME-DESIGN.md`**（頭の「今の仕様の索引」から、必要な章だけ読む）。フェーズは `docs/ROADMAP.md`。
 
 ## 並行開発の分担
 

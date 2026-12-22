@@ -9,6 +9,7 @@
 - `packages/<名前>/` … 共有パッケージ `@kit/<名前>`。入口は `src/index.js`、README 冒頭に API 要約
 - `scripts/` … dev-server.js, sync.js, test.js, check.js（共通処理は lib/workspace.js）
 - `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ ／ `docs/BALANCE.md` … ローグライクのバランスの計測と提案
+- `docs/history/` … フェーズごとの経緯（計測・変更の一覧）。文書の役割は `docs/ARCHITECTURE.md`
 - `docs/design-review/` … ユーザーが用意したデザイン候補のローカル共有先。候補の確認を依頼されたら、ここに置かれた画像を参照する。Git と公開サイトの対象外。
 
 ## ルール

@@ -14,7 +14,7 @@ effort: medium
 - `docs/ROADMAP.md` の実行順で、引数のフェーズ、なければ「完了」にない最初のフェーズ
 - 前のフェーズが未完了なら実装せず、その旨を報告して止まる
 - 対象フェーズの「注意」は実装中ずっと守る
-- 読むのは対象フェーズの節と、関係する CLAUDE.md・GAME-DESIGN.md の該当章だけ
+- 読むのは対象フェーズの節と、関係する CLAUDE.md・GAME-DESIGN.md の該当章だけ（章は頭の「今の仕様の索引」から引く）
 
 ## 2. 計画を 5 行で示す
 - 作る/変えるファイル、使う既存パッケージ（packages の README 冒頭を確認）、新しく作るパッケージ、テスト方針、リスク
@@ -36,7 +36,8 @@ effort: medium
 
 ## 5. チェック更新と畳み込み
 - 対象フェーズのチェックをすべて付けたら、本文の節を消し、「完了」に 1 行: `- [x] <フェーズ名> <タイトル> — <YYYY-MM-DD>`
-- 実装中の設計判断は docs/ARCHITECTURE.md の決定ログに 1 行ずつ
+- 仕様を変えたら索引も直す（GAME-DESIGN.md の頭の表と、上書きした章の「古い仕様。今は ○○ 章」の 1 行）
+- 書き先: 今の仕様は GAME-DESIGN.md、計測や変更の一覧などの経緯は `docs/history/`、予定と完了は ROADMAP、遊ぶ人向けの知らせは `src/data/changelog.js`、設計判断は docs/ARCHITECTURE.md の決定ログに 1 行ずつ
 
 ## 6. コミット
 - Conventional Commits。スコープは主なパッケージ名かアプリ名、全体なら `workspace`（例: `feat(roguelike): P2 視界とモンスター`）

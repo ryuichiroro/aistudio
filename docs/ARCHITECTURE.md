@@ -11,7 +11,7 @@
 ├─ apps/games/roguelike/ 最初のプロジェクト
 ├─ packages/<名前>/      @kit/<名前>（必要になったフェーズで作る）
 ├─ scripts/              dev-server.js, sync.js, test.js, check.js, lib/workspace.js（アプリ/パッケージ列挙の共通処理）
-└─ docs/
+└─ docs/                 役割は下の「文書の役割」
 ```
 
 ### アプリの形
@@ -23,6 +23,15 @@
 - `package.json`: name `@kit/<名前>`, private, type: module, `exports: "./src/index.js"`, 依存は他の @kit のみ
 - `README.md`: 冒頭数行に API 要約（関数名と引数・戻り値）
 - `src/index.js`（唯一の入口）, `test/`
+
+## 文書の役割
+| 文書 | 書くこと |
+|---|---|
+| `apps/games/roguelike/GAME-DESIGN.md`（GD） | 今の仕様。頭の索引から引く。仕様を変えたら索引と、上書きした章の「古い仕様」の 1 行も直す |
+| `docs/history/` | 経緯。フェーズごとの計測と変更の一覧。今の仕様の根拠にはしない |
+| `docs/ROADMAP.md` | 予定と完了 |
+| `src/data/changelog.js` | 遊ぶ人向けの変更の知らせ |
+| この文書の決定ログ | 作り方の判断と理由 |
 
 ## 共有の仕組み
 - **Node（テスト・型検査）:** npm workspaces が `node_modules/@kit/*` をリンクし、`import '@kit/rng'` で解決
@@ -280,3 +289,4 @@
 - 2026-12-22 roguelike: DATA1 の弾は表ごとではなく 1 体ごとにまとめて書き、表は data/waves.js が作る — 1 体の書き漏れがその場で見える。まだ移していないファイルも同じ一覧に並べ、表の並び順を 1 か所で決める。
 - 2026-12-22 workspace: LINT1 で npm run check に src の JS の行数（300 行まで）を足した。例外は `src/data/sprites/` だけ — 絵の行数は絵の高さで決まり、分けると 1 枚の絵が散らばる。
 - 2026-12-22 roguelike: 大きな型定義は型だけのファイル（core/game-state.js・core/monster-type.js・ui/fx-types.js・ui/render-types.js）に分け、元のファイルから引けるままにする — 実行時に読み込まれないので、公開時のファイルが増えない。main.js の入力の振り分けは input/router.js に移した。
+- 2026-12-22 roguelike: DOC1 で GD の頭に索引を置き、章の並びと番号は変えない — コードと文書の「GD ○○ 章」がそのまま使える。索引の章・ファイルと文書のリンクは test/docs.test.js で見る。
