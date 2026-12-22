@@ -11,7 +11,7 @@ import { boardRange, scrollOffset } from "./camera.js";
 import { boardCell } from "./layout.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
-import { inCells } from "../core/body.js";
+import { inCells, sizeOf } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
@@ -20,7 +20,7 @@ import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawItemShadow, drawItemGlint, drawPreview } from "./board-marks.js";
+import { drawFoeFoot, drawItemShadow, drawItemGlint, drawOfferFoot, drawPreview, footMark } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
@@ -183,6 +183,17 @@ export function createBoard(onResize) {
         aura.shiny(m);
         if (m.facing) drawMirror(ctx, m, cell, scale);
         drawFoeState(ctx, m, cell, scale);
+        if (footMark(state, m) === "foe") {
+          const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
+          drawFoeFoot(ctx, (m.x + o.x) * cell, (m.y + o.y) * cell, sizeOf(m) * cell, scale);
+        }
+      }
+      const asking = state.offer; // 倒した所に立って返事を待つ（GD 219 章）。倒れる演出の間は出さない
+      if (asking && visible.has(asking.y * width + asking.x) && !fx?.overlays.some(({ effect: e }) => e.kind === "fallen" || (e.kind === "particles" && e.ghost))) {
+        const actor = painter.monster({ ...asking, id: undefined, home: null });
+        actor.shadow();
+        actor.draw();
+        drawOfferFoot(ctx, actor.figure.foot, { x: (asking.x + 0.5) * cell, y: asking.y * cell }, cell, scale);
       }
       for (const { a, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 };
@@ -191,10 +202,10 @@ export function createBoard(onResize) {
         aura.rank(a, actor.figure, true);
         actor.ring(false);
         actor.draw();
-        actor.ring(true);
         aura.rank(a, actor.figure, false);
         if (epic) aura.epic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
         aura.shiny(a);
+        actor.ring(true); // オーラに隠れないよう、最後に重ねる
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const heroEpic = wearsEpic(state.player.equipment);

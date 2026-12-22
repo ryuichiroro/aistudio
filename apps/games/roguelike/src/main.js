@@ -15,7 +15,7 @@ import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpView } from "./ui/play-text.js";
-import { createControlSettingsStore, loadControlSettings } from "./ui/control-settings.js";
+import { createControlSettingsStore, startControlSettings } from "./ui/control-settings.js";
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
@@ -51,6 +51,9 @@ function getRoot() {
 const start = readStart(location.search);
 const newGame = start.newGame;
 
+/** 操作の設定。遊んだ記録があるかを見て決めるので、ほかの保存を書く前に読む */
+const controlStore = createControlSettingsStore();
+const settings = startControlSettings(controlStore);
 /** 保存先。旧キーからの引っ越しもここで済むので、ほかの保存を読む前に開く。図鑑は開発用の ?debug では読むだけで保存しない */
 const stores = openSaves({ useRun: !start.debug && !start.hasSeed });
 const { scores, clock, tip, dex: dexStore, guide: guideStore, expeditions: expeditionStore } = stores;
@@ -58,8 +61,6 @@ const { saved, runIds } = stores.run.load();
 // ダンジョン時間（GD 56 章）は冒険中の操作のたびに進める
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
 
-const controlStore = createControlSettingsStore();
-const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
@@ -149,7 +150,7 @@ const route = createInputRouter({ state: () => state, setState: (s) => { state =
 function select(kind) { sound.selection.request(kind); }
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
-  view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack);
+  view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack, settings.itemStep === "auto");
   screen.draw(state, view);
   sound.update(state, view.started, view.soundOpen && !view.naming);
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
@@ -180,7 +181,7 @@ function dispatch(action) {
   if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); }
   if (next.status === "playing") {
     view.levelUp = levelUpView(next.events) ?? view.levelUp;
-    if (asksRest(state, next) || (settings.itemStep === "ask" && asksFoot(state, next, action))) view.foot = openingFoot(next, true);
+    if (asksRest(state, next) || asksFoot(state, next, action, settings.itemStep)) view.foot = openingFoot(next, true);
   }
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
   state = achievements.check(next, next.events.some((e) => e.kind === "defeat" && e.boss) ? bossesCleared(dex) : undefined);

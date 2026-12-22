@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTips } from "../src/input/tips.js";
-import { ATTACK_BUMP_TIP, PC_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
+import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, PC_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
 import { plainText } from "../src/ui/key-text.js";
 import { fromAscii } from "./helpers.js";
@@ -128,4 +128,21 @@ test("PC のヒントは、おすすめの操作と攻撃・スキルの説明�
   const s = fromAscii(["#####", "#@m.#", "#####"]);
   assert.equal(createTips(memory())(s, { ...playing(), phone: false }, true), PC_TIPS.attack);
   assert.equal(createTips(memory())(s, { ...playing(), phone: false }, true, true), ATTACK_BUMP_TIP.pc);
+});
+
+test("開始時・最初の戦闘・アイテムのヒントは、今の設定の動きに合わせる", () => {
+  const empty = start(), foe = fromAscii(["#####", "#@m.#", "#####"]), pc = { ...playing(), phone: false };
+  assert.equal(createTips(memory())(empty, pc, true, true, true), MOVE_BUMP_TIP);
+  assert.equal(createTips(memory())(empty, pc, true, false, false), PC_TIPS.move);
+  assert.equal(createTips(memory())(empty, playing(), true, true, true), TIPS.move, "指で操作する端末は今のまま");
+  assert.equal(createTips(memory())(foe, playing(), true, true, true), ATTACK_BUMP_TIP.touch);
+  assert.match(MOVE_BUMP_TIP, /WASD.*Q・E・Z・C.*スペース.*移動で攻撃/);
+  for (const bump of [ATTACK_BUMP_TIP.pc, ATTACK_BUMP_TIP.touch, MOVE_BUMP_TIP]) assert.doesNotMatch(bump, /攻撃にはならない/);
+  const lying = start();
+  lying.items = [{ kind: "herb", x: 2, y: 1 }];
+  for (const auto of [true, false]) {
+    const storage = memory();
+    storage.setItem(TIP_RULES.key, JSON.stringify({ v: TIP_RULES.version, data: ["move"] }));
+    assert.equal(createTips(storage)(lying, playing(), true, true, auto), auto ? ITEM_AUTO_TIP : TIPS.item);
+  }
 });

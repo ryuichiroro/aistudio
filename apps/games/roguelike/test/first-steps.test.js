@@ -75,6 +75,28 @@ test("入口の印: 見つけた入口のうち先がまだ見えていないも
   assert.deepEqual(open(s), [[6, 2]], "近づいて見つけた入口に付く");
 });
 
+/** 部屋と、1 つの入口から先の地図。seen は見えている列の数 @param {string[]} rows @param {{ x: number, y: number, w: number, h: number }[]} rooms @param {number} seen */
+function opening(rows, rooms, seen) {
+  const s = fromAscii(rows, { rooms });
+  s.seen = s.seen.map((_, i) => (i % s.map.width < seen ? 1 : 0));
+  return s;
+}
+const framed = (/** @type {GameState} */ s) => foundEntrances(s).filter((e) => e.framed).map((e) => [e.at.x, e.at.y]);
+
+test("入口の枠は、先がまだ見えていない幅 1 マスの入口だけに付く", () => {
+  const room = { x: 1, y: 1, w: 3, h: 3 }, far = { x: 9, y: 1, w: 2, h: 3 };
+  const narrow = ["############", "#...#####..#", "#.@........#", "#...#####..#", "############"];
+  assert.deepEqual(framed(opening(narrow, [room, far], 5)), [[4, 2]]);
+  assert.deepEqual(framed(opening(narrow, [room, far], 7)), [[4, 2]], "通路の途中まで見えていても、先は残っている");
+  assert.deepEqual(framed(opening(narrow, [room, far], 12)), [], "先が全部見えた");
+  const wide = ["############", "#..........#", "#.@........#", "#...#####..#", "############"];
+  assert.deepEqual(framed(opening(wide, [room, far], 5)), [], "2 マス以上の開口部");
+  const corner = ["########", "#......#", "##.@.#.#", "##...#.#", "##...#.#", "########"]; // 上の通路が部屋の角の外を回る
+  assert.deepEqual(framed(opening(corner, [{ x: 2, y: 2, w: 3, h: 3 }], 5)), []);
+  const bend = ["########", "#####..#", "##.@...#", "##...###", "##...###", "########"]; // 右の入口の上が、角で通路とつながる
+  assert.deepEqual(framed(opening(bend, [{ x: 2, y: 2, w: 3, h: 3 }], 6)), []);
+});
+
 test("前の版の途中セーブ（通った入口の記録 passed がある・ない）も読める", () => {
   const old = createGame(2);
   assert.ok(isSavedGame(resumed(old)));

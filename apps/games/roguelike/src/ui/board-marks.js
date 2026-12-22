@@ -1,5 +1,5 @@
-// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、仲間の足元の輪（GD 39.2）、スキルの範囲。canvas に描くだけ。
-import { ALLY_RING, ITEM_MARK, SKILL_PREVIEW } from "../data/board-view.js";
+// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、敵・仲間・申し出中の足元の印（GD 39.2・219）、スキルの範囲。canvas に描くだけ。
+import { ALLY_RING, FOE_FOOT, ITEM_MARK, OFFER_FOOT, SKILL_PREVIEW } from "../data/board-view.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
@@ -48,8 +48,63 @@ export function drawAllyRing(ctx, foot, cell, scale, front) {
   ctx.stroke();
 }
 
+/** 足元の印の種類 @typedef {"foe" | "ally" | "offer"} FootMark */
+
 /**
- * ときどき光るきらめき（十字の小さな光）。光る時刻はマスの座標でずらす。
+ * 駒の足元に出す印。アイテムに化けている・土の中の敵には出さない（倒せない影には、本体と同じ印を出す）。申し出中・仲間・敵のどれでもなければ null。
+ * @param {Pick<import("../core/reduce.js").GameState, "allies" | "monsters" | "offer">} state
+ * @param {object} unit state の中の仲間・モンスター・申し出
+ * @returns {FootMark | null}
+ */
+export function footMark(state, unit) {
+  if (unit === state.offer) return "offer";
+  if (state.allies.some((a) => a === unit)) return "ally";
+  const m = state.monsters.find((x) => x === unit);
+  return m && !m.disguised && !m.under ? "foe" : null;
+}
+
+/** 敵の足元の両隅の三角。絵やオーラのあとに描く @param {CanvasRenderingContext2D} ctx @param {number} left @param {number} top 駒の左上 @param {number} body 駒の占有範囲の一辺 @param {number} scale */
+export function drawFoeFoot(ctx, left, top, body, scale) {
+  const f = FOE_FOOT;
+  const bottom = top + body - f.up * scale;
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? left + scale / 2 : left + body - scale / 2;
+    ctx.beginPath();
+    ctx.moveTo(edge, bottom - f.h * scale);
+    ctx.lineTo(edge, bottom);
+    ctx.lineTo(edge - side * f.w * scale, bottom);
+    ctx.closePath();
+    ctx.strokeStyle = f.rim;
+    ctx.lineWidth = scale * 1.5;
+    ctx.stroke();
+    ctx.fillStyle = f.color;
+    ctx.fill();
+  }
+}
+
+/** 申し出中の切れ目のある輪と、頭の上のハート @param {CanvasRenderingContext2D} ctx @param {Point} foot 足元の中心 @param {Point} head 頭の上 @param {number} cell @param {number} scale */
+export function drawOfferFoot(ctx, foot, head, cell, scale) {
+  const { color, rim, dash, heart } = OFFER_FOOT;
+  ctx.beginPath();
+  ctx.ellipse(foot.x, foot.y, (cell * ALLY_RING.w - scale) / 2, (cell * ALLY_RING.h - scale) / 2, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = scale * 2.5;
+  ctx.stroke();
+  ctx.setLineDash([dash * scale, dash * scale]);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = scale * 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const [left, top] = [Math.round(head.x - (heart[0].length / 2) * scale), Math.round(head.y - heart.length * scale)];
+  const dots = (/** @type {number} */ grow) => heart.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") ctx.fillRect(left + x * scale - grow, top + y * scale - grow, scale + grow * 2, scale + grow * 2); }));
+  ctx.fillStyle = rim;
+  dots(scale);
+  ctx.fillStyle = color;
+  dots(0);
+}
+
+/**
+ * ときどき光るきらめき（斜めの短い光の筋）。光る時刻はマスの座標でずらす。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Point} at アイテムのマス
  * @param {number} cell
@@ -63,11 +118,8 @@ export function drawItemGlint(ctx, at, cell, scale, timeMs) {
   const t = phase / g.glintMs;
   ctx.globalAlpha = Math.sin(t * Math.PI);
   ctx.fillStyle = g.color;
-  const d = scale * g.size;
-  const cx = Math.round(at.x * cell + cell * g.x);
-  const cy = Math.round(at.y * cell + cell * g.y);
-  ctx.fillRect(cx - d / 2, cy - d * 1.5, d, d * 3);
-  ctx.fillRect(cx - d * 1.5, cy - d / 2, d * 3, d);
+  const [left, top] = [Math.round(at.x * cell + cell * g.x), Math.round(at.y * cell + cell * g.y)];
+  for (let i = 0; i < g.size; i++) ctx.fillRect(left + (i - g.size / 2) * scale, top - (i - g.size / 2) * scale, scale * 1.5, scale);
   ctx.globalAlpha = 1;
 }
 
