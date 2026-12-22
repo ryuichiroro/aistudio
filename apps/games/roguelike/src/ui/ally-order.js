@@ -21,7 +21,7 @@ export function createAllyOrder(id, status, party, onSwap, onOpen) {
   button.title = status === "ready" ? T.label : T[status];
   button.setAttribute("aria-label", status === "locked" ? T.lockedButton : T.label);
   button.disabled = status === "enemy" || status === "alone";
-  if (button.disabled) Object.assign(button.style, { color: THEME.muted, cursor: "not-allowed" });
+  if (button.disabled) Object.assign(button.style, { color: THEME.disabled, cursor: "not-allowed" });
   Object.assign(button.style, { flex: "none", fontSize: "0.8em", padding: "1px 6px", touchAction: "manipulation" });
 
   /** @param {boolean} open */

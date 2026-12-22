@@ -1,4 +1,5 @@
 // 階段の確認（GD 13 章・4.1）: 階段に乗った直後に「進む / とどまる」を盤面の上に出す。封印中はそう知らせ、進むを出さない。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { stairsSealed } from "../core/units.js";
@@ -13,7 +14,7 @@ import { stairsSealed } from "../core/units.js";
 export function createStairsDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window,
     boxSizing: "border-box", width: "max-content", maxWidth: "calc(92 * var(--vw, 1vw))", flexDirection: "column", gap: "8px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "stairs";

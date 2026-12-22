@@ -1,4 +1,5 @@
 // スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
@@ -24,7 +25,7 @@ import { createMonsterCard } from "./monster-card.js";
 export function createLearnDialog(handlers, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
     flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });

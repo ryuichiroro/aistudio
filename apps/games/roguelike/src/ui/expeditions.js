@@ -4,6 +4,7 @@ import { allyOrderStatus } from "../core/ally-order.js";
 import { stockAlly, stockRegistration } from "../core/expeditions.js";
 import { withMastery } from "../core/effective.js";
 import { monsterName } from "../core/monster.js";
+import { Z } from "../data/design.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { CREDITS_TEXT } from "../data/credits.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
@@ -52,7 +53,7 @@ function grid(cards) {
 export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   const element = document.createElement("div");
   element.dataset.dialog = "expeditions";
-  Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "4" });
+  Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: Z.entry });
   const dialog = document.createElement("section");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
@@ -62,7 +63,6 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
   element.addEventListener("click", (event) => event.stopPropagation());
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
-  element.style.outline = "none";
   /** 選んでいる間だけある、ダンジョン選びの部品 @type {ReturnType<typeof createDungeonPick> | null} */
   let pick = null;
   element.addEventListener("keydown", (event) => {

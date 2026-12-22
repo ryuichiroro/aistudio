@@ -213,7 +213,7 @@
 .title-window-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: var(--z-titleWindow);
   display: grid;
   place-items: center;
 }
@@ -263,7 +263,7 @@
   position: absolute;
   top: var(--title-window-padding);
   right: calc(var(--title-window-padding) + 10px);
-  z-index: 2;
+  z-index: var(--z-titleBack);
   min-width: 4em;
   padding: 0 0.65em;
   color: inherit;

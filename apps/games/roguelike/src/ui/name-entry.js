@@ -1,3 +1,4 @@
+import { Z } from "../data/design.js";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { spriteCanvas } from "./sprite-cache.js";
 /** @typedef {import("../data/hero-look.js").HeroLook} HeroLook */
@@ -15,7 +16,7 @@ import { setKeyText } from "./key-text.js";
 export function createNameEntry(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, { // 上寄りに置き、スマホの文字入力で隠れないようにする
-    position: "absolute", left: "50%", top: "4%", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto", touchAction: "pan-y", transform: "translateX(-50%)", display: "none", zIndex: "4", boxSizing: "border-box",
+    position: "absolute", left: "50%", top: "4%", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto", touchAction: "pan-y", transform: "translateX(-50%)", display: "none", zIndex: Z.entry, boxSizing: "border-box",
     flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(92 * var(--vw, 1vw)), 360px)",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });

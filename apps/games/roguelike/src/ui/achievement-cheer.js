@@ -1,4 +1,5 @@
 // 実績を達成した瞬間のお祝い（GD 197 章）: 画面の上に大きなカード・光・紙吹雪を出す。描画のみで、操作は受け取らず、止めもしない。
+import { Z } from "../data/design.js";
 import { ACHIEVEMENT_CHEER as C, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { THEME } from "../data/view.js";
 import { runAchievementSummary } from "./achievements.js";
@@ -16,7 +17,7 @@ import { cellHash } from "./scenery.js";
  * @returns {{ show: (ids: readonly string[]) => void }} show は新しく達成した実績の id を渡す
  */
 export function createAchievementCheer(root, { holding, quality, play }) {
-  const element = layer({ position: "fixed", inset: "0", overflow: "hidden", zIndex: "5" });
+  const element = layer({ position: "fixed", inset: "0", overflow: "hidden", zIndex: Z.cheer });
   element.dataset.cheer = "achievement";
   element.setAttribute("role", "status");
   root.append(element);

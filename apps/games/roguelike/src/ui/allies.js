@@ -1,4 +1,5 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+import { Z } from "../data/design.js";
 import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
@@ -186,7 +187,7 @@ function skillChips(a, tooltip) {
     const skill = slotSkill(s);
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
-    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
+    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.disabled : THEME.text });
     tooltip.attach(chip, () => CARD_TEXT.skillTip(skill.name, skill.desc, s.cd));
     return chip;
   }));
@@ -216,7 +217,7 @@ function smallButton(label, onClick) {
 export function createOfferDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window,
     boxSizing: "border-box", width: "max-content", maxWidth: "calc(92 * var(--vw, 1vw))", flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "offer";

@@ -1,4 +1,5 @@
 // 情報パネルの中身（GD 37.3）: 持ち物・仲間・ログ。広い画面では縦に並べ、スマホではタブで切り替える。どれも決まった高さの中でスクロールする。描画のみ。
+import { FOCUS_ROOM } from "../data/design.js";
 import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
@@ -15,7 +16,8 @@ import { setKeyText } from "./key-text.js";
  */
 export function createPanel(parts) {
   const element = document.createElement("div");
-  Object.assign(element.style, { display: "flex", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minHeight: "0", overflow: "hidden" });
+  Object.assign(element.style, { display: "flex", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minHeight: "0", overflow: "clip" });
+  element.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のタブの選択枠を切らない
   const content = document.createElement("div");
   Object.assign(content.style, { display: "flex", flexDirection: "column", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minWidth: "0", minHeight: "0" });
   const tabRow = document.createElement("div");

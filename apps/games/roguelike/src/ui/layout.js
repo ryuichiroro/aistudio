@@ -1,5 +1,6 @@
 // 画面の並べ方（GD 37.3）: 横長なら盤面の右に、縦長なら盤面の下に情報パネル。表示領域いっぱいに広げ、ページはスクロールさせない。
 // 盤面とパネルの大きさは表示領域の大きさだけから px で決める（中身の量では変わらない）。
+import { FOCUS_ROOM } from "../data/design.js";
 import { BOARD_VIEW, THEME, LAYOUT, TOUCH } from "../data/view.js";
 import { SPRITE_SIZE } from "../data/sprites/index.js";
 import { PANEL } from "../data/panel.js";
@@ -80,7 +81,8 @@ export function initLayout(p) {
   Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "hidden" });
   Object.assign(p.status.style, { flex: "none", overflow: "hidden" });
   Object.assign(p.board.style, { flex: "none" });
-  Object.assign(p.side.style, { display: "flex", flexDirection: "column", flex: "none", gap, overflow: "hidden" });
+  Object.assign(p.side.style, { display: "flex", flexDirection: "column", flex: "none", gap, overflow: "clip" });
+  p.side.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のボタンの選択枠を切らない
 }
 
 /**

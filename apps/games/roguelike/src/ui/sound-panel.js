@@ -1,4 +1,5 @@
 // 設定画面（GD 14・17 章）: BGM と効果音の音量（−／＋）と消音、バックグラウンドで止めるか、ほかの設定の行（extra）。スマホでも押しやすい大きさのボタン。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
 import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
@@ -16,7 +17,7 @@ const TOUCH_SIZE = 44;
 export function createSoundPanel(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "3",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.panel,
     flexDirection: "column", gap: "12px", padding: "14px 16px", minWidth: "min(292px, calc(92 * var(--vw, 1vw)))", maxWidth: "calc(92 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))", boxSizing: "border-box", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });

@@ -61,7 +61,7 @@ function button(label, enabled, onClick, sound = "cursor") {
   if (!enabled) b.setAttribute("aria-disabled", "true");
   b.dataset.choiceSound = sound;
   Object.assign(b.style, {
-    font: "inherit", color: enabled ? THEME.text : THEME.muted, background: "transparent", border: `1px solid ${enabled ? THEME.accent : THEME.border}`,
+    font: "inherit", color: enabled ? THEME.text : THEME.disabled, background: "transparent", border: `1px solid ${enabled ? THEME.accent : THEME.border}`,
     borderRadius: `${THEME.radius}px`, padding: "4px 12px", minWidth: "44px", minHeight: "40px", cursor: enabled ? "pointer" : "default", touchAction: "manipulation",
   });
   b.addEventListener("click", () => { if (enabled) onClick(); });

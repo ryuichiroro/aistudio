@@ -1,4 +1,5 @@
 // 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・スキル・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
+import { Z } from "../data/design.js";
 import { THEME, MENU_WIDTH } from "../data/view.js";
 import { createGlow } from "./glow.js";
 
@@ -13,7 +14,7 @@ import { createGlow } from "./glow.js";
 export function createPopupMenu(tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: "2",
+    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: Z.popup,
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, width: `${MENU_WIDTH}px`, boxSizing: "border-box",
   });
   element.dataset.menu = "popup";
@@ -34,7 +35,7 @@ export function createPopupMenu(tooltip) {
         b.setAttribute("aria-disabled", String(off));
         if (item.sound) b.dataset.choiceSound = item.sound;
         Object.assign(b.style, {
-          font: "inherit", textAlign: "left", color: off ? THEME.muted : THEME.text, background: "transparent",
+          font: "inherit", textAlign: "left", color: off ? THEME.disabled : THEME.text, background: "transparent",
           border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 8px", minHeight: "36px",
           cursor: off ? "not-allowed" : "pointer", touchAction: "manipulation",
         });

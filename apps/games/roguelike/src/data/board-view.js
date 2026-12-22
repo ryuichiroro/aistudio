@@ -20,7 +20,7 @@ export const ITEM_MARK = Object.freeze({
 export const FOE_BAR = Object.freeze({ height: 1, side: 1, rimPx: 1, rim: COLOR.void, color: COLOR.accent, danger: COLOR.danger });
 
 /** 大ボスの HP バー（GD 92 章）: height 帯の高さ・bar バーの高さ・tickPx 関門の目盛りの太さ（px）、moveMs 増減が動く時間、locked 守りが固まっている間の色 */
-export const BOSS_BAR = Object.freeze({ height: 24, bar: 12, tickPx: 2, moveMs: 200, name: COLOR.accent, color: COLOR.hot, danger: COLOR.danger, locked: COLOR.muted, tick: COLOR.text });
+export const BOSS_BAR = Object.freeze({ height: 24, bar: 12, tickPx: 2, moveMs: 200, name: COLOR.accent, color: COLOR.hot, danger: COLOR.danger, locked: COLOR.decor, tick: COLOR.text });
 
 /** 大ボスの HP バーが盤面の上をふさぐ高さ（CSS 変数の名前）と、その下に置く部品の top */
 export const BOSS_BAR_INSET = "--boss-bar";
@@ -143,12 +143,12 @@ export const COMPARE_SHEET = Object.freeze({
 export const MIDBOSS_MARKS = Object.freeze({
   web: Object.freeze({ color: COLOR.text, alpha: 0.55, spokes: 8, rings: 2, width: 1 }),
   bud: Object.freeze({ color: COLOR.success, bloom: COLOR.rare, radius: 0.16, alpha: 0.85 }),
-  mound: Object.freeze({ color: COLOR.muted, alpha: 0.8, width: 0.7, height: 0.3, y: 0.78 }),
+  mound: Object.freeze({ color: COLOR.decor, alpha: 0.8, width: 0.7, height: 0.3, y: 0.78 }),
   rise: Object.freeze({ color: COLOR.danger, alpha: 0.35, blinkMs: 400 }),
   shadeAlpha: 0.72,
   mirror: Object.freeze({ color: COLOR.accent, width: 2, length: 0.8 }),
   shelter: Object.freeze({ color: COLOR.success, alpha: 0.3, line: 0.9, length: 0.28, width: 2 }),
-  egg: Object.freeze({ color: COLOR.text, rim: COLOR.muted, ripe: COLOR.danger, width: 0.22, height: 0.28 }),
+  egg: Object.freeze({ color: COLOR.text, rim: COLOR.decor, ripe: COLOR.danger, width: 0.22, height: 0.28 }),
   aloftAlpha: 0.4,
 });
 

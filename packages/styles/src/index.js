@@ -3,7 +3,8 @@
 /**
  * 色のトークン（CSS の色）。役割の名前で引く。
  * - background: 画面の背景 / surface: パネル・ボタン / border: 枠線
- * - text: 本文 / muted: 補足 / accent: 強調 / danger: 危険 / success: 良い状態・味方 / rare: 珍しいもの
+ * - text: 本文 / muted: 補足（読む文字。background と surface の上で 4.5:1 以上） / disabled: 使用不可の文字 / decor: 飾りの灰色（文字には使わない）
+ * - accent: 強調 / danger: 危険 / success: 良い状態・味方 / rare: 珍しいもの
  * - hot: 熱いもの / cold: 冷たいもの・水 / earth: 土・石 / blood: 血
  * - overlay: 画面に重ねる半透明の幕 / void: 何もない所（真っ黒）
  */
@@ -13,7 +14,9 @@ export const COLOR = Object.freeze({
   border: "#3a4054",
   text: "#c9ccd6",
   white: "#fff9ea",
-  muted: "#7a7f8c",
+  muted: "#8b90a0",
+  disabled: "#7a7f8c",
+  decor: "#7a7f8c",
   accent: "#ffd36b",
   danger: "#ff6b6b",
   success: "#5dff9a",

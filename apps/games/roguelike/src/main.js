@@ -1,5 +1,6 @@
 // roguelike の起動。シードを決め、入力（キー・タッチ）を reduce に、状態を描画につなぐ。
 // 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
+import { applyDesignVars, trackFocusSource } from "./ui/design-vars.js";
 import { createKeyboard } from "@kit/input";
 import { recordBossMate } from "./core/boss-recruit.js";
 import { reduce } from "./core/reduce.js";
@@ -57,6 +58,8 @@ for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () 
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
+applyDesignVars();
+trackFocusSource();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
 /** 実績（GD 188 章）: 冒険とは別のキー */

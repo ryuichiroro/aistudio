@@ -1,4 +1,5 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
+import { Z } from "../data/design.js";
 import { SHEET_FIT, THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
@@ -52,7 +53,7 @@ import { giveView } from "../input/give.js";
 export function createOverlay(onUi, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window,
     flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "calc(94 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))",
     overflowY: "auto", boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
@@ -98,7 +99,7 @@ export function createOverlay(onUi, tooltip) {
     column.append(...options.map((o, i) => {
       const b = button(`{${i + 1}. }${o.label}`, () => { if (!o.disabled) onUi({ type, target: o.target }); });
       if (o.disabled) b.setAttribute("aria-disabled", "true");
-      Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.muted, cursor: "default" } : {}) });
+      Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.disabled, cursor: "default" } : {}) });
       if (o.extra) b.append(o.extra);
       return b;
     }));

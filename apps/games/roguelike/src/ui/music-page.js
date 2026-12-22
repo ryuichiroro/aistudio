@@ -2,8 +2,10 @@
 import { MUSIC_CATALOG } from "../data/music-catalog.js";
 import { MUSIC_SHEET } from "../data/sound.js";
 import { THEME } from "../data/view.js";
+import { applyDesignVars } from "./design-vars.js";
 import { createMusicPreview } from "./music-preview.js";
 
+applyDesignVars();
 document.title = MUSIC_SHEET.title;
 document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("./music-page.css", import.meta.url).href }));
 const root = /** @type {HTMLElement} */ (document.querySelector("#app"));

@@ -33,7 +33,7 @@ export function createDungeonPick(dungeons, onPick, select) {
     const note = line(d.note, THEME.muted);
     Object.assign(note.style, { marginTop: "6px", fontSize: "0.85em", fontWeight: "normal" });
     b.append(note);
-    Object.assign(b.style, { padding: "12px 14px", minHeight: "88px", textAlign: "left", fontSize: "1.05em", fontWeight: "bold", outline: "none", touchAction: "manipulation" });
+    Object.assign(b.style, { padding: "12px 14px", minHeight: "88px", textAlign: "left", fontSize: "1.05em", fontWeight: "bold", touchAction: "manipulation" });
     const mark = (/** @type {boolean} */ on) => { b.style.borderColor = on ? THEME.accent : THEME.border; b.style.boxShadow = on ? `0 0 0 1px ${THEME.accent}` : "none"; };
     b.addEventListener("focus", () => mark(true));
     b.addEventListener("blur", () => mark(false));

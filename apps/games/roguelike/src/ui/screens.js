@@ -1,4 +1,5 @@
 // タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。ハイスコアは終了画面に出し、タイトルからは「記録」で見る。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
@@ -24,7 +25,7 @@ export function createScreens(handlers) {
   const element = document.createElement("div");
   const titleScreen = createTitleScreen(handlers);
   Object.assign(element.style, {
-    position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: "2", cursor: "pointer",
+    position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: Z.screen, cursor: "pointer",
     flexDirection: "column", alignItems: "center", justifyContent: "safe center", overflowY: "auto", gap: "0.4em", textAlign: "center", padding: "0 0.5em",
   });
   const title = document.createElement("div");

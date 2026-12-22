@@ -1,4 +1,5 @@
 // 冒険中に Esc で開くメニュー（GD 198 章）。描画のみ。操作は input/pause.js。
+import { Z } from "../data/design.js";
 import { PAUSE_ITEMS, PAUSE_TEXT } from "../data/pause.js";
 import { THEME } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
@@ -10,7 +11,7 @@ import { setKeyText } from "./key-text.js";
  */
 export function createPauseMenu(handlers) {
   const element = document.createElement("div");
-  Object.assign(element.style, { position: "fixed", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "2" });
+  Object.assign(element.style, { position: "fixed", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: Z.confirm });
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
   element.addEventListener("click", (e) => e.stopPropagation());
   const dialog = document.createElement("section");

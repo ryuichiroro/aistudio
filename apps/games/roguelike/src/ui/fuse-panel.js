@@ -99,7 +99,7 @@ function choice(label, picked, onClick, disabled = false, sound = "cursor") {
   setKeyText(b, label);
   Object.assign(b.style, {
     font: "inherit", textAlign: "left", background: "transparent", padding: "6px 10px", minHeight: "36px", borderRadius: `${THEME.radius}px`,
-    color: disabled ? THEME.muted : picked ? FUSE_COLORS.picked : THEME.text, border: `1px solid ${picked ? FUSE_COLORS.picked : THEME.border}`, cursor: disabled ? "default" : "pointer",
+    color: disabled ? THEME.disabled : picked ? FUSE_COLORS.picked : THEME.text, border: `1px solid ${picked ? FUSE_COLORS.picked : THEME.border}`, cursor: disabled ? "default" : "pointer",
   });
   b.addEventListener("click", () => { if (!disabled) onClick(); });
   return b;

@@ -1,4 +1,5 @@
 // 遊び方の画面（GD 49 章）: 上の題で章を選び、前へ / 次へでめくる。最後の章は操作の一覧。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP } from "../data/guide.js";
 import { setKeyText } from "./key-text.js";
@@ -11,7 +12,7 @@ import { setKeyText } from "./key-text.js";
 export function createHelp(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "3",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.panel,
     flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(94 * var(--vw, 1vw)), 620px)", height: "min(calc(88 * var(--dvh, 1dvh)), 520px)",
     boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
@@ -86,7 +87,7 @@ function button(label, onClick) {
 /** @param {HTMLButtonElement} b @param {boolean} on 押せるか */
 function enable(b, on) {
   b.setAttribute("aria-disabled", String(!on));
-  Object.assign(b.style, { color: on ? THEME.text : THEME.muted, cursor: on ? "pointer" : "default" });
+  Object.assign(b.style, { color: on ? THEME.text : THEME.disabled, cursor: on ? "pointer" : "default" });
 }
 
 /** 見出しと説明 @param {string} name @param {string} text @returns {HTMLElement} */

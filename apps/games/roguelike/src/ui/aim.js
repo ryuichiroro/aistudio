@@ -1,5 +1,6 @@
 // 投げる向き・スキルの向き・向きだけ変える選択中の表示（GD 9・21・35.4 章）: 何を投げる / 使うかと操作の案内、やめるボタン。向きの入力は main.js が受ける。描画のみ。
 import { bagItemAt } from "../core/footing.js";
+import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -16,7 +17,7 @@ import { skillById } from "../data/skills.js";
 export function createAimHint(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "12%", transform: "translateX(-50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "12%", transform: "translateX(-50%)", display: "none", zIndex: Z.board,
     boxSizing: "border-box", width: "max-content", maxWidth: "94%", alignItems: "center", gap: "10px", padding: "6px 12px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "aim";

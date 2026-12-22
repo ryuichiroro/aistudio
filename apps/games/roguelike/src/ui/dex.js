@@ -1,4 +1,5 @@
 // 図鑑の画面（GD 31 章）: 一覧（見つけていない種族はシルエットと ？？？）・系統の絞り込み・達成率と、種族ごとの詳しいページ。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { DEX_DESC, DEX_TEXT } from "../data/dex.js";
 import { speciesById } from "../data/monsters.js";
@@ -47,7 +48,7 @@ function picture(id, form, silhouette, scale, rank) {
 export function createDex(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "3",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.panel,
     flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(88 * var(--dvh, 1dvh))", overflowY: "auto",
     boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });

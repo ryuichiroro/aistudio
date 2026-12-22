@@ -23,7 +23,7 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
-  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
+  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, disabled: COLOR.disabled, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
   rare: COLOR.rare,
   panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
   portraitBackground: `color-mix(in srgb, ${COLOR.border} 84%, ${COLOR.text})`,
@@ -97,7 +97,7 @@ export const MAP_VIEW = Object.freeze({
   markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2 }), numberPx: 14,
   colors: Object.freeze({
     background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
-    item: COLOR.muted, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
+    item: COLOR.decor, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
   }),
 });
 

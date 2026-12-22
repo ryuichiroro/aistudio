@@ -1,4 +1,5 @@
 // レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 2 つを並べ、1 つ選ぶ。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { passiveById, PASSIVE_FINDS, SHRINE_TEXT } from "../data/passives.js";
@@ -19,7 +20,7 @@ import { SYNERGY_TEXT } from "../data/hero-synergy.js";
 export function createChoiceDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
     flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(calc(94 * var(--vw, 1vw)), 560px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });

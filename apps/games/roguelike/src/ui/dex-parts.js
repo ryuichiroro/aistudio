@@ -73,7 +73,7 @@ export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
   });
   const label = document.createElement("div");
   label.textContent = DEX_TEXT.itemName(name, seen);
-  label.style.color = seen ? color : THEME.muted;
+  label.style.color = seen ? color : THEME.disabled;
   card.append(picture, label);
   if (seen) card.addEventListener("click", onOpen);
   return card;

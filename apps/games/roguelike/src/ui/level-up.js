@@ -1,4 +1,5 @@
 // 主人公のレベルアップの画面（GD 35.1）: 上がった能力と、能力ポイントの割り振り（GD 172 章。あとで振ってもよい）。閉じると身につけるものの選択（ui/level-choice.js）に進む。中身は ui/play-text.js が作る。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
@@ -16,7 +17,7 @@ import { createAllotPanel } from "./allot-panel.js";
 export function createLevelUpDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
     flexDirection: "column", gap: "8px", padding: "12px 16px", width: "max-content", maxWidth: "min(calc(92 * var(--vw, 1vw)), 420px)", maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
