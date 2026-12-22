@@ -1,8 +1,12 @@
 // 自動プレイを 1 回遊んで、調整に使う数を細かく記録する（balance.js から使う）。core の state と events を見るだけで、ゲームは変えない。
-import { createGame, reduce } from "../src/core/reduce.js";
+import { reduce } from "../src/core/reduce.js";
+import { MESSAGES } from "../src/data/messages.js";
+import { measurementStart } from "./balance-stock.js";
+import { allyDowns, heroKiller, recordZap } from "./balance-events.js";
 import { speciesById } from "../src/data/monsters.js";
-import { lockClasses } from "../src/core/class-lock.js";
-import { playerPower } from "../src/core/effective.js";
+import { during, isFull, settle, startWith } from "./balance-conditions.js";
+import { heroDown, quickDowns } from "./balance-quick.js";
+import { allyPower, playerPower } from "../src/core/effective.js";
 import { bagTotal } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { FLOORS, PLAYER, RECRUIT, SATIETY } from "../src/data/rules.js";
@@ -11,6 +15,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
+/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string }} RunOptions */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
@@ -37,6 +42,12 @@ import { STYLES, decide } from "./bot.js";
  * @property {number} starved
  * @property {number[]} offers 階ごとの申し出の回数（0 番目が 1 階）
  * @property {number} recruits
+ * @property {import("./balance-events.js").AllyDown[]} [downs]
+ * @property {import("./balance-quick.js").QuickDown[]} [quick] HP 満タンから 1 ターンで倒れた仲間
+ * @property {import("./balance-quick.js").HeroDown | null} [last] 主人公が倒れたターンのとどめ
+ * @property {import("./balance-events.js").ZapRecord} [zap]
+ * @property {string | null} [killer] とどめを刺した種族。不明なら null
+ * @property {{ species: string, firstDown: number | null, atEnd: boolean }} [stock]
  * @property {number} alliesLost
  * @property {number} [alliesLost1F] 1 階で仲間が倒れた回数（前の版の記録には無い。partyFull も）
  * @property {{ floor: number, turn: number } | null} [partyFull] 仲間が初めて枠いっぱいそろった階とターン
@@ -55,16 +66,21 @@ const STALL_TURNS = 400;
  * @param {keyof typeof STYLES} style
  * @param {boolean} [quiet] ログを省く（既定。速いだけで記録は同じ）
  * @param {import("../src/data/dungeons.js").DungeonId} [dungeon] 挑むダンジョン（既定は通常）
- * @param {boolean} [locked] 仲間のクラスをロックして始めるか（まっさらな保存データと同じ。既定は解放済み）
+ * @param {RunOptions} [options]
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal", locked = false) {
-  let s = createGame(seed, { dungeon });
-  if (locked) s = lockClasses(s);
+export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species } = {}) {
+  let s = startWith(measurementStart(seed, dungeon, species), condition);
+  let full = false;
+  const stockId = species ? s.allies[0].stockId : undefined;
+  /** @type {Set<import("../src/core/log.js").UnitRef>} */
+  const bound = new Set();
   if (quiet) s = { ...s, quiet, log: [] };
   /** @type {RunRecord} */
   const r = {
     seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", bossFight: null, picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],
+    downs: [], quick: [], last: null, zap: { partyHits: 0, friendlyHits: 0, playerBoundTurns: 0, allyBoundTurns: 0, unmatchedHits: 0 }, killer: null,
+    ...(species ? { stock: { species, firstDown: null, atEnd: false } } : {}),
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
@@ -75,12 +91,23 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", locked
     const before = s;
     /** @type {Action} */
     let action = decide(s, STYLES[style]);
-    s = reduce(before, action);
-    if (s === before) { action = { type: "wait" }; s = reduce(before, action); }
+    const from = during(before, action, condition, full);
+    s = reduce(from, action);
+    if (s === from) { action = { type: "wait" }; s = reduce(during(before, action, condition, full), action); }
+    s = settle(s, condition);
+    full ||= isFull(s);
     record(r, before, s, action, met);
+    if (s !== before) {
+      const downs = allyDowns(before, s);
+      r.downs?.push(...downs);
+      r.quick?.push(...quickDowns(before, s, (a) => allyPower(a).hp));
+      if (r.stock && r.stock.firstDown === null && downs.some((d) => before.allies.some((a) => a.id === d.id && a.stockId === stockId))) r.stock.firstDown = before.floor;
+      if (r.zap) recordZap(before, s, bound, r.zap);
+    }
     const next = progressKey(s);
     if (next !== mark) { mark = next; since = s.turn; }
   }
+  if (r.stock) r.stock.atEnd = s.allies.some((a) => a.stockId === stockId);
   return {
     ...r, result: s.status === "cleared" ? "cleared" : s.status === "dead" ? "dead" : "stuck", floor: s.floor, turns: s.turn, level: s.player.level, kills: s.kills,
     left: s.inventory, equipment: s.player.equipment, recruits: s.recruits, alliesAtEnd: s.allies.length,
@@ -143,21 +170,25 @@ function record(r, before, s, action, met) {
   const metTurn = s.monsters.find((m) => speciesById(m.species).boss)?.metTurn;
   if (!r.bossFight && metTurn !== undefined) r.bossFight = { level: s.player.level, won: false, turns: metTurn, hpLeft: 0 };
   if (r.bossFight && s.status !== "playing") r.bossFight = { ...r.bossFight, won: s.status === "cleared", turns: s.turn - r.bossFight.turns, hpLeft: Math.max(0, s.player.hp) / playerPower(s).hp };
-  if (s.status === "dead") r.cause = causeOf(before, s);
+  if (s.status === "dead") {
+    // 空腹の決着はイベントにない。必要な回の最後の手だけ、ログを有効にして同じ入力を読む。
+    const starved = s.player.satiety === 0 && reduce({ ...before, quiet: false, log: [] }, action).log.includes(MESSAGES.starveDown);
+    const killer = starved ? null : heroKiller(before, s);
+    r.killer = killer?.species ?? null;
+    r.last = starved ? null : heroDown(before, s, playerPower(before).hp);
+    r.cause = causeOf(before, starved, killer);
+  }
 }
 
 /**
- * 倒れた原因: そのターンに最後に主人公へ当てた敵。いなければ空腹、それでもなければ近くの強敵の技。
+ * 倒れた原因。攻撃元を特定できないものはその他にする。
  * @param {GameState} before
- * @param {GameState} s
+ * @param {boolean} starved @param {Monster | null} by
  * @returns {NonNullable<RunRecord["cause"]>}
  */
-function causeOf(before, s) {
+function causeOf(before, starved, by) {
   const ail = before.player.ail;
   const ailed = /** @type {const} */ (["sleep", "poison", "bind"]).filter((k) => ail[k] > 0);
-  const hits = s.events.flatMap((e) => (e.kind === "attack" && e.target === "player" && e.hit && e.attacker !== "player" ? [e.attacker] : []));
-  const all = [...s.monsters, ...before.monsters];
-  const by = all.find((m) => m.id === hits.at(-1)) ?? (s.player.satiety <= 0 ? null : all.find(strong) ?? null);
-  if (!by) return { kind: s.player.satiety <= 0 ? "hunger" : "other", species: "", ailed };
+  if (!by) return { kind: starved ? "hunger" : "other", species: "", ailed };
   return { kind: speciesById(by.species).boss ? "boss" : by.home || by.shade ? "mid" : "foe", species: by.species, ailed };
 }

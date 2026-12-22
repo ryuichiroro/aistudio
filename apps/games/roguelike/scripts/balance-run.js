@@ -4,6 +4,7 @@ import { availableParallelism } from "node:os";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { measureRun } from "./measure.js";
+import { stockSpeciesFor } from "./balance-stock.js";
 
 /** @typedef {import("./measure.js").RunRecord} RunRecord */
 /** @typedef {import("../src/data/dungeons.js").DungeonId} DungeonId */
@@ -14,25 +15,26 @@ const SPARE_THREADS = 6;
 /** 進み具合を出す間隔（回） */
 const PROGRESS = 50;
 
-if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/** @type {{ seed: number, dungeon: DungeonId, locked: boolean }} */ { seed, dungeon, locked }) => parentPort?.postMessage(measureRun(seed, "careful", true, dungeon, locked)));
+if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/** @type {{ seed: number, dungeon: DungeonId } & import("./measure.js").RunOptions} */ { seed, dungeon, ...options }) => parentPort?.postMessage(measureRun(seed, "careful", true, dungeon, options)));
 
 /**
  * シード 1〜count の冒険を慎重な遊び方で回し、シードの順で返す。同じゲームなら、いつ何スレッドで回しても同じ記録。
  * @param {number} count
  * @param {DungeonId} [dungeon] 挑むダンジョン（既定は通常）
- * @param {boolean} [locked] 仲間のクラスをロックして始めるか（既定は解放済み）
+ * @param {{ condition?: import("./balance-conditions.js").Condition, stock?: boolean, halfThreads?: boolean }} [options] 仲間のクラスのロックなどの条件（既定は解放済み）、終盤種の同行、通常の半分の並列数
  * @returns {Promise<RunFile>}
  */
-export async function runAll(count, dungeon = "normal", locked = false) {
+export async function runAll(count, dungeon = "normal", { condition = "open", stock = false, halfThreads = false } = {}) {
   const started = Date.now();
   const queue = Array.from({ length: count }, (_, i) => i + 1);
   /** @type {RunRecord[]} */
   const runs = [];
   const cores = availableParallelism();
-  const threads = Math.min(count, Math.max(Math.ceil(cores / 2), cores - SPARE_THREADS));
+  const usual = Math.max(Math.ceil(cores / 2), cores - SPARE_THREADS);
+  const threads = Math.min(count, halfThreads ? Math.max(1, Math.floor(usual / 2)) : usual);
   await Promise.all(Array.from({ length: threads }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: "balance-run" });
-    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon, locked }); else worker.terminate().then(resolve, reject); };
+    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon, condition, species: stock ? stockSpeciesFor(seed) : undefined }); else worker.terminate().then(resolve, reject); };
     worker.on("message", (record) => {
       runs.push(record);
       if (runs.length % PROGRESS === 0) console.log(`balance: ${runs.length} / ${count} 回（${Math.round((Date.now() - started) / 1000)} 秒）`);
