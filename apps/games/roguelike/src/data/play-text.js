@@ -7,6 +7,9 @@ export const ALLY_NEWS_MS = 4000;
 /** 仲間のレベルアップの札（GD 81 章）: 出しておく時間（ms）と、盤面の上からの位置（px。自分の効果の札の下） */
 export const ALLY_GROWTH = Object.freeze({ ms: 6000, top: 68 });
 
+/** レベルアップの選択の窓の文字の大きさ。入りきるまで、左から順に試す */
+export const LEVEL_PICK_SIZES = Object.freeze(["1em", "0.94em", "0.88em", "0.82em"]);
+
 /** スキルの種類 → 範囲の文（n は届くマス数。主人公の状態異常はまっすぐ届く: GD 21.1） @type {Readonly<Record<import("./skills.js").SkillKind, (n: number, hero: boolean) => string>>} */
 const RANGES = Object.freeze({
   strike: () => "隣の敵 1 体",
@@ -43,8 +46,6 @@ export const PLAY_TEXT = Object.freeze({
   arrow: "→",
   /** @param {number} n */
   gain: (n) => (n > 0 ? `+${n}` : `−${-n}`),
-  noGain: "能力は変わらなかった",
-  ok: "閉じる{（Enter / Esc）}",
   /** @param {string} name @param {number} from @param {number} to */
   allyLevelTitle: (name, from, to) => `${name}　Lv ${from} → ${to}`,
   /** @param {string} skill */
@@ -57,6 +58,8 @@ export const PLAY_TEXT = Object.freeze({
   learnHint: "忘れるスキルを選ぶ{（番号キー / Esc で覚えない）}",
   /** @param {number} level */
   choiceTitle: (level) => `Lv ${level}: 身につけるものを 1 つ選ぶ`,
+  /** レベルアップの画面（能力の変化と選択を 1 枚にしたもの）の見出しの下 @param {number} left 続けて選ぶ残りの回数 @param {boolean} full スキルの枠が埋まっているか */
+  levelHint: (left, full) => `身につけるものを 1 つ選ぶ{（番号キー）}${left > 0 ? `　このあと ${left} 回` : ""}${full ? "　スキルなら忘れるものも選ぶ" : ""}`,
   /** @param {number} left 続けて選ぶ残りの回数 @param {boolean} full スキルの枠が埋まっているか */
   choiceHint: (left, full) => `選ぶまでターンは進まない{（番号キー）}${left > 0 ? `　このあと ${left} 回` : ""}${full ? "　スキルを選ぶと、忘れるものを選ぶ" : ""}`,
   /** @param {number} i @param {string} name */
@@ -99,6 +102,7 @@ export const PLAY_TEXT = Object.freeze({
   askTitle: (item) => `足元: ${item}`,
   askHint: "番号キー / ↑↓ と Enter / Esc で拾わない",
   askLeave: "拾わない",
+  askAuto: "これからは自動で拾う（設定で戻せる）",
   /** @param {string} item */
   askWorn: (item) => `今の装備: ${item}`,
   /** @param {string} diff */

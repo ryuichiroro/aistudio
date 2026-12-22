@@ -9,11 +9,13 @@ import { HERO_SYNERGY, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { itemById } from "../data/items.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
+import { heroName } from "../core/hero-name.js";
+import { PASSIVE_FINDS } from "../data/passives.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
 /** @typedef {Extract<GameEvent, { kind: "levelUp" }>} LevelUpEvent */
-/** @typedef {{ from: number, to: number, stats: import("./stat-changes.js").StatChange[], points: string, plan?: import("../core/allot.js").Allot }} LevelUpView 上がる前と後の Lv、上がった能力、もらった能力ポイントの行、仮に振った能力ポイント */
+/** @typedef {{ from: number, to: number, stats: import("./stat-changes.js").StatChange[], points: string }} LevelUpView 上がる前と後の Lv、上がった能力、もらった能力ポイントの行 */
 
 /**
  * @param {readonly GameEvent[]} events
@@ -41,7 +43,21 @@ export function levelUpView(events) {
   };
 }
 
-/** @typedef {{ id: number, name: string, from: number, to: number, stats: { label: string, before: number, after: number }[], learned: string[] }} AllyLevelView 仲間 1 体のレベルアップ。stats は全部の能力（上がらなかったものも）、learned は覚えたスキルの名前 */
+/**
+ * 1 手のあとに、選ぶ画面の上に出しておく能力の変化（GD 35.1）。選ぶものがないとき（札で知らせる）と、上がった分を 1 つ選んだあとは null。
+ * @param {LevelUpView | null} shown 今のもの
+ * @param {GameState} prev
+ * @param {GameState} next
+ * @returns {LevelUpView | null}
+ */
+export function levelUpShown(shown, prev, next) {
+  if (!next.levelChoice) return null;
+  const gained = levelUpView(next.events);
+  if (gained) return gained;
+  return prev.levelChoice === next.levelChoice || prev.levelChoice?.level === PASSIVE_FINDS.level ? shown : null; // 授けの石の選択が先なら、そのあとの選択まで残す
+}
+
+/** @typedef {{ id: number | "player", name: string, from: number, to: number, stats: { label: string, before: number, after: number }[], learned: string[], points?: string }} AllyLevelView 仲間 1 体（主人公は "player"）のレベルアップ。points はもらった能力ポイントの行、stats は全部の能力（上がらなかったものも）、learned は覚えたスキルの名前 */
 
 /**
  * このターンにレベルが上がった仲間の、能力の前と後（GD 81 章。2 つ以上上がったら 1 つにまとめる）。仲間の並び順。
@@ -59,6 +75,16 @@ export function allyLevelViews(state) {
       learned: ups.flatMap((u) => (u.learned ? [skillById(u.learned).name] : [])),
     }];
   });
+}
+
+/**
+ * 盤面に出す札（GD 81 章）: 選ぶもののない主人公のレベルアップ（GD 35.1）と、仲間のレベルアップ。
+ * @param {Pick<GameState, "events" | "allies" | "levelChoice" | "player">} state
+ * @returns {AllyLevelView[]}
+ */
+export function levelCards(state) {
+  const hero = state.levelChoice ? null : levelUpView(state.events);
+  return [...(hero ? [/** @type {AllyLevelView} */ ({ id: "player", name: heroName(state), learned: [], ...hero })] : []), ...allyLevelViews(state)];
 }
 
 /**

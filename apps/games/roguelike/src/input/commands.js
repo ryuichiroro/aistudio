@@ -10,6 +10,7 @@ import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
 import { fuseOptions } from "./fuse.js";
+import { createLevelPick } from "./level-pick.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -24,6 +25,8 @@ import { fuseOptions } from "./fuse.js";
  * @property {() => void} redraw
  * @property {() => void} closeMenus 盤面のメニューを閉じる
  * @property {import("../ui/selection-sound.js").Select} [select] 選択操作の結果を描画側へ伝える
+ * @property {() => void} [autoPickup] 設定「アイテムに乗ったとき」を「自動で拾う」に変える
+ * @property {ReturnType<typeof import("./open-guard.js").createOpenGuard>} [guard] レベルアップの選択が出た直後の待ち
  */
 
 /**
@@ -44,7 +47,7 @@ export function createCommands(ctx) {
    */
   function handleUi(cmd) {
     if (!playing()) { select("blocked"); return; }
-    select(cmd.type === "back" || cmd.type === "giveUp" ? "cancel" : cmd.type === "allotPlan" || cmd.type === "fusePlan" ? "cursor" : "confirm");
+    select(["back", "giveUp", "allotClose"].includes(cmd.type) ? "cancel" : cmd.type === "allotPlan" || cmd.type === "fusePlan" ? "cursor" : "confirm");
     ctx.closeMenus();
     switch (cmd.type) {
       case "openSheet":
@@ -67,12 +70,16 @@ export function createCommands(ctx) {
         ctx.dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
         break;
       case "allotPlan": // 仮の割り振り。反映するまで能力は変わらない（GD 172 章）
-        if (view.levelUp) view.levelUp = { ...view.levelUp, plan: cmd.plan };
+        if (view.levelAllot) view.levelAllot = cmd.plan;
         else if (view.sheet?.target === "player") view.sheet = { ...view.sheet, plan: cmd.plan };
         break;
+      case "allotOpen": // レベルアップの選択の窓の中で振る（GD 35.1）
+      case "allotClose":
+        view.levelAllot = cmd.type === "allotOpen" ? {} : null;
+        break;
       case "allotApply": {
-        const points = view.levelUp ? view.levelUp.plan : view.sheet?.plan;
-        if (view.levelUp) view.levelUp = null; // 振ったら、身につけるものの選択へ進む
+        const points = view.levelAllot ?? view.sheet?.plan;
+        if (view.levelAllot) view.levelAllot = null; // 振ったら、身につけるものの選択へ戻る
         else if (view.sheet) view.sheet = { target: view.sheet.target, confirming: view.sheet.confirming };
         if (points) ctx.dispatch({ type: "allot", points });
         break;
@@ -138,8 +145,10 @@ export function createCommands(ctx) {
     ctx.redraw();
   }
 
+  const levelPick = createLevelPick({ ...ctx, select, handleUi });
   const api = {
     handleUi,
+    levelPick,
     overlayOpen,
     /**
      * 仲間の申し出に答える。満員で加えるなら、まず入れ替えの比較画面を開く。
@@ -237,6 +246,7 @@ export function createCommands(ctx) {
       const option = foot && footOptions(ctx.state(), foot)[index];
       if (!option || option.disabled) { select("blocked"); return; }
       select(option.back || option.close ? "cancel" : "confirm");
+      if (option.auto) ctx.autoPickup?.();
       if (option.use) { view.foot = null; api.chooseItem(FOOT_INDEX); return; } // 足元のアイテムをその場で使う（GD 156 章）
       if (option.equip) view.equipPick = "foot"; // 足元の画面は残し、やめたら戻る（GD 78 章）
       else if (option.next) view.foot = { ...foot, step: option.next, cursor: 0 };
@@ -250,7 +260,7 @@ export function createCommands(ctx) {
      */
     learnInput(input) {
       if (!ctx.state().skillOffer && ctx.state().allyPick) { if (input.type === "slot") ctx.dispatch({ type: "allyPick", index: input.index }); else if (input.type === "close") ctx.dispatch({ type: "allyPick", index: null }); return; } // GD 157 章
-      if (!ctx.state().skillOffer) { if (input.type === "slot") ctx.dispatch({ type: "choose", index: input.index }); return; }
+      if (!ctx.state().skillOffer) { levelPick.input(input); return; }
       if (input.type === "slot") ctx.dispatch({ type: "learn", forget: input.index });
       else if (input.type === "close") ctx.dispatch({ type: "learn", forget: null });
     },

@@ -31,7 +31,7 @@ function setup(first = fromAscii(FIELD, { rooms: [{ x: 1, y: 1, w: 8, h: 3 }] })
     state: () => state, view, select() {}, redraw: refresh, closeMenus() {}, clicks: { stop: () => false }, expeditions: closed,
     screen: { menu: closed, popup: closed, holding: () => false }, pause: { open: () => { done.paused++; } },
     commands: { overlayOpen: () => view.overlay, handleUi: () => { done.back++; view.overlay = false; }, learnInput: (/** @type {any} */ i) => { state = reduce(state, { type: "allyPick", index: i.index }); refresh(); } },
-    dispatch: (/** @type {any} */ a) => { state = reduce(state, a); refresh(); }, closeCheer: cheer.close,
+    dispatch: (/** @type {any} */ a) => { state = reduce(state, a); refresh(); }, closeCheer: cheer.close, closeSign: () => false,
   }));
   const earn = (/** @type {string[]} */ ...ids) => { cheer.add(ids); refresh(); cheer.step(100); };
   return { cheer, view, seen, done, earn, input: (/** @type {any} */ i) => route(/** @type {KeyAction} */ (i)), state: () => state };

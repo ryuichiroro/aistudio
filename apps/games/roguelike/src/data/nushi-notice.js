@@ -1,4 +1,4 @@
-// ぬしの知らせの窓（GD 225 章）の文言と見た目。いつ出すかは core/nushi-notice.js、描画は ui/nushi-notice.js。
+// ぬしの知らせの窓と札（GD 225 章）の文言と見た目。いつ出すかは core/nushi-notice.js、描画は ui/nushi-notice.js。
 import { THEME } from "./view.js";
 
 /** scale 対面の絵の倍率、width 窓の最大の幅（px）、glow 赤いふちの光（px）、openMs 出るときの動き（ミリ秒） */
@@ -17,4 +17,6 @@ export const NUSHI_NOTICE_TEXT = Object.freeze({
   /** @param {number} stars 5 まで */
   danger: (stars) => `危険度 ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`,
   close: "閉じる{（Enter / Esc）}",
+  signClose: "閉じる",
+  signCloseMark: "×",
 });

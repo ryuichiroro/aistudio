@@ -15,7 +15,7 @@ import { createGameSound } from "./ui/sound.js";
 import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
 import { createSettingRows } from "./ui/settings-rows.js";
-import { levelUpView } from "./ui/play-text.js";
+import { levelUpShown } from "./ui/play-text.js";
 import { createControlSettingsStore, hasPlayed, startControlSettings } from "./ui/control-settings.js";
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
@@ -31,10 +31,11 @@ import { bossBar } from "./ui/foe-hp.js";
 import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createNushiNotice, holdBehind } from "./input/nushi-notice.js";
-import { createNushiDialog } from "./ui/nushi-notice.js";
+import { createNushiDialog, createNushiSign } from "./ui/nushi-notice.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
+import { bumpsFoe } from "./core/command.js";
 import { skillConfirms } from "./core/skill-choice.js";
 import { WALK_REASON } from "./data/first-steps.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
@@ -77,7 +78,7 @@ let state = achievements.equip(saved ?? newGame(start.firstSeed()));
 const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
+  tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 const screen = createRenderer(root, {
@@ -97,13 +98,12 @@ const screen = createRenderer(root, {
   onUi: (cmd) => { if (!view.nushi) commands.handleUi(cmd); },
   onAnswer: (accept) => commands.answer(accept),
   onDescend: () => dispatch({ type: "descend" }),
-  onChoose: (index) => dispatch({ type: "choose", index }),
+  onChoose: (index) => commands.levelPick.choose(index),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
   onPauseChoose: (i) => pause.choose(i),
   onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
-  onCloseLevelUp: () => { view.levelUp = null; redraw(); },
   onCloseMap: () => { view.mapOpen = false; redraw(); },
   onWarp: warp,
   onGuide: openGuide,
@@ -125,7 +125,7 @@ const screen = createRenderer(root, {
   onName: (name, look) => title.name(name, look),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
-const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select });
+const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }) });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
   view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
@@ -143,22 +143,27 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp && !view.nushi && view.pause === null,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.nushi && view.pause === null,
 });
-const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); }, phone, () => title.rename(), leave);
+/** 操作の設定を変えて保存する @param {Partial<import("./ui/control-settings.js").ControlSettings>} change */
+const changeSettings = (change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); };
+const settingRows = createSettingRows(changeSettings, phone, () => title.rename(), leave);
 /** 冒険中のメニュー（GD 198 章） */
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || !!view.levelUp || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
 const nushiDialog = createNushiDialog(closeNushi);
 root.append(nushiDialog.element);
+const nushiSign = createNushiSign(closeSign);
+screen.board.querySelector("[data-bar=tip]")?.before(nushiSign.element);
 function closeNushi() { const closed = nushi.close(); if (closed) select("cancel"); return closed; }
+function closeSign() { const open = nushi.closeSign(); if (open && !view.nushiSign) select("cancel"); return open; }
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeCheer: () => cheer.close() });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeCheer: () => cheer.close() });
 /** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
 function wear(id) {
   if (!achievements.wear(id)) { select("blocked"); return false; }
@@ -169,13 +174,17 @@ function wear(id) {
 }
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
+/** 操作ヒントを出すか */
+const tipsOn = () => settings.tips && !start.debug;
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
   nushi.update();
-  view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack, settings.itemStep === "auto");
+  commands.levelPick.update();
+  view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
   screen.draw(state, view);
   nushiDialog.update(state, view.nushi ?? null, settings.quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
+  nushiSign.update(state, view.nushiSign ?? null);
   sound.update(state, view.started, view.soundOpen && !view.naming);
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
 }
@@ -196,7 +205,7 @@ function dispatch(action) {
   if (next === state) {
     const why = action.type === "move" && !awaitsAnswer(state) ? stepBlock(state, action.dir) : null;
     if (why) notice(WALK_REASON[why]);
-    else if (turned) redraw();
+    else if ((action.type === "move" && !awaitsAnswer(state) && bumpsFoe(state, action.dir) && tip.bumped(state, tipsOn())) || turned) redraw();
     return;
   }
   const ended = state.status === "playing" && next.status !== "playing";
@@ -204,8 +213,8 @@ function dispatch(action) {
   const dex = updateDex(view.dex, state, next);
   if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); }
   if (next.status === "playing") {
-    view.levelUp = levelUpView(next.events) ?? view.levelUp;
-    if (asksRest(state, next) || asksFoot(state, next, action, settings.itemStep)) view.foot = openingFoot(next, true);
+    view.levelUp = levelUpShown(view.levelUp, state, next);
+    if (asksRest(state, next) || asksFoot(state, next, action, settings.itemStep)) view.foot = openingFoot(next, true, settings.itemStep);
   }
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
   state = achievements.check(next, next.events.some((e) => e.kind === "defeat" && e.boss) ? bossesCleared(dex) : undefined);
@@ -226,7 +235,7 @@ function leave() { cheer.drop(); closePanels(); view.soundOpen = false; clock.pa
 function closePanels() {
   view.inventoryOpen = view.alliesOpen = view.turning = view.mapOpen = false;
   view.notice = null;
-  view.sheet = view.fuse = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = view.pause = null;
+  view.sheet = view.fuse = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = view.levelAllot = view.pause = null;
   closeMenus();
   clicks.stop();
 }

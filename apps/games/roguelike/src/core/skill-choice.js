@@ -114,6 +114,18 @@ export function skillReach(state, slot, dir) {
 }
 
 /**
+ * スキルのボタンに付ける印。ねらい目（skillOpening）が先で、そうでなければ、今すぐ使えて見えている敵に当たるとき "hit"。付けないなら null。
+ * @param {GameState} state
+ * @param {number} slot
+ * @returns {"prey" | "pinned" | "synergy" | "hit" | null}
+ */
+export function skillSign(state, slot) {
+  const opening = skillOpening(state, slot);
+  if (opening) return opening;
+  return state.player.skills[slot]?.cd === 0 && skillReach(state, slot).hits.length > 0 ? "hit" : null;
+}
+
+/**
  * スキルの効果が届くマス（盤面にうっすら出す範囲）。ranged・status は dir へまっすぐ range マスまで（壁と最初の敵で止まる）、
  * strike は dir の隣、area・daunt・buff は range 以内で見えている床（範囲 1 は角を越えられるマスだけ）、heal は自分、partyHeal は自分と仲間、summon は呼ぶ仲間。
  * 向きが要るのに dir がなければ空。

@@ -16,7 +16,7 @@ import { BOARD_TEXT } from "../data/board-view.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { heroDesc } from "../data/hero-synergy.js";
 import { skillById } from "../data/skills.js";
-import { skillOpening } from "../core/skill-choice.js";
+import { skillSign } from "../core/skill-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -94,10 +94,10 @@ export function createClicks(ctx) {
     ctx.screen.popup.open(`${heroName(state)}: ${BOARD_TEXT.menuSkill}`, [
       ...state.player.skills.map((s, slot) => {
         const skill = skillById(s.id);
-        const opening = skillOpening(state, slot);
+        const sign = skillSign(state, slot);
         return {
-          label: s.cd > 0 ? `${skill.name}（${BOARD_TEXT.skillReason("cooldown", s.cd)}）` : skill.name, disabled: s.cd > 0, glow: opening !== null,
-          tip: CARD_TEXT.skillTip(skill.name, heroDesc(skill), s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""),
+          label: s.cd > 0 ? `${skill.name}（${BOARD_TEXT.skillReason("cooldown", s.cd)}）` : skill.name, disabled: s.cd > 0, glow: sign !== null && sign !== "hit",
+          tip: CARD_TEXT.skillTip(skill.name, heroDesc(skill), s.cd) + (sign ? `\n${BOARD_TEXT.opening[sign]}` : ""),
           onClick: () => ctx.input({ type: "skill", slot }),
         };
       }),
