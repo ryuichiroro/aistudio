@@ -164,6 +164,12 @@ export const CLASS_TEXT = Object.freeze({
   reviveTitle: (name) => `${name}がよみがえった。クラスを選び直してください`,
   /** @param {string} name */
   classTitle: (name) => `${name}が仲間になった。クラスを選んでください`,
+  /** 解放した直後の選択の見出し（GD 220 章） */
+  unlocked: "クラスが解放された！ 仲間の役割を選ぼう",
+  /** @param {number} step @param {number} all @param {string} name */
+  unlockTitle: (step, all, name) => `${step}/${all}　${name}のクラスを選んでください`,
+  /** ロック中に仲間が加わったときのログ @param {number} goal @param {number} left */
+  locked: (goal, left) => `仲間が${goal}体そろうとクラスを選べる（あと${left}体）。`,
   /** @param {string} name @param {string} cls */
   classChosen: (name, cls) => `${name}は${cls}になった。`,
   /** @param {string} name */

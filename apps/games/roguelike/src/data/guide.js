@@ -42,6 +42,7 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
     title: "仲間",
     items: [
       ["増やす", `倒した敵が仲間になりたがることがある。連れて行けるのは ${RECRUIT.maxAllies} 体まで`],
+      ["クラス", `仲間が ${RECRUIT.maxAllies} 体そろうと、実績「小さなパレード」とともに解放される。タンク・アタッカー・サポートから役割を選ぶと、能力の伸び方などが変わる。一度解放すれば、次の冒険からは仲間になったときに選べる`],
       ["大物", RETURNED_ALLY_TEXT.guideBoss],
       [RETURNED_ALLY_TEXT.guideTitle, RETURNED_ALLY_TEXT.guideReturned],
       ["特別な仲間", "色違い・ぬし・中ボスは、仲間になると同じ Lv のふつうの仲間より HP・攻撃・防御が高い。とくに HP が多く、倒れにくい"],

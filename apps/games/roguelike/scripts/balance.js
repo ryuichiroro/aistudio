@@ -1,6 +1,6 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen）。docs は変えない
+// npm run balance trial <名前> [回数] [ダンジョン] [locked] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。locked は仲間のクラスをロックして始める）。docs は変えない
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,10 +20,10 @@ function fileOf(name) {
   return fileURLToPath(new URL(`.balance/${name}.json`, ROOT));
 }
 
-/** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] */
-async function measure(name, count, dungeon) {
+/** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] @param {boolean} [locked] */
+async function measure(name, count, dungeon, locked) {
   const file = fileOf(name);
-  const data = await runAll(count, dungeon);
+  const data = await runAll(count, dungeon, locked);
   writeJson(file, data);
   const rate = (data.runs.filter((r) => r.result === "cleared").length / count) * 100;
   console.log(`balance: クリア率 ${rate.toFixed(1)}%（${count} 回・${data.seconds} 秒）→ ${file}`);
@@ -48,7 +48,8 @@ try {
     if (!Number.isInteger(count) || count < 2) throw new Error(`回数は 2 以上の整数: ${args[1]}`);
     const dungeon = DUNGEONS.find((d) => d.id === (args[2] ?? "normal"));
     if (!dungeon) throw new Error(`ダンジョンは ${DUNGEONS.map((d) => d.id).join("・")} のどれか: ${args[2]}`);
-    await measure(args[0], count, dungeon.id);
+    if (args[3] !== undefined && args[3] !== "locked") throw new Error(`4 つ目は locked だけ: ${args[3]}`);
+    await measure(args[0], count, dungeon.id, args[3] === "locked");
   } else if (mode === "compare" && args[1]) {
     const result = compareRuns(readRuns(fileOf(args[0])).runs, readRuns(fileOf(args[1])).runs);
     const file = fileOf(`${args[0]}-${args[1]}`);

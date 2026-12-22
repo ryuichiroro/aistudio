@@ -48,12 +48,14 @@ export function loadControlSettings(store) {
 /**
  * 遊んだ記録か操作の設定が残っているか（前の版の名前のキーも見る。音の設定だけなら、まだ遊んでいない）。保存先に触れなければ false。
  * @param {Pick<Storage, "getItem">} [storage] 既定は localStorage
+ * @param {readonly string[]} [keys] 調べるキー（既定は音の設定のほか全部）
  * @returns {boolean}
  */
-export function hasPlayed(storage) {
+export function hasPlayed(storage, keys = Object.values(SAVE_KEYS).filter((k) => k !== SAVE_KEYS.sound)) {
   try {
     const from = storage ?? globalThis.localStorage;
-    return [...Object.values(SAVE_KEYS).filter((k) => k !== SAVE_KEYS.sound), ...Object.values(MOVED_KEYS)].some((k) => from.getItem(k) !== null);
+    const old = /** @type {Readonly<Record<string, string>>} */ (MOVED_KEYS);
+    return keys.some((k) => from.getItem(k) !== null || (k in old && from.getItem(old[k]) !== null));
   } catch {
     return false;
   }

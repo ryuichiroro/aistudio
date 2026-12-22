@@ -1,10 +1,11 @@
 // 自動プレイを 1 回遊んで、調整に使う数を細かく記録する（balance.js から使う）。core の state と events を見るだけで、ゲームは変えない。
 import { createGame, reduce } from "../src/core/reduce.js";
 import { speciesById } from "../src/data/monsters.js";
+import { lockClasses } from "../src/core/class-lock.js";
 import { playerPower } from "../src/core/effective.js";
 import { bagTotal } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
-import { FLOORS, PLAYER, SATIETY } from "../src/data/rules.js";
+import { FLOORS, PLAYER, RECRUIT, SATIETY } from "../src/data/rules.js";
 import { STYLES, decide } from "./bot.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -37,6 +38,8 @@ import { STYLES, decide } from "./bot.js";
  * @property {number[]} offers 階ごとの申し出の回数（0 番目が 1 階）
  * @property {number} recruits
  * @property {number} alliesLost
+ * @property {number} [alliesLost1F] 1 階で仲間が倒れた回数（前の版の記録には無い。partyFull も）
+ * @property {{ floor: number, turn: number } | null} [partyFull] 仲間が初めて枠いっぱいそろった階とターン
  * @property {number} alliesAtEnd
  * @property {number} shiny 見かけた色違いの数
  * @property {number} nushi 見かけたぬしの数
@@ -52,15 +55,17 @@ const STALL_TURNS = 400;
  * @param {keyof typeof STYLES} style
  * @param {boolean} [quiet] ログを省く（既定。速いだけで記録は同じ）
  * @param {import("../src/data/dungeons.js").DungeonId} [dungeon] 挑むダンジョン（既定は通常）
+ * @param {boolean} [locked] 仲間のクラスをロックして始めるか（まっさらな保存データと同じ。既定は解放済み）
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal") {
+export function measureRun(seed, style, quiet = true, dungeon = "normal", locked = false) {
   let s = createGame(seed, { dungeon });
+  if (locked) s = lockClasses(s);
   if (quiet) s = { ...s, quiet, log: [] };
   /** @type {RunRecord} */
   const r = {
     seed, result: "stuck", floor: 1, turns: 0, level: 1, kills: 0, floors: [entry(s)], cause: null, mids: {}, boss: "", bossFight: null, picked: Object.fromEntries(PLAYER.startItems.map((k) => [k, PLAYER.startItems.filter((x) => x === k).length])), used: {}, left: [],
-    equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesAtEnd: 0, shiny: 0, nushi: 0,
+    equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
   const met = new Set();
@@ -115,7 +120,12 @@ function record(r, before, s, action, met) {
   else for (const it of before.items) if (it.x === s.player.x && it.y === s.player.y && !s.items.some((o) => o.x === it.x && o.y === it.y)) count(r.picked, it.kind);
   if (s.offer && !before.offer) r.offers[s.floor - 1] += 1;
   const swallowed = s.monsters.flatMap((m) => (m.swallowed ? [m.swallowed.ally.id] : []));
-  if (action.type !== "recruit" && action.type !== "fuse") r.alliesLost += before.allies.filter((a) => !s.allies.some((b) => b.id === a.id) && !swallowed.includes(a.id)).length;
+  if (action.type !== "recruit" && action.type !== "fuse") {
+    const lost = before.allies.filter((a) => !s.allies.some((b) => b.id === a.id) && !swallowed.includes(a.id)).length;
+    r.alliesLost += lost;
+    if (before.floor === 1) r.alliesLost1F = (r.alliesLost1F ?? 0) + lost;
+  }
+  if (!r.partyFull && s.allies.length >= RECRUIT.maxAllies) r.partyFull = { floor: s.floor, turn: s.turn };
   const [low, , zero] = SATIETY.warnAt;
   if (before.player.satiety > low && s.player.satiety <= low) r.lowSatiety += 1;
   if (before.player.satiety > zero && s.player.satiety <= zero) r.starved += 1;

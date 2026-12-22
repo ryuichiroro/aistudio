@@ -31,7 +31,7 @@ test("実績画面: 解放済みの効果を種類ごとにまとめ、未達成
   assert.deepEqual(unlockedPerks(["firstClear"]), [{ kind: "ダンジョン解放", items: [{ id: "firstClear", text: hardText, on: null }] }]);
   const waves = new Set(SPECIES.flatMap((s) => s.bossUnlock ?? [])).size; // 大ボスの撃破で解放される弾の数
   const all = unlockedPerks(ACHIEVEMENTS.map((a) => a.id));
-  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 7], ["機能解放", 1], ["モンスター解放", waves]]);
+  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 6], ["機能解放", 2], ["モンスター解放", waves]]);
   assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(10 + waves).fill(null)], "選べるのはパッシブだけ");
   const [passive] = unlockedPerks(["fuseMaster", "fuseExpert"], ["fuseExpert"]);
   assert.deepEqual(passive.items.map((p) => [p.id, p.on]), [["fuseMaster", true], ["fuseExpert", false]], "合成の極意は 1 つずつ選べる");

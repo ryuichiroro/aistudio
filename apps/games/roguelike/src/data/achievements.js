@@ -17,6 +17,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
  * @property {string} [heroTitle] 主人公の名前に付く称号（達成したもののうち定義順で最後の称号を表示）
+ * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る）
  * @property {string} log 達成したときのログ
  */
@@ -68,8 +69,9 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『その先へ』を達成！ 称号『探索者』を獲得した",
   }),
   Object.freeze({
-    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長",
-    log: "実績『小さなパレード』を達成！ 称号『小さな隊長』を獲得した",
+    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長", feature: true,
+    reward: "クラスが解放された（仲間の役割を選べる）。主人公に称号『小さな隊長』が付く",
+    log: "実績『小さなパレード』を達成！ クラスが解放された。称号『小さな隊長』を獲得した",
   }),
   Object.freeze({
     id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", when: "allySupport", heroTitle: "息ぴったり",
@@ -115,7 +117,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
   Object.freeze({
-    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear",
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear", feature: true,
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({

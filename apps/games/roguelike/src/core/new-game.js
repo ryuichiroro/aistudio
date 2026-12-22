@@ -9,6 +9,7 @@ import { doorwayOf, enterFloor } from "./floor.js";
 import { noAilments } from "./skills.js";
 import { addItem } from "./bag.js";
 import { withHeroName } from "./hero-name.js";
+import { lockClasses } from "./class-lock.js";
 import { chooseLevel, startChoice } from "./level-choice.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -54,11 +55,13 @@ export function createGame(seed, options = {}) {
 }
 
 /**
- * 始める前の冒険を、選んだダンジョンのものにする（シードと名前は同じ）。もうそのダンジョンなら同じ state。
+ * 始める前の冒険を、選んだダンジョンのものにする（シードと名前、クラスのロックは同じ）。もうそのダンジョンなら同じ state。
  * @param {GameState} state まだ 1 ターンも進んでいない冒険
  * @param {import("../data/dungeons.js").DungeonId} dungeon
  * @returns {GameState}
  */
 export function intoDungeon(state, dungeon) {
-  return (state.dungeon ?? "normal") === dungeon ? state : withHeroName(createGame(state.seed, { dungeon }), state.player.name ?? "");
+  if ((state.dungeon ?? "normal") === dungeon) return state;
+  const next = withHeroName(createGame(state.seed, { dungeon }), state.player.name ?? "");
+  return state.classLocked ? lockClasses(next) : next;
 }

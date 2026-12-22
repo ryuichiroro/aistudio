@@ -7,6 +7,7 @@ import { randomSeed, readStart } from "./start.js";
 import { updateDex } from "./core/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
 import { openSaves } from "./input/saves.js";
+import { PLAY_KEYS } from "./data/save-keys.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
 import { bindOutsideClose, closesOutside } from "./input/outside.js";
@@ -15,7 +16,7 @@ import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpView } from "./ui/play-text.js";
-import { createControlSettingsStore, startControlSettings } from "./ui/control-settings.js";
+import { createControlSettingsStore, hasPlayed, startControlSettings } from "./ui/control-settings.js";
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
@@ -49,10 +50,10 @@ function getRoot() {
 }
 /** シードと開発用の ?debug。debug のときはハイスコアにも図鑑にも記録せず、途中セーブも使わない */
 const start = readStart(location.search);
-const newGame = start.newGame;
 
 /** 操作の設定。遊んだ記録があるかを見て決めるので、ほかの保存を書く前に読む */
 const controlStore = createControlSettingsStore();
+const played = hasPlayed(undefined, PLAY_KEYS);
 const settings = startControlSettings(controlStore);
 /** 保存先。旧キーからの引っ越しもここで済むので、ほかの保存を読む前に開く。図鑑は開発用の ?debug では読むだけで保存しない */
 const stores = openSaves({ useRun: !start.debug && !start.hasSeed });
@@ -63,13 +64,14 @@ for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () 
 
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
-let state = saved ?? newGame(start.firstSeed());
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds, onEarned: (ids) => cheer.show(ids) });
+const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, played, runIds, onEarned: (ids) => cheer.show(ids) });
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
 const saveRun = (run) => stores.run.save(run, achievements.earned());
-state = achievements.equip(state);
-const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+/** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
+const newGame = (seed) => achievements.fresh(start.newGame(seed));
+let state = achievements.equip(saved ?? newGame(start.firstSeed()));
+const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,

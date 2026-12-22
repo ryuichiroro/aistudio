@@ -1,5 +1,5 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
-import { queueClass, queueOffer } from "./choices.js";
+import { queueOffer } from "./choices.js";
 import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RARE_ALLY, RECRUIT } from "../data/rules.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -16,7 +16,8 @@ import { pushEvent, pushLog } from "./log.js";
 import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
 import { allyPower, partySpecial, passiveAmount } from "./effective.js";
 import { noAilments, rollLearn } from "./skills.js";
-import { trimSkills } from "./ally-class.js";
+import { nextAllyPick, trimSkills } from "./ally-class.js";
+import { askClass } from "./class-lock.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -47,8 +48,11 @@ export function recruitLevel(playerLevel) {
   return Math.max(1, playerLevel - RECRUIT.levelGap);
 }
 
+/** ふつうの敵か: ぬし・色違い・中ボス・大ボスと、もともと仲間にならない種族を除く @param {Monster} m */
+const isCommon = (m) => !m.nushi && !m.shiny && !m.home && m.lair === undefined && speciesById(m.species).recruitRate > 0;
+
 /**
- * 倒した敵 m の仲間判定。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
+ * 倒した敵 m の仲間判定。クラスのロック中は、ふつうの敵なら必ず申し出る（GD 220 章）。成功すれば draft.offer に入れる（満員なら入れ替えの申し出になる）。
  * 大ボス、まだ片割れが残っている中ボスは判定しない（rng を進めない）。
  * @param {GameState} draft
  * @param {Rng} rng
@@ -59,9 +63,10 @@ export function rollRecruit(draft, rng, m) {
   const chance = m.nushi ? Math.max(normal, NUSHI.recruitRate) : draft.allies.length === 0 ? Math.min(RECRUIT.max, normal * RECRUIT.aloneRate) : normal; // ぬしは仲間になりたがりやすい（GD 32 章）
   const lord = m.lair !== undefined; // ぬし専用モンスターは必ず（ほかの申し出より先に。GD 91 章）
   if (!lord && (chance <= 0 || (m.home && draft.monsters.some((o) => o !== m && o.home)))) return;
-  const charmed = draft.charm === true && !m.nushi && !m.home; // なつき団子: 次に倒した普通の敵（GD 40 章）
+  const sure = draft.classLocked === true && isCommon(m);
+  const charmed = draft.charm === true && !sure && !m.nushi && !m.home; // なつき団子: 次に倒した普通の敵（GD 40 章）
   if (charmed) draft.charm = false;
-  if (!rng.chance(charmed || lord ? 1 : chance)) return;
+  if (!rng.chance(sure || charmed || lord ? 1 : chance)) return;
   const name = monsterName(m);
   const level = recruitLevel(draft.player.level);
   const skills = m.skills.map((s) => ({ id: s.id, cd: 0 }));
@@ -171,7 +176,8 @@ export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) 
   draft.recruits += 1;
   pushEvent(draft, { kind: "recruit", id: ally.id, nushi: ally.nushi === true });
   pushLog(draft, MESSAGES.recruitJoin(name));
-  queueClass(draft, { who: ally.id, kind: "class" });
+  askClass(draft, { who: ally.id, kind: "class" });
+  if (draft.classLocked) nextAllyPick(draft); // クラスを選ばないので、すぐスキルの 2 択へ
 }
 
 /**

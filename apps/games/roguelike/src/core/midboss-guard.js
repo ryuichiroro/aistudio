@@ -1,4 +1,5 @@
 // 中ボスのギミックのうち、攻撃を受けたとき・倒れたとき・床を踏んだときの処理（GD 34 章）。actions.js と turn.js から使う。
+import { rejoinClass } from "./class-lock.js";
 import { heroName } from "./hero-name.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { around, bearing, centerOf, distance, sizeOf } from "./body.js";
@@ -155,7 +156,9 @@ export function spitOut(draft, m) {
   const ally = m.swallowed.ally;
   delete m.swallowed;
   const cell = fitBeside(draft, m) ?? { x: m.x, y: m.y };
-  draft.allies.push({ ...ally, x: cell.x, y: cell.y, goal: null });
+  const back = { ...ally, x: cell.x, y: cell.y, goal: null };
+  draft.allies.push(back);
+  rejoinClass(draft, back);
   pushLog(draft, MIDBOSS_TEXT.spit(monsterName(ally)));
   pushEvent(draft, { kind: "effect", at: cell, effect: "warp", partySize: draft.allies.length });
 }

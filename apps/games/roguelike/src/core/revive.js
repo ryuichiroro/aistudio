@@ -4,7 +4,7 @@ import { itemById } from "../data/items.js";
 import { RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { allyFromOffer, freeCellNear, recruitLevel } from "./allies.js";
-import { queueClass } from "./choices.js";
+import { askClass } from "./class-lock.js";
 import { expForNext } from "./progress.js";
 import { allyPower, playerPower } from "./effective.js";
 import { monsterName } from "./monster.js";
@@ -69,7 +69,7 @@ export function reviveAlly(draft, ally, rate) {
   ally.level = recruitLevel(draft.player.level);
   ally.exp = expForNext(ally.level - 1);
   ally.hp = Math.max(1, Math.floor(allyPower(ally).hp * rate));
-  queueClass(draft, { who: ally.id, kind: "class", rate, initialHp: ally.hp });
+  askClass(draft, { who: ally.id, kind: "class", rate, initialHp: ally.hp });
 }
 
 /**
@@ -84,7 +84,7 @@ export function bringBack(draft, old, rate) {
   if (!at) return null;
   const hpRate = graveRevivalRate(draft, old.id, rate);
   const ally = allyFromOffer(draft, { ...old, x: at.x, y: at.y });
-  Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), ...(old.fuse ? { fuse: old.fuse } : {}), useSkills: old.useSkills, tactic: old.tactic });
+  Object.assign(ally, { ...(old.luckUp ? { luckUp: old.luckUp } : {}), ...(old.fuse ? { fuse: old.fuse } : {}), ...(old.owedPicks ? { owedPicks: old.owedPicks } : {}), useSkills: old.useSkills, tactic: old.tactic });
   if (old.joinedIvs) ally.joinedIvs = { ...old.joinedIvs };
   if (old.stockId !== undefined) ally.stockId = old.stockId;
   draft.nextId += 1;

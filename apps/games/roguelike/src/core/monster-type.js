@@ -18,6 +18,8 @@
  * @property {boolean} shiny 色違いか
  * @property {import("../data/classes.js").ClassId} [role] 仲間のクラス（仲間になったときに選ぶ。GD 157 章）
  * @property {number} [picks] 仲間がまだ選んでいないスキルの数（3 つ目からは 2 つの候補から選ぶ。GD 157 章）
+ * @property {number} [owedPicks] クラスのロック中に見送った、クラスを選んだら選べるスキルの数（GD 220 章）
+ * @property {boolean} [lateClass] 中ボスに飲まれている間にクラスが解放され、戻ったら選ぶ（GD 220 章）
  * @property {Point | null} goal 向かっている先（徘徊の目的地か、最後に見た相手の位置）
  * @property {number} sleep 眠り玉の深い眠りの残りターン（0 なら起きている。攻撃を受けても起きない）
  * @property {number} scale 能力値の倍率（階層の倍率 × 中ボスの倍率。仲間とボスは 1）
