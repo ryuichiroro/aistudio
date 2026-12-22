@@ -113,10 +113,10 @@ test("合成の頂: ＋99 の仲間だけに称号の印が付き、能力は変
 test("極めし者: 主人公の名前に称号が付き、次の冒険でも付く。能力は変わらない", () => {
   const storage = memory();
   const plain = open(storage).equip(createGame(1));
-  assert.ok(!playerSheet(plain).title.includes("極めし者"));
+  assert.equal(playerSheet(plain).heroTitle, null);
   open(storage).check(nearMax("hero").after);
   const next = open(storage).equip(createGame(1));
-  assert.ok(playerSheet(next).title.includes("極めし者"));
+  assert.equal(playerSheet(next).heroTitle, "極めし者");
   assert.deepEqual(next.player, plain.player);
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(next))));
 });

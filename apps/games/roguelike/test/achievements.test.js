@@ -228,12 +228,12 @@ test("道しるべより後に獲得した実績も、続きから再開して�
   flow.end.ended();
   flow.confirm();
   assert.equal(flow.view.achievementSummaryOpen, true);
-  assert.deepEqual(flow.view.achievementSummary, [{ name: "極めし者", reward: "【称号】主人公に称号『極めし者』が付く" }]);
+  assert.deepEqual(flow.view.achievementSummary, [{ name: "極めし者", reward: "【称号】主人公に称号『極めし者』が付く", title: { id: "heroMax", title: "極めし者" } }]);
 });
 
 test("獲得した実績を複数表示し、未知の id や同じ実績が重複していても行を増やさない", () => {
   assert.deepEqual(runAchievementSummary(["heroMax", "firstClear", "firstClear", "unknown"]), [
     { name: "初踏破", reward: `【ダンジョン解放】${ACHIEVEMENT_TEXT.dungeon(dungeonById("hard").name, dungeonById("hard").note)}` },
-    { name: "極めし者", reward: "【称号】主人公に称号『極めし者』が付く" },
+    { name: "極めし者", reward: "【称号】主人公に称号『極めし者』が付く", title: { id: "heroMax", title: "極めし者" } },
   ]);
 });

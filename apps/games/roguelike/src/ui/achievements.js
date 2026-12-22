@@ -3,15 +3,20 @@ import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { dungeonById } from "../data/dungeons.js";
 import { TEXT, THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
+import { titleOf } from "../core/hero-title.js";
+import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { createButton } from "./button.js";
 import { line } from "./learn.js";
+import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
 
 /** @typedef {Readonly<import("../data/achievements.js").Achievement>} Achievement */
-/** @typedef {{ name: string, reward: string | null }} RunAchievementRow */
+/** @typedef {import("../core/hero-title.js").HeroTitle} HeroTitle */
+/** title はもらった称号（なければ項目もない） @typedef {{ name: string, reward: string | null, title?: HeroTitle }} RunAchievementRow */
+/** @typedef {ReturnType<ReturnType<typeof import("../input/achievements.js").createAchievements>["titles"]>} Titles */
 
 /** 達成時に出す解放内容 @param {Achievement} a @returns {string | null} */
 function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel, heroTitle }) {
-  if (reward) return reward;
+  if (reward) return heroTitle ? T.rewards(reward, T.heroTitle(heroTitle)) : reward;
   if (heroTitle) return T.heroTitle(heroTitle);
   if (unlocks) return T.dungeon(dungeonById(unlocks).name, dungeonById(unlocks).note);
   if (departSlots) return T.departSlots(departSlots);
@@ -68,12 +73,14 @@ export function achievementRows(done, list = ACHIEVEMENTS) {
 }
 
 /**
- * 達成した瞬間のバナーに出す 1 件（GD 197 章）。盤面を隠さないよう、ダンジョンは名前だけにする。知らない id なら null。
+ * 達成した瞬間のバナーに出す 1 件（GD 197 章）。盤面を隠さないよう、ダンジョンは名前だけ、称号は札で出すので文から外す。知らない id なら null。
  * @param {string} id @returns {RunAchievementRow | null}
  */
 export function cheerRow(id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id);
   if (!a) return null;
+  const title = titleOf(id);
+  if (title) return { name: a.name, reward: a.reward ? T.reward(T.kinds[kindOf(a)], a.reward) : null, title };
   return { name: a.name, reward: a.unlocks ? T.reward(T.kinds.dungeon, T.cheerDungeon(dungeonById(a.unlocks).name)) : labeled(a) };
 }
 
@@ -83,9 +90,10 @@ export function cheerRow(id) {
  * @returns {RunAchievementRow[] | null}
  */
 export function runAchievementSummary(ids) {
-  const rows = ACHIEVEMENTS.filter((a) => ids.includes(a.id)).map((a) => ({
-    name: a.name, reward: labeled(a),
-  }));
+  const rows = ACHIEVEMENTS.filter((a) => ids.includes(a.id)).map((a) => {
+    const title = titleOf(a.id);
+    return { name: a.name, reward: labeled(a), ...(title ? { title } : {}) };
+  });
   return rows.length ? rows : null;
 }
 
@@ -100,9 +108,17 @@ function achievementCard(name, done, details) {
   return card;
 }
 
-/** 今回の実績のカード @param {readonly RunAchievementRow[]} rows @returns {HTMLElement[]} */
-export function runAchievementCards(rows) {
-  return rows.map(({ name, reward }) => achievementCard(name, true, reward ? [line(reward, THEME.success)] : []));
+/** 称号の札と、名乗るボタン（名乗っていれば「名乗り中」）の行 @param {HeroTitle} title @param {boolean} worn @param {(id: string) => void} onWear @returns {HTMLElement} */
+function wearRow(title, worn, onWear) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 12px", marginTop: "6px" });
+  row.append(createTitleBadge(title.title), worn ? line(HERO_TITLE_TEXT.worn, THEME.success) : createWearButton(title.title, () => onWear(title.id)));
+  return row;
+}
+
+/** 今回の実績のカード @param {readonly RunAchievementRow[]} rows @param {HeroTitle | null} worn 名乗っている称号 @param {(id: string) => void} onWear @returns {HTMLElement[]} */
+export function runAchievementCards(rows, worn, onWear) {
+  return rows.map(({ name, reward, title }) => achievementCard(name, true, [...(reward ? [line(reward, THEME.success)] : []), ...(title ? [wearRow(title, title.id === worn?.id, onWear)] : [])]));
 }
 
 /** 効果 1 件の行。選べるものには ON / OFF のボタンを付ける @param {{ id: string, text: string, on: boolean | null }} perk @param {(id: string) => void} onToggle @returns {HTMLElement} */
@@ -133,10 +149,22 @@ function perkBox(done, off, onToggle) {
   return [box];
 }
 
-/** 実績画面の中身 @param {readonly string[]} done 達成済みの id @param {readonly string[]} off 効果を OFF にした id @param {(id: string) => void} onToggle 効果の ON / OFF を押した @returns {HTMLElement[]} */
-export function achievementList(done, off, onToggle) {
+/** 今の称号と、称号の一覧を開くボタン（称号が 1 つもなければ空） @param {Titles} titles @param {() => void} onTitles @returns {HTMLElement[]} */
+function titleEntry({ owned, worn }, onTitles) {
+  if (owned.length === 0) return [];
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 12px", marginTop: "8px" });
+  const open = createButton(HERO_TITLE_TEXT.change, onTitles);
+  open.style.minHeight = "44px";
+  ownKeys(open);
+  row.append(worn ? createTitleBadge(worn.title) : line(HERO_TITLE_TEXT.none, THEME.muted), open);
+  return [row];
+}
+
+/** 実績画面の中身 @param {readonly string[]} done 達成済みの id @param {readonly string[]} off 効果を OFF にした id @param {(id: string) => void} onToggle 効果の ON / OFF を押した @param {Titles} titles @param {() => void} onTitles 称号の一覧を開く @returns {HTMLElement[]} */
+export function achievementList(done, off, onToggle, titles, onTitles) {
   const rows = achievementRows(done);
-  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r.name, r.done, r.done
+  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...titleEntry(titles, onTitles), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r.name, r.done, r.done
     ? [line(r.note, THEME.text), ...(r.unlocks ? [line(r.unlocks, THEME.success)] : [])]
     : [line(T.condition(r.condition), THEME.muted)]))];
 }

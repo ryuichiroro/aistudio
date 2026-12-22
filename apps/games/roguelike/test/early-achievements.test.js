@@ -160,7 +160,7 @@ test("実績画面の先頭5件は未達成でも条件が見え、倒れたあ�
   end.ended();
   end.confirm(() => assert.fail("実績があればタイトルに戻る前に表示する"));
   assert.equal(view.achievementSummaryOpen, true);
-  assert.deepEqual(view.achievementSummary, [{ name: "はじめての仲間", reward: "【称号】主人公に称号『見習いテイマー』が付く" }]);
+  assert.deepEqual(view.achievementSummary, [{ name: "はじめての仲間", reward: "【称号】主人公に称号『見習いテイマー』が付く", title: { id: "firstRecruit", title: "見習いテイマー" } }]);
   assert.ok(store.load().done.includes("firstRecruit"));
 });
 

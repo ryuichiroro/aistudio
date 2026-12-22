@@ -118,6 +118,8 @@ const screen = createRenderer(root, {
   achieved: achievements.done,
   perksOff: achievements.off,
   onTogglePerk: (id) => { if (!achievements.toggle(id)) select("blocked"); else if (!view.started) state = achievements.equip(state); redraw(); },
+  titles: achievements.titles,
+  onWear: wear,
   onNewGame: () => title.restart(),
   onContinue: () => { if (!view.started && view.resumable) title.confirm(); },
   onName: (name, look) => title.name(name, look),
@@ -148,9 +150,17 @@ const settingRows = createSettingRows((change) => { Object.assign(settings, chan
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || !!view.levelUp || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement") }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || !!view.levelUp || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** 入力を、開いている画面に合わせて振り分ける */
 const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeCheer: () => cheer.close() });
+/** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
+function wear(id) {
+  if (!achievements.wear(id)) { select("blocked"); return false; }
+  state = achievements.titled(state);
+  select("confirm");
+  redraw();
+  return true;
+}
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 function redraw() {

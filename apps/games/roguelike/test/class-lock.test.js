@@ -227,7 +227,8 @@ test("ストックからの出発: ロック中は選ばずに出発し、解放
 
 test("達成のログ・バナーに、クラスの解放と称号が出る", () => {
   const a = ACHIEVEMENTS.find((x) => x.id === "fullParty");
-  for (const text of [a?.log, cheerRow("fullParty")?.reward]) {
+  const row = cheerRow("fullParty");
+  for (const text of [a?.log, `${row?.reward}${row?.title?.title}`]) {
     assert.match(text ?? "", /クラスが解放された/u);
     assert.match(text ?? "", /小さな隊長/u);
   }

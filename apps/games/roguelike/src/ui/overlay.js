@@ -20,6 +20,7 @@ import { createGearList } from "./gear-list.js";
 import { createAllotPanel } from "./allot-panel.js";
 import { pointsLeft } from "../core/allot.js";
 import { currentUiScale, fitHeight, sheetStacked } from "./ui-scale.js";
+import { createTitleBadge } from "./title-badge.js";
 import { fusePanel } from "./fuse-panel.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
@@ -66,7 +67,7 @@ export function createOverlay(onUi, tooltip) {
   element.addEventListener("click", (e) => e.stopPropagation());
 
   /**
-   * @param {string} title 空なら見出しを出さない
+   * @param {string | HTMLElement[]} title 空なら見出しを出さない
    * @param {HTMLElement[]} body
    * @param {[string, UiCommand][]} buttons 空なら下のボタンの列を出さない
    * @param {string} [width] 画面の幅（省くと中身に合わせる）
@@ -75,7 +76,7 @@ export function createOverlay(onUi, tooltip) {
   const show = (title, body, buttons, width = "max-content", fitted = false) => {
     const head = document.createElement("div");
     Object.assign(head.style, { color: THEME.accent, whiteSpace: "pre-wrap", fontSize: "1.1em" });
-    head.textContent = title;
+    head.append(...(typeof title === "string" ? [title] : title));
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
     row.append(...buttons.map(([label, cmd]) => createButton(label, () => onUi(cmd), { kind: FINAL.includes(cmd.type) ? "danger" : "normal", sound: cmd.type === "back" ? "cancel" : undefined })));
@@ -192,7 +193,10 @@ export function createOverlay(onUi, tooltip) {
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
           ? columns([summary, lines(sheet.effects), ...(points ? [allot] : []), gear, lines(sheet.skills), ...(points ? [] : [allot]), lines([sheet.record])])
           : columns([summary, allot], [gear], [lines([...sheet.skills, ...sheet.effects, sheet.record])]);
-        show(sheet.title, [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
+        const name = document.createElement("span");
+        name.textContent = sheet.title;
+        name.style.marginRight = "8px";
+        show([name, ...(sheet.heroTitle ? [createTitleBadge(sheet.heroTitle)] : [])], [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));

@@ -42,6 +42,11 @@ export function closeCheer(s) {
   return { queue: s.queue, active: null };
 }
 
+/** 出している 1 件を、あと ms だけ出す（「名乗った」の知らせ。GD 221 章） @param {Readonly<CheerState>} s @param {number} ms @returns {CheerState} */
+export function lastCheer(s, ms) {
+  return { queue: s.queue, active: s.active && { id: s.active.id, left: ms } };
+}
+
 /** 出しているか、待っているバナーがあるか @param {Readonly<CheerState>} s @returns {boolean} */
 export const cheerPending = (s) => s.active !== null || s.queue.length > 0;
 

@@ -7,6 +7,7 @@ import { scoreOf } from "../core/progress.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { runAchievementCards } from "./achievements.js";
+import { nextChoice } from "./dungeon-pick.js";
 import { clearSummary, scoreRows } from "./records.js";
 import { createTitleScreen } from "./title-screen.js";
 
@@ -68,12 +69,22 @@ export function createScreens(handlers) {
   for (const el of content) el.style.flexShrink = "0";
   element.addEventListener("click", (e) => { e.stopPropagation(); if (!asking) handlers.onConfirm(); });
 
+  /** 今出している実績のまとめと、そのとき名乗っていた称号。変わったら作り直す @type {{ rows: unknown, worn: string | undefined }} */
+  let drawn = { rows: null, worn: undefined };
   let asking = false; // やり直すかを選ぶ間は、ボタンのほかを押しても進めない
 
   return {
     element,
     titleInput: titleScreen.input,
     drawTitle: titleScreen.draw,
+    /** 「今回獲得した実績」のボタン（名乗る・トップへ戻る）の間を、上下左右の入力で移る @param {import("@kit/grid").Dir} dir @returns {boolean} 移ったか */
+    summaryMove(dir) {
+      const buttons = [...summary.querySelectorAll("button")];
+      const next = nextChoice({ n: "ArrowUp", s: "ArrowDown", w: "ArrowLeft", e: "ArrowRight" }[/** @type {"n"} */ (dir)] ?? "", buttons.findIndex((b) => b === document.activeElement), buttons.length);
+      if (next === null) return false;
+      buttons[next].focus();
+      return true;
+    },
     /** @param {GameState} state @param {ScreenView & import("./title-screen.js").TitleView} view
      * @param {boolean} hold 終了画面を出さずに最後の演出を見せる @param {ExpeditionView} progress */
     update(state, view, hold, progress) {
@@ -92,8 +103,15 @@ export function createScreens(handlers) {
       if (!shown) return;
       if (view.achievementSummaryOpen && view.achievementSummary) {
         element.dataset.screen = "run-achievements";
-        if (summary.parentNode !== element) {
-          summaryList.replaceChildren(...runAchievementCards(view.achievementSummary));
+        const { worn } = handlers.titles();
+        const opened = summary.parentNode !== element;
+        if (opened || drawn.rows !== view.achievementSummary || drawn.worn !== worn?.id) {
+          const focused = summaryList.contains(document.activeElement);
+          drawn = { rows: view.achievementSummary, worn: worn?.id };
+          summaryList.replaceChildren(...runAchievementCards(view.achievementSummary, worn, handlers.onWear));
+          if (focused) summaryClose.focus({ preventScroll: true }); // 押した「名乗る」は「名乗り中」に変わって消える
+        }
+        if (opened) {
           element.replaceChildren(summary);
           element.scrollTop = 0;
         }
