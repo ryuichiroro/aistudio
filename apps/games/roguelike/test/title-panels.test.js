@@ -16,9 +16,9 @@ import { clearHeading, scoreRows } from "../src/ui/records.js";
 const hardText = ACHIEVEMENT_TEXT.dungeon(dungeonById("hard").name, dungeonById("hard").note);
 
 test("実績画面: 達成済みは名前・説明・解放内容、未達成は名前と条件だけ", () => {
-  const [a] = ACHIEVEMENTS;
-  assert.deepEqual(achievementRows([a.id])[0], { id: a.id, name: a.name, done: true, note: a.note, unlocks: `【ダンジョン解放】${hardText}` });
-  assert.deepEqual(achievementRows([])[0], { id: a.id, name: a.name, done: false, condition: a.condition });
+  const a = ACHIEVEMENTS.find((row) => row.id === "firstClear");
+  assert.deepEqual(achievementRows([a.id]).find((row) => row.id === a.id), { id: a.id, name: a.name, done: true, note: a.note, unlocks: `【ダンジョン解放】${hardText}` });
+  assert.deepEqual(achievementRows([]).find((row) => row.id === a.id), { id: a.id, name: a.name, done: false, condition: a.condition });
   const plain = { ...a, id: "plain", unlocks: undefined };
   const rows = achievementRows(["plain", "unknown"], [a, plain]);
   assert.deepEqual(rows.map((r) => [r.id, r.done]), [[a.id, false], ["plain", true]], "定義の順に並び、知らない id は出ない");
@@ -31,8 +31,8 @@ test("実績画面: 解放済みの効果を種類ごとにまとめ、未達成
   assert.deepEqual(unlockedPerks(["firstClear"]), [{ kind: "ダンジョン解放", items: [{ id: "firstClear", text: hardText, on: null }] }]);
   const waves = new Set(SPECIES.flatMap((s) => s.bossUnlock ?? [])).size; // 大ボスの撃破で解放される弾の数
   const all = unlockedPerks(ACHIEVEMENTS.map((a) => a.id));
-  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 2], ["機能解放", 1], ["モンスター解放", waves]]);
-  assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(5 + waves).fill(null)], "選べるのはパッシブだけ");
+  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 7], ["機能解放", 1], ["モンスター解放", waves]]);
+  assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(10 + waves).fill(null)], "選べるのはパッシブだけ");
   const [passive] = unlockedPerks(["fuseMaster", "fuseExpert"], ["fuseExpert"]);
   assert.deepEqual(passive.items.map((p) => [p.id, p.on]), [["fuseMaster", true], ["fuseExpert", false]], "合成の極意は 1 つずつ選べる");
 });

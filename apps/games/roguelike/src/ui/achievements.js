@@ -10,8 +10,9 @@ import { line } from "./learn.js";
 /** @typedef {{ name: string, reward: string | null }} RunAchievementRow */
 
 /** 達成時に出す解放内容 @param {Achievement} a @returns {string | null} */
-function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel }) {
+function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel, heroTitle }) {
   if (reward) return reward;
+  if (heroTitle) return T.heroTitle(heroTitle);
   if (unlocks) return T.dungeon(dungeonById(unlocks).name, dungeonById(unlocks).note);
   if (departSlots) return T.departSlots(departSlots);
   if (fuseUp) return T.fuseUp(fuseUp);

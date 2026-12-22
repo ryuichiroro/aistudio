@@ -38,11 +38,11 @@ function team(count) {
   return s;
 }
 
-test("SS が 1 体・2 体なら至高の相棒だけ、3 体同時で至高の絆も達成する", () => {
+test("3 体で小さなパレード、SS が 1 体で至高の相棒、SS が 3 体同時で至高の絆も達成する", () => {
   for (const [count, ids, slots] of /** @type {const} */ ([[0, [], 1], [1, ["topAlly"], 1], [2, ["topAlly"], 1], [3, ["topAlly", "topTeam"], 2]])) {
     const flow = open();
     const after = flow.check(team(count));
-    assert.deepEqual(flow.done(), ids);
+    assert.deepEqual(flow.done(), ["fullParty", ...ids]);
     assert.equal(flow.departSlots(), slots);
     assert.equal(after.log.includes(LOG), count === 3);
     assert.equal(flow.check(after), after, "二度は知らせない");
@@ -74,7 +74,7 @@ test("達成したその場で保存し、全員倒れてゲームオーバー�
 test("仲間の極意: 仲間全員の攻撃・防御だけが倍率どおり上がり、未達成と、主人公・敵は変わらない", () => {
   assert.equal(RATE, 1.1);
   const plain = team(0);
-  assert.equal(open().check(plain), plain);
+  assert.equal(open().check(plain).allyRate, undefined);
   const s = team(1);
   const after = open().check(s);
   for (const [i, a] of after.allies.entries()) {
@@ -95,8 +95,9 @@ test("仲間の極意は、あとから加わった・よみがえった・ス�
   base.offer = { species: "karatoge", level: 5, ivs: S, shiny: false, x: 3, y: 1, skills: [] };
   const joined = reduce(flow.equip(base), { type: "recruit", accept: true });
   assert.equal(joined.allies[0].mastery, RATE);
-  assert.equal(flow.check(joined), joined);
-  assert.equal(flow.equip(flow.equip(joined)), joined);
+  const checked = flow.check(joined);
+  assert.equal(checked.allies[0].mastery, RATE);
+  assert.equal(flow.equip(flow.equip(checked)), checked);
 
   const fallen = joined.allies[0];
   hurtParty(joined, fallen, 9999);

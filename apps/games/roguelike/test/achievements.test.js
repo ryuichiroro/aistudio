@@ -119,13 +119,13 @@ test("ゲームオーバーや、大ボス以外の撃破では達成しない",
 test("既存の踏破記録（クリア記録・ハイスコア・図鑑のどれか）があれば、知らせずに達成済みになる", () => {
   const clear = { run: "a", at: 1, boss: null, level: 5, turns: 10, time: null, seed: 1, party: [], equipment: [] };
   const score = { score: 1, floor: 5, level: 5, kills: 1, recruits: 0, cleared: true, seed: 1 };
-  assert.deepEqual(recordsOf(emptyExpeditions(), [{ ...score, cleared: false }], emptyDex()), none);
+  assert.deepEqual(newAchievements([], recordsOf(emptyExpeditions(), [{ ...score, cleared: false }], emptyDex()), []), ["secondFloor"]);
   for (const records of [
     recordsOf({ ...emptyExpeditions(), clears: [clear] }, [], emptyDex()),
     recordsOf(emptyExpeditions(), [score], emptyDex()),
     recordsOf(emptyExpeditions(), [], { ...emptyDex(), bosses: { ooguro2: { met: 1, defeated: 1, bestTurns: 5 } } }),
   ]) {
-    const expected = records.bossKinds ? ["firstClear", "bossMonsters1"] : ["firstClear"];
+    const expected = records.bossKinds ? ["secondFloor", "firstClear", "bossMonsters1"] : ["secondFloor", "firstClear"];
     assert.deepEqual(newAchievements([], records, []), expected);
     assert.deepEqual(newAchievements([], records, expected), []);
     const flow = createAchievements({ store: createAchievementStore(memory()), records, enabled: true });

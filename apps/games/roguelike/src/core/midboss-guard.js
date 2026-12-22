@@ -157,7 +157,7 @@ export function spitOut(draft, m) {
   const cell = fitBeside(draft, m) ?? { x: m.x, y: m.y };
   draft.allies.push({ ...ally, x: cell.x, y: cell.y, goal: null });
   pushLog(draft, MIDBOSS_TEXT.spit(monsterName(ally)));
-  pushEvent(draft, { kind: "effect", at: cell, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at: cell, effect: "warp", partySize: draft.allies.length });
 }
 
 /**

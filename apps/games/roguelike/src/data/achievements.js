@@ -10,15 +10,16 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "bossKinds"} when 達成条件の種類
+ * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "bossKinds"} when 達成条件の種類
  * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
  * @property {number} [allyRate] 達成すると、仲間全員の攻撃・防御に掛かる倍率
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
- * @property {string} [heroTitle] 達成すると、主人公の名前に付く称号
+ * @property {string} [heroTitle] 主人公の名前に付く称号（達成したもののうち定義順で最後の称号を表示）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る）
+ * @property {false} [cheer] false なら達成時はログだけに出し、盤面にお祝いを重ねない
  * @property {string} log 達成したときのログ
  */
 
@@ -56,6 +57,26 @@ export const ALLY_ORDER_TEXT = Object.freeze({
 
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
+  Object.freeze({
+    id: "firstRecruit", name: "はじめての仲間", note: "冒険で最初の仲間を迎えた証。", condition: "冒険中にモンスターを1体仲間にする", when: "recruited", heroTitle: "見習いテイマー", cheer: false,
+    log: "実績『はじめての仲間』を達成！ 称号『見習いテイマー』を獲得した",
+  }),
+  Object.freeze({
+    id: "firstGuard", name: "封印を解く者", note: "中ボスを倒して、1階の階段の封印を解いた証。", condition: "1階の中ボスを倒す", when: "firstGuard", heroTitle: "封印を解く者", cheer: false,
+    log: "実績『封印を解く者』を達成！ 称号『封印を解く者』を獲得した",
+  }),
+  Object.freeze({
+    id: "secondFloor", name: "その先へ", note: "階段を降りて、初めて2階に足を踏み入れた証。", condition: "2階に着く", when: "secondFloor", heroTitle: "探索者", cheer: false,
+    log: "実績『その先へ』を達成！ 称号『探索者』を獲得した",
+  }),
+  Object.freeze({
+    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長", cheer: false,
+    log: "実績『小さなパレード』を達成！ 称号『小さな隊長』を獲得した",
+  }),
+  Object.freeze({
+    id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", when: "allySupport", heroTitle: "息ぴったり", cheer: false,
+    log: "実績『息を合わせて』を達成！ 称号『息ぴったり』を獲得した",
+  }),
   Object.freeze({
     id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", when: "clear", unlocks: "hard",
     log: "実績『初踏破』を達成！ 強敵ダンジョンが解放された",
@@ -136,6 +157,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放", monster: "モンスター解放" }),
   /** @param {string} kind @param {string} text */
   reward: (kind, text) => `【${kind}】${text}`,
+  /** @param {string} title */
+  heroTitle: (title) => `主人公に称号『${title}』が付く`,
   perksTitle: "解放済みの効果",
   perksNote: "パッシブは ON / OFF を選べます。次に始める冒険と「続きから」で効きます",
   /** @param {string} text */

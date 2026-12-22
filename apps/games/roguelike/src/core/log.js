@@ -16,8 +16,8 @@ export function pushLog(draft, text) {
 /** @typedef {"player" | number} UnitRef プレイヤーか、仲間・敵の id */
 /**
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
- * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string, critical?: boolean }
- *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string, size?: number, partyClear?: boolean }
+ * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string, critical?: boolean, allySupport?: true }
+ *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string, size?: number, partyClear?: boolean, guardFloor?: number }
  *   | { kind: "allyDown", at: Point, id: number } | { kind: "recruit", id: number, nushi: boolean }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
  *   | { kind: "heal", unit: UnitRef, amount: number }
@@ -29,7 +29,7 @@ export function pushLog(draft, text) {
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
- *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "weaken", from?: Point, skill?: string }
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "weaken", from?: Point, skill?: string, partySize?: number }
  *   | { kind: "venom", at: Point, unit: UnitRef, amount: number }
  *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point }
  *   | { kind: "throw", from: Point, to: Point, item: string }

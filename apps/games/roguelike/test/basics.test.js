@@ -18,6 +18,7 @@ test("遊び方: ぬしの装備の種類の数がデータと同じで、倒れ
 });
 
 test("BASICS: 実績の件数と一覧がデータと同じ", () => {
+  assert.equal(Number(/実績は全 (\d+) 件/.exec(guide.get("実績") ?? "")?.[1]), ACHIEVEMENTS.length);
   assert.equal(Number(/実績は全(\d+)件/.exec(basics)?.[1]), ACHIEVEMENTS.length);
   const table = basics.slice(basics.indexOf("| 実績 | 達成条件"));
   const names = table.slice(0, table.indexOf("\n\n")).split("\n").slice(2).map((row) => row.split("|")[1].trim());

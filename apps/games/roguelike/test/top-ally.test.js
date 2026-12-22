@@ -45,7 +45,7 @@ const entry = (id, ivs = S) => ({ id, species: "karatoge", ivs, shiny: false, na
 test("仲間にしたとき: SS なら達成してログに一度だけ出し、S では達成しない", () => {
   const flow = open();
   const low = recruited(S);
-  assert.equal(flow.check(low), low);
+  assert.equal(flow.check(low).heroTitle, "見習いテイマー");
   assert.equal(flow.done().includes("topAlly"), false);
   const top = recruited(SS);
   const after = flow.check(top);
