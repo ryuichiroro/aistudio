@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reduce } from "../src/core/reduce.js";
-import { expShare } from "../src/core/actions.js";
+import { expShare } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
 import { EXP_SHARE, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";

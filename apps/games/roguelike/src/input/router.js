@@ -1,0 +1,163 @@
+// キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力を、開いている画面に合わせて振り分ける。上に重なっている画面から順に調べ、何も開いていなければ冒険の操作になる。
+import { reorderAllies } from "../core/ally-order.js";
+import { FX } from "../data/fx.js";
+import { awaitsAnswer } from "./foot.js";
+import { guideStep } from "./guide.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../data/keys.js").KeyAction} KeyAction */
+
+/**
+ * @typedef {object} RouterContext
+ * @property {() => GameState} state
+ * @property {(state: GameState) => void} setState
+ * @property {import("../ui/render.js").ViewState} view 書き換える
+ * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
+ * @property {ReturnType<typeof import("./clicks.js").createClicks>} clicks
+ * @property {ReturnType<typeof import("./commands.js").createCommands>} commands
+ * @property {ReturnType<typeof import("./expeditions.js").createExpeditionFlow>} expeditions
+ * @property {ReturnType<typeof import("./ending.js").createEnding>} ending
+ * @property {ReturnType<typeof import("./title.js").createTitle>} title
+ * @property {ReturnType<typeof import("./pause.js").createPause>} pause
+ * @property {() => readonly string[]} achieved 達成済みの実績の id
+ * @property {(state: GameState) => void} save 途中セーブ
+ * @property {(action: import("../core/reduce.js").Action) => void} dispatch
+ * @property {() => void} redraw
+ * @property {import("../ui/selection-sound.js").Select} select 選択操作の結果を描画側へ伝える
+ * @property {() => void} closeMenus 盤面のメニューを閉じる
+ * @property {(index: number) => void} warp 道しるべへ飛ぶ
+ * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
+ */
+
+/**
+ * 入力の振り分けを作る。
+ * @param {RouterContext} ctx
+ * @returns {(input: KeyAction) => void} どの入力も自動移動を止める
+ */
+export function createInputRouter(ctx) {
+  const { view, screen, clicks, commands, expeditions, ending, title, pause, dispatch, redraw, select, closeMenus, warp, openGuide } = ctx;
+  /** 押しっぱなしの判定: 直前の入力とその時刻 */
+  let lastInput = { key: "", at: -Infinity };
+  return (input) => {
+    const walked = clicks.stop();
+    const state = ctx.state();
+    const key = JSON.stringify(input);
+    const now = performance.now();
+    view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
+    lastInput = { key, at: now };
+    if (expeditions.isOpen()) { expeditions.input(input); return; }
+    if (view.naming) { if (input.type === "close") { select("cancel"); title.name(null); } return; }
+    if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; }
+    const ended = view.started && state.status !== "playing";
+    if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
+      !view.soundOpen && !view.dexOpen && view.help === null) {
+      if (screen.holding() || expeditions.askRegistration()) return;
+      const choice = view.retry ? "confirm" : "cancel";
+      ending.confirm(title.confirm);
+      select(choice);
+      return;
+    }
+    if (view.achievementSummaryOpen) return;
+    if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
+      if (input.type === "confirm" || input.type === "close") { select("cancel"); view.levelUp = null; redraw(); }
+      return;
+    }
+    if (view.help !== null) {
+      const page = guideStep(view.help, input);
+      if (page !== view.help) { select(page === null ? "cancel" : "cursor"); openGuide(page); }
+      else if (input.type === "slot" || (input.type === "move" && (input.dir === "e" || input.dir === "w"))) select("blocked");
+      return;
+    }
+    if (view.soundOpen || view.dexOpen) { // 設定画面と図鑑: 閉じる操作だけ（ボタンは画面の中）。図鑑の詳しいページでは、閉じると一覧に戻る
+      if (view.dexOpen && input.type === "close" && screen.dexBack()) { select("cancel"); return; }
+      if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { select("cancel"); view.soundOpen = view.dexOpen = false; redraw(); }
+      return;
+    }
+    if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
+    if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
+    if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
+    if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
+    if (!view.started) { screen.titleInput(input); return; }
+    if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
+      if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
+      else if (input.type === "slot") warp(input.index);
+      return;
+    }
+    if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
+      const index = view.aiming;
+      if (input.type === "move") { view.aiming = null; dispatch({ type: "use", index, dir: input.dir }); redraw(); }
+      else if (input.type === "close") { select("cancel"); view.aiming = null; redraw(); }
+      return;
+    }
+    if (view.turning) { // 向きだけ変える: 移動の入力が向き、閉じるか X でやめる（ターンを使わない）
+      if (input.type === "move") view.facing = input.dir;
+      if (input.type === "move" || input.type === "close" || input.type === "turn") { select(input.type === "move" ? "confirm" : "cancel"); view.turning = false; redraw(); }
+      return;
+    }
+    if (view.foot && view.equipPick === null && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
+    if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
+      const slot = view.skillAim;
+      if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
+      else if (input.type === "close") { select("cancel"); view.skillAim = null; redraw(); }
+      return;
+    }
+    if (state.skillOffer || state.levelChoice || state.allyPick) { commands.learnInput(input); return; }
+    if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
+      if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
+      else if (input.type === "slot") commands.chooseGive(input.index);
+      else if (input.type === "confirm" && view.fuse) commands.handleUi({ type: "fuseApply" });
+      else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
+      return;
+    }
+    if (state.offer && input.type !== "close" && input.type !== "confirm") return;
+    switch (input.type) {
+      case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
+      case "map": select("confirm"); closeMenus(); view.mapOpen = true; redraw(); return;
+      case "inventory":
+      case "allies": {
+        const key = input.type === "inventory" ? "inventoryOpen" : "alliesOpen";
+        view[key] = !view[key];
+        select(view[key] ? "confirm" : "cancel");
+        redraw();
+        return;
+      }
+      case "slot":
+        if (view.inventoryOpen) commands.chooseItem(input.index);
+        else if (view.alliesOpen && state.allies[input.index]) commands.cycleTactic(state.allies[input.index].id); // P のあと番号キー: その仲間の作戦
+        else if (view.alliesOpen) select("blocked");
+        return;
+      case "tactic": commands.cycleTactic(input.id); return;
+      case "allyOrder": {
+        if (input.target === undefined) return;
+        const next = reorderAllies(state, ctx.achieved(), input.id, input.target);
+        if (next === state) { select("blocked"); return; }
+        ctx.setState(next);
+        ctx.save(next);
+        select("confirm");
+        redraw();
+        return;
+      }
+      case "attack": // 向いている方の隣を攻撃（GD 35.4）
+        closeMenus(); dispatch({ type: "attack", dir: view.facing }); return;
+      case "turn": closeMenus(); commands.toggleTurn(); return;
+      case "foot": closeMenus(); commands.openFoot(); return;
+      case "skill": closeMenus(); commands.chooseSkill(input.slot); return;
+      case "close":
+        if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
+        if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
+        if (view.inventoryOpen || view.alliesOpen || screen.menu.isOpen() || screen.popup.isOpen()) select("cancel");
+        else if (!walked && state.status === "playing") { pause.open(); return; } // 閉じるものがなければメニュー（歩いていたら止まるだけ）
+        closeMenus();
+        view.inventoryOpen = view.alliesOpen = false;
+        redraw();
+        return;
+      case "confirm":
+        if (state.offer) commands.answer(true);
+        else dispatch({ type: "descend" });
+        return;
+      default:
+        closeMenus();
+        dispatch(input);
+    }
+  };
+}

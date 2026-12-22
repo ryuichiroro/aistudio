@@ -1,6 +1,7 @@
 // 仲間の作戦と撤退（GD 26.6）、中ボスの予兆（GD 26.5）。ターンの流れの中で reduce.js の playTurn から呼ぶ。
 import { ALLY_MOVE, ALLY_TACTICS, MIDBOSS_PLACE } from "../data/rules.js";
-import { MESSAGES, TACTIC_NAMES } from "../data/messages.js";
+import { MESSAGES } from "../data/messages.js";
+import { TACTIC_NAMES } from "../data/tactic-text.js";
 import { distance } from "./body.js";
 import { canSee, sightLimit } from "./vision.js";
 import { canStep } from "./map.js";

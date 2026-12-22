@@ -19,7 +19,7 @@
 - `src/data/waves.js`・`src/data/waves/` … モンスターの弾の一覧と、1 弾 1 ファイルの定義。足し方は docs/ARCHITECTURE.md「モンスターの足し方」
 - `src/data/themes/` … 景色（床・壁・飾りの絵とパレット、舞う粒、出てくる階）。1 景色 1 ファイル、一覧は `index.js`
 - `src/data/sprites/` … ドット絵（16×16、大ボスとぬし専用モンスターは 32×32 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
-- `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う
+- `src/input/` … 入力の振り分け（入口は router.js。クリック・自動移動・重ねた画面の操作）。main.js から使う
 - `src/data/save-keys.js`・`src/input/saves.js` … 保存キーの名前（正本）と、保存先をまとめて開く処理。保存の形を変えるときは docs/ARCHITECTURE.md「保存の互換」
 - `src/core/body.js` … 体の大きさ（大物は 2×2）。駒どうしの距離・隣接・重なりは chebyshev や x・y の比較ではなく、ここの distance・canReach・covers を使う
 - `src/core/corridors.js`・`waypoints.js`・`doors.js` … 通路のつなぎ方、道しるべ（チェックポイント）、大物が入口をあける処理（GD 53 章）

@@ -20,7 +20,7 @@ import { rankOf } from "../core/stats.js";
 import { skillById } from "../data/skills.js";
 import { slotSkill } from "../core/skills.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
-import { TACTIC_NAMES, TACTIC_TEXT } from "../data/messages.js";
+import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 

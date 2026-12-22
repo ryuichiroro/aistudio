@@ -12,7 +12,8 @@ import { LINEAGES } from "../data/lineages.js";
 import { ITEMS } from "../data/items.js";
 import { heroImage } from "./hero.js";
 import { IDLE_FRAME_MS, TILE_PALETTES, TILE_ART, PLAYER, WORN_GEAR, MONSTER_SPRITES, ITEM_SPRITES, BOSS_TILES } from "../data/sprites/index.js";
-import { THEME, SPRITE_SHEET as T } from "../data/view.js";
+import { THEME } from "../data/view.js";
+import { SPRITE_SHEET as T } from "../data/sprite-sheet.js";
 import { spriteCanvas, makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */

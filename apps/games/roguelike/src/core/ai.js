@@ -1,13 +1,12 @@
-// 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ @kit/pathfinding で近づく。
-import { distanceField, findPath } from "@kit/pathfinding";
+// 敵と仲間の行動（GD 7・15 章）。共通部分: 見えている相手から最も近いものを選び、隣なら攻撃、でなければ近づく（step-toward.js）。
 import { tauntedTarget } from "./ally-class.js";
 import { ALLY_MOVE, MIDBOSS, MIDBOSS_PLACE } from "../data/rules.js";
-import { canReach, canStepBody, cellsOf, centerOf, distance, sizeOf } from "./body.js";
+import { canReach, cellsOf, centerOf, distance, sizeOf } from "./body.js";
 import { randomPointInRoom, roomCenter } from "./dungeon.js";
 import { speciesById } from "../data/monsters.js";
-import { canStep } from "./map.js";
+import { stepToward } from "./step-toward.js";
 import { canSee, roamRooms, roomAt } from "./vision.js";
-import { enlarge, isBlocked, isOccupied, occupancy } from "./units.js";
+import { enlarge } from "./units.js";
 import { keepOpen, leaveDoor, roomToOpen } from "./doors.js";
 import { allyAttack, enemyAttack } from "./actions.js";
 import { trySkill } from "./skill-ai.js";
@@ -235,27 +234,6 @@ function approach(draft, unit, target, attack) {
 }
 
 /**
- * goal へ 1 歩進む。goal に誰かいても、その手前までの経路で考える。進めなければ（足止め中も）false。
- * @param {GameState} draft
- * @param {Point} unit 書き換える（x, y）
- * @param {Point} goal
- * @param {(next: Point) => boolean} [allow] 進む先を許すか（既定はすべて許す）
- * @returns {boolean}
- */
-export function stepToward(draft, unit, goal, allow = () => true) {
-  if ((/** @type {{ ail?: { bind: number } }} */ (unit)).ail?.bind) return false; // 足止め中は動けない
-  if (sizeOf(unit) > 1) return bigStep(draft, unit, goal, allow);
-  const taken = occupancy(draft);
-  const path = findPath(unit, goal, {
-    canPass: (from, to) => ((to.x === goal.x && to.y === goal.y) || !taken(to)) && canStep(draft.map, from, to),
-  });
-  if (!path || path.length === 0 || isOccupied(draft, path[0]) || !allow(path[0])) return false;
-  unit.x = path[0].x;
-  unit.y = path[0].y;
-  return true;
-}
-
-/**
  * 主人公が部屋の外にいる間、大ボスは入口をふさいでいればどく（ふさぐと中へ入れないため。GD 33・51・100 章）。まだ出会っていない（傷もない）とき・関門で固まったときは、どいたあとその場で待つ。
  * @param {GameState} draft
  * @param {Monster} m
@@ -270,35 +248,4 @@ function yieldDoor(draft, m, room) {
 function waitsClear(draft, m, left) {
   const idle = m.locked || (!draft.bossMet && m.hp >= monsterStats(m).hp);
   return left === "moved" || (left === "clear" && idle);
-}
-
-/**
- * 4 マスの大物が goal へ 1 歩近づく。体ごと通れる道だけを進み、goal に体を置けなければ（相手が立っている・通路の中など）、届く所のうちいちばん近い所を目指す。
- * @param {GameState} draft
- * @param {import("./body.js").Body} unit
- * @param {import("./body.js").Body} goal
- * @param {(p: Point) => boolean} allow 進んでよいか（左上のマスで調べる）
- * @returns {boolean} 進んだか
- */
-function bigStep(draft, unit, goal, allow) {
-  const { width, height } = draft.map;
-  const size = sizeOf(unit);
-  /** @param {Point} from @param {Point} to */
-  const canPass = (from, to) => canStepBody(draft.map, { x: from.x, y: from.y, size }, to) && !isBlocked(draft, unit, to) && allow(to);
-  const dist = distanceField(unit, { width, height, canPass });
-  /** @type {Point} */
-  let best = unit;
-  let bestRank = Infinity;
-  dist.forEach((d, i) => {
-    if (d < 0) return;
-    const body = { x: i % width, y: Math.floor(i / width), size };
-    const exact = body.x === goal.x && body.y === goal.y;
-    const rank = exact ? -1 : (canReach(draft.map, body, goal) ? 0 : distance(body, goal)) * width * height + d;
-    if (rank < bestRank) { best = body; bestRank = rank; }
-  });
-  const next = findPath({ x: unit.x, y: unit.y }, { x: best.x, y: best.y }, { canPass })?.[0];
-  if (!next) return false;
-  unit.x = next.x;
-  unit.y = next.y;
-  return true;
 }

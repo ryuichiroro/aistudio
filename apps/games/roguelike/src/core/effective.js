@@ -184,3 +184,12 @@ export function unitPower(state, unit) {
   if (state.allies.includes(/** @type {Ally} */ (unit))) return allyPower(/** @type {Ally} */ (unit));
   return monsterPower(/** @type {import("./monster.js").Monster} */ (unit));
 }
+
+/**
+ * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手と、誰かが着けた軍師の扇。なければ 1）。
+ * @param {GameState} state
+ * @returns {number}
+ */
+export function leadRate(state) {
+  return 1 + passiveAmount(state.player, "lead") + partySpecial(state, "leadUp");
+}

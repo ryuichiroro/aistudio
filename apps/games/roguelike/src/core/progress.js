@@ -1,5 +1,5 @@
 // 経験値とレベル（GD 5 章）、スコア（GD 11 章）。プレイヤーと仲間は同じ式でレベルが上がる。
-import { LEVEL, SCORE } from "../data/rules.js";
+import { EXP_SHARE, LEVEL, SCORE } from "../data/rules.js";
 import { dungeonById } from "../data/dungeons.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
@@ -32,6 +32,16 @@ export function expForNext(level) {
  */
 export function foeExp(foe, dungeon) {
   return Math.floor(speciesById(foe.species).exp * foe.level * dungeonById(dungeon).expRate);
+}
+
+/**
+ * 1 人が得る経験値 = floor(基本経験値 × 割合)、最低 EXP_SHARE.min。割合は倒した者なら killer、ほかは others（GD 5 章）。
+ * @param {number} base 種族の経験値 × 敵 Lv
+ * @param {boolean} isKiller
+ * @returns {number}
+ */
+export function expShare(base, isKiller) {
+  return Math.max(EXP_SHARE.min, Math.floor(base * (isKiller ? EXP_SHARE.killer : EXP_SHARE.others)));
 }
 
 /**

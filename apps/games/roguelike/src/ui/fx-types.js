@@ -1,0 +1,38 @@
+// 演出の種類と、時刻ごとの描き方の型。型だけのファイルで、実行時には読み込まれない。使う側は fx.js から引く。
+/** @typedef {import("../core/log.js").UnitRef} UnitRef */
+/** @typedef {import("@kit/grid").Point} Point */
+/** @typedef {import("../data/skill-fx.js").Look} Look */
+/**
+ * タイムラインに入れる演出 1 つ。位置はマス。
+ * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
+ *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean, angle: number, light: boolean }
+ *   | { kind: "critical", at: Point, angle: number, seed: number, light: boolean }
+ *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
+ *   | { kind: "attackPose", unit: UnitRef, duration: number, leadMs: number, direction: Point }
+ *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean, light?: boolean }
+ *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean, disguised?:boolean, under?:number }, light?:boolean }
+ *   | { kind: "glow", at: Point, color?: string }
+ *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, home?: Point | null, vinnagiForm?: number }
+ *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
+ *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
+ *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }
+ *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number, velocity?: number }
+ *   | { kind: "shake", amplitude: number, angle?: number }
+ *   | { kind: "flash", peak: number }
+ *   | { kind: "banner", text: string, color: string }
+ *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
+ */
+/** @typedef {Extract<Effect, { kind: "strike" | "critical" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
+/**
+ * ある時刻の描き方。
+ * @typedef {object} FxFrame
+ * @property {Point} shake 画面のずれ（マス）
+ * @property {number} flash 画面全体のフラッシュの不透明度
+ * @property {Record<string, Point>} offsets 駒（String(UnitRef)）のずれ（マス）
+ * @property {Record<string, Point>} recoil 被弾だけの変位
+ * @property {Record<string, true>} blinks 白く描く駒
+ * @property {Record<string, import("./actor-motion.js").ActionPose>} poses 駒の戦闘ポーズと経過時間
+ * @property {{ effect: Overlay, t: number }[]} overlays
+ * @property {{ text: string, t: number, color: string } | null} banner 大きな名前の表示
+ */
+export {};

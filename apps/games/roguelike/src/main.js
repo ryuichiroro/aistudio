@@ -7,7 +7,6 @@ import { randomSeed, readStart } from "./start.js";
 import { updateDex } from "./core/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
 import { openSaves } from "./input/saves.js";
-import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
 import { bindOutsideClose, closesOutside } from "./input/outside.js";
@@ -20,13 +19,12 @@ import { createControlSettingsStore, loadControlSettings } from "./ui/control-se
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
-import { guideStep } from "./input/guide.js";
+import { createInputRouter } from "./input/router.js";
 import { createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
 import { bossesCleared } from "./core/expeditions.js";
-import { reorderAllies } from "./core/ally-order.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
@@ -72,8 +70,6 @@ const view = {
   tip: null, started: start.direct, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
-/** 押しっぱなしの判定: 直前の入力とその時刻 */
-let lastInput = { key: "", at: -Infinity };
 const screen = createRenderer(root, {
   onSelect: select,
   onBoardClick: (cell, left, top) => clicks.board(cell, left, top),
@@ -143,6 +139,8 @@ const pause = createPause({ view, redraw, select, actions: { settings: () => { v
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
 const cheer = createAchievementCheer(root, { holding: screen.holding, quality: () => settings.quality ?? "normal", play: () => sound.play("achievement") }); // 実績達成のお祝い（GD 197 章）
+/** 入力を、開いている画面に合わせて振り分ける */
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide });
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 function redraw() {
@@ -206,131 +204,8 @@ function openGuide(page) {
   view.help = page;
   redraw();
 }
-/**
- * キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力。どれも自動移動を止める。
- * @param {KeyAction} input
- */
-function handleInput(input) {
-  const walked = clicks.stop();
-  const key = JSON.stringify(input);
-  const now = performance.now();
-  view.fxSpeed = key === lastInput.key && now - lastInput.at < FX.fastForward.repeatWindowMs ? FX.fastForward.speed : 1;
-  lastInput = { key, at: now };
-  if (expeditions.isOpen()) { expeditions.input(input); return; }
-  if (view.naming) { if (input.type === "close") { select("cancel"); title.name(null); } return; }
-  if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; }
-  const ended = view.started && state.status !== "playing";
-  if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
-    !view.soundOpen && !view.dexOpen && view.help === null) {
-    if (screen.holding() || expeditions.askRegistration()) return;
-    const choice = view.retry ? "confirm" : "cancel";
-    ending.confirm(title.confirm);
-    select(choice);
-    return;
-  }
-  if (view.achievementSummaryOpen) return;
-  if (view.levelUp) { // レベルアップの画面: 閉じる操作だけ（ターンは進まない）
-    if (input.type === "confirm" || input.type === "close") { select("cancel"); view.levelUp = null; redraw(); }
-    return;
-  }
-  if (view.help !== null) {
-    const page = guideStep(view.help, input);
-    if (page !== view.help) { select(page === null ? "cancel" : "cursor"); openGuide(page); }
-    else if (input.type === "slot" || (input.type === "move" && (input.dir === "e" || input.dir === "w"))) select("blocked");
-    return;
-  }
-  if (view.soundOpen || view.dexOpen) { // 設定画面と図鑑: 閉じる操作だけ（ボタンは画面の中）。図鑑の詳しいページでは、閉じると一覧に戻る
-    if (view.dexOpen && input.type === "close" && screen.dexBack()) { select("cancel"); return; }
-    if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { select("cancel"); view.soundOpen = view.dexOpen = false; redraw(); }
-    return;
-  }
-  if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
-  if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
-  if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
-  if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
-  if (!view.started) { screen.titleInput(input); return; }
-  if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
-    if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
-    else if (input.type === "slot") warp(input.index);
-    return;
-  }
-  if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
-    const index = view.aiming;
-    if (input.type === "move") { view.aiming = null; dispatch({ type: "use", index, dir: input.dir }); redraw(); }
-    else if (input.type === "close") { select("cancel"); view.aiming = null; redraw(); }
-    return;
-  }
-  if (view.turning) { // 向きだけ変える: 移動の入力が向き、閉じるか X でやめる（ターンを使わない）
-    if (input.type === "move") view.facing = input.dir;
-    if (input.type === "move" || input.type === "close" || input.type === "turn") { select(input.type === "move" ? "confirm" : "cancel"); view.turning = false; redraw(); }
-    return;
-  }
-  if (view.foot && view.equipPick === null && !awaitsAnswer(state)) { commands.footInput(input); return; } // 足元の画面（GD 26.2）
-  if (view.skillAim !== null) { // スキルの向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
-    const slot = view.skillAim;
-    if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
-    else if (input.type === "close") { select("cancel"); view.skillAim = null; redraw(); }
-    return;
-  }
-  if (state.skillOffer || state.levelChoice || state.allyPick) { commands.learnInput(input); return; }
-  if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
-    if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
-    else if (input.type === "slot") commands.chooseGive(input.index);
-    else if (input.type === "confirm" && view.fuse) commands.handleUi({ type: "fuseApply" });
-    else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
-    return;
-  }
-  if (state.offer && input.type !== "close" && input.type !== "confirm") return;
-  switch (input.type) {
-    case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
-    case "map": select("confirm"); closeMenus(); view.mapOpen = true; redraw(); return;
-    case "inventory":
-    case "allies": {
-      const key = input.type === "inventory" ? "inventoryOpen" : "alliesOpen";
-      view[key] = !view[key];
-      select(view[key] ? "confirm" : "cancel");
-      redraw();
-      return;
-    }
-    case "slot":
-      if (view.inventoryOpen) commands.chooseItem(input.index);
-      else if (view.alliesOpen && state.allies[input.index]) commands.cycleTactic(state.allies[input.index].id); // P のあと番号キー: その仲間の作戦
-      else if (view.alliesOpen) select("blocked");
-      return;
-    case "tactic": commands.cycleTactic(input.id); return;
-    case "allyOrder": {
-      if (input.target === undefined) return;
-      const next = reorderAllies(state, achievements.done(), input.id, input.target);
-      if (next === state) { select("blocked"); return; }
-      state = next;
-      saveRun(state);
-      select("confirm");
-      redraw();
-      return;
-    }
-    case "attack": // 向いている方の隣を攻撃（GD 35.4）
-      closeMenus(); dispatch({ type: "attack", dir: view.facing }); return;
-    case "turn": closeMenus(); commands.toggleTurn(); return;
-    case "foot": closeMenus(); commands.openFoot(); return;
-    case "skill": closeMenus(); commands.chooseSkill(input.slot); return;
-    case "close":
-      if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
-      if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
-      if (view.inventoryOpen || view.alliesOpen || screen.menu.isOpen() || screen.popup.isOpen()) select("cancel");
-      else if (!walked && state.status === "playing") { pause.open(); return; } // 閉じるものがなければメニュー（歩いていたら止まるだけ）
-      closeMenus();
-      view.inventoryOpen = view.alliesOpen = false;
-      redraw();
-      return;
-    case "confirm":
-      if (state.offer) commands.answer(true);
-      else dispatch({ type: "descend" });
-      return;
-    default:
-      closeMenus();
-      dispatch(input);
-  }
-}
+/** キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力 @param {KeyAction} input */
+function handleInput(input) { route(input); }
 ignoreHeldEscape(window);
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });

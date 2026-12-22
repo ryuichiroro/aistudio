@@ -8,9 +8,9 @@ import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { allyMayHit } from "./combo.js";
 import { monsterName } from "./monster.js";
-import { allyPower, boosted, monsterPower, partySpecial, playerPower, passiveAmount, specialAmount, unitPower } from "./effective.js";
+import { allyPower, boosted, leadRate, monsterPower, playerPower, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
-import { allyGainExp, foeExp, gainExp } from "./progress.js";
+import { allyGainExp, expShare, foeExp, gainExp } from "./progress.js";
 import { rollRecruit } from "./allies.js";
 import { uniqueDrops } from "./midboss-ai.js";
 import { absorbHit, aimable, midBossDown, parryAttack } from "./midboss-guard.js";
@@ -20,7 +20,7 @@ import { dropCellNear } from "./equipment.js";
 import { itemById } from "../data/items.js";
 import { NUSHI_GEAR } from "../data/nushi-gear.js";
 import { lordInfo } from "../data/lords.js";
-import { EXP_SHARE, WAYPOINTS } from "../data/rules.js";
+import { WAYPOINTS } from "../data/rules.js";
 import { bossGuardRate, feastOnKill } from "./boss-talents.js";
 import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
@@ -265,25 +265,6 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   gainExp(draft, rng, expShare(base, killer === draft.player));
   for (const ally of draft.allies) allyGainExp(draft, rng, ally, expShare(base, killer === ally));
   rollRecruit(draft, rng, target);
-}
-
-/**
- * 仲間の攻撃とスキルの威力の倍率（主人公のパッシブの導き手と、誰かが着けた軍師の扇。なければ 1）。
- * @param {GameState} state
- * @returns {number}
- */
-export function leadRate(state) {
-  return 1 + passiveAmount(state.player, "lead") + partySpecial(state, "leadUp");
-}
-
-/**
- * 1 人が得る経験値 = floor(基本経験値 × 割合)、最低 EXP_SHARE.min。割合は倒した者なら killer、ほかは others（GD 5 章）。
- * @param {number} base 種族の経験値 × 敵 Lv
- * @param {boolean} isKiller
- * @returns {number}
- */
-export function expShare(base, isKiller) {
-  return Math.max(EXP_SHARE.min, Math.floor(base * (isKiller ? EXP_SHARE.killer : EXP_SHARE.others)));
 }
 
 /**
