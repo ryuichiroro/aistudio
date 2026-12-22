@@ -1,5 +1,5 @@
-// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、敵・仲間・申し出中の足元の印（GD 39.2・219）、スキルの範囲。canvas に描くだけ。
-import { ALLY_RING, FOE_FOOT, ITEM_MARK, OFFER_FOOT, SKILL_PREVIEW } from "../data/board-view.js";
+// 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、仲間の輪と申し出中のハート（GD 219）、スキルの範囲。canvas に描くだけ。
+import { ALLY_RING, ITEM_MARK, OFFER_HEART, SKILL_PREVIEW } from "../data/board-view.js";
 import { cellHash } from "./scenery.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
@@ -22,83 +22,47 @@ export function drawItemShadow(ctx, left, top, cell) {
 }
 
 /**
- * 仲間の足元の輪。絵の前に全体（front: false）、絵のあとに手前の半分（front: true）を描くと、輪の中に立って見える。
+ * 仲間の足元の細い輪。足や体を隠さないよう、どの駒の絵よりも先に描く。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Point} foot 足元の中心（デバイスピクセル）
- * @param {number} cell 駒の占有範囲の一辺
- * @param {number} scale 1 ドットの大きさ
- * @param {boolean} front
+ * @param {number} body 駒の占有範囲の一辺
+ * @param {number} scale 盤面の 1 ドットの大きさ
+ * @param {"small" | "large"} size 絵の大きさ
  */
-export function drawAllyRing(ctx, foot, cell, scale, front) {
-  const r = ALLY_RING;
-  const line = r.width * scale;
+export function drawAllyRing(ctx, foot, body, scale, size) {
+  const { w, h } = ALLY_RING[size];
+  const line = ALLY_RING.width * scale;
   ctx.beginPath();
-  ctx.ellipse(foot.x, foot.y, (cell * r.w - line) / 2, (cell * r.h - line) / 2, 0, 0, front ? Math.PI : Math.PI * 2);
-  if (!front) {
-    ctx.globalAlpha = r.fill;
-    ctx.fillStyle = r.color;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  ctx.strokeStyle = r.rim;
-  ctx.lineWidth = line + scale;
-  ctx.stroke();
-  ctx.strokeStyle = r.color;
+  ctx.ellipse(foot.x, foot.y, (body * w - line) / 2, (body * h - line) / 2, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = ALLY_RING.color;
   ctx.lineWidth = line;
   ctx.stroke();
 }
 
-/** 足元の印の種類 @typedef {"foe" | "ally" | "offer"} FootMark */
+/** 駒に付ける印の種類 @typedef {"ally" | "offer"} UnitMark */
 
 /**
- * 駒の足元に出す印。アイテムに化けている・土の中の敵には出さない（倒せない影には、本体と同じ印を出す）。申し出中・仲間・敵のどれでもなければ null。
- * @param {Pick<import("../core/reduce.js").GameState, "allies" | "monsters" | "offer">} state
+ * 駒に付ける印。仲間は輪、申し出中はハート。敵と、魅了されて主人公側を攻撃する仲間（GD 83 章）には付けない。
+ * @param {Pick<import("../core/reduce.js").GameState, "allies" | "offer">} state
  * @param {object} unit state の中の仲間・モンスター・申し出
- * @returns {FootMark | null}
+ * @returns {UnitMark | null}
  */
-export function footMark(state, unit) {
+export function unitMark(state, unit) {
   if (unit === state.offer) return "offer";
-  if (state.allies.some((a) => a === unit)) return "ally";
-  const m = state.monsters.find((x) => x === unit);
-  return m && !m.disguised && !m.under ? "foe" : null;
+  const ally = state.allies.find((a) => a === unit);
+  return ally && !ally.ail.enchant ? "ally" : null;
 }
 
-/** 敵の足元の両隅の三角。絵やオーラのあとに描く @param {CanvasRenderingContext2D} ctx @param {number} left @param {number} top 駒の左上 @param {number} body 駒の占有範囲の一辺 @param {number} scale */
-export function drawFoeFoot(ctx, left, top, body, scale) {
-  const f = FOE_FOOT;
-  const bottom = top + body - f.up * scale;
-  for (const side of [-1, 1]) {
-    const edge = side < 0 ? left + scale / 2 : left + body - scale / 2;
-    ctx.beginPath();
-    ctx.moveTo(edge, bottom - f.h * scale);
-    ctx.lineTo(edge, bottom);
-    ctx.lineTo(edge - side * f.w * scale, bottom);
-    ctx.closePath();
-    ctx.strokeStyle = f.rim;
-    ctx.lineWidth = scale * 1.5;
-    ctx.stroke();
-    ctx.fillStyle = f.color;
-    ctx.fill();
-  }
-}
-
-/** 申し出中の切れ目のある輪と、頭の上のハート @param {CanvasRenderingContext2D} ctx @param {Point} foot 足元の中心 @param {Point} head 頭の上 @param {number} cell @param {number} scale */
-export function drawOfferFoot(ctx, foot, head, cell, scale) {
-  const { color, rim, dash, heart } = OFFER_FOOT;
-  ctx.beginPath();
-  ctx.ellipse(foot.x, foot.y, (cell * ALLY_RING.w - scale) / 2, (cell * ALLY_RING.h - scale) / 2, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = scale * 2.5;
-  ctx.stroke();
-  ctx.setLineDash([dash * scale, dash * scale]);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = scale * 1.5;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const [left, top] = [Math.round(head.x - (heart[0].length / 2) * scale), Math.round(head.y - heart.length * scale)];
-  const dots = (/** @type {number} */ grow) => heart.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") ctx.fillRect(left + x * scale - grow, top + y * scale - grow, scale + grow * 2, scale + grow * 2); }));
+/** 申し出中のハート。絵のいちばん上のドットより上に置き、顔に重ねない @param {CanvasRenderingContext2D} ctx @param {import("./actor-draw.js").Figure} figure 申し出中のモンスターの絵 */
+export function drawOfferHeart(ctx, figure) {
+  const { color, rim, rimWidth, gap, rows } = OFFER_HEART;
+  const { dot } = figure;
+  const artTop = figure.top + figure.rows.findIndex((row) => /[^.]/u.test(row)) * figure.dotY;
+  const left = Math.round(figure.left + ([...figure.rows[0]].length * figure.dotX - rows[0].length * dot) / 2);
+  const top = Math.round(artTop - (gap + rimWidth + rows.length) * dot);
+  const dots = (/** @type {number} */ grow) => rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") ctx.fillRect(left + x * dot - grow, top + y * dot - grow, dot + grow * 2, dot + grow * 2); }));
   ctx.fillStyle = rim;
-  dots(scale);
+  dots(rimWidth * dot);
   ctx.fillStyle = color;
   dots(0);
 }

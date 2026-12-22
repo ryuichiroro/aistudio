@@ -11,7 +11,7 @@ import { boardRange, scrollOffset } from "./camera.js";
 import { boardCell } from "./layout.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
-import { inCells, sizeOf } from "../core/body.js";
+import { inCells } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
@@ -20,7 +20,7 @@ import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawFoeFoot, drawItemShadow, drawItemGlint, drawOfferFoot, drawPreview, footMark } from "./board-marks.js";
+import { drawItemShadow, drawItemGlint, drawOfferHeart, drawPreview, unitMark } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
@@ -160,21 +160,30 @@ export function createBoard(onResize) {
       const seenMonsters = state.monsters.filter(m => !m.disguised && inCells(visible, m, width));
       const foes = seenMonsters.filter(m => !m.under).map(m => {
         const motion = follow(m.id, m);
-        return { m, actor: painter.monster({ ...m, ...motion, facing: m.facing ?? motion.facing, asleep: m.ail.sleep > 0 || m.sleep > 0 || m.dormant }) };
+        const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
+        return { m, style: charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA, actor: painter.monster({ ...m, ...motion, facing: m.facing ?? motion.facing, asleep: m.ail.sleep > 0 || m.sleep > 0 || m.dormant }) };
       });
-      const allies = state.allies.map(a => ({ a, actor: painter.monster({ ...a, ...follow(a.id, a), asleep: a.ail.sleep > 0 }) }));
+      const allies = state.allies.map(a => {
+        const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 };
+        const epic = wearsEpic(a.equipment) && !isMighty(a) && (!hasAura(a) || auraOf(rankOf(a.ivs)) !== null); // もう丸い光のある仲間には重ねない（SS の炎とは両方出す）
+        return { a, epic, x: a.x + o.x, y: a.y + o.y, actor: painter.monster({ ...a, ...follow(a.id, a), asleep: a.ail.sleep > 0 }) };
+      });
       const player = painter.hero({ ...state.player, ...follow("player", state.player), id: "player", facing, asleep: state.player.ail.sleep > 0 }, heroLook);
       const fallen = painter.fallenActors(visibleFx);
       fallen("shadow");
       for (const { actor } of foes) actor.shadow();
       for (const { actor } of allies) actor.shadow();
       player.shadow();
+      // 後ろのオーラ → 仲間の輪 → 駒の絵の順（GD 219 章）。輪がオーラに埋もれず、どの駒の絵も隠さない
+      for (const { m, actor, style } of foes) aura.rank(m, actor.figure, true, style);
+      for (const { a, epic, x, y, actor } of allies) {
+        if (epic) aura.epic(x, y, a.id, true, EPIC_GEAR.wornAura);
+        aura.rank(a, actor.figure, true);
+      }
+      for (const { a, actor } of allies) if (unitMark(state, a) === "ally") actor.ring();
       fallen("draw");
       for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
-      for (const { m, actor } of foes) {
-        const charging = m.home && (m.charge ?? 0) > 0 && uniqueMidBoss(m.species)?.style === "charge";
-        const style = charging ? CHARGE_AURA : FORM_AURA[m.species] ?? MIGHTY_AURA;
-        aura.rank(m, actor.figure, true, style);
+      for (const { m, actor, style } of foes) {
         if (m.shade) ctx.globalAlpha = MIDBOSS_MARKS.shadeAlpha;
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         actor.draw();
@@ -183,29 +192,17 @@ export function createBoard(onResize) {
         aura.shiny(m);
         if (m.facing) drawMirror(ctx, m, cell, scale);
         drawFoeState(ctx, m, cell, scale);
-        if (footMark(state, m) === "foe") {
-          const o = fx?.offsets[String(m.id)] ?? { x: 0, y: 0 };
-          drawFoeFoot(ctx, (m.x + o.x) * cell, (m.y + o.y) * cell, sizeOf(m) * cell, scale);
-        }
       }
       const asking = state.offer; // 倒した所に立って返事を待つ（GD 219 章）。倒れる演出の間は出さない
-      if (asking && visible.has(asking.y * width + asking.x) && !fx?.overlays.some(({ effect: e }) => e.kind === "fallen" || (e.kind === "particles" && e.ghost))) {
-        const actor = painter.monster({ ...asking, id: undefined, home: null });
-        actor.shadow();
-        actor.draw();
-        drawOfferFoot(ctx, actor.figure.foot, { x: (asking.x + 0.5) * cell, y: asking.y * cell }, cell, scale);
-      }
-      for (const { a, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
-        const o = fx?.offsets[String(a.id)] ?? { x: 0, y: 0 };
-        const epic = wearsEpic(a.equipment) && !isMighty(a) && (!hasAura(a) || auraOf(rankOf(a.ivs)) !== null); // もう丸い光のある仲間には重ねない（SS の炎とは両方出す）
-        if (epic) aura.epic(a.x + o.x, a.y + o.y, a.id, true, EPIC_GEAR.wornAura);
-        aura.rank(a, actor.figure, true);
-        actor.ring(false);
+      const asker = asking && visible.has(asking.y * width + asking.x) && !fx?.overlays.some(({ effect: e }) => e.kind === "fallen" || (e.kind === "particles" && e.ghost))
+        ? painter.monster({ ...asking, id: undefined, home: null }) : null;
+      asker?.shadow();
+      asker?.draw();
+      for (const { a, epic, x, y, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         actor.draw();
         aura.rank(a, actor.figure, false);
-        if (epic) aura.epic(a.x + o.x, a.y + o.y, a.id, false, EPIC_GEAR.wornAura);
+        if (epic) aura.epic(x, y, a.id, false, EPIC_GEAR.wornAura);
         aura.shiny(a);
-        actor.ring(true); // オーラに隠れないよう、最後に重ねる
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
       }
       const heroEpic = wearsEpic(state.player.equipment);
@@ -213,6 +210,7 @@ export function createBoard(onResize) {
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
       player.draw();
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
+      if (asker) drawOfferHeart(ctx, asker.figure); // 上のマスの駒に隠れないよう、駒のあとに描く
       for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }

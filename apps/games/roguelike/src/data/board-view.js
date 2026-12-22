@@ -27,14 +27,11 @@ export const BOSS_BAR_INSET = "--boss-bar";
 /** @param {number} px バーがないときの上からの位置 @returns {string} */
 export const belowBossBar = (px) => `calc(${px}px + var(${BOSS_BAR_INSET}, 0px))`;
 
-/** 仲間の足元の輪（GD 39.2）: 幅・高さは占有範囲に対する割合、width は線の太さ（ドット）、rim は外側の暗い縁、fill は輪の中の濃さ */
-export const ALLY_RING = Object.freeze({ color: COLOR.success, rim: COLOR.void, fill: 0.28, w: 0.94, h: 0.34, width: 1.5 });
+/** 仲間の足元の輪（GD 219 章）: w・h は幅と高さ（占有範囲に対する割合）、width は線の太さ（ドット）。large は体がマスいっぱいの大きい絵で、体の下と SS の金の輪の外側に出る大きさ */
+export const ALLY_RING = Object.freeze({ color: COLOR.success, width: 1, small: Object.freeze({ w: 0.94, h: 0.34 }), large: Object.freeze({ w: 1.28, h: 0.62 }) });
 
-/** 敵の足元の印（GD 219 章）: マスの下の両隅の赤い三角（◣ ◢）。w・h は大きさ、up はマスの下端からの高さ（HP バーの上）（ドット） */
-export const FOE_FOOT = Object.freeze({ color: COLOR.danger, rim: COLOR.void, w: 4, h: 4, up: 2 });
-
-/** 加入の申し出中の印（GD 219 章）: 切れ目のある金の輪（dash はドット。大きさは仲間の輪と同じ）と、頭の上のハート（1 文字 = 1 ドット） */
-export const OFFER_FOOT = Object.freeze({ color: COLOR.accent, rim: COLOR.void, dash: 3, heart: Object.freeze([".#.#.", "#####", "#####", ".###.", "..#.."]) });
+/** 加入の申し出中の、頭の上のハート（GD 219 章）: rows は形（1 文字 = 1 ドット）、rimWidth は暗い縁の太さ、gap は絵の上端とのすき間（ドット） */
+export const OFFER_HEART = Object.freeze({ color: COLOR.accent, rim: COLOR.void, rimWidth: 0.5, gap: 0.5, rows: Object.freeze([".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]) });
 
 /**
  * S ランクのオーラ（GD 48 章）: cardBlur カードの絵の光のぼかし（ドット）、glow 体を包む光（明滅の周期と濃さ、半径 radius + 明滅で swell、中心の濃い所 inner、高さ y。絵に対する割合）、
