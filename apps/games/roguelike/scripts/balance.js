@@ -8,6 +8,7 @@ import { buildReport, replaceAuto } from "./balance-report.js";
 import { compareRuns, compareTable } from "./balance-compare.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
 import { readRuns, runAll, writeJson } from "./balance-run.js";
+import { stockRows } from "./balance-stock.js";
 
 const FULL_RUNS = 400;
 const TRIAL_RUNS = 200;
@@ -21,9 +22,9 @@ function fileOf(name) {
 }
 
 /** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] */
-async function measure(name, count, dungeon) {
+async function measure(name, count, dungeon, options) {
   const file = fileOf(name);
-  const data = await runAll(count, dungeon);
+  const data = await runAll(count, dungeon, options);
   writeJson(file, data);
   const rate = (data.runs.filter((r) => r.result === "cleared").length / count) * 100;
   console.log(`balance: クリア率 ${rate.toFixed(1)}%（${count} 回・${data.seconds} 秒）→ ${file}`);
@@ -49,6 +50,15 @@ try {
     const dungeon = DUNGEONS.find((d) => d.id === (args[2] ?? "normal"));
     if (!dungeon) throw new Error(`ダンジョンは ${DUNGEONS.map((d) => d.id).join("・")} のどれか: ${args[2]}`);
     await measure(args[0], count, dungeon.id);
+  } else if (mode === "stock-list") {
+    console.log(["| 名前 | 系統 | 出る階 | クラス | Lv / HP / 攻撃 / 防御 / 速さ | 初期技 | 各ダンジョンの回数 |", "| --- | --- | --- | --- | --- | --- | ---: |", ...stockRows(TRIAL_RUNS)].join("\n"));
+  } else if (mode === "survey" && args[0] && ["normal", "special"].includes(args[1])) {
+    const cases = args[1] === "normal" ? [["normal", false]] : [["hard", true], ["nushiDen", true], ["hard", false], ["nushiDen", false]];
+    for (const [dungeon, stock] of cases) {
+      const name = `${args[0]}-${dungeon}-${stock ? "stock" : "solo"}`;
+      if (existsSync(fileOf(name))) { console.log(`balance: ${name} を再利用`); continue; }
+      await measure(name, dungeon === "normal" ? FULL_RUNS : TRIAL_RUNS, dungeon, { stock, halfThreads: true });
+    }
   } else if (mode === "compare" && args[1]) {
     const result = compareRuns(readRuns(fileOf(args[0])).runs, readRuns(fileOf(args[1])).runs);
     const file = fileOf(`${args[0]}-${args[1]}`);
