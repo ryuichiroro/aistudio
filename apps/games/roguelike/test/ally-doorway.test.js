@@ -49,6 +49,9 @@ const DOOR_FIGHT = [
   "############",
 ];
 
+/** DOOR_FIGHT と同じ並びで、敵が主人公から離れている（誰の援護も届かない） */
+const DOOR_AWAY = DOOR_FIGHT.map((row, y) => (y === 2 ? "#####...k..#" : row));
+
 /** 入口の内側（5,3）を空けて、そのすぐ下で戦う */
 const BESIDE_DOOR = [
   "############",
@@ -182,7 +185,7 @@ test("遠距離スキル: 攻撃できるマスが埋まっていても、届く
 });
 
 test("ログ: 誰も攻撃できない状態が 2 ターン続いたら 1 回だけ出し、解けてまた続いたらもう一度出す", () => {
-  const s = scene(DOOR_FIGHT); // 主人公が入口のすぐ内側にいるので、仲間は中へ入れない
+  const s = scene(DOOR_AWAY); // 主人公が入口のすぐ内側にいるので、仲間は中へ入れない。敵は主人公の隣にいないので援護も届かない
   const count = (/** @type {GameState} */ x) => x.log.filter((l) => l === STUCK).length;
   const one = wait(s, 1);
   assert.equal(count(one), 0, "1 ターン目はまだ");

@@ -16,7 +16,8 @@ import { advanceTank, rankThreats } from "./tank.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { allyMayHit } from "./combo.js";
-import { canHitFrom, foesFor, holdsPlace, moveTo, stepAside, stepBack, stepToAttack, supportTarget } from "./ally-fight.js";
+import { canHitFrom, foesFor, holdsPlace, moveTo, stepAside, stepBack, stepToAttack } from "./ally-fight.js";
+import { chainSupport, supportTarget } from "./ally-support.js";
 import { bossAction } from "./boss-ai.js";
 import { lordTurn } from "./lords.js";
 import { monsterStats } from "./monster.js";
@@ -124,12 +125,12 @@ function bossTurn(draft, rng, m, room, open = () => true) {
 /**
  * 仲間 a（並びの index 番目）の 1 回の行動（GD 15・16・26.6・39 章）。主人公が何をしたターンでも毎ターン動く。眠っていれば何もしない。
  * 作戦と状況（tactics.js の allyMode）で分ける: fallBack は回復スキルがあれば使い、なければ後ろへ下がる。stay は回復だけ使って付いてくる（攻撃しない）。
- * 撤退中に主人公のそばにいるなら、そばのまま敵から遠いマスへ動く（tactics.js の retreatSpot）。follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する。fight は次の順（立ち位置は ally-fight.js）:
- * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける
+ * 撤退中に主人公のそばにいるなら、そばのまま敵から遠いマスへ動く（tactics.js の retreatSpot）。follow と fallBack は付いていき、動けなかったとき（道をふさがれた・もう下がれない）だけ隣の敵を攻撃する（主人公から離れた follow は、曲がった列の援護も）。fight は次の順（立ち位置は ally-fight.js）:
+ * 0. 入口にいるか、後ろの仲間を詰まらせているなら、攻撃を続けられる位置へ 1 歩よける（タンクは詰まらせているときだけ）
  * 1. 使えるスキルがあれば使う（skill-ai.js の判断）
  * 2. 隣に敵がいれば攻撃する
- * 3. タンクは前進・交換を試す。その場に残る仲間は直線上の味方越しに援護する
- * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ通り道を空ける
+ * 3. タンクは前進・交換を試す。その場に残る仲間は直線上の味方越しに援護する（部屋の外では、前に出て攻撃できるなら先に 4）
+ * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ部屋の外では曲がった列の援護（GD 224 章）、だめなら通り道を空ける
  * 5. それ以外は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
  * @param {Rng} rng
@@ -156,11 +157,11 @@ export function allyTurn(draft, rng, a, index) {
     if (help && !safeAt(draft, a)) moveTo(a, from);
     if (mode === "stay" || a.x !== from.x || a.y !== from.y) return "idle";
     const blocker = adjacent();
-    if (!blocker) return "idle";
+    if (!blocker) return mode === "follow" && !help && draft.retreat.turns === 0 && supportChain(draft, rng, a) ? "acted" : "idle";
     allyAttack(draft, rng, a, draft.monsters.indexOf(blocker)); // 動けない（ふさがれた・もう下がれない）ときだけ隣の敵を攻撃
     return "acted";
   }
-  const aside = help || a.role === "tank" ? null : stepAside(draft, a);
+  const aside = help ? null : stepAside(draft, a);
   if (aside) return moveTo(a, aside);
   if (!help && allyStyleTurn(draft, rng, a)) return "acted";
   const behind = help ? null : supportTarget(draft, a);
@@ -169,19 +170,41 @@ export function allyTurn(draft, rng, a, index) {
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   if (help) return "idle";
   if (a.role === "tank" && advanceTank(draft, a)) return "moved";
-  if (behind) {
-    const rate = ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[distance(a, behind) - 2];
-    allyAttack(draft, rng, a, draft.monsters.indexOf(behind), rate);
-    return "acted";
+  const toward = a.ail.bind ? null : stepToAttack(draft, a); // 足止め中は動けない
+  if (toward && !roomAt(draft.map, a)) return moveTo(a, toward);
+  if (behind) { support(draft, rng, a, behind, distance(a, behind) - 1); return "acted"; }
+  if (foesFor(draft, a).length === 0) {
+    const from = { x: a.x, y: a.y };
+    follow(draft, a, index);
+    return a.x === from.x && a.y === from.y && supportChain(draft, rng, a) ? "acted" : "idle";
   }
-  if (foesFor(draft, a).length === 0) { follow(draft, a, index); return "idle"; }
-  if (a.ail.bind) return "idle"; // 足止め中は動けない
-  const toward = stepToAttack(draft, a);
   if (toward) return moveTo(a, toward);
-  const back = stepBack(draft, a);
-  if (back) { moveTo(a, back.step); return back.support ? "moved" : "stuck"; }
+  const back = a.ail.bind ? null : stepBack(draft, a);
+  if (back?.support) return moveTo(a, back.step);
+  if (supportChain(draft, rng, a)) return "acted";
+  if (a.ail.bind) return "idle";
+  if (back) { moveTo(a, back.step); return "stuck"; }
   if (!holdsPlace(draft, a)) follow(draft, a, index);
   return "stuck";
+}
+
+/**
+ * 味方 over 体越しに foe を援護する。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally} a
+ * @param {Monster} foe
+ * @param {number} over
+ */
+function support(draft, rng, a, foe, over) {
+  allyAttack(draft, rng, a, draft.monsters.indexOf(foe), ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[over - 1]);
+}
+
+/** 曲がった列の援護ができれば、して true @param {GameState} draft @param {Rng} rng @param {Ally} a @returns {boolean} */
+function supportChain(draft, rng, a) {
+  const chain = chainSupport(draft, a);
+  if (chain) support(draft, rng, a, chain.foe, chain.over);
+  return chain !== null;
 }
 
 /**

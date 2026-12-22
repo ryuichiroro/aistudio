@@ -39,9 +39,9 @@ export function rankThreats(state, tank, foes) {
   return foes.sort((a, b) => risk(a) - risk(b) || distance(tank, a) - distance(tank, b));
 }
 
-/** @param {GameState} state @param {Point} p */
-function unsafe(state, p) {
-  return state.marks?.some(k => covers(k, p)) || state.monsters.some(m =>
+/** 予告された攻撃の範囲など、踏むと危ないマスか @param {GameState} state @param {Point} p @returns {boolean} */
+export function unsafe(state, p) {
+  return (state.marks ?? []).some(k => covers(k, p)) || state.monsters.some(m =>
     m.omen?.cells.some(c => covers(c, p)) || riseCells(state, m).some(c => covers(c, p)));
 }
 
