@@ -1,4 +1,4 @@
-# master / main に push したら GitHub Pages に公開する（scripts/pages.js で _site を作ってアップロード）。
+# master / main に push したら、テスト → 型検査 → GitHub Pages に公開の順に進める（scripts/pages.js で _site を作ってアップロード）。
 name: pages
 
 on:
@@ -25,7 +25,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26
+          cache: npm
+      # テストと型検査が通らなければ、ここで止まり公開しない（素材一覧の生成はブラウザが要るので CI ではしない）
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
       - run: node scripts/pages.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
