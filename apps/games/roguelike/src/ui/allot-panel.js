@@ -5,6 +5,8 @@ import { STAT_KEYS } from "../data/rules.js";
 import { THEME } from "../data/view.js";
 import { addAllot, autoPlan, canAllot, canApply, pointsLeft } from "../core/allot.js";
 import { playerPower } from "../core/effective.js";
+import { CARD_TEXT } from "../data/monster-card.js";
+import { statRow } from "./stat-changes.js";
 
 /**
  * 欄を作る（Lv 1 なら何も出さない）。
@@ -27,13 +29,16 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
   const note = text(T.note, THEME.muted);
   note.style.fontSize = noteSize;
   const grid = document.createElement("div");
-  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "1fr max-content max-content max-content", alignItems: "center", gap: "4px 8px", margin: "4px 0", maxWidth: "340px" });
+  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(4, max-content) minmax(max-content, 1fr) max-content max-content", alignItems: "center", gap: "4px", margin: "4px 0", maxWidth: "340px" });
   for (const k of STAT_KEYS) {
     const minus = step(T.minus, (plan[k] ?? 0) > 0, () => set(addAllot(plan, { [k]: -1 })));
     const plus = step(T.plus, canAllot(planned, k), () => set(addAllot(plan, { [k]: 1 })));
     minus.ariaLabel = T.step(k, false);
     plus.ariaLabel = T.step(k, true);
-    grid.append(text(T.row(k, now[k], next[k]), (plan[k] ?? 0) > 0 ? THEME.success : THEME.text), minus, text(T.used(planned.allot[k] ?? 0), THEME.muted), plus);
+    minus.style.justifySelf = "end";
+    const cells = statRow({ label: CARD_TEXT.statLabels[k], before: now[k], after: next[k] }).slice(0, 4); // 増えた分は、振った数の列で分かる
+    for (const c of cells) c.style.color = (plan[k] ?? 0) > 0 ? THEME.success : THEME.text;
+    grid.append(...cells, minus, text(T.used(planned.allot[k] ?? 0), THEME.muted), plus);
   }
   const auto = autoPlan(planned);
   const ready = canApply(player, plan);

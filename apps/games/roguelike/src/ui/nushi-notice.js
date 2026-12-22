@@ -1,4 +1,4 @@
-// ぬしの知らせの窓（GD 225 章）: 気配（どこかにいる）と対面（絵・名前・Lv）。どこを押しても閉じる。描画のみ。
+// ぬしの知らせの窓（GD 225 章）: 気配（どこかにいる）と対面（絵・名前。ふつうのぬしは Lv、ぬし専用モンスターは危険度）。どこを押しても閉じる。描画のみ。
 import { dangerOf } from "../core/lords.js";
 import { monsterName } from "../core/monster.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
@@ -16,12 +16,13 @@ import { monsterPortrait } from "./monster-portrait.js";
 export function noticeView(state, { kind, ids }) {
   const foes = state.monsters.filter((m) => ids.includes(m.id));
   if (kind === "sign") {
-    const lairs = foes.filter((m) => m.lair).map((m) => T.lair(monsterName(m)));
+    const lairs = foes.filter((m) => m.lair).map(() => T.lair);
     return { title: T.sign, lines: [...(foes.length > lairs.length ? [T.here(foes.length)] : []), ...lairs], monster: null };
   }
   const [m] = foes;
   const danger = m.lair ? dangerOf(state, m) : null;
-  return { title: T.meet, lines: [monsterName(m), T.level(m.level), ...(danger ? [T.danger(danger.stars), danger.label] : [T.mate])], monster: m };
+  const name = monsterName({ ...m, told: "met" }); // ここで初めて名乗る
+  return { title: T.meet, lines: [name, ...(danger ? [T.danger(danger.stars), danger.label] : [T.level(m.level), T.mate])], monster: m };
 }
 
 /**

@@ -13,7 +13,7 @@ import { monsterName } from "../core/monster.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
 /** @typedef {Extract<GameEvent, { kind: "levelUp" }>} LevelUpEvent */
-/** @typedef {{ from: number, to: number, rows: string[], plan?: import("../core/allot.js").Allot }} LevelUpView 上がる前と後の Lv、上がった能力の行、仮に振った能力ポイント */
+/** @typedef {{ from: number, to: number, stats: import("./stat-changes.js").StatChange[], points: string, plan?: import("../core/allot.js").Allot }} LevelUpView 上がる前と後の Lv、上がった能力、もらった能力ポイントの行、仮に振った能力ポイント */
 
 /**
  * @param {readonly GameEvent[]} events
@@ -36,7 +36,8 @@ export function levelUpView(events) {
   const last = ups[ups.length - 1];
   return {
     from: first.level - 1, to: last.level,
-    rows: [...STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => T.statRow(STAT_NAMES[k], first.before[k], last.after[k])), ALLOT_TEXT.gained(ups.length * ALLOT.perLevel)],
+    stats: STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => ({ label: STAT_NAMES[k], before: first.before[k], after: last.after[k] })),
+    points: ALLOT_TEXT.gained(ups.length * ALLOT.perLevel),
   };
 }
 

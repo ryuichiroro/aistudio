@@ -43,9 +43,9 @@ import { drawEntrances, drawGround } from "./ground.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (reach: import("../core/skill-choice.js").SkillReach | null) => void }}
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, touchAt: (clientX: number, clientY: number) => import("@kit/grid").Point | null, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (reach: import("../core/skill-choice.js").SkillReach | null) => void }}
  * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）、quality は「戦闘演出」の設定（SS のオーラに効く。GD 191 章）。
- * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
+ * cellAt は最後に描いた範囲で引き、touchAt は指で押した位置（マス単位の小数。最後に押したのがマウスなら null）、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
 export function createBoard(onResize) {
@@ -58,6 +58,8 @@ export function createBoard(onResize) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("createBoard: 2d context を取得できません");
   new ResizeObserver(onResize).observe(element);
+  let pointer = "mouse"; // 最後に押した指の種類
+  element.addEventListener("pointerdown", (e) => { pointer = e.pointerType; });
   /** 最後に描いたときのスクロール位置と 1 マスの大きさ（デバイスピクセル）、CSS px あたりのデバイスピクセル */
   let view = { ox: 0, oy: 0, cell: SPRITE_SIZE, ratio: 1 };
   /** 駒の向きと歩き始めの時刻 @type {Map<number | "player", import("./actor-motion.js").Motion>} */
@@ -234,6 +236,11 @@ export function createBoard(onResize) {
       const ratio = view.ratio / currentUiScale(); // 画面の px あたり
       const size = view.cell / ratio;
       return { left: r.left + (c.x * view.cell - view.ox) / ratio, top: r.top + (c.y * view.cell - view.oy) / ratio, width: size, height: size };
+    },
+    touchAt(clientX, clientY) {
+      if (pointer !== "touch") return null;
+      const zero = this.cellRect({ x: 0, y: 0 });
+      return { x: (clientX - zero.left) / zero.width, y: (clientY - zero.top) / zero.height };
     },
     cellAt(clientX, clientY) {
       return pointToCell(clientX, clientY, canvas.getBoundingClientRect(), { offsetX: view.ox, offsetY: view.oy, cellSize: view.cell, pixelRatio: view.ratio / currentUiScale() });

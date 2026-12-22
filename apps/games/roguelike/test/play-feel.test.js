@@ -173,7 +173,7 @@ test("レベルアップの出来事: 1 レベルごとに能力の前と後（�
   assert.equal(next.levelChoice?.level, 2);
   const view = levelUpView(next.events);
   assert.deepEqual([view?.from, view?.to], [1, 2]);
-  assert.ok(view?.rows.includes(`攻撃 ${up.before.atk} → ${up.after.atk}（+${up.after.atk - up.before.atk}）`));
+  assert.deepEqual(view?.stats.find((x) => x.label === "攻撃"), { label: "攻撃", before: up.before.atk, after: up.after.atk });
 });
 
 test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つにまとめ、上がらなかった能力は出さない", () => {
@@ -182,11 +182,12 @@ test("レベルアップの画面: 一度に 2 つ以上上がったら 1 つに
   assert.ok(ups.length >= 2);
   const view = levelUpView(next.events);
   assert.deepEqual([view?.from, view?.to], [1, next.player.level]);
-  assert.ok(view?.rows.includes(`攻撃 ${playerPower(s).atk} → ${playerPower(next).atk}（+${playerPower(next).atk - playerPower(s).atk}）`));
+  assert.deepEqual(view?.stats.find((x) => x.label === "攻撃"), { label: "攻撃", before: playerPower(s).atk, after: playerPower(next).atk });
   assert.equal((next.levelChoice?.pending.length ?? 0) + 1, ups.length, "上がった回数だけ選ぶ");
   assert.equal(levelUpView([]), null);
   const flat = { hp: 10, atk: 5, def: 3, spd: 5, luk: 3 };
-  assert.deepEqual(levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }])?.rows, ["防御 3 → 4（+1）", ALLOT_TEXT.gained(1)]);
+  const one = levelUpView([{ kind: "levelUp", unit: "player", level: 2, before: flat, after: { ...flat, def: 4 }, learned: null }]);
+  assert.deepEqual([one?.stats, one?.points], [[{ label: "防御", before: 3, after: 4 }], ALLOT_TEXT.gained(1)]);
 });
 
 test("仲間のレベルアップ: 上がった能力をログに 1 行、カードに短い文を出す", () => {

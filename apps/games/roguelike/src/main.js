@@ -84,7 +84,7 @@ const view = {
 };
 const screen = createRenderer(root, {
   onSelect: select,
-  onBoardClick: (cell, left, top) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top); },
+  onBoardClick: (cell, left, top, touch) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top, touch); },
   onAttack(id) {
     screen.menu.close();
     dispatch({ type: "attack", id });

@@ -104,8 +104,9 @@ export const LORD_DANGER = Object.freeze([
 
 /** ログの文言 */
 export const LORD_TEXT = Object.freeze({
-  /** @param {string} name */
-  arrive: (name) => `この階には${name}が棲んでいる……。住みかは地図の印の場所だ。`,
+  /** 姿を見る（対面の窓を読む）までの名前（core/monster.js の monsterName） */
+  unknown: "何者か",
+  arrive: "この階の奥に、とてつもなく強いものが棲んでいる……。住みかは地図の印の場所だ。",
   /** @param {string} name @param {number} stars */
   warn: (name, stars) => `⚠ 危険！ この先は${name}の住みかだ（危険度 ${"★".repeat(stars)}${"☆".repeat(5 - stars)}）`,
   /** @param {string} name @param {string} text */

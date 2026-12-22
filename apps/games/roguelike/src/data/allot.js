@@ -17,8 +17,6 @@ export const ALLOT_TEXT = Object.freeze({
   /** @param {number} left */
   title: (left) => `能力ポイント　残り ${left}`,
   note: `＋ − で仮に振り、「反映する」で決まる。決めたあとの振り直しはできない`,
-  /** @param {StatKey} stat @param {number} now 今の値 @param {number} next 仮に振ったあとの値 */
-  row: (stat, now, next) => `${STAT_NAMES[stat]} ${now}${next === now ? "" : ` → ${next}`}`,
   /** @param {number} used 仮の分も入れた数 */
   used: (used) => `${used} pt`,
   minus: "−",

@@ -7,6 +7,7 @@ import { PLAY_TEXT as T } from "../data/play-text.js";
 import { ALLOT_TEXT } from "../data/allot.js";
 import { pointsLeft } from "../core/allot.js";
 import { createAllotPanel } from "./allot-panel.js";
+import { createStatChanges } from "./stat-changes.js";
 
 /** @typedef {import("./play-text.js").LevelUpView} LevelUpView */
 
@@ -27,11 +28,11 @@ export function createLevelUpDialog(handlers) {
   const title = document.createElement("div");
   title.style.color = THEME.accent;
   const stats = document.createElement("div");
-  stats.style.whiteSpace = "pre-wrap";
+  const gained = document.createElement("div");
   const close = createButton("", handlers.onClose, { solid: true, sound: "cancel" });
   Object.assign(close.style, { position: "sticky", bottom: "0", flex: "none" }); // 小さい画面で中身を送っても、閉じるボタンは見えたまま
   const points = document.createElement("div");
-  element.append(title, stats, points, close);
+  element.append(title, stats, gained, points, close);
   let shown = "";
   return {
     element,
@@ -42,7 +43,8 @@ export function createLevelUpDialog(handlers) {
       shown = key;
       if (!view) return;
       title.textContent = T.levelTitle(view.from, view.to);
-      stats.textContent = view.rows.length > 0 ? view.rows.join("　") : T.noGain;
+      stats.replaceChildren(view.stats.length > 0 ? createStatChanges(view.stats) : T.noGain);
+      gained.textContent = view.points;
       const left = pointsLeft(state.player) > 0;
       points.replaceChildren(...(left ? [createAllotPanel(state, view.plan ?? {}, handlers.onUi)] : []));
       setKeyText(close, left ? ALLOT_TEXT.later : T.ok);

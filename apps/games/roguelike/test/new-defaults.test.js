@@ -61,7 +61,7 @@ function drawn(t, state) {
   const blank = new Proxy({}, { get: () => () => {}, set: () => true }); // 絵の下描き用の canvas は記録しない
   let canvases = 0;
   const globals = {
-    document: { createElement: () => ({ style: {}, clientWidth: 640, clientHeight: 640, append() {}, getContext: () => (canvases++ === 0 ? ctx : blank) }) },
+    document: { createElement: () => ({ style: {}, clientWidth: 640, clientHeight: 640, append() {}, addEventListener() {}, getContext: () => (canvases++ === 0 ? ctx : blank) }) },
     ResizeObserver: class { observe() {} },
   };
   for (const [key, value] of Object.entries(globals)) {

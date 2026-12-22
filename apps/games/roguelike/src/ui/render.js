@@ -188,7 +188,7 @@ export function createRenderer(root, handlers) {
     e.stopPropagation();
     if (performance.now() - swipedAt < TOUCH.swipeClickGuardMs) return;
     const at = pointIn(root, e.clientX, e.clientY);
-    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), at.x, at.y);
+    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), at.x, at.y, board.touchAt(e.clientX, e.clientY));
   });
   /** @type {ViewState | null} */
   let lastView = null;

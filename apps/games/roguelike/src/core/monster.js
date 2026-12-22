@@ -17,6 +17,7 @@ import { enlarge } from "./units.js";
 import { initialSkills, noAilments } from "./skills.js";
 import { rollNushi } from "./nushi.js";
 import { NUSHI_TITLES } from "../data/nushi.js";
+import { LORD_TEXT } from "../data/lords.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -105,11 +106,12 @@ export function createBoss(spec) {
 }
 
 /**
- * 表示名（ぬしは二つ名が前に付く。色違い・中ボスは印つき）。
- * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null, nushi?: boolean, title?: number, name?: string }} m
+ * 表示名（ぬしは二つ名が前に付く。色違い・中ボスは印つき。住みかのぬし専用モンスターは、対面の窓を読むまで伏せる: GD 225 章）。
+ * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null, nushi?: boolean, title?: number, name?: string, lair?: unknown, told?: "sign" | "met" }} m
  * @returns {string}
  */
 export function monsterName(m) {
+  if (m.lair && m.told !== "met") return LORD_TEXT.unknown;
   return (m.nushi && m.title !== undefined ? NUSHI_TITLES[m.title] ?? "" : "") + (m.name ?? speciesById(m.species).name) + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
 }
 
