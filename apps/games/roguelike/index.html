@@ -6,8 +6,13 @@
   <title>ダンジョンパレード｜仲間モンスターと連携して挑む、ターン制ローグライク</title>
   <meta name="description" content="仲間モンスターと連携して挑む、ターン制ローグライク">
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./title.css">
   <style>
+    /* 読み込み中と失敗の表示（GD 214 章）。スタイルシートと部品が届く前から出すので、色はここに直書きする（@kit/styles の background・text・accent と同じ） */
+    body { margin: 0; background: #12141a; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; font: 16px/1.6 ui-monospace, Consolas, monospace; color: #c9ccd6; background: #12141a; }
+    #loading p { margin: 0; }
+    #loading button { font: inherit; color: #12141a; background: #ffd36b; border: 0; border-radius: 6px; min-height: 44px; padding: 0 20px; cursor: pointer; }
+    #loading [hidden], #app[data-ready] ~ #loading { display: none; }
     /* 「おすすめ」の札（ui/learn.js）: 1 秒で 1 回、段階的に点滅。動きを減らす設定なら点いたまま */
     @keyframes recommend-blink { 0% { opacity: 1; } 50% { opacity: 0.3; } }
     .recommend-badge { animation: recommend-blink 1s step-end infinite; }
@@ -38,9 +43,52 @@
   }
   </script>
   <!-- importmap:end -->
-  <script type="module" src="./src/main.js"></script>
 </head>
 <body>
   <main id="app"></main>
+  <!-- 読み込み中と失敗の表示。src の部品が届かないときに出すものなので、文言もここに書く（GD 214 章） -->
+  <div id="loading" role="status">
+    <p data-loading="text">ダンジョンパレードを読み込んでいます…</p>
+    <button type="button" hidden>もう一度読み込む</button>
+    <noscript>遊ぶには、ブラウザの JavaScript を ON にしてください。</noscript>
+  </div>
+  <script>
+    (() => {
+      const SLOW_MS = 20000, REFETCH_MS = 15000;
+      const app = document.getElementById("app");
+      const loading = document.getElementById("loading");
+      const text = loading.querySelector("p");
+      const button = loading.querySelector("button");
+      let stale = false;
+      performance.setResourceTimingBufferSize(2000); // 標準の 250 件では、読んだファイルを数えきれない
+      const show = (message) => { text.textContent = message; button.hidden = false; };
+      addEventListener("error", (e) => {
+        if (app.dataset.ready) return;
+        const file = e.target instanceof HTMLElement;
+        stale = !file; // 届いたのに動かない: 更新の直後に、古い部品と新しい部品が混ざったときなど
+        show(file ? "読み込めませんでした。通信の状態を確かめて、もう一度読み込んでください。" : "うまく始められませんでした。もう一度読み込んでください。");
+      }, true);
+      // 見た目のファイルがすべて届いてから始める（ないまま始めると、タイトルの盤面が際限なく大きくなって固まる）
+      let started = false;
+      const begin = () => {
+        if (started || document.readyState === "loading" || ![...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.dataset.loaded)) return;
+        started = true;
+        document.body.append(Object.assign(document.createElement("script"), { type: "module", src: "./src/main.js" }));
+      };
+      document.addEventListener("load", (e) => { if (e.target.tagName === "LINK") { e.target.dataset.loaded = "true"; begin(); } }, true); // 要素の load は window には届かない
+      addEventListener("DOMContentLoaded", begin);
+      setTimeout(() => { if (!app.dataset.ready && button.hidden) show("読み込みに時間がかかっています。このまま待つか、もう一度読み込んでください。"); }, SLOW_MS);
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        text.textContent = "もう一度読み込んでいます…";
+        if (stale) { // ただの再読み込みでは古い部品が残ることがあるので、先に取り直す
+          const files = performance.getEntriesByType("resource").map((r) => r.name).filter((url) => url.startsWith(location.origin));
+          await Promise.race([Promise.allSettled(files.map((url) => fetch(url, { cache: "reload" }))), new Promise((done) => setTimeout(done, REFETCH_MS))]);
+        }
+        location.reload();
+      });
+    })();
+  </script>
+  <link rel="stylesheet" href="./title.css">
 </body>
 </html>

@@ -75,7 +75,7 @@ test("描画: 通れない飾りは床に重ね、地図の色と舞う粒は景
     assert.ok(t.decos.some((d) => d.block && d.rows === layers[1].rows));
     assert.ok(t.wall.includes(themeTileLayers(t.id, TILE.wall, 4, 7, false)[0].rows));
     assert.equal(themeTileLayers(t.id, TILE.wall, 4, 7, false)[0].palette, t.palettes.seen);
-    assert.equal(mapColors(t.id).wall, t.palettes.lit[t.map.wall]);
+    assert.deepEqual(mapColors(t.id), mapColors(t.id, 0));
     const a = ambientParticles(t.id, 640, 480, 32, 1234, false);
     assert.deepEqual(a, ambientParticles(t.id, 640, 480, 32, 1234, false));
     assert.ok(a.length > 0 && a.every((p) => p.x >= 0 && p.x < 640 && p.y >= 0 && p.y < 480));

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTips } from "../src/input/tips.js";
-import { TIP_RULES, TIPS } from "../src/data/tips.js";
+import { ATTACK_BUMP_TIP, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
 import { fromAscii } from "./helpers.js";
 
@@ -19,7 +19,8 @@ const start = () => fromAscii(["#####", "#@..#", "#####"]);
 
 test("ヒントは 1 階でだけ、ターンを進めずに順に表示し、再開しても同じ説明を繰り返さない", () => {
   const storage = memory();
-  const tip = createTips(storage);
+  let clock = 0;
+  const tip = createTips(storage, () => clock);
   const s = start(), v = playing();
   const before = structuredClone(s);
   assert.equal(tip(s, v, false), null);
@@ -30,6 +31,8 @@ test("ヒントは 1 階でだけ、ターンを進めずに順に表示し、�
   s.turn += TIP_RULES.turns - 1;
   assert.equal(tip(s, v, true), TIPS.move);
   s.turn++;
+  assert.equal(tip(s, v, true), TIPS.move, "自動移動で速く進んでも、読める時間は残す");
+  clock += TIP_RULES.readMs;
   assert.equal(tip(s, v, true), TIPS.skill);
   assert.equal(createTips(storage)(s, v, true), null);
 });
@@ -65,14 +68,37 @@ test("旧設定はヒント ON、OFF は再読み込み後も保持する", () =
 });
 
 test("加入・道しるべ・階段・アイテムは条件が重なっても一つずつ出す", () => {
-  const s = fromAscii(["######", "#@M..#", "######"]), v = playing();
-  const tip = createTips(memory());
+  const s = fromAscii(["######", "#@M.>#", "######"]), v = playing();
+  let clock = 0;
+  const tip = createTips(memory(), () => clock);
   s.waypoints = [{ x: 2, y: 1, lit: false }];
   s.items = [{ kind: "herb", x: 2, y: 1 }];
-  s.midRoom = { x: 1, y: 1, w: 4, h: 1 };
-  s.omen = true;
-  for (const expected of [TIPS.move, TIPS.ally, TIPS.waypoint, TIPS.stairs, TIPS.item, null]) {
+  s.seen = s.seen.map(() => 1);
+  s.monsters = [{ ...fromAscii(["m@"]).monsters[0], x: 0, y: 0, home: { x: 0, y: 0 }, disguised: true }]; // 階段を封印している、まだ正体の見えない中ボス
+  for (const expected of [TIPS.move, TIPS.stairs, TIPS.waypoint, TIPS.ally, TIPS.item, null]) {
     assert.equal(tip(s, v, true), expected);
     s.turn += TIP_RULES.turns;
+    clock += TIP_RULES.readMs;
   }
+});
+
+test("攻撃と角の説明は、出ている案内を待たずに 1 回だけ出る。攻撃の文は設定「ぶつかると攻撃」に合わせる", () => {
+  const storage = memory();
+  let clock = 0;
+  const tip = createTips(storage, () => clock);
+  const s = fromAscii(["#####", "#@.m#", "#####"]), v = playing();
+  assert.equal(tip(s, v, true), TIPS.move);
+  s.monsters[0].x = 2;
+  assert.equal(tip(s, v, true), TIPS.attack);
+  assert.equal(tip(s, v, true, true), ATTACK_BUMP_TIP);
+  s.turn += TIP_RULES.turns;
+  clock += TIP_RULES.readMs;
+  assert.equal(tip(s, v, true), null);
+  assert.equal(createTips(storage)(s, v, true), null, "再開しても繰り返さない");
+  const c = fromAscii(["####", "#@##", "#.m#", "####"]);
+  c.turn = s.turn;
+  assert.equal(tip(c, v, true), TIPS.corner);
+  c.turn += TIP_RULES.turns;
+  clock += TIP_RULES.readMs;
+  assert.equal(tip(c, v, true), null);
 });

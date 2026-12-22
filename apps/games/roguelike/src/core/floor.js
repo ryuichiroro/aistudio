@@ -78,6 +78,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.trail = [];
   for (const a of draft.allies) delete a.reborn; // 特性のよみがえりは階ごとに 1 度（GD 86 章）
   draft.seen = new Array(map.width * map.height).fill(0);
+  draft.passed = [];
   const themeName = themeById(themeKey(draft.theme, draft.look)).name;
   pushLog(draft, MESSAGES.arrive(draft.floor, themeName));
   pushEvent(draft, { kind: "floor", floor: draft.floor, name: themeName });

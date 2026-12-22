@@ -34,6 +34,7 @@
  * @property {"playing" | "dead" | "cleared"} status
  * @property {import("./dungeon.js").DungeonMap} map 階段は tiles の TILE.stairs
  * @property {number[]} seen 既知マップ（行優先、1 = 見たことがある）
+ * @property {number[]} [passed] 通った部屋の入口の id（core/entrances.js。GD 214 章）。前の途中セーブには無い
  * @property {Player} player
  * @property {import("./monster.js").Monster[]} monsters 敵（出現順）
  * @property {import("./monster.js").Ally[]} allies 仲間（加わった順、最大 RECRUIT.maxAllies）

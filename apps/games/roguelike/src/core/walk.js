@@ -1,11 +1,12 @@
 // クリックでの自動移動（GD 17.2）: 次の 1 歩の向きと、止まる理由。1 歩ずつ普通の move として進める（ui がくり返す）。
 import { currentChoice } from "./choices.js";
 import { canRest } from "./rest.js";
-import { DIRECTIONS, delta, toIndex } from "@kit/grid";
+import { DIRECTIONS, delta, inBounds, step, toIndex } from "@kit/grid";
 import { findPath } from "@kit/pathfinding";
 import { TILE } from "../data/dungeon.js";
-import { contact, covers, distance, inCells } from "./body.js";
-import { canStep, tileAt } from "./map.js";
+import { canReach, contact, covers, distance, inCells } from "./body.js";
+import { cornerFoe } from "./command.js";
+import { canStep, isWalkable, tileAt } from "./map.js";
 import { partyView } from "./vision.js";
 import { bagTotal } from "./bag.js";
 import { itemAt } from "./items.js";
@@ -17,6 +18,7 @@ import { itemAt } from "./items.js";
  * 自動移動の行き先。target はモンスターに近づくときのその id（行き先はそのモンスターの今の場所。隣に着いたら止まる）
  * @typedef {{ goal: Point, target: number | null }} Walk
  */
+/** @typedef {"unknown" | "wall" | "corner" | "cornerFoe" | "foe" | "unreachable"} WalkBlock 押しても動けない理由 */
 /** @typedef {"arrived" | "enemy" | "item" | "stairs" | "waypoint" | "damage" | "blocked" | "prompt"} WalkStop 止まる理由 */
 
 /**
@@ -34,7 +36,7 @@ export function walkGoal(state, walk) {
 /**
  * 次の 1 歩の向き。見たことのあるマスだけを通り、見えているモンスターのいるマスは避ける（仲間とは入れ替わるので通れる）。
  * 歩数が同じなら、まっすぐな道を選ぶ。見えていないモンスターは避けない（回り道で居場所がわかってしまうため。GD 125 章）。
- * 着いている・道がない・モンスターの隣に着いたときは null。
+ * 着いている・道がない・モンスターに手が届く所に着いたときは null（壁の角をはさんだ斜めなら、回り込む）。
  * @param {GameState} state
  * @param {Walk} walk
  * @returns {Dir | null}
@@ -43,7 +45,8 @@ export function walkStep(state, walk) {
   const goal = walkGoal(state, walk);
   const p = state.player;
   if (!goal || (goal.x === p.x && goal.y === p.y)) return null;
-  if (walk.target !== null && distance(p, goal) <= 1) return null;
+  const target = state.monsters.find((m) => m.id === walk.target);
+  if (target && canReach(state.map, p, target)) return null;
   const { map } = state;
   const known = new Set(visibleEnemies(state));
   const avoid = state.monsters.filter((m) => known.has(m.id) || distance(p, m) <= 1);
@@ -87,4 +90,31 @@ export function walkStop(prev, next, walk) {
 export function visibleEnemies(state) {
   const seen = new Set(partyView(state));
   return state.monsters.filter((m) => !m.disguised && inCells(seen, m, state.map.width)).map((m) => m.id);
+}
+
+/**
+ * 盤面のマスへ自動移動を始められない理由。歩き出せるなら null。
+ * @param {GameState} state
+ * @param {Point} cell
+ * @returns {WalkBlock | null}
+ */
+export function walkBlock(state, cell) {
+  const { map, player } = state;
+  if (!inBounds(cell, map.width, map.height) || state.seen[toIndex(cell, map.width)] !== 1) return "unknown";
+  if (!isWalkable(map, cell)) return "wall";
+  if ((cell.x === player.x && cell.y === player.y) || walkStep(state, { goal: cell, target: null }) !== null) return null;
+  const free = findPath(player, cell, { canPass: (from, to) => canStep(map, from, to) && state.seen[toIndex(to, map.width)] === 1 });
+  return free ? "foe" : "unreachable";
+}
+
+/**
+ * dir へ 1 歩動けない理由のうち、見ただけでは分からないもの（壁の角）。ほかは null。
+ * @param {GameState} state
+ * @param {Dir} dir
+ * @returns {"corner" | "cornerFoe" | null}
+ */
+export function stepBlock(state, dir) {
+  const to = step(state.player, dir);
+  if (!isWalkable(state.map, to) || canStep(state.map, state.player, to)) return null;
+  return cornerFoe(state, dir) ? "cornerFoe" : "corner";
 }

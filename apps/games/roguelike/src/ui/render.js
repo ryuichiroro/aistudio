@@ -28,7 +28,7 @@ import { cellNames } from "./cell-names.js";
 import { createOfferDialog, createAllyCards } from "./allies.js";
 import { allyOrderStatus } from "../core/ally-order.js";
 import { createOverlay } from "./overlay.js";
-import { TIP_RULES } from "../data/tips.js";
+import { createNotes } from "./notes.js";
 import { createScreens } from "./screens.js";
 import { createTitleWindow, titleWindowPane } from "./title-window.js";
 import { createExpeditionPanel } from "./expeditions.js";
@@ -40,7 +40,7 @@ import { createAllyGrowth } from "./ally-growth.js";
 import { createFootDialog } from "./foot.js";
 import { createPauseMenu } from "./pause.js";
 import { createPanel } from "./panel.js";
-import { initKeyText, setKeyText } from "./key-text.js";
+import { initKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
 
@@ -81,14 +81,8 @@ export function createRenderer(root, handlers) {
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
-  const tip = document.createElement("div");
-  tip.dataset.bar = "tip";
-  tip.setAttribute("role", "status");
-  Object.assign(tip.style, { padding: "4px 8px", background: THEME.panel, color: THEME.accent, borderLeft: "3px solid " + THEME.accent });
-  const notes = document.createElement("div");
-  Object.assign(notes.style, { position: "absolute", left: "0", right: "0", bottom: "0", pointerEvents: "none" });
-  notes.append(tip, panel.latest);
-  board.element.append(boss.element, notes, effects.element, growth.element);
+  board.element.append(boss.element, effects.element, growth.element);
+  const notes = createNotes(board.element, panel.latest); // 目的・ヒント・動けない理由（GD 214 章）
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onSelect: handlers.onSelect,
@@ -240,8 +234,7 @@ export function createRenderer(root, handlers) {
       last = state;
       lastView = view;
       showKeys(view.keys);
-      tip.hidden = !view.tip;
-      if (view.tip) setKeyText(tip, TIP_RULES.label + "　" + view.tip);
+      notes.update(state, view);
       status.update(state);
       boss.update(state, view.foeHp);
       redrawBoard();

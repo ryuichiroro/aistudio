@@ -5,7 +5,8 @@ import { createGame, reduce } from "../src/core/reduce.js";
 import { emptyDex, markMet, updateDex } from "../src/core/dex.js";
 import { visibleMonsterAt } from "../src/core/command.js";
 import { checkOmen } from "../src/core/tactics.js";
-import { drawMap, metMidBosses } from "../src/ui/map-view.js";
+import { drawMap } from "../src/ui/map-view.js";
+import { metMidBosses } from "../src/core/objective.js";
 import { MAP_VIEW } from "../src/data/view.js";
 import { fromAscii } from "./helpers.js";
 
@@ -24,7 +25,8 @@ function drawn(state, full) {
   drawMap(/** @type {any} */ ({ width: 0, height: 0, getContext: () => ctx }), state, 3, full);
   return calls;
 }
-const guardians = (/** @type {GameState} */ s) => [false, true].map((full) => drawn(s, full).filter((c) => c.startsWith(`${MAP_VIEW.colors.guardian} `)).length);
+/** 中ボスの印の有無（ひし形は何行かに分けて塗る） @param {GameState} s */
+const guardians = (s) => [false, true].map((full) => Number(drawn(s, full).some((c) => c.startsWith(`${MAP_VIEW.colors.guardian} `))));
 
 test("見る前: 予兆が出ても、地図には枠も印も出ない（中ボスの部屋の情報があってもなくても同じ絵）", () => {
   for (let seed = 1; seed <= 10; seed++) {

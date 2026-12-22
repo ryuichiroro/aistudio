@@ -1,9 +1,10 @@
 // 画面だけの状態と、描画から入力へ渡す関数の型。型だけのファイルで、実行時には読み込まれない。使う側は render.js から引く。
 /**
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
+ * tip は 1 階のヒント、notice は動けない・止まった理由（あればヒントより先に出す。GD 214 章）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp は主人公のレベルアップの画面の中身（GD 35.1。閉じるまでほかの確認を出さない）
  * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、pause は冒険中のメニューで選んでいる番目（閉じていれば null。GD 198 章）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, pause: number | null, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, notice?: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, levelUp: import("./play-text.js").LevelUpView | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, pause: number | null, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers

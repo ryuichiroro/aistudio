@@ -7,6 +7,7 @@ import { stairsSealed } from "../core/units.js";
 import { itemById, withCount } from "../data/items.js";
 import { TILE } from "../data/dungeon.js";
 import { BOARD_TEXT } from "../data/board-view.js";
+import { foundEntrances } from "../core/entrances.js";
 import { graveAt } from "../core/graves.js";
 import { effectChip, unitEffects } from "./effects.js";
 import { decoAt } from "./scenery.js";
@@ -48,6 +49,8 @@ export function cellNames(state, cell) {
   if (w) names.push(BOARD_TEXT.waypoint(n + 1, w.lit, w.used === true));
   const tile = map.tiles[i];
   if (tile === TILE.stairs) names.push(stairsSealed(state) ? BOARD_TEXT.stairsSealed : BOARD_TEXT.stairs);
+  const way = foundEntrances(state).find((e) => e.cells.some((c) => c.x === cell.x && c.y === cell.y));
+  if (way) names.push(BOARD_TEXT.entrance(way.open));
   const deco = inBossRoom(state, cell) ? null : decoAt(state.theme, tile, cell.x, cell.y);
   if (deco) names.push(deco.label);
   return names;
