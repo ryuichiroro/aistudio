@@ -14,15 +14,16 @@ const SPARE_THREADS = 6;
 /** 進み具合を出す間隔（回） */
 const PROGRESS = 50;
 
-if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/** @type {{ seed: number, dungeon: DungeonId }} */ { seed, dungeon }) => parentPort?.postMessage(measureRun(seed, "careful", true, dungeon)));
+if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/** @type {{ seed: number, dungeon: DungeonId, locked: boolean }} */ { seed, dungeon, locked }) => parentPort?.postMessage(measureRun(seed, "careful", true, dungeon, locked)));
 
 /**
  * シード 1〜count の冒険を慎重な遊び方で回し、シードの順で返す。同じゲームなら、いつ何スレッドで回しても同じ記録。
  * @param {number} count
  * @param {DungeonId} [dungeon] 挑むダンジョン（既定は通常）
+ * @param {boolean} [locked] 仲間のクラスをロックして始めるか（既定は解放済み）
  * @returns {Promise<RunFile>}
  */
-export async function runAll(count, dungeon = "normal") {
+export async function runAll(count, dungeon = "normal", locked = false) {
   const started = Date.now();
   const queue = Array.from({ length: count }, (_, i) => i + 1);
   /** @type {RunRecord[]} */
@@ -31,7 +32,7 @@ export async function runAll(count, dungeon = "normal") {
   const threads = Math.min(count, Math.max(Math.ceil(cores / 2), cores - SPARE_THREADS));
   await Promise.all(Array.from({ length: threads }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: "balance-run" });
-    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon }); else worker.terminate().then(resolve, reject); };
+    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon, locked }); else worker.terminate().then(resolve, reject); };
     worker.on("message", (record) => {
       runs.push(record);
       if (runs.length % PROGRESS === 0) console.log(`balance: ${runs.length} / ${count} 回（${Math.round((Date.now() - started) / 1000)} 秒）`);

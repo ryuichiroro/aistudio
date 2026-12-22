@@ -12,6 +12,7 @@ import { skillFacts } from "./play-text.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
 import { recommendedClass } from "../core/ally-class.js";
+import { unlockStep } from "../core/class-lock.js";
 import { allyPower } from "../core/effective.js";
 import { createMonsterCard } from "./monster-card.js";
 
@@ -119,7 +120,7 @@ function recommend(el) {
 
 /**
  * 仲間の選択の中身: 見出しと、クラス（3 つ）かスキルの候補（＋覚えない）のボタン。
- * @param {Pick<GameState, "allies">} state
+ * @param {Pick<GameState, "allies" | "allyPick" | "classQueue">} state
  * @param {import("../core/ally-class.js").AllyPick} pick
  * @param {(index: number | null) => void} onPick
  * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときに仲間の今のカード（能力・スキル・装備）を出す
@@ -141,7 +142,8 @@ export function pickRows(state, pick, onPick, tooltip) {
   }
   grid.append(...options);
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
-  const rows = [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
+  const step = unlockStep(state);
+  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...now, line(CLASS_TEXT.hint, THEME.muted), grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
   if (pick.kind === "skill") {
     const skip = card(CLASS_TEXT.skip, [], "button");
     skip.dataset.choiceSound = "cancel";

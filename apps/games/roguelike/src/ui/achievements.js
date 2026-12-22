@@ -1,5 +1,5 @@
 // 実績画面（GD 189 章）: 達成したものは説明と解放内容、まだのものは条件だけを出す。描画のみ。開閉は input/expeditions.js。
-import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T, ALLY_ORDER_ID } from "../data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { dungeonById } from "../data/dungeons.js";
 import { TEXT, THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
@@ -23,7 +23,7 @@ function rewardOf({ reward, unlocks, departSlots, fuseUp, stockLevel, heroTitle 
 function kindOf(a) {
   if (a.unlocks) return "dungeon";
   if (a.when === "bossKinds") return "monster";
-  if (a.id === ALLY_ORDER_ID) return "feature";
+  if (a.feature) return "feature";
   return isPassive(a) ? "passive" : "title";
 }
 

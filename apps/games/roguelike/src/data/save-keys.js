@@ -16,6 +16,9 @@ export const SAVE_KEYS = Object.freeze({
   controls: "roguelike.controls",
 });
 
+/** 冒険を始めたことがある人にだけある保存（開いただけ・設定だけでは作られない。GD 220 章） */
+export const PLAY_KEYS = Object.freeze([SAVE_KEYS.save, SAVE_KEYS.highscores, SAVE_KEYS.runTime, SAVE_KEYS.dex, SAVE_KEYS.achievements, SAVE_KEYS.expeditions]);
+
 /** 旧キーからの引っ越し（SAVE1）{ 新キー: 旧キー }。旧キーは消さない */
 export const MOVED_KEYS = Object.freeze({
   [SAVE_KEYS.save]: "aistudio.roguelike.save",

@@ -75,6 +75,7 @@
  * @property {import("./skills.js").SkillOffer | null} skillOffer 枠が埋まった主人公か仲間が新しいスキルを覚えようとしている（返事待ち）
  * @property {import("./level-choice.js").LevelChoice | null} [levelChoice] レベルアップで選ぶのを待っている選択肢（GD 47 章）
  * @property {import("./ally-class.js").AllyPick | null} [allyPick] 仲間のクラスかスキルを選ぶのを待っている（GD 157 章）
+ * @property {boolean} [classLocked] true なら仲間のクラスがロック中（なければ解放済み。GD 220 章）
  * @property {string} theme この階の景色の id（data/themes。GD 22.2）
  * @property {number} [look] この階の景色の見た目違い（0 はもとの色。data/themes の themeKey）
  * @property {string[]} [pastThemes] この冒険で出た景色の id（同じ景色を二度出さない）

@@ -19,8 +19,8 @@ import { formationTaunt } from "./formation-talents.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /**
- * 仲間の選択待ち（state.allyPick。任意）: class はクラスを選ぶ、skill は options のスキルから 1 つ選ぶ（選ばないこともできる）。
- * @typedef {{ who: number, kind: "class", rate?: number, initialHp?: number } | { who: number, kind: "skill", options: string[] }} AllyPick
+ * 仲間の選択待ち（state.allyPick。任意）: class はクラスを選ぶ、skill は options のスキルから 1 つ選ぶ（選ばないこともできる）。unlock はクラスの解放で選ぶもの（GD 220 章）。
+ * @typedef {{ who: number, kind: "class", rate?: number, initialHp?: number, unlock?: boolean } | { who: number, kind: "skill", options: string[] }} AllyPick
  */
 
 /**
@@ -60,34 +60,42 @@ export function startAllyPicks(draft, ally) {
 export function deferLearn(draft, rng, ally, level = ally.level) {
   if (ally.skills.length < CLASS_RULES.freeSkills) return false;
   if (!rng.chance(SKILL_RULES.learnChance)) return true;
-  const { native, extra } = pools(ally, level);
-  if (native.length + extra.length < CLASS_RULES.choices) return true;
+  const { native, extra } = pools(ally, level, draft.classLocked);
+  if (native.length + extra.length < CLASS_RULES.choices) { owePicks(draft, ally, level, 1); return true; }
   ally.picks = (ally.picks ?? 0) + 1;
   nextAllyPick(draft, rng);
   return true;
 }
 
 /** 種族の候補を優先。補助専門の種族はクラスにかかわらず補助技、射撃型の攻撃役は射撃技を補う。
- * @param {Ally} ally @param {number} level */
-function pools(ally, level) {
+ * クラスのロック中（locked）は種族の候補だけ。
+ * @param {Ally} ally @param {number} level @param {boolean} [locked] */
+function pools(ally, level, locked = false) {
   const native = availableSkills(LEARNSETS[ally.species]?.learn ?? [], level, ally.skills);
   const role = ally.role ?? "attacker";
   const group = isSupportOnly(ally.species) ? "support"
     : role === "attacker" && speciesById(ally.species).trait === "shooter" ? "shooter" : role;
-  const extra = level >= ALLY_SKILL_LEVEL && ally.skills.length >= CLASS_RULES.freeSkills
+  const extra = !locked && level >= ALLY_SKILL_LEVEL && ally.skills.length >= CLASS_RULES.freeSkills
     && ally.skills.length < SKILL_RULES.max && native.length < CLASS_RULES.choices
     ? ALLY_SKILLS[group].map(s => s.id).filter(id => !ally.skills.some(k => k.id === id)) : [];
   return { native, extra };
+}
+
+/** クラスのロック中に候補が足りず見送った選択のうち、クラスがあればその技で選べた分を数えておく（解放で返す。GD 220 章）。
+ * @param {GameState} draft @param {Ally} ally @param {number} level @param {number} count */
+function owePicks(draft, ally, level, count) {
+  if (draft.classLocked && level >= ALLY_SKILL_LEVEL && ally.skills.length < SKILL_RULES.max) ally.owedPicks = (ally.owedPicks ?? 0) + count;
 }
 
 /**
  * ally が今 Lv で覚えられて、まだ持っていない習得候補から、ランダムに choices 個（足りなければあるだけ）。
  * @param {Rng} rng
  * @param {Ally} ally
+ * @param {boolean} [locked] クラスのロック中か（種族の候補だけにする）
  * @returns {string[]}
  */
-export function skillCandidates(rng, ally) {
-  const { native, extra } = pools(ally, ally.level);
+export function skillCandidates(rng, ally, locked) {
+  const { native, extra } = pools(ally, ally.level, locked);
   return [...rng.shuffle(native), ...rng.shuffle(extra)].slice(0, CLASS_RULES.choices);
 }
 
@@ -103,8 +111,8 @@ export function nextAllyPick(draft, rng) {
   const own = rng ?? createRng(draft.rngState);
   for (const ally of draft.allies) {
     if (!ally.picks) continue;
-    const options = skillCandidates(own, ally);
-    if (options.length < CLASS_RULES.choices) { delete ally.picks; continue; }
+    const options = skillCandidates(own, ally, draft.classLocked);
+    if (options.length < CLASS_RULES.choices) { owePicks(draft, ally, ally.level, ally.picks); delete ally.picks; continue; }
     draft.allyPick = { who: ally.id, kind: "skill", options };
     pushLog(draft, CLASS_TEXT.skillAsk(monsterName(ally)));
     break;
@@ -131,6 +139,7 @@ export function answerAllyPick(draft, index) {
     // 復活から選択までの被弾・回復量はそのまま残す。
     const delta = ally.hp - (pick.initialHp ?? ally.hp);
     ally.hp = full ? max : Math.min(max, Math.max(1, Math.floor(max * (pick.rate ?? 1)) + delta));
+    if (ally.owedPicks) { ally.picks = (ally.picks ?? 0) + ally.owedPicks; delete ally.owedPicks; }
     pushLog(draft, CLASS_TEXT.classChosen(monsterName(ally), role.name));
   } else {
     const id = index === null ? undefined : pick.options[index];

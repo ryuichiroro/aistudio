@@ -13,6 +13,7 @@ import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
 import { nextAllyPick, trimSkills } from "./ally-class.js";
+import { askClass } from "./class-lock.js";
 import { expForNext } from "./progress.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -165,7 +166,7 @@ export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }, level
 
 /**
  * 出発前の冒険に、ストックの仲間を 1 体加えた state。加えられなければ同じ state。
- * @param {GameState} state @param {StockEntry} entry @param {ClassId} role
+ * @param {GameState} state @param {StockEntry} entry @param {ClassId | null} role 選んだクラス。クラスのロック中は null
  * @param {number} [slots] ストックから連れて行ける数
  * @param {number} [level] 始まる Lv
  * @returns {GameState}
@@ -174,12 +175,13 @@ export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlo
   const mates = state.allies.filter((ally) => ally.stockId !== undefined);
   if (state.status !== "playing" || state.turn !== 0 || state.allies.length >= RECRUIT.maxAllies || mates.length >= slots || mates.some((ally) => ally.stockId === entry.id)) return state;
   const position = freeCellNear(state, state.player);
-  if (!position || !classById(role)) return state;
+  if (!position || (role === null ? !state.classLocked : !classById(role))) return state;
   const ally = withMastery(stockAlly(entry, state.nextId, position, level), state.allyRate);
-  ally.role = role;
+  if (role) ally.role = role;
   ally.hp = allyPower(ally).hp;
   const result = { ...state, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };
   pushLog(result, MESSAGES.recruitJoin(monsterName(ally)));
+  if (!role) askClass(result, { who: ally.id, kind: "class" });
   if (ally.picks) nextAllyPick(result);
   return result;
 }

@@ -2,6 +2,8 @@
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
 import { activePerks, departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, isPassive, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
+import { lockClasses, unlockClasses } from "../core/class-lock.js";
+import { copyState } from "../core/copy.js";
 import { pushLog } from "../core/log.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -13,15 +15,17 @@ export function createAchievementStore(storage) {
 
 /**
  * 起動時に、これまでの記録で満たしている実績を知らせずに達成済みにする。
- * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean, runIds?: readonly string[], onEarned?: (ids: readonly string[]) => void }} options enabled が false（開発用の ?debug）なら達成も保存もしない。runIds は途中セーブの獲得分。onEarned は新しく達成したときに呼ぶ（起動時の分は呼ばない）。
+ * @param {{ store: ReturnType<typeof createAchievementStore>, records: import("../core/achievements.js").Records, enabled: boolean, played?: boolean, runIds?: readonly string[], onEarned?: (ids: readonly string[]) => void }} options enabled が false（開発用の ?debug）なら達成も保存もしない。played は遊んだ記録があるか（なければ仲間のクラスをロックして始める。GD 220 章）。runIds は途中セーブの獲得分。onEarned は新しく達成したときに呼ぶ（起動時の分は呼ばない）。
  */
-export function createAchievements({ store, records, enabled, runIds, onEarned }) {
+export function createAchievements({ store, records, enabled, played = true, runIds, onEarned }) {
   const saved = store.load();
   let done = saved.done;
   /** 効果を OFF にした実績の id（GD 199 章） @type {string[]} */
   let off = Array.isArray(saved.off) ? saved.off.filter((id) => typeof id === "string") : [];
   const active = () => activePerks(done, off);
-  const save = () => store.save({ done, nushi, ...(off.length > 0 ? { off } : {}) });
+  /** 仲間のクラスがロック中か。解放したら戻らない */
+  let locked = enabled && (saved.classLocked === true || !played);
+  const save = () => store.save({ done, nushi, ...(off.length > 0 ? { off } : {}), ...(locked ? { classLocked: true } : {}) });
   let earned = enabled && Array.isArray(runIds) ? runIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)) : [];
   /** 仲間にしたぬしの累計。加わったターンに保存し、減らさない */
   let nushi = nushiTotal(saved, records);
@@ -45,6 +49,14 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     for (const a of ACHIEVEMENTS) if (fresh.includes(a.id)) pushLog(next, a.log);
     return next;
   };
+  /** 解放済みなのにロック中の冒険（解放の前に触れた道しるべからのやり直しなど）を解放する @param {GameState} state @returns {GameState} */
+  const release = (state) => {
+    if (locked || !state.classLocked) return state;
+    const draft = { ...copyState(state), events: state.events };
+    unlockClasses(draft);
+    return draft;
+  };
+  if (locked && !saved.classLocked) save(); // 次に開いたときは遊んだ記録があるので、ロック中だと覚えておく
   achieve([], { ...records, nushi });
   return {
     /** 今回の実績を引き継ぐのは、同じ冒険の続きから始めるとき @param {boolean} resumed */
@@ -53,13 +65,18 @@ export function createAchievements({ store, records, enabled, runIds, onEarned }
     earned: () => earned,
     /** 1 ターン進んだあとの state を、一度だけ渡す。新しい実績を保存してログに足した state を返す。 @param {GameState} state @param {number} [bossKinds] 図鑑更新後の大ボス撃破種類数 @returns {GameState} */
     check: (state, bossKinds) => {
+      if (locked && !state.classLocked) { locked = false; save(); }
       nushi += nushiJoined(state.events);
       return announce(withPerks(state, active()), achieve(state.events, recordsInRun(state, nushi, bossKinds)));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
     checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),
-    /** 冒険を始める・続ける・やり直すときの state に、達成済みで ON の実績の効果（合成の上がり幅・称号・仲間の極意）を載せる @param {GameState} state @returns {GameState} */
-    equip: (state) => withPerks(state, active()),
+    /** 冒険を始める・続ける・やり直すときの state に、達成済みで ON の実績の効果（合成の上がり幅・称号・仲間の極意）とクラスの解放を載せる @param {GameState} state @returns {GameState} */
+    equip: (state) => release(withPerks(state, active())),
+    /** 作ったばかりの冒険に、クラスのロックを載せる @param {GameState} state @returns {GameState} */
+    fresh: (state) => (locked ? lockClasses(state) : state),
+    /** 仲間のクラスがロック中か */
+    classLocked: () => locked,
     /** 効果を OFF にした実績の id */
     off: () => off,
     /** 達成済みのパッシブの ON / OFF を切り替えて保存する。効くのは次に equip したとき @param {string} id @returns {boolean} 切り替えたか */

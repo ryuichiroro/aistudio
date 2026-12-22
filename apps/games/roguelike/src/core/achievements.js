@@ -14,7 +14,7 @@ import { stairsSealed } from "./units.js";
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean, bossKinds?: number, recruited?: boolean, firstGuard?: boolean, secondFloor?: boolean, fullParty?: boolean }} Records 実績の判定に使う記録。bossKinds は図鑑に記録された大ボスの撃破種類数 */
-/** @typedef {{ done: string[], nushi?: number, off?: string[] }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない。off は効果を OFF にした実績の id で、なければすべて ON） */
+/** @typedef {{ done: string[], nushi?: number, off?: string[], classLocked?: boolean }} Achieved 保存する達成状態（classLocked は仲間のクラスがまだロック中か。なければ解放済み。達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない。off は効果を OFF にした実績の id で、なければすべて ON） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
 const CONDITIONS = Object.freeze({
