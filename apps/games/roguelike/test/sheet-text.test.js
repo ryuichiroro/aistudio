@@ -18,7 +18,7 @@ test("個体値の ★ は floor(個体値 / 3) 個、全部で 5 個", () => {
 test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個体値、どちらも装備欄（なし）", () => {
   const s = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 });
   const sheet = playerSheet(s);
-  const me = [...sheet.lines, ...sheet.details].join("\n");
+  const me = [...sheet.lines, ...sheet.skills, ...sheet.effects, sheet.record].join("\n");
   assert.match(me, /満腹度/);
   assert.match(me, /倒した数 0/);
   assert.deepEqual(gearRows(s.player.equipment).map((r) => `${r.label} ${r.name}`), ["武器 なし", "防具 なし", "装飾 なし"]);

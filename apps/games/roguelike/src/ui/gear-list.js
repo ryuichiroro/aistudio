@@ -43,7 +43,7 @@ export function createGearList(equipment, onUnequip) {
     const head = box({ display: "flex", flexWrap: "wrap", columnGap: "8px" });
     head.append(text(r.label, { color: THEME.muted }), text(r.name, { color: r.color }));
     body.append(head);
-    if (r.detail) body.append(text(r.detail, { display: "block", fontSize: "0.85em" }));
+    if (r.detail) body.append(text(r.detail, { display: "block", fontSize: "var(--text-xs)" }));
     row.append(icon(r.kind), body);
     if (r.kind) {
       const off = createButton(TEXT.unequipButton, () => onUnequip(r.slot));

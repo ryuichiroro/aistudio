@@ -31,6 +31,7 @@ export function createPanel(parts) {
   for (const [name, el] of Object.entries(sections)) {
     el.dataset.section = name;
     Object.assign(el.style, { overflowY: "auto", overflowX: "hidden", minHeight: "0" });
+    if (name !== "log") Object.assign(el.style, { padding: FOCUS_ROOM, margin: `-${FOCUS_ROOM}` }); // 端のマスとボタンの選択枠を切らない。中身の位置は変えない
   }
   const latest = document.createElement("div");
   latest.dataset.log = "latest";

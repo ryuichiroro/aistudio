@@ -1,6 +1,7 @@
 // 持ち物欄（GD 17.1）: 見出しと複数列のグリッド（列数は幅に合わせる）を常に出す。I で選んだ状態（強調）。マスのクリックで onUse、乗せる / 長押しで説明。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
 import { THEME, TEXT, SLOT_LABELS, LAYOUT, RARITY_COLORS, RARITY_NAMES } from "../data/view.js";
+import { FOCUS_ROOM } from "../data/design.js";
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { ITEM_SPRITES } from "../data/sprites/index.js";
@@ -21,7 +22,7 @@ import { itemSparkle, withSparkle } from "./sparkle.js";
 export function createInventory(tooltip, onUse) {
   const element = document.createElement("div");
   const title = document.createElement("div");
-  Object.assign(title.style, { color: THEME.muted, position: "sticky", top: "0", background: THEME.background });
+  Object.assign(title.style, { color: THEME.muted, position: "sticky", top: "0", background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように
   const grid = document.createElement("div");
   Object.assign(grid.style, {
     display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: LAYOUT.slotGap, marginTop: "2px", outlineOffset: "-1px",

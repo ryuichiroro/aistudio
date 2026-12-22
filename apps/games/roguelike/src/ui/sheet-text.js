@@ -1,4 +1,4 @@
-// ステータス画面の文字の中身（GD 11 章）: 自分の { title, lines, details } と、仲間のカードに足す行。カードの中身は ui/card-model.js。DOM を使わない。
+// ステータス画面の文字の中身（GD 11 章）: 自分の Sheet と、仲間のカードに足す行。カードの中身は ui/card-model.js。DOM を使わない。
 import { heroName } from "../core/hero-name.js";
 import { TEXT, IV_STARS } from "../data/view.js";
 import { CARD_TEXT } from "../data/monster-card.js";
@@ -15,7 +15,7 @@ import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Ally} Ally */
-/** @typedef {{ title: string, lines: string[], details: string[] }} Sheet 見出しと、装備欄（ui/gear-list.js）の上・下に出す行 */
+/** @typedef {{ title: string, lines: string[], skills: string[], effects: string[], record: string }} Sheet 見出し、能力値などの行、スキルとパッシブ、一時的な効果、冒険の記録 */
 
 /**
  * 個体値の ★ 表示: floor(個体値 / 3) 個の ★ と残りの ☆（全部で 5 個）。
@@ -43,12 +43,9 @@ export function playerSheet(state) {
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
       TEXT.sheetLuck(critChance(state, p), hitChance(state, p), evadeChance(state, p)),
     ],
-    details: [
-      ...skillLines(p, true),
-      ...passiveLines(p.passives),
-      ...effectLines(state, p),
-      TEXT.sheetRecord(state),
-    ],
+    skills: [...skillLines(p, true), ...passiveLines(p.passives)],
+    effects: effectLines(state, p),
+    record: TEXT.sheetRecord(state),
   };
 }
 

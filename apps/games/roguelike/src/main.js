@@ -149,9 +149,9 @@ function select(kind) { sound.selection.request(kind); }
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.tip = tip(state, view, settings.tips && !start.debug);
-  screen.draw(state, view);
-  sound.update(state, view.started, view.soundOpen && !view.naming);
+  sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
+  screen.draw(state, view);
 }
 
 /**

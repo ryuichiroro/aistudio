@@ -11,9 +11,10 @@ import { playerPower } from "../core/effective.js";
  * @param {import("../core/reduce.js").GameState} state
  * @param {import("../core/allot.js").Allot} plan まだ反映していない、仮の割り振り
  * @param {(cmd: import("./overlay.js").UiCommand) => void} onUi
+ * @param {string} [noteSize] 説明の文字の大きさ
  * @returns {HTMLElement}
  */
-export function createAllotPanel(state, plan, onUi) {
+export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
   const el = document.createElement("div");
   el.dataset.allot = "";
   const player = state.player;
@@ -24,7 +25,7 @@ export function createAllotPanel(state, plan, onUi) {
   const set = (/** @type {import("../core/allot.js").Allot} */ p) => onUi({ type: "allotPlan", plan: p });
   const title = text(T.title(left), left > 0 ? THEME.accent : THEME.muted);
   const note = text(T.note, THEME.muted);
-  note.style.fontSize = "0.85em";
+  note.style.fontSize = noteSize;
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "1fr max-content max-content max-content", alignItems: "center", gap: "4px 8px", margin: "4px 0", maxWidth: "340px" });
   for (const k of STAT_KEYS) {

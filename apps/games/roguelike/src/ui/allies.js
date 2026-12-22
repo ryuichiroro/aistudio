@@ -1,6 +1,6 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
 import { createButton } from "./button.js";
-import { Z } from "../data/design.js";
+import { FOCUS_ROOM, Z } from "../data/design.js";
 import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
@@ -39,7 +39,7 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   const element = document.createElement("div");
   const head = document.createElement("div");
-  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background });
+  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように
   const title = document.createElement("div");
   title.style.flex = "1";
   head.className = "tap"; // 「全員」のボタンの押せる範囲が、下のカードに重ならない高さ

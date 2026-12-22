@@ -1,4 +1,5 @@
 // モンスターのカード（GD 38 章）: 絵・名前・ランク・個体値・能力値・スキル・装備。中身は ui/card-model.js が作る。描画のみ。
+import { TEXT_SIZE } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
 import { FUSE_TEXT } from "../data/fuse.js";
@@ -14,13 +15,14 @@ const RANK_FONT = MONSTER_CARD.rankFont;
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, action?: HTMLElement, selected?: boolean }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gearApart は装備をカードの外に出すか（ステータス画面の装備欄。GD 79 章）、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
+ * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, spriteScale?: number, action?: HTMLElement, selected?: boolean }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gearApart は装備をカードの外に出すか（ステータス画面の装備欄。GD 79 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, action, selected = false } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, spriteScale, action, selected = false } = {}) {
   const m = cardModel(ally, rival);
   const size = compact ? MONSTER_CARD.compact : MONSTER_CARD;
+  const small = (/** @type {string} */ normal) => (gearApart ? "var(--text-xs)" : normal);
   const el = box({
     display: "flex", flexDirection: "column", gap: compact ? "3px" : "6px", padding: compact ? "5px 8px" : "8px 10px", boxSizing: "border-box", minWidth: "0",
     border: heading ? `2px solid ${THEME.accent}` : `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, background: heading ? THEME.background : "transparent",
@@ -33,10 +35,10 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const lead = box({ display: "flex", flexWrap: big ? "wrap" : "nowrap", alignItems: "flex-start", gap: "6px 10px", flex: `1 1 ${size.leadMin}em`, minWidth: "0" });
   const titles = box({ flex: `1 1 ${size.titleMin}em`, minWidth: "0", containerType: "inline-size" }); // 名前の大きさを、この欄の幅から決める
   const nameRow = box({ display: "flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" });
-  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big), fontWeight: "bold", ...(m.badges.includes("peak") ? { color: BADGE_COLORS.peak } : {}) });
+  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big, gearApart ? TEXT_SIZE.xs : undefined), fontWeight: "bold", ...(m.badges.includes("peak") ? { color: BADGE_COLORS.peak } : {}) });
   name.dataset.cardName = "";
   nameRow.append(name, rankMark(m.rank, big));
-  const badges = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", fontSize: "0.8em", whiteSpace: "nowrap" });
+  const badges = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", fontSize: small("0.8em"), whiteSpace: "nowrap" });
   if (m.species) badges.append(text(CARD_TEXT.species(m.species), { color: THEME.muted }));
   if (m.role) badges.append(badge(m.role, THEME.accent)); // クラスの印（GD 157 章）
   for (const b of m.badges) badges.append(badge(CARD_TEXT.badges[b], BADGE_COLORS[b]));
@@ -45,14 +47,14 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   total.append(diffMark(m.total.diff));
   sub.append(text(CARD_TEXT.level(m.level), {}), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
   titles.append(nameRow, ...(badges.childElementCount ? [badges] : []), sub);
-  const portrait = allyPortrait(ally, big ? size.bigScale : size.spriteScale);
+  const portrait = allyPortrait(ally, spriteScale ?? (big ? size.bigScale : size.spriteScale));
   portrait.dataset.titleSprite = "";
   portrait.style.margin = "0 auto"; // 名前が下の行へ回ったときは中央に
   lead.append(portrait, titles);
   head.append(lead);
 
   const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px" }); // 横に広いカードだけ、表の右にスキルと装備が並ぶ
-  const tables = box({ display: "flex", flexWrap: "wrap", gap: "6px 1em", flex: `1 1 ${size.tablesMin}em`, minWidth: "0", fontSize: "0.85em" });
+  const tables = box({ display: "flex", flexWrap: "wrap", gap: "6px 1em", flex: `1 1 ${size.tablesMin}em`, minWidth: "0", fontSize: small("0.85em") });
   tables.append(ivTable(m.stats, !!rival), statTable(m.stats, !!rival));
   const info = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
   info.append(skillList(m.skills, tooltip));
@@ -67,13 +69,13 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
 
 /**
  * 名前の文字の大きさ: 折り返さず、欄の幅からランクの印を引いた残りに収まるまで小さくする（下限まで縮めても入らなければ省略）。
- * @param {string} name @param {string} rank @param {boolean} big @returns {string}
+ * @param {string} name @param {string} rank @param {boolean} big @param {number} [least] 文字の大きさの下限（px） @returns {string}
  */
-function nameSize(name, rank, big) {
-  const { min, minPx, normal, bigger, markPad } = MONSTER_CARD.name;
+function nameSize(name, rank, big, least = MONSTER_CARD.name.minPx) {
+  const { min, normal, bigger, markPad } = MONSTER_CARD.name;
   const width = [...name].reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 0.65 : 1), 0); // 文字の幅（em）
   const mark = rank.length * (big ? RANK_FONT.big : RANK_FONT.normal) * 0.75;
-  return `clamp(max(${min}em, ${minPx}px), calc((100cqi - ${mark}em - ${markPad}px) / ${width}), ${big ? bigger : normal}em)`;
+  return `clamp(max(${min}em, ${least}px), calc((100cqi - ${mark}em - ${markPad}px) / ${width}), ${big ? bigger : normal}em)`;
 }
 
 /** @param {string} label @param {string} color @returns {HTMLElement} 枠つきの小さな印 */

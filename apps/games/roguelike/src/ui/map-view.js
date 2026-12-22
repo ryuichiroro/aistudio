@@ -97,7 +97,7 @@ export function fullCellPx(board, map, zoomed) {
  * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
  * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した
- * @returns {{ update: (state: GameState, open: boolean) => void }} open は全体マップを出すか。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
+ * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean) => void }} element は全体マップ。open は全体マップを出すか。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
  */
 export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
@@ -204,6 +204,7 @@ export function createMapViews(board, handlers) {
   board.append(mini, fullBox);
 
   return {
+    element: fullBox,
     update(state, open) {
       const ratio = pixelRatio();
       const { width, height } = state.map;

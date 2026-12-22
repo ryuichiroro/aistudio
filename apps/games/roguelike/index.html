@@ -12,6 +12,7 @@
     /* キーボードの選択枠。値は data/design.js の FOCUS_RING。操作の種類は ui/design-vars.js が付ける。tabindex="-1" は窓の枠など、選ぶものではない要素。タイトル画面の水色の枠は title.css が優先される */
     :focus-visible { outline: none; }
     [data-focus="key"] [data-map="mini"]:focus-visible { outline: var(--focus-width) solid var(--focus-color) !important; outline-offset: var(--focus-offset); } /* ミニマップの白い枠は直書きの outline なので、選んでいる間だけ置き換える */
+    [data-focus="key"] :is(.tap-up, [data-slot], .btn-tab, .btn-tool):focus-visible { position: relative; z-index: var(--z-inner); } /* すき間が枠より狭い部品。枠が隣や盤面の下に隠れないように */
     :where(button, input, select, summary, a, [tabindex="0"]) { scroll-margin: calc(2 * (var(--focus-width) + var(--focus-offset))); } /* スクロールして現れた部品の枠が、窓の縁で切れないように */
     :where([data-focus="key"]) :where(:not([tabindex="-1"])):focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
     /* 「おすすめ」の札（ui/learn.js）: 1 秒で 1 回、段階的に点滅。動きを減らす設定なら点いたまま */

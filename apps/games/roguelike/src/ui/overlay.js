@@ -1,5 +1,5 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
-import { Z } from "../data/design.js";
+import { FOCUS_ROOM, SPACE, Z } from "../data/design.js";
 import { SHEET_FIT, THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
@@ -18,7 +18,8 @@ import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
 import { createAllotPanel } from "./allot-panel.js";
-import { fitHeight } from "./ui-scale.js";
+import { pointsLeft } from "../core/allot.js";
+import { currentUiScale, fitHeight, sheetStacked } from "./ui-scale.js";
 import { fusePanel } from "./fuse-panel.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
@@ -69,7 +70,7 @@ export function createOverlay(onUi, tooltip) {
    * @param {HTMLElement[]} body
    * @param {[string, UiCommand][]} buttons 空なら下のボタンの列を出さない
    * @param {string} [width] 画面の幅（省くと中身に合わせる）
-   * @param {boolean} [fitted] 高さに収まるように縮めるか
+   * @param {boolean} [fitted] ステータスか: 高さに収まるように縮め、「閉じる」（buttons の最後）は送らなくても見える位置に置く
    */
   const show = (title, body, buttons, width = "max-content", fitted = false) => {
     const head = document.createElement("div");
@@ -78,14 +79,24 @@ export function createOverlay(onUi, tooltip) {
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
     row.append(...buttons.map(([label, cmd]) => createButton(label, () => onUi(cmd), { kind: FINAL.includes(cmd.type) ? "danger" : "normal", sound: cmd.type === "back" ? "cancel" : undefined })));
-    element.replaceChildren(...(title ? [head] : []), ...body, ...(buttons.length > 0 ? [row] : []));
+    const rows = buttons.length > 0 ? [row] : [];
+    if (fitted && stacked && buttons.length > 1) { // 1 列では、ほかのボタンは中身といっしょに送り、「閉じる」だけを残す
+      const last = document.createElement("div");
+      Object.assign(last.style, { display: "flex", justifyContent: "flex-end" });
+      last.append(/** @type {HTMLElement} */ (row.lastElementChild));
+      rows.push(last);
+    }
+    if (fitted) Object.assign(rows[rows.length - 1].style, { position: "sticky", bottom: `-${SPACE.lg}px`, background: THEME.panel, marginBottom: `-${SPACE.lg}px`, padding: `${SPACE.xs}px 0 ${SPACE.lg}px` });
+    element.style.scrollPaddingBottom = fitted ? `calc(44px + ${SPACE.lg + SPACE.xs}px + ${FOCUS_ROOM})` : ""; // Tab で選んだ部品が「閉じる」の下に隠れないように
+    element.replaceChildren(...(title ? [head] : []), ...body, ...rows);
     element.style.width = width;
     element.style.display = "flex";
     fitting = fitted;
     fitHeight(element, fitting);
   };
   let fitting = false;
-  const sheetWidth = (/** @type {number} */ max) => `min(calc(94 * var(--vw, 1vw)), ${max}px)`;
+  let stacked = false; // 列が横に並ばない幅か（スマホ）
+  const sheetWidth = (/** @type {number} */ max) => `min(calc(${SHEET_FIT.widthRatio * 100} * var(--vw, 1vw)), ${max}px)`;
 
   /**
    * 相手を選ぶボタンを縦に並べる（番号キーの案内つき）。extra はボタンの中に足す行。
@@ -111,11 +122,20 @@ export function createOverlay(onUi, tooltip) {
   let lastState = null;
   let lastView = "";
   let lastPlace = "";
-  return {
+  /** @type {OverlayView | null} */
+  let shown = null;
+  const self = {
     element,
-    fit: () => { if (element.style.display !== "none") fitHeight(element, fitting); },
+    fit: () => {
+      if (element.style.display === "none") return;
+      if (lastState && shown) self.update(lastState, shown); // 1 列と 2 列以上が入れ替わったら、並べ直す
+      fitHeight(element, fitting);
+    },
+    /** @param {GameState} state @param {OverlayView} view */
     update(state, view) {
-      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook]);
+      shown = view;
+      stacked = sheetStacked(document.documentElement.clientWidth / currentUiScale());
+      const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook, stacked]);
       if (state === lastState && key === lastView) return;
       const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick, view.fuse && { ...view.fuse, plan: null }]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
       if (place !== lastPlace) { tooltip.hide(); element.scrollTop = 0; }
@@ -162,9 +182,16 @@ export function createOverlay(onUi, tooltip) {
         portrait.setAttribute("role", "img");
         portrait.setAttribute("aria-label", choice.name);
         const summary = document.createElement("div");
-        Object.assign(summary.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" });
-        summary.append(portrait, lines(sheet.lines));
-        const body = columns([summary, createAllotPanel(state, view.sheet?.plan ?? {}, onUi)], [gearList(state.player.equipment, "player")], [lines(sheet.details)]);
+        Object.assign(summary.style, { display: "flex", alignItems: "center", flexWrap: stacked ? "nowrap" : "wrap", gap: "8px" });
+        const stats = lines(sheet.lines);
+        if (stacked) Object.assign(stats.style, { flex: "1", minWidth: "0" });
+        summary.append(portrait, stats);
+        const allot = createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
+        const gear = gearList(state.player.equipment, "player");
+        const points = pointsLeft(state.player) > 0;
+        const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
+          ? columns([summary, lines(sheet.effects), ...(points ? [allot] : []), gear, lines(sheet.skills), ...(points ? [] : [allot]), lines([sheet.record])])
+          : columns([summary, allot], [gear], [lines([...sheet.skills, ...sheet.effects, sheet.record])]);
         show(sheet.title, [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
@@ -175,7 +202,7 @@ export function createOverlay(onUi, tooltip) {
           [TEXT.cancel, { type: "back" }],
         ]);
       } else if (ally) {
-        const card = createMonsterCard(ally, tooltip, { big: true, gearApart: true });
+        const card = createMonsterCard(ally, tooltip, { big: true, gearApart: true, spriteScale: stacked ? SHEET_FIT.stackedSprite : undefined });
         card.style.border = "none";
         card.style.padding = "0";
         /** @type {[string, UiCommand][]} */
@@ -188,6 +215,7 @@ export function createOverlay(onUi, tooltip) {
       }
     },
   };
+  return self;
 }
 
 /** ステータス画面の横に並ぶ列（幅が足りない列は下に並ぶ） @param {HTMLElement[][]} groups @returns {HTMLElement} */

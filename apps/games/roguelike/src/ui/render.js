@@ -43,6 +43,7 @@ import { createPanel } from "./panel.js";
 import { initKeyText, setKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
+import { createLayers } from "./layers.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("./render-types.js").ViewState} ViewState */
@@ -143,6 +144,24 @@ export function createRenderer(root, handlers) {
   titleWindow.register("help", help.element);
   titleWindow.register("dex", dex.element);
   titleWindow.register("expeditions", expeditions.element);
+  const layers = createLayers(root);
+  /** @type {HTMLElement | null} */
+  let settings = null;
+  /** 開いている窓を後ろから順に並べ、いちばん手前だけを選べるようにする。並びは data/design.js の Z と、上の置いた順に合わせる @param {ViewState} view */
+  const updateLayers = (view) => {
+    /** under は、手前の窓が開いている間だけ隠れている窓か（閉じたら戻る） */
+    const at = (/** @type {string} */ id, /** @type {HTMLElement | null} */ element, /** @type {Partial<import("./layers.js").Layer> & { under?: boolean }} */ more = {}) => ({ id, element, ...more });
+    const inside = view.fuse ? "fuse" : view.compare ? "compare" : view.equipPick !== null ? "equip" : view.givePick ? "give" : view.sheet?.confirming ? "confirm" : "sheet";
+    const kind = expeditions.element.dataset.view;
+    const pane = titleWindowPane(view, handlers.expeditions.isOpen());
+    const all = [
+      at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
+      at("learn", learn.element, { soft: true }), at("choice", choice.element, { soft: true }), at("levelUp", levelUp.element), at("pause", pause.element, { under: view.pause !== null }),
+      at("screens", screens.element, { base: true }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
+      at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame }),
+    ];
+    layers.update(/** @type {import("./layers.js").Layer[]} */ (all.filter(({ element, under }) => element && (under || (!element.hidden && element.style.display !== "none")))));
+  };
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -200,8 +219,10 @@ export function createRenderer(root, handlers) {
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
     if (wasHolding && !holding && last && lastView) {
+      layers.remember();
       screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
       if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
+      updateLayers(lastView);
     }
     wasHolding = holding;
     requestAnimationFrame(tick);
@@ -223,8 +244,9 @@ export function createRenderer(root, handlers) {
     holding: () => fx.holding(performance.now()),
     dexBack: dex.back,
     titleInput: screens.titleInput,
-    titleSettings: (element) => titleWindow.register("sound", element),
+    titleSettings: (element) => { settings = element; titleWindow.register("sound", element); },
     draw(state, view) {
+      layers.remember();
       if (inRun !== view.started) { inRun = view.started; layout(); }
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -248,11 +270,7 @@ export function createRenderer(root, handlers) {
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
       pause.update(view);
-      const expeditionOpen = handlers.expeditions.isOpen();
-      const titlePane = titleWindowPane(view, expeditionOpen);
-      titleWindow.show(titlePane);
-      main.inert = side.inert = titlePane !== null;
-      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || expeditionOpen;
+      titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const held = view.levelUp !== null; // レベルアップの画面を閉じるまで、ほかの確認は待つ
@@ -272,6 +290,7 @@ export function createRenderer(root, handlers) {
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff() });
       nameEntry.update(view);
+      updateLayers(view);
     },
   };
 }
