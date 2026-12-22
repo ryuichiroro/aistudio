@@ -1,15 +1,10 @@
-// モンスターの種族（GD 6.1・28・30 章）。雑魚を増やすときは data/newcomers.js に 1 件足し、絵を data/sprites に足す。中ボス・大ボスは data/boss-species.js。
+// モンスターの種族（GD 6.1・28・30 章）。雑魚は 1 弾を data/waves/ の 1 ファイルにまとめ、data/waves.js の一覧に足す（足し方は docs/ARCHITECTURE.md「モンスターの足し方」）。中ボス・大ボスは data/boss-species.js、ぬし専用モンスターは data/lords.js。
 import { BOSS_ALLY_SPECIES } from "./boss-allies.js";
 import { BOSS_SPECIES } from "./boss-species.js";
-import { BOSS_UNLOCK_SPECIES } from "./boss-unlock.js";
 import { LORD_SPECIES } from "./lords.js";
 import { MORE_SPECIES } from "./monsters2.js";
-import { NEWCOMER_SPECIES } from "./newcomers.js";
-import { NEWCOMER2_SPECIES } from "./newcomers2.js";
-import { NEWCOMER3_SPECIES } from "./newcomers3.js";
-import { NEWCOMER4_SPECIES } from "./newcomers4.js";
-import { SUPPORT_SPECIES } from "./supporters.js";
 import { ENCHANTER_SPECIES, NEW_SPECIES, TALENTED_SPECIES } from "./monsters3.js";
+import { WAVE_SPECIES } from "./waves.js";
 
 /** @typedef {"hp" | "atk" | "def" | "spd" | "luk"} StatKey */
 /** @typedef {Readonly<Record<StatKey, number>>} StatBlock */
@@ -218,12 +213,7 @@ export const SPECIES = Object.freeze([
   ...NEW_SPECIES,
   ...ENCHANTER_SPECIES,
   ...TALENTED_SPECIES,
-  ...NEWCOMER_SPECIES,
-  ...NEWCOMER2_SPECIES,
-  ...NEWCOMER3_SPECIES,
-  ...NEWCOMER4_SPECIES,
-  ...BOSS_UNLOCK_SPECIES,
-  ...SUPPORT_SPECIES,
+  ...WAVE_SPECIES,
   ...BOSS_SPECIES,
   ...LORD_SPECIES,
 ]);

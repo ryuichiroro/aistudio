@@ -5,7 +5,7 @@ import { ALLY_SKILLS, ALLY_SKILL_LEVEL } from "../src/data/ally-skills.js";
 import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../src/data/skills.js";
-import { SUPPORT_LEARNSETS } from "../src/data/supporters.js";
+import { isSupportOnly } from "../src/data/waves.js";
 import { skillCandidates } from "../src/core/ally-class.js";
 import { allyLearn } from "../src/core/skills.js";
 import { trySkill } from "../src/core/skill-ai.js";
@@ -13,10 +13,9 @@ import { reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
 import { fromAscii } from "./helpers.js";
 
-test("全209種×3クラスでLv4以降の空き枠を2択で埋められ、固定技と種族の候補を保つ", () => {
+test("大ボス以外の全種×3クラスでLv4以降の空き枠を2択で埋められ、固定技と種族の候補を保つ", () => {
   const rng = createRng(45);
   const all = SPECIES.filter(sp => !sp.boss);
-  assert.equal(all.length, 209);
   for (const sp of all) for (const role of CLASSES) {
     const a = fromAscii(["####", "#@M#", "####"]).allies[0];
     const { fixed = [], learn } = LEARNSETS[sp.id];
@@ -36,7 +35,7 @@ test("全209種×3クラスでLv4以降の空き枠を2択で埋められ、固�
           assert.ok(!a.skills.some(k => k.id === id));
           if (native.length >= 2) assert.ok(native.some(c => c.id === id));
           if (sp.trait === "shooter") assert.notEqual(skillById(id).kind, "strike");
-          if (sp.id in SUPPORT_LEARNSETS) assert.ok(CLASS_RULES.supportKinds.includes(skillById(id).kind));
+          if (isSupportOnly(sp.id)) assert.ok(CLASS_RULES.supportKinds.includes(skillById(id).kind));
         }
         a.skills.push({ id: options[0], cd: 0 });
       }

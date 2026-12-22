@@ -16,6 +16,7 @@
 - `src/start.js` … 冒険の始め方（?seed と開発用の ?debug の読み取り）
 - `src/core/` … 純粋なゲームロジック。中心は `reduce(state, action) → state`
 - `src/data/` … 種族・アイテム・確率・色・数値・日本語の文言
+- `src/data/waves.js`・`src/data/waves/` … モンスターの弾の一覧と、1 弾 1 ファイルの定義。足し方は docs/ARCHITECTURE.md「モンスターの足し方」
 - `src/data/themes/` … 景色（床・壁・飾りの絵とパレット、舞う粒、出てくる階）。1 景色 1 ファイル、一覧は `index.js`
 - `src/data/sprites/` … ドット絵（16×16、大ボスとぬし専用モンスターは 32×32 の文字列＋パレット、@kit/pixel で描く）。**絵のデータは大きいので、絵を編集するとき以外は読まない。** 中身の一覧は `index.js` だけ見ればよい
 - `src/input/` … 入力の振り分け（クリック・自動移動・重ねた画面の操作）。main.js から使う

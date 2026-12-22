@@ -42,6 +42,14 @@
 - 版を上げずに、読み込み側で古い形を補う書き方は増やさない（今あるものはそのまま）
 - キーの名前の正本は `apps/games/roguelike/src/data/save-keys.js`。名前を変えるときは `@kit/storage` の `moveKeys` で 1 回だけ写し、旧キーは消さない
 
+## モンスターの足し方（DATA1）
+1. `apps/games/roguelike/src/data/sprites/<名前>.js` に絵を書く
+2. `src/data/waves/<名前>.js` に 1 弾分（種族・クラス・習得・攻撃の個性・ぬしの技と属性・説明）を書く。形は `src/data/waves.js` の `Wave`、見本は `waves/legend.js`
+3. `src/data/waves.js` の `WAVES` に足す（import と 1 行）。まとめた表にはここから全部入る
+4. `npm run gallery` で素材一覧を作り直し、`changelog.js` と GAME-DESIGN.md に書く
+- 新しい解放条件は `achievements.js`、新しい特性は `talents.js` と core に足す。書き漏れ・重複・一覧への足し忘れは `test/waves.test.js` が見つける
+- 前の形のファイル（newcomers*.js・boss-unlock.js・supporters.js）は、中身に手を入れるときに waves/ へ移す。表の並び順は変えない
+
 ## 育て方（今は作らない）
 | きっかけ | 足すもの |
 |---|---|
@@ -269,3 +277,4 @@
 - 2026-12-22 workspace: CI1 で Pages の公開前に npm ci → npm test → npm run check を走らせ、失敗したら公開しない。Node は手元に揃えて 26。素材一覧（monster-gallery）はブラウザが要るので CI では作らず、鮮度は test/gallery.test.js で見る。使っていない旧素材 art-archive は公開しない。
 - 2026-12-22 roguelike: SAVE1 の引っ越しは、失敗した回だけ保存先を旧キーに読み替える。値の残っている新キーは次の起動で上書きされないので、キーごとに新旧を選ぶ。引っ越し済みか読めないときは、旧キーを引き継げなくなるのを避けて保存しない。
 - 2026-12-22 roguelike: 保存先は input/saves.js がまとめて開く — 引っ越しより先に読む保存と、旧キーへの読み替えから漏れる保存を作らない。
+- 2026-12-22 roguelike: DATA1 の弾は表ごとではなく 1 体ごとにまとめて書き、表は data/waves.js が作る — 1 体の書き漏れがその場で見える。まだ移していないファイルも同じ一覧に並べ、表の並び順を 1 か所で決める。

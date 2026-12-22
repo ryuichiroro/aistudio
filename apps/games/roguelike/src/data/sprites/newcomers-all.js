@@ -1,4 +1,4 @@
-// あとから足した雑魚の絵をまとめる（種族は data/newcomers*.js）。
+// あとから足した雑魚の絵をまとめる（種族は data/newcomers*.js・boss-unlock.js）。data/waves/ の弾の絵は、弾のファイルから入る。
 import { NEWCOMER_SPRITES } from "./newcomers.js";
 import { NEWCOMER2_SPRITES } from "./newcomers2.js";
 import { NEWCOMER3_SPRITES } from "./newcomers3.js";
@@ -9,7 +9,7 @@ import { BOSS_UNLOCK_SPRITES } from "./boss-unlock.js";
 import { HORROR_SPRITES } from "./boss-unlock-horror.js";
 import { CUTE_SPRITES } from "./boss-unlock-cute.js";
 import { MYSTERIOUS_SPRITES } from "./boss-unlock-mysterious.js";
-import { LEGEND_SPRITES } from "./boss-unlock-legend.js";
+import { WAVE_SPRITES } from "../waves.js";
 
 /** 種族 id → 絵 @type {Readonly<Record<string, import("./index.js").MonsterSprite>>} */
 export const ALL_NEWCOMER_SPRITES = Object.freeze({
@@ -23,5 +23,5 @@ export const ALL_NEWCOMER_SPRITES = Object.freeze({
   ...HORROR_SPRITES,
   ...CUTE_SPRITES,
   ...MYSTERIOUS_SPRITES,
-  ...LEGEND_SPRITES,
+  ...WAVE_SPRITES,
 });

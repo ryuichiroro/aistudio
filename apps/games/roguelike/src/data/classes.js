@@ -1,4 +1,5 @@
 // 仲間のクラス（GD 157 章）: 仲間になったときに選ぶ。伸びやすさ（成長率の倍率）・狙われやすさ・スキルのクールタイムの短縮。足すときは CLASSES に 1 件。
+import { WAVE_ROLES } from "./waves.js";
 
 /**
  * @typedef {"tank" | "attacker" | "support"} ClassId
@@ -31,7 +32,7 @@ export const CLASSES = Object.freeze([
   }),
 ]);
 
-/** モンスターの種 → クラスを選ぶ画面で「おすすめ」を付けるクラス（全種。GD 181 章）。種を足したらここにも 1 件。迷う種だけ理由を添える @type {Readonly<Record<string, ClassId>>} */
+/** モンスターの種 → クラスを選ぶ画面で「おすすめ」を付けるクラス（全種。GD 181 章）。waves/ の弾の種は、そのファイルの role に書く。迷う種だけ理由を添える @type {Readonly<Record<string, ClassId>>} */
 export const RECOMMENDED_CLASS = Object.freeze({
   kenookami: "attacker", tategamilion: "tank", hayabusagiri: "attacker", kuroganesasori: "attacker", yoroiwani: "tank",
   tsurugibana: "attacker", hougekikarakuri: "attacker", iwanokiba: "tank", yaminotsubasa: "attacker", hikarinoyari: "support",
@@ -41,8 +42,7 @@ export const RECOMMENDED_CLASS = Object.freeze({
   yukidarumo: "tank", hoshikuzu: "support", omochabako: "support", chibitsuno: "attacker", milkneko: "attacker",
   yakusokumaga: "support", sakasamaga: "attacker", usonakimaga: "support", fuusenkarakuri: "support", jabaramori: "tank",
   jishakugoro: "tank", sunadokeiwa: "support", hanehiraki: "attacker", kobumori: "tank", bonsaimori: "support",
-  gekkeishishi: "tank", taiyouba: "attacker", uminouma: "tank", dairiseki: "tank", olivemori: "support",
-  tategoto: "support", yorunofukuro: "support", hoshinoishi: "support", mefunoinu: "attacker", akatsukiten: "attacker",
+  ...WAVE_ROLES,
   // タンク: 防御が高い種
   karatoge: "tank", tsuchikure: "tank", kaimoguri: "tank", yakeiwa: "tank", neishi: "tank", harisui: "tank",
   tetsumori: "tank", koroishi: "tank", kooriiwa: "tank", ishibane: "tank", hasamizu: "tank", kabaigame: "tank",

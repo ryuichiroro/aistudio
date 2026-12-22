@@ -6,6 +6,7 @@ import { isExpeditions } from "../src/core/expeditions.js";
 import { isHighScoreList, scoreEntry } from "../src/core/highscores.js";
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
 import { dungeonById } from "../src/data/dungeons.js";
+import { SPECIES } from "../src/data/monsters.js";
 import { inDungeon } from "../src/input/in-dungeon.js";
 import { achievementRows, unlockedPerks } from "../src/ui/achievements.js";
 import { nextChoice } from "../src/ui/dungeon-pick.js";
@@ -28,9 +29,10 @@ test("実績画面: 達成済みは名前・説明・解放内容、未達成は
 test("実績画面: 解放済みの効果を種類ごとにまとめ、未達成のものは出さない", () => {
   assert.deepEqual(unlockedPerks([]), []);
   assert.deepEqual(unlockedPerks(["firstClear"]), [{ kind: "ダンジョン解放", items: [{ id: "firstClear", text: hardText, on: null }] }]);
+  const waves = new Set(SPECIES.flatMap((s) => s.bossUnlock ?? [])).size; // 大ボスの撃破で解放される弾の数
   const all = unlockedPerks(ACHIEVEMENTS.map((a) => a.id));
-  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 2], ["機能解放", 1], ["モンスター解放", 5]]);
-  assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(10).fill(null)], "選べるのはパッシブだけ");
+  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 2], ["機能解放", 1], ["モンスター解放", waves]]);
+  assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(5 + waves).fill(null)], "選べるのはパッシブだけ");
   const [passive] = unlockedPerks(["fuseMaster", "fuseExpert"], ["fuseExpert"]);
   assert.deepEqual(passive.items.map((p) => [p.id, p.on]), [["fuseMaster", true], ["fuseExpert", false]], "合成の極意は 1 つずつ選べる");
 });

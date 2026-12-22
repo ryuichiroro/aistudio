@@ -1,4 +1,5 @@
 // モンスターの攻撃の個性（GD 117 章）: 連続攻撃・飛び込み・引き寄せ・反動などの効き方を持つ 20 のスキルと、どの種族が覚えるか。全部の一覧 SKILLS・LEARNSETS は data/skills.js。
+import { waveLearners } from "./waves.js";
 
 /** @typedef {import("./skills.js").Skill} Skill */
 
@@ -57,25 +58,28 @@ export const TRICK_ELEMENTS = Object.freeze({
 });
 
 /** スキル → 覚える種族と Lv（ふつうの種族はみな 1 つずつ。今までの習得候補に足す。離れて撃つ種族（shooter）には遠距離のものだけ。中ボス・大ボスは変えない） @type {Readonly<Record<string, Readonly<Record<string, number>>>>} */
-export const TRICK_LEARNERS = Object.freeze({
+const LEARNERS = Object.freeze({
   wildcharge: { tsunousa: 3, iwaguma: 3, tsunomaga: 3, mokori: 2, tochirisu: 3, tsuppashiri: 3, marumogu: 4, koorijika: 4, kenookami: 4, kuchisake: 1 },
-  twinclaw: { nehori: 3, kamagiri: 2, shimonoke: 3, mukuroryuu: 4, karamenya: 4, milkneko: 3, gekkeishishi: 4 },
-  finisher: { yorugitsune: 4, yumekui: 5, tokeiro: 4, mefunoinu: 4 },
+  twinclaw: { nehori: 3, kamagiri: 2, shimonoke: 3, mukuroryuu: 4, karamenya: 4, milkneko: 3 },
+  finisher: { yorugitsune: 4, yumekui: 5, tokeiro: 4 },
   needleflurry: { harikoro: 2, mureari: 3, hibachi: 4, yoiageha: 3, harikaeshi: 4, hoshitsunagi: 4, kuroganesasori: 4, kumonosudama: 4 },
   acidspit: { kiraragumo: 3, dokuga: 4, sunabasami: 3, karatoge: 3, yoroimushi: 4, hikuimushi: 4 },
-  divebomb: { haigarasu: 4, kawasen: 3, hashibuto: 3, yorukou: 5, honedori: 4, nagaashi: 4, hayabusagiri: 1, yaminotsubasa: 1, yorunokuchi: 1, chibitsuno: 2, sakasamaga: 4, taiyouba: 4 },
-  gustwing: { kazekiri: 4, akenotori: 3, kirabane: 3, homurabane: 4, yukifukuro: 3, tejinapen: 4, oriduru: 4, yorunofukuro: 4 },
+  divebomb: { haigarasu: 4, kawasen: 3, hashibuto: 3, yorukou: 5, honedori: 4, nagaashi: 4, hayabusagiri: 1, yaminotsubasa: 1, yorunokuchi: 1, chibitsuno: 2, sakasamaga: 4 },
+  gustwing: { kazekiri: 4, akenotori: 3, kirabane: 3, homurabane: 4, yukifukuro: 3, tejinapen: 4, oriduru: 4 },
   peckaway: { kokehiyo: 2, yorubasa: 3, karehane: 4, watasuzume: 4, hanehiraki: 2 },
   bodyslam: { koroishi: 2, tsuchikure: 4, yakeiwa: 4, kokedaruma: 3, kabaigame: 3, tsurugiiwa: 4, hakamori: 4, konpeigoro: 4, jabaramori: 4 },
-  tremor: { sunamori: 4, ishibane: 4, houryuu: 4, neishi: 3, harisui: 3, tomuraigane: 4, iwanokiba: 4, honekago: 4, dairiseki: 4 },
+  tremor: { sunamori: 4, ishibane: 4, houryuu: 4, neishi: 3, harisui: 3, tomuraigane: 4, iwanokiba: 4, honekago: 4 },
   vinepull: { tsutamaki: 2, kuchibana: 4, shidagakure: 3, dongryuu: 4, tsurugibana: 4, karekiba: 1 },
   sporeburst: { kasanedake: 4, nemuritake: 2, sakebine: 3, homurayuri: 4, mitsugomame: 4 },
-  rootdrain: { donkoro: 3, togemi: 3, kurobara: 4, sabotaro: 4, hanedane: 4, koganeibara: 4, olivemori: 4 },
+  rootdrain: { donkoro: 3, togemi: 3, kurobara: 4, sabotaro: 4, hanedane: 4, koganeibara: 4 },
   bubblestream: { utakata: 3, potari: 2, tsuyukurage: 3, fukureuo: 4, yunoko: 4, yomiuta: 4, uzuhebi: 4, dorome: 3, hyougaeru: 4, nebarimai: 4, awagani: 4, hoshikujira: 4, obinaga: 4, amedamagame: 4, kobumori: 4 },
-  chillwave: { kooriiwa: 3, kaimoguri: 3, hasamizu: 3, kibaazara: 4, yoroiwani: 4, yukidarumo: 4, uminouma: 4 },
+  chillwave: { kooriiwa: 3, kaimoguri: 3, hasamizu: 3, kibaazara: 4, yoroiwani: 4, yukidarumo: 4 },
   grudgefire: { hitodamari: 3, chouchinbo: 2, rouzuka: 4, homurao: 4, tomoshimushi: 3, furufumi: 5, gekkouko: 4, medamaga: 3, hazebozu: 4, kodamabi: 4, kanterama: 4, hainomiko: 4, tategamilion: 4 },
-  shadowhand: { kageboushi: 3, shironuno: 3, honekatari: 4, yukizukin: 4, odoriginu: 4, tsukiyomaga: 4, suminagashi: 4, nukegaku: 4, hikarinoyari: 6, medamadarake: 4, kaminagashi: 4, doronuma: 1, kemonokage: 4, hoshinoishi: 4 },
-  railspike: { tokimori: 4, miharime: 4, taruhou: 4, horikarakuri: 3, ginkagami: 4, toomegane: 4, orugorin: 4, hougekikarakuri: 4, nejikugi: 1, jishakugoro: 4, tategoto: 4 },
+  shadowhand: { kageboushi: 3, shironuno: 3, honekatari: 4, yukizukin: 4, odoriginu: 4, tsukiyomaga: 4, suminagashi: 4, nukegaku: 4, hikarinoyari: 6, medamadarake: 4, kaminagashi: 4, doronuma: 1, kemonokage: 4 },
+  railspike: { tokimori: 4, miharime: 4, taruhou: 4, horikarakuri: 3, ginkagami: 4, toomegane: 4, orugorin: 4, hougekikarakuri: 4, nejikugi: 1, jishakugoro: 4 },
   overload: { tetsumori: 4, nejimaru: 3, mutsuashi: 4, tobigoma: 3, naoshigani: 4, tetsukiba: 4, zuregami: 4 },
-  hexclaw: { horimaga: 4, chibimaga: 2, oomaga: 4, madowashi: 4, karayoroi: 4, yoroimaga: 4, kuchihakishi: 4, kageasobi: 4, akatsukiten: 4 },
+  hexclaw: { horimaga: 4, chibimaga: 2, oomaga: 4, madowashi: 4, karayoroi: 4, yoroimaga: 4, kuchihakishi: 4, kageasobi: 4 },
 });
+
+/** LEARNERS に、弾のファイル（data/waves/）の trick を足したもの @type {Readonly<Record<string, Readonly<Record<string, number>>>>} */
+export const TRICK_LEARNERS = Object.freeze(Object.fromEntries(Object.entries(LEARNERS).map(([id, learners]) => [id, { ...learners, ...waveLearners(id) }])));

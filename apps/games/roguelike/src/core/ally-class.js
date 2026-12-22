@@ -5,7 +5,7 @@ import { CLASSES, CLASS_RULES, CLASS_TEXT, RECOMMENDED_CLASS, classById } from "
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { ALLY_SKILLS, ALLY_SKILL_LEVEL } from "../data/ally-skills.js";
 import { speciesById } from "../data/monsters.js";
-import { SUPPORT_LEARNSETS } from "../data/supporters.js";
+import { isSupportOnly } from "../data/waves.js";
 import { MESSAGES } from "../data/messages.js";
 import { distance } from "./body.js";
 import { canSee } from "./vision.js";
@@ -72,7 +72,7 @@ export function deferLearn(draft, rng, ally, level = ally.level) {
 function pools(ally, level) {
   const native = availableSkills(LEARNSETS[ally.species]?.learn ?? [], level, ally.skills);
   const role = ally.role ?? "attacker";
-  const group = ally.species in SUPPORT_LEARNSETS ? "support"
+  const group = isSupportOnly(ally.species) ? "support"
     : role === "attacker" && speciesById(ally.species).trait === "shooter" ? "shooter" : role;
   const extra = level >= ALLY_SKILL_LEVEL && ally.skills.length >= CLASS_RULES.freeSkills
     && ally.skills.length < SKILL_RULES.max && native.length < CLASS_RULES.choices
