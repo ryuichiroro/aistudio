@@ -4,6 +4,7 @@ import { distanceField } from "@kit/pathfinding";
 import { ROCKFALL } from "../data/bosses.js";
 import { TILE } from "../data/dungeon.js";
 import { MESSAGES } from "../data/messages.js";
+import { blame } from "./ally-danger.js";
 import { hurtParty } from "./actions.js";
 import { contact, covers, distance } from "./body.js";
 import { rollDamage } from "./combat.js";
@@ -79,7 +80,7 @@ export function strikeCells(draft, rng, m, cells, power, allyRate = 1) {
     const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? 1 : allyRate)));
     pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
     pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
-    hurtParty(draft, u, damage);
+    hurtParty(draft, u, damage, blame(m, "omen"));
   }
 }
 

@@ -24,6 +24,7 @@
 - `src/core/body.js` … 体の大きさ（大物は 2×2）。駒どうしの距離・隣接・重なりは chebyshev や x・y の比較ではなく、ここの distance・canReach・covers を使う
 - `src/core/corridors.js`・`waypoints.js`・`doors.js` … 通路のつなぎ方、道しるべ（チェックポイント）、大物が入口をあける処理（GD 53 章）
 - `src/core/objective.js`・`entrances.js`・`data/first-steps.js`・`ui/notes.js`・`ui/ground.js`・`ui/map-marks.js` … 初めての人のための表示（目的・動けない理由・床と壁・入口の印・地図の印。GD 214 章）
+- `src/core/ally-danger.js`・`data/ally-danger.js` … 仲間が危ない知らせと、倒れた原因（GD 216 章）。`hurtParty` には原因（blame・blameSkill）を渡す
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）

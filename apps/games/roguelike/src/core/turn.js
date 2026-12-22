@@ -1,4 +1,5 @@
 // 1 ターンの流れ（GD 3 章）: プレイヤーの行動 → 仲間 → 敵 → ターンの終わりの処理。reduce.js から呼ぶ。
+import { watchAllies } from "./ally-danger.js";
 import { nextAllyPick } from "./ally-class.js";
 import { createRng } from "@kit/rng";
 import { chebyshev } from "@kit/grid";
@@ -105,6 +106,7 @@ export function playTurn(state, playerAction) {
     tickStatus(draft);
     tickLegendTalents(draft);
   }
+  if (draft.status === "playing") watchAllies(draft);
   if (draft.status === "playing") tickBossHint(draft);
   const { interval, max } = dungeonById(draft.dungeon);
   if (draft.status === "playing" && draft.turn % interval === 0 && draft.monsters.length < max) {

@@ -1,4 +1,4 @@
-// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。
+// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。guard（仲間の守り方。GD 216 章）だけは、どの階でも出す。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。
 import { SAVE_KEYS } from "./save-keys.js";
 export const TIP_RULES = Object.freeze({
   key: SAVE_KEYS.tips, version: 1, floor: 1, turns: 3, readMs: 6000,
@@ -9,7 +9,7 @@ export const TIP_RULES = Object.freeze({
 export const ATTACK_BUMP_TIP = "隣の敵の方へ動くか、敵を押して「攻撃」を選ぶと攻撃できる。{F でも攻撃できる。}";
 
 /** 出ている案内を待たずに切り替えるもの（今すぐ要る案内） @type {readonly string[]} */
-export const URGENT_TIPS = Object.freeze(["attack", "corner"]);
+export const URGENT_TIPS = Object.freeze(["attack", "corner", "guard"]);
 
 export const TIPS = Object.freeze({
   move: "隣の床を押すと一歩進む。{矢印キーでも移動できる。}考えている間は敵も止まるよ。",
@@ -17,6 +17,7 @@ export const TIPS = Object.freeze({
   corner: "壁の角をはさんだ斜めの敵には、お互いに攻撃が届かない。縦か横に並ぼう。",
   rest: "HP が減ったら敵から離れよう。安全な場所で足踏み{（スペース）}すると少しずつ回復する。",
   ally: "仲間は自分で戦うよ。仲間の欄から作戦を変えられる。",
+  guard: "仲間が危ない！ 作戦を「ついて」にすると戦わない。薬草は仲間にも使える。",
   skill: "敵を押すと使えるスキルが分かるよ。使った後は数ターン待とう。",
   item: "床のアイテムに乗ってみよう。拾わずに残した物は「足元」から拾えるよ。",
   waypoint: "灯籠は「道しるべ」。乗ると灯り、地図からいつでも飛んで来られる。倒れても一度だけ、ここからやり直せる。",

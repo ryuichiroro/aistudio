@@ -2,6 +2,7 @@
 import { FOCUS_ROOM } from "../data/design.js";
 import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
+import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
 import { adventureLogText } from "../data/strings.ja.js";
 import { createButton, setCurrent } from "./button.js";
@@ -82,7 +83,7 @@ export function createPanel(parts) {
       was = { ...selected };
       if (opened) { active = opened; arrange(); }
       setKeyText(buttons[0].b, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
-      setKeyText(buttons[1].b, TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies));
+      setKeyText(buttons[1].b, `${TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies)}${state.allies.some((a) => a.warned) ? ALLY_DANGER_TEXT.mark : ""}`);
       buttons[2].b.textContent = PANEL_TEXT.logTitle;
       const lines = state.log.map(adventureLogText);
       const text = lines.join("\n");
