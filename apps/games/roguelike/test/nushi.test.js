@@ -78,10 +78,7 @@ test("同じシードで同じぬし。現れたらログと出来事で知ら�
     assert.deepEqual(a.monsters, createGame(seed, { nushiScale: NUSHI.debugScale }).monsters);
     const n = a.monsters.filter((m) => m.nushi).length;
     found += n;
-    if (n > 0) {
-      assert.ok(a.log.includes("ただならぬ気配がする……"));
-      assert.ok(a.events.some((e) => e.kind === "nushi"));
-    }
+    if (n > 0) assert.ok(a.log.includes("ただならぬ気配がする……"));
   }
   assert.ok(found > 0, "?debug=nushi の倍率なら 30 回のうちに現れる");
 });

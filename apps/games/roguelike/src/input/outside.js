@@ -21,6 +21,7 @@ export function closesOutside(state, view, open) {
   if (view.started && state.bossOffer) return false;
   if (view.levelUp || view.pause !== null || view.help !== null || view.soundOpen || view.dexOpen) return true;
   if (!view.started || state.status !== "playing") return false;
+  if (view.nushi) return true;
   if (view.mapOpen || view.aiming !== null || view.skillAim !== null || view.turning) return false;
   if (state.skillOffer || state.levelChoice || state.allyPick) return false;
   if (open.overlay) return true;

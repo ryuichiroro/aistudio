@@ -62,7 +62,6 @@ export function placeLord(draft, forced) {
     draft.monsters.push(m);
     draft.nextId += 1;
     pushLog(draft, LORD_TEXT.arrive(monsterName(m)));
-    pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id, name: monsterName(m) });
     return;
   }
 }

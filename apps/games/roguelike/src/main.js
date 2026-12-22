@@ -31,6 +31,7 @@ import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { bossBar } from "./ui/foe-hp.js";
 import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
+import { createNushiNotice, holdBehind } from "./input/nushi-notice.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
@@ -95,11 +96,12 @@ const screen = createRenderer(root, {
     else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
   onUse: (index, left, top) => clicks.item(index, left, top),
-  onUi: (cmd) => commands.handleUi(cmd),
+  onUi: (cmd) => { if (!view.nushi) commands.handleUi(cmd); },
   onAnswer: (accept) => commands.answer(accept),
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => dispatch({ type: "choose", index }),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
+  onCloseNushi: () => closeNushi(),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
   onPauseChoose: (i) => pause.choose(i),
@@ -144,7 +146,7 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp && view.pause === null,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp && !view.nushi && view.pause === null,
 });
 const settingRows = createSettingRows((change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); }, phone, () => title.rename(), leave);
 /** 冒険中のメニュー（GD 198 章） */
@@ -152,8 +154,12 @@ const pause = createPause({ view, redraw, select, actions: { settings: () => { v
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
 const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || !!view.levelUp || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+/** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
+const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
+let roared = false;
+function closeNushi() { const closed = nushi.close(); if (closed) select("cancel"); return closed; }
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeCheer: () => cheer.close() });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeCheer: () => cheer.close() });
 /** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
 function wear(id) {
   if (!achievements.wear(id)) { select("blocked"); return false; }
@@ -167,6 +173,7 @@ function select(kind) { sound.selection.request(kind); }
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
+  nushi.update();
   view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack, settings.itemStep === "auto");
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
@@ -209,7 +216,9 @@ function dispatch(action) {
     ending.ended();
     closePanels();
   }
+  roared = state.events.some((e) => e.kind === "danger" || e.kind === "bossRoom");
   redraw();
+  roared = false;
 }
 /** セーブしてタイトルへ（設定と冒険中のメニューから。GD 90 章） */
 function leave() { cheer.drop(); closePanels(); view.soundOpen = false; clock.pause(); title.leave(); }
@@ -242,6 +251,7 @@ function notice(text) {
   redraw();
 }
 ignoreHeldEscape(window);
+holdBehind(window, () => Boolean(view.nushi));
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });
 document.addEventListener("click", () => { if (screen.menu.isOpen() || screen.popup.isOpen()) sound.selection.suggest("cancel"); closeMenus(); });

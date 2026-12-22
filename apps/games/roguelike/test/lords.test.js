@@ -12,7 +12,7 @@ import { visibleEnemies, walkStop } from "../src/core/walk.js";
 import { speciesById } from "../src/data/monsters.js";
 import { itemById } from "../src/data/items.js";
 import { MONSTER_SPRITES } from "../src/data/sprites/index.js";
-import { LORD, LORDS } from "../src/data/lords.js";
+import { LORD, LORDS, LORD_TEXT } from "../src/data/lords.js";
 import { NUSHI_GEAR } from "../src/data/nushi-gear.js";
 import { TILE } from "../src/data/dungeon.js";
 import { monsterLook } from "../src/ui/nushi-look.js";
@@ -62,7 +62,7 @@ test("まれに住みつき、住みかを通らずに階段へ行ける。広�
     const stairs = { x: at % s.map.width, y: Math.floor(at / s.map.width) };
     assert.ok(findPath(s.player, stairs, { canPass: (a, b) => canStep(s.map, a, b) && !inside(b) }), `seed ${seed}`);
     assert.ok(sizeOf(m) === 2 && m.still && inside(m));
-    assert.ok(s.events.some((e) => e.kind === "nushi" && e.name === monsterName(m)));
+    assert.ok(s.log.includes(LORD_TEXT.arrive(monsterName(m))));
   }
   assert.ok(found > 10 && found < 50, `${found}/900`);
   for (const floor of [1, 5]) for (let seed = 1; seed <= 20; seed++) assert.ok(!createGame(seed, { startFloor: floor }).monsters.some((m) => m.lair));

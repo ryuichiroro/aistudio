@@ -30,6 +30,7 @@ import { answerBossOffer } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
+import { markTold, nextNotice } from "./nushi-notice.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 export { createGame };
 /** @typedef {import("./game-state.js").Player} Player */
@@ -60,6 +61,10 @@ export function reduce(state, action) {
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
   }
   if (action.type === "allot") return canApply(state.player, action.points) ? instant(state, (draft) => applyAllot(draft, action.points)) : state; // レベルアップの選択より先でもよい（GD 172 章）
+  if (action.type === "nushiTold") {
+    const notice = nextNotice(state);
+    return notice ? instant(state, (draft) => markTold(draft, notice)) : state;
+  }
   const choice = currentChoice(state);
   if (choice === "learn") {
     if (action.type !== "learn") return state;

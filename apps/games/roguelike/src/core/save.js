@@ -80,6 +80,8 @@ const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string")
 const at = (v) => int(v.x) && int(v.y);
 /** @param {unknown} v @returns {v is Raw} 位置・HP・Lv・状態異常・スキルを持つ駒 */
 const unit = (v) => obj(v) && at(v) && int(v.level) && typeof v.hp === "number" && v.hp > 0 && obj(v.ail) && list(v.skills, (s) => typeof s.id === "string" && int(s.cd));
+/** @param {unknown} v @returns {boolean} ぬしの知らせの印（GD 225 章） */
+const isTold = (v) => v === "sign" || v === "met";
 /** @param {Raw} u @returns {boolean} モンスターと仲間に共通の、なくてもよい数 */
 const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int));
 
@@ -120,7 +122,7 @@ function isPlayer({ player: p }) {
 }
 
 /** モンスター・仲間・倒れた仲間 @param {Raw} v @returns {boolean} */
-const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m))
+const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m) && optional(m.told, isTold))
   && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int))
   && optional(v.fallen, objOrNull)
   && optional(v.lost, (lost) => list(lost, (a) => int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills)));

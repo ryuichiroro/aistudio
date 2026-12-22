@@ -30,8 +30,6 @@ export const FX = Object.freeze({
   bossEnter: Object.freeze({ shake: Object.freeze({ duration: 420, amplitude: 0.18 }), banner: 1800 }),
   /** ボスを倒したときのフラッシュと、クリア画面を出すまでの間 */
   bossDefeat: Object.freeze({ flash: Object.freeze({ duration: 320, peak: 0.85 }), endDelay: 900 }),
-  /** ぬしが現れたときのフラッシュと文字の表示（GD 32 章） */
-  nushi: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.5 }), banner: 2000 }),
   /** ぬし専用モンスターの住みかに近づいた警告: 2 回のフラッシュ（every ミリ秒ごと）と揺れ、文字（GD 91 章） */
   danger: Object.freeze({ flash: Object.freeze({ duration: 420, peak: 0.45 }), every: 480, shake: Object.freeze({ duration: 420, amplitude: 0.14 }), banner: 2600 }),
   /** 大ボスのギミックのヒントの大きな文字（GD 102 章） */
@@ -110,7 +108,6 @@ export const FX_COLORS = Object.freeze({
   impact: COLOR.danger,
   particle: COLOR.text,
   glow: COLOR.accent,
-  nushi: COLOR.rare,
   danger: COLOR.danger,
   hunger: Object.freeze({ hungry: COLOR.hot, famished: COLOR.danger, starving: COLOR.danger }),
   omen: COLOR.danger,
@@ -137,7 +134,6 @@ export const FX_TEXT = Object.freeze({
   guard: "かばう！",
   counter: "反撃！",
   crash: "激突！",
-  nushi: "ただならぬ気配……",
   /** @param {number} stars ぬし専用モンスターの危険度（5 まで。GD 91 章） */
   danger: (stars) => `⚠ 危険 ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`,
   hunger: Object.freeze({ hungry: "お腹が空いてきた", famished: "空腹で倒れそう！", starving: "空腹で HP が減る！" }),
