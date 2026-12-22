@@ -1,4 +1,5 @@
 // 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。色は @kit/styles のトークンだけを使う。
+import { SAVE_KEYS } from "./save-keys.js";
 import { COLOR, FONT, RADIUS } from "@kit/styles";
 /** 見たことがないマスの色 */
 export const UNKNOWN_COLOR = COLOR.void;
@@ -55,7 +56,7 @@ export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 export const ALLY_CARD = Object.freeze({ spriteScale: 2, barHeight: 3, padding: "2px 4px", gap: "3px", lineHeight: "1.25", fontSize: "0.85em", nameWidth: "5.5em", chipPadding: "0 3px" });
 
 /** 操作の設定の保存と標準: 1 階のヒント、8 方向パッドを出すか、アイテムに乗ったとき（ask 確認する / auto 自動で拾う / leave 拾わない）、ぶつかると攻撃するか（GD 35.4・35.5）、敵の HP バーを出すか（GD 92 章）、キーの表示（GD 37.1） */
-export const CONTROL_SETTINGS = Object.freeze({ storeKey: "roguelike.controls", version: 1, defaults: Object.freeze({ tips: true, showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
+export const CONTROL_SETTINGS = Object.freeze({ storeKey: SAVE_KEYS.controls, version: 1, defaults: Object.freeze({ tips: true, showPad: false, foeHp: true, itemStep: /** @type {"ask" | "auto" | "leave"} */ ("ask"), bumpAttack: false, keyHints: /** @type {import("./panel.js").KeyHints} */ ("never") }) });
 
 /** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
 export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });

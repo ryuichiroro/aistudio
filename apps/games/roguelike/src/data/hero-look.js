@@ -1,3 +1,4 @@
+import { SAVE_KEYS } from "./save-keys.js";
 import { AMBER, SILVER } from "./sprites/designs.js";
 
 export const HERO_CHOICES = /** @type {const} */ ([
@@ -13,7 +14,7 @@ export const HERO_CHOICES = /** @type {const} */ ([
 
 /** @typedef {typeof HERO_CHOICES[number]["id"]} HeroLook */
 export const HERO_LOOK = Object.freeze({
-  key: "aistudio.roguelike.hero-look", version: 1, scale: 3, label: "見た目", default: HERO_CHOICES[0].id,
+  key: SAVE_KEYS.heroLook, version: 1, scale: 3, label: "見た目", default: HERO_CHOICES[0].id,
   boardOutline: "#0c1230",
   note: "見た目による能力の違いはありません",
 });

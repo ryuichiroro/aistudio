@@ -36,6 +36,12 @@
 - GitHub Actions でリポジトリから node_modules・test・docs 等を除いたファイルを GitHub Pages にアップロード
 - 階層はそのまま。ルート index.html から roguelike へリンク、アプリは `/apps/games/roguelike/`
 
+## 保存の互換（SAVE1）
+- **形を変えたら版（version）を上げ、migrate で前の版から直す。** 1 版ずつ直し、直したあとに今の形の検査（validate）を通す。前の版を読むテストを足す
+- 途中セーブは `core/save.js` の `SAVE_STEPS` に「前の版 → 次の版」を足す。ほかの保存は `createStore` の `migrate` に渡す
+- 版を上げずに、読み込み側で古い形を補う書き方は増やさない（今あるものはそのまま）
+- キーの名前の正本は `apps/games/roguelike/src/data/save-keys.js`。名前を変えるときは `@kit/storage` の `moveKeys` で 1 回だけ写し、旧キーは消さない
+
 ## 育て方（今は作らない）
 | きっかけ | 足すもの |
 |---|---|
@@ -261,3 +267,5 @@
 - 2026-12-22 roguelike: P83 は5種類目の大ボス撃破を既存の実績判定に追加し、保存済みの図鑑からも第5弾の解放を復元する（GD 209 章）。
 - 2026-12-22 roguelike: P83 の隊列特性は既存の攻撃・軽減・復帰処理に補正を渡す。2回行動は既存の速さ判定を使い、短縮は通常のターン経過後に1枠だけ適用して残り1ターンで止める（GD 209 章）。
 - 2026-12-22 workspace: CI1 で Pages の公開前に npm ci → npm test → npm run check を走らせ、失敗したら公開しない。Node は手元に揃えて 26。素材一覧（monster-gallery）はブラウザが要るので CI では作らず、鮮度は test/gallery.test.js で見る。使っていない旧素材 art-archive は公開しない。
+- 2026-12-22 roguelike: SAVE1 の引っ越しは、失敗した回だけ保存先を旧キーに読み替える。値の残っている新キーは次の起動で上書きされないので、キーごとに新旧を選ぶ。引っ越し済みか読めないときは、旧キーを引き継げなくなるのを避けて保存しない。
+- 2026-12-22 roguelike: 保存先は input/saves.js がまとめて開く — 引っ越しより先に読む保存と、旧キーへの読み替えから漏れる保存を作らない。

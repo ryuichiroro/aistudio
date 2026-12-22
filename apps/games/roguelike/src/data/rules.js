@@ -1,4 +1,5 @@
 // 能力値・個体値・戦闘・出現の数値（GD 3, 5〜7 章）。調整はここだけで行う。
+import { SAVE_KEYS } from "./save-keys.js";
 
 /** 能力の並び @type {readonly import("./monsters.js").StatKey[]} */
 export const STAT_KEYS = Object.freeze(/** @type {const} */ (["hp", "atk", "def", "spd", "luk"]));
@@ -187,13 +188,13 @@ export const BIG_SIZE = 2;
 export const WAYPOINTS = Object.freeze({ count: 2, revealRadius: 12, healRate: 1, satiety: 30, reviveHp: 0.5, lostMax: 6 });
 
 /** ハイスコア（GD 11 章）: 保存先のキー、データの形のバージョン、残す件数 */
-export const HIGH_SCORES = Object.freeze({ key: "aistudio.roguelike.highscores", version: 1, limit: 5 });
+export const HIGH_SCORES = Object.freeze({ key: SAVE_KEYS.highscores, version: 1, limit: 5 });
 
 /** ダンジョン時間（GD 56 章）: 途中の時間の保存先と、操作の間がこれより空いた分は数えない長さ（ミリ秒） */
-export const RUN_CLOCK = Object.freeze({ key: "aistudio.roguelike.run-time", version: 1, idleMs: 60000 });
+export const RUN_CLOCK = Object.freeze({ key: SAVE_KEYS.runTime, version: 1, idleMs: 60000 });
 
-/** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げる（古い保存は使わない） */
-export const SAVE = Object.freeze({ key: "aistudio.roguelike.save", version: 16 });
+/** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げ、core/save.js の SAVE_STEPS に直し方を足す */
+export const SAVE = Object.freeze({ key: SAVE_KEYS.save, version: 16 });
 
 /** 能力アップ・ダウンの重ねがけ（GD 63 章）: 合わせた倍率の上限 max（攻撃・防御それぞれ）と下限 min、奮い立ちの上限 boostMax */
 export const BUFF_STACK = Object.freeze({ max: 2.5, min: 0.3, boostMax: 2 });

@@ -1,7 +1,7 @@
 // 途中セーブ。今回の実績は道しるべで巻き戻す state の外に置く。
 import { createStore } from "@kit/storage";
 import { tidyBag } from "../core/bag.js";
-import { isSavedGame, resumeChoices } from "../core/save.js";
+import { isSavedGame, migrateSavedGame, resumeChoices } from "../core/save.js";
 import { SAVE } from "../data/rules.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -12,7 +12,7 @@ import { SAVE } from "../data/rules.js";
  * @param {Pick<Storage, "getItem" | "setItem">} [storage] 既定は localStorage
  */
 export function createRunSave(enabled, storage) {
-  const store = createStore({ ...SAVE, storage, defaults: /** @type {RunSave | null} */ (null),
+  const store = createStore({ ...SAVE, storage, migrate: migrateSavedGame, defaults: /** @type {RunSave | null} */ (null),
     validate: /** @returns {v is RunSave | null} */ (/** @type {unknown} */ v) => v === null || isSavedGame(v),
   });
   return {

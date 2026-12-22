@@ -1,5 +1,6 @@
 // 効果音の合成パラメータ・設定の既定値・音の設定画面の文言（GD 14 章）。時間はミリ秒、周波数は Hz。
 // Tone: { wave, freq, freqEnd?, at?, duration, volume? }（@kit/sound）。ファミコン風に矩形波・三角波・ノイズだけを使う
+import { SAVE_KEYS } from "./save-keys.js";
 
 /** @typedef {import("@kit/sound").Tone} Tone */
 
@@ -102,7 +103,7 @@ export const MUSIC_FADE_MS = 700;
 
 /** 音の設定: 保存先のキー・形の版・既定値・音量の刻み */
 export const SOUND_SETTINGS = Object.freeze({
-  storeKey: "roguelike.sound",
+  storeKey: SAVE_KEYS.sound,
   version: 1,
   defaults: Object.freeze({ bgm: Object.freeze({ volume: 0.5, muted: false }), se: Object.freeze({ volume: 0.7, muted: false }), pauseOnBlur: true }),
   step: 0.1,

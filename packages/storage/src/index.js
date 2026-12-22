@@ -1,4 +1,5 @@
 // 例外を出さない、バージョン付きの保存（localStorage など）。読めないときはいつも既定値を返す。
+export { moveKeys } from "./move-keys.js";
 
 /**
  * 保存先（localStorage と同じ形の一部）。

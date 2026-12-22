@@ -1,8 +1,9 @@
-// 途中セーブ（GD 12.1）: 保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
+// 途中セーブ（GD 12.1）: 古い版を今の形に直し、保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { DUNGEONS } from "../data/dungeons.js";
 import { cleanHeroName } from "./hero-name.js";
 import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
 import { CLASS_RULES } from "../data/classes.js";
+import { SAVE } from "../data/rules.js";
 import { nextAllyPick } from "./ally-class.js";
 import { advanceLevel } from "./level-choice.js";
 import { isAllot } from "./allot.js";
@@ -65,12 +66,81 @@ export function resumeChoices(draft) {
 const int = (v) => Number.isInteger(v);
 /** @param {unknown} v @returns {v is Record<string, unknown>} */
 const obj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-/** @param {unknown} v @returns {boolean} 位置と HP・Lv・状態異常を持つ駒 */
-const unit = (v) => obj(v) && int(v.x) && int(v.y) && int(v.level) && typeof v.hp === "number" && v.hp > 0 && obj(v.ail);
-/** @param {unknown} v @returns {boolean} スキルを持つ駒 */
-const skilled = (v) => unit(v) && obj(v) && Array.isArray(v.skills) && v.skills.every((s) => obj(s) && typeof s.id === "string" && int(s.cd));
-/** @param {unknown} v @returns {boolean} */
+/** @typedef {Record<string, unknown>} Raw 検査中の値 */
+/** @param {unknown} v @param {(v: unknown) => boolean} check @returns {boolean} なくてもよい項目 */
+const optional = (v, check) => v === undefined || check(v);
+/** @param {unknown} v @returns {boolean} null か、オブジェクト */
+const objOrNull = (v) => v === null || obj(v);
+/** @param {unknown} v @param {(v: Raw) => boolean} check @returns {boolean} check を満たすオブジェクトだけの配列 */
+const list = (v, check) => Array.isArray(v) && v.every((o) => obj(o) && check(o));
+/** @param {unknown} v @returns {v is string[]} */
 const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
+/** @param {Raw} v @returns {boolean} マスの位置を持つ */
+const at = (v) => int(v.x) && int(v.y);
+/** @param {unknown} v @returns {v is Raw} 位置・HP・Lv・状態異常・スキルを持つ駒 */
+const unit = (v) => obj(v) && at(v) && int(v.level) && typeof v.hp === "number" && v.hp > 0 && obj(v.ail) && list(v.skills, (s) => typeof s.id === "string" && int(s.cd));
+/** @param {Raw} u @returns {boolean} モンスターと仲間に共通の、なくてもよい数 */
+const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int));
+
+/** 冒険の進み具合 @param {Raw} v @returns {boolean} */
+const isProgress = (v) => v.status === "playing"
+  && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id))
+  && [v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) && /** @type {number} */ (v.floor) >= 1
+  && optional(v.tankSwapTurn, int) && typeof v.recruitBonus === "number"
+  && optional(v.spawned, (s) => obj(s) && Object.values(s).every((n) => typeof n === "number" && n >= 0));
+
+/** 地図と、見たマス @param {Raw} v @returns {boolean} */
+function isMap({ map, seen }) {
+  if (!obj(map) || !int(map.width) || !int(map.height) || !Array.isArray(map.tiles) || !Array.isArray(map.rooms)) return false;
+  const size = map.width * map.height;
+  return size > 0 && map.tiles.length === size && Array.isArray(seen) && seen.length === size;
+}
+
+/** 階の景色とボスの部屋 @param {Raw} v @returns {boolean} */
+const isFloor = (v) => typeof v.theme === "string" && optional(v.look, int) && optional(v.pastThemes, strings)
+  && objOrNull(v.midRoom) && objOrNull(v.bossRoom) && typeof v.omen === "boolean" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
+
+/** 床に置かれたもの @param {Raw} v @returns {boolean} */
+const isPlaced = (v) => Array.isArray(v.items)
+  && list(v.candles, (c) => at(c) && typeof c.lit === "boolean")
+  && list(v.trail, at)
+  && optional(v.marks, (m) => list(m, (k) => at(k) && int(k.t) && typeof k.kind === "string"))
+  && optional(v.graves, (g) => list(g, (k) => at(k) && int(k.id) && typeof k.name === "string"))
+  && optional(v.waypoints, (w) => list(w, (k) => at(k) && typeof k.lit === "boolean" && optional(k.used, (u) => typeof u === "boolean")))
+  && optional(v.chests, (c) => list(c, at));
+
+/** 主人公 @param {Raw} v @returns {boolean} */
+function isPlayer({ player: p }) {
+  return unit(p) && typeof p.satiety === "number" && typeof p.exp === "number" && obj(p.equipment)
+    && optional(p.luckUp, int) && isAllot(p.allot, /** @type {number} */ (p.level))
+    && optional(p.name, (name) => typeof name === "string" && name !== "" && cleanHeroName(name) === name)
+    && optional(p.flow, (f) => obj(f) && typeof f.id === "string" && int(f.turn))
+    && optional(p.passives, (ids) => strings(ids) && ids.every((id) => Object.hasOwn(RETIRED_PASSIVES, id) || PASSIVES.some((q) => q.id === id)));
+}
+
+/** モンスター・仲間・倒れた仲間 @param {Raw} v @returns {boolean} */
+const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m))
+  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int))
+  && optional(v.fallen, objOrNull)
+  && optional(v.lost, (lost) => list(lost, (a) => int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills)));
+
+/** 答えを待っている選択 @param {Raw} v @returns {boolean} */
+const isPending = (v) => objOrNull(v.skillOffer) && objOrNull(v.offer)
+  && !(obj(v.allyPick) && v.allyPick.kind === "skill" && !strings(v.allyPick.options))
+  && optional(v.levelChoice, (c) => c === null || (obj(c) && Array.isArray(c.options) && Array.isArray(c.pending)))
+  && optional(v.classQueue, (q) => Boolean(v.allyPick) && list(q, (p) => p.kind === "class" && int(p.who)))
+  && optional(v.offerQueue, (q) => Boolean(v.offer) && list(q, (o) => typeof o.species === "string" && Array.isArray(o.skills) && obj(o.ivs)));
+
+/** 持ち物・効果・ログ @param {Raw} v @returns {boolean} */
+const isBelongings = (v) => strings(v.inventory) && optional(v.counts, (c) => Array.isArray(c) && c.every((n) => int(n) && n > 0))
+  && objOrNull(v.boost) && optional(v.charm, (c) => typeof c === "boolean")
+  && obj(v.retreat) && int(v.retreat.streak) && int(v.retreat.turns)
+  && strings(v.log) && Array.isArray(v.events);
+
+/** やり直しの地点。中にもう 1 つは持てない @param {Raw} v @returns {boolean} */
+const isCheckpoint = (v) => optional(v.checkpoint, (c) => c === null || (obj(c) && c.checkpoint === undefined && isSavedGame(c)));
+
+const CHECKS = Object.freeze([isProgress, isMap, isFloor, isPlaced, isPlayer, isUnits, isPending, isBelongings, isCheckpoint]);
 
 /**
  * 続きから遊べる state か（冒険中で、マップ・駒・持ち物などの形が正しい）。壊れた値・古い形の値は false。
@@ -78,43 +148,30 @@ const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string")
  * @returns {v is GameState}
  */
 export function isSavedGame(v) {
-  if (!obj(v) || v.status !== "playing") return false;
-  if (v.dungeon !== undefined && !DUNGEONS.some((d) => d.id === v.dungeon)) return false;
-  if (v.tankSwapTurn !== undefined && !int(v.tankSwapTurn)) return false;
-  if (obj(v.allyPick) && v.allyPick.kind === "skill" && !strings(v.allyPick.options)) return false;
-  if (![v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) || /** @type {number} */ (v.floor) < 1) return false;
-  const map = v.map;
-  if (!obj(map) || !int(map.width) || !int(map.height) || !Array.isArray(map.tiles) || !Array.isArray(map.rooms)) return false;
-  const size = map.width * map.height;
-  if (size <= 0 || map.tiles.length !== size || !Array.isArray(v.seen) || v.seen.length !== size) return false;
-  const p = v.player;
-  if (!skilled(p) || !obj(p) || typeof p.satiety !== "number" || typeof p.exp !== "number" || !obj(p.equipment)) return false;
-  if (!Array.isArray(v.monsters) || !v.monsters.every(skilled)) return false;
-  if (!Array.isArray(v.allies) || !v.allies.every((a) => skilled(a) && obj(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string")) return false;
-  if (!(v.midRoom === null || obj(v.midRoom)) || typeof v.omen !== "boolean" || typeof v.theme !== "string" || !(v.look === undefined || int(v.look)) || !(v.pastThemes === undefined || (Array.isArray(v.pastThemes) && v.pastThemes.every((t) => typeof t === "string"))) || !obj(v.retreat) || !int(v.retreat.streak) || !int(v.retreat.turns)) return false;
-  if (![...v.monsters, ...v.allies].every((u) => [u.fuse, u.stance, u.aim].every((n) => n === undefined || int(n)))) return false;
-  if (!(v.marks === undefined || (Array.isArray(v.marks) && v.marks.every((k) => obj(k) && int(k.x) && int(k.y) && int(k.t) && typeof k.kind === "string")))) return false;
-  if (![p, .../** @type {{ luckUp?: unknown }[]} */ (v.allies)].every((u) => u.luckUp === undefined || int(u.luckUp))) return false;
-  if (!(p.name === undefined || (typeof p.name === "string" && p.name !== "" && cleanHeroName(p.name) === p.name))) return false;
-  if (!isAllot(p.allot, /** @type {number} */ (p.level))) return false;
-  if (!(p.flow === undefined || (obj(p.flow) && typeof p.flow.id === "string" && int(p.flow.turn)))) return false;
-  if (!(p.passives === undefined || (strings(p.passives) && /** @type {string[]} */ (p.passives).every((id) => Object.hasOwn(RETIRED_PASSIVES, id) || PASSIVES.some((q) => q.id === id))))) return false;
-  if (!(v.levelChoice === undefined || v.levelChoice === null || (obj(v.levelChoice) && Array.isArray(v.levelChoice.options) && Array.isArray(v.levelChoice.pending)))) return false;
-  if (v.classQueue !== undefined && (!v.allyPick || !Array.isArray(v.classQueue) || !v.classQueue.every(p => obj(p) && p.kind === "class" && int(p.who)))) return false;
-  if (v.offerQueue !== undefined && (!v.offer || !Array.isArray(v.offerQueue) || !v.offerQueue.every(o => obj(o) && typeof o.species === "string" && Array.isArray(o.skills) && obj(o.ivs)))) return false;
-  if (!(v.skillOffer === null || obj(v.skillOffer))) return false;
-  if (!Array.isArray(v.candles) || !v.candles.every((c) => obj(c) && int(c.x) && int(c.y) && typeof c.lit === "boolean")) return false;
-  if (!(v.spawned === undefined || (obj(v.spawned) && Object.values(v.spawned).every((n) => typeof n === "number" && n >= 0)))) return false;
-  if (!(v.counts === undefined || (Array.isArray(v.counts) && v.counts.every((n) => int(n) && /** @type {number} */ (n) > 0)))) return false;
-  if (!Array.isArray(v.items) || !strings(v.inventory) || !strings(v.log) || !Array.isArray(v.events)) return false;
-  if (!(v.offer === null || obj(v.offer)) || !(v.bossRoom === null || obj(v.bossRoom)) || !(v.boost === null || obj(v.boost))) return false;
-  if (!(v.fallen === undefined || v.fallen === null || obj(v.fallen)) || !(v.charm === undefined || typeof v.charm === "boolean")) return false;
-  if (Array.isArray(v.allies) && v.allies.some((a) => obj(a) && a.fuse !== undefined && !int(a.fuse))) return false;
-  if (!(v.lost === undefined || (Array.isArray(v.lost) && v.lost.every((a) => obj(a) && int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills))))) return false;
-  if (!(v.graves === undefined || (Array.isArray(v.graves) && v.graves.every((g) => obj(g) && int(g.x) && int(g.y) && int(g.id) && typeof g.name === "string")))) return false;
-  if (!(v.waypoints === undefined || (Array.isArray(v.waypoints) && v.waypoints.every((w) => obj(w) && int(w.x) && int(w.y) && typeof w.lit === "boolean" && (w.used === undefined || typeof w.used === "boolean"))))) return false;
-  if (!(v.chests === undefined || (Array.isArray(v.chests) && v.chests.every((c) => obj(c) && int(c.x) && int(c.y))))) return false;
-  if (!(v.checkpoint === undefined || v.checkpoint === null || (obj(v.checkpoint) && v.checkpoint.checkpoint === undefined && isSavedGame(v.checkpoint)))) return false;
-  if (!Array.isArray(v.trail) || !v.trail.every((p) => obj(p) && int(p.x) && int(p.y))) return false;
-  return typeof v.recruitBonus === "number" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
+  return obj(v) && CHECKS.every((check) => check(v));
+}
+
+/**
+ * 途中セーブの直し方。キーは直す前の版で、値はその版の state を次の版の形にして返す（やり直しの地点には別に呼ばれる）。
+ * SAVE.version を上げたら、ここに 1 つ足す。直し方のない 15 以前は続きに使わない。
+ * @type {Readonly<Record<number, (state: Raw) => Raw>>}
+ */
+const SAVE_STEPS = Object.freeze({});
+
+/**
+ * 古い版の途中セーブを 1 版ずつ今の形に直す（@kit/storage の migrate に渡す）。直し方がなければ null（続きなし）。
+ * @param {unknown} data
+ * @param {number} from data の版
+ * @param {{ steps?: Readonly<Record<number, (state: Raw) => Raw>>, to?: number }} [options] テスト用
+ * @returns {unknown}
+ */
+export function migrateSavedGame(data, from, { steps = SAVE_STEPS, to = SAVE.version } = {}) {
+  let state = data;
+  for (let version = from; version < to; version++) {
+    const step = steps[version];
+    if (!step || !obj(state)) return null;
+    const { checkpoint, ...rest } = state;
+    state = { ...step(rest), ...(checkpoint === undefined ? {} : { checkpoint: obj(checkpoint) ? step(checkpoint) : checkpoint }) };
+  }
+  return state;
 }

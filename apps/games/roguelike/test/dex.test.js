@@ -8,6 +8,7 @@ import { monsterStats } from "../src/core/monster.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { LINEAGES } from "../src/data/lineages.js";
 import { DEX_STORE, DEX_DESC } from "../src/data/dex.js";
+import { SAVE } from "../src/data/rules.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -106,7 +107,7 @@ test("保存・読み込み: 別のキーにバージョン付きで保存し、
   const dex = updateDex(emptyDex(), s, s);
   assert.ok(store().save(dex));
   assert.deepEqual(store().load(), dex);
-  assert.notEqual(DEX_STORE.key, "aistudio.roguelike.save", "途中セーブとは別のキー");
+  assert.notEqual(DEX_STORE.key, SAVE.key, "途中セーブとは別のキー");
   mem.set(DEX_STORE.key, "{壊れた");
   assert.deepEqual(store().load(), emptyDex());
   mem.set(DEX_STORE.key, JSON.stringify({ v: DEX_STORE.version - 1, data: dex }));

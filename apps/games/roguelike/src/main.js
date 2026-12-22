@@ -1,22 +1,16 @@
 // roguelike の起動。シードを決め、入力（キー・タッチ）を reduce に、状態を描画につなぐ。
 // 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
 import { createKeyboard } from "@kit/input";
-import { createStore } from "@kit/storage";
 import { recordBossMate } from "./core/boss-recruit.js";
 import { reduce } from "./core/reduce.js";
 import { randomSeed, readStart } from "./start.js";
-import { isHighScoreList } from "./core/highscores.js";
-import { emptyDex, isDex, updateDex } from "./core/dex.js";
-import { DEX_STORE } from "./data/dex.js";
+import { updateDex } from "./core/dex.js";
 import { warpBlocked } from "./core/waypoints.js";
-import { HIGH_SCORES } from "./data/rules.js";
-import { createRunSave } from "./input/run-save.js";
-import { GUIDE_STORE } from "./data/guide.js";
+import { openSaves } from "./input/saves.js";
 import { FX } from "./data/fx.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
 import { bindOutsideClose, closesOutside } from "./input/outside.js";
-import { createTips } from "./input/tips.js";
 import { createGameSound } from "./ui/sound.js";
 import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
@@ -26,16 +20,15 @@ import { createControlSettingsStore, loadControlSettings } from "./ui/control-se
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
-import { guideStep, isGuideSeen } from "./input/guide.js";
-import { createHeroNameStore, createHeroLookStore, createTitle } from "./input/title.js";
+import { guideStep } from "./input/guide.js";
+import { createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
-import { adventureId, createExpeditionFlow, createExpeditionStore } from "./input/expeditions.js";
+import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
 import { bossesCleared } from "./core/expeditions.js";
 import { reorderAllies } from "./core/ally-order.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
-import { createAchievements, createAchievementStore } from "./input/achievements.js";
-import { createRunClock } from "./input/run-clock.js";
+import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
@@ -52,37 +45,26 @@ function getRoot() {
   if (!root) throw new Error("#app not found");
   return root;
 }
-const scores = createStore({
-  key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList,
-});
 /** シードと開発用の ?debug。debug のときはハイスコアにも図鑑にも記録せず、途中セーブも使わない */
 const start = readStart(location.search);
 const newGame = start.newGame;
 
-/** 図鑑（GD 31 章）: 冒険とは別のキー。開発用の ?debug では読むだけで保存しない */
-const dexStore = createStore({ key: DEX_STORE.key, version: DEX_STORE.version, defaults: emptyDex(), validate: isDex });
-
-const useSave = !start.debug && !start.hasSeed;
-const saves = createRunSave(useSave);
-const { saved, runIds } = saves.load();
-/** ダンジョン時間（GD 56 章）: 冒険中の操作のたびに進める */
-const clock = createRunClock({ persist: useSave });
+/** 保存先。旧キーからの引っ越しもここで済むので、ほかの保存を読む前に開く。図鑑は開発用の ?debug では読むだけで保存しない */
+const stores = openSaves({ useRun: !start.debug && !start.hasSeed });
+const { scores, clock, tip, dex: dexStore, guide: guideStore, expeditions: expeditionStore } = stores;
+const { saved, runIds } = stores.run.load();
+// ダンジョン時間（GD 56 章）は冒険中の操作のたびに進める
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
 
-/** 遊び方を見たか（GD 49 章） */
-const guideStore = createStore({ key: GUIDE_STORE.key, version: GUIDE_STORE.version, defaults: { seen: false }, validate: isGuideSeen });
-
-const tip = createTips();
 const controlStore = createControlSettingsStore();
 const settings = loadControlSettings(controlStore);
 const root = getRoot();
 const phone = matchMedia(PHONE_QUERY).matches;
 let state = saved ?? newGame(start.firstSeed());
-const expeditionStore = createExpeditionStore();
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: createAchievementStore(), records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds, onEarned: (ids) => cheer.show(ids) });
+const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, runIds, onEarned: (ids) => cheer.show(ids) });
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
-const saveRun = (run) => saves.save(run, achievements.earned());
+const saveRun = (run) => stores.run.save(run, achievements.earned());
 state = achievements.equip(state);
 const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
@@ -137,7 +119,7 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: createHeroNameStore(), looks: createHeroLookStore(), state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
+  view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
     achievements.begin(resumed);

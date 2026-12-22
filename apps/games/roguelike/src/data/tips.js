@@ -1,6 +1,7 @@
 // 1 階の操作ヒント（GD 29 章）。同じブラウザで各項目を一度だけ案内する。
+import { SAVE_KEYS } from "./save-keys.js";
 export const TIP_RULES = Object.freeze({
-  key: "aistudio.roguelike.tips", version: 1, floor: 1, turns: 3,
+  key: SAVE_KEYS.tips, version: 1, floor: 1, turns: 3,
   setting: "1階の操作ヒント", label: "ヒント",
 });
 

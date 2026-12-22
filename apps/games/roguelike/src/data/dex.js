@@ -1,4 +1,5 @@
 // 図鑑（GD 31 章）: 保存の設定、画面の文言、種族の説明文。種族を足したら DEX_DESC に 1 行足す（なければ「説明はまだない」と出る）。
+import { SAVE_KEYS } from "./save-keys.js";
 import { LORD_DESC } from "./lords.js";
 import { NEWCOMER2_DESC } from "./newcomers2.js";
 import { NEWCOMER3_DESC } from "./newcomers3.js";
@@ -6,7 +7,7 @@ import { NEWCOMER4_DESC } from "./newcomers4.js";
 import { BOSS_UNLOCK_DESC } from "./boss-unlock.js";
 
 /** 図鑑の保存先のキーとデータの形の版（冒険の途中セーブとは別。倒れても消えない） */
-export const DEX_STORE = Object.freeze({ key: "aistudio.roguelike.dex", version: 1 });
+export const DEX_STORE = Object.freeze({ key: SAVE_KEYS.dex, version: 1 });
 
 /** 種族 id → 説明文 @type {Readonly<Record<string, string>>} */
 export const DEX_DESC = Object.freeze({

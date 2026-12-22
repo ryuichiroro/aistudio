@@ -5,6 +5,10 @@
   - `store.save(value): boolean` … 保存できたら true。できなければ false（例外は出さない）
   - `migrate(data, from)` … 前のバージョン from の値を今の形に直して返す（そのあと `validate`）。新しいバージョンの値には使わない
   - `storage` の既定は `globalThis.localStorage`。テストでは `getItem`/`setItem` を持つ物を渡す
+- `moveKeys({ keys, doneKey, storage? }): StorageLike` … 保存キーの名前を変えたとき、旧キーの値を新キーへ 1 回だけ写す。`keys` は `{ 新キー: 旧キー }`
+  - どの保存を読むよりも前に呼び、返った保存先を `createStore` の `storage` に渡す
+  - 旧キーは消さず、新キーに値があれば上書きしない。済んだら `doneKey` に印を付け、二度と写さない
+  - 失敗したら写した分を片付け、その回は旧キーを読み書きする保存先を返す（次の起動でやり直す）。例外は出さない
 
 ## 例
 ```js

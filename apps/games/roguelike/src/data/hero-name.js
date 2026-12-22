@@ -1,7 +1,8 @@
 // 主人公の名前（GD 58 章）: 保存先、長さ、名前を決める画面の文言。
+import { SAVE_KEYS } from "./save-keys.js";
 
 /** 決めた名前の保存先と、名前の最大の文字数 */
-export const HERO_NAME = Object.freeze({ key: "aistudio.roguelike.hero-name", version: 1, max: 8 });
+export const HERO_NAME = Object.freeze({ key: SAVE_KEYS.heroName, version: 1, max: 8 });
 
 export const NAME_TEXT = Object.freeze({
   title: "主人公の名前と見た目",

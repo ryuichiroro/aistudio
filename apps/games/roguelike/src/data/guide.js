@@ -1,10 +1,11 @@
 // 遊び方の画面（GD 49 章）の文言。章を足すときは GUIDE_PAGES に 1 件足す。{…} はキーの案内（GD 37.1）。
+import { SAVE_KEYS } from "./save-keys.js";
 import { EAT_ALLY, FLOORS, RECRUIT } from "./rules.js";
 import { FUSE } from "./fuse.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /** 見たかどうかの保存先（初回だけ自動で開く） */
-export const GUIDE_STORE = Object.freeze({ key: "aistudio.roguelike.guide", version: 1 });
+export const GUIDE_STORE = Object.freeze({ key: SAVE_KEYS.guide, version: 1 });
 
 /** @typedef {{ title: string, items: readonly (readonly [string, string])[] }} GuidePage 章の題と、見出しと説明の組。最後の章（操作）だけは items が空で、操作の一覧を出す */
 

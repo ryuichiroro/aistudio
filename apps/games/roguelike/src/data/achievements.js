@@ -1,4 +1,5 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+import { SAVE_KEYS } from "./save-keys.js";
 import { COLOR } from "@kit/styles";
 import { LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
@@ -161,4 +162,4 @@ export const ACHIEVEMENT_CHEER = Object.freeze({
 });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
-export const ACHIEVEMENT_STORE = Object.freeze({ key: "aistudio.roguelike.achievements", version: 2 });
+export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });
