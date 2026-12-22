@@ -28,7 +28,7 @@ import { recordsOf } from "./core/achievements.js";
 import { bossesCleared } from "./core/expeditions.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { bossBar } from "./ui/foe-hp.js";
-import { omenShown } from "./ui/achievement-queue.js";
+import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -79,7 +79,7 @@ const view = {
 };
 const screen = createRenderer(root, {
   onSelect: select,
-  onBoardClick: (cell, left, top) => clicks.board(cell, left, top),
+  onBoardClick: (cell, left, top) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top); },
   onAttack(id) {
     screen.menu.close();
     dispatch({ type: "attack", id });
@@ -145,13 +145,14 @@ const settingRows = createSettingRows((change) => { Object.assign(settings, chan
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, ended: () => state.status !== "playing", play: () => sound.play("achievement") }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || !!view.levelUp || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement") }); // 実績達成のお知らせ（GD 197 章）
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeCheer: () => cheer.close() });
 /** @param {import("./data/sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
+  view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
   view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack, settings.itemStep === "auto");
   screen.draw(state, view);
   sound.update(state, view.started, view.soundOpen && !view.naming);

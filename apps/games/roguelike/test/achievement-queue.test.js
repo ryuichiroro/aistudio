@@ -1,7 +1,7 @@
 // 達成バナー（GD 197 章）: 順番・待つ条件・残り時間と、起動時の達成では出ないこと。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_CHEER, addCheers, closeCheer, omenShown, stepCheers } from "../src/ui/achievement-queue.js";
+import { NO_CHEER, addCheers, cheerFirst, cheerPending, closeCheer, omenShown, stepCheers } from "../src/ui/achievement-queue.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { cheerRow } from "../src/ui/achievements.js";
 import { ACHIEVEMENTS, ACHIEVEMENT_CHEER } from "../src/data/achievements.js";
@@ -69,6 +69,21 @@ test("バナーの順番待ちはゲームの state に触れず、同じ操作�
   assert.ok(s.active);
   assert.deepEqual(reduce(start, { type: "move", dir: "e" }), plain);
   assert.equal(JSON.stringify(start), before);
+});
+
+test("クラスの解放: バナーが残っている間だけ選択を待たせる。ふつうのクラス選びやスキルの選択は待たせない", () => {
+  const s = fromAscii(["######", "#@M..#", "######"]);
+  const at = (/** @type {any} */ allyPick) => ({ ...s, allyPick });
+  const unlock = at({ who: s.allies[0].id, kind: "class", unlock: true });
+  let cheers = addCheers(NO_CHEER, ["firstRecruit", "fullParty"]);
+  assert.equal(cheerFirst(unlock, cheerPending(cheers)), true);
+  cheers = closeCheer(run(cheers, 100).s);
+  assert.equal(cheerFirst(unlock, cheerPending(cheers)), true, "次の 1 件が残っている");
+  cheers = closeCheer(run(cheers, 100).s);
+  assert.equal(cheerFirst(unlock, cheerPending(cheers)), false);
+  assert.equal(cheerFirst(at({ who: s.allies[0].id, kind: "class" }), true), false);
+  assert.equal(cheerFirst(at({ who: s.allies[0].id, kind: "skill", options: [] }), true), false);
+  assert.equal(cheerFirst({ ...unlock, status: "dead" }, true), false);
 });
 
 test("敵の予告が出ている間は待つ", () => {

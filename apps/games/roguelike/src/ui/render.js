@@ -256,7 +256,7 @@ export function createRenderer(root, handlers) {
       offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
-      learn.update(state, front !== "learn" && front !== "allyPick");
+      learn.update(state, view.cheerFirst || (front !== "learn" && front !== "allyPick"));
       choice.update(state, front !== "choose");
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);

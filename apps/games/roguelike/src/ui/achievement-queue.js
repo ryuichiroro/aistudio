@@ -1,4 +1,5 @@
 // 達成バナーの順番と残り時間（GD 197 章）。DOM を使わない純粋な計算で、ゲームの state は変えない。
+import { currentChoice } from "../core/choices.js";
 import { riseCells } from "../core/midboss-burrow.js";
 
 /**
@@ -39,6 +40,17 @@ export function stepCheers(s, { blocked, ended }, passed, showMs) {
 /** 出している 1 件を閉じる（次は stepCheers が出す） @param {Readonly<CheerState>} s @returns {CheerState} */
 export function closeCheer(s) {
   return { queue: s.queue, active: null };
+}
+
+/** 出しているか、待っているバナーがあるか @param {Readonly<CheerState>} s @returns {boolean} */
+export const cheerPending = (s) => s.active !== null || s.queue.length > 0;
+
+/**
+ * クラスを解放した直後の選択を、達成のバナーが終わるまで待たせるか（GD 220 章）。
+ * @param {import("../core/reduce.js").GameState} state @param {boolean} pending バナーが残っているか @returns {boolean}
+ */
+export function cheerFirst(state, pending) {
+  return pending && state.status === "playing" && currentChoice(state) === "allyPick" && state.allyPick?.kind === "class" && state.allyPick.unlock === true;
 }
 
 /** 赤く光る予告（溜め・地中からの飛び出し）が出ている敵がいるか。バナーで隠さないために待つ @param {import("../core/reduce.js").GameState} state @returns {boolean} */

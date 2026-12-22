@@ -144,8 +144,9 @@ export function pickRows(state, pick, onPick, tooltip) {
   }
   grid.append(...options);
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
+  const about = pick.kind === "class" ? [line(CLASS_TEXT.about, THEME.muted)] : [];
   const step = unlockStep(state);
-  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...now, line(CLASS_TEXT.hint, THEME.muted), grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
+  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...about, ...now, line(CLASS_TEXT.hint, THEME.muted), grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
   if (pick.kind === "skill") {
     const skip = card(CLASS_TEXT.skip, [], "button");
     skip.dataset.choiceSound = "cancel";

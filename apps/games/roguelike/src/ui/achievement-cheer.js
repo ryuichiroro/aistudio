@@ -2,7 +2,7 @@
 import { ACHIEVEMENT_CHEER as C, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { belowBossBar } from "../data/board-view.js";
 import { THEME } from "../data/view.js";
-import { NO_CHEER, addCheers, closeCheer, stepCheers } from "./achievement-queue.js";
+import { NO_CHEER, addCheers, cheerPending, closeCheer, stepCheers } from "./achievement-queue.js";
 import { cheerRow } from "./achievements.js";
 
 /** 開いている間はバナーを出さない窓（data-dialog の窓・盤面のメニュー・全体マップ） */
@@ -14,11 +14,14 @@ const WINDOWS = "[data-dialog], [data-menu], [data-map=full]";
  * @param {HTMLElement} board 盤面の枠。窓より奥に出るよう、この中に置く
  * @param {object} options
  * @param {() => boolean} options.busy 演出・敵の予告・大ボスとの戦いの途中か（終わるまで待つ）
+ * @param {() => boolean} options.first 次の選択がこのバナーを待っているか（true の間は busy と窓では待たず、held だけで待つ）
+ * @param {() => boolean} options.held first のときに待つもの
+ * @param {() => void} options.onDone 全部出し終わった・閉じ終わった
  * @param {() => boolean} options.ended 冒険が終わったか（残りは「今回獲得した実績」に任せる）
  * @param {() => void} options.play 達成の効果音を鳴らす
- * @returns {{ show: (ids: readonly string[]) => void, drop: () => void }} show は新しく達成した id を渡す。drop は残りを捨てる
+ * @returns {{ show: (ids: readonly string[]) => void, drop: () => void, pending: () => boolean, close: () => void }} show は新しく達成した id を渡す。drop は残りを捨てる。pending は残りがあるか。close は出している 1 件を閉じる
  */
-export function createAchievementCheer(root, board, { busy, ended, play }) {
+export function createAchievementCheer(root, board, { busy, first, held, onDone, ended, play }) {
   const element = document.createElement("div");
   element.dataset.cheer = "achievement";
   element.setAttribute("role", "status");
@@ -38,17 +41,25 @@ export function createAchievementCheer(root, board, { busy, ended, play }) {
     cheers = next;
     if (changed) {
       const row = id === undefined ? null : cheerRow(id);
-      element.replaceChildren(...(row ? [cheerCard(row, () => { set(closeCheer(cheers)); })] : []));
+      element.replaceChildren(...(row ? [cheerCard(row, close)] : []));
       if (row) play();
     }
     if (!cheers.active && cheers.queue.length === 0) { clearInterval(timer); timer = undefined; }
   };
+  /** set のあと、これで全部終わったなら知らせる @param {import("./achievement-queue.js").CheerState} next */
+  const advance = (next) => {
+    const before = cheerPending(cheers);
+    set(next);
+    if (before && !cheerPending(cheers)) onDone();
+  };
+  const close = () => { if (cheers.active) advance(closeCheer(cheers)); };
   const tick = () => {
     const now = performance.now();
-    const blocked = busy() || windowOpen();
+    const blocked = first() ? held() : busy() || windowOpen();
     element.style.visibility = blocked ? "hidden" : "visible";
-    set(stepCheers(cheers, { blocked, ended: ended() }, now - at, C.showMs));
+    const passed = now - at;
     at = now;
+    advance(stepCheers(cheers, { blocked, ended: ended() }, passed, C.showMs));
   };
   return {
     show(ids) {
@@ -58,6 +69,8 @@ export function createAchievementCheer(root, board, { busy, ended, play }) {
       timer = setInterval(tick, C.pollMs);
     },
     drop: () => set(NO_CHEER),
+    pending: () => cheerPending(cheers),
+    close,
   };
 }
 

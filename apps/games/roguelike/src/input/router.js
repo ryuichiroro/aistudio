@@ -26,6 +26,7 @@ import { guideStep } from "./guide.js";
  * @property {import("../ui/selection-sound.js").Select} select 選択操作の結果を描画側へ伝える
  * @property {() => void} closeMenus 盤面のメニューを閉じる
  * @property {(index: number) => void} warp 道しるべへ飛ぶ
+ * @property {() => void} closeCheer 出ている達成のバナーを閉じる
  * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
  */
 
@@ -81,6 +82,10 @@ export function createInputRouter(ctx) {
     if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
       if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
       else if (input.type === "slot") warp(input.index);
+      return;
+    }
+    if (view.cheerFirst) { // クラスの選択の前に出ている達成のバナー: 決定か閉じるで先へ（GD 220 章）
+      if (input.type === "confirm" || input.type === "close") ctx.closeCheer();
       return;
     }
     if (view.aiming !== null) { // 投げる向きの選択中: 移動の入力が向き、閉じるでやめる（ターンを使わない）
