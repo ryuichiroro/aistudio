@@ -1,6 +1,8 @@
 {
   "name": "aistudio",
+  "version": "0.9.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "workspaces": [
     "packages/*",

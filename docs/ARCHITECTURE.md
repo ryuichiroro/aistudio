@@ -290,3 +290,4 @@
 - 2026-12-22 workspace: LINT1 で npm run check に src の JS の行数（300 行まで）を足した。例外は `src/data/sprites/` だけ — 絵の行数は絵の高さで決まり、分けると 1 枚の絵が散らばる。
 - 2026-12-22 roguelike: 大きな型定義は型だけのファイル（core/game-state.js・core/monster-type.js・ui/fx-types.js・ui/render-types.js）に分け、元のファイルから引けるままにする — 実行時に読み込まれないので、公開時のファイルが増えない。main.js の入力の振り分けは input/router.js に移した。
 - 2026-12-22 roguelike: DOC1 で GD の頭に索引を置き、章の並びと番号は変えない — コードと文書の「GD ○○ 章」がそのまま使える。索引の章・ファイルと文書のリンクは test/docs.test.js で見る。
+- 2026-12-22 workspace: REL1 で画面のバージョンは data の定数にし、package.json との一致をテストで見る — package.json は公開しないので、画面から読めない。LICENSE は公開用ビルドにも入れる。

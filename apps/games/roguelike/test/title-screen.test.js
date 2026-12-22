@@ -75,8 +75,8 @@ test("続きがなければカーソルは続きからを上下とも飛ばし�
   assert.equal(titleMenuChoice(0, 1, true), 1);
   assert.equal(titleMenuChoice(2, -1, true), 1);
   assert.equal(titleMenuChoice(1, 0, true), 1);
-  assert.equal(titleMenuChoice(0, -1, false), 7);
-  assert.equal(titleMenuChoice(7, 1, false), 0);
+  assert.equal(titleMenuChoice(0, -1, false), 8);
+  assert.equal(titleMenuChoice(8, 1, false), 0);
 });
 
 test("演出OFFでは全員が静止する。軽量では歩きながら光が一定", () => {

@@ -1,0 +1,29 @@
+Copyright (c) 2026 りゅう. All rights reserved.
+
+このリポジトリのプログラム、文章、絵、音楽、データなど（以下「本作品」）の権利は、
+りゅうが保有します。事前の書面による許可なく、本作品の全部または一部を利用、複製、
+改変、公開、配布、再配布、販売することを禁じます。
+ソースコードを閲覧できる状態にしていることは、これらの利用を許可するものではありません。
+
+No part of this work may be used, copied, modified, published, distributed,
+redistributed or sold without prior written permission from the copyright holder.
+
+------------------------------------------------------------
+他者の素材 / Third-party materials
+------------------------------------------------------------
+
+フォントなど他者が権利を持つ素材には、上の条件ではなく、それぞれの元のライセンスが
+適用されます。
+
+Third-party materials are not covered by the terms above. They remain under their
+original licenses.
+
+- M PLUS Rounded 1c（ロゴに使う文字だけを抜き出したもの / subset）
+  Copyright 2016 The Rounded M+ Project Authors.
+  SIL Open Font License, Version 1.1
+  apps/games/roguelike/fonts/OFL-MPlusRounded1c.txt
+
+- DotGothic16（ロゴに使う文字だけを抜き出したもの / subset）
+  Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)
+  SIL Open Font License, Version 1.1
+  apps/games/roguelike/fonts/OFL-DotGothic16.txt

@@ -1,5 +1,6 @@
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { CHANGELOG_TEXT } from "../data/changelog.js";
+import { CREDITS_TEXT } from "../data/credits.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { GUIDE_TEXT } from "../data/guide.js";
@@ -17,13 +18,16 @@ import { createTitleStage } from "./title-stage.js";
 const labels = [
   TITLE_TEXT.start, TITLE_TEXT.resume, EXPEDITION_TEXT.openStock, ACHIEVEMENT_TEXT.title,
   TEXT.settingsTitle, GUIDE_TEXT.open, DEX_TEXT.open, EXPEDITION_TEXT.openRecords,
+  CREDITS_TEXT.title,
 ];
+/** 最後のクレジットだけは、メニューの枠ではなく画面の下に小さく置く */
+const menuCount = labels.length - 1;
 const resumeSlot = 1;
 const compactTitleQuery = "(max-width: 720px) and (orientation: portrait), (max-width: 520px)";
 
 /** ボタンを1列または2列に置き、画面の高さに合わせて行と余白を縮める。 @param {number} height @param {boolean} compact */
 export function titleMenuLayout(height, compact) {
-  const rows = compact ? 1 + Math.ceil((labels.length - 1) / 2) : labels.length;
+  const rows = compact ? 1 + Math.ceil((menuCount - 1) / 2) : menuCount;
   const budget = Math.min(compact ? 355 : 650, Math.floor(height * (compact ? 0.52 : 0.71)));
   const padding = Math.min(12, Math.floor(height * 0.017));
   const gap = Math.min(8, Math.floor(height * 0.011));
@@ -107,6 +111,7 @@ export function createTitleScreen(handlers) {
   const actions = [
     handlers.onNewGame, handlers.onContinue, () => handlers.onExpedition("stock"), () => handlers.onExpedition("achievements"),
     handlers.onSettings, handlers.onOpenGuide, handlers.onOpenDex, () => handlers.onExpedition("history"),
+    () => handlers.onExpedition("credits"),
   ];
   const saveDetails = document.createElement("small");
   const buttons = labels.map((label, i) => {
@@ -124,8 +129,13 @@ export function createTitleScreen(handlers) {
     });
     return button;
   });
-  menu.append(...buttons);
-  content.append(brand, lane, menu, updates);
+  menu.append(...buttons.slice(0, menuCount));
+  const footer = document.createElement("div");
+  footer.className = "title-footer";
+  const version = document.createElement("small");
+  version.textContent = CREDITS_TEXT.version;
+  footer.append(version, ...buttons.slice(menuCount));
+  content.append(brand, lane, menu, updates, footer);
   scroll.append(content);
   element.append(stage.canvas, scroll);
   element.addEventListener("click", (event) => event.stopPropagation());

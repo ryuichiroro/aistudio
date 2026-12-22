@@ -37,7 +37,7 @@ class TestNode {
   focus() {}
 }
 
-test("タイトルから開く7画面は、すべて同じ大きな窓の中に置く", () => {
+test("タイトルから開く8画面は、すべて同じ大きな窓の中に置く", () => {
   const doc = /** @type {Document} */ (/** @type {unknown} */ ({
     createElement: () => new TestNode(), createComment: () => new TestNode(), activeElement: null,
   }));
@@ -60,6 +60,7 @@ test("タイトルから開く7画面は、すべて同じ大きな窓の中に�
     ["help", { ...normal, help: 0 }, false],
     ["dex", { ...normal, dexOpen: true }, false],
     ["expeditions", normal, true], // 記録
+    ["expeditions", normal, true], // クレジット
   ]);
   for (const [expected, view, expedition] of screens) {
     const selected = titleWindowPane(view, expedition);

@@ -14,7 +14,7 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 /** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
-/** @typedef {"history" | "stock" | "achievements" | "register"} OpenPanel */
+/** @typedef {"history" | "stock" | "achievements" | "credits" | "register"} OpenPanel */
 /** @typedef {{ kind: OpenPanel | "departure" | "dungeon" } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */

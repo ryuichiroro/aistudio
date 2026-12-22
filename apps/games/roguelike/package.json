@@ -1,6 +1,8 @@
 {
   "name": "roguelike",
+  "version": "0.9.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "displayName": "ダンジョンパレード",
   "description": "仲間モンスターと連携して挑む、ターン制ローグライク",

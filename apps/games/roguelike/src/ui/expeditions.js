@@ -1,10 +1,11 @@
-// 記録・ストック・実績・ダンジョン選びを重ねる画面。選択の結果は input/expeditions.js に渡す。
+// 記録・ストック・実績・クレジット・ダンジョン選びを重ねる画面。選択の結果は input/expeditions.js に渡す。
 import { withBossMate } from "../core/boss-recruit.js";
 import { allyOrderStatus } from "../core/ally-order.js";
 import { stockAlly, stockRegistration } from "../core/expeditions.js";
 import { withMastery } from "../core/effective.js";
 import { monsterName } from "../core/monster.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
+import { CREDITS_TEXT } from "../data/credits.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
@@ -14,6 +15,7 @@ import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
 import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
 import { createAllyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { creditList } from "./credits.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
 import { createMonsterCard } from "./monster-card.js";
@@ -110,6 +112,8 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
       const back = closeButton();
       if (panel.kind === "history") {
         show(T.openRecords, recordList(highScores, data.clears, dex), [back]);
+      } else if (panel.kind === "credits") {
+        show(CREDITS_TEXT.title, creditList(), [back]);
       } else if (panel.kind === "achievements") {
         const top = before === "achievements" ? dialog.scrollTop : 0; // 切り替えたときは、見ていた位置と押したボタンのまま
         const pressed = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.perk : undefined;

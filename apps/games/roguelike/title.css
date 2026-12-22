@@ -178,6 +178,36 @@
   cursor: pointer;
 }
 
+/* バージョンとクレジット。調整ログの見出しと同じ行の右端に置く */
+.title-footer {
+  grid-area: log;
+  align-self: start;
+  justify-self: end;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font: 500 0.83rem/1.4 system-ui, sans-serif;
+}
+
+.title-footer small { font-size: inherit; }
+
+.title-footer button {
+  /* 行の高さは変えずに、指で押せる広さを取る */
+  margin: -14px -8px;
+  padding: 14px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--title-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.title-footer button:hover,
+.title-footer button[data-current] { color: var(--title-link); }
+.title-footer button:focus-visible { outline: 2px solid var(--title-link); outline-offset: -8px; }
+
 .title-updates [data-changelog] { max-width: 100%; }
 
 .title-window-backdrop {
