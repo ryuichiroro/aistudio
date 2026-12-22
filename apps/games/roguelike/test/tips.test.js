@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTips } from "../src/input/tips.js";
-import { ATTACK_BUMP_TIP, TIP_RULES, TIPS } from "../src/data/tips.js";
+import { ATTACK_BUMP_TIP, PC_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
+import { plainText } from "../src/ui/key-text.js";
 import { fromAscii } from "./helpers.js";
 
 function memory() {
@@ -13,7 +14,7 @@ function memory() {
   };
 }
 const playing = () => /** @type {import("../src/ui/render.js").ViewState} */ ({
-  started: true, help: null, aiming: null, skillAim: null, equipPick: null,
+  started: true, help: null, aiming: null, skillAim: null, equipPick: null, phone: true,
 });
 const start = () => fromAscii(["#####", "#@..#", "#####"]);
 
@@ -90,7 +91,7 @@ test("攻撃と角の説明は、出ている案内を待たずに 1 回だけ�
   assert.equal(tip(s, v, true), TIPS.move);
   s.monsters[0].x = 2;
   assert.equal(tip(s, v, true), TIPS.attack);
-  assert.equal(tip(s, v, true, true), ATTACK_BUMP_TIP);
+  assert.equal(tip(s, v, true, true), ATTACK_BUMP_TIP.touch);
   s.turn += TIP_RULES.turns;
   clock += TIP_RULES.readMs;
   assert.equal(tip(s, v, true), null);
@@ -101,4 +102,30 @@ test("攻撃と角の説明は、出ている案内を待たずに 1 回だけ�
   c.turn += TIP_RULES.turns;
   clock += TIP_RULES.readMs;
   assert.equal(tip(c, v, true), null);
+});
+
+test("PC ではおすすめの操作が、指で操作する端末では今のヒントが、初回だけ出る。指で操作する端末にはキーを書かない", () => {
+  for (const phone of [false, true]) {
+    const storage = memory();
+    let clock = 0;
+    const tip = createTips(storage, () => clock);
+    const s = start(), v = { ...playing(), phone };
+    assert.equal(tip(s, v, true), phone ? TIPS.move : PC_TIPS.move);
+    s.turn += TIP_RULES.turns;
+    clock += TIP_RULES.readMs;
+    assert.equal(tip(s, v, true), null);
+    assert.equal(createTips(storage)(s, v, true), null, "開き直しても出ない");
+  }
+  for (const text of [...Object.values(TIPS), ATTACK_BUMP_TIP.touch]) assert.doesNotMatch(plainText(text, false).replaceAll("HP", ""), /[A-Z]|スペース|キー/, text);
+  assert.doesNotMatch(PC_TIPS.move, /[{}]/, "「キーの表示」が OFF でも読める");
+});
+
+test("PC のヒントは、おすすめの操作と攻撃・スキルの説明で同じ文を繰り返さず、「押す」と「クリック」を混ぜない", () => {
+  const lines = [...Object.values(PC_TIPS), ATTACK_BUMP_TIP.pc].map((t) => plainText(t, true));
+  const sentences = lines.flatMap((t) => t.split("。").filter(Boolean));
+  assert.equal(new Set(sentences).size, sentences.length);
+  for (const t of lines) assert.ok(!t.includes("押"), t);
+  const s = fromAscii(["#####", "#@m.#", "#####"]);
+  assert.equal(createTips(memory())(s, { ...playing(), phone: false }, true), PC_TIPS.attack);
+  assert.equal(createTips(memory())(s, { ...playing(), phone: false }, true, true), ATTACK_BUMP_TIP.pc);
 });

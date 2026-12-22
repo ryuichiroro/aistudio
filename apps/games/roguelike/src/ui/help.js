@@ -2,7 +2,7 @@
 import { createButton, setCurrent, setDisabled } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
-import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP } from "../data/guide.js";
+import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP, RECOMMENDED_HELP } from "../data/guide.js";
 import { setKeyText } from "./key-text.js";
 
 /**
@@ -50,7 +50,7 @@ export function createHelp(handlers) {
       if (open === null) return;
       page = open;
       const { items } = GUIDE_PAGES[page];
-      body.replaceChildren(...(items.length > 0 ? items.map(([name, text]) => entry(name, text)) : [listing(CONTROLS_HELP), ...(phone ? [] : [listing(KEYS_HELP)])]));
+      body.replaceChildren(...(items.length > 0 ? items.map(([name, text]) => entry(name, text)) : [...(phone ? [] : [listing(RECOMMENDED_HELP), listing(KEYS_HELP)]), listing(CONTROLS_HELP)]));
       body.scrollTop = 0;
       tabButtons.forEach((b, i) => setCurrent(b, i === page));
       setDisabled(prev, page <= 0);
