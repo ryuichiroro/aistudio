@@ -37,7 +37,7 @@ test("重なり順の数字を src/ui と title.css に直書きしない", () =
 const BEFORE = {
   "aim.js": [1], "allies.js": [1], "foot.js": [1], "map-view.js": [1, 1], "menu.js": [1], "overlay.js": [1], "stairs.js": [1],
   "learn.js": [2], "level-choice.js": [2], "level-up.js": [2], "pause.js": [2], "popup.js": [2], "screens.js": [2],
-  "dex.js": [3], "help.js": [3], "sound-panel.js": [3], "expeditions.js": [4], "name-entry.js": [4], "achievement-cheer.js": [5],
+  "dex.js": [3], "help.js": [3], "sound-panel.js": [3], "expeditions.js": [4], "name-entry.js": [4],
   "music-page.css": [1], "../../title.css": [6, 2],
 };
 

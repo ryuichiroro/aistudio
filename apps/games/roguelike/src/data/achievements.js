@@ -1,6 +1,5 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { SAVE_KEYS } from "./save-keys.js";
-import { COLOR } from "@kit/styles";
 import { LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
@@ -19,7 +18,6 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
  * @property {string} [heroTitle] 主人公の名前に付く称号（達成したもののうち定義順で最後の称号を表示）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る）
- * @property {false} [cheer] false なら達成時はログだけに出し、盤面にお祝いを重ねない
  * @property {string} log 達成したときのログ
  */
 
@@ -58,23 +56,23 @@ export const ALLY_ORDER_TEXT = Object.freeze({
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
-    id: "firstRecruit", name: "はじめての仲間", note: "冒険で最初の仲間を迎えた証。", condition: "冒険中にモンスターを1体仲間にする", when: "recruited", heroTitle: "見習いテイマー", cheer: false,
+    id: "firstRecruit", name: "はじめての仲間", note: "冒険で最初の仲間を迎えた証。", condition: "冒険中にモンスターを1体仲間にする", when: "recruited", heroTitle: "見習いテイマー",
     log: "実績『はじめての仲間』を達成！ 称号『見習いテイマー』を獲得した",
   }),
   Object.freeze({
-    id: "firstGuard", name: "封印を解く者", note: "中ボスを倒して、1階の階段の封印を解いた証。", condition: "1階の中ボスを倒す", when: "firstGuard", heroTitle: "封印を解く者", cheer: false,
+    id: "firstGuard", name: "封印を解く者", note: "中ボスを倒して、1階の階段の封印を解いた証。", condition: "1階の中ボスを倒す", when: "firstGuard", heroTitle: "封印を解く者",
     log: "実績『封印を解く者』を達成！ 称号『封印を解く者』を獲得した",
   }),
   Object.freeze({
-    id: "secondFloor", name: "その先へ", note: "階段を降りて、初めて2階に足を踏み入れた証。", condition: "2階に着く", when: "secondFloor", heroTitle: "探索者", cheer: false,
+    id: "secondFloor", name: "その先へ", note: "階段を降りて、初めて2階に足を踏み入れた証。", condition: "2階に着く", when: "secondFloor", heroTitle: "探索者",
     log: "実績『その先へ』を達成！ 称号『探索者』を獲得した",
   }),
   Object.freeze({
-    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長", cheer: false,
+    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長",
     log: "実績『小さなパレード』を達成！ 称号『小さな隊長』を獲得した",
   }),
   Object.freeze({
-    id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", when: "allySupport", heroTitle: "息ぴったり", cheer: false,
+    id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", when: "allySupport", heroTitle: "息ぴったり",
     log: "実績『息を合わせて』を達成！ 称号『息ぴったり』を獲得した",
   }),
   Object.freeze({
@@ -145,7 +143,10 @@ export const ACHIEVEMENTS = Object.freeze([
 /** 実績画面の文言 */
 export const ACHIEVEMENT_TEXT = Object.freeze({
   title: "実績",
-  cheer: "実績達成！",
+  cheer: "実績達成",
+  cheerIcon: "🏅",
+  /** バナーのダンジョン解放（長い説明は終了画面と実績画面に任せる） @param {string} name */
+  cheerDungeon: (name) => `${name}（次の冒険から選べる）`,
   runTitle: "今回獲得した実績",
   runNext: "{Enter / }クリック・タップで今回獲得した実績へ",
   runClose: "{Enter / Esc / }トップへ戻る",
@@ -174,15 +175,10 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
 });
 
 /**
- * 達成した瞬間のお祝い（GD 197 章）。時間はミリ秒: 達成から出るまで delayMs、ほかの演出を待つ間隔 pollMs、1 件を出す長さ showMs（飛び出し popMs・消える fadeMs を含む）。
- * カードは上から top・幅は width px まで。rays は光の筋（中心はカードの上端から down px、turn は回る角度）、confetti は紙吹雪（横 spread vw・上 up vh まで弾け、fall vh 落ちる）
+ * 達成した瞬間のバナー（GD 197 章）。showMs は 1 件を出す長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
+ * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ（px）
  */
-export const ACHIEVEMENT_CHEER = Object.freeze({
-  delayMs: 500, pollMs: 100, showMs: 4800, popMs: 450, fadeMs: 500, top: "12%", width: 460,
-  flash: Object.freeze({ peak: 0.45, ms: 600 }),
-  rays: Object.freeze({ size: "min(calc(150 * var(--vw, 1vw)), 900px)", count: 12, alpha: 0.35, turn: 90, down: 70 }),
-  confetti: Object.freeze({ count: 70, size: 7, spread: 48, up: 22, fall: 85, ms: 3600, colors: Object.freeze([COLOR.accent, COLOR.success, COLOR.danger, COLOR.cold, COLOR.text]) }),
-});
+export const ACHIEVEMENT_CHEER = Object.freeze({ showMs: 3000, pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18 });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
 export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });

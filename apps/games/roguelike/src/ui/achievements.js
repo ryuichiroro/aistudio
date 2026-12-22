@@ -68,6 +68,16 @@ export function achievementRows(done, list = ACHIEVEMENTS) {
 }
 
 /**
+ * 達成した瞬間のバナーに出す 1 件（GD 197 章）。盤面を隠さないよう、ダンジョンは名前だけにする。知らない id なら null。
+ * @param {string} id @returns {RunAchievementRow | null}
+ */
+export function cheerRow(id) {
+  const a = ACHIEVEMENTS.find((x) => x.id === id);
+  if (!a) return null;
+  return { name: a.name, reward: a.unlocks ? T.reward(T.kinds.dungeon, T.cheerDungeon(dungeonById(a.unlocks).name)) : labeled(a) };
+}
+
+/**
  * 終了画面の次に出す実績と解放内容（定義の順）。表示するものがなければ null。
  * @param {readonly string[]} ids 今回の冒険で新しく達成した id
  * @returns {RunAchievementRow[] | null}

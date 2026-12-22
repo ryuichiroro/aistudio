@@ -6,11 +6,11 @@ import { COLOR, RADIUS } from "@kit/styles";
  * 重なり順（z-index）。大きいほど手前。同じ値どうしは、ui/render.js で後に置いたものが手前。
  * - board: 盤面に重ねる案内・地図・モンスターのメニュー / window: 盤面の上の窓（ステータス・申し出・足元・階段）
  * - screen: タイトルと終了の画面 / popup: 持ち物のメニュー / confirm: 答えるまで先に進まない確認（習得・レベルアップ・中断）
- * - panel: 設定・図鑑・遊び方 / entry: 名前の入力と、記録・出発の画面 / cheer: 実績のお祝い / titleWindow: タイトルの窓
+ * - panel: 設定・図鑑・遊び方 / entry: 名前の入力と、記録・出発の画面 / titleWindow: タイトルの窓
  * - inner・titleBack: 上のどれかの中だけで比べる値（地図の中の戻るボタンなど、タイトルの窓の戻るボタン）
  */
 export const Z = Object.freeze({
-  board: "1", window: "1", screen: "2", popup: "2", confirm: "2", panel: "3", entry: "4", cheer: "5", titleWindow: "6",
+  board: "1", window: "1", screen: "2", popup: "2", confirm: "2", panel: "3", entry: "4", titleWindow: "6",
   inner: "1", titleBack: "2",
 });
 
