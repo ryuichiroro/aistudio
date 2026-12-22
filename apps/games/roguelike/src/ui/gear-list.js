@@ -1,4 +1,5 @@
 // ステータス画面の装備欄（GD 79 章）: 武器・防具・装飾の枠ごとに、絵・名前・レア度・効果と「外す」ボタン。自分と仲間で同じ部品。描画のみ。
+import { createButton } from "./button.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { GEAR_LIST, RARITY_COLORS, RARITY_NAMES, TEXT, THEME } from "../data/view.js";
 import { EQUIP_SLOTS } from "../data/rules.js";
@@ -44,7 +45,11 @@ export function createGearList(equipment, onUnequip) {
     body.append(head);
     if (r.detail) body.append(text(r.detail, { display: "block", fontSize: "0.85em" }));
     row.append(icon(r.kind), body);
-    if (r.kind) row.append(unequipButton(() => onUnequip(r.slot)));
+    if (r.kind) {
+      const off = createButton(TEXT.unequipButton, () => onUnequip(r.slot));
+      off.style.flex = "none";
+      row.append(off);
+    }
     el.append(row);
   }
   return el;
@@ -61,17 +66,6 @@ function icon(kind) {
   return withSparkle(canvas, itemSparkle(itemById(kind).rarity));
 }
 
-/** @param {() => void} onClick @returns {HTMLButtonElement} */
-function unequipButton(onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = TEXT.unequipButton;
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "0 10px", minHeight: "36px", flex: "none", cursor: "pointer",
-  });
-  b.addEventListener("click", onClick);
-  return b;
-}
 
 /** @param {Partial<CSSStyleDeclaration>} style @returns {HTMLElement} */
 function box(style) {

@@ -12,7 +12,8 @@ import { itemById } from "../data/items.js";
 import { EAT_ALLY } from "../data/rules.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
-import { createAllyCompare, overlayButton as button } from "./ally-compare.js";
+import { createAllyCompare } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
@@ -44,6 +45,9 @@ import { giveView } from "../input/give.js";
  *   | { type: "toggleSkills" }} UiCommand confirmSheet は確認中のお別れか食べるを行う。toggleSkills は開いている仲間の「スキルを使う」を切り替える。giveUp は入れ替えずに新しい仲間をあきらめる
  */
 
+/** 取り消せない操作（お別れ・食べる・合成。ボタンを危険の見た目にする） @type {readonly UiCommand["type"][]} */
+const FINAL = ["confirmSheet", "fuseApply"];
+
 /**
  * 重ねる画面を作る。中のクリックは外へ伝えない。state か view が変わったときだけ作り直す（押している途中のボタンとスクロールの位置を保つ）。
  * @param {(cmd: UiCommand) => void} onUi
@@ -73,11 +77,7 @@ export function createOverlay(onUi, tooltip) {
     head.textContent = title;
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
-    row.append(...buttons.map(([label, cmd]) => {
-      const b = button(label, () => onUi(cmd));
-      if (cmd.type === "back") b.dataset.choiceSound = "cancel";
-      return b;
-    }));
+    row.append(...buttons.map(([label, cmd]) => createButton(label, () => onUi(cmd), { kind: FINAL.includes(cmd.type) ? "danger" : "normal", sound: cmd.type === "back" ? "cancel" : undefined })));
     element.replaceChildren(...(title ? [head] : []), ...body, ...(buttons.length > 0 ? [row] : []));
     element.style.width = width;
     element.style.display = "flex";
@@ -97,9 +97,7 @@ export function createOverlay(onUi, tooltip) {
     const column = document.createElement("div");
     Object.assign(column.style, { display: "flex", flexDirection: "column", gap: "8px" });
     column.append(...options.map((o, i) => {
-      const b = button(`{${i + 1}. }${o.label}`, () => { if (!o.disabled) onUi({ type, target: o.target }); });
-      if (o.disabled) b.setAttribute("aria-disabled", "true");
-      Object.assign(b.style, { textAlign: "left", ...(o.disabled ? { color: THEME.disabled, cursor: "default" } : {}) });
+      const b = createButton(`{${i + 1}. }${o.label}`, () => onUi({ type, target: o.target }), { layout: o.extra ? "card" : "row", disabled: o.disabled });
       if (o.extra) b.append(o.extra);
       return b;
     }));

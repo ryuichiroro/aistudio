@@ -1,4 +1,5 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { belowBossBar } from "../data/board-view.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
@@ -130,21 +131,9 @@ export function createMapViews(board, handlers) {
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
-  const close = document.createElement("button");
-  close.type = "button";
-  close.dataset.choiceSound = "cancel";
-  setKeyText(close, TEXT.mapClose);
-  Object.assign(close.style, {
-    font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "36px", cursor: "pointer",
-  });
-  const back = document.createElement("button"); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
-  back.type = "button";
-  back.dataset.choiceSound = "cancel";
-  back.textContent = PLAY_TEXT.mapBack;
-  Object.assign(back.style, {
-    position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, font: "inherit", color: THEME.text, background: THEME.panel,
-    border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "44px", cursor: "pointer",
-  });
+  const close = createButton(TEXT.mapClose, undefined, { solid: true, sound: "cancel" });
+  const back = createButton(PLAY_TEXT.mapBack, undefined, { solid: true, sound: "cancel" }); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
+  Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: "0 12px", border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}` });
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
   fullBox.append(title, frame, warps, close, back);
@@ -157,19 +146,13 @@ export function createMapViews(board, handlers) {
     if (key === shown) return; // 描き直しのたびに作り替えると、押している途中のボタンが消える
     shown = key;
     warps.replaceChildren(...reasons.map((why, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("aria-disabled", String(why !== null)); // disabled にすると、押したときに地図のほうが閉じる
+      const b = createButton("", undefined, { solid: true, current: why === null, disabled: why !== null }); // disabled にすると、押したときに地図のほうが閉じる
       const label = document.createElement("div");
       setKeyText(label, TEXT.mapWarp(i + 1, used[i]));
       const note = document.createElement("div");
       note.textContent = why ?? "";
       Object.assign(note.style, { fontSize: "0.85em", color: THEME.muted }); // 飛べない理由は読む文字
       b.append(label, note);
-      Object.assign(b.style, {
-        font: "inherit", color: why ? THEME.disabled : THEME.text, background: THEME.panel, border: `1px solid ${why ? THEME.border : THEME.accent}`,
-        borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "44px", cursor: why ? "not-allowed" : "pointer",
-      });
       b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onWarp(i); });
       return b;
     }));

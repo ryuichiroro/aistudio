@@ -3,6 +3,7 @@ import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
+import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
 import { footDetail } from "./play-text.js";
 
@@ -46,21 +47,9 @@ export function createFootDialog(handlers) {
       const text = foot.step === "menu" ? footDetail(state).join("\n") : foot.step === "rest" ? PLAY_TEXT.restNote : "";
       detail.textContent = text;
       detail.style.display = text ? "block" : "none";
-      buttons.replaceChildren(...options.map((o, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        if (o.disabled) b.setAttribute("aria-disabled", "true");
-        if (o.back || o.close) b.dataset.choiceSound = "cancel";
-        setKeyText(b, TEXT.footOption(i, o.label));
-        const current = i === foot.cursor;
-        Object.assign(b.style, {
-          font: "inherit", textAlign: "left", color: o.disabled ? THEME.disabled : THEME.text, background: "transparent",
-          border: `1px solid ${current ? THEME.accent : THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "40px",
-          cursor: o.disabled ? "not-allowed" : "pointer", touchAction: "manipulation",
-        });
-        b.addEventListener("click", () => { if (!o.disabled) handlers.onChoose(i); });
-        return b;
-      }));
+      buttons.replaceChildren(...options.map((o, i) => createButton(TEXT.footOption(i, o.label), () => handlers.onChoose(i), {
+        layout: "row", current: i === foot.cursor, disabled: o.disabled, sound: o.back || o.close ? "cancel" : undefined,
+      })));
     },
   };
 }

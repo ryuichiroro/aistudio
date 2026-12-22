@@ -1,4 +1,5 @@
 // 遊び方の画面（GD 49 章）: 上の題で章を選び、前へ / 次へでめくる。最後の章は操作の一覧。描画のみ。
+import { createButton, setCurrent, setDisabled } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP } from "../data/guide.js";
@@ -23,11 +24,7 @@ export function createHelp(handlers) {
   title.textContent = GUIDE_TEXT.title;
   Object.assign(title.style, { color: THEME.accent, fontSize: "1.1em" });
   const tabs = row();
-  const tabButtons = GUIDE_PAGES.map((p, i) => button(p.title, () => handlers.onPage(i)));
-  for (const b of tabButtons) {
-    b.dataset.choiceSound = "cursor";
-    Object.assign(b.style, { minHeight: "36px", padding: "0 10px" });
-  }
+  const tabButtons = GUIDE_PAGES.map((p, i) => createButton(p.title, () => handlers.onPage(i), { sound: "cursor" }));
   tabs.append(...tabButtons);
   const body = document.createElement("div");
   Object.assign(body.style, { flex: "1 1 0", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px" });
@@ -35,11 +32,9 @@ export function createHelp(handlers) {
   setKeyText(note, GUIDE_TEXT.again);
   Object.assign(note.style, { color: THEME.muted, fontSize: "0.85em" });
   const foot = row();
-  const prev = button(GUIDE_TEXT.prev, () => { if (page > 0) handlers.onPage(page - 1); });
-  const next = button(GUIDE_TEXT.next, () => { if (page < GUIDE_PAGES.length - 1) handlers.onPage(page + 1); });
-  const close = button(GUIDE_TEXT.close, () => handlers.onPage(null));
-  prev.dataset.choiceSound = next.dataset.choiceSound = "cursor";
-  close.dataset.choiceSound = "cancel";
+  const prev = createButton(GUIDE_TEXT.prev, () => handlers.onPage(page - 1), { sound: "cursor" });
+  const next = createButton(GUIDE_TEXT.next, () => handlers.onPage(page + 1), { sound: "cursor" });
+  const close = createButton(GUIDE_TEXT.close, () => handlers.onPage(null), { sound: "cancel" });
   close.dataset.titlePaneBack = "";
   close.style.marginLeft = "auto";
   foot.append(prev, next, close);
@@ -57,9 +52,9 @@ export function createHelp(handlers) {
       const { items } = GUIDE_PAGES[page];
       body.replaceChildren(...(items.length > 0 ? items.map(([name, text]) => entry(name, text)) : [listing(CONTROLS_HELP), ...(phone ? [] : [listing(KEYS_HELP)])]));
       body.scrollTop = 0;
-      tabButtons.forEach((b, i) => Object.assign(b.style, { borderColor: i === page ? THEME.accent : THEME.border, color: i === page ? THEME.accent : THEME.text }));
-      enable(prev, page > 0);
-      enable(next, page < GUIDE_PAGES.length - 1);
+      tabButtons.forEach((b, i) => setCurrent(b, i === page));
+      setDisabled(prev, page <= 0);
+      setDisabled(next, page >= GUIDE_PAGES.length - 1);
     },
   };
 }
@@ -69,25 +64,6 @@ function row() {
   const el = document.createElement("div");
   Object.assign(el.style, { display: "flex", flexWrap: "wrap", gap: "6px", flex: "none" });
   return el;
-}
-
-/** @param {string} label @param {() => void} onClick @returns {HTMLButtonElement} */
-function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  setKeyText(b, label);
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "0 14px", minHeight: "44px", cursor: "pointer", touchAction: "manipulation",
-  });
-  b.addEventListener("click", onClick);
-  return b;
-}
-
-/** @param {HTMLButtonElement} b @param {boolean} on 押せるか */
-function enable(b, on) {
-  b.setAttribute("aria-disabled", String(!on));
-  Object.assign(b.style, { color: on ? THEME.text : THEME.disabled, cursor: on ? "pointer" : "default" });
 }
 
 /** 見出しと説明 @param {string} name @param {string} text @returns {HTMLElement} */

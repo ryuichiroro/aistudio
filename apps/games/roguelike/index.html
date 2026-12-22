@@ -6,6 +6,7 @@
   <title>ダンジョンパレード｜仲間モンスターと連携して挑む、ターン制ローグライク</title>
   <meta name="description" content="仲間モンスターと連携して挑む、ターン制ローグライク">
   <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./buttons.css">
   <link rel="stylesheet" href="./title.css">
   <style>
     /* キーボードの選択枠。値は data/design.js の FOCUS_RING。操作の種類は ui/design-vars.js が付ける。tabindex="-1" は窓の枠など、選ぶものではない要素。タイトル画面の水色の枠は title.css が優先される */
@@ -16,11 +17,6 @@
     /* 「おすすめ」の札（ui/learn.js）: 1 秒で 1 回、段階的に点滅。動きを減らす設定なら点いたまま */
     @keyframes recommend-blink { 0% { opacity: 1; } 50% { opacity: 0.3; } }
     .recommend-badge { animation: recommend-blink 1s step-end infinite; }
-    /* カードの決定ボタン（ui/ally-compare.js の decideButton。色は THEME から変数で渡す） */
-    .decide-button { background: var(--decide); color: var(--decide-ink); border: 2px solid var(--decide); font-weight: bold; }
-    .decide-button[aria-pressed="true"] { background: var(--decide-ink); color: var(--decide); }
-    .decide-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
-    @media (hover: hover) { .decide-button:not([aria-disabled="true"]):hover { border-color: var(--decide-ring); box-shadow: 0 0 0 2px var(--decide-ring); filter: brightness(1.15); } }
     @media (prefers-reduced-motion: reduce) { .recommend-badge { animation: none; } }
   </style>
   <!-- importmap:start -->

@@ -4,6 +4,7 @@ import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
 import { adventureLogText } from "../data/strings.ja.js";
+import { createButton, setCurrent } from "./button.js";
 import { setKeyText } from "./key-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -44,15 +45,9 @@ export function createPanel(parts) {
   let was = { items: false, allies: false };
   let shownLog = "";
   const buttons = /** @type {const} */ (["items", "allies", "log"]).map((name) => {
-    const b = document.createElement("button");
-    b.type = "button";
+    const b = createButton("", () => { active = name; arrange(); }, { layout: "tab", solid: true, sound: "cursor" });
     b.dataset.tab = name;
-    b.dataset.choiceSound = "cursor";
-    Object.assign(b.style, {
-      flex: "1 1 0", minWidth: "0", height: `${PANEL.tabHeight}px`, padding: "0 2px", font: "inherit", fontSize: "0.9em", whiteSpace: "nowrap", overflow: "hidden",
-      background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", touchAction: "manipulation",
-    });
-    b.addEventListener("click", () => { active = name; arrange(); });
+    Object.assign(b.style, { flex: "1 1 0", height: `${PANEL.tabHeight}px`, fontSize: "0.9em", whiteSpace: "nowrap" });
     return { name, b };
   });
   tabRow.append(...buttons.map((t) => t.b));
@@ -62,10 +57,7 @@ export function createPanel(parts) {
   const arrange = () => {
     element.style.flexDirection = tabs ? "row" : "column"; // タブのときはパッドを横に並べ、盤面の大きさを変えない
     tabRow.style.display = tabs ? "flex" : "none";
-    for (const { name, b } of buttons) {
-      b.style.borderColor = name === active ? THEME.accent : THEME.border;
-      b.style.color = name === active ? THEME.accent : THEME.text;
-    }
+    for (const { name, b } of buttons) setCurrent(b, name === active);
     for (const [name, el] of Object.entries(sections)) {
       el.style.display = !tabs || name === active ? "block" : "none";
       el.style.flex = !tabs && name === "log" ? "none" : "1 1 0";

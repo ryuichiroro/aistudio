@@ -1,6 +1,7 @@
 // タイトル画面とクリア / ゲームオーバー画面（盤面の上に重ねる）。ハイスコアは終了画面に出し、タイトルからは「記録」で見る。描画のみ。
 import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
+import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
 import { scoreOf } from "../core/progress.js";
 import { EXPEDITION_TEXT } from "../data/expeditions.js";
@@ -39,25 +40,18 @@ export function createScreens(handlers) {
   const hint = document.createElement("div");
   hint.style.color = THEME.muted;
   hint.style.marginTop = "0.8em";
-  /** @param {string} label @param {() => void} action */
-  const button = (label, action) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = label;
-    Object.assign(b.style, {
-      font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-      borderRadius: `${THEME.radius}px`, minHeight: "44px", padding: "0 16px", marginTop: "0.4em", cursor: "pointer",
-    });
-    b.addEventListener("click", (e) => { e.stopPropagation(); action(); });
+  /** @param {string} label @param {() => void} action @param {import("./button.js").ButtonKind} [kind] */
+  const button = (label, action, kind = "normal") => {
+    const b = createButton(label, (e) => { e.stopPropagation(); action(); }, { kind });
+    b.style.marginTop = "0.4em";
     return b;
   };
-  const register = button(EXPEDITION_TEXT.register, () => handlers.onExpedition("register"));
+  const register = button(EXPEDITION_TEXT.register, () => handlers.onExpedition("register"), "decide");
   const progressStatus = document.createElement("div");
   progressStatus.style.color = THEME.accent;
   progressStatus.setAttribute("role", "status");
-  const retryButton = button("", handlers.onRetry);
-  Object.assign(retryButton.style, { borderColor: THEME.accent, color: THEME.accent, whiteSpace: "normal" });
-  const giveUpButton = button(TEXT.giveUp, handlers.onGiveUp);
+  const retryButton = button("", handlers.onRetry, "decide");
+  const giveUpButton = button(TEXT.giveUp, handlers.onGiveUp, "danger");
   giveUpButton.dataset.choiceSound = "cancel";
   const summaryClose = button("", handlers.onConfirm);
   setKeyText(summaryClose, ACHIEVEMENT_TEXT.runClose);

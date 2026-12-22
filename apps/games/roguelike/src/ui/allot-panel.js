@@ -1,4 +1,5 @@
 // 能力ポイントを振る欄（GD 172 章）: ステータス画面の中に出す。＋ − で仮に振り、「反映する」で決める。描画のみ。
+import { createButton } from "./button.js";
 import { ALLOT_TEXT as T } from "../data/allot.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { THEME } from "../data/view.js";
@@ -27,8 +28,8 @@ export function createAllotPanel(state, plan, onUi) {
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "1fr max-content max-content max-content", alignItems: "center", gap: "4px 8px", margin: "4px 0", maxWidth: "340px" });
   for (const k of STAT_KEYS) {
-    const minus = button(T.minus, (plan[k] ?? 0) > 0, () => set(addAllot(plan, { [k]: -1 })));
-    const plus = button(T.plus, canAllot(planned, k), () => set(addAllot(plan, { [k]: 1 })));
+    const minus = step(T.minus, (plan[k] ?? 0) > 0, () => set(addAllot(plan, { [k]: -1 })));
+    const plus = step(T.plus, canAllot(planned, k), () => set(addAllot(plan, { [k]: 1 })));
     minus.ariaLabel = T.step(k, false);
     plus.ariaLabel = T.step(k, true);
     grid.append(text(T.row(k, now[k], next[k]), (plan[k] ?? 0) > 0 ? THEME.success : THEME.text), minus, text(T.used(planned.allot[k] ?? 0), THEME.muted), plus);
@@ -38,8 +39,8 @@ export function createAllotPanel(state, plan, onUi) {
   const actions = document.createElement("div");
   Object.assign(actions.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
   actions.append(
-    button(T.apply, ready, () => onUi({ type: "allotApply" }), "confirm"),
-    button(T.auto, Object.keys(auto).length > 0, () => set(addAllot(plan, auto))),
+    createButton(T.apply, () => onUi({ type: "allotApply" }), { kind: "decide", disabled: !ready, sound: "confirm" }),
+    step(T.auto, Object.keys(auto).length > 0, () => set(addAllot(plan, auto))),
   );
   el.append(title, note, grid, actions);
   return el;
@@ -53,17 +54,5 @@ function text(content, color) {
   return el;
 }
 
-/** @param {string} label @param {boolean} enabled @param {() => void} onClick @param {"cursor" | "confirm"} [sound] @returns {HTMLButtonElement} */
-function button(label, enabled, onClick, sound = "cursor") {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  if (!enabled) b.setAttribute("aria-disabled", "true");
-  b.dataset.choiceSound = sound;
-  Object.assign(b.style, {
-    font: "inherit", color: enabled ? THEME.text : THEME.disabled, background: "transparent", border: `1px solid ${enabled ? THEME.accent : THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "4px 12px", minWidth: "44px", minHeight: "40px", cursor: enabled ? "pointer" : "default", touchAction: "manipulation",
-  });
-  b.addEventListener("click", () => { if (enabled) onClick(); });
-  return b;
-}
+/** 仮に振るボタン @param {string} label @param {boolean} enabled @param {() => void} onClick @returns {HTMLButtonElement} */
+const step = (label, enabled, onClick) => createButton(label, onClick, { disabled: !enabled, sound: "cursor" });

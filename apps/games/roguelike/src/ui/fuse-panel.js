@@ -1,6 +1,6 @@
 // 強化合成の画面（GD 176 章）: 相手選びと、受け継ぐもの選び・結果の見比べ。描画のみ。
 import { CARD_TEXT, DIFF_MARKS } from "../data/monster-card.js";
-import { FUSE_COLORS, FUSE_TEXT } from "../data/fuse.js";
+import { FUSE_TEXT } from "../data/fuse.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { skillById } from "../data/skills.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -11,7 +11,7 @@ import { monsterName } from "../core/monster.js";
 import { slotSkill } from "../core/skills.js";
 import { fuseOptions } from "../input/fuse.js";
 import { withoutBuff } from "./card-model.js";
-import { setKeyText } from "./key-text.js";
+import { createButton } from "./button.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/fuse.js").FusePlan} FusePlan */
@@ -91,18 +91,7 @@ function section(head, items, none) {
 
 /** 押して選ぶボタン（選んでいるものは枠を目立たせる） @param {string} label @param {boolean} picked @param {() => void} onClick @param {boolean} [disabled] @param {"cursor" | "confirm"} [sound] @returns {HTMLButtonElement} */
 function choice(label, picked, onClick, disabled = false, sound = "cursor") {
-  const b = document.createElement("button");
-  b.type = "button";
-  if (disabled) b.setAttribute("aria-disabled", "true");
-  b.dataset.choiceSound = sound;
-  b.setAttribute("aria-pressed", String(picked));
-  setKeyText(b, label);
-  Object.assign(b.style, {
-    font: "inherit", textAlign: "left", background: "transparent", padding: "6px 10px", minHeight: "36px", borderRadius: `${THEME.radius}px`,
-    color: disabled ? THEME.disabled : picked ? FUSE_COLORS.picked : THEME.text, border: `1px solid ${picked ? FUSE_COLORS.picked : THEME.border}`, cursor: disabled ? "default" : "pointer",
-  });
-  b.addEventListener("click", () => { if (!disabled) onClick(); });
-  return b;
+  return createButton(label, onClick, { layout: "row", pressed: picked, current: picked, disabled, sound });
 }
 
 /** @param {string} text @returns {HTMLElement} 小さな説明 */

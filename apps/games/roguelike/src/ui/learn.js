@@ -1,4 +1,5 @@
 // スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
+import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
@@ -90,12 +91,8 @@ export function line(text, color) {
  * @returns {HTMLElement}
  */
 export function card(title, lines, tag) {
-  const el = document.createElement(tag);
-  if (el instanceof HTMLButtonElement) el.type = "button";
-  Object.assign(el.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-    padding: "6px 10px", minHeight: "40px", textAlign: "left", cursor: tag === "button" ? "pointer" : "default", touchAction: "manipulation",
-  });
+  const el = tag === "button" ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
+  if (tag === "div") Object.assign(el.style, { border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px" });
   const body = line([lines[0], lines.slice(1).join("　")].join("\n"), THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
   Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em" });
   el.append(line(title, THEME.text), ...(lines.length > 0 ? [body] : []));

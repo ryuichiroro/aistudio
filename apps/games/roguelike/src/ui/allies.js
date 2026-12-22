@@ -1,4 +1,5 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
+import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { speciesById } from "../data/monsters.js";
@@ -41,6 +42,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background });
   const title = document.createElement("div");
   title.style.flex = "1";
+  head.className = "tap"; // 「全員」のボタンの押せる範囲が、下のカードに重ならない高さ
   const all = smallButton("", () => onTactic(null));
   head.append(title, all);
   const list = document.createElement("div");
@@ -158,6 +160,7 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic, order) {
   select.setAttribute("role", "button");
   select.setAttribute("aria-label", monsterName(a));
   select.tabIndex = 0;
+  select.className = "tap-card";
   Object.assign(select.style, { display: "flex", alignItems: "center", gap: "6px", flex: "1", minWidth: "0" });
   select.append(allyPortrait(a, ALLY_CARD.spriteScale), body);
   el.append(select, tactic, order.button, order.choices);
@@ -202,11 +205,7 @@ function skillChips(a, tooltip) {
  * @returns {HTMLButtonElement}
  */
 function smallButton(label, onClick) {
-  const b = button(label, onClick);
-  b.dataset.choiceSound = "cursor";
-  Object.assign(b.style, { fontSize: "0.8em", padding: "1px 6px", borderRadius: `${THEME.radius}px` });
-  b.addEventListener("click", (e) => e.stopPropagation());
-  return b;
+  return createButton(label, (e) => { e.stopPropagation(); onClick(); }, { kind: "small", sound: "cursor" });
 }
 
 /**
@@ -227,11 +226,10 @@ export function createOfferDialog(handlers) {
   const note = document.createElement("div");
   note.style.color = THEME.muted;
   const buttons = document.createElement("div");
-  Object.assign(buttons.style, { display: "flex", gap: "8px" });
-  const accept = button(TEXT.offerAccept, () => handlers.onAnswer(true));
-  const decline = button(TEXT.offerDecline, () => handlers.onAnswer(false));
-  decline.dataset.choiceSound = "cancel";
-  const fuse = button(FUSE_TEXT.open, () => handlers.onFuse());
+  Object.assign(buttons.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
+  const accept = createButton(TEXT.offerAccept, () => handlers.onAnswer(true), { kind: "decide" });
+  const decline = createButton(TEXT.offerDecline, () => handlers.onAnswer(false), { sound: "cancel" });
+  const fuse = createButton(FUSE_TEXT.open, () => handlers.onFuse());
   buttons.append(accept, fuse, decline);
   element.append(title, info, note, buttons);
   element.addEventListener("click", (e) => e.stopPropagation());
@@ -253,18 +251,4 @@ export function createOfferDialog(handlers) {
       info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
     },
   };
-}
-
-/**
- * @param {string} label
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
- */
-function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  setKeyText(b, label);
-  Object.assign(b.style, { font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, padding: "2px 8px", cursor: "pointer" });
-  b.addEventListener("click", onClick);
-  return b;
 }

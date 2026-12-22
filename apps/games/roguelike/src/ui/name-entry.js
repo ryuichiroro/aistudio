@@ -6,6 +6,7 @@ import { spriteCanvas } from "./sprite-cache.js";
 import { THEME, TOUCH } from "../data/view.js";
 import { HERO_NAME, NAME_TEXT } from "../data/hero-name.js";
 import { MESSAGES } from "../data/messages.js";
+import { createButton, setCurrent } from "./button.js";
 import { setKeyText } from "./key-text.js";
 
 /**
@@ -54,14 +55,12 @@ export function createNameEntry(handlers) {
     for (const option of choices.querySelectorAll("button")) {
       const active = option.value === selected;
       option.setAttribute("aria-pressed", String(active));
-      option.style.borderColor = active ? THEME.accent : THEME.border;
-      option.style.color = active ? THEME.accent : THEME.text;
+      setCurrent(option, active);
       option.style.background = active ? THEME.background : "transparent";
     }
   }
   for (const { id, name, detail, sprite } of HERO_CHOICES) {
-    const option = button("", () => choose(id), THEME.border);
-    option.dataset.choiceSound = "cursor";
+    const option = createButton("", () => choose(id), { sound: "cursor" });
     option.value = id;
     Object.assign(option.style, { padding: "6px 0", fontSize: "14px", borderWidth: "2px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
@@ -74,9 +73,8 @@ export function createNameEntry(handlers) {
   }
   const submit = () => { input.blur(); handlers.onName(input.value, selected); };
   const cancel = () => { input.blur(); handlers.onName(null); };
-  const ok = button(NAME_TEXT.ok, submit, THEME.accent);
-  const back = button(NAME_TEXT.cancel, cancel, THEME.border);
-  back.dataset.choiceSound = "cancel";
+  const ok = createButton(NAME_TEXT.ok, submit, { kind: "decide" });
+  const back = createButton(NAME_TEXT.cancel, cancel, { sound: "cancel" });
   back.dataset.titlePaneBack = "";
   row.append(ok, back);
   element.append(title, choices, input, note, discard, row);
@@ -107,17 +105,4 @@ export function createNameEntry(handlers) {
       else { input.focus(); input.select(); }
     },
   };
-}
-
-/** @param {string} label @param {() => void} onClick @param {string} border @returns {HTMLButtonElement} */
-function button(label, onClick, border) {
-  const b = document.createElement("button");
-  b.type = "button";
-  setKeyText(b, label);
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${border}`, borderRadius: `${THEME.radius}px`,
-    padding: "0 12px", minHeight: "44px", cursor: "pointer", touchAction: "manipulation",
-  });
-  b.addEventListener("click", onClick);
-  return b;
 }

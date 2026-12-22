@@ -1,7 +1,7 @@
 // 「はじめから」のダンジョン選び（GD 188・189 章）。押すほか、移動キーで選んで Enter でも決められる。描画のみ。
 import { KEY_BINDINGS } from "../data/keys.js";
 import { THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { line } from "./learn.js";
 
 /**
@@ -28,12 +28,12 @@ export function createDungeonPick(dungeons, onPick, select) {
   const element = document.createElement("div");
   Object.assign(element.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "10px" });
   const buttons = dungeons.map((d, i) => {
-    const b = overlayButton(`{${i + 1}. }${d.name}`, () => onPick(d.id));
+    const b = createButton(`{${i + 1}. }${d.name}`, () => onPick(d.id), { layout: "card" });
     b.dataset.dungeon = d.id;
     const note = line(d.note, THEME.muted);
     Object.assign(note.style, { marginTop: "6px", fontSize: "0.85em", fontWeight: "normal" });
     b.append(note);
-    Object.assign(b.style, { padding: "12px 14px", minHeight: "88px", textAlign: "left", fontSize: "1.05em", fontWeight: "bold", touchAction: "manipulation" });
+    Object.assign(b.style, { padding: "12px 14px", minHeight: "88px", fontSize: "1.05em", fontWeight: "bold" });
     const mark = (/** @type {boolean} */ on) => { b.style.borderColor = on ? THEME.accent : THEME.border; b.style.boxShadow = on ? `0 0 0 1px ${THEME.accent}` : "none"; };
     b.addEventListener("focus", () => mark(true));
     b.addEventListener("blur", () => mark(false));

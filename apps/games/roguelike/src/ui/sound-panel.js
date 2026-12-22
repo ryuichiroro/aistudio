@@ -1,13 +1,11 @@
 // 設定画面（GD 14・17 章）: BGM と効果音の音量（−／＋）と消音、バックグラウンドで止めるか、ほかの設定の行（extra）。スマホでも押しやすい大きさのボタン。描画のみ。
+import { createButton, setDisabled } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
 import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
 
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
-
-/** 押しやすいボタンの最小の大きさ（CSS px） */
-const TOUCH_SIZE = 44;
 
 /**
  * 設定画面を作る。ボタンを押すと onChange に新しい設定を渡す。
@@ -34,18 +32,7 @@ export function createSoundPanel(handlers) {
   const change = (f) => { if (current) handlers.onChange(f(current)); };
 
   /** @param {string} label @param {() => void} onClick */
-  const button = (label, onClick) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.choiceSound = "cursor";
-    b.textContent = label;
-    Object.assign(b.style, {
-      font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-      minWidth: `${TOUCH_SIZE}px`, minHeight: `${TOUCH_SIZE}px`, padding: "0 10px", cursor: "pointer", touchAction: "manipulation",
-    });
-    b.addEventListener("click", () => { if (b.getAttribute("aria-disabled") !== "true") onClick(); });
-    return b;
-  };
+  const button = (label, onClick) => createButton(label, onClick, { sound: "cursor" });
 
   /** @type {Record<"bgm" | "se", { value: HTMLElement, mute: HTMLButtonElement, lower: HTMLButtonElement, raise: HTMLButtonElement }>} */
   const rows = /** @type {any} */ ({});
@@ -74,8 +61,7 @@ export function createSoundPanel(handlers) {
   blur.style.minWidth = "5em";
   blurRow.append(blurName, blur);
   element.append(blurRow, ...(handlers.extra ?? []));
-  const close = button(SOUND_TEXT.close, handlers.onClose);
-  close.dataset.choiceSound = "cancel";
+  const close = createButton(SOUND_TEXT.close, handlers.onClose, { sound: "cancel" });
   close.dataset.titlePaneBack = "";
   close.style.alignSelf = "flex-end";
   element.append(close);
@@ -91,8 +77,8 @@ export function createSoundPanel(handlers) {
         value.style.color = s[channel].muted ? THEME.muted : THEME.text;
         mute.textContent = s[channel].muted ? SOUND_TEXT.unmute : SOUND_TEXT.mute;
         mute.style.borderColor = s[channel].muted ? THEME.danger : THEME.border;
-        lower.setAttribute("aria-disabled", String(s[channel].volume <= 0));
-        raise.setAttribute("aria-disabled", String(s[channel].volume >= 1 && !s[channel].muted));
+        setDisabled(lower, s[channel].volume <= 0);
+        setDisabled(raise, s[channel].volume >= 1 && !s[channel].muted);
       }
       blur.textContent = (s.pauseOnBlur ?? true) ? SOUND_TEXT.on : SOUND_TEXT.off;
     },

@@ -1,3 +1,4 @@
+import { createButton } from "./button.js";
 import { QUALITY, COMBAT } from "../data/fx.js";
 // 設定画面に入れる操作の設定の行（GD 17.3・35.4・35.5）: 8 方向パッド・ぶつかると攻撃・アイテムに乗ったとき・敵の HP バー（GD 92 章）・キーの表示（GD 37.1）・主人公の名前（GD 58 章）・セーブしてタイトルへ（GD 90 章）。押すと切り替える。描画と入力の受け取りのみ。
 import { TIP_RULES } from "../data/tips.js";
@@ -40,7 +41,6 @@ export function createSettingRows(onChange, phone, onRename, onLeave) {
   const leave = createRow(PLAY_TEXT.leaveSetting, onLeave);
   leave.button.dataset.choiceSound = "cancel";
   leave.button.textContent = PLAY_TEXT.leave;
-  leave.button.style.borderColor = THEME.accent;
   return {
     lead: [leave.element],
     elements: [name.element, ...rows.map((r) => r.element)],
@@ -65,13 +65,8 @@ function createRow(label, onClick) {
   const name = document.createElement("span");
   name.textContent = label;
   Object.assign(name.style, { flex: "1", color: THEME.text });
-  const button = document.createElement("button");
-  button.type = "button";
-  Object.assign(button.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-    minWidth: "5em", minHeight: "44px", padding: "0 10px", cursor: "pointer", touchAction: "manipulation", whiteSpace: "nowrap",
-  });
-  button.addEventListener("click", onClick);
+  const button = createButton("", onClick);
+  Object.assign(button.style, { minWidth: "5em", whiteSpace: "nowrap" });
   element.append(name, button);
   return { element, button };
 }

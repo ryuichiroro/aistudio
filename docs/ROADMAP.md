@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: DESIGN2 → DESIGN3A → DESIGN3B → DESIGN4 → DESIGN5 → DESIGN6**（DESIGN1 は完了。ブランチ `design` で進め、main には統合しない）
+**実行順: DESIGN3A → DESIGN3B → DESIGN4 → DESIGN5 → DESIGN6**（DESIGN2 まで完了。ブランチ `design` で進め、main には統合しない）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
@@ -9,10 +9,9 @@
 - ゲームの仕様は `apps/games/roguelike/GAME-DESIGN.md`（GD）
 
 ## DESIGN: 画面デザインの統一
-DESIGN1 共通の値 → DESIGN2 ボタン → DESIGN3A ステータスの縮小と Tab の移動先 → DESIGN3B 窓の統一 → DESIGN4 カードと行 → DESIGN5 冒険中のスマホ配置 → DESIGN6 終了とクリア の順。共通の値は GD 211 章と `src/data/design.js`。
+DESIGN1 共通の値 → DESIGN2 ボタン → DESIGN3A ステータスの縮小と Tab の移動先 → DESIGN3B 窓の統一 → DESIGN4 カードと行 → DESIGN5 冒険中のスマホ配置 → DESIGN6 終了とクリア の順。共通の値は GD 211 章と `src/data/design.js`、ボタンは GD 212 章と `src/ui/button.js`。
 どのフェーズも、触る画面の文字と余白を共通の変数に置き換え、1920×1080・1366×768・390×844 で変更前と比べる。DESIGN0 の点検で撮れなかった画面は、下のフェーズで撮る。
 
-- [ ] **DESIGN2 ボタン**
 - [ ] **DESIGN3A ステータスの縮小と Tab の移動先**
   - 撮る画面: スキル選択
   - DESIGN1 で見つけたこと: タイトルで Tab を続けると、後ろに隠れた冒険中の部品に移る。冒険中は、上の表示（名前と HP）・持ち物の端のマス・「全員」のボタンで選択枠の端が切れる
@@ -142,3 +141,4 @@ DESIGN1 共通の値 → DESIGN2 ボタン → DESIGN3A ステータスの縮小
 - [x] REL3 素材の出どころの記録の更新 — 2026-12-22
 - [x] REL4 ヴィンナギ試遊版の削除と、制作者名の変更 — 2026-12-22
 - [x] DESIGN1 共通の値 — 2026-12-22
+- [x] DESIGN2 ボタンの共通化 — 2026-12-22

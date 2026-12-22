@@ -14,7 +14,8 @@ import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
-import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
+import { createAllyCompare } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { createAllyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
 import { creditList } from "./credits.js";
 import { createDungeonPick } from "./dungeon-pick.js";
@@ -104,8 +105,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
       if (!panel) return;
       const stockTitle = T.stockCount(data.stock.length, EXPEDITIONS.stockLimit);
       const closeButton = () => {
-        const b = button(TEXT.sheetClose, flow.close);
-        b.dataset.choiceSound = "cancel";
+        const b = createButton(TEXT.sheetClose, flow.close, { sound: "cancel" });
         b.dataset.titlePaneBack = "";
         return b;
       };
@@ -133,7 +133,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         const status = allyOrderStatus(achieved, members.length);
         const cards = data.stock.map((entry) => {
           const choice = departChoice(party, slots, entry.id);
-          const action = selecting ? decideButton(choice.label, () => flow.pickDeparture(entry.id), choice) : decideButton(T.seeAlly, () => flow.inspect(entry.id));
+          const action = selecting ? createButton(choice.label, () => flow.pickDeparture(entry.id), { kind: "decide", pressed: choice.selected, disabled: choice.disabled }) : createButton(T.seeAlly, () => flow.inspect(entry.id));
           if (selecting && choice.selected) {
             const order = createAllyOrder(entry.id, status, members, (target) => flow.reorderDeparture(entry.id, target));
             const row = document.createElement("div");
@@ -143,11 +143,11 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
           }
           return createMonsterCard(fromStock(entry), tooltip, { compact: true, action });
         });
-        const leave = () => decideButton(T.departReady, () => flow.depart());
+        const leave = (/** @type {import("./button.js").ButtonKind} */ kind) => createButton(T.departReady, () => flow.depart(), { kind }); // 上と下の 2 つ。金の塗りは上だけ
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
-        selecting ? [party.length ? leave() : button(T.departAlone, () => flow.depart()), back] : [back]);
+          ...(selecting && party.length ? [line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), leave("decide")] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+        selecting ? [party.length ? leave("normal") : createButton(T.departAlone, () => flow.depart()), back] : [back]);
         if (selecting) {
           dialog.scrollTop = top;
           if (focusedOrder) restoreAllyOrderFocus(dialog, focusedOrder);
@@ -158,19 +158,17 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
           const registration = stockRegistration(data.stock, ally);
           const stored = registration.kind === "update" ? data.stock.find((entry) => entry.id === registration.id) : undefined;
           const gains = registration.kind === "update" && stored ? STAT_KEYS.filter((k) => registration.ivs[k] > stored.ivs[k]).map((k) => T.ivGain(CARD_TEXT.statLabels[k], stored.ivs[k], registration.ivs[k])) : [];
-          const choose = decideButton(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id));
-          choose.setAttribute("aria-disabled", String(!("ivs" in registration)));
+          const choose = createButton(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id), { kind: "decide", disabled: !("ivs" in registration) });
           return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : gains.length ? [T.updateNote(gains.join("・"))] : [] });
         });
-        const skip = button(T.skipRegister, flow.skipRegistration);
-        skip.dataset.choiceSound = "cancel";
+        const skip = createButton(T.skipRegister, flow.skipRegistration, { sound: "cancel" });
         show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), grid(cards)], [skip]);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
         if (!ally) { show(T.register, [], [back]); return; }
         const target = data.stock.find((entry) => entry.id === panel.target);
         if (target) {
-          show(T.register, [line(T.replace(monsterName(fromStock(target)), monsterName(ally)), THEME.text)], [button(T.replaceYes, flow.replace), back]);
+          show(T.register, [line(T.replace(monsterName(fromStock(target)), monsterName(ally)), THEME.text)], [createButton(T.replaceYes, flow.replace, { kind: "danger" }), back]);
         } else {
           const compare = createAllyCompare(ally, data.stock.map((entry) => fromStock(entry)), tooltip, {
             decline: flow.skipRegistration, choose: flow.pickReplacement, skipLabel: T.skipRegister,
@@ -188,9 +186,9 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk) {
         } else if (panel.kind === "farewell") {
           const question = line(TEXT.farewellConfirm(monsterName(ally)), THEME.text);
           question.style.whiteSpace = "pre-line";
-          show(TEXT.sheetFarewell, [question], [button(TEXT.farewellYes, flow.farewell), back]);
+          show(TEXT.sheetFarewell, [question], [createButton(TEXT.farewellYes, flow.farewell, { kind: "danger" }), back]);
         } else {
-          show(stockTitle, [createMonsterCard(ally, tooltip, { big: true })], [...(canManage ? [button(TEXT.sheetFarewell, flow.askFarewell)] : []), back]);
+          show(stockTitle, [createMonsterCard(ally, tooltip, { big: true })], [...(canManage ? [createButton(TEXT.sheetFarewell, flow.askFarewell)] : []), back]);
         }
       }
     },

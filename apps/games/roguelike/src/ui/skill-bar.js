@@ -1,4 +1,5 @@
 // 主人公のスキルのボタン 6 つ（GD 21.1）。常に出し、押すとキーと同じ入力を渡す。クールタイム中は残りのターン数を出す。今がねらい目のスキル（状態異常の決め技）は光る（GD 154 章）。描画のみ。
+import { createButton, setDisabled } from "./button.js";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { heroDesc } from "../data/hero-synergy.js";
 import { SKILL_KEY_LABELS } from "../data/keys.js";
@@ -27,8 +28,7 @@ export function createSkillBar(onInput, tooltip) {
   /** @type {{ tip: string }[]} */
   const tips = [];
   const buttons = SKILL_KEY_LABELS.slice(0, HERO_SKILLS.max).map((_, slot) => {
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = createButton("", () => onInput({ type: "skill", slot }), { layout: "tool", solid: true });
     button.dataset.skill = String(slot);
     const keyLabel = document.createElement("span");
     Object.assign(keyLabel.style, { fontSize: "0.62em", lineHeight: "1", whiteSpace: "nowrap", color: THEME.muted });
@@ -36,11 +36,9 @@ export function createSkillBar(onInput, tooltip) {
     Object.assign(name.style, { fontSize: "0.68em", lineHeight: "1.15", textAlign: "center", maxWidth: "100%" });
     button.append(keyLabel, name);
     Object.assign(button.style, {
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
-      height: `${TOUCH.toolbarHeight}px`, padding: "0 1px", font: "inherit", lineHeight: "1.1", color: THEME.text, background: THEME.panel,
-      border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
+      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0",
+      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1.1", userSelect: "none",
     });
-    button.addEventListener("click", () => { if (button.getAttribute("aria-disabled") !== "true") onInput({ type: "skill", slot }); });
     tips.push({ tip: TEXT.skillEmptyTip });
     tooltip.attach(button, () => plainText(tips[slot].tip, keysShown(element)));
     element.append(button);
@@ -61,7 +59,7 @@ export function createSkillBar(onInput, tooltip) {
         const s = skills[slot];
         const skill = s && skillById(s.id);
         const ready = s !== undefined && s.cd === 0;
-        button.setAttribute("aria-disabled", String(!ready));
+        setDisabled(button, !ready);
         name.textContent = skill ? skill.name : "";
         setKeyText(keyLabel, !s ? "" : s.cd > 0 ? `{${SKILL_KEY_LABELS[slot]} }${TEXT.skillCooldown(s.cd)}` : `{${SKILL_KEY_LABELS[slot]}}`);
         keyLabel.style.color = s && s.cd > 0 ? THEME.danger : THEME.muted;
@@ -69,7 +67,6 @@ export function createSkillBar(onInput, tooltip) {
         glow(opening !== null);
         tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, heroDesc(skill), s.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : "") : TEXT.skillEmptyTip;
         button.style.opacity = ready ? "1" : skill ? "0.55" : "0.35"; // 押せなくはしない（説明は見られる。使えないときは core が受け付けない）
-        button.style.cursor = ready ? "pointer" : "default";
         button.style.borderColor = aimingSlot === slot || opening ? THEME.accent : THEME.border;
       });
     },

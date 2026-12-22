@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T, ALLY_ORDER_ID } from "../data/achi
 import { dungeonById } from "../data/dungeons.js";
 import { TEXT, THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { line } from "./learn.js";
 
 /** @typedef {Readonly<import("../data/achievements.js").Achievement>} Achievement */
@@ -101,12 +101,10 @@ function perkRow({ id, text, on }, onToggle) {
   const row = document.createElement("div");
   Object.assign(row.style, { display: "flex", alignItems: "center", gap: "8px", marginTop: "4px" });
   label.style.flex = "1";
-  const b = overlayButton(TEXT.onOff(on), () => onToggle(id));
+  const b = createButton(TEXT.onOff(on), () => onToggle(id), { pressed: on, sound: "cursor" });
   b.dataset.perk = id;
-  b.dataset.choiceSound = "cursor";
-  b.setAttribute("aria-pressed", String(on));
   b.setAttribute("aria-label", text);
-  Object.assign(b.style, { flex: "none", minWidth: "4.5em", minHeight: "44px", color: on ? THEME.success : THEME.muted, borderColor: on ? THEME.success : THEME.border });
+  Object.assign(b.style, { flex: "none", minWidth: "4.5em", color: on ? THEME.success : THEME.muted, borderColor: on ? THEME.success : THEME.border });
   row.append(label, b);
   return row;
 }

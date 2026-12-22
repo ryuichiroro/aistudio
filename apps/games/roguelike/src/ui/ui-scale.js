@@ -18,6 +18,7 @@ export function applyUiScale(root, inRun) {
   const { clientWidth, clientHeight } = document.documentElement;
   current = inRun ? uiScale(clientWidth, clientHeight) : 1;
   root.style.setProperty("zoom", String(current));
+  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（buttons.css）
   root.style.setProperty("--vw", `calc(1vw / ${current})`);
   root.style.setProperty("--dvh", `calc(1dvh / ${current})`);
 }
@@ -36,6 +37,7 @@ export function fitHeight(element, on) {
   const top = element.scrollTop;
   const set = (/** @type {number} */ zoom) => {
     element.style.setProperty("zoom", String(zoom));
+    element.style.setProperty("--px", `calc(1px / ${current * zoom})`);
     element.style.setProperty("--vw", `calc(1vw / ${current * zoom})`);
     element.style.setProperty("--dvh", `calc(1dvh / ${current * zoom})`);
   };

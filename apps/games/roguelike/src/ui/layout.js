@@ -78,11 +78,11 @@ export function initLayout(p) {
     position: "relative", display: "flex", boxSizing: "border-box", width: "100%", height: "calc(100 * var(--dvh, 1dvh))", gap, padding: gap, overflow: "hidden",
     color: THEME.text, fontFamily: THEME.font, fontSize: `${LAYOUT.fontSize}px`, lineHeight: "1.35", overflowWrap: "anywhere",
   });
-  Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "hidden" });
-  Object.assign(p.status.style, { flex: "none", overflow: "hidden" });
+  Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "clip" });
+  Object.assign(p.status.style, { flex: "none", overflow: "clip" });
   Object.assign(p.board.style, { flex: "none" });
   Object.assign(p.side.style, { display: "flex", flexDirection: "column", flex: "none", gap, overflow: "clip" });
-  p.side.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のボタンの選択枠を切らない
+  for (const part of [p.main, p.status, p.side]) part.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のボタンの選択枠と、指で押せる範囲を切らない
 }
 
 /**

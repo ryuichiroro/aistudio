@@ -1,6 +1,6 @@
 import { ALLY_ORDER_TEXT as T } from "../data/achievements.js";
 import { THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 
 /** @typedef {import("../core/ally-order.js").AllyOrderStatus} AllyOrderStatus */
 /** @typedef {{ id: number, name: string }} Member */
@@ -12,17 +12,16 @@ import { overlayButton } from "./ally-compare.js";
 export function createAllyOrder(id, status, party, onSwap, onOpen) {
   const choices = document.createElement("div");
   Object.assign(choices.style, { flexBasis: "100%", flexWrap: "wrap", gap: "4px", color: THEME.muted });
-  const button = overlayButton(status === "locked" ? T.lockedButton : T.button, () => {
+  const button = createButton(status === "locked" ? T.lockedButton : T.button, () => {
     if (choices.hidden) { onOpen?.(); expand(true); choices.querySelector("button")?.focus(); }
     else expand(false);
-  });
+  }, { kind: "small" });
   button.dataset.allyOrder = String(id);
   button.dataset.orderFor = String(id);
   button.title = status === "ready" ? T.label : T[status];
   button.setAttribute("aria-label", status === "locked" ? T.lockedButton : T.label);
   button.disabled = status === "enemy" || status === "alone";
-  if (button.disabled) Object.assign(button.style, { color: THEME.disabled, cursor: "not-allowed" });
-  Object.assign(button.style, { flex: "none", fontSize: "0.8em", padding: "1px 6px", touchAction: "manipulation" });
+  Object.assign(button.style, { flex: "none" });
 
   /** @param {boolean} open */
   function expand(open) {
@@ -37,7 +36,7 @@ export function createAllyOrder(id, status, party, onSwap, onOpen) {
   } else if (status === "ready") {
     party.forEach((member, index) => {
       if (member.id === id) return;
-      const option = overlayButton(T.swapWith(index + 1, member.name), () => { expand(false); button.focus(); onSwap(member.id); });
+      const option = createButton(T.swapWith(index + 1, member.name), () => { expand(false); button.focus(); onSwap(member.id); });
       option.dataset.orderFor = String(id);
       choices.append(option);
     });

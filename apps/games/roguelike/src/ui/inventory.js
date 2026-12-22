@@ -66,6 +66,7 @@ function slot(kind, index, count, tooltip, onUse) {
   el.dataset.slot = String(index);
   el.setAttribute("role", "button");
   el.tabIndex = 0;
+  el.className = "tap";
   Object.assign(el.style, {
     display: "flex", alignItems: "center", gap: "4px", padding: LAYOUT.slotPadding, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,

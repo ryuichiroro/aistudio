@@ -1,6 +1,6 @@
 // 画面デザインの共通の値（GD 211 章）: 重なり順・文字の大きさ・余白・キーボードの選択枠。色は @kit/styles と view.js の THEME。
 // JS からは Z・TEXT_SIZE・SPACE を、CSS からは DESIGN_VARS の名前（ui/design-vars.js が html に付ける）を使う。
-import { COLOR } from "@kit/styles";
+import { COLOR, RADIUS } from "@kit/styles";
 
 /**
  * 重なり順（z-index）。大きいほど手前。同じ値どうしは、ui/render.js で後に置いたものが手前。
@@ -32,5 +32,7 @@ const named = (head, values, unit = "") => Object.entries(values).map(([name, va
 /** CSS から使う変数 { 名前: 値 }（例: --z-titleWindow・--text-md・--space-lg・--focus-color） @type {Readonly<Record<string, string>>} */
 export const DESIGN_VARS = Object.freeze(Object.fromEntries([
   ...named("z", Z), ...named("text", TEXT_SIZE, "px"), ...named("space", SPACE, "px"),
+  ...named("color", { text: COLOR.text, white: COLOR.white, background: COLOR.background, panel: COLOR.surface, border: COLOR.border, accent: COLOR.accent, danger: COLOR.danger, disabled: COLOR.disabled }),
+  ["--radius", `${RADIUS.small}px`],
   ["--focus-color", FOCUS_RING.color], ["--focus-width", `${FOCUS_RING.width}px`], ["--focus-offset", `${FOCUS_RING.offset}px`],
 ]));

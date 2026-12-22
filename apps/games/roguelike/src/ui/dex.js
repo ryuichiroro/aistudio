@@ -1,4 +1,5 @@
 // 図鑑の画面（GD 31 章）: 一覧（見つけていない種族はシルエットと ？？？）・系統の絞り込み・達成率と、種族ごとの詳しいページ。描画のみ。
+import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { DEX_DESC, DEX_TEXT } from "../data/dex.js";
@@ -13,7 +14,7 @@ import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
 import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
 import { itemDetail, itemList } from "./dex-items.js";
-import { button, DETAIL_SCALE, dexBody, dexCard, dexGrid, LIST_SCALE } from "./dex-parts.js";
+import { DETAIL_SCALE, dexBody, dexCard, dexGrid, LIST_SCALE } from "./dex-parts.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
 /** @typedef {import("../core/dex.js").DexForm} DexForm */
@@ -93,7 +94,7 @@ export function createDex(handlers) {
     const title = document.createElement("div");
     title.style.color = THEME.accent;
     title.textContent = DEX_TEXT.title;
-    const close = button(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, "cancel");
+    const close = createButton(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, { sound: "cancel" });
     close.dataset.titlePaneBack = "";
     head.append(title, close);
     element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
@@ -110,8 +111,7 @@ export function createDex(handlers) {
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
     for (const t of TABS) {
-      const b = button(DEX_TEXT.tabs[t], () => { tab = t; rerender(); }, "cursor");
-      if (t === tab) Object.assign(b.style, { borderColor: THEME.accent, color: THEME.accent });
+      const b = createButton(DEX_TEXT.tabs[t], () => { tab = t; rerender(); }, { current: t === tab, sound: "cursor" });
       row.append(b);
     }
     return row;
@@ -125,8 +125,7 @@ export function createDex(handlers) {
     const filters = document.createElement("div");
     Object.assign(filters.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
     for (const l of [null, ...LINEAGES.map((x) => x.id)]) {
-      const b = button(l === null ? DEX_TEXT.all : lineageById(l).name, () => { lineage = l; rerender(); }, "cursor");
-      if (l === lineage) b.style.borderColor = THEME.accent;
+      const b = createButton(l === null ? DEX_TEXT.all : lineageById(l).name, () => { lineage = l; rerender(); }, { current: l === lineage, sound: "cursor" });
       filters.append(b);
     }
     const sections = dexSections(lineage ?? undefined).flatMap(({ id, species }) => {
@@ -154,8 +153,7 @@ export function createDex(handlers) {
     const top = document.createElement("div");
     Object.assign(top.style, { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" });
     for (const f of FORMS.filter((x) => (e?.seen[x] ?? 0) > 0)) {
-      const b = button(DEX_TEXT.forms[f], () => { form = f; rerender(); }, "cursor");
-      if (f === form) b.style.borderColor = THEME.accent;
+      const b = createButton(DEX_TEXT.forms[f], () => { form = f; rerender(); }, { current: f === form, sound: "cursor" });
       top.append(b);
     }
     const name = document.createElement("div");

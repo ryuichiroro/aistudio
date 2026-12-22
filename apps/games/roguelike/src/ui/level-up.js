@@ -1,4 +1,5 @@
 // 主人公のレベルアップの画面（GD 35.1）: 上がった能力と、能力ポイントの割り振り（GD 172 章。あとで振ってもよい）。閉じると身につけるものの選択（ui/level-choice.js）に進む。中身は ui/play-text.js が作る。描画のみ。
+import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
@@ -27,15 +28,8 @@ export function createLevelUpDialog(handlers) {
   title.style.color = THEME.accent;
   const stats = document.createElement("div");
   stats.style.whiteSpace = "pre-wrap";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.dataset.choiceSound = "cancel";
-  Object.assign(close.style, {
-    font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-    position: "sticky", bottom: "0", flex: "none", // 小さい画面で中身を送っても、閉じるボタンは見えたまま
-    padding: "0 14px", minHeight: "44px", cursor: "pointer", touchAction: "manipulation",
-  });
-  close.addEventListener("click", handlers.onClose);
+  const close = createButton("", handlers.onClose, { solid: true, sound: "cancel" });
+  Object.assign(close.style, { position: "sticky", bottom: "0", flex: "none" }); // 小さい画面で中身を送っても、閉じるボタンは見えたまま
   const points = document.createElement("div");
   element.append(title, stats, points, close);
   let shown = "";

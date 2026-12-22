@@ -1,3 +1,4 @@
+import { createButton } from "./button.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
 import { NAME_TEXT } from "../data/hero-name.js";
@@ -37,12 +38,9 @@ export function createTitleWindow(onBack, doc = document) {
   frame.style.setProperty("--title-window-scroll", THEME.border);
   frame.dataset.dialog = "title";
   frame.tabIndex = -1;
-  const back = doc.createElement("button");
-  back.type = "button";
-  back.className = "title-window-back";
-  back.dataset.choiceSound = "cancel";
+  const back = createButton("", onBack, { solid: true, sound: "cancel", doc });
+  back.className += " title-window-back";
   back.textContent = TITLE_TEXT.back;
-  back.addEventListener("click", onBack);
   frame.append(back);
   element.append(frame);
   /** @type {Map<TitlePane, { node: HTMLElement, home: Comment, backdrop: boolean }>} */

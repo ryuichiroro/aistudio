@@ -1,5 +1,6 @@
 // モンスターのコマンドメニュー（GD 3・17・27 章）: 攻撃（離れていれば近づく）・スキル（主人公のスキル一覧。乗せるか長押しで説明）・調べる。描画と入力の受け取りのみ。
 // 判定は core/command.js と core/skill-choice.js。範囲のあるスキルは、マウスを乗せる（指は 1 回目に押す）と効果の範囲を盤面に出す。
+import { createButton, setDisabled } from "./button.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { Z } from "../data/design.js";
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
@@ -96,12 +97,11 @@ export function createMonsterMenu(handlers, tooltip) {
     const rows = choices.map((c) => {
       const skill = skillById(c.id);
       const b = button(skill.name);
-      b.setAttribute("aria-disabled", String(!c.ready));
+      setDisabled(b, !c.ready);
       const note = document.createElement("span");
       Object.assign(note.style, { marginLeft: "8px", fontSize: "0.85em", color: THEME.muted });
       note.textContent = c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "";
       b.append(note);
-      if (!c.ready) Object.assign(b.style, { color: THEME.disabled, cursor: "not-allowed" });
       const opening = c.ready ? heroOpening(state, m, skill) : null; // この敵にねらい目なら光らせる（GD 154 章）
       if (opening) { b.style.borderColor = THEME.accent; createGlow(b)(true); }
       tooltip.attach(b, () => CARD_TEXT.skillTip(skill.name, heroDesc(skill), c.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""), { beside: element });
@@ -169,12 +169,7 @@ function heading(text) {
  * @returns {HTMLButtonElement}
  */
 function button(label) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  Object.assign(b.style, {
-    font: "inherit", textAlign: "left", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    padding: "4px 6px", minHeight: "32px", cursor: "pointer", touchAction: "manipulation", whiteSpace: "nowrap",
-  });
+  const b = createButton(label, undefined, { layout: "row" });
+  b.style.whiteSpace = "nowrap";
   return b;
 }

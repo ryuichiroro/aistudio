@@ -8,26 +8,6 @@ export const LIST_SCALE = 3;
 export const DETAIL_SCALE = 6;
 
 /**
- * ボタンを作る。
- * @param {string} label
- * @param {() => void} onClick
- * @param {"cursor" | "cancel" | "confirm"} [sound]
- * @returns {HTMLButtonElement}
- */
-export function button(label, onClick, sound = "confirm") {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.dataset.choiceSound = sound;
-  b.textContent = label;
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "0 12px", minHeight: "40px", cursor: "pointer",
-  });
-  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
-  return b;
-}
-
-/**
  * ドット絵（silhouette なら 1 色の影にする）。
  * @param {readonly string[]} rows
  * @param {import("@kit/pixel").Palette} palette

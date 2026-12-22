@@ -1,4 +1,5 @@
 // 投げる向き・スキルの向き・向きだけ変える選択中の表示（GD 9・21・35.4 章）: 何を投げる / 使うかと操作の案内、やめるボタン。向きの入力は main.js が受ける。描画のみ。
+import { createButton } from "./button.js";
 import { bagItemAt } from "../core/footing.js";
 import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
@@ -24,15 +25,8 @@ export function createAimHint(handlers) {
   element.addEventListener("click", (e) => e.stopPropagation());
   const text = document.createElement("div");
   text.style.whiteSpace = "pre-wrap";
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.dataset.choiceSound = "cancel";
-  setKeyText(cancel, TEXT.cancel);
-  Object.assign(cancel.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", flex: "none", cursor: "pointer",
-  });
-  cancel.addEventListener("click", handlers.onCancel);
+  const cancel = createButton(TEXT.cancel, handlers.onCancel, { sound: "cancel" });
+  cancel.style.flex = "none";
   element.append(text, cancel);
   return {
     element,
