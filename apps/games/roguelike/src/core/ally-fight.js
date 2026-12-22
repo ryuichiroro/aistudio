@@ -3,13 +3,15 @@ import { distanceField, findPath } from "@kit/pathfinding";
 import { ALLY_MOVE, ALLY_TACTICS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { skillById } from "../data/skills.js";
-import { canReach, cellsOf, covers, distance, sizeOf } from "./body.js";
+import { canReach, covers, distance, sizeOf } from "./body.js";
 import { canStep, isWalkable } from "./map.js";
 import { canSee, roomAt } from "./vision.js";
 import { isOccupied } from "./units.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
+import { supportTarget } from "./ally-support.js";
 import { inLine } from "./skill-ai.js";
+import { unsafe } from "./tank.js";
 import { allyMode } from "./tactics.js";
 import { pushLog } from "./log.js";
 
@@ -40,33 +42,6 @@ export function foesFor(state, a) {
  */
 export function canHitFrom(state, p, foes) {
   return foes.some((m) => canReach(state.map, p, m));
-}
-
-/**
- * 直線上で途中がすべて味方なら最も近い援護対象を返す。
- * @param {GameState} state
- * @param {Point} a
- * @param {Ally} [except] 間の味方に数えない仲間（これから動く本人）
- * @returns {Monster | null}
- */
-export function supportTarget(state, a, except) {
-  const foes = state.monsters.filter(allyMayHit);
-  for (let range = 2; range <= ALLY_MOVE.supportRows.length + 1; range++) {
-    for (const m of foes) for (const c of cellsOf(m)) {
-      const dx = (c.x - a.x) / range;
-      const dy = (c.y - a.y) / range;
-      if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.max(Math.abs(dx), Math.abs(dy)) !== 1) continue;
-      let from = a;
-      for (let step = 1; step <= range; step++) {
-        const p = { x: from.x + dx, y: from.y + dy };
-        if (!canStep(state.map, from, p)) break;
-        if (step === range) return m;
-        if (!covers(state.player, p) && !state.allies.some((o) => o !== except && covers(o, p))) break;
-        from = p;
-      }
-    }
-  }
-  return null;
 }
 
 /**
@@ -225,10 +200,17 @@ function freeSteps(state, a) {
   return around(a, 1).filter((p) => canStep(state.map, a, p) && allowed(state, a, p) && !isOccupied(state, p));
 }
 
+/** 入口の a のすぐ後ろ（部屋の外）に、戦うか主人公を追いたいのに攻撃できない仲間がいるか @param {GameState} state @param {Ally} a @returns {boolean} */
+function jams(state, a) {
+  return state.allies.some((b) => b !== a && b.ail.sleep === 0 && b.ail.bind === 0 && !roomAt(state.map, b) && canReach(state.map, b, a)
+    && ["fight", "follow"].includes(allyMode(state, b)) && !canHitFrom(state, b, foesFor(state, b)));
+}
+
 /**
  * 攻撃より先に 1 歩動くマス（なければ null）。
  * - 入口にいて、部屋の中に攻撃を続けられるマスがあれば、そこへ入る
  * - 後ろの仲間を詰まらせているなら、その仲間が攻撃しに行けるようになるマスへよける。自分も攻撃できる（別の攻撃できるマスへ行ける）ときだけで、場所をゆずり合い続けない
+ * タンクは後ろの仲間を詰まらせているときだけ、よけたあとも攻撃できて危険でないマスへ動く（GD 224 章）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Point | null}
@@ -236,8 +218,9 @@ function freeSteps(state, a) {
 export function stepAside(state, a) {
   const foes = foesFor(state, a);
   if (a.ail.bind || foes.length === 0) return null;
-  const steps = freeSteps(state, a);
-  if (isDoorway(state, a)) {
+  const tank = a.role === "tank";
+  const steps = freeSteps(state, a).filter((p) => !tank || (canHitFrom(state, p, foes) && !unsafe(state, p)));
+  if (isDoorway(state, a) && (!tank || jams(state, a))) {
     const inside = steps.find((p) => roomAt(state.map, p) && canHitFrom(state, p, foes));
     if (inside) return inside;
   }
