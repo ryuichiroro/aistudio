@@ -26,6 +26,8 @@ import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
 import { bossesCleared } from "./core/expeditions.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
+import { bossBar } from "./ui/foe-hp.js";
+import { omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -140,7 +142,7 @@ const settingRows = createSettingRows((change) => { Object.assign(settings, chan
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element);
-const cheer = createAchievementCheer(root, { holding: screen.holding, quality: () => settings.quality ?? "normal", play: () => sound.play("achievement") }); // 実績達成のお祝い（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, ended: () => state.status !== "playing", play: () => sound.play("achievement") }); // 実績達成のお知らせ（GD 197 章）
 /** 入力を、開いている画面に合わせて振り分ける */
 const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide });
 /** @param {import("./data/sound.js").SelectionSound} kind */
@@ -185,13 +187,14 @@ function dispatch(action) {
   clock.tick();
   if (state.status === "playing") saveRun(state);
   if (ended) {
+    cheer.drop();
     ending.ended();
     closePanels();
   }
   redraw();
 }
 /** セーブしてタイトルへ（設定と冒険中のメニューから。GD 90 章） */
-function leave() { closePanels(); view.soundOpen = false; clock.pause(); title.leave(); }
+function leave() { cheer.drop(); closePanels(); view.soundOpen = false; clock.pause(); title.leave(); }
 /** 冒険が終わった・タイトルに戻る: 開いている画面と自動移動をすべてやめる */
 function closePanels() {
   view.inventoryOpen = view.alliesOpen = view.turning = view.mapOpen = false;
