@@ -1,6 +1,6 @@
 // 遊び方の画面（GD 49 章）: 上の題で章を選び、前へ / 次へでめくる。最後の章は操作の一覧。描画のみ。
 import { THEME } from "../data/view.js";
-import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP } from "../data/guide.js";
+import { CONTROLS_HELP, GUIDE_PAGES, GUIDE_TEXT, KEYS_HELP, RECOMMENDED_HELP } from "../data/guide.js";
 import { setKeyText } from "./key-text.js";
 
 /**
@@ -54,7 +54,7 @@ export function createHelp(handlers) {
       if (open === null) return;
       page = open;
       const { items } = GUIDE_PAGES[page];
-      body.replaceChildren(...(items.length > 0 ? items.map(([name, text]) => entry(name, text)) : [listing(CONTROLS_HELP), ...(phone ? [] : [listing(KEYS_HELP)])]));
+      body.replaceChildren(...(items.length > 0 ? items.map(([name, text]) => entry(name, text)) : [...(phone ? [] : [listing(RECOMMENDED_HELP), listing(KEYS_HELP)]), listing(CONTROLS_HELP)]));
       body.scrollTop = 0;
       tabButtons.forEach((b, i) => Object.assign(b.style, { borderColor: i === page ? THEME.accent : THEME.border, color: i === page ? THEME.accent : THEME.text }));
       enable(prev, page > 0);

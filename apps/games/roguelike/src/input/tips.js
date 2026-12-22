@@ -1,6 +1,6 @@
 import { createStore } from "@kit/storage";
 import { DIRECTIONS } from "@kit/grid";
-import { ATTACK_BUMP_TIP, TIPS, TIP_RULES, URGENT_TIPS } from "../data/tips.js";
+import { ATTACK_BUMP_TIP, PC_TIPS, TIPS, TIP_RULES, URGENT_TIPS } from "../data/tips.js";
 import { HP_DANGER_RATIO } from "../data/view.js";
 import { heroSight } from "../core/vision.js";
 import { canReach } from "../core/body.js";
@@ -54,7 +54,7 @@ export function createTips(storage, now = () => performance.now()) {
     if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.levelUp || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
-    const text = (/** @type {Tip} */ id) => (id === "attack" && bump ? ATTACK_BUMP_TIP : TIPS[id]);
+    const text = (/** @type {Tip} */ id) => (id === "attack" && bump ? ATTACK_BUMP_TIP[v.phone ? "touch" : "pc"] : (v.phone ? null : PC_TIPS[id]) ?? TIPS[id]);
     const showing = active && active.seed === s.seed && s.turn >= active.turn && (s.turn - active.turn < TIP_RULES.turns || now() - active.at < TIP_RULES.readMs) ? active : null;
     const id = seen.length === total ? null : nextTip(s, seen);
     if (showing && !(id && URGENT_TIPS.includes(id) && !URGENT_TIPS.includes(showing.id))) return text(showing.id);
