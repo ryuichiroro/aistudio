@@ -9,7 +9,7 @@ import { TILE } from "../data/dungeon.js";
 import { centerOf, sizeOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { warpBlocked } from "../core/waypoints.js";
-import { foundEntrances } from "../core/entrances.js";
+import { openWays } from "../core/ways.js";
 import { metMidBosses } from "../core/objective.js";
 import { createMapLegend, markRows } from "./map-marks.js";
 import { mapColors } from "./scenery.js";
@@ -51,7 +51,7 @@ export function drawMap(canvas, state, cellPx, full) {
   const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
   const stairs = tiles.indexOf(TILE.stairs);
   if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.sign, "down");
-  for (const e of foundEntrances(state)) if (e.open) mark(e.at, colors.entrance, MAP_VIEW.markSize.sign, "plus"); // まだ通っていない入口（GD 214 章）
+  for (const w of openWays(state)) mark(w.at, colors.entrance, MAP_VIEW.markSize.sign, "plus"); // まだ先がある所（GD 217 章）
   if (full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
     for (const c of state.chests ?? []) if (seenAt(c)) mark(c, colors.chest, MAP_VIEW.markSize.big); // 宝箱（GD 108 章）
@@ -72,7 +72,11 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.fillText(String(i + 1), x, y);
   });
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
-  mark(state.player, colors.player, MAP_VIEW.markSize.big);
+  const self = MAP_VIEW.markSize.self; // 自分は二重の丸（GD 217 章）
+  mark(state.player, colors.outline, self.rim, "circle");
+  mark(state.player, colors.player, self.ring, "circle");
+  mark(state.player, colors.outline, self.hole, "circle");
+  mark(state.player, colors.player, self.dot, "circle");
 }
 
 /**

@@ -54,38 +54,31 @@ test("目的: 中ボスを倒す前と後、見つける前と後で切り替わ
 /** 部屋 2 つを通路でつないだ図（右の部屋はまだ見ていない） */
 function twoRooms() {
   const s = fromAscii(["############", "#..####....#", "#.@.......##", "#..####....#", "############"], { rooms: [{ x: 1, y: 1, w: 2, h: 3 }, { x: 7, y: 1, w: 4, h: 3 }] });
-  s.passed = [];
   for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) s.seen[y * 12 + x] = 1;
   return s;
 }
 
-test("入口の印: 見つけた入口にだけ付き、通ると消える。途中セーブでも残る", () => {
+test("入口の印: 見つけた入口のうち先がまだ見えていないものに付き、先が見えると消える。途中セーブでも残る", () => {
   let s = twoRooms();
   const open = (/** @type {GameState} */ state) => foundEntrances(state).filter((e) => e.open).map((e) => [e.at.x, e.at.y]);
   assert.equal(entrances(s.map).length, 2);
+  for (const x of [4, 5, 6]) s.seen[2 * 12 + x] = 0;
   assert.deepEqual(open(s), [[3, 2]], "見ていない入口には付かない");
   assert.deepEqual(foundEntrances(s)[0].toward, { x: 1, y: 0 });
   const before = structuredClone(s);
   const next = reduce(s, { type: "move", dir: "e", bump: false });
   assert.deepEqual(s, before, "入力の state は変えない");
   s = next;
-  assert.ok(!open(s).some(([x]) => x === 3), "通ると消える");
-  assert.deepEqual(open(resumed({ ...createGame(1), ...{ map: s.map, seen: s.seen, passed: s.passed, theme: createGame(1).theme } })), open(s));
+  assert.ok(!open(s).some(([x]) => x === 3), "先が見えると消える");
+  assert.deepEqual(open(resumed({ ...createGame(1), map: s.map, seen: s.seen, player: { ...createGame(1).player, x: s.player.x, y: s.player.y } })), open(s));
   for (let i = 0; i < 2; i++) s = reduce(s, { type: "move", dir: "e", bump: false });
   assert.deepEqual(open(s), [[6, 2]], "近づいて見つけた入口に付く");
-  assert.deepEqual(open(reduce(s, { type: "move", dir: "e", bump: false })), []);
 });
 
-test("入口の記録がない途中セーブも読め、両側を見た入口は通ったものとみなす", () => {
+test("前の版の途中セーブ（通った入口の記録 passed がある・ない）も読める", () => {
   const old = createGame(2);
-  delete old.passed;
   assert.ok(isSavedGame(resumed(old)));
-  assert.ok(!isSavedGame({ ...old, passed: ["x"] }));
-  const s = twoRooms();
-  delete s.passed;
-  assert.equal(foundEntrances(s)[0].open, false);
-  s.seen[2 * 12 + 4] = 0;
-  assert.equal(foundEntrances(s)[0].open, true);
+  assert.ok(isSavedGame(resumed(/** @type {any} */ ({ ...old, passed: [1, 2] }))));
 });
 
 /** 壁の角をはさんだ斜めに敵がいる図 */
@@ -144,12 +137,12 @@ test("床と壁: 南が床の壁だけが手前の面。地図の床は、どの
 
 test("地図の印は形が違い、大きさの枠からはみ出さない", () => {
   for (let size = 1; size <= 40; size++) {
-    const shapes = /** @type {const} */ (["square", "diamond", "down", "plus"]).map((shape) => {
+    const shapes = /** @type {const} */ (["square", "diamond", "down", "plus", "circle"]).map((shape) => {
       const rows = markRows(shape, size);
       assert.ok(rows.every((r) => r.left >= 0 && r.width > 0 && r.left + r.width <= size));
       assert.equal(rows.reduce((sum, r) => sum + r.height, 0), size);
       return JSON.stringify(rows);
     });
-    if (size >= 5) assert.equal(new Set(shapes).size, 4, `${size}px`);
+    if (size >= 5) assert.equal(new Set(shapes).size, 5, `${size}px`);
   }
 });

@@ -28,7 +28,6 @@ import { tickSurvival } from "./survival.js";
 import { restockItems } from "./restock.js";
 import { rollBossRecruit } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
-import { notePassed } from "./entrances.js";
 import { stepOnMarks } from "./midboss-guard.js";
 import { leaveSlime, stickFoe, tickStyles } from "./foe-styles.js";
 import { leaveFormationWeb } from "./formation-talents.js";
@@ -58,7 +57,6 @@ export function playTurn(state, playerAction) {
   stepOnMarks(draft);
   if (chebyshev(start, draft.player) > ALLY.warpDistance) draft.trail = []; // 遠くへ飛んだ: 仲間が元の場所へ戻ろうとしないように
   else if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
-  notePassed(draft, start);
   meetBoss(draft);
   lightWaypoints(draft);
   openChest(draft, rng);

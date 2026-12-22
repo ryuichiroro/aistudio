@@ -2,7 +2,7 @@
 import { COLOR } from "@kit/styles";
 
 /** 地図と目的で同じ記号を使う。色だけで見分けなくてよいように形を変える */
-export const MAP_SYMBOLS = Object.freeze({ midboss: "◆", stairs: "▼", entrance: "＋", waypoint: "■" });
+export const MAP_SYMBOLS = Object.freeze({ midboss: "◆", stairs: "▼", way: "＋", waypoint: "■", self: "◎" });
 
 /** 今の目的（盤面の左上に常に出す） @type {Readonly<Record<import("../core/objective.js").Objective, string>>} */
 export const OBJECTIVE_TEXT = Object.freeze({
@@ -41,14 +41,17 @@ export const GROUND = Object.freeze({
   shade: Object.freeze({ color: COLOR.void, alpha: 0.4, size: 2 }),
 });
 
-/** 盤面の入口の印: 両脇の柱と、まだ通っていない入口だけに出す矢印（長さと太さはドット） */
+/** 盤面の入口の印: 両脇の柱と、まだ先がある入口だけに出す矢印（長さと太さはドット） */
 export const ENTRANCE_MARK = Object.freeze({ post: COLOR.text, postLength: 6, postWidth: 2, arrow: COLOR.cold, rim: COLOR.void, arrowSize: 7 });
+
+/** まだ先がある所の印（core/ways.js）: spacing 印どうしをこのマス数以上離す（地図の印の大きさ 2.2 マスが重ならない）、short 分かれ道のある通路は、この歩数までを同じ短い通路とみなす */
+export const WAYS = Object.freeze({ spacing: 3, short: 8 });
 
 /** 地図の床を明るく、壁を暗くする割合（景色の色に混ぜる） */
 export const MAP_GROUND = Object.freeze({ floorLight: 0.36, wallDark: 0.6 });
 
 /** 全体マップの下の凡例と、道しるべの説明 */
 export const MAP_LEGEND = Object.freeze({
-  marks: `${MAP_SYMBOLS.entrance} まだ通っていない入口　${MAP_SYMBOLS.waypoint} 道しるべ　${MAP_SYMBOLS.midboss} 中ボス　${MAP_SYMBOLS.stairs} 階段`,
+  marks: `${MAP_SYMBOLS.self} 自分　${MAP_SYMBOLS.way} まだ先がある所　${MAP_SYMBOLS.waypoint} 道しるべ　${MAP_SYMBOLS.midboss} 中ボス　${MAP_SYMBOLS.stairs} 階段`,
   waypoint: "道しるべ: 乗ると灯り、地図から飛べる　加護: 乗ったときに 1 回だけ、全員の回復か仲間の復活を選べる",
 });

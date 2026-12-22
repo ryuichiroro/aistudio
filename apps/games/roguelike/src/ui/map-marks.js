@@ -2,13 +2,14 @@
 import { MAP_LEGEND } from "../data/first-steps.js";
 import { THEME } from "../data/view.js";
 
-/** @typedef {"square" | "diamond" | "down" | "plus"} Shape */
+/** @typedef {"square" | "diamond" | "down" | "plus" | "circle"} Shape */
 
 /** 上から t（0〜1）の所の幅（1 が全幅） @type {Readonly<Record<Shape, (t: number) => number>>} */
 const WIDTHS = Object.freeze({
   square: () => 1,
   diamond: (t) => 1 - Math.abs(2 * t - 1),
   down: (t) => 1 - t,
+  circle: (t) => Math.sqrt(1 - (2 * t - 1) ** 2),
   plus: (t) => (t > 1 / 3 && t < 2 / 3 ? 1 : 1 / 3),
 });
 

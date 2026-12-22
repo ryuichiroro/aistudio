@@ -48,7 +48,7 @@ export function drawGround(ctx, state, x, y, cell, scale) {
 }
 
 /**
- * 見つけた入口の両脇に柱を、まだ通っていない入口には進む向きの矢印を描く。
+ * 見つけた入口の両脇に柱を、まだ先がある入口には進む向きの矢印を描く。
  * @param {CanvasRenderingContext2D} ctx
  * @param {GameState} state
  * @param {number} cell @param {number} scale drawGround と同じ
