@@ -1,21 +1,28 @@
 // 実績の判定（GD 188 章）。純粋関数だけ。保存と通知は input/achievements.js。
-import { ACHIEVEMENTS, NUSHI_GOAL, TOP_ALLY_RANK } from "../data/achievements.js";
+import { ACHIEVEMENTS, ALLY_ORDER_ID, NUSHI_GOAL, TOP_ALLY_RANK } from "../data/achievements.js";
 import { DUNGEONS } from "../data/dungeons.js";
 import { EXPEDITIONS } from "../data/expeditions.js";
+import { UNIQUE_MIDBOSSES } from "../data/midbosses.js";
 import { LEVEL, RECRUIT } from "../data/rules.js";
 import { withBossMate } from "./boss-recruit.js";
 import { bossesCleared } from "./expeditions.js";
 import { withMastery } from "./effective.js";
 import { lostAllies } from "./revive.js";
 import { rankOf } from "./stats.js";
+import { stairsSealed } from "./units.js";
 
 /** @typedef {import("./log.js").GameEvent} GameEvent */
 /** @typedef {import("./reduce.js").GameState} GameState */
-/** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean, bossKinds?: number }} Records 実績の判定に使う記録。bossKinds は図鑑に記録された大ボスの撃破種類数 */
+/** @typedef {{ cleared: boolean, topAlly: boolean, topTeam: boolean, nushi: number, fuse: number, heroMax: boolean, allyMax: boolean, bossKinds?: number, recruited?: boolean, firstGuard?: boolean, secondFloor?: boolean, fullParty?: boolean }} Records 実績の判定に使う記録。bossKinds は図鑑に記録された大ボスの撃破種類数 */
 /** @typedef {{ done: string[], nushi?: number, off?: string[] }} Achieved 保存する達成状態（達成した実績の id と、仲間にしたぬしの累計。数え始める前の保存には累計がない。off は効果を OFF にした実績の id で、なければすべて ON） */
 
 /** 条件の種類 → 満たしたか @type {Readonly<Record<import("../data/achievements.js").Achievement["when"], (events: readonly GameEvent[], records: Records, goal: number) => boolean>>} */
 const CONDITIONS = Object.freeze({
+  recruited: (events, records) => !!records.recruited || events.some((e) => e.kind === "recruit"),
+  firstGuard: (events, records) => !!records.firstGuard || events.some((e) => e.kind === "defeat" && e.guardFloor === 1),
+  secondFloor: (events, records) => !!records.secondFloor || events.some((e) => e.kind === "floor" && e.floor === 2),
+  fullParty: (events, records) => !!records.fullParty || records.topTeam || events.some((e) => e.kind === "effect" && (e.partySize ?? 0) >= RECRUIT.maxAllies),
+  allySupport: (events) => events.some((e) => e.kind === "attack" && e.allySupport === true),
   clear: (events, records) => records.cleared || events.some((e) => e.kind === "defeat" && e.boss),
   topAlly: (_, records) => records.topAlly,
   topTeam: (_, records) => records.topTeam,
@@ -67,7 +74,8 @@ export function nushiTotal(saved, records) {
  * @returns {Records}
  */
 export function recordsInRun(state, nushi, bossKinds) {
-  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), topTeam: isTopTeam(state), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax), bossKinds };
+  return { cleared: false, topAlly: hasTopAlly(partyOf(state)), topTeam: isTopTeam(state), nushi, fuse: topFuse(state), heroMax: isMax(state.player), allyMax: partyOf(state).some(isMax), bossKinds,
+    fullParty: state.allies.length >= RECRUIT.maxAllies };
 }
 
 /**
@@ -78,7 +86,8 @@ export function recordsInRun(state, nushi, bossKinds) {
  * @returns {string[]}
  */
 export function newAchievements(events, records, done) {
-  return ACHIEVEMENTS.filter((a) => !done.includes(a.id) && CONDITIONS[a.when](events, records, a.goal ?? 0)).map((a) => a.id);
+  const known = done.includes(ALLY_ORDER_ID) || done.includes("topTeam") ? { ...records, fullParty: true } : records;
+  return ACHIEVEMENTS.filter((a) => !done.includes(a.id) && CONDITIONS[a.when](events, known, a.goal ?? 0)).map((a) => a.id);
 }
 
 /**
@@ -92,8 +101,14 @@ export function newAchievements(events, records, done) {
 export function recordsOf(expeditions, scores, dex, run = null) {
   const heroes = [...expeditions.clears, ...scores, ...(run ? [run.player] : [])];
   const bossKinds = bossesCleared(dex);
-  return { cleared: expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossKinds > 0, topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
-    heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax), ...(bossKinds ? { bossKinds } : {}) };
+  const cleared = expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossKinds > 0;
+  const firstGuard = (run?.floor === 1 && run.midRoom != null && !stairsSealed(run)) || UNIQUE_MIDBOSSES.some(({ species, floors }) =>
+    floors.min === 1 && floors.max === 1 && (dex.bosses[species]?.defeated ?? 0) > 0);
+  return { cleared, topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
+    heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax), ...(bossKinds ? { bossKinds } : {}),
+    recruited: (run?.recruits ?? 0) > 0 || scores.some((s) => s.recruits > 0), firstGuard,
+    secondFloor: cleared || (run?.floor ?? 0) >= 2 || scores.some((s) => s.floor >= 2),
+    fullParty: (run?.allies.length ?? 0) >= RECRUIT.maxAllies || expeditions.clears.some((c) => c.party.length >= RECRUIT.maxAllies) };
 }
 
 /**
@@ -135,13 +150,14 @@ export function stockLevel(done) {
 export function withPerks(state, done) {
   const got = ACHIEVEMENTS.filter((a) => done.includes(a.id));
   const fuseUp = got.reduce((n, a) => n + (a.fuseUp ?? 0), 0);
-  const heroTitle = got.find((a) => a.heroTitle)?.heroTitle;
+  const heroTitle = got.findLast((a) => a.heroTitle)?.heroTitle;
   const allyRate = Math.max(1, ...got.map((a) => a.allyRate ?? 1));
   const bossUnlock = Math.max(0, ...got.filter((a) => a.when === "bossKinds").map((a) => a.goal ?? 0));
   if ((state.fuseUp ?? 0) === fuseUp && state.heroTitle === heroTitle && (state.allyRate ?? 1) === allyRate
     && (state.bossUnlock ?? 0) === bossUnlock && state.allies.every((a) => (a.mastery ?? 1) === allyRate)) return state;
   const { heroTitle: _, allyRate: __, bossUnlock: ___, ...rest } = state;
-  return { ...rest, fuseUp, ...(heroTitle ? { heroTitle } : {}), ...(allyRate > 1 ? { allyRate } : {}), ...(bossUnlock > 0 ? { bossUnlock } : {}), allies: state.allies.map((a) => withMastery(a, allyRate)) };
+  return { ...rest, ...(fuseUp > 0 || state.fuseUp !== undefined ? { fuseUp } : {}), ...(heroTitle ? { heroTitle } : {}),
+    ...(allyRate > 1 ? { allyRate } : {}), ...(bossUnlock > 0 ? { bossUnlock } : {}), allies: state.allies.map((a) => withMastery(a, allyRate)) };
 }
 
 /**

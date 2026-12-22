@@ -140,7 +140,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const result = { critical: false };
   const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft), undefined, result), ally) : 0;
   const dealt = realDamage(draft, target, damage);
-  pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt, ...result });
+  pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt, ...result, ...(rate < 1 ? { allySupport: true } : {}) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(monsterName(target)) : MESSAGES.allyMiss(monsterName(ally), monsterName(target))); return; }
   pushLog(draft, rate < 1 ? MESSAGES.allySupport(monsterName(ally), monsterName(target), dealt) : MESSAGES.allyHit(monsterName(ally), monsterName(target), dealt));
   partyHit(draft, rng, ally, target, damage);
@@ -244,7 +244,8 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   const species = speciesById(target.species);
   const boss = species.boss === true;
   const partyClear = boss && draft.allies.length === PARTY_CLEAR_SIZE && draft.allies.every((a) => a.hp >= 1);
-  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss, ...(boss ? { species: target.species, size: target.size ?? 1, partyClear } : {}) });
+  const guardFloor = target.home && !draft.monsters.some((m) => m.home) ? draft.floor : undefined;
+  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss, ...(boss ? { species: target.species, size: target.size ?? 1, partyClear } : {}), ...(guardFloor === undefined ? {} : { guardFloor }) });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));

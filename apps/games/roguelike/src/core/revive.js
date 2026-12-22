@@ -93,7 +93,7 @@ export function bringBack(draft, old, rate) {
   if (draft.graves) draft.graves = draft.graves.filter((g) => g.id !== old.id);
   draft.allies.push(ally);
   reviveAlly(draft, ally, hpRate);
-  pushEvent(draft, { kind: "effect", at, effect: "warp" });
+  pushEvent(draft, { kind: "effect", at, effect: "warp", partySize: draft.allies.length });
   return ally;
 }
 

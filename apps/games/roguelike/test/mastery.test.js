@@ -86,9 +86,9 @@ test("極めし者と育ての親は、最大 Lv の 1 つ手前では未達成�
 
 test("起動時: 途中セーブとハイスコアの Lv からも達成済みになる", () => {
   const read = (/** @type {import("../src/core/reduce.js").GameState | null} */ run, level = 1) => open(memory(), recordsOf(emptyExpeditions(), [{ score: 1, floor: 5, level, kills: 1, recruits: 0, cleared: false, seed: 1 }], emptyDex(), run)).done();
-  assert.deepEqual(read(nearMax("hero").after), ["heroMax"]);
-  assert.deepEqual(read(nearMax("ally").after), ["allyMax"]);
-  assert.deepEqual([read(null, LEVEL.maxLevel - 1), read(null, LEVEL.maxLevel)], [[], ["heroMax"]]);
+  assert.deepEqual(read(nearMax("hero").after), ["secondFloor", "heroMax"]);
+  assert.deepEqual(read(nearMax("ally").after), ["secondFloor", "allyMax"]);
+  assert.deepEqual([read(null, LEVEL.maxLevel - 1), read(null, LEVEL.maxLevel)], [["secondFloor"], ["secondFloor", "heroMax"]]);
 });
 
 test("極意と極意・二の上がり幅は重なる（合成 1 回 +1 → +2 → +3）", () => {

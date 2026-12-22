@@ -53,7 +53,7 @@ test("入れ替えで迎えた仲間が ＋30 になっても達成する", () =
   s.offer = { species: "karatoge", level: 5, ivs: { ...s.allies[0].ivs }, shiny: false, x: 5, y: 1, skills: [] };
   const flow = open();
   flow.check(reduce(s, { type: "recruit", accept: true, replace: s.allies[0].id }));
-  assert.deepEqual(flow.done(), ["fuseMaster"]);
+  assert.deepEqual(flow.done(), ["firstRecruit", "fullParty", "fuseMaster"]);
 });
 
 test("達成したその場で保存し、仲間もろとも倒れてゲームオーバーになっても残る", () => {

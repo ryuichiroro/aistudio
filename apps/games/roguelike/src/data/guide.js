@@ -1,5 +1,6 @@
 // 遊び方の画面（GD 49 章）の文言。章を足すときは GUIDE_PAGES に 1 件足す。{…} はキーの案内（GD 37.1）。
 import { SAVE_KEYS } from "./save-keys.js";
+import { ACHIEVEMENTS } from "./achievements.js";
 import { EAT_ALLY, FLOORS, RECRUIT } from "./rules.js";
 import { FUSE } from "./fuse.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
@@ -18,6 +19,7 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
       ["めざすもの", `${FLOORS.last}F にいる大ボスを倒せばクリア。倒れても、道しるべに触れていれば 1 回だけそこからやり直せる`],
       ["階段", "その階の中ボスを倒すまで封印されている。中ボスは階段のすぐそばにいて、見つけると地図に ◆ が付く。今の目的は、盤面の左上にいつも出ている"],
       ["育てる", "敵を倒すと自分も仲間も強くなる。急いで降りず、仲間と Lv を上げてから進もう"],
+      ["実績", `実績は全 ${ACHIEVEMENTS.length} 件。仲間を迎えたり、1 階の中ボスを倒したりすると称号が手に入る。達成はその場で保存され、タイトルの「実績」で見られる`],
       ["操作ヒント", "1 階では、今の状況に合うヒントが盤面の下に一度ずつ出る。設定{（O）}で OFF にできる"],
       ["途中でやめる", "1 手ごとに自動で保存される。いつ閉じても、タイトルから続きを遊べる"],
     ],
