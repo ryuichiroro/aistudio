@@ -2,6 +2,7 @@
   "name": "aistudio",
   "version": "0.9.0",
   "private": true,
+  "author": "りゅうとモンスター工房",
   "license": "UNLICENSED",
   "type": "module",
   "workspaces": [

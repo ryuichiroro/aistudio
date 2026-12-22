@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildSite } from "../../../../scripts/pages.js";
-import { CODE_CREDITS, CREDITS_TEXT, FONT_CREDITS, VERSION } from "../src/data/credits.js";
+import { AUTHOR, CODE_CREDITS, CREDITS_TEXT, FONT_CREDITS, VERSION } from "../src/data/credits.js";
 
 const read = (/** @type {string} */ path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const packages = ["../../../../package.json", "../package.json"];
@@ -17,6 +17,14 @@ test("package.json と画面のバージョンが一致し、どちらも公開�
     assert.equal(pkg.private, true, path);
   }
   assert.ok(CREDITS_TEXT.version.includes(VERSION) && CREDITS_TEXT.heading("").includes(VERSION));
+});
+
+test("制作者名が、クレジット画面・LICENSE・package.json で一致する", () => {
+  assert.equal(AUTHOR, "りゅうとモンスター工房");
+  assert.equal(CREDITS_TEXT.authorName, AUTHOR);
+  assert.equal(CREDITS_TEXT.copyright, `Copyright (c) 2026 りゅう（${AUTHOR}）. All rights reserved.`);
+  assert.equal(read("../../../../LICENSE").split(/\r?\n/)[0], CREDITS_TEXT.copyright);
+  for (const path of packages) assert.equal(JSON.parse(read(path)).author, AUTHOR, path);
 });
 
 test("同梱フォントはすべてクレジットと LICENSE に載り、著作権表示がライセンス文書と同じ", () => {

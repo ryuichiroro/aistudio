@@ -3,7 +3,10 @@
 /** 画面に出すバージョン。package.json（ルートとこのアプリ）と同じにする（test/credits.test.js で確かめる） */
 export const VERSION = "0.9.0";
 
-const AUTHOR = "りゅう";
+/** 制作者名の正本。package.json の author と LICENSE も同じ名前にする（test/credits.test.js で確かめる） */
+export const AUTHOR = "りゅうとモンスター工房";
+/** 著作権の表示に使う権利者の名前 */
+const RIGHTS_HOLDER = `りゅう（${AUTHOR}）`;
 const OFL = "SIL Open Font License, Version 1.1";
 
 /**
@@ -34,7 +37,7 @@ export const CREDITS_TEXT = Object.freeze({
   heading: (game) => `${game}　v${VERSION}`,
   author: "制作",
   authorName: AUTHOR,
-  copyright: `Copyright (c) 2026 ${AUTHOR}. All rights reserved.`,
+  copyright: `Copyright (c) 2026 ${RIGHTS_HOLDER}. All rights reserved.`,
   terms: "無断での利用・再配布を禁じます。",
   fonts: "使用フォント",
   fontNote: "タイトルロゴに使う文字だけを抜き出して同梱しています。",
