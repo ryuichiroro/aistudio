@@ -28,6 +28,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @property {() => void} closeMenus 盤面のメニューを閉じる
  * @property {(index: number) => void} warp 道しるべへ飛ぶ
  * @property {() => boolean} closeCheer 見えている達成のバナーを 1 つ閉じる。閉じたら true
+ * @property {() => boolean} closeNushi ぬしの知らせを閉じる
  * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
  */
 
@@ -75,6 +76,7 @@ export function createInputRouter(ctx) {
       if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { select("cancel"); view.soundOpen = view.dexOpen = false; redraw(); }
       return;
     }
+    if (view.nushi) { if (input.type === "confirm" || input.type === "close") ctx.closeNushi(); return; } // ぬしの知らせ: 閉じるまでほかの入力は受けない（GD 225 章）
     if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
     if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
     if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }

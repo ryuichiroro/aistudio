@@ -49,6 +49,9 @@ export const GEAR_MARK = Object.freeze({
 /** タッチ操作: 画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
 
+/** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
+export const OPEN_GUARD_MS = 300;
+
 /** 自動移動: 1 歩ごとの間隔（ms）。演出が見える長さ */
 export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 

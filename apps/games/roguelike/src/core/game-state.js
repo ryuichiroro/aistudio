@@ -94,7 +94,7 @@
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }
  *   | { type: "recruit", accept: boolean, replace?: number, plan?: import("./fuse.js").FusePlan }
  *   | { type: "farewell", id: number } | { type: "eat", id: number } | import("./fuse.js").FuseAction
- *   | { type: "stay" }
+ *   | { type: "stay" } | { type: "nushiTold" }
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", points: import("./allot.js").Allot } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
@@ -108,6 +108,7 @@
  * use は index が FOOT_INDEX なら足元のアイテム。投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。
  * warp は灯した index 番目の道しるべへ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。GD 53 章）。
  * rest は加護の残った道しるべの上で、みんなの HP を回復する。ally があれば、倒れたその id の仲間をよみがえらせる（1 ターン。GD 59 章）。
+ * nushiTold はいま出ているぬしの知らせを読み終えた（ターンも乱数も進まない。知らせがなければ無効。知らせが残っていても、ほかの行動は止めない。GD 225 章）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。

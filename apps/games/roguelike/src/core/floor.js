@@ -3,7 +3,7 @@ import { BOSS_HALL, TILE, layoutFor } from "../data/dungeon.js";
 import { dungeonById } from "../data/dungeons.js";
 import { BIG_SIZE, FLOORS, SPAWN } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { around, cellsOf, centerOf, distance } from "./body.js";
+import { around, cellsOf, distance } from "./body.js";
 import { generateDungeon, randomPointInRoom, roomCenter } from "./dungeon.js";
 import { createBoss, createMidBoss, spawnMonsters } from "./monster.js";
 import { placeChests } from "./chests.js";
@@ -106,7 +106,7 @@ export function enterFloor(draft, rng, options = {}) {
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
   for (const m of isLast ? [] : makeSureNushi(rng, draft.monsters.slice(before), dungeonById(draft.dungeon).nushiSure)) {
     enlarge(draft, m);
-    announceNushi(draft, m);
+    pushLog(draft, MESSAGES.nushiOmen);
   }
   placeLord(draft, options.lord);
   draft.seen = revealFrom(draft.seen, map, draft.player);
@@ -161,13 +161,7 @@ export function addMonster(draft, rng, limit) {
   const spawned = { ...draft.spawned };
   for (const m of group) spawned[m.species] = (spawned[m.species] ?? 0) + 1;
   draft.spawned = spawned;
-  for (const m of group.filter((g) => g.nushi)) announceNushi(draft, m);
-}
-
-/** ぬしが現れた（GD 32 章）: ログと画面の知らせ @param {GameState} draft @param {import("./monster.js").Monster} m */
-function announceNushi(draft, m) {
-  pushLog(draft, MESSAGES.nushiOmen);
-  pushEvent(draft, { kind: "nushi", at: centerOf(m), id: m.id });
+  for (const m of group) if (m.nushi) pushLog(draft, MESSAGES.nushiOmen); // 画面の知らせは core/nushi-notice.js
 }
 
 /**

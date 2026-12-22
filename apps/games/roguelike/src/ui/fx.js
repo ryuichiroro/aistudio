@@ -210,13 +210,6 @@ export function createFx(options) {
           case "hunger": // 満腹度の警告（GD 67 章）
             add({ kind: "banner", text: FX_TEXT.hunger[e.level], color: FX_COLORS.hunger[e.level] }, HUNGER_BANNER.duration);
             break;
-          case "nushi": { // ぬしが現れた（GD 32 章）: フラッシュと文字。階に入ったときは景色の名前のあとに出す
-            const after = next.events.some((x) => x.kind === "floor") ? FLOOR_BANNER.duration : 0;
-            const flash = tune(FX.nushi.flash);
-            add({ kind: "flash", peak: flash.peak }, flash.duration, after);
-            add({ kind: "banner", text: e.name ?? FX_TEXT.nushi, color: FX_COLORS.nushi }, FX.nushi.banner, after);
-            break;
-          }
           case "danger": { // ぬし専用モンスターの住みかに近づいた（GD 91 章）
             const flash = tune(FX.danger.flash);
             const shake = tune(FX.danger.shake);

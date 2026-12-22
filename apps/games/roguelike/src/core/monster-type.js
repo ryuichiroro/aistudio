@@ -35,6 +35,7 @@
  * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
  * @property {boolean} [reborn] 特性の暁のよみがえりをもう使ったか（仲間は階が変わると戻る。GD 86 章）
  * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
+ * @property {"sign" | "met"} [told] ぬしの知らせ（GD 225 章）をどこまで読んだか: sign 気配、met 対面。なければまだ
  * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
  * @property {import("./dungeon.js").Room} [lair] ぬし専用モンスターの住みか（GD 91 章。この部屋から出ない。続く 4 つも同じ章）
  * @property {boolean} [still] 住みかで休んでいる（だれかが入ると目覚める。仲間は狙わない）
