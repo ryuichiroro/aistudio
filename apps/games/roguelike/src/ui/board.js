@@ -34,6 +34,7 @@ import { EPIC_GEAR } from "../data/epic-gear.js";
 import { wearsEpic } from "./epic.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
 import { cellHash } from "./scenery.js";
+import { drawEntrances, drawGround } from "./ground.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("./fx.js").FxFrame} FxFrame */
@@ -101,10 +102,12 @@ export function createBoard(onResize) {
         const layers = bossLayers || themeTileLayers(themeKey(state.theme, state.look), state.map.tiles[i], x, y, true);
         if (!isVisible && !bossLayers) shaded.push({ x, y });
         for (const l of layers) ctx.drawImage(spriteCanvas(l.rows, l.palette, scale), x * cell, y * cell);
+        if (!bossLayers) drawGround(ctx, state, x, y, cell, scale);
         if (sealed && state.map.tiles[i] === TILE.stairs) {
           ctx.drawImage(spriteCanvas(SEAL_SPRITE.rows, isVisible || !bossLayers ? SEAL_SPRITE.palettes.lit : SEAL_SPRITE.palettes.seen, scale), x * cell, y * cell);
         }
       }
+      drawEntrances(ctx, state, cell, scale);
 
       const painter = actorPainter(ctx, cell, timeMs, fx);
       const aura = auraPainter(ctx, cell, scale, timeMs, fx, reduced, quality);

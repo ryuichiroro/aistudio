@@ -30,6 +30,8 @@ import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { createAchievements } from "./input/achievements.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
+import { stepBlock } from "./core/walk.js";
+import { WALK_REASON } from "./data/first-steps.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
 /** @typedef {import("./core/reduce.js").Action} Action */
@@ -70,7 +72,7 @@ state = achievements.equip(state);
 const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
-  tip: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
+  tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 const screen = createRenderer(root, {
@@ -132,7 +134,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
 });
 const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: saveRun, scores: start.debug ? null : scores, onClear: expeditions.cleared, earned: achievements.earned });
 const clicks = createClicks({
-  state: () => state, dispatch, input: handleInput, screen, select, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
+  state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning,
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
   canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.levelUp && view.pause === null,
 });
@@ -148,7 +150,7 @@ const route = createInputRouter({ state: () => state, setState: (s) => { state =
 function select(kind) { sound.selection.request(kind); }
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
-  view.tip = tip(state, view, settings.tips && !start.debug);
+  view.tip = tip(state, view, settings.tips && !start.debug, settings.bumpAttack);
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
   screen.draw(state, view);
@@ -167,7 +169,12 @@ function dispatch(action) {
   const next = reduce(state, action);
   const choice = actionSelection(state, next, action);
   if (choice) select(choice);
-  if (next === state) { if (turned) redraw(); return; }
+  if (next === state) {
+    const why = action.type === "move" && !awaitsAnswer(state) ? stepBlock(state, action.dir) : null;
+    if (why) notice(WALK_REASON[why]);
+    else if (turned) redraw();
+    return;
+  }
   const ended = state.status === "playing" && next.status !== "playing";
   if (choice !== "blocked") sound.effects(state, next, action, view.fxSpeed);
   const dex = updateDex(view.dex, state, next);
@@ -191,6 +198,7 @@ function leave() { closePanels(); view.soundOpen = false; clock.pause(); title.l
 /** 冒険が終わった・タイトルに戻る: 開いている画面と自動移動をすべてやめる */
 function closePanels() {
   view.inventoryOpen = view.alliesOpen = view.turning = view.mapOpen = false;
+  view.notice = null;
   view.sheet = view.fuse = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = view.pause = null;
   closeMenus();
   clicks.stop();
@@ -208,7 +216,13 @@ function openGuide(page) {
   redraw();
 }
 /** キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力 @param {KeyAction} input */
-function handleInput(input) { route(input); }
+function handleInput(input) { notice(null); route(input); }
+/** 動けない・止まった理由を盤面の下に出す。次の操作で消える（GD 214 章） @param {string | null} text */
+function notice(text) {
+  if (view.notice === text) return;
+  view.notice = text;
+  redraw();
+}
 ignoreHeldEscape(window);
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });

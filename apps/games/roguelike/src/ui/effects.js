@@ -7,6 +7,7 @@ import { poisonLoss } from "../core/poison.js";
 import { venomsOf } from "../core/skills.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
+import { OBJECTIVE_VIEW } from "../data/first-steps.js";
 import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -96,7 +97,7 @@ export function createEffectChip(e) {
  */
 export function createEffectBar() {
   const element = document.createElement("div");
-  Object.assign(element.style, { position: "absolute", left: "4px", top: belowBossBar(4), maxWidth: "60%", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
+  Object.assign(element.style, { position: "absolute", left: "4px", top: belowBossBar(OBJECTIVE_VIEW.effectsTop), maxWidth: "60%", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
   element.dataset.bar = "effects";
   /** @type {{ el: HTMLElement, tip: string }[]} */
   let chips = [];

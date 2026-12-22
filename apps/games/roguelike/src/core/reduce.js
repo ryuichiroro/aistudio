@@ -25,7 +25,7 @@ import { skillById } from "../data/skills.js";
 import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, pickUpOnMove, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
-import { attackDir } from "./command.js";
+import { attackDir, cornerFoe } from "./command.js";
 import { answerBossOffer } from "./boss-recruit.js";
 import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
@@ -116,7 +116,7 @@ export function reduce(state, action) {
       const index = canMove(state.map, state.player, dir) ? monsterIndexAt(state, step(state.player, dir)) : -1;
       if (index >= 0) return playTurn(state, (draft, rng) => heroStrike(draft, rng, index));
       const draft = copyState(state);
-      pushLog(draft, MESSAGES.attackNobody);
+      pushLog(draft, cornerFoe(state, dir) ? MESSAGES.attackCorner : MESSAGES.attackNobody);
       return draft;
     }
     case "wait": return playTurn(state, () => {});

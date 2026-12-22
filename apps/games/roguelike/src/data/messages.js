@@ -120,6 +120,7 @@ export const MESSAGES = Object.freeze({
   /** 上がった能力だけを並べる（例: 攻撃 +2・防御 +1） @param {Readonly<Record<StatKey, number>>} before @param {Readonly<Record<StatKey, number>>} after */
   statGains: (before, after) => STAT_KEYS.filter((k) => after[k] > before[k]).map((k) => `${STAT_NAMES[k]} +${after[k] - before[k]}`).join("・"),
   attackNobody: "向いている先に相手がいない。",
+  attackCorner: "壁の角をはさんだ斜めの敵には届かない。縦か横に並ぼう。",
   /** @param {string} name */
   recruitOffer: (name) => `${name}が仲間に加わりたそうだ。`,
   /** @param {string} name */
@@ -153,7 +154,7 @@ export const MESSAGES = Object.freeze({
   waypointHere: "今いる場所",
   waypointBound: "足止めされていて飛べない",
   waypointFoe: "敵が見えている間は飛べない",
-  stairsSealed: "階段は封印されている。そばを守る者を倒さなければ進めない。",
+  stairsSealed: "階段は封印されている。この階の中ボス◆を倒すと封印が解ける。",
   /** @param {string} name @param {string} item */
   treasure: (name, item) => `${name}は${item}を落とした。`,
   /** @param {number} floor */

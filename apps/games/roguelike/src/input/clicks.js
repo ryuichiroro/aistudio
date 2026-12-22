@@ -1,12 +1,14 @@
 // クリック・タップの操作（GD 17.2）: 盤面のマス・持ち物・自分のクリックを、メニューか入力に変える。床のクリックで自動移動する。
 import { heroName } from "../core/hero-name.js";
-import { DIRECTIONS, chebyshev, delta, toIndex } from "@kit/grid";
+import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
 import { visibleMonsterAt } from "../core/command.js";
 import { countAt } from "../core/bag.js";
 import { canDrop } from "../core/items.js";
 import { hasFoot } from "./foot.js";
+import { canReach } from "../core/body.js";
 import { isWalkable } from "../core/map.js";
-import { walkStep, walkStop } from "../core/walk.js";
+import { walkBlock, walkStep, walkStop } from "../core/walk.js";
+import { WALK_REASON } from "../data/first-steps.js";
 import { isAimed, itemById, withCount } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
 import { BOARD_TEXT } from "../data/board-view.js";
@@ -32,6 +34,7 @@ import { skillOpening } from "../core/skill-choice.js";
  * @property {(cell: Point) => void} face クリックしたマスの方向を向く（GD 20 章）
  * @property {ReturnType<typeof import("../ui/render.js").createRenderer>} screen
  * @property {import("../ui/selection-sound.js").Select} [select]
+ * @property {(text: string | null) => void} [notice] 動けない・止まった理由を短く出す（null は消す。GD 214 章）
  */
 
 /**
@@ -45,15 +48,28 @@ export function createClicks(ctx) {
   let timer;
 
   const stop = () => { const was = walk !== null; walk = null; clearTimeout(timer); return was; };
+  const say = (/** @type {keyof typeof WALK_REASON | null} */ reason) => ctx.notice?.(reason && WALK_REASON[reason]);
+  /** 着く前に進めなくなった理由 @param {GameState} state @param {Walk} w */
+  const stuck = (state, w) => {
+    if (w.target === null) return walkBlock(state, w.goal);
+    const m = state.monsters.find((x) => x.id === w.target);
+    return !m || canReach(state.map, state.player, m) ? null : "unreachable";
+  };
   /** 1 歩進め、止まる理由がなければ次の 1 歩を予約する */
   const stepWalk = () => {
     if (!walk) return;
     const prev = ctx.state();
     const dir = ctx.canAct() ? walkStep(prev, walk) : null;
-    if (!dir) { stop(); return; }
+    if (!dir) { if (ctx.canAct()) say(stuck(prev, walk)); stop(); return; }
     ctx.dispatch({ type: "move", dir });
     const next = ctx.state();
-    if (next === prev || walkStop(prev, next, walk)) { stop(); return; }
+    const why = next === prev ? "blocked" : walkStop(prev, next, walk);
+    if (why) {
+      if (why === "enemy" || why === "damage") say(why);
+      else if (why === "arrived") say(stuck(next, walk));
+      stop();
+      return;
+    }
     timer = setTimeout(stepWalk, AUTO_WALK.stepMs);
   };
   /** @param {Walk} w */
@@ -100,7 +116,8 @@ export function createClicks(ctx) {
       if (ctx.select && (ctx.screen.menu.isOpen() || ctx.screen.popup.isOpen())) ctx.select("cancel");
       ctx.screen.menu.close();
       ctx.screen.popup.close();
-      if (walk) { stop(); return; }
+      if (walk) { stop(); say("stopped"); return; }
+      say(null);
       if (!ctx.canAct()) return;
       const state = ctx.state();
       const p = state.player;
@@ -119,9 +136,14 @@ export function createClicks(ctx) {
       const m = visibleMonsterAt(state, cell);
       if (m) { ctx.select?.("confirm"); ctx.screen.menu.open(state, m, left, top); return; }
       const dir = chebyshev(p, cell) === 1 ? directionTo(p, cell) : null;
-      if (dir) { ctx.input({ type: "move", dir }); return; }
-      const known = cell.x >= 0 && cell.y >= 0 && cell.x < state.map.width && cell.y < state.map.height && state.seen[toIndex(cell, state.map.width)] === 1;
-      if (known && isWalkable(state.map, cell)) start({ goal: cell, target: null });
+      if (dir) {
+        ctx.input({ type: "move", dir });
+        if (!isWalkable(state.map, cell)) say("wall");
+        return;
+      }
+      const why = walkBlock(state, cell);
+      if (why) { ctx.select?.("blocked"); say(why); }
+      else start({ goal: cell, target: null });
     },
     /**
      * 離れたモンスターに近づく（隣に着いたら止まる）。
@@ -138,6 +160,7 @@ export function createClicks(ctx) {
      */
     item(index, left, top) {
       stop();
+      say(null);
       ctx.screen.menu.close();
       const state = ctx.state();
       const kind = state.inventory[index];

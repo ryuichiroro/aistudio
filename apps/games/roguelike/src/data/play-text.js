@@ -5,7 +5,7 @@ import { WAYPOINTS } from "./rules.js";
 export const ALLY_NEWS_MS = 4000;
 
 /** 仲間のレベルアップの札（GD 81 章）: 出しておく時間（ms）と、盤面の上からの位置（px。自分の効果の札の下） */
-export const ALLY_GROWTH = Object.freeze({ ms: 6000, top: 40 });
+export const ALLY_GROWTH = Object.freeze({ ms: 6000, top: 68 });
 
 /** スキルの種類 → 範囲の文（n は届くマス数。主人公の状態異常はまっすぐ届く: GD 21.1） @type {Readonly<Record<import("./skills.js").SkillKind, (n: number, hero: boolean) => string>>} */
 const RANGES = Object.freeze({
@@ -26,7 +26,7 @@ const RANGES = Object.freeze({
 export const PLAY_TEXT = Object.freeze({
   // 道しるべの加護（GD 59 章）
   restTitle: "道しるべの加護",
-  restNote: "どちらか 1 つだけ。使えるのは道しるべ 1 つにつき 1 回（1 ターン使う）",
+  restNote: "この灯籠がくれる助けを、どちらか 1 つ選べる。使えるのは道しるべ 1 つにつき 1 回（1 ターン使う）",
   restHeal: `自分と仲間の HP を全回復する（満腹度も +${WAYPOINTS.satiety}）`,
   restHealFull: "自分と仲間の HP を全回復する（減っていない）",
   restRevive: "倒れた仲間を 1 体よみがえらせる",

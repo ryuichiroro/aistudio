@@ -11,18 +11,12 @@ import { TILE } from "../data/dungeon.js";
 import { centerOf, sizeOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { warpBlocked } from "../core/waypoints.js";
+import { foundEntrances } from "../core/entrances.js";
+import { metMidBosses } from "../core/objective.js";
+import { createMapLegend, markRows } from "./map-marks.js";
 import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-
-/**
- * 地図に印を出す中ボス: 主人公が実際に見たもの（metTurn がある。化けている間は見たことにならない）。倒せば state から消えるので印も消える。
- * @param {GameState} state
- * @returns {import("../core/monster.js").Monster[]}
- */
-export function metMidBosses(state) {
-  return state.monsters.filter((m) => m.home !== null && m.metTurn !== undefined && !m.disguised);
-}
 
 /**
  * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと大ボスの印も描く。
@@ -48,16 +42,18 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
     ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
-  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ */
-  const mark = (b, color, size) => {
+  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ @param {import("./map-marks.js").Shape} [shape] */
+  const mark = (b, color, size, shape = "square") => {
     const p = centerOf(b);
     const s = Math.max(1, Math.round(cellPx * size * sizeOf(b)));
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round((p.x + 0.5) * cellPx - s / 2), Math.round((p.y + 0.5) * cellPx - s / 2), s, s);
+    const [left, top] = [Math.round((p.x + 0.5) * cellPx - s / 2), Math.round((p.y + 0.5) * cellPx - s / 2)];
+    for (const r of markRows(shape, s)) ctx.fillRect(left + r.left, top + r.top, r.width, r.height);
   };
   const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
   const stairs = tiles.indexOf(TILE.stairs);
-  if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.big);
+  if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.sign, "down");
+  for (const e of foundEntrances(state)) if (e.open) mark(e.at, colors.entrance, MAP_VIEW.markSize.sign, "plus"); // まだ通っていない入口（GD 214 章）
   if (full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
     for (const c of state.chests ?? []) if (seenAt(c)) mark(c, colors.chest, MAP_VIEW.markSize.big); // 宝箱（GD 108 章）
@@ -66,7 +62,7 @@ export function drawMap(canvas, state, cellPx, full) {
       else if (speciesById(m.species).boss && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
     }
   }
-  for (const m of metMidBosses(state)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
+  for (const m of metMidBosses(state)) mark(m, colors.guardian, MAP_VIEW.markSize.big, "diamond");
   for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
   (state.waypoints ?? []).forEach((w, i) => { // 道しるべは見ていなくても印。全体マップでは番号も（GD 53 章）
     mark(w, w.lit ? colors.waypoint : colors.waypointDark, MAP_VIEW.markSize.waypoint);
@@ -136,7 +132,8 @@ export function createMapViews(board, handlers) {
   Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: "0 12px", border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}` });
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
-  fullBox.append(title, frame, warps, close, back);
+  const legend = createMapLegend();
+  fullBox.append(title, frame, legend, warps, close, back);
   let shown = "";
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {
@@ -172,6 +169,8 @@ export function createMapViews(board, handlers) {
     drawMap(fullCanvas, last, Math.max(1, Math.round(css * pixelRatio())), true);
     Object.assign(fullCanvas.style, { width: `${width * css}px`, height: `${height * css}px`, cursor: zoomed ? "zoom-out" : "zoom-in" });
     Object.assign(frame.style, { width: `${Math.min(width * css, Math.floor(room.width * MAP_VIEW.fullWidth))}px`, height: `${Math.min(height * css, Math.floor(room.height * MAP_VIEW.fullHeight))}px` });
+    legend.style.display = zoomed ? "none" : "block";
+    if (fullBox.scrollHeight > fullBox.clientHeight) legend.style.display = "none"; // 低い画面では、地図とボタンを優先する
     setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
     fullCanvas.setAttribute("aria-label", zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
   };

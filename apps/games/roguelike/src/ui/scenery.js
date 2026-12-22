@@ -2,6 +2,7 @@
 import { TILE } from "../data/dungeon.js";
 import { STAIRS } from "../data/sprites/tiles.js";
 import { AMBIENT } from "../data/fx.js";
+import { MAP_GROUND } from "../data/first-steps.js";
 import { themeById } from "../data/themes/index.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -63,15 +64,20 @@ export function decoAt(themeId, tile, x, y) {
   return loose.length > 0 && (cellHash(x, y, 2) % 1000) / 1000 < theme.decoRate ? loose[cellHash(x, y, 3) % loose.length] : null;
 }
 
+/** #rrggbb を、明るさ to の灰色へ rate だけ寄せる @param {string} hex @param {number} to @param {number} rate */
+function mix(hex, to, rate) {
+  return `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - rate) + to * rate).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /**
- * ミニマップと全体マップの床・壁の色（景色のパレットから）。
+ * ミニマップと全体マップの床・壁の色（景色のパレットから。床を明るく、壁を暗くして見分けやすくする。GD 214 章）。
  * @param {string} themeId
  * @returns {{ floor: string, wall: string }}
  */
 export function mapColors(themeId) {
   const theme = themeById(themeId);
   const lit = theme.palettes.lit;
-  return { floor: String(lit[theme.map.floor]), wall: String(lit[theme.map.wall]) };
+  return { floor: mix(String(lit[theme.map.floor]), 255, MAP_GROUND.floorLight), wall: mix(String(lit[theme.map.wall]), 0, MAP_GROUND.wallDark) };
 }
 
 /**

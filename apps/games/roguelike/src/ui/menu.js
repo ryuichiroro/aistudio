@@ -6,7 +6,7 @@ import { Z } from "../data/design.js";
 import { THEME, TEXT, MENU_WIDTH } from "../data/view.js";
 import { BOARD_TEXT } from "../data/board-view.js";
 import { skillById } from "../data/skills.js";
-import { bearing } from "../core/body.js";
+import { bearing, distance } from "../core/body.js";
 import { attackDir, examine } from "../core/command.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { monsterName } from "../core/monster.js";
@@ -75,7 +75,8 @@ export function createMonsterMenu(handlers, tooltip) {
     const title = heading(monsterName(m));
     const far = attackDir(state, m.id) === null;
     const attack = button(far ? TEXT.menuApproach : TEXT.menuAttack);
-    attack.title = far ? TEXT.menuAttackFar : "";
+    const corner = far && distance(state.player, m) === 1; // 隣なのに届かないのは、壁の角をはさんだ斜めだけ
+    attack.title = corner ? BOARD_TEXT.cornerFoe : far ? TEXT.menuAttackFar : "";
     attack.addEventListener("click", () => { const id = m.id; close(); (far ? handlers.onApproach : handlers.onAttack)(id); });
     const skill = button(BOARD_TEXT.menuSkill);
     skill.addEventListener("click", showSkills);
@@ -83,6 +84,7 @@ export function createMonsterMenu(handlers, tooltip) {
     look.dataset.choiceSound = "cursor";
     const info = document.createElement("div");
     Object.assign(info.style, { whiteSpace: "pre", color: THEME.accent });
+    if (corner) Object.assign(info, { textContent: BOARD_TEXT.cornerFoe }).style.whiteSpace = "pre-wrap";
     look.addEventListener("click", () => { info.textContent = TEXT.examine(examine(m)).join("\n"); place(); });
     element.replaceChildren(title, attack, skill, look, info);
     place();

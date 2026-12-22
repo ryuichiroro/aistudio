@@ -1,7 +1,8 @@
 // クリックのコマンド（GD 3 章）: 見えているモンスターを選び、攻撃・調べる。
-import { DIRECTIONS, delta, toIndex, inBounds } from "@kit/grid";
+import { DIRECTIONS, delta, step, toIndex, inBounds } from "@kit/grid";
 import { canReach, cellsOf, contact, covers, inCells } from "./body.js";
 import { canStep } from "./map.js";
+import { aimable } from "./midboss-guard.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 import { monsterName } from "./monster.js";
@@ -38,6 +39,18 @@ export function attackDir(state, id) {
   if (!inCells(new Set(partyView(state)), m, state.map.width)) return null;
   const near = [contact(p, m).to, ...cellsOf(m)].find((c) => canStep(state.map, p, c)); // 大物は正面のマスを先に
   return near ? directionToward(p, near) : null;
+}
+
+/**
+ * dir の斜め隣に見えている敵がいるのに、壁の角をはさんでいて手が届かないか。
+ * @param {GameState} state
+ * @param {Dir} dir
+ * @returns {boolean}
+ */
+export function cornerFoe(state, dir) {
+  const to = step(state.player, dir);
+  const m = canStep(state.map, state.player, to) ? null : visibleMonsterAt(state, to);
+  return m !== null && aimable(m) && !canReach(state.map, state.player, m);
 }
 
 /**

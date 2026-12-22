@@ -89,11 +89,12 @@ const isProgress = (v) => v.status === "playing"
   && optional(v.tankSwapTurn, int) && typeof v.recruitBonus === "number"
   && optional(v.spawned, (s) => obj(s) && Object.values(s).every((n) => typeof n === "number" && n >= 0));
 
-/** 地図と、見たマス @param {Raw} v @returns {boolean} */
-function isMap({ map, seen }) {
+/** 地図と、見たマス・通った入口 @param {Raw} v @returns {boolean} */
+function isMap({ map, seen, passed }) {
   if (!obj(map) || !int(map.width) || !int(map.height) || !Array.isArray(map.tiles) || !Array.isArray(map.rooms)) return false;
   const size = map.width * map.height;
-  return size > 0 && map.tiles.length === size && Array.isArray(seen) && seen.length === size;
+  return size > 0 && map.tiles.length === size && Array.isArray(seen) && seen.length === size
+    && optional(passed, (ids) => Array.isArray(ids) && ids.every(int));
 }
 
 /** 階の景色とボスの部屋 @param {Raw} v @returns {boolean} */
