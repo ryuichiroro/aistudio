@@ -26,6 +26,7 @@
 - `src/core/objective.js`・`entrances.js`・`ways.js`（まだ先がある所。GD 217 章）・`data/first-steps.js`・`ui/notes.js`・`ui/ground.js`・`ui/map-marks.js` … 初めての人のための表示（目的・動けない理由・床と壁・入口の印・地図の印。GD 214 章）
 - `src/core/ally-support.js` … 味方越しの援護の相手（一直線と、部屋の外の曲がった列。GD 224 章）
 - `src/core/ally-danger.js`・`data/ally-danger.js` … 仲間が危ない知らせと、倒れた原因（GD 216 章）。`hurtParty` には原因（blame・blameSkill）を渡す
+- `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは render.js の updateLists が決める
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
@@ -35,7 +36,7 @@
 - `src/core/nushi-notice.js`・`data/nushi-notice.js`・`input/nushi-notice.js`・`ui/nushi-notice.js` … ぬしの登場の知らせ（GD 225 章）。出たばかりの窓を連打で閉じない待ちは `input/open-guard.js`
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/card-model.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/card-model.js`・`ui/ally-phone.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`

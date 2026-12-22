@@ -1,0 +1,155 @@
+// スマホの仲間欄（GD 226 章）: 同じ幅の 3 列のカード。1 枚は、絵と名前・Lv と HP・作戦のボタンだけ。技はステータス画面で見る。描画のみ。
+import { isFusePeak } from "../core/fuse.js";
+import { allyPower } from "../core/effective.js";
+import { monsterName } from "../core/monster.js";
+import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
+import { BADGE_COLORS, CARD_TEXT } from "../data/monster-card.js";
+import { PHONE_ALLY as P, PHONE_ALLY_TEXT as T } from "../data/panel.js";
+import { RECRUIT } from "../data/rules.js";
+import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
+import { HP_DANGER_RATIO, TEXT, THEME } from "../data/view.js";
+import { overlayButton } from "./ally-compare.js";
+import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createEffectChip, effectTip, unitEffects } from "./effects.js";
+import { allyPortrait } from "./monster-portrait.js";
+
+/** @typedef {import("../core/reduce.js").GameState} GameState */
+/** @typedef {import("../core/monster.js").Ally} Ally */
+
+/**
+ * スマホの仲間欄。カードの作戦のボタンのほかの所を押すと onSelect。解放後だけ、「全員」の横に「順番」を 1 つ出す。中身が変わったときだけ作り直す。
+ * @param {(id: number) => void} onSelect
+ * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
+ * @param {(id: number, target?: number) => void} onOrder 2 体を入れ替える
+ * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果の説明
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, order: import("../core/ally-order.js").AllyOrderStatus) => void }}
+ */
+export function createPhoneAllies(onSelect, onTactic, onOrder, tooltip) {
+  const element = document.createElement("div");
+  const head = document.createElement("div");
+  Object.assign(head.style, { display: "flex", flexWrap: "wrap", alignItems: "center", gap: P.gap, fontSize: P.fontSize });
+  const choices = document.createElement("div");
+  const list = document.createElement("div");
+  Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(${RECRUIT.maxAllies}, minmax(0, 1fr))`, gap: P.gap, marginTop: P.gap, outlineOffset: "-1px", fontSize: P.fontSize, lineHeight: P.lineHeight });
+  element.append(head, choices, list);
+  let shownHead = "", shownList = "";
+  return {
+    element,
+    update(state, selected, order) {
+      const { allies } = state;
+      const headKey = JSON.stringify([order, allies.map((a) => [a.id, monsterName(a)]), allies[0]?.tactic]);
+      if (headKey !== shownHead) {
+        shownHead = headKey;
+        const focused = head.contains(document.activeElement) ? focusedAllyOrder() : undefined;
+        const hint = document.createElement("div");
+        Object.assign(hint.style, { flex: "1 1 0", minWidth: P.hintMin, color: THEME.muted });
+        hint.textContent = T.hint;
+        const all = allies.length > 0 ? [tapButton(TACTIC_TEXT.allButton(TACTIC_NAMES[allies[0].tactic].short), () => onTactic(null))] : [];
+        const party = createPartyOrder(order, allies.map((a) => ({ id: a.id, name: monsterName(a) })), (id, target) => onOrder(id, target));
+        const swap = party && allies.length > 0 ? party : null;
+        if (swap) { asTapTarget(swap.button); for (const b of swap.choices.querySelectorAll("button")) Object.assign(asTapTarget(b).style, { flex: "1 1 100%", minWidth: "0", textAlign: "left" }); }
+        head.style.display = allies.length > 0 ? "flex" : "none";
+        head.replaceChildren(hint, ...(swap ? [swap.button] : []), ...all);
+        choices.replaceChildren(...(swap ? [swap.choices] : []));
+        restoreAllyOrderFocus(head, focused);
+      }
+      const rows = allies.map((a) => ({ a, maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
+      const listKey = JSON.stringify([selected, rows.map(({ a, maxHp, effects }) => [a.id, monsterName(a), a.level, a.hp, maxHp, a.species, a.shiny, a.fuse, a.tactic, a.warned, effects])]);
+      if (listKey === shownList) return;
+      shownList = listKey;
+      list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
+      if (rows.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.gridColumn = "1 / -1";
+        empty.textContent = TEXT.alliesEmpty;
+        list.replaceChildren(empty);
+        return;
+      }
+      list.replaceChildren(...rows.map(({ a, maxHp, effects }) => card(a, maxHp, effects.map((e) => {
+        const chip = createEffectChip(e);
+        Object.assign(chip.style, { padding: P.chipPadding, fontSize: P.fontSize });
+        tooltip.attach(chip, () => effectTip(e));
+        return chip;
+      }), onSelect, onTactic)));
+    },
+  };
+}
+
+/**
+ * 仲間 1 体のカード。
+ * @param {Ally} a @param {number} maxHp @param {HTMLElement[]} chips 一時的な効果の札
+ * @param {(id: number) => void} onSelect @param {(id: number) => void} onTactic
+ * @returns {HTMLElement}
+ */
+function card(a, maxHp, chips, onSelect, onTactic) {
+  const el = document.createElement("div");
+  el.dataset.allyId = String(a.id);
+  el.dataset.choiceSound = "confirm";
+  Object.assign(el.style, {
+    display: "flex", flexDirection: "column", gap: P.rowGap, padding: P.padding, minWidth: "0", boxSizing: "border-box", cursor: "pointer",
+    background: THEME.panel, border: `1px solid ${a.warned ? THEME.danger : THEME.border}`, borderRadius: `${THEME.radius}px`,
+  });
+  const select = document.createElement("div");
+  select.setAttribute("role", "button");
+  select.setAttribute("aria-label", `${a.warned ? ALLY_DANGER_TEXT.mark : ""}${monsterName(a)}`);
+  select.tabIndex = 0;
+  Object.assign(select.style, { display: "flex", flexDirection: "column", gap: P.rowGap, flex: "1", minWidth: "0" });
+  const top = row({ alignItems: "flex-start", gap: P.gap, flex: "1" });
+  const name = document.createElement("div");
+  name.dataset.name = "";
+  Object.assign(name.style, { flex: `1 1 ${P.nameMin}`, minWidth: "0", overflowWrap: "anywhere" });
+  if (isFusePeak(a)) name.style.color = BADGE_COLORS.peak;
+  if (a.warned) name.append(text(ALLY_DANGER_TEXT.mark, { color: THEME.danger, fontWeight: "bold" }, "danger"));
+  name.append(text(isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a)));
+  top.append(allyPortrait(a, P.spriteScale), name);
+  const numbers = row({ justifyContent: "space-between", columnGap: P.gap }); // とても狭いとき（8 方向パッドを出したとき）だけ 2 行に折り返す
+  numbers.append(text(T.level(a.level)), text(T.hp(a.hp, maxHp)));
+  const bar = document.createElement("div");
+  Object.assign(bar.style, { height: `${P.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden" });
+  const fill = document.createElement("div");
+  const ratio = maxHp > 0 ? Math.max(0, Math.min(1, a.hp / maxHp)) : 0;
+  Object.assign(fill.style, { height: "100%", width: `${Math.round(ratio * 100)}%`, background: ratio <= HP_DANGER_RATIO ? THEME.danger : THEME.success });
+  bar.append(fill);
+  select.append(top, numbers, bar);
+  if (chips.length > 0) {
+    const effects = row({ gap: P.rowGap });
+    effects.append(...chips);
+    select.append(effects);
+  }
+  const tactic = tapButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
+  tactic.setAttribute("aria-label", TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name));
+  tactic.style.width = "100%";
+  el.append(select, tactic);
+  el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
+  return el;
+}
+
+/** 折り返せる横並び @param {Partial<CSSStyleDeclaration>} style @returns {HTMLElement} */
+function row(style) {
+  const el = document.createElement("div");
+  Object.assign(el.style, { display: "flex", flexWrap: "wrap", minWidth: "0", ...style });
+  return el;
+}
+
+/** @param {string} content @param {Partial<CSSStyleDeclaration>} [style] @param {string} [mark] 印の種類（data-mark） @returns {HTMLElement} */
+function text(content, style = {}, mark) {
+  const el = document.createElement("span");
+  el.textContent = content;
+  if (mark) el.dataset.mark = mark;
+  Object.assign(el.style, style);
+  return el;
+}
+
+/** 作戦のボタン（押してもカードのクリックにはしない） @param {string} label @param {() => void} onClick @returns {HTMLButtonElement} */
+function tapButton(label, onClick) {
+  const b = asTapTarget(overlayButton(label, onClick));
+  b.dataset.choiceSound = "cursor";
+  b.addEventListener("click", (e) => e.stopPropagation());
+  return b;
+}
+
+/** 指で押せる大きさにする @template {HTMLElement} T @param {T} b @returns {T} */
+function asTapTarget(b) {
+  Object.assign(b.style, { flex: "none", minHeight: `${P.tapHeight}px`, padding: P.tapPadding, boxSizing: "border-box", fontSize: P.fontSize, touchAction: "manipulation" });
+  return b;
+}

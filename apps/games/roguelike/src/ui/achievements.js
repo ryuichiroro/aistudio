@@ -56,8 +56,8 @@ export function unlockedPerks(done, off = []) {
 }
 
 /**
- * 1 件の表示内容。まだのものに解放内容は入れない（先に明かさない）。
- * @typedef {{ id: string, name: string, done: true, note: string, unlocks: string | null } | { id: string, name: string, done: false, condition: string }} AchievementRow
+ * 1 件の表示内容。まだのものに解放内容は入れない（先に明かさない。openReward の実績だけは入れる）。
+ * @typedef {{ id: string, name: string, done: true, note: string, unlocks: string | null } | { id: string, name: string, done: false, condition: string, unlocks?: string | null }} AchievementRow
  */
 
 /**
@@ -69,7 +69,7 @@ export function unlockedPerks(done, off = []) {
 export function achievementRows(done, list = ACHIEVEMENTS) {
   return list.map((a) => done.includes(a.id)
     ? { id: a.id, name: a.name, done: true, note: a.note, unlocks: labeled(a) }
-    : { id: a.id, name: a.name, done: false, condition: a.condition });
+    : { id: a.id, name: a.name, done: false, condition: a.condition, ...(a.openReward ? { unlocks: labeled(a) } : {}) });
 }
 
 /**
@@ -168,5 +168,5 @@ export function achievementList(done, off, onToggle, titles, onTitles) {
   const rows = achievementRows(done);
   return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...titleEntry(titles, onTitles), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r.name, r.done, r.done
     ? [line(r.note, THEME.text), ...(r.unlocks ? [line(r.unlocks, THEME.success)] : [])]
-    : [line(T.condition(r.condition), THEME.muted)]))];
+    : [line(T.condition(r.condition), THEME.muted), ...(r.unlocks ? [line(r.unlocks, THEME.muted)] : [])]))];
 }

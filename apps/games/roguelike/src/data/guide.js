@@ -1,10 +1,13 @@
 // 遊び方の画面（GD 49 章）の文言。章を足すときは GUIDE_PAGES に 1 件足す。{…} はキーの案内（GD 37.1）。
 import { SAVE_KEYS } from "./save-keys.js";
-import { ACHIEVEMENTS } from "./achievements.js";
+import { ACHIEVEMENTS, ALLY_ORDER_ID } from "./achievements.js";
 import { EAT_ALLY, FLOORS, RECRUIT } from "./rules.js";
 import { FUSE } from "./fuse.js";
 import { NUSHI_GEAR } from "./nushi-gear.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
+
+/** 仲間の順番を変えられるようになる実績 */
+const ALLY_ORDER = /** @type {(typeof ACHIEVEMENTS)[number]} */ (ACHIEVEMENTS.find((a) => a.id === ALLY_ORDER_ID));
 
 /** 見たかどうかの保存先（初回だけ自動で開く） */
 export const GUIDE_STORE = Object.freeze({ key: SAVE_KEYS.guide, version: 1 });
@@ -49,7 +52,8 @@ export const GUIDE_PAGES = Object.freeze(/** @type {GuidePage[]} */ ([
       ["特別な仲間", "色違い・ぬし・中ボスは、仲間になると同じ Lv のふつうの仲間より HP・攻撃・防御が高い。とくに HP が多く、倒れにくい"],
       ["ぬし", `とても強いが、倒すと必ず「ぬしの装備」を落とす。系統ごとに 1 つずつ、${Object.keys(NUSHI_GEAR).length} 種類ある`],
       ["強さ", "同じ種族でも個体ごとに素質が違い、SS〜D のランクで分かる。金色のオーラは S ランク以上のしるし。SS は個体値がすべて最大で、金色の炎と足元の金の輪をまとう"],
-      ["作戦", "カードの右のボタンで切り替える。「戦う」「ついて」「自由」"],
+      ["作戦", "カードの作戦のボタンで切り替える。「戦う」「ついて」「自由」"],
+      ["順番", `実績「${ALLY_ORDER.name}」で、仲間の並び順を入れ替えられるようになる。条件: ${ALLY_ORDER.condition}`],
       ["守る", "HP が 3 割以下になると「！」と「危ない！」で知らせ、自分から後ろへ下がる。作戦を「ついて」にすると、戦わずについてくる。薬草などの回復は、使う相手に仲間を選べる"],
       ["逃げる", "敵から離れ始めると、仲間も戦いをやめてついてくる"],
       ["詳しく見る", "カードを押すと、能力・スキル・装備を見られる"],
@@ -106,7 +110,7 @@ export const CONTROLS_HELP = Object.freeze([
   "隣のマス: 1 歩　モンスター: 攻撃・スキル・調べる（離れていれば近づく）",
   "自分: 足踏み・足元・向きを変える・ステータス　足元ボタン: 拾う / 交換する / そのまま（アイテムに乗っているときだけ）",
   "持ち物: 使う / 装備する / 投げる / 置く（乗せる・長押しで説明）",
-  "仲間のカード・上の Lv や HP: ステータス画面　カードの右のボタン: 作戦（戦う / ついて / 自由）　「全員」: まとめて切り替え",
+  "仲間のカード・上の Lv や HP: ステータス画面　カードの作戦のボタン: 作戦（戦う / ついて / 自由）　「全員」: まとめて切り替え",
   "投げる向き・スキルの向き: 盤面のマスか敵をクリック",
   "スキルのボタン: 使う（向きが要るものは向きを選ぶ。周りに当たるものは範囲を見て、もう一度押す。数字はクールタイムの残り）",
   "仲間のいるマスへ動くと入れ替わる",

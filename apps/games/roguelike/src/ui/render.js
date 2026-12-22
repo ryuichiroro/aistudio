@@ -27,6 +27,7 @@ import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog, createAllyCards } from "./allies.js";
+import { createPhoneAllies } from "./ally-phone.js";
 import { allyOrderStatus } from "../core/ally-order.js";
 import { createOverlay } from "./overlay.js";
 import { createNotes } from "./notes.js";
@@ -76,9 +77,12 @@ export function createRenderer(root, handlers) {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
   });
-  const allyCards = createAllyCards(openAlly, (id) => handlers.onInput({ type: "tactic", id }), (id, target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip);
+  const allyArgs = /** @type {const} */ ([openAlly, (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id }), (/** @type {number} */ id, /** @type {number | undefined} */ target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip]);
+  const allyCards = createAllyCards(...allyArgs);
+  const phoneAllies = createPhoneAllies(...allyArgs); // スマホのタブの中だけ（GD 226 章）
+  const allies = document.createElement("div");
   const pad = createTouchPad(handlers.onInput);
-  const panel = createPanel({ items: inventory.element, allies: allyCards.element, pad: pad.element });
+  const panel = createPanel({ items: inventory.element, allies, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
@@ -207,7 +211,12 @@ export function createRenderer(root, handlers) {
   const updateLists = (state, view) => {
     panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen });
     inventory.update(state, view.inventoryOpen, !tabs);
-    allyCards.update(state, view.alliesOpen, !tabs, allyOrderStatus(handlers.achieved(), state.allies.length, state));
+    const compact = tabs && view.phone;
+    const shown = compact ? phoneAllies : allyCards;
+    if (shown.element.parentElement !== allies) allies.replaceChildren(shown.element);
+    const order = allyOrderStatus(handlers.achieved(), state.allies.length, state);
+    if (compact) phoneAllies.update(state, view.alliesOpen, order);
+    else allyCards.update(state, view.alliesOpen, !tabs, order);
   };
   layout();
   new ResizeObserver(layout).observe(root);

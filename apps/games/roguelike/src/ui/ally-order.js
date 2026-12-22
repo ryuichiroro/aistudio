@@ -10,17 +10,34 @@ import { overlayButton } from "./ally-compare.js";
  * @param {(target: number) => void} onSwap @param {() => void} [onOpen]
  */
 export function createAllyOrder(id, status, party, onSwap, onOpen) {
+  return orderControl(String(id), status, party.flatMap((member, index) => (member.id === id ? [] : [{ label: T.swapWith(index + 1, member.name), swap: () => onSwap(member.id) }])), onOpen);
+}
+
+/** 仲間欄に 1 つだけの順番ボタン（スマホ。GD 226 章）。入れ替える 2 体を選ぶ。変えられないときは、押すと理由を出す。解放前は null。
+ * @param {AllyOrderStatus} status @param {readonly Member[]} party 並び順どおり @param {(id: number, target: number) => void} onSwap
+ */
+export function createPartyOrder(status, party, onSwap) {
+  if (status === "locked") return null;
+  const pairs = party.flatMap((a, i) => party.slice(i + 1).map((b, j) => ({ label: T.swapPair(i + 1, a.name, i + j + 2, b.name), swap: () => onSwap(a.id, b.id) })));
+  return orderControl("party", status, pairs, undefined, true);
+}
+
+/** 順番ボタンと選択肢。
+ * @param {string} key フォーカスを戻すための名前 @param {AllyOrderStatus} status @param {readonly { label: string, swap: () => void }[]} options
+ * @param {() => void} [onOpen] @param {boolean} [explain] 変えられないときも押せて、理由を出すか
+ */
+function orderControl(key, status, options, onOpen, explain = false) {
   const choices = document.createElement("div");
   Object.assign(choices.style, { flexBasis: "100%", flexWrap: "wrap", gap: "4px", color: THEME.muted });
   const button = overlayButton(status === "locked" ? T.lockedButton : T.button, () => {
     if (choices.hidden) { onOpen?.(); expand(true); choices.querySelector("button")?.focus(); }
     else expand(false);
   });
-  button.dataset.allyOrder = String(id);
-  button.dataset.orderFor = String(id);
+  button.dataset.allyOrder = key;
+  button.dataset.orderFor = key;
   button.title = status === "ready" ? T.label : T[status];
   button.setAttribute("aria-label", status === "locked" ? T.lockedButton : T.label);
-  button.disabled = status === "enemy" || status === "alone";
+  button.disabled = !explain && (status === "enemy" || status === "alone");
   if (button.disabled) Object.assign(button.style, { color: THEME.muted, cursor: "not-allowed" });
   Object.assign(button.style, { flex: "none", fontSize: "0.8em", padding: "1px 6px", touchAction: "manipulation" });
 
@@ -31,16 +48,15 @@ export function createAllyOrder(id, status, party, onSwap, onOpen) {
     choices.style.display = open ? "flex" : "none";
   }
   expand(false);
-  if (status === "locked") {
+  if (status === "locked" || (explain && status !== "ready")) {
     choices.setAttribute("role", "status");
-    choices.textContent = T.locked;
+    choices.textContent = T[status];
   } else if (status === "ready") {
-    party.forEach((member, index) => {
-      if (member.id === id) return;
-      const option = overlayButton(T.swapWith(index + 1, member.name), () => { expand(false); button.focus(); onSwap(member.id); });
-      option.dataset.orderFor = String(id);
+    for (const { label, swap } of options) {
+      const option = overlayButton(label, () => { expand(false); button.focus(); swap(); });
+      option.dataset.orderFor = key;
       choices.append(option);
-    });
+    }
   }
   for (const element of /** @type {HTMLElement[]} */ ([button, choices])) {
     element.addEventListener("click", (e) => e.stopPropagation());
