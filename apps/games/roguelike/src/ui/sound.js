@@ -1,10 +1,11 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, shouldPause, watchPage } from "@kit/sound";
-import { MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
+import { AUDIO_DEBUG, MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
+import { showAudioDebug } from "./audio-debug.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -30,10 +31,8 @@ export function createGameSound(root, handlers) {
   let eventTimer = null;
 
   let page = { visible: true, focused: true };
-  let recreateAudio = false;
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
   watchPage((next) => {
-    if (!next.visible) recreateAudio = true;
     page = next;
     applyPause();
   });
@@ -45,9 +44,8 @@ export function createGameSound(root, handlers) {
       page = { visible: true, focused: true };
       if (engine.paused()) applyPause();
     }
-    // Safari では復帰しても AudioContext が無音のままになることがある。
-    const recreate = recreateAudio && event.isTrusted && event.type !== "pointerdown";
-    if (engine.unlock({ recreate })) recreateAudio = false;
+    // Safari では音の時計が止まって無音のままになることがある。止まっているかは engine が測り、そのときだけ作り直す（GD 14.1）。
+    engine.unlock({ recreate: event.isTrusted && event.type !== "pointerdown" });
   };
   for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
   const selection = createSelectionFeedback(kind => engine.playEffect(SFX[SELECTION_SFX[kind]]));
@@ -66,6 +64,7 @@ export function createGameSound(root, handlers) {
     extra: handlers.extra,
   });
   root.append(panel.element);
+  if (new URLSearchParams(location.search).has(AUDIO_DEBUG.param)) showAudioDebug(root, engine.status);
 
   /** current の曲を流す（止めるなら止める） */
   const playCurrent = () => {

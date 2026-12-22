@@ -2,6 +2,8 @@
 import { parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
 import { VOICE_GAIN, createMix, createNoiseBuffer, playNote } from "./instrument.js";
 import { effectiveVolume } from "./settings.js";
+import { createClockWatch } from "./recovery.js";
+import { applyAudioSession, audioSessionType } from "./session.js";
 
 /** @typedef {import("./notes.js").Wave} Wave */
 /** @typedef {import("./notes.js").Song} Song */
@@ -30,7 +32,8 @@ export function fadeLevel(elapsedMs, fadeMs, direction) {
 
 /**
  * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
- * @param {{ createContext?: () => AudioContext }} [options] 既定は new AudioContext()
+ * 音の時計が止まっていないかを見張り、止まっていたら次の操作（unlock）で戻す。
+ * @param {{ createContext?: () => AudioContext, nav?: object }} [options] 既定は new AudioContext() と navigator
  */
 export function createSound(options = {}) {
   const createContext = options.createContext ?? (() => new AudioContext());
@@ -50,6 +53,8 @@ export function createSound(options = {}) {
    */
   let playing = null;
   let paused = false;
+  let recreated = 0;
+  const watch = createClockWatch(() => ctx);
   /** @type {WeakMap<Song, ParsedTrack[]>} */
   const parsed = new WeakMap();
 
@@ -166,16 +171,20 @@ export function createSound(options = {}) {
 
   return {
     /**
-     * クリックやキー入力の中で呼ぶ。recreate を渡すと、再生位置と設定を引き継いで音声を作り直す。
+     * クリックやキー入力の中で呼ぶ。鳴っていれば何もしない。ブラウザに止められていれば再開を試す（何度でも）。
+     * recreate は「この操作で作り直してよい」。音の時計が止まったままのときだけ、曲の位置と設定を引き継いで作り直す。
      * @param {{ recreate?: boolean }} [options]
      * @returns {boolean} AudioContext を作ったか
      */
     unlock({ recreate = false } = {}) {
       const previous = ctx;
-      if (previous && (paused || (!recreate && previous.state !== "closed"))) {
-        if (!paused) resume();
+      if (previous && paused) return false;
+      if (previous && previous.state !== "closed" && !(recreate && watch.stalled())) {
+        resume();
+        if (recreate) watch.tried();
         return false;
       }
+      applyAudioSession(settings, options.nav);
       let replacement;
       try { replacement = createContext(); } catch { if (!paused) resume(); return false; }
       const elapsed = previous && playing ? Math.max(0, previous.currentTime - playing.start) : 0;
@@ -183,6 +192,7 @@ export function createSound(options = {}) {
       gains?.bgm.disconnect();
       gains?.se.disconnect();
       if (previous && previous.state !== "closed") void previous.close().catch(() => {});
+      if (previous) recreated++;
       ctx = replacement;
       noise = null;
       gains = { bgm: ctx.createGain(), se: ctx.createGain() };
@@ -190,7 +200,7 @@ export function createSound(options = {}) {
       gains.se.connect(ctx.destination);
       applyVolumes();
       if (paused) void ctx.suspend().catch(() => {});
-      else resume();
+      else { resume(); watch.start(); if (recreate) watch.tried(); }
       if (song) startMusic(0, elapsed);
       return true;
     },
@@ -201,7 +211,9 @@ export function createSound(options = {}) {
     setPaused(next) {
       const changed = paused !== next;
       paused = next;
+      if (paused) watch.stop();
       if (!ctx) return;
+      if (changed && !paused) watch.start();
       if (!paused) resume(changed);
       else if (changed) void ctx.suspend().catch(() => {});
     },
@@ -210,10 +222,18 @@ export function createSound(options = {}) {
     /** @returns {boolean} unlock 済みで鳴らせるか */
     ready: () => ctx !== null,
     /**
-     * 音量とミュートを変える（すぐ反映）。
+     * 音量とミュートを変える（すぐ反映）。音が出る設定ならマナーモードでも鳴らし、どちらも出ない設定ならほかのアプリの音楽を止めない（対応ブラウザだけ）。
      * @param {SoundSettings} next
      */
-    setSettings(next) { settings = next; applyVolumes(); },
+    setSettings(next) { settings = next; applyAudioSession(settings, options.nav); applyVolumes(); },
+    /**
+     * 確認用の今の様子。volume は BGM の音量、fade は今の曲のフェードの音量、recreated は作り直した回数。
+     * @returns {{ state: string, time: number, session: string | null, song: Song | null, volume: number, fade: number, recreated: number }}
+     */
+    status: () => ({
+      state: ctx?.state ?? "none", time: ctx?.currentTime ?? 0, session: audioSessionType(options.nav), song: playing ? song : null,
+      volume: gains?.bgm.gain.value ?? 0, fade: playing?.bus.gain.value ?? 0, recreated,
+    }),
     /**
      * 効果音を delayMs 後に鳴らす。unlock 前は鳴らさない。
      * @param {readonly Tone[]} tones

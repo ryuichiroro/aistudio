@@ -7,10 +7,11 @@ import { COLOR, RADIUS } from "@kit/styles";
  * - board: 盤面に重ねる案内・地図・モンスターのメニュー / window: 盤面の上の窓（ステータス・申し出・足元・階段）
  * - screen: タイトルと終了の画面 / popup: 持ち物のメニュー / confirm: 答えるまで先に進まない確認（習得・レベルアップ・中断）
  * - panel: 設定・図鑑・遊び方 / entry: 名前の入力と、記録・出発の画面 / titleWindow: タイトルの窓
+ * - debug: 開発用の確認の表示（?audiodebug）。操作は受けない
  * - inner・titleBack: 上のどれかの中だけで比べる値（地図の中の戻るボタンなど、タイトルの窓の戻るボタン）
  */
 export const Z = Object.freeze({
-  board: "1", window: "1", screen: "2", popup: "2", confirm: "2", panel: "3", entry: "4", titleWindow: "6",
+  board: "1", window: "1", screen: "2", popup: "2", confirm: "2", panel: "3", entry: "4", titleWindow: "6", debug: "99",
   inner: "1", titleBack: "2",
 });
 

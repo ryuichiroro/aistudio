@@ -3,6 +3,7 @@ export { noteFrequency, parseTrack, songLength, notesBetween, stepSeconds } from
 export { isSoundSettings, effectiveVolume } from "./settings.js";
 export { createSound, fadeLevel } from "./engine.js";
 export { createMix, createNoiseBuffer, playNote } from "./instrument.js";
+export { applyAudioSession, audioSessionType } from "./session.js";
 export { shouldPause, watchPage } from "./page.js";
 
 /** @typedef {import("./notes.js").Song} Song */
