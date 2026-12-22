@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { visibleAt } from "../src/ui/combat-fx.js";
 import { createFx } from "../src/ui/fx.js";
-import { FX } from "../src/data/fx.js";
+import { FX, FX_TEXT } from "../src/data/fx.js";
+import { eventTimes } from "../src/ui/fx-timing.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/log.js").GameEvent} GameEvent */
@@ -98,4 +99,26 @@ test("早送り（押しっぱなし）では演出が speed 倍で終わる", (
   const fx = createFx({ reduced: () => false });
   fx.play(withEvents([hit]), 0, FX.fastForward.speed);
   assert.equal(fx.busy(FX.popup.duration), false);
+});
+
+/** play のあと、出ている間に見えた文字 @param {import("../src/core/reduce.js").GameState} next @param {import("../src/core/reduce.js").GameState} prev */
+function supportLabels(next, prev) {
+  const fx = createFx({ reduced: () => false });
+  fx.play(next, 0, 1, prev);
+  return fx.frame(FX.lunge.duration / 2 + FX.stagger).overlays.flatMap((o) => (o.effect.kind === "popup" && o.effect.text === FX_TEXT.support ? [o.effect.at] : []));
+}
+
+test("「援護！」は味方越しに攻撃したときだけ、助けた仲間の上に出る。待ち時間は増えない", () => {
+  const line = fromAscii(["#######", "#M@k..#", "#######"], { level: 10, rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+  line.monsters[0].hp = 9999;
+  const helped = reduce(line, { type: "wait" });
+  assert.deepEqual(supportLabels(helped, line).map(({ x, y }) => [x, y]), [[1, 1]]);
+  const plain = helped.events.map((e) => (e.kind === "attack" ? { ...e, allySupport: undefined } : e));
+  assert.deepEqual(eventTimes(helped.events), eventTimes(plain));
+  for (const row of ["#@Mk..#", "#M@.k.#"]) { // 隣の敵を自分で攻撃した / すき間があって援護できない
+    const s = fromAscii(["#######", row, "#######"], { level: 10, rooms: [{ x: 1, y: 1, w: 5, h: 1 }] });
+    s.monsters[0].hp = 9999;
+    const next = reduce(s, { type: "wait" });
+    assert.deepEqual(supportLabels(next, s), [], row);
+  }
 });

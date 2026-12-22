@@ -68,7 +68,9 @@ export function createFx(options) {
         };
         switch (e.kind) {
           case "attack": {
-            const lunge = tune(FX.lunge);
+            const lunge = tune(e.allySupport ? FX.support.lunge : FX.lunge);
+            if (e.allySupport) add({ kind: "glow", at: e.from, color: FX_COLORS.support }, FX.support.glow); // 援護した仲間を光らせ、頭上に出す（GD 223 章）
+            if (e.allySupport) add({ kind: "popup", at: e.from, text: FX_TEXT.support, color: FX_COLORS.support }, FX.support.popup);
             add({ kind: "lunge", unit: e.attacker, dx: e.to.x - e.from.x, dy: e.to.y - e.from.y, amplitude: lunge.amplitude }, lunge.duration);
             const hitAt = hit - start;
             const look = e.skill ? lookOf(e.skill) : null;

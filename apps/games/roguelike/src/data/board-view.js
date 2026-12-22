@@ -4,8 +4,15 @@ import { COLOR } from "@kit/styles";
 /** 一度見て今は見えていないマス（GD 64 章）: 見えているマスと同じ絵に、この色をこの濃さで重ねる（敵とアイテムが見えない範囲だと分かるだけの、うっすらした暗さ） */
 export const SEEN_SHADE = Object.freeze({ color: COLOR.void, alpha: 0.22 });
 
-/** スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ */
-export const SKILL_PREVIEW = Object.freeze({ color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55 });
+/**
+ * スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ。hit は当たる敵を囲む枠の四隅（arm は 1 辺に対する長さ、width はドット）、
+ * miss は当たらない敵を暗くする濃さと、その上の ×（size は 1 辺に対する大きさ。GD 223 章）
+ */
+export const SKILL_PREVIEW = Object.freeze({
+  color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55, rim: COLOR.void,
+  hit: Object.freeze({ color: COLOR.accent, arm: 0.25, width: 1 }),
+  miss: Object.freeze({ shade: 0.45, color: COLOR.text, size: 0.34, width: 1 }),
+});
 
 /**
  * 床に落ちているアイテムの印: 影（マスの下の方の横長の楕円。幅と高さはマスに対する割合、y は中心の高さ）と、
@@ -94,6 +101,11 @@ export const BOARD_TEXT = Object.freeze({
   skillReason: (reason, cd) => (reason === "cooldown" ? `あと ${cd} ターン` : reason === "range" ? "届かない" : "相手がいない"),
   /** 指で範囲を見るとき: 1 回目で範囲を出し、2 回目で使う */
   tapAgain: "もう一度押すと使う",
+  /** 使う前に範囲を見るとき（GD 223 章） */
+  reachTitle: (/** @type {string} */ skill) => `${skill}を使う？`,
+  reachHint: (/** @type {number} */ hits) => (hits > 0 ? `枠の付いた敵 ${hits} 体に当たる` : "ここからは、どの敵にも届かない"),
+  reachMiss: "× の敵には届かない",
+  reachUse: "使う{（Enter）}",
   /** @param {string} name 最初から眠っている敵（GD 28 章） */
   sleeping: (name) => `${name}（眠っている）`,
   disguised: "？？？",

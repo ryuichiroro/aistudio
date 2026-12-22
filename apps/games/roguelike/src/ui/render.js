@@ -1,6 +1,7 @@
 import { visibleAt } from "./combat-fx.js";
 // 描画のみ。state を読んで DOM に反映する。入力は handlers に渡し、判断は main.js が行う。
 import { currentChoice } from "../core/choices.js";
+import { skillReach } from "../core/skill-choice.js";
 import { HERO_START_FACING } from "../data/sprites/index.js";
 import { THEME, TOUCH, BANNER } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
@@ -87,7 +88,7 @@ export function createRenderer(root, handlers) {
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onSelect: handlers.onSelect,
-    onPreview: (cells) => { board.setPreview(cells); redrawBoard(); },
+    onPreview: (reach) => { board.setPreview(reach); redrawBoard(); },
   }, tooltip);
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
     if (!last || last.status !== "playing" || !lastView?.started) return null;
@@ -106,7 +107,7 @@ export function createRenderer(root, handlers) {
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose });
   const levelUp = createLevelUpDialog({ onClose: handlers.onCloseLevelUp, onUi: handlers.onUi });
-  const aim = createAimHint({ onCancel: handlers.onCancelAim });
+  const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -263,6 +264,7 @@ export function createRenderer(root, handlers) {
       notes.update(state, view);
       status.update(state);
       boss.update(state, view.foeHp);
+      if (!menu.isOpen()) board.setPreview(view.skillAim !== null && state.status === "playing" ? skillReach(state, view.skillAim) : null); // 使う前に、当たる敵と当たらない敵を見せる（GD 223 章）
       redrawBoard();
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";

@@ -20,7 +20,7 @@ import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawItemShadow, drawItemGlint, drawOfferHeart, drawPreview, unitMark } from "./board-marks.js";
+import { drawItemShadow, drawItemGlint, drawOfferHeart, drawReach, unitMark } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
@@ -43,7 +43,7 @@ import { drawEntrances, drawGround } from "./ground.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (cells: readonly import("@kit/grid").Point[] | null) => void }}
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (reach: import("../core/skill-choice.js").SkillReach | null) => void }}
  * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）、quality は「戦闘演出」の設定（SS のオーラに効く。GD 191 章）。
  * cellAt は最後に描いた範囲で引き、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
@@ -64,7 +64,7 @@ export function createBoard(onResize) {
   let motions = new Map();
   /** @type {GameState | null} */
   let previousState = null;
-  /** スキルの範囲として盤面にうっすら出すマス @type {readonly import("@kit/grid").Point[] | null} */
+  /** 使う前に盤面に出す、スキルの届く範囲 @type {import("../core/skill-choice.js").SkillReach | null} */
   let preview = null;
 
   return {
@@ -215,7 +215,7 @@ export function createBoard(onResize) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
       if (foeHp) for (const m of state.monsters) if (inCells(visible, m, width)) drawFoeBar(ctx, state, m, fx?.offsets[String(m.id)] ?? { x: 0, y: 0 }, cell, scale);
-      if (preview) drawPreview(ctx, preview, cell, scale);
+      if (preview) drawReach(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const p of ambientParticles(themeKey(state.theme, state.look), w, h, cell, timeMs, reduced)) {
         ctx.globalAlpha = p.alpha;
@@ -228,7 +228,7 @@ export function createBoard(onResize) {
       drawOverlays(ctx, fx.overlays.filter(({effect}) => visibleFx(effect.at) && (effect.kind !== "shot" || visibleFx(effect.to))), cell);
       drawFlash(ctx, fx.flash, w, h);
     },
-    setPreview(cells) { preview = cells && cells.length > 0 ? cells : null; },
+    setPreview(reach) { preview = reach; },
     cellRect(c) {
       const r = canvas.getBoundingClientRect();
       const ratio = view.ratio / currentUiScale(); // 画面の px あたり

@@ -3,6 +3,7 @@
 import { RECRUIT } from "../data/rules.js";
 import { isAimed, isGiven, itemById } from "../data/items.js";
 import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
+import { skillConfirms } from "../core/skill-choice.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
 import { giveView } from "./give.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
@@ -167,14 +168,15 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "use", index });
     },
     /**
-     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
+     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、周りの敵に当たるものは範囲の確かめ（GD 223 章）、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
      * @param {number} slot
+     * @param {boolean} [seen] 範囲をもう見たか（敵のメニューから選んだとき。確かめずに使う）
      */
-    chooseSkill(slot) {
+    chooseSkill(slot, seen = false) {
       const s = ctx.state().player.skills[slot];
       if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
       select("confirm");
-      if (skillNeedsDir(s.id)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
+      if (skillNeedsDir(s.id) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
       if (skillPicksFriend(s.id) && ctx.state().allies.length > 0) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
       ctx.dispatch({ type: "skill", slot });
     },

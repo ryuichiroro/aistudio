@@ -1,10 +1,12 @@
-// レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 2 つを並べ、1 つ選ぶ。描画のみ。
+// レベルアップの選択の画面（GD 47 章）: スキル 2 つとパッシブ 2 つを並べ、1 つ選ぶ。最初の技（GD 223 章）も同じ画面で選ぶ。描画のみ。
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { passiveById, PASSIVE_FINDS, SHRINE_TEXT } from "../data/passives.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { countOf } from "../core/level-choice.js";
+import { choosingFirstSkill, firstRoleOf } from "../core/first-skill.js";
+import { FIRST_SKILL_TEXT } from "../data/first-skill.js";
 import { card, line } from "./learn.js";
 import { skillFacts } from "./play-text.js";
 import { pairsFor } from "../core/hero-synergy.js";
@@ -37,15 +39,17 @@ export function createChoiceDialog(handlers) {
       shown = key;
       if (!choice) return;
       const { skills, passives } = state.player;
+      const first = choosingFirstSkill(state);
       element.replaceChildren(
-        line(choice.level === PASSIVE_FINDS.level ? SHRINE_TEXT.title : T.choiceTitle(choice.level), THEME.accent),
-        line(T.choiceHint(choice.pending.length, skills.length >= HERO_SKILLS.max && choice.level !== PASSIVE_FINDS.level), THEME.muted),
+        line(first ? FIRST_SKILL_TEXT.title : choice.level === PASSIVE_FINDS.level ? SHRINE_TEXT.title : T.choiceTitle(choice.level), THEME.accent),
+        line(first ? FIRST_SKILL_TEXT.hint : T.choiceHint(choice.pending.length, skills.length >= HERO_SKILLS.max && choice.level !== PASSIVE_FINDS.level), THEME.muted),
         ...choice.options.map((o, i) => {
           const passive = o.kind === "passive" ? passiveById(o.id) : null;
           const facts = passive ? { name: passive.name, lines: [passive.desc, T.choiceRank(countOf(passives, o.id), passive.max)] } : skillFacts(o.id, true);
           const pairs = pairsFor(state.player, o.id); // 今持っているものとの好相性（GD 165 章）
           if (pairs.length > 0) facts.lines.push(SYNERGY_TEXT.pairs(pairs));
-          const b = card(passive ? T.choicePassive(i, facts.name) : T.choiceSkill(i, facts.name), facts.lines, "button");
+          const role = first ? firstRoleOf(o.id) : null;
+          const b = card(passive ? T.choicePassive(i, facts.name) : role ? FIRST_SKILL_TEXT.option(i, facts.name, FIRST_SKILL_TEXT.roles[role]) : T.choiceSkill(i, facts.name), facts.lines, "button");
           if (passive) b.style.borderColor = THEME.success;
           b.addEventListener("click", () => handlers.onChoose(i));
           return b;

@@ -24,7 +24,7 @@ import { createExpeditionFlow, createExpeditionStore } from "../src/input/expedi
 import { createRunSave } from "../src/input/run-save.js";
 import { hasPlayed } from "../src/ui/control-settings.js";
 import { cheerRow } from "../src/ui/achievements.js";
-import { fromAscii } from "./helpers.js";
+import { fromAscii, settle } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
@@ -102,7 +102,7 @@ test("ロック中に見送ったクラスの技の選択は、解放したあ�
 test("中断と再開: 1 体だけ選んで閉じても、残りの 2 体から選べる", () => {
   const storage = memory();
   const first = open(storage);
-  let s = first.flow.fresh(createGame(3));
+  let s = first.flow.fresh(settle(createGame(3)));
   assert.equal(s.classLocked, true);
   for (const species of ["mokori", "tsunousa", "karatoge"]) s = first.flow.check(join(s, species));
   s = reduce(s, { type: "allyPick", index: 0 });
@@ -118,7 +118,7 @@ test("中断と再開: 1 体だけ選んで閉じても、残りの 2 体から�
 test("解放は保存に残る: 開き直しても次の冒険は 1 体目から選べ、解放前の道しるべからやり直しても残りの仲間を選べる", () => {
   const storage = memory();
   const { flow, run } = open(storage);
-  let s = flow.fresh(createGame(3));
+  let s = flow.fresh(settle(createGame(3)));
   run.save(s, []);
   assert.equal(open(storage).flow.classLocked(), true, "遊び始めてから開き直しても、まだロック中");
   s = flow.check(join(s, "mokori"));
@@ -127,7 +127,7 @@ test("解放は保存に残る: 開き直しても次の冒険は 1 体目から
   assert.equal(flow.classLocked(), false);
   assert.ok(flow.done().includes("fullParty"));
   const again = open(storage).flow;
-  const next = join(again.fresh(createGame(4)), "mokori");
+  const next = join(again.fresh(settle(createGame(4))), "mokori");
   assert.equal(next.allyPick?.kind, "class");
   const back = again.equip(before);
   assert.deepEqual([back.classLocked, back.allyPick?.who], [undefined, back.allies[0].id]);

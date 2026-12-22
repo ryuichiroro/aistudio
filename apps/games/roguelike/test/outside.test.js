@@ -6,7 +6,7 @@ import { closesOutside } from "../src/input/outside.js";
 
 const idle = { started: true, naming: null, levelUp: null, help: null, soundOpen: false, pause: null, dexOpen: false, mapOpen: false, aiming: null, skillAim: null, turning: false, foot: null };
 /** @param {object} [state] @param {object} [view] @param {object} [open] */
-const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {any} */ ({ ...createGame(1), stairsPrompt: false, ...state }), /** @type {any} */ ({ ...idle, ...view }), { expeditions: false, registering: false, overlay: false, ...open });
+const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {any} */ ({ ...createGame(1), levelChoice: null, stairsPrompt: false, ...state }), /** @type {any} */ ({ ...idle, ...view }), { expeditions: false, registering: false, overlay: false, ...open });
 
 test("枠の外: 閉じても元に戻るだけの画面は閉じる。何も開いていなければ何もしない", () => {
   assert.equal(closes(), false);
