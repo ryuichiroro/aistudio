@@ -94,7 +94,7 @@ function bonusMark(n) {
  */
 export const MAP_VIEW = Object.freeze({
   miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, framePx: 2,
-  markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2, sign: 2.2 }), numberPx: 14,
+  markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2, sign: 2.2, self: Object.freeze({ rim: 2.4, ring: 2, hole: 1.2, dot: 0.5 }) }), numberPx: 14,
   colors: Object.freeze({
     background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, entrance: COLOR.cold, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
     item: COLOR.decor, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,

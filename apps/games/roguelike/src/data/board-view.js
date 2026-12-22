@@ -122,7 +122,7 @@ export const BOARD_TEXT = Object.freeze({
   chest: "宝箱（乗ると開いて、レア以上の装備が 3 つ飛び出す）",
   stairs: "下への階段",
   /** @param {boolean} open まだ通っていないか */
-  entrance: (open) => (open ? "部屋の入口（まだ通っていない）" : "部屋の入口"),
+  entrance: (open) => (open ? "部屋の入口（まだ先がある）" : "部屋の入口"),
   stairsSealed: "封印された階段（中ボス◆を倒すと開く）",
   /** @param {string} name */
   ally: (name) => `${name}（仲間）`,
