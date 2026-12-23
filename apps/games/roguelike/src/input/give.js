@@ -7,6 +7,8 @@ import { TEXT } from "../data/view.js";
 import { unitPower } from "../core/effective.js";
 import { heroSkillTargets } from "../core/hero-skills.js";
 import { monsterName } from "../core/monster.js";
+import { currentChoice } from "../core/choices.js";
+import { handOverBlock, wearerOf } from "../core/equipment.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {{ type: "use", index: number } | { type: "skill", slot: number }} GivePick 相手を選んでいる持ち物の位置か、主人公のスキルの枠 */
@@ -31,5 +33,28 @@ export function giveView(state, pick) {
         return { target: a.id, label: PLAY_TEXT.giveOption(monsterName(a), far ? PLAY_TEXT.giveFar : hp(a)), disabled: far };
       }),
     ],
+  };
+}
+
+/** ステータスの装備欄に「渡す」を出すか（相手がいて、先に答える選択がない） @param {GameState} state @returns {boolean} */
+export const canHand = (state) => state.allies.length > 0 && currentChoice(state) === null;
+
+/**
+ * 着けている装備を渡す相手を選ぶ画面の中身（GD 244 章）: 今の持ち主を除いた、自分 → 仲間の並び順。渡せなければ null。
+ * @param {GameState} state
+ * @param {import("../core/equipment.js").Wearer} from 今の持ち主
+ * @param {import("../core/equipment.js").EquipSlot} slot
+ * @returns {{ title: string, kind: string, options: (GiveOption & { reason: string | null })[] } | null} reason は選べない理由
+ */
+export function handView(state, from, slot) {
+  const kind = wearerOf(state, from)?.equipment[slot];
+  if (!kind || !canHand(state)) return null;
+  const all = [{ target: /** @type {"player" | number} */ ("player"), label: TEXT.equipSelf }, ...state.allies.map((a) => ({ target: a.id, label: monsterName(a) }))];
+  return {
+    title: TEXT.handWho(itemById(kind).name), kind,
+    options: all.filter((o) => o.target !== from).map((o) => {
+      const block = handOverBlock(state, from, slot, o.target);
+      return { ...o, disabled: block !== null, reason: block === "item" || block === "back" ? TEXT.handBlocks[block] : null };
+    }),
   };
 }

@@ -157,7 +157,6 @@ export const TEXT = Object.freeze({
   menuApproach: "近づく",
   itemUse: "使う",
   itemEquip: "装備する",
-  itemEquipped: "装備を見る・外す",
   itemThrow: "投げる",
   /** 項目に乗せる・長押しで出す説明 */
   itemEquipTip: "だれが装備するかを、次の画面で選ぶ",
@@ -221,6 +220,12 @@ export const TEXT = Object.freeze({
   /** @param {string} item */
   equipWho: (item) => `${item}をだれに装備する？`,
   equipSelf: "自分",
+  handButton: "渡す",
+  /** @param {string} item */
+  handWho: (item) => `${item}をだれに渡す？`,
+  handNote: "相手が同じ枠に着けている装備とは入れ替わる",
+  /** 渡せない理由（core/equipment.js の handOverBlock） */
+  handBlocks: Object.freeze({ item: "この装備は主人公だけが着けられる", back: "入れ替わりに戻る装備は、主人公だけが着けられる" }),
   /** @param {string} item */
   aimTitle: (item) => `${item}を投げる向きを選ぶ`,
   aimHint: "盤面のマスか敵をクリック{ / 移動キー} / スワイプ",

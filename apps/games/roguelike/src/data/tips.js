@@ -33,9 +33,10 @@ export const WINDOW_TIPS = Object.freeze(/** @type {const} */ (["hunger"]));
 /** 急ぐ案内の度合い（ないものは 0）。出ている案内より大きければ、待たずに切り替える @type {Readonly<Record<string, number>>} */
 export const TIP_URGENCY = Object.freeze({ bumpOff: 3, stance: 3, unequip: 2, attack: 2, corner: 2, guard: 2, support: 1 });
 
-/** 案内の文。PC_TIPS にあるものは、指で操作する端末だけに出す */
+/** 案内の文。PC_TIPS にあるものと hold（長押し。GD 244 章）は、指で操作する端末だけに出す */
 export const TIPS = Object.freeze({
   move: "隣の床を押すと一歩進む。考えている間は敵も止まるよ。",
+  hold: "スキルや持ち物は、長押しで説明が出るよ。",
   attack: "隣の敵を押して「攻撃」を選ぼう。移動でぶつかっても攻撃にはならない。",
   corner: "壁の角をはさんだ斜めの敵には、お互いに攻撃が届かない。縦か横に並ぼう。",
   rest: "HP が減ったら敵から離れよう。安全な場所で足踏み{（スペース）}すると少しずつ回復する。",

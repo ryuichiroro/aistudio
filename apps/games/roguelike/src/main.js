@@ -86,6 +86,7 @@ const view = {
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 const screen = createRenderer(root, {
+  onHold: () => tip.held(),
   onSelect: select,
   onBoardClick: (cell, left, top, touch) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top, touch); },
   onAttack(id) {

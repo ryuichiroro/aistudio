@@ -76,7 +76,7 @@ export function createRenderer(root, handlers) {
   const mind = createMindView(board.element); // 空腹の演出（GD 236 章）
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
-  const tooltip = createTooltip();
+  const tooltip = createTooltip({ onHold: handlers.onHold });
   tooltip.element.style.fontFamily = THEME.font;
   const popup = createPopupMenu(tooltip);
   const inventory = createInventory(tooltip, (index, x, y, slot) => {
@@ -148,7 +148,7 @@ export function createRenderer(root, handlers) {
   const updateLayers = (view) => {
     /** under は、手前の窓が開いている間だけ隠れている窓か（閉じたら戻る） */
     const at = (/** @type {string} */ id, /** @type {HTMLElement | null} */ element, /** @type {Partial<import("./layers.js").Layer> & { under?: boolean }} */ more = {}) => ({ id, element, ...more });
-    const inside = view.fuse ? "fuse" : view.compare ? "compare" : view.equipPick !== null ? "equip" : view.givePick ? "give" : view.sheet?.confirming ? "confirm" : "sheet";
+    const inside = view.fuse ? "fuse" : view.compare ? "compare" : view.equipPick !== null ? "equip" : view.givePick ? "give" : view.sheet?.confirming ? "confirm" : view.sheet?.hand ? "hand" : "sheet";
     const kind = expeditions.element.dataset.view;
     const pane = titleWindowPane(view, handlers.expeditions.isOpen());
     const all = [

@@ -24,7 +24,7 @@ export function actionSelection(prev, next, action) {
       const held = action.index === FOOT_INDEX ? footInBag(prev) : { state: prev, index: action.index };
       return next === prev || !held || useBlocked(held.state, held.index) ? "blocked" : "confirm";
     }
-    case "allot": case "choose": case "drop": case "eat": case "equip": case "farewell":
+    case "allot": case "choose": case "drop": case "eat": case "equip": case "farewell": case "handOver":
     case "fuse": case "pickup": case "rest": case "swap": case "warp": case "wear":
       return next === prev ? "blocked" : "confirm";
   }

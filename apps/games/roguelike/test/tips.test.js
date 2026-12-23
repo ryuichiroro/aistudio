@@ -36,6 +36,9 @@ test("ヒントは 1 階でだけ、ターンを進めずに順に表示し、�
   s.turn++;
   assert.equal(tip(s, v, true), TIPS.move, "自動移動で速く進んでも、読める時間は残す");
   clock += TIP_RULES.readMs;
+  assert.equal(tip(s, v, true), TIPS.hold);
+  s.turn += TIP_RULES.turns;
+  clock += TIP_RULES.readMs;
   assert.equal(tip(s, v, true), TIPS.skill);
   assert.equal(createTips(storage)(s, v, true), null);
 });
@@ -78,7 +81,7 @@ test("加入・道しるべ・階段・アイテムは条件が重なっても�
   s.items = [{ kind: "herb", x: 2, y: 1 }];
   s.seen = s.seen.map(() => 1);
   s.monsters = [{ ...fromAscii(["m@"]).monsters[0], x: 0, y: 0, home: { x: 0, y: 0 }, disguised: true }]; // 階段を封印している、まだ正体の見えない中ボス
-  for (const expected of [TIPS.support, TIPS.move, TIPS.stairs, TIPS.waypoint, TIPS.ally, TIPS.item, null]) {
+  for (const expected of [TIPS.support, TIPS.move, TIPS.hold, TIPS.stairs, TIPS.waypoint, TIPS.ally, TIPS.item, null]) {
     assert.equal(tip(s, v, true), expected);
     s.turn += TIP_RULES.turns;
     clock += TIP_RULES.readMs;
@@ -89,6 +92,7 @@ test("攻撃と角の説明は、出ている案内を待たずに 1 回だけ�
   const storage = memory();
   let clock = 0;
   const tip = createTips(storage, () => clock);
+  tip.held();
   const s = fromAscii(["#####", "#@.m#", "#####"]), v = playing();
   assert.equal(tip(s, v, true), TIPS.move);
   s.monsters[0].x = 2;
@@ -113,6 +117,11 @@ test("PC ではおすすめの操作が、指で操作する端末では今の�
     const tip = createTips(storage, () => clock);
     const s = start(), v = { ...playing(), phone };
     assert.equal(tip(s, v, true), phone ? TIPS.move : PC_TIPS.move);
+    if (phone) {
+      s.turn += TIP_RULES.turns;
+      clock += TIP_RULES.readMs;
+      assert.equal(tip(s, v, true), TIPS.hold);
+    }
     s.turn += TIP_RULES.turns;
     clock += TIP_RULES.readMs;
     assert.equal(tip(s, v, true), null);
@@ -144,7 +153,7 @@ test("開始時・最初の戦闘・アイテムのヒントは、今の設定�
   lying.items = [{ kind: "herb", x: 2, y: 1 }];
   for (const auto of [true, false]) {
     const storage = memory();
-    storage.setItem(TIP_RULES.key, JSON.stringify({ v: TIP_RULES.version, data: ["move"] }));
+    storage.setItem(TIP_RULES.key, JSON.stringify({ v: TIP_RULES.version, data: ["move", "hold"] }));
     assert.equal(createTips(storage)(lying, playing(), true, true, auto), auto ? ITEM_AUTO_TIP : TIPS.item);
   }
 });
@@ -164,6 +173,7 @@ test("援護の並び方は、仲間が初めて加わったときに 1 回だ�
 test("スマホで初めて移動のヒントを出すときだけ、8 方向のボタンの設定を伝える。もう出している人と PC には足さない", () => {
   const storage = memory(), s = start(), v = { ...playing(), showPad: false };
   assert.equal(createTips(storage)(s, v, true), TIPS.move + MOVE_PAD_TIP);
+  createTips(storage).held();
   assert.equal(createTips(storage)(s, v, true), null, "1 回だけ");
   assert.equal(createTips(memory())(s, { ...v, phone: false }, true), PC_TIPS.move);
 });
@@ -188,4 +198,18 @@ test("「ぶつかると攻撃」が OFF で敵の方へ動いたときの案内
   assert.deepEqual([bumpsFoe(s, "e"), bumpsFoe(s, "w")], [true, false]);
   s.monsters[0].disguised = true;
   assert.equal(bumpsFoe(s, "e"), false, "化けた敵がいることは知らせない");
+});
+
+test("長押しの案内は、指で操作する端末だけに、移動の案内の次に 1 回だけ出る。先に長押しした人には出ない（GD 244 章）", () => {
+  const old = () => { const storage = memory(); storage.setItem(TIP_RULES.key, JSON.stringify({ v: TIP_RULES.version, data: ["move", "unequip", "hunger"] })); return storage; }; // 前からある既読の記録
+  const s = start(), v = playing(), storage = old();
+  assert.equal(createTips(storage)(s, v, true), TIPS.hold);
+  assert.equal(createTips(storage)(s, v, true), null, "1 回だけ");
+  assert.equal(createTips(old())(s, { ...v, phone: false }, true), null, "PC には出ない");
+  assert.equal(createTips(old())({ ...s, floor: 2 }, v, true), null, "1 階だけ");
+  const pressed = old();
+  createTips(pressed).held();
+  assert.equal(createTips(pressed)(s, v, true), null, "先に長押しした人");
+  const foe = fromAscii(["#####", "#@m.#", "#####"]);
+  assert.equal(createTips(old())(foe, v, true), TIPS.attack, "急ぐ案内が先");
 });

@@ -91,7 +91,7 @@ export const CONTROLS = Object.freeze({
   },
   touch: {
     lead: [at("床や敵を押すだけで遊べる")],
-    tips: ["敵の方へ動くと攻撃。敵を押すと攻撃や技を選べる"],
+    tips: ["敵の方へ動くと攻撃。敵を押すと攻撃や技を選べる", "スキル・持ち物・効果・パッシブは、長押しで説明"],
     groups: [
       { title: GROUPS.move, operations: [
         { name: "自動で歩く", ways: [[at("床を押す")]], note: `${NOTES.walk}。もう一度押すと止まる` },

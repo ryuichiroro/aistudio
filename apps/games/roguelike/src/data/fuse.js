@@ -36,8 +36,10 @@ export const FUSE_TEXT = Object.freeze({
   confirm: (name) => `${name}を素材にして合成する{（Enter）}`,
   /** 入れ替え（GD 177 章） @param {string} base @param {string} material */
   welcome: (base, material) => `${material}を素材にして${base}を迎える{（Enter）}`,
-  welcomeNote: "もう一度押すと選ぶのをやめる。装備は新しい仲間が引き継ぐ。ターンは使わず、素材の子は戻らない",
-  turnNote: "もう一度押すと選ぶのをやめる。合成は 1 ターン使い、素材の子は戻らない",
+  welcomeNote: "もう一度押すと選ぶのをやめる。装備は新しい仲間が引き継ぐ。ターンは使わない",
+  turnNote: "もう一度押すと選ぶのをやめる。合成は 1 ターン使う",
+  /** 決めるボタンのすぐ上に出す（GD 244 章） */
+  caution: "素材の仲間はいなくなる。元に戻せない",
   /** @param {number} fuse */
   badge: (fuse) => `合成 +${fuse}`,
   /** 重ねて強めた技の名前 @param {string} name @param {number} plus */

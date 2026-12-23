@@ -28,7 +28,8 @@ class Node {
 /** @param {object} [options] */
 function setup(options) {
   const doc = Object.assign(new Node(), { body: new Node(), documentElement: new Node(), createElement: () => new Node() });
-  const tooltip = createTooltip({ document: /** @type {any} */ (doc) });
+  let holds = 0;
+  const tooltip = createTooltip({ document: /** @type {any} */ (doc), onHold: () => { holds++; } });
   /** @type {string[]} */
   const clicked = [];
   const make = (/** @type {string} */ name) => {
@@ -39,17 +40,19 @@ function setup(options) {
   };
   const shown = () => (tooltip.element.style.display === "block" ? tooltip.element.textContent : null);
   const press = (/** @type {Node} */ el, /** @type {number} */ ms) => { doc.fire("pointerdown"); el.fire("pointerdown"); mock.timers.tick(ms); el.fire("pointerup"); el.fire("click"); };
-  return { a: make("a"), b: make("b"), clicked, shown, press };
+  return { a: make("a"), b: make("b"), clicked, shown, press, holds: () => holds };
 }
 
 beforeEach(() => { mock.timers.reset(); mock.timers.enable({ apis: ["setTimeout"] }); });
 
 test("長押しは説明を出すだけで、押したことにしない。短く押すと 1 回だけ届く", () => {
-  const { a, clicked, shown, press } = setup({ focus: true });
+  const { a, clicked, shown, press, holds } = setup({ focus: true });
   press(a, 500);
+  assert.equal(holds(), 1);
   assert.deepEqual([shown(), clicked], ["a", []]);
   press(a, 100);
   assert.deepEqual([shown(), clicked], [null, ["a"]]);
+  assert.equal(holds(), 1, "短く押しただけでは知らせない");
 });
 
 test("focus: キーボードで選ぶと出て、移ると消える。押しても出さない。省くと、選んでも出さない", () => {

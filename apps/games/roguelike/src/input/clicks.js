@@ -176,7 +176,6 @@ export function createClicks(ctx) {
       const drop = (/** @type {string} */ label, /** @type {number} */ count) => ({ label, onClick: () => ctx.dispatch({ type: "drop", index, count }), disabled: !canDrop(state, index, count) });
       ctx.screen.popup.open(withCount(item.name, held), [
         { ...main, onClick: () => ctx.chooseItem(index) },
-        ...(item.effect === "equip" ? [{ label: TEXT.itemEquipped, onClick: () => ctx.input({ type: "status" }) }] : []), // 外し方を探す人のために、自分の装備欄を開く（GD 228 章）
         ...(held > 1 ? [drop(TEXT.itemDropOne, 1), drop(TEXT.itemDropAll(held), held)] : [drop(TEXT.itemDrop, 1)]), // GD 229 章
       ], left, top, from);
     },
