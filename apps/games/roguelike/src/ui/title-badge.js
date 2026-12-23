@@ -1,6 +1,6 @@
 // 主人公の称号の札と、名乗るボタン（GD 221 章）。称号を出す所はどこもこの札を使う。描画のみ。
 import { HERO_TITLE_TEXT as T, TITLE_BADGE as B, WEAR_BUTTON } from "../data/hero-title.js";
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 
 /** 称号の札。狭い所では省略記号で縮む @param {string} [title] @returns {HTMLElement} */
 export function createTitleBadge(title = "") {
@@ -33,7 +33,8 @@ export function createWearButton(title, onWear) {
   const button = createButton(T.wear, (e) => { e.stopPropagation(); onWear(); }, { sound: "none" });
   button.dataset.wear = "";
   button.setAttribute("aria-label", T.wearLabel(title));
-  Object.assign(button.style, { flex: "none", minWidth: `${WEAR_BUTTON.width}px`, minHeight: `${WEAR_BUTTON.height}px`, whiteSpace: "nowrap", color: B.color, borderColor: B.border });
+  Object.assign(button.style, { flex: "none", minWidth: `${WEAR_BUTTON.width}px`, minHeight: `${WEAR_BUTTON.height}px`, whiteSpace: "nowrap", color: B.color });
+  setLine(button, B.border);
   ownKeys(button);
   return button;
 }

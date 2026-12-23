@@ -42,7 +42,7 @@ export function dexGrid() {
  * @param {string} [color] 名前の色
  * @returns {HTMLElement}
  */
-export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
+export function dexCard(picture, name, seen, onOpen, color = THEME.strong) {
   const card = document.createElement("div");
   card.setAttribute("role", "button");
   card.setAttribute("aria-disabled", String(!seen));
@@ -53,7 +53,7 @@ export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
   });
   const label = document.createElement("div");
   label.textContent = DEX_TEXT.itemName(name, seen);
-  label.style.color = seen ? color : THEME.disabled;
+  Object.assign(label.style, { color: seen ? color : THEME.disabled, fontWeight: "bold" });
   card.append(picture, label);
   if (seen) card.addEventListener("click", onOpen);
   return card;

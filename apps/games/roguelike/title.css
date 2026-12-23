@@ -293,12 +293,7 @@
   z-index: var(--z-titleBack);
   min-width: 4em;
   padding: 0 0.65em;
-  color: inherit;
-  border: 1px solid var(--title-window-border);
-  border-radius: 4px;
-  background: var(--title-window-panel);
-  font: inherit;
-  cursor: pointer;
+  font-size: inherit;
 }
 
 .title-window > [data-title-pane]:not([data-title-pane="expeditions"]) > :first-child,
@@ -322,7 +317,7 @@
 }
 
 .title-window .name-look-choices { gap: clamp(8px, calc(2 * var(--vw, 1vw)), 20px) !important; }
-.title-window .name-look-choices button { min-width: 0; padding: 8px 5px !important; }
+.title-window .name-look-choices button { min-width: 0; padding: 9px 6px !important; }
 .title-window .name-look-choices canvas { width: min(192px, 100%, calc(45 * var(--dvh, 1dvh))) !important; height: auto; }
 .name-look-detail { display: none; }
 .title-window .name-look-detail { display: block; font-size: max(0.92rem, 0.84em); }

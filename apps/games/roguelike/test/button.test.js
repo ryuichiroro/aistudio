@@ -2,12 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { DESIGN_VARS } from "../src/data/design.js";
+import { BUTTON, DESIGN_VARS } from "../src/data/design.js";
 import { PHONE_QUERY } from "../src/data/panel.js";
-import { createButton, setCurrent, setDisabled } from "../src/ui/button.js";
+import { THEME } from "../src/data/view.js";
+import { createButton, setCurrent, setDisabled, setLine } from "../src/ui/button.js";
+import { contrast } from "./contrast.js";
 
 const UI = new URL("../src/ui/", import.meta.url);
 const css = readFileSync(new URL("../buttons.css", import.meta.url), "utf8");
+
+/** buttons.css の中だけで使う変数と、倍率（ui/ui-scale.js） */
+const OWN_VARS = new Set(["--px", "--face", "--light", "--shade", "--edge", "--edge-bottom"]);
 
 /** ボタンの作成に要る分だけの DOM */
 class TestElement {
@@ -49,21 +54,38 @@ test("4 種類のボタンが、種類の見た目・押したときの動作・
 });
 
 test("選択中・切り替え・音の指定が付く", () => {
-  const b = make(() => {}, { current: true, pressed: false, sound: "cancel", layout: "row", solid: true });
+  const b = make(() => {}, { current: true, pressed: false, sound: "cancel", layout: "row" });
   assert.deepEqual([b.dataset.current, b.getAttribute("aria-pressed"), b.dataset.choiceSound], ["true", "false", "cancel"]);
-  assert.equal(b.className, "btn btn-normal btn-row btn-solid");
+  assert.equal(b.className, "btn btn-normal btn-row");
   setCurrent(b, false);
   assert.equal(b.dataset.current, "false");
 });
 
-test("種類ごとの見た目が buttons.css にあり、決定は金の塗り、危険は危険の色", () => {
+test("種類ごとの見た目が buttons.css にあり、色は共通の値だけを使う", () => {
   /** @param {string} selector */
   const rule = (selector) => css.split("\n").find((l) => l.startsWith(`${selector} {`)) ?? "";
-  assert.match(rule(".btn-decide"), /background: var\(--color-accent\)/);
-  assert.match(rule(".btn-danger"), /color: var\(--color-danger\)/);
+  for (const kind of ["decide", "danger"]) assert.match(rule(`.btn-${kind}`), new RegExp(`--face: var\\(--btn-${kind}-face\\).*color: var\\(--btn-${kind}-text\\)`));
   assert.match(rule(".btn-small"), /font-size: var\(--text-xs\)/);
   assert.ok(css.includes(`@media ${PHONE_QUERY}`), "指で操作する端末の条件は PHONE_QUERY と同じ");
-  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(name === "--px" || name in DESIGN_VARS, name);
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(OWN_VARS.has(name) || name in DESIGN_VARS, name);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, "色を直書きしない");
+});
+
+test("4 種類のボタンの文字は、面の色に対して 4.5:1 以上。面に重ねる説明と印の文字も同じ", () => {
+  const { normal, decide, danger, pressed } = BUTTON;
+  const texts = { normal: normal.text, small: normal.text, "通常の説明": BUTTON.note, "悪い変化": BUTTON.warn, "選択中": THEME.accent, "良い変化": THEME.success };
+  for (const [name, text] of Object.entries(texts)) assert.ok(contrast(text, normal.face) >= 4.5, `${name}: ${contrast(text, normal.face).toFixed(2)}`);
+  for (const [name, b] of Object.entries({ decide, danger, pressed })) assert.ok(contrast(b.text, b.face) >= 4.5, `${name}: ${contrast(b.text, b.face).toFixed(2)}`);
+});
+
+test("線の色を変えても、なくしても、ほかの見た目は触らない", () => {
+  /** @type {Record<string, string>} */
+  const style = {};
+  const b = /** @type {any} */ ({ style: { setProperty: (/** @type {string} */ k, /** @type {string} */ v) => { style[k] = v; }, removeProperty: (/** @type {string} */ k) => { delete style[k]; } } });
+  setLine(b, "#fff");
+  assert.deepEqual(style, { "--btn-line": "#fff" });
+  setLine(b, null);
+  assert.deepEqual(style, {});
 });
 
 /** 共通の部品を使わない所と理由 @type {Record<string, string>} */

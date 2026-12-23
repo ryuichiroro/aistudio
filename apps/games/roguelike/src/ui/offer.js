@@ -31,7 +31,7 @@ export function createOfferDialog({ onAnswer }) {
   });
   element.dataset.dialog = "offer";
   const title = document.createElement("div");
-  title.style.color = THEME.accent;
+  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold" });
   const info = document.createElement("div");
   const note = document.createElement("div");
   note.style.color = THEME.muted;

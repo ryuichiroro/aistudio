@@ -11,7 +11,6 @@ import { setKeyText } from "./key-text.js";
  * @param {object} [options]
  * @param {ButtonKind} [options.kind]
  * @param {ButtonLayout} [options.layout]
- * @param {boolean} [options.solid] 下が透けないように地色を塗るか
  * @param {boolean} [options.disabled] 使用不可か（あとから変えるのは setDisabled）
  * @param {boolean} [options.current] 選んでいるものか（あとから変えるのは setCurrent）
  * @param {boolean} [options.pressed] 選ぶ・外すの切り替えなら、その状態
@@ -19,10 +18,10 @@ import { setKeyText } from "./key-text.js";
  * @param {Document} [options.doc]
  * @returns {HTMLButtonElement}
  */
-export function createButton(label, onClick, { kind = "normal", layout, solid = false, disabled = false, current = false, pressed, sound, doc = document } = {}) {
+export function createButton(label, onClick, { kind = "normal", layout, disabled = false, current = false, pressed, sound, doc = document } = {}) {
   const button = doc.createElement("button");
   button.type = "button";
-  button.className = ["btn", `btn-${kind}`, ...(layout ? [`btn-${layout}`] : []), ...(solid ? ["btn-solid"] : [])].join(" ");
+  button.className = ["btn", `btn-${kind}`, ...(layout ? [`btn-${layout}`] : [])].join(" ");
   if (label) setKeyText(button, label);
   if (sound) button.dataset.choiceSound = sound;
   if (pressed !== undefined) button.setAttribute("aria-pressed", String(pressed));
@@ -34,6 +33,12 @@ export function createButton(label, onClick, { kind = "normal", layout, solid = 
 
 /** 使用不可にする・戻す（フォーカスと説明は残す） @param {HTMLElement} button @param {boolean} on */
 export function setDisabled(button, on) { button.setAttribute("aria-disabled", String(on)); }
+
+/** 外側の線の色を変える（ねらい目・状態の印。縁の立体は残る）。null で元に戻す @param {HTMLElement} button @param {string | null} color */
+export function setLine(button, color) {
+  if (color === null) button.style.removeProperty("--btn-line");
+  else button.style.setProperty("--btn-line", color);
+}
 
 /** 選んでいるものとして、枠と文字を強調する @param {HTMLElement} button @param {boolean} on */
 export function setCurrent(button, on) { button.dataset.current = String(on); }

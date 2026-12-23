@@ -1,11 +1,12 @@
 // 実績画面（GD 189 章）: 達成したものは説明と解放内容、まだのものは条件だけを出す。描画のみ。開閉は input/expeditions.js。
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { dungeonById } from "../data/dungeons.js";
+import { BUTTON } from "../data/design.js";
 import { TEXT, THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
 import { titleOf } from "../core/hero-title.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { line } from "./learn.js";
 import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
 import { tierBadge } from "./tier-badge.js";
@@ -136,7 +137,8 @@ function perkRow({ id, text, on }, onToggle) {
   const b = createButton(TEXT.onOff(on), () => onToggle(id), { pressed: on, sound: "cursor" });
   b.dataset.perk = id;
   b.setAttribute("aria-label", text);
-  Object.assign(b.style, { flex: "none", minWidth: "4.5em", color: on ? THEME.success : THEME.muted, borderColor: on ? THEME.success : THEME.border });
+  Object.assign(b.style, { flex: "none", minWidth: "4.5em", color: on ? THEME.success : BUTTON.note });
+  setLine(b, on ? THEME.success : null);
   row.append(label, b);
   return row;
 }

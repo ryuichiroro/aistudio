@@ -1,6 +1,7 @@
 // 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。色は @kit/styles のトークンだけを使う。
 import { SAVE_KEYS } from "./save-keys.js";
-import { COLOR, FONT, RADIUS } from "@kit/styles";
+import { COLOR, RADIUS } from "@kit/styles";
+import { FONT_FAMILY } from "./design.js";
 /** 見たことがないマスの色 */
 export const UNKNOWN_COLOR = COLOR.void;
 /**
@@ -25,7 +26,9 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 export const THEME = Object.freeze({
   background: COLOR.background, text: COLOR.text, muted: COLOR.muted, disabled: COLOR.disabled, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
   rare: COLOR.rare,
-  panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
+  /** 名前と大事な数字 */
+  strong: COLOR.white,
+  panel: COLOR.surface, border: COLOR.border, font: FONT_FAMILY, radius: RADIUS.small, buttonRadius: RADIUS.large,
   portraitBackground: `color-mix(in srgb, ${COLOR.border} 84%, ${COLOR.text})`,
 });
 
@@ -77,7 +80,7 @@ export const SATIETY_DANGER = 20;
 /** 持ち物の番号キーの表示（KEY_BINDINGS の slot と同じ並び） */
 export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]);
 
-/** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章） */
+/** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章）。カードではどちらも塗りの ★ にして、色で分ける（GD 234 章） */
 export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: "☆" });
 
 /** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、長い文を 1 行に収める幅の割合 lineRatio、出てから消え始めるまでの割合 */

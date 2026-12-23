@@ -11,7 +11,7 @@ import { choosingFirstSkill, firstRoleOf } from "../core/first-skill.js";
 import { FIRST_SKILL_TEXT } from "../data/first-skill.js";
 import { offersPoints } from "../input/level-pick.js";
 import { createAllotPanel } from "./allot-panel.js";
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { card, line } from "./learn.js";
 import { skillFacts } from "./play-text.js";
 import { createStatPair } from "./stat-changes.js";
@@ -107,7 +107,7 @@ function choiceRows(state, choice, levelUp, handlers) {
     const role = first ? firstRoleOf(o.id) : null;
     const b = card(passive ? T.choicePassive(i, facts.name) : role ? FIRST_SKILL_TEXT.option(i, facts.name, FIRST_SKILL_TEXT.roles[role]) : T.choiceSkill(i, facts.name), facts.lines, "button");
     Object.assign(b.style, { flex: "none", fontSize: "inherit" }); // 入りきらないときは、窓の文字と一緒に縮め、それでも余れば送る
-    if (passive) b.style.borderColor = THEME.success;
+    if (passive) setLine(b, THEME.success);
     b.addEventListener("click", () => handlers.onChoose(i));
     return b;
   })];

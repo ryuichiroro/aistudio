@@ -1,5 +1,5 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { Z } from "../data/design.js";
 import { belowBossBar } from "../data/board-view.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
@@ -123,9 +123,10 @@ export function createMapViews(board, handlers) {
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
-  const close = createButton(TEXT.mapClose, undefined, { solid: true, sound: "cancel" });
-  const back = createButton(PLAY_TEXT.mapBack, undefined, { solid: true, sound: "cancel" }); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
-  Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: "0 12px", border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}` });
+  const close = createButton(TEXT.mapClose, undefined, { sound: "cancel" });
+  const back = createButton(PLAY_TEXT.mapBack, undefined, { sound: "cancel" }); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
+  Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: `0 ${11 + MAP_VIEW.framePx}px` });
+  setLine(back, MAP_VIEW.colors.frame);
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
   const legend = createMapLegend();
@@ -139,7 +140,7 @@ export function createMapViews(board, handlers) {
     if (key === shown) return; // 描き直しのたびに作り替えると、押している途中のボタンが消える
     shown = key;
     warps.replaceChildren(...reasons.map((why, i) => {
-      const b = createButton("", undefined, { solid: true, current: why === null, disabled: why !== null }); // disabled にすると、押したときに地図のほうが閉じる
+      const b = createButton("", undefined, { current: why === null, disabled: why !== null }); // disabled にすると、押したときに地図のほうが閉じる
       const label = document.createElement("div");
       setKeyText(label, TEXT.mapWarp(i + 1, used[i]));
       const note = document.createElement("div");

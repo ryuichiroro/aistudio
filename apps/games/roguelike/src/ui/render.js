@@ -73,6 +73,7 @@ export function createRenderer(root, handlers) {
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
   const tooltip = createTooltip();
+  tooltip.element.style.fontFamily = THEME.font;
   const inventory = createInventory(tooltip, (index, x, y) => {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
@@ -233,6 +234,7 @@ export function createRenderer(root, handlers) {
   };
   layout();
   new ResizeObserver(layout).observe(root);
+  document.fonts?.addEventListener("loadingdone", () => { layout(); if (last) status.update(last); }); // 書体が届くと文字の幅が変わるので、収まる大きさを決め直す
   window.addEventListener("resize", layout); // 倍率が変わって中の広さが同じままのときのため
 
   return {

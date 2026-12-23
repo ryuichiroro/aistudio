@@ -77,14 +77,14 @@ function slot(kind, index, count, tooltip, onUse) {
   makePixelated(icon);
   icon.style.flex = "none";
   const label = document.createElement("span");
-  Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+  Object.assign(label.style, { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: THEME.strong, fontWeight: "bold" });
   setKeyText(label, TEXT.inventoryItem(SLOT_LABELS[index], item.name));
   if (item.rarity) label.style.color = RARITY_COLORS[item.rarity];
   el.append(withSparkle(icon, itemSparkle(item.rarity)), label);
   if (count > 1) {
     const number = document.createElement("span");
     number.textContent = TEXT.inventoryCount(count);
-    Object.assign(number.style, { flex: "none", marginLeft: "auto", color: THEME.accent });
+    Object.assign(number.style, { flex: "none", marginLeft: "auto", color: THEME.accent, fontWeight: "bold" });
     el.append(number);
   }
   el.addEventListener("click", (e) => {

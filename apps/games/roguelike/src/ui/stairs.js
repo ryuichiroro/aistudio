@@ -20,7 +20,7 @@ export function createStairsDialog(handlers) {
   element.dataset.dialog = "stairs";
   element.addEventListener("click", (e) => e.stopPropagation());
   const title = document.createElement("div");
-  title.style.color = THEME.accent;
+  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold" });
   title.style.whiteSpace = "pre-wrap";
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", gap: "8px" });

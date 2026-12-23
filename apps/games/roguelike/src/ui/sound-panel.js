@@ -1,5 +1,5 @@
 // 設定画面（GD 14・17 章）: BGM と効果音の音量（−／＋）と消音、バックグラウンドで止めるか、ほかの設定の行（extra）。スマホでも押しやすい大きさのボタン。描画のみ。
-import { createButton, setDisabled } from "./button.js";
+import { createButton, setDisabled, setLine } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
@@ -23,7 +23,7 @@ export function createSoundPanel(handlers) {
   element.addEventListener("click", (e) => e.stopPropagation());
   const title = document.createElement("div");
   title.textContent = SOUND_TEXT.title;
-  title.style.color = THEME.accent;
+  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold" });
   element.append(title, ...(handlers.lead ?? []));
 
   /** @type {SoundSettings | null} */
@@ -43,7 +43,7 @@ export function createSoundPanel(handlers) {
     name.textContent = SOUND_TEXT[channel];
     Object.assign(name.style, { flex: "1", color: THEME.text });
     const value = document.createElement("span");
-    Object.assign(value.style, { minWidth: "3.5em", textAlign: "center", color: THEME.text });
+    Object.assign(value.style, { minWidth: "3.5em", textAlign: "right", fontWeight: "bold", color: THEME.strong });
     const mute = button("", () => change((s) => toggleMute(s, channel)));
     mute.style.minWidth = "5em";
     const lower = button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1)));
@@ -74,9 +74,9 @@ export function createSoundPanel(handlers) {
       for (const channel of /** @type {const} */ (["bgm", "se"])) {
         const { value, mute, lower, raise } = rows[channel];
         value.textContent = SOUND_TEXT.percent(s[channel].volume);
-        value.style.color = s[channel].muted ? THEME.muted : THEME.text;
+        value.style.color = s[channel].muted ? THEME.muted : THEME.strong;
         mute.textContent = s[channel].muted ? SOUND_TEXT.unmute : SOUND_TEXT.mute;
-        mute.style.borderColor = s[channel].muted ? THEME.danger : THEME.border;
+        setLine(mute, s[channel].muted ? THEME.danger : null);
         setDisabled(lower, s[channel].volume <= 0);
         setDisabled(raise, s[channel].volume >= 1 && !s[channel].muted);
       }

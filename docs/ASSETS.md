@@ -10,11 +10,30 @@
 | 主人公 2 人の 32×32 の元絵（`src/data/sprites/designs.js` の SILVER・AMBER） | 2026-12-18 の G11 で、比較画面（sprites.html#design）と一緒に追加。開発に使った AI が描いた。Codex と Claude Code のどちらが描いたかは分からない | 制作者の確認。`7ed9f2e`（追加） | 確認済み |
 | 主人公 2 人の横顔・背面・歩きなど（`src/data/sprites/hero-frames.js`） | 上の元絵の色と形に、横顔と背面の専用の絵を重ねて作る。開発に使った AI が描いた。どちらが描いたかは分からない | 制作者の確認。`cdafe5c`（追加）・`99b168f`・`657c64b`・`b760987` | 確認済み |
 | そのほかのドット絵（モンスター・景色・道具など）と合成音 | 元になる画像は渡していない。絵は開発に使った AI が描いた。音は音声ファイルを使わず、コードで合成する。全コミット文を「提供」「画像をもとに」「参考画像」で検索し（2026-12-22）、当たったのはヴィンナギ試遊版の `38e0ddc` だけ | 制作者の確認とコミット文の検索 | 確認済み |
-| フォント M PLUS Rounded 1c・DotGothic16 | 公開フォントから、ロゴに使う文字だけを抜き出した。SIL OFL 1.1 | `bb401dd`（表記を追加） | 確認済み |
+| フォント M PLUS Rounded 1c・DotGothic16（ロゴ） | 公開フォントから、ロゴに使う文字だけを抜き出した。SIL OFL 1.1 | `bb401dd`（表記を追加） | 確認済み |
+| フォント M PLUS Rounded 1c の Medium と Bold（画面の文字。`fonts/game-text-*.woff2`） | Google Fonts の公式 GitHub（google/fonts `bc0a790` の `ofl/mplusrounded1c`、Version 1.060）から、使う文字だけを抜き出した。SIL OFL 1.1 | DESIGN2B のコミット。手順は下 | 確認済み |
 | 乱数 mulberry32（`packages/rng`） | Tommy Ettinger 作の公開コードと同じ計算。CC0 1.0。出典はコードのコメント | `2c0f773`（追加） | 確認済み |
 | 視界計算（`packages/fov`） | 前の実装（`3aa63c8`）は参照元の記録がなかったため、2026-12-22 の REL2 で Claude Code が書き直した。前の結果と同じことを `packages/fov/test/golden.json` で確かめる | REL2 のコミット | 確認済み |
 
 試遊版は REL4 で削除。絵は 38e0ddc の履歴にだけ残る。
+
+## 画面の文字の書体を作り直すには
+新しい文言の漢字が書体になければ `test/fonts.test.js` が失敗する（遊ぶ人には、端末の書体で出る）。道具はリポジトリの依存に足さず、外の空のフォルダに入れる。
+
+1. 空のフォルダで `npm init -y` と `npm i subset-font@2`。同じフォルダに、google/fonts の `ofl/mplusrounded1c` から `MPLUSRounded1c-Medium.ttf` と `MPLUSRounded1c-Bold.ttf` を置く
+2. リポジトリで `node apps/games/roguelike/scripts/font-chars.js <フォルダ>/chars.txt`（かな・英数字・記号・JIS 第 1 水準の漢字と、src に書いてある文字）
+3. フォルダに次の `make.mjs` を置いて `node make.mjs` を実行し、できた 2 つを `apps/games/roguelike/fonts/` に上書きする。合計は 1.3MB まで
+
+```js
+import subsetFont from "subset-font";
+import { readFileSync, writeFileSync } from "node:fs";
+for (const weight of ["Medium", "Bold"]) {
+  const font = await subsetFont(readFileSync(`MPLUSRounded1c-${weight}.ttf`), readFileSync("chars.txt", "utf8"), { targetFormat: "woff2", noHinting: true });
+  writeFileSync(`game-text-${weight.toLowerCase()}.woff2`, font);
+}
+```
+
+OFL の条件: 著作権表示とライセンス全文を同梱する（`fonts/OFL-MPlusRounded1c.txt`）、フォントだけを売らない、変えたものも OFL のままにする。この書体に予約された名前（Reserved Font Name）はない。元の書体にない ⚙ ⚠ ✋ ✦ 🏅 👤 📖 は、端末の書体で出る。
 
 ## 不明のものを確認済みにするには
 作った人か入手元と、販売物に使ってよいことが分かる記録（制作時のやりとり、配布ページ、許諾の文面）を確かめ、表に書く。確かめられなければ描き直す。

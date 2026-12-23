@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: DESIGN5A → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN3A まで完了。ブランチ `design` で進め、main には統合しない）
+**実行順: DESIGN5A → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN2B まで完了。ブランチ `design` で進め、main には統合しない）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
@@ -9,7 +9,7 @@
 - ゲームの仕様は `apps/games/roguelike/GAME-DESIGN.md`（GD）
 
 ## DESIGN: 画面デザインの統一
-共通の値は GD 211 章と `src/data/design.js`、ボタンは GD 212 章と `src/ui/button.js`、ステータスの大きさと手前の窓の選び方は GD 213 章。
+共通の値は GD 211 章と `src/data/design.js`、ボタンは GD 212・234 章と `src/ui/button.js`、書体と文字の色の使い分けは GD 234 章、ステータスの大きさと手前の窓の選び方は GD 213 章。
 どのフェーズも、触る画面の文字と余白を共通の変数に置き換え、1920×1080・1366×768・390×844 で変更前と比べる。DESIGN0 の点検で撮れなかった画面は、下のフェーズで撮る。
 
 - [ ] **DESIGN5A PC の冒険中**
@@ -171,4 +171,5 @@
 - [x] JOIN1 仲間の申し出は、選択肢を選ぶまで閉じないようにする — 2026-12-23
 - [x] LOAD1 公開するときだけ、JavaScript を 1 つにまとめる — 2026-12-23
 - [x] CLASSREC1 おすすめのクラスを個体値・技・特性から決め、理由と一緒に、素材を選ぶ画面にも出す — 2026-12-23
+- [x] DESIGN2B 文字の書体とボタンの見た目 — 2026-12-23
 - [x] SOLO1 神実績「孤高のパレード」（一度も仲間にせずにクリアする）を追加する — 2026-12-23

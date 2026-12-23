@@ -38,7 +38,7 @@ export function createTitleWindow(onBack, doc = document) {
   frame.style.setProperty("--title-window-scroll", THEME.border);
   frame.dataset.dialog = "title";
   frame.tabIndex = -1;
-  const back = createButton("", onBack, { solid: true, sound: "cancel", doc });
+  const back = createButton("", onBack, { sound: "cancel", doc });
   back.className += " title-window-back";
   back.textContent = TITLE_TEXT.back;
   frame.append(back);

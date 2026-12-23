@@ -79,7 +79,7 @@ span.help-mark { margin: 0.12em 0.15em 0.12em 0.45em; } /* 技のボタン: 光�
 .help-op > .help-note { grid-column: 1 / -1; padding-left: 0.6em; line-height: 1.35; }
 .help-ways { display: flex; flex-wrap: wrap; gap: 0.2em 0.6em; }
 .help-way, .help-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25em; }
-.help-key { box-sizing: border-box; min-width: 1.7em; padding: 0 0.35em; border: 1px solid var(--help-muted); border-bottom-width: 0.18em; border-radius: 0.3em; font: inherit; font-size: 0.9em; line-height: 1.4; text-align: center; white-space: nowrap; }
+.help-key { box-sizing: border-box; min-width: 1.7em; padding: 0 0.35em; padding-bottom: calc(0.18em - 1px); border: 1px solid var(--help-muted); border-radius: 0.3em; font: inherit; font-size: 0.9em; line-height: 1.4; text-align: center; white-space: nowrap; }
 .help-or, .help-then { font-size: var(--text-xs); white-space: nowrap; }
 .help-or { color: var(--help-muted); }
 .help-then { color: var(--color-accent); }

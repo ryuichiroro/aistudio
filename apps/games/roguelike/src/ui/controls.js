@@ -21,7 +21,7 @@ export function createToolbar(onInput) {
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
-    const button = createButton("", () => onInput(b.input), { layout: "tool", solid: true });
+    const button = createButton("", () => onInput(b.input), { layout: "tool" });
     button.title = b.label;
     button.dataset.tool = b.input.type;
     const icon = document.createElement("span");

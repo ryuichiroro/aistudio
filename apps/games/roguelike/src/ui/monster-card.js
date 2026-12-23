@@ -1,15 +1,18 @@
 // モンスターのカード（GD 38 章）: 絵・名前・ランク・個体値・能力値・スキル・装備。中身は ui/card-model.js が作る。描画のみ。
-import { TEXT_SIZE } from "../data/design.js";
-import { THEME } from "../data/view.js";
+import { STAR, TEXT_SIZE } from "../data/design.js";
+import { IV_STARS, THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
 import { FUSE_TEXT } from "../data/fuse.js";
 import { cardModel } from "./card-model.js";
+import { numText } from "./num-text.js";
 import { allyPortrait } from "./monster-portrait.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
 
 /** ランクの印の文字の大きさ（em） */
 const RANK_FONT = MONSTER_CARD.rankFont;
+/** 表の数字 */
+const NUMBER = Object.freeze({ textAlign: "right", color: THEME.strong, fontWeight: "bold" });
 
 /**
  * カードを作る。
@@ -35,7 +38,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const lead = box({ display: "flex", flexWrap: big ? "wrap" : "nowrap", alignItems: "flex-start", gap: "6px 10px", flex: `1 1 ${size.leadMin}em`, minWidth: "0" });
   const titles = box({ flex: `1 1 ${size.titleMin}em`, minWidth: "0", containerType: "inline-size" }); // 名前の大きさを、この欄の幅から決める
   const nameRow = box({ display: "flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" });
-  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big, gearApart ? TEXT_SIZE.xs : undefined), fontWeight: "bold", ...(m.badges.includes("peak") ? { color: BADGE_COLORS.peak } : {}) });
+  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big, gearApart ? TEXT_SIZE.xs : undefined), fontWeight: "bold", color: m.badges.includes("peak") ? BADGE_COLORS.peak : THEME.strong });
   name.dataset.cardName = "";
   nameRow.append(name, rankMark(m.rank, big));
   const badges = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", fontSize: small("0.8em"), whiteSpace: "nowrap" });
@@ -43,9 +46,9 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   if (m.role) badges.append(badge(m.role, THEME.accent)); // クラスの印（GD 157 章）
   for (const b of m.badges) badges.append(badge(CARD_TEXT.badges[b], BADGE_COLORS[b]));
   const sub = box({ display: "flex", flexWrap: "wrap", columnGap: "12px", whiteSpace: "nowrap" });
-  const total = text(CARD_TEXT.ivTotal(m.total.value), {});
+  const total = numText(CARD_TEXT.ivTotal(m.total.value));
   total.append(diffMark(m.total.diff));
-  sub.append(text(CARD_TEXT.level(m.level), {}), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
+  sub.append(numText(CARD_TEXT.level(m.level)), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
   titles.append(nameRow, ...under.map((u, i) => text(u, { display: "block", fontSize: "0.92em", color: i === 0 ? THEME.accent : THEME.text })), ...(badges.childElementCount ? [badges] : []), sub);
   const portrait = allyPortrait(ally, spriteScale ?? (big ? size.bigScale : size.spriteScale));
   portrait.dataset.titleSprite = "";
@@ -105,11 +108,20 @@ function table(title, columns, rows) {
   return el;
 }
 
+/** 個体値の星。付いた分も空の分も塗りの ★ で、色で分ける @param {string} stars ★ と ☆ の並び @returns {HTMLElement} */
+function starMarks(stars) {
+  const el = text("", {});
+  const full = stars.split(IV_STARS.full).length - 1;
+  el.setAttribute("aria-hidden", "true"); // 数字が隣にある
+  el.append(text(IV_STARS.full.repeat(full), { color: STAR.full }), text(IV_STARS.full.repeat(stars.length - full), { color: STAR.empty }));
+  return el;
+}
+
 /** 個体値の表: 能力の名前・★・数字（比べるときは印も） @param {import("./card-model.js").StatRow[]} rows @param {boolean} compared @returns {HTMLElement} */
 function ivTable(rows, compared) {
   const { label, stars, iv, diff } = MONSTER_CARD.columns;
   return table(CARD_TEXT.columnIv, [label, stars, iv, ...(compared ? [diff] : [])], rows.map((r) => [
-    text(r.label, { color: THEME.muted }), text(r.stars, {}), text(String(r.iv), { textAlign: "right" }), ...(compared ? [diffMark(r.ivDiff)] : []),
+    text(r.label, { color: THEME.muted }), starMarks(r.stars), text(String(r.iv), NUMBER), ...(compared ? [diffMark(r.ivDiff)] : []),
   ]));
 }
 
@@ -118,8 +130,8 @@ function statTable(rows, compared) {
   const { label, value, bonus, diff } = MONSTER_CARD.columns;
   const geared = rows.some((r) => r.bonus);
   return table(CARD_TEXT.columnStat, [label, value, ...(geared ? [bonus] : []), ...(compared ? [diff] : [])], rows.map((r) => [
-    text(r.label, { color: THEME.muted }), text(r.value, { textAlign: "right" }),
-    ...(geared ? [text(r.bonus, { color: r.bonus.startsWith("(−") ? THEME.danger : THEME.success })] : []), ...(compared ? [diffMark(r.valueDiff)] : []),
+    text(r.label, { color: THEME.muted }), text(r.value, NUMBER),
+    ...(geared ? [text(r.bonus, { color: r.bonus.startsWith("(−") ? THEME.danger : THEME.success, fontWeight: "bold", textAlign: "right" })] : []), ...(compared ? [diffMark(r.valueDiff)] : []),
   ]));
 }
 
@@ -144,7 +156,12 @@ function skillList(skills, tooltip) {
 /** @param {string[]} equipment @returns {HTMLElement} */
 function equipmentList(equipment) {
   const list = box({});
-  list.append(...(equipment.length > 0 ? equipment : [CARD_TEXT.none]).map((line) => text(line, { display: "block" })));
+  list.append(...(equipment.length > 0 ? equipment : [CARD_TEXT.none]).map((line) => {
+    const row = text("", { display: "block" });
+    const at = line.indexOf("（"); // 効果は緑
+    row.append(text(at < 0 ? line : line.slice(0, at), {}), ...(at < 0 ? [] : [text(line.slice(at), { color: THEME.success })]));
+    return row;
+  }));
   const el = labeled(CARD_TEXT.equipment, list);
   el.style.marginTop = "4px";
   return el;

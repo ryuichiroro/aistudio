@@ -12,6 +12,7 @@ import { slotSkill } from "../core/skills.js";
 import { fuseOptions } from "../input/fuse.js";
 import { withoutBuff } from "./card-model.js";
 import { createButton } from "./button.js";
+import { setNumText } from "./num-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/fuse.js").FusePlan} FusePlan */
@@ -73,8 +74,10 @@ function statRows(before, after) {
   for (const key of STAT_KEYS) {
     const up = after[key] - before[key];
     const row = document.createElement("span");
-    row.textContent = up > 0 ? `${PLAY_TEXT.compareStat(CARD_TEXT.statLabels[key], before[key], after[key])} ${DIFF_MARKS.up.text}${up}` : `${CARD_TEXT.statLabels[key]} ${after[key]}`;
-    row.style.color = up > 0 ? DIFF_MARKS.up.color : THEME.muted;
+    const words = up > 0 ? `${PLAY_TEXT.compareStat(CARD_TEXT.statLabels[key], before[key], after[key])} ${DIFF_MARKS.up.text}${up}` : `${CARD_TEXT.statLabels[key]} ${after[key]}`;
+    if (up > 0) Object.assign(row, { textContent: words }).style.color = DIFF_MARKS.up.color;
+    else setNumText(row, words);
+    if (up > 0) row.style.fontWeight = "bold";
     el.append(row);
   }
   return el;

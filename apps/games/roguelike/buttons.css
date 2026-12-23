@@ -1,40 +1,63 @@
 /* ボタンの共通の見た目（GD 212 章。作るのは src/ui/button.js）。色・文字・余白は data/design.js。
-   --px は画面上の 1px（ui/ui-scale.js。表示倍率で割ってある）。高さは倍率が掛かったあとの px で決める。 */
+   --px は画面上の 1px（ui/ui-scale.js。表示倍率で割ってある）。高さは倍率が掛かったあとの px で決める。
+   立体は画像を使わず、背景の色の帯 5 枚（下・右・上・左の縁と、面）で描く（GD 234 章）。外側の線 2px は、border の 1px と、その内側に残る地色の 1px。
+   box-shadow は、ねらい目の光（ui/glow.js）のために空けておく。線の色は ui/button.js の setLine で変える。 */
 .btn {
+  --face: var(--btn-normal-face);
+  --light: var(--btn-normal-light);
+  --shade: var(--btn-normal-shade);
+  --edge: 3px;
+  --edge-bottom: 5px;
   box-sizing: border-box;
   min-width: calc(36 * var(--px, 1px));
   min-height: calc(36 * var(--px, 1px));
   padding: calc(3 * var(--px, 1px)) var(--space-lg);
-  color: var(--color-text);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  color: var(--btn-normal-text);
+  background:
+    linear-gradient(var(--shade) 0 0) center bottom 1px / calc(100% - 2px) var(--edge-bottom),
+    linear-gradient(var(--shade) 0 0) right 1px center / var(--edge) calc(100% - 2px),
+    linear-gradient(var(--light) 0 0) center top 1px / calc(100% - 2px) var(--edge),
+    linear-gradient(var(--light) 0 0) left 1px center / var(--edge) calc(100% - 2px),
+    linear-gradient(var(--face) 0 0) center / calc(100% - 2px) calc(100% - 2px)
+    var(--btn-line);
+  background-repeat: no-repeat;
+  background-origin: padding-box;
+  border: 1px solid var(--btn-line);
+  border-radius: 0;
   font: inherit;
   font-size: var(--text-md);
+  font-weight: bold;
   line-height: 1.25;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.btn-solid { background: var(--color-panel); }
-.btn[data-current="true"] { color: var(--color-accent); border-color: var(--color-accent); }
-.btn-danger { color: var(--color-danger); border-color: var(--color-danger); }
+.btn[data-current="true"] { --btn-line: var(--color-accent); color: var(--color-accent); }
 
-.btn-decide { color: var(--color-background); background: var(--color-accent); border-color: var(--color-accent); font-weight: bold; }
-.btn-decide[aria-pressed="true"] { color: var(--color-accent); background: var(--color-background); }
+.btn-danger { --face: var(--btn-danger-face); --light: var(--btn-danger-light); --shade: var(--btn-danger-shade); color: var(--btn-danger-text); }
 
-.btn-small { min-width: 0; min-height: calc(24 * var(--px, 1px)); padding: 0 var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
+.btn-decide { --face: var(--btn-decide-face); --light: var(--btn-decide-light); --shade: var(--btn-decide-shade); color: var(--btn-decide-text); }
+.btn-decide[aria-pressed="true"] { --btn-line: var(--color-accent); --face: var(--btn-pressed-face); --light: var(--btn-pressed-light); --shade: var(--btn-pressed-shade); color: var(--btn-pressed-text); }
+
+.btn-small { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: calc(24 * var(--px, 1px)); padding: 0 var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
 
 .btn-row, .btn-card { text-align: left; }
 .btn-card { padding: var(--space-sm) var(--space-lg); line-height: 1.35; }
-.btn-tool, .btn-tab { min-width: 0; min-height: 0; padding: 0 1px; }
+.btn-tool, .btn-tab { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: 0; padding: 0 1px; }
 
-.btn:is(:disabled, [aria-disabled="true"]) { cursor: default; }
-.btn:not(.btn-decide, .btn-tool):is(:disabled, [aria-disabled="true"]) { color: var(--color-disabled); border-color: var(--color-border); }
-.btn-decide[aria-disabled="true"] { opacity: 0.4; }
+/* 使用不可: 縁を付けず、暗くする */
+.btn:is(:disabled, [aria-disabled="true"]) { --face: var(--btn-off-face); --light: var(--btn-off-light); --shade: var(--btn-off-shade); color: var(--btn-off-text); cursor: default; }
 
 @media (hover: hover) {
-  .btn-decide:not([aria-disabled="true"]):hover { border-color: var(--color-white); box-shadow: 0 0 0 2px var(--color-white); filter: brightness(1.15); }
+  .btn:not(:disabled, [aria-disabled="true"]):hover { filter: brightness(1.12); }
+}
+
+/* 押している間は 2px 沈む。上に空いた 2px も押せるままにして、縁を押したときに外れないようにする */
+.btn:not(:disabled, [aria-disabled="true"]):active { filter: brightness(0.92); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 3px; translate: 0 2px; }
+  .btn-small:not(:disabled, [aria-disabled="true"]):active, .btn:is(.btn-tool, .btn-tab):not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 2px; }
+  .btn:not(:disabled, [aria-disabled="true"]):active::before { content: ""; position: absolute; inset: -3px 0 auto; height: 3px; }
 }
 
 /* 指で操作する端末（data/panel.js の PHONE_QUERY と同じ条件）: 押せる範囲を縦横 44px 以上にする */

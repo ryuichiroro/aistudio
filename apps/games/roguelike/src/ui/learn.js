@@ -1,6 +1,6 @@
 // スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
-import { createButton } from "./button.js";
-import { Z } from "../data/design.js";
+import { createButton, setLine } from "./button.js";
+import { BUTTON, Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
@@ -83,6 +83,7 @@ export function line(text, color) {
   const el = document.createElement("div");
   setKeyText(el, text);
   el.style.color = color;
+  if (color === THEME.accent) el.style.fontWeight = "bold"; // 強調色の行は見出し
   return el;
 }
 
@@ -96,9 +97,11 @@ export function line(text, color) {
 export function card(title, lines, tag) {
   const el = tag === "button" ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
   if (tag === "div") Object.assign(el.style, { border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px" });
-  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
-  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em" });
-  el.append(line(title, THEME.text), ...(lines.length > 0 ? [body] : []));
+  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), tag === "button" ? BUTTON.note : THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
+  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em", fontWeight: "normal" });
+  const head = line(title, THEME.strong);
+  head.style.fontWeight = "bold";
+  el.append(head, ...(lines.length > 0 ? [body] : []));
   return el;
 }
 
@@ -117,7 +120,8 @@ function classCard(i, c, ally) {
  * @param {HTMLElement} el
  */
 function recommend(el) {
-  Object.assign(el.style, { position: "relative", borderColor: THEME.accent, boxShadow: `0 0 0 1px ${THEME.accent}`, paddingTop: "18px" }); // 上の余白は、札が見出しに重ならないように
+  Object.assign(el.style, { position: "relative", boxShadow: `0 0 0 1px ${THEME.accent}`, paddingTop: "18px" }); // 上の余白は、札が見出しに重ならないように
+  setLine(el, THEME.accent);
   const badge = document.createElement("span");
   badge.className = "recommend-badge";
   Object.assign(badge.style, {

@@ -56,13 +56,12 @@ export function createNameEntry(handlers) {
       const active = option.value === selected;
       option.setAttribute("aria-pressed", String(active));
       setCurrent(option, active);
-      option.style.background = active ? THEME.background : "transparent";
     }
   }
   for (const { id, name, detail, sprite } of HERO_CHOICES) {
     const option = createButton("", () => choose(id), { sound: "cursor" });
     option.value = id;
-    Object.assign(option.style, { padding: "6px 0", fontSize: "14px", borderWidth: "2px" });
+    Object.assign(option.style, { padding: "7px 1px", fontSize: "14px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
     Object.assign(canvas.style, { display: "block", margin: "auto", width: "min(96px, calc(22 * var(--dvh, 1dvh)))", imageRendering: "pixelated" });
     const description = document.createElement("span");

@@ -10,6 +10,7 @@ import { LEVEL, SATIETY } from "../data/rules.js";
 import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { heroName } from "../core/hero-name.js";
+import { setNumText } from "./num-text.js";
 import { createTitleBadge, flashTitleBadge } from "./title-badge.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -78,7 +79,7 @@ export function createStatusBar(onOpen, playTime) {
   const hero = document.createElement("div");
   Object.assign(hero.style, { display: "flex", alignItems: "center", gap: `${LAYOUT.gap * 1.5}px`, height: `${PANEL.heroLine}px`, whiteSpace: "nowrap" });
   const name = document.createElement("span");
-  Object.assign(name.style, { color: THEME.accent, fontWeight: "bold", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  Object.assign(name.style, { color: THEME.strong, fontWeight: "bold", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
   const title = createTitleBadge(); // 名乗っている称号（GD 221 章）。狭いときは名前と同じ割合で縮む
   title.dataset.status = "title";
   title.style.flex = "0 1 auto";
@@ -102,6 +103,7 @@ export function createStatusBar(onOpen, playTime) {
   makePixelated(clock);
   clock.style.flex = "none";
   const digits = document.createElement("span");
+  digits.style.fontWeight = "bold";
   time.append(clock, digits);
   const showTime = () => {
     const seconds = playTime();
@@ -111,12 +113,15 @@ export function createStatusBar(onOpen, playTime) {
   };
   setInterval(showTime, 1000);
   const floor = label();
+  Object.assign(floor.style, { color: THEME.strong, fontWeight: "bold" });
   const turn = label();
   const satietyName = label(TEXT.statusSatiety);
+  const expName = label(TEXT.statusExp);
+  expName.style.color = THEME.muted;
   const satiety = createBar("satiety", STATUS_DETAIL.meter);
   const exp = createBar("exp", STATUS_DETAIL.meter);
   exp.fill.style.background = STATUS_DETAIL.expColor;
-  detail.append(floor, satietyName, satiety.bar, label(TEXT.statusExp), exp.bar, turn, time);
+  detail.append(floor, satietyName, satiety.bar, expName, exp.bar, turn, time);
   element.append(hero, detail);
   return {
     element,
@@ -128,18 +133,17 @@ export function createStatusBar(onOpen, playTime) {
       name.textContent = heroName(state);
       title.textContent = state.heroTitle ?? "";
       title.style.display = state.heroTitle ? "inline-block" : "none";
-      level.textContent = TEXT.allyCardLevel(p.level);
+      setNumText(level, TEXT.allyCardLevel(p.level));
       const left = pointsLeft(p);
       points.textContent = left > 0 ? ALLOT_TEXT.badge(left) : "";
       points.style.display = left > 0 ? "" : "none";
-      hp.textContent = TEXT.allyCardHp(p.hp, maxHp);
-      hp.style.color = danger ? THEME.danger : THEME.text;
+      setNumText(hp, TEXT.allyCardHp(p.hp, maxHp), danger ? THEME.danger : THEME.strong);
       fill.style.width = `${percent}%`;
       fill.style.background = danger ? THEME.danger : THEME.success;
       const hungry = p.satiety <= SATIETY_DANGER;
       floor.textContent = TEXT.statusFloor(state.floor);
-      turn.textContent = TEXT.statusTurn(state.turn);
-      satietyName.style.color = hungry ? THEME.danger : THEME.text;
+      setNumText(turn, TEXT.statusTurn(state.turn));
+      satietyName.style.color = hungry ? THEME.danger : THEME.muted;
       satiety.fill.style.background = hungry ? THEME.danger : STATUS_DETAIL.satietyColor;
       satiety.fill.style.width = `${hpBar(p.satiety, SATIETY.max).percent}%`;
       satiety.bar.title = TEXT.sheetSatiety(p.satiety, SATIETY.max);

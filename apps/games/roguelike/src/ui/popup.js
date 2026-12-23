@@ -1,5 +1,5 @@
 // 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・スキル・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME, MENU_WIDTH } from "../data/view.js";
 import { createGlow } from "./glow.js";
@@ -28,12 +28,12 @@ export function createPopupMenu(tooltip) {
     open(title, items, left, top) {
       const head = document.createElement("div");
       head.textContent = title;
-      Object.assign(head.style, { color: THEME.accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+      Object.assign(head.style, { color: THEME.accent, fontWeight: "bold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
       element.replaceChildren(head, ...items.map((item) => {
         const b = createButton(item.label, () => { close(); item.onClick(); }, { layout: "row", disabled: item.disabled, sound: item.sound });
         const tip = item.tip;
         if (tip) tooltip.attach(b, () => tip, { beside: element });
-        if (item.glow) { b.style.borderColor = THEME.accent; createGlow(b)(true); }
+        if (item.glow) { setLine(b, THEME.accent); createGlow(b)(true); }
         return b;
       }));
       open = true;

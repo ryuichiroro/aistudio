@@ -132,7 +132,7 @@ export function createDex(handlers) {
       const heading = document.createElement("div");
       heading.dataset.section = id;
       heading.textContent = DEX_TEXT.section(DEX_TEXT.sections[id] ?? lineageById(id).name, species.filter((s) => hasSeen(dex, s.id)).length, species.length);
-      Object.assign(heading.style, { color: THEME.accent, borderBottom: `1px solid ${THEME.border}` });
+      Object.assign(heading.style, { color: THEME.accent, fontWeight: "bold", borderBottom: `1px solid ${THEME.border}` });
       const grid = dexGrid();
       grid.className = "dex-monster-grid";
       for (const s of species) {

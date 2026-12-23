@@ -1,7 +1,8 @@
 // 「はじめから」のダンジョン選び（GD 188・189 章）。押すほか、移動キーで選んで Enter でも決められる。描画のみ。
 import { KEY_BINDINGS } from "../data/keys.js";
+import { BUTTON } from "../data/design.js";
 import { THEME } from "../data/view.js";
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { line } from "./learn.js";
 
 /**
@@ -30,11 +31,11 @@ export function createDungeonPick(dungeons, onPick, select) {
   const buttons = dungeons.map((d, i) => {
     const b = createButton(`{${i + 1}. }${d.name}`, () => onPick(d.id), { layout: "card" });
     b.dataset.dungeon = d.id;
-    const note = line(d.note, THEME.muted);
+    const note = line(d.note, BUTTON.note);
     Object.assign(note.style, { marginTop: "6px", fontSize: "0.85em", fontWeight: "normal" });
     b.append(note);
     Object.assign(b.style, { padding: "12px 14px", minHeight: "88px", fontSize: "1.05em", fontWeight: "bold" });
-    const mark = (/** @type {boolean} */ on) => { b.style.borderColor = on ? THEME.accent : THEME.border; b.style.boxShadow = on ? `0 0 0 1px ${THEME.accent}` : "none"; };
+    const mark = (/** @type {boolean} */ on) => { setLine(b, on ? THEME.accent : null); b.style.boxShadow = on ? `0 0 0 1px ${THEME.accent}` : "none"; };
     b.addEventListener("focus", () => mark(true));
     b.addEventListener("blur", () => mark(false));
     return b;

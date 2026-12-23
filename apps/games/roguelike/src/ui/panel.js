@@ -47,7 +47,7 @@ export function createPanel(parts) {
   let was = { items: false, allies: false };
   const logView = createLogView(log, latest);
   const buttons = /** @type {const} */ (["items", "allies", "log"]).map((name) => {
-    const b = createButton("", () => { active = name; arrange(); }, { layout: "tab", solid: true, sound: "cursor" });
+    const b = createButton("", () => { active = name; arrange(); }, { layout: "tab", sound: "cursor" });
     b.dataset.tab = name;
     Object.assign(b.style, { flex: "1 1 0", height: `${PANEL.tabHeight}px`, fontSize: "0.9em", whiteSpace: "nowrap" });
     return { name, b };

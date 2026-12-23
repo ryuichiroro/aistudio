@@ -55,7 +55,7 @@
 - **状態は JSON 化できるプレーンなオブジェクト。** クラス・関数・Map/Set を入れない（あとで保存を足すため）
 - 依存の向き: ui → core → data
 - **キーの案内を含む文言は `{…}` で囲み、`ui/key-text.js` の setKeyText で出す**（GD 37.1・85。設定「キーの表示」が「常に表示」のときだけ出る）
-- **ボタンは `ui/button.js` の createButton で作る**（GD 212。見た目は `buttons.css`。例外は `test/button.test.js` の一覧に理由を書く）
+- **ボタンは `ui/button.js` の createButton で作る**（GD 212。見た目は `buttons.css`、色は `data/design.js` の BUTTON、線の色を変えるのは setLine（GD 234）。例外は `test/button.test.js` の一覧に理由を書く）
 - **遊びに関わる変更をしたら、`src/data/changelog.js` のいちばん上に日時（日本時間）と 1 行を足す**（タイトル画面の調整ログ。GD 89 章）
 - **モンスターの絵を変更・追加したら、同じ変更で `npm run gallery` を実行し、`monster-gallery/` も更新する（忘れると test/gallery.test.js が失敗する）。** 掲載内容が変わる場合は、`index.html` の名前・ID・件数と画像サイズもシートに揃える。セルの背景色は暗色の輪郭が見える青灰色を使い、系統名と件数はページの見出しに置く。
 - 名前・文言はオリジナル。既存作品の名称や決まり文句を使わない

@@ -5,20 +5,14 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DESIGN_VARS, Z } from "../src/data/design.js";
 import { THEME } from "../src/data/view.js";
 import { trackFocusSource } from "../src/ui/design-vars.js";
+import { contrast } from "./contrast.js";
 
 const UI = new URL("../src/ui/", import.meta.url);
 const read = (/** @type {string} */ file, base = UI) => readFileSync(new URL(file, base), "utf8");
 
-/** 相対輝度（WCAG） @param {string} hex */
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 test("読む文字の灰色は、窓と背景のどちらの上でも 4.5:1 以上", () => {
   for (const ground of [THEME.panel, THEME.background]) {
-    const [high, low] = [luminance(THEME.muted), luminance(ground)].sort((a, b) => b - a);
-    const ratio = (high + 0.05) / (low + 0.05);
+    const ratio = contrast(THEME.muted, ground);
     assert.ok(ratio >= 4.5, `${ground}: ${ratio.toFixed(2)}`);
   }
 });
@@ -54,7 +48,7 @@ test("重なり順の前後関係は、名前を付ける前と同じ", () => {
 });
 
 test("CSS が使う共通の変数は、すべて定義されている", () => {
-  const css = ["../../title.css", "../../help.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
+  const css = ["../../title.css", "../../help.css", "../../base.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
   for (const [, name] of css.matchAll(/var\((--(?:z|text|space|color|focus)-\w+)/g)) assert.ok(name in DESIGN_VARS, name);
 });
 

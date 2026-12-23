@@ -1,5 +1,6 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）。描画のみ。加わりたがっているときの窓は offer.js。
 import { createButton } from "./button.js";
+import { numText } from "./num-text.js";
 import { FOCUS_ROOM } from "../data/design.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
@@ -139,10 +140,10 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   Object.assign(top.style, { display: "flex", flexWrap: "wrap", columnGap: "0.6em", whiteSpace: "nowrap", fontSize: ALLY_CARD.fontSize });
   const text = document.createElement("div");
   text.dataset.name = "";
-  Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", color: THEME.strong, fontWeight: "bold" });
   if (isFusePeak(a)) text.style.color = BADGE_COLORS.peak;
   setKeyText(text, name);
-  top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
+  top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => numText(t)));
   const bar = document.createElement("div");
   Object.assign(bar.style, { height: `${ALLY_CARD.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden", marginTop: "2px" });
   const fill = document.createElement("div");

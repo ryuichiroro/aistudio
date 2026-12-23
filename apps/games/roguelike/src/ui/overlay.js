@@ -25,6 +25,7 @@ import { pointsLeft } from "../core/allot.js";
 import { currentUiScale, fitHeight, sheetStacked } from "./ui-scale.js";
 import { createTitleBadge } from "./title-badge.js";
 import { fusePanel } from "./fuse-panel.js";
+import { allyLines, lines, numLines, skillLines, stack } from "./sheet-lines.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
 
@@ -78,7 +79,7 @@ export function createOverlay(onUi, tooltip) {
    */
   const show = (title, body, buttons, width = "max-content", fitted = false) => {
     const head = document.createElement("div");
-    Object.assign(head.style, { color: THEME.accent, whiteSpace: "pre-wrap", fontSize: "1.1em" });
+    Object.assign(head.style, { color: THEME.accent, fontWeight: "bold", whiteSpace: "pre-wrap", fontSize: "1.1em" });
     head.append(...(typeof title === "string" ? [title] : title));
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
@@ -189,18 +190,18 @@ export function createOverlay(onUi, tooltip) {
         portrait.setAttribute("aria-label", choice.name);
         const summary = document.createElement("div");
         Object.assign(summary.style, { display: "flex", alignItems: "center", flexWrap: stacked ? "nowrap" : "wrap", gap: "8px" });
-        const stats = lines(sheet.lines);
+        const stats = numLines(sheet.lines);
         if (stacked) Object.assign(stats.style, { flex: "1", minWidth: "0" });
         summary.append(portrait, stats);
         const allot = createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
         const gear = gearList(state.player.equipment, "player");
         const points = pointsLeft(state.player) > 0;
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
-          ? columns([summary, lines(sheet.effects), ...(points ? [allot] : []), gear, lines(sheet.skills), ...(points ? [] : [allot]), lines([sheet.record])])
-          : columns([summary, allot], [gear], [lines([...sheet.skills, ...sheet.effects, sheet.record])]);
+          ? columns([summary, lines(sheet.effects), ...(points ? [allot] : []), gear, skillLines(sheet.skills), ...(points ? [] : [allot]), numLines([sheet.record])])
+          : columns([summary, allot], [gear], [stack(skillLines(sheet.skills), lines(sheet.effects), numLines([sheet.record]))]);
         const name = document.createElement("span");
         name.textContent = sheet.title;
-        name.style.marginRight = "8px";
+        Object.assign(name.style, { marginRight: "8px", color: THEME.strong });
         show([name, ...(sheet.heroTitle ? [createTitleBadge(sheet.heroTitle)] : [])], [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
@@ -218,7 +219,7 @@ export function createOverlay(onUi, tooltip) {
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [columns([card], [gearList(ally.equipment, ally.id), lines(allyNotes(state, ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
+        show("", [columns([card], [gearList(ally.equipment, ally.id), allyLines(allyNotes(state, ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
       } else {
         element.style.display = "none";
       }
@@ -237,17 +238,6 @@ function columns(...groups) {
     column.append(...group);
     return column;
   }));
-  return el;
-}
-
-/**
- * @param {string[]} text
- * @returns {HTMLElement}
- */
-function lines(text) {
-  const el = document.createElement("div");
-  el.style.whiteSpace = "pre-wrap";
-  el.textContent = text.join("\n");
   return el;
 }
 

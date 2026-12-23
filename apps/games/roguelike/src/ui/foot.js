@@ -25,7 +25,7 @@ export function createFootDialog(handlers) {
   element.dataset.dialog = "foot";
   element.addEventListener("click", (e) => e.stopPropagation());
   const title = document.createElement("div");
-  Object.assign(title.style, { color: THEME.accent, whiteSpace: "pre-wrap" });
+  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold", whiteSpace: "pre-wrap" });
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", flexDirection: "column", gap: "6px" });
   const detail = document.createElement("div");

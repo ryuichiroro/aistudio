@@ -22,7 +22,7 @@ export function createNotes(board, latest) {
   });
   const label = document.createElement("span");
   label.textContent = OBJECTIVE_LABEL;
-  Object.assign(label.style, { color: THEME.accent, marginRight: "8px" });
+  Object.assign(label.style, { color: THEME.accent, fontWeight: "bold", marginRight: "8px" });
   const goal = document.createElement("span");
   objective.append(label, goal);
   const tip = document.createElement("div");

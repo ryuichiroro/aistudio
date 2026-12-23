@@ -23,7 +23,7 @@ export function gearRows(equipment) {
     if (!kind) return { slot, label, kind: null, name: TEXT.equipNone, color: THEME.muted, detail: "" };
     const item = itemById(kind);
     const rarity = item.rarity;
-    return { slot, label, kind, name: rarity ? `${item.name}（${RARITY_NAMES[rarity]}）` : item.name, color: rarity ? RARITY_COLORS[rarity] : THEME.text, detail: item.description };
+    return { slot, label, kind, name: rarity ? `${item.name}（${RARITY_NAMES[rarity]}）` : item.name, color: rarity ? RARITY_COLORS[rarity] : THEME.strong, detail: item.description };
   });
 }
 
@@ -43,9 +43,9 @@ export function createGearList(equipment, onUnequip) {
     const row = box({ display: "flex", alignItems: "center", gap: "8px", padding: "4px 8px", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px` });
     const body = box({ flex: "1", minWidth: "0" });
     const head = box({ display: "flex", flexWrap: "wrap", columnGap: "8px" });
-    head.append(text(r.label, { color: THEME.muted }), text(r.name, { color: r.color }));
+    head.append(text(r.label, { color: THEME.muted }), text(r.name, { color: r.color, fontWeight: "bold" }));
     body.append(head);
-    if (r.detail) body.append(text(r.detail, { display: "block", fontSize: "var(--text-xs)" }));
+    if (r.detail) body.append(text(r.detail, { display: "block", fontSize: "var(--text-xs)", color: THEME.success }));
     row.append(icon(r.kind), body);
     if (r.kind) {
       const off = createButton(TEXT.unequipButton, () => onUnequip(r.slot));

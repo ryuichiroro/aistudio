@@ -1,7 +1,7 @@
 // 名乗る称号の一覧（GD 221 章）: 手に入れた称号と「称号なし」から選ぶ。まだのものは名前を出さず、残りの数だけ出す。描画のみ。
 import { HERO_TITLE_TEXT as T } from "../data/hero-title.js";
 import { THEME } from "../data/view.js";
-import { createButton } from "./button.js";
+import { createButton, setLine } from "./button.js";
 import { nextChoice } from "./dungeon-pick.js";
 import { line } from "./learn.js";
 import { createTitleBadge, ownKeys } from "./title-badge.js";
@@ -26,7 +26,8 @@ export function createTitleList(titles, onWear, select) {
   const buttons = rows.map(({ id, title, worn }) => {
     const b = createButton("", () => onWear(id), { layout: "row", pressed: worn, sound: "none" }); // 音は名乗れたかどうかで main.js が決める
     b.dataset.heroTitle = id ?? "";
-    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px", marginTop: "8px", borderColor: worn ? THEME.success : THEME.border });
+    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px", marginTop: "8px" });
+    if (worn) setLine(b, THEME.success);
     b.append(title === null ? line(T.none, THEME.text) : createTitleBadge(title), ...(worn ? [line(T.worn, THEME.success)] : []));
     ownKeys(b);
     return b;

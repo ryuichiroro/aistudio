@@ -2,7 +2,8 @@
 import { DIFF_MARKS } from "../data/monster-card.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { STAT_NAMES } from "../data/messages.js";
-import { THEME, TEXT } from "../data/view.js";
+import { BUTTON } from "../data/design.js";
+import { TEXT } from "../data/view.js";
 import { itemById } from "../data/items.js";
 import { compareGear } from "../core/gear-compare.js";
 
@@ -15,18 +16,18 @@ import { compareGear } from "../core/gear-compare.js";
  */
 export function createGearCompare(state, kind, who) {
   const el = document.createElement("div");
-  Object.assign(el.style, { fontSize: "0.9em", marginTop: "2px" });
+  Object.assign(el.style, { fontSize: "0.9em", fontWeight: "normal", marginTop: "2px" });
   const c = compareGear(state, kind, who);
   if (!c) return el;
   const worn = c.worn ? itemById(c.worn) : null;
-  el.append(line(PLAY_TEXT.askWorn(worn ? `${worn.name}（${worn.description}）` : TEXT.equipNone), THEME.muted));
+  el.append(line(PLAY_TEXT.askWorn(worn ? `${worn.name}（${worn.description}）` : TEXT.equipNone), BUTTON.note));
   const stats = document.createElement("div");
   Object.assign(stats.style, { display: "flex", flexWrap: "wrap", columnGap: "12px" });
   stats.append(...c.changes.map((d) => {
     const mark = d.after > d.before ? DIFF_MARKS.up : DIFF_MARKS.down;
-    return line(`${PLAY_TEXT.compareStat(STAT_NAMES[d.key], d.before, d.after)} ${mark.text}`, mark.color);
+    return line(`${PLAY_TEXT.compareStat(STAT_NAMES[d.key], d.before, d.after)} ${mark.text}`, mark === DIFF_MARKS.down ? BUTTON.warn : mark.color);
   }));
-  if (c.changes.length === 0) stats.append(line(PLAY_TEXT.askSame, THEME.muted));
+  if (c.changes.length === 0) stats.append(line(PLAY_TEXT.askSame, BUTTON.note));
   el.append(stats);
   return el;
 }

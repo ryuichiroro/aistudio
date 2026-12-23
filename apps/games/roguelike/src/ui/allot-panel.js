@@ -27,6 +27,7 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
   const set = (/** @type {import("../core/allot.js").Allot} */ p) => onUi({ type: "allotPlan", plan: p });
   const title = text(T.title(left), left > 0 ? THEME.accent : THEME.muted);
   const note = text(T.note, THEME.muted);
+  title.style.fontWeight = "bold";
   note.style.fontSize = noteSize;
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(4, max-content) minmax(max-content, 1fr) max-content max-content", alignItems: "center", gap: "4px", margin: "4px 0", maxWidth: "340px" });
@@ -37,7 +38,7 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
     plus.ariaLabel = T.step(k, true);
     minus.style.justifySelf = "end";
     const cells = statRow({ label: CARD_TEXT.statLabels[k], before: now[k], after: next[k] }).slice(0, 4); // 増えた分は、振った数の列で分かる
-    for (const c of cells) c.style.color = (plan[k] ?? 0) > 0 ? THEME.success : THEME.text;
+    cells.forEach((c, i) => { c.style.color = (plan[k] ?? 0) > 0 ? THEME.success : i === 0 ? THEME.muted : THEME.strong; });
     grid.append(...cells, minus, text(T.used(planned.allot[k] ?? 0), THEME.muted), plus);
   }
   const auto = autoPlan(planned);
