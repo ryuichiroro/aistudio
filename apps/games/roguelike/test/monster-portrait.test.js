@@ -14,6 +14,7 @@ class TestElement {
   get childElementCount() { return this.children.length; }
   /** @param {...TestElement} elements */
   append(...elements) { this.children.push(...elements); }
+  setAttribute() {}
   getContext() { return { fillRect() {}, drawImage() {} }; }
 }
 

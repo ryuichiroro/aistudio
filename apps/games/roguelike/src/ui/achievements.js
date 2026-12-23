@@ -1,13 +1,12 @@
-// 実績画面（GD 189 章）: 達成したものは説明と解放内容、まだのものは条件だけを出す。描画のみ。開閉は input/expeditions.js。
+// 実績の表示内容（GD 189・239 章。DOM を使わない計算）と、終了後の「今回獲得した実績」のカード。実績画面の部品は ui/achievement-view.js。
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
 import { dungeonById } from "../data/dungeons.js";
-import { TEXT, THEME } from "../data/view.js";
+import { THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
 import { titleOf } from "../core/hero-title.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
-import { overlayButton } from "./ally-compare.js";
 import { line } from "./learn.js";
-import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
+import { createTitleBadge, createWearButton } from "./title-badge.js";
 import { tierBadge } from "./tier-badge.js";
 
 /** @typedef {Readonly<import("../data/achievements.js").Achievement>} Achievement */
@@ -39,21 +38,37 @@ function labeled(a) {
   return text ? T.reward(T.kinds[kindOf(a)], text) : null;
 }
 
+/** 一覧の行に出す、ごほうびの名前 @typedef {{ kind: keyof typeof T.gifts, text: string }} Gift */
+
+/** ごほうびの名前（2 つあれば、解放・効果のあとに称号） @param {Achievement} a @returns {Gift[]} */
+function giftsOf(a) {
+  /** @type {Gift[]} */
+  const gifts = [];
+  if (a.unlocks) gifts.push({ kind: "dungeon", text: T.gifts.dungeon(dungeonById(a.unlocks).name) });
+  if (a.when === "bossKinds") gifts.push({ kind: "monster", text: T.gifts.monster(a.goal ?? 0) });
+  if (a.passive) gifts.push({ kind: "passive", text: T.gifts.passive(a.passive.name) });
+  if (a.featureName) gifts.push({ kind: "feature", text: T.gifts.feature(a.featureName) });
+  if (a.heroTitle) gifts.push({ kind: "title", text: T.gifts.title(a.heroTitle) });
+  if (a.allyTitle) gifts.push({ kind: "title", text: T.allyTitle(a.allyTitle) });
+  return gifts;
+}
+
+/** パッシブの数字 @param {Achievement} a @returns {string} */
+function passiveValue({ allyRate, departSlots, fuseUp, stockLevel }) {
+  const { passiveValues: v } = T;
+  if (allyRate) return v.allyRate(allyRate);
+  if (departSlots) return v.departSlots(departSlots);
+  if (fuseUp) return v.fuseUp(fuseUp);
+  return stockLevel ? v.stockLevel(stockLevel) : "";
+}
+
 /**
- * 解放済みの効果を種類ごとにまとめる（ないものは出さない）。on は効いているか（選べないものは null）。DOM を使わない。
- * @param {readonly string[]} done 達成済みの id
- * @param {readonly string[]} [off] OFF にした id
- * @returns {{ kind: string, items: { id: string, text: string, on: boolean | null }[] }[]}
+ * 達成済みのパッシブ（定義の順）。on は効いているか。
+ * @param {readonly string[]} done 達成済みの id @param {readonly string[]} [off] OFF にした id
+ * @returns {{ id: string, name: string, brief: string, value: string, on: boolean }[]}
  */
-export function unlockedPerks(done, off = []) {
-  const got = ACHIEVEMENTS.filter((a) => done.includes(a.id));
-  return /** @type {(keyof typeof T.kinds)[]} */ (Object.keys(T.kinds)).map((kind) => ({
-    kind: T.kinds[kind],
-    items: got.filter((a) => kindOf(a) === kind).flatMap((a) => {
-      const text = rewardOf(a);
-      return text ? [{ id: a.id, text, on: isPassive(a) ? !off.includes(a.id) : null }] : [];
-    }),
-  })).filter((g) => g.items.length > 0);
+export function passiveRows(done, off = []) {
+  return ACHIEVEMENTS.flatMap((a) => (a.passive && done.includes(a.id) ? [{ id: a.id, ...a.passive, value: passiveValue(a), on: !off.includes(a.id) }] : []));
 }
 
 /** 段階があるときだけ入れる項目 @param {Achievement} a @returns {{ tier?: Achievement["tier"] }} */
@@ -74,6 +89,23 @@ export function achievementRows(done, list = ACHIEVEMENTS) {
   return list.map((a) => done.includes(a.id)
     ? { id: a.id, name: a.name, ...tierOf(a), done: true, note: a.note, unlocks: labeled(a) }
     : { id: a.id, name: a.name, ...tierOf(a), done: false, condition: a.condition, ...(a.openReward ? { unlocks: labeled(a) } : {}) });
+}
+
+/** 一覧の 1 件。gifts はごほうびの名前（明かさないなら null）、full は開いたときの全文（上から） @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: boolean, brief: string, gifts: Gift[] | null, full: { note?: string, condition: string, reward?: string } }} ListRow */
+
+/**
+ * 一覧に出す内容: まだのものが先、達成済みがあと。それぞれの中は定義の順で、空の組は入れない。
+ * @param {readonly string[]} done 達成済みの id
+ * @returns {{ done: boolean, title: string, rows: ListRow[] }[]}
+ */
+export function achievementGroups(done) {
+  const rows = achievementRows(done).map((row, i) => {
+    const a = ACHIEVEMENTS[i];
+    return { id: a.id, name: a.name, ...tierOf(a), done: row.done, brief: a.brief, gifts: row.done || a.openReward ? giftsOf(a) : null,
+      full: { ...(row.done ? { note: row.note } : {}), condition: T.condition(a.condition), ...(row.unlocks ? { reward: row.unlocks } : {}) } };
+  });
+  const left = rows.filter((r) => !r.done), got = rows.filter((r) => r.done);
+  return [{ done: false, title: T.left(left.length), rows: left }, { done: true, title: T.doneTitle, rows: got }].filter((g) => g.rows.length > 0);
 }
 
 /**
@@ -124,54 +156,4 @@ function wearRow(title, worn, onWear) {
 /** 今回の実績のカード @param {readonly RunAchievementRow[]} rows @param {HeroTitle | null} worn 名乗っている称号 @param {(id: string) => void} onWear @returns {HTMLElement[]} */
 export function runAchievementCards(rows, worn, onWear) {
   return rows.map(({ reward, title, ...row }) => achievementCard(row, true, [...(reward ? [line(reward, THEME.success)] : []), ...(title ? [wearRow(title, title.id === worn?.id, onWear)] : [])]));
-}
-
-/** 効果 1 件の行。選べるものには ON / OFF のボタンを付ける @param {{ id: string, text: string, on: boolean | null }} perk @param {(id: string) => void} onToggle @returns {HTMLElement} */
-function perkRow({ id, text, on }, onToggle) {
-  const label = line(T.perk(text), on === false ? THEME.muted : THEME.text);
-  if (on === null) return label;
-  const row = document.createElement("div");
-  Object.assign(row.style, { display: "flex", alignItems: "center", gap: "8px", marginTop: "4px" });
-  label.style.flex = "1";
-  const b = overlayButton(TEXT.onOff(on), () => onToggle(id));
-  b.dataset.perk = id;
-  b.dataset.choiceSound = "cursor";
-  b.setAttribute("aria-pressed", String(on));
-  b.setAttribute("aria-label", text);
-  Object.assign(b.style, { flex: "none", minWidth: "4.5em", minHeight: "44px", color: on ? THEME.success : THEME.muted, borderColor: on ? THEME.success : THEME.border });
-  row.append(label, b);
-  return row;
-}
-
-/** 解放済みの効果の枠（なければ空） @param {readonly string[]} done 達成済みの id @param {readonly string[]} off @param {(id: string) => void} onToggle @returns {HTMLElement[]} */
-function perkBox(done, off, onToggle) {
-  const perks = unlockedPerks(done, off);
-  if (!perks.length) return [];
-  const box = document.createElement("section");
-  Object.assign(box.style, { marginTop: "8px", padding: "8px 10px", border: `1px solid ${THEME.success}`, borderRadius: `${THEME.radius}px`, overflowWrap: "anywhere" });
-  const heading = line(T.perksTitle, THEME.success);
-  heading.style.fontWeight = "bold";
-  const note = perks.some((g) => g.items.some((p) => p.on !== null)) ? [line(T.perksNote, THEME.muted)] : [];
-  box.append(heading, ...note, ...perks.flatMap(({ kind, items }) => [line(kind, THEME.muted), ...items.map((p) => perkRow(p, onToggle))]));
-  return [box];
-}
-
-/** 今の称号と、称号の一覧を開くボタン（称号が 1 つもなければ空） @param {Titles} titles @param {() => void} onTitles @returns {HTMLElement[]} */
-function titleEntry({ owned, worn }, onTitles) {
-  if (owned.length === 0) return [];
-  const row = document.createElement("div");
-  Object.assign(row.style, { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 12px", marginTop: "8px" });
-  const open = overlayButton(HERO_TITLE_TEXT.change, onTitles);
-  open.style.minHeight = "44px";
-  ownKeys(open);
-  row.append(worn ? createTitleBadge(worn.title) : line(HERO_TITLE_TEXT.none, THEME.muted), open);
-  return [row];
-}
-
-/** 実績画面の中身 @param {readonly string[]} done 達成済みの id @param {readonly string[]} off 効果を OFF にした id @param {(id: string) => void} onToggle 効果の ON / OFF を押した @param {Titles} titles @param {() => void} onTitles 称号の一覧を開く @returns {HTMLElement[]} */
-export function achievementList(done, off, onToggle, titles, onTitles) {
-  const rows = achievementRows(done);
-  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...titleEntry(titles, onTitles), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r, r.done, r.done
-    ? [line(r.note, THEME.text), ...(r.unlocks ? [line(r.unlocks, THEME.success)] : [])]
-    : [line(T.condition(r.condition), THEME.muted), ...(r.unlocks ? [line(r.unlocks, THEME.muted)] : [])]))];
 }

@@ -1,4 +1,5 @@
 // レベルアップの選択の画面（GD 35.1・47 章）: 上がった能力と、スキル 2 つとパッシブ 2 つを 1 枚に並べ、1 つ選ぶ。能力ポイント（GD 172 章）はボタンを押したときだけ、同じ窓の中で振る。最初の技（GD 223 章）も同じ画面で選ぶ。描画のみ。
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { ALLOT_TEXT } from "../data/allot.js";
 import { HERO_SKILLS } from "../data/skills.js";
@@ -10,7 +11,7 @@ import { choosingFirstSkill, firstRoleOf } from "../core/first-skill.js";
 import { FIRST_SKILL_TEXT } from "../data/first-skill.js";
 import { offersPoints } from "../input/level-pick.js";
 import { createAllotPanel } from "./allot-panel.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton, setLine } from "./button.js";
 import { card, line } from "./learn.js";
 import { skillFacts } from "./play-text.js";
 import { createStatPair } from "./stat-changes.js";
@@ -47,7 +48,7 @@ export function choiceHead(state, levelUp) {
 export function createChoiceDialog(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
     flexDirection: "column", gap: "5px", padding: "8px 12px", width: "min(calc(94 * var(--vw, 1vw)), 560px)", maxHeight: "calc(98 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
@@ -94,8 +95,8 @@ function choiceRows(state, choice, levelUp, handlers) {
   const hint = line(head.hint, THEME.muted);
   hint.style.fontSize = "0.9em";
   if (head.points > 0) {
-    const open = overlayButton(ALLOT_TEXT.open(head.points), () => handlers.onUi({ type: "allotOpen" }));
-    Object.assign(open.style, { flex: "none", minHeight: "44px", padding: "0 10px", borderColor: THEME.accent, touchAction: "manipulation" });
+    const open = createButton(ALLOT_TEXT.open(head.points), () => handlers.onUi({ type: "allotOpen" }), { current: true });
+    Object.assign(open.style, { flex: "none", minHeight: "44px", padding: "0 10px" });
     bar.append(open);
   }
   return [...rows, hint, ...choice.options.map((o, i) => {
@@ -105,8 +106,8 @@ function choiceRows(state, choice, levelUp, handlers) {
     if (pairs.length > 0) facts.lines.push(SYNERGY_TEXT.pairs(pairs));
     const role = first ? firstRoleOf(o.id) : null;
     const b = card(passive ? T.choicePassive(i, facts.name) : role ? FIRST_SKILL_TEXT.option(i, facts.name, FIRST_SKILL_TEXT.roles[role]) : T.choiceSkill(i, facts.name), facts.lines, "button");
-    b.style.flex = "none"; // 入りきらないときは、縮めずに送る
-    if (passive) b.style.borderColor = THEME.success;
+    Object.assign(b.style, { flex: "none", fontSize: "inherit" }); // 入りきらないときは、窓の文字と一緒に縮め、それでも余れば送る
+    if (passive) setLine(b, THEME.success);
     b.addEventListener("click", () => handlers.onChoose(i));
     return b;
   })];
@@ -114,9 +115,8 @@ function choiceRows(state, choice, levelUp, handlers) {
 
 /** 能力ポイントを振る欄。閉じると選ぶ画面に戻る @param {GameState} state @param {import("../core/allot.js").Allot} plan @param {Parameters<typeof createChoiceDialog>[0]["onUi"]} onUi @returns {HTMLElement[]} */
 function allotRows(state, plan, onUi) {
-  const back = overlayButton(ALLOT_TEXT.back, () => onUi({ type: "allotClose" }));
-  back.dataset.choiceSound = "cancel";
-  Object.assign(back.style, { minHeight: "44px", touchAction: "manipulation" });
+  const back = createButton(ALLOT_TEXT.back, () => onUi({ type: "allotClose" }), { sound: "cancel" });
+  back.style.minHeight = "44px";
   const keys = line(ALLOT_TEXT.keys, THEME.muted);
   keys.style.fontSize = "0.85em";
   return [createAllotPanel(state, plan, onUi), keys, back];

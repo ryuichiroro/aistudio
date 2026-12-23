@@ -1,3 +1,4 @@
+import { createButton } from "./button.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
 import { NAME_TEXT } from "../data/hero-name.js";
@@ -22,7 +23,7 @@ export function titleWindowPane(view, expeditions) {
   return view.dexOpen ? "dex" : null;
 }
 
-/** 既存の画面をタイトル共通の窓に載せ、閉じたら元の場所へ戻す。
+/** 既存の画面をタイトル共通の窓に載せ、閉じたら元の場所へ戻す。フォーカスは ui/layers.js が frame に置く。
  * @param {() => void} onBack @param {Document} [doc] */
 export function createTitleWindow(onBack, doc = document) {
   const element = doc.createElement("div");
@@ -37,23 +38,19 @@ export function createTitleWindow(onBack, doc = document) {
   frame.style.setProperty("--title-window-scroll", THEME.border);
   frame.dataset.dialog = "title";
   frame.tabIndex = -1;
-  const back = doc.createElement("button");
-  back.type = "button";
-  back.className = "title-window-back";
-  back.dataset.choiceSound = "cancel";
+  const back = createButton("", onBack, { sound: "cancel", doc });
+  back.className += " title-window-back";
   back.textContent = TITLE_TEXT.back;
-  back.addEventListener("click", onBack);
   frame.append(back);
   element.append(frame);
   /** @type {Map<TitlePane, { node: HTMLElement, home: Comment, backdrop: boolean }>} */
   const panes = new Map();
   /** @type {TitlePane | null} */
   let shown = null;
-  /** @type {HTMLElement | null} */
-  let lastFocus = null;
 
   return {
     element,
+    frame,
     /** @param {TitlePane} key @param {HTMLElement} node */
     register(key, node) {
       const home = doc.createComment(key);
@@ -71,7 +68,6 @@ export function createTitleWindow(onBack, doc = document) {
       }
       const next = key ? panes.get(key) : null;
       if (next && key) {
-        if (!shown) lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
         shown = key;
         if (next.backdrop) delete next.node.dataset.backdrop;
         frame.dataset.pane = key; // 画面ごとの窓の大きさ（help.css）
@@ -86,13 +82,9 @@ export function createTitleWindow(onBack, doc = document) {
           frame.removeAttribute("aria-modal");
         }
         element.hidden = false;
-        frame.focus({ preventScroll: true });
       } else {
         shown = null;
         element.hidden = true;
-        const focus = lastFocus;
-        lastFocus = null;
-        queueMicrotask(() => { if (!shown && focus?.isConnected && !focus.closest("[inert]")) focus.focus({ preventScroll: true }); });
       }
     },
   };

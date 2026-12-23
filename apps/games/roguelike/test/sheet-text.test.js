@@ -18,14 +18,14 @@ test("個体値の ★ は floor(個体値 / 3) 個、全部で 5 個", () => {
 test("ステータス画面: 自分は満腹度と冒険の記録、仲間は個体値、どちらも装備欄（なし）", () => {
   const s = fromAscii(["#####", "#@M.#", "#####"], { ivs: 9 });
   const sheet = playerSheet(s);
-  const me = [...sheet.lines, ...sheet.details].join("\n");
+  const me = [...sheet.lines, ...sheet.effects, sheet.record].join("\n");
   assert.match(me, /満腹度/);
   assert.match(me, /倒した数 0/);
   assert.deepEqual(gearRows(s.player.equipment).map((r) => `${r.label} ${r.name}`), ["武器 なし", "防具 なし", "装飾 なし"]);
   const card = cardModel(s.allies[0]);
   assert.deepEqual([card.name, card.species, card.badges, card.equipment], ["モコリ", null, [], []]);
   assert.deepEqual(card.stats.map((r) => r.stars + r.iv), Array(5).fill("★★★☆☆9"));
-  assert.match(allyNotes(s, s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
+  assert.match(allyNotes(s.allies[0]).join("\n"), /EXP .*\nスキルを使う/);
 });
 
 test("モンスターのカード: 種族名は名前と違うときだけ、印は色違い・ぬしのときだけ、スキルは名前と説明、装備は補正込み", () => {

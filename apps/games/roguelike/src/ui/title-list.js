@@ -1,7 +1,7 @@
 // 名乗る称号の一覧（GD 221 章）: 手に入れた称号と「称号なし」から選ぶ。まだのものは名前を出さず、残りの数だけ出す。描画のみ。
 import { HERO_TITLE_TEXT as T } from "../data/hero-title.js";
 import { THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton, setLine } from "./button.js";
 import { nextChoice } from "./dungeon-pick.js";
 import { line } from "./learn.js";
 import { createTitleBadge, ownKeys } from "./title-badge.js";
@@ -24,17 +24,12 @@ export function titleRows({ owned, worn }) {
 export function createTitleList(titles, onWear, select) {
   const rows = titleRows(titles);
   const buttons = rows.map(({ id, title, worn }) => {
-    const b = overlayButton("", () => onWear(id));
+    const b = createButton("", () => onWear(id), { layout: "row", pressed: worn, sound: "none" }); // 音は名乗れたかどうかで main.js が決める
     b.dataset.heroTitle = id ?? "";
-    b.dataset.choiceSound = "none"; // 音は名乗れたかどうかで main.js が決める
-    b.setAttribute("aria-pressed", String(worn));
-    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px", marginTop: "8px", textAlign: "left", borderColor: worn ? THEME.success : THEME.border });
+    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px", marginTop: "8px" });
+    if (worn) setLine(b, THEME.success);
     b.append(title === null ? line(T.none, THEME.text) : createTitleBadge(title), ...(worn ? [line(T.worn, THEME.success)] : []));
     ownKeys(b);
-    const mark = (/** @type {boolean} */ on) => { b.style.boxShadow = on ? `0 0 0 2px ${THEME.accent}` : "none"; };
-    b.style.outline = "none";
-    b.addEventListener("focus", () => mark(true));
-    b.addEventListener("blur", () => mark(false));
     return b;
   });
   const rest = line(T.rest(titles.missing), THEME.muted);

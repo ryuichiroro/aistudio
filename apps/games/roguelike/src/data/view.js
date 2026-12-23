@@ -1,6 +1,7 @@
 // 表示の色・大きさ・日本語の文言。ui はここから読む（絵は data/sprites）。色は @kit/styles のトークンだけを使う。
 import { SAVE_KEYS } from "./save-keys.js";
-import { COLOR, FONT, RADIUS } from "@kit/styles";
+import { COLOR, RADIUS } from "@kit/styles";
+import { FONT_FAMILY } from "./design.js";
 /** 見たことがないマスの色 */
 export const UNKNOWN_COLOR = COLOR.void;
 /**
@@ -11,8 +12,8 @@ export const UNKNOWN_COLOR = COLOR.void;
 export const BOARD_VIEW = Object.freeze({ minCells: 11, scaledMinCells: 9, maxCellPx: 64 });
 /** 冒険中の画面の表示倍率（ui/ui-scale.js）: 最大 max 倍。倍率を掛けた中の広さは minWidth×minHeight（px）を下回らない。step は倍率の刻み */
 export const UI_SCALE = Object.freeze({ max: 1.5, minWidth: 960, minHeight: 560, step: 0.05 });
-/** ステータス画面の大きさ（GD 203 章）: 幅は自分が heroWidth（3 列）、仲間が allyWidth（2 列）（px）まで。列の最小の幅は columnMin で、入らない列は下に並ぶ。それでも高さが余るときは、画面の倍率と掛けて minScale 倍になるまで縮める */
-export const SHEET_FIT = Object.freeze({ heroWidth: 1120, allyWidth: 820, columnMin: 340, minScale: 0.85 });
+/** ステータス画面の大きさ（GD 203 章）: 幅は自分が heroWidth、仲間が allyWidth（どちらも 2 列）（px）まで。列の最小の幅は、仲間が columnMin、自分は左が heroLeft・右が heroRight（パッシブの表の 1 行が入る幅。GD 235 章）で、入らなければ 1 列に並べる。それでも高さが足りないときは、画面の倍率と掛けて minScale 倍になるまで縮める（1 倍の画面、つまりスマホでは縮めない）。widthRatio は画面の幅に対する窓の幅の最大、frame は 2 列のときの列の間と窓の余白・枠の合計（px）、stackedSprite は 1 列のときの仲間の絵の倍率 */
+export const SHEET_FIT = Object.freeze({ heroWidth: 1120, heroLeft: 300, heroRight: 560, allyWidth: 820, columnMin: 340, minScale: 1, widthRatio: 0.94, frame: 46, stackedSprite: 6 });
 
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、
@@ -23,9 +24,11 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 
 /** 画面全体の色 */
 export const THEME = Object.freeze({
-  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
+  background: COLOR.background, text: COLOR.text, muted: COLOR.muted, disabled: COLOR.disabled, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
   rare: COLOR.rare,
-  panel: COLOR.surface, border: COLOR.border, font: FONT.mono, radius: RADIUS.small, buttonRadius: RADIUS.large,
+  /** 名前と大事な数字 */
+  strong: COLOR.white,
+  panel: COLOR.surface, border: COLOR.border, font: FONT_FAMILY, radius: RADIUS.small, buttonRadius: RADIUS.large,
   portraitBackground: `color-mix(in srgb, ${COLOR.border} 84%, ${COLOR.text})`,
 });
 
@@ -38,7 +41,7 @@ export const RARITY_NAMES = Object.freeze({ rare: "レア", legendary: "レジ�
 export const HP_DANGER_RATIO = 0.3;
 
 /** ログの表示行数 */
-export const LOG_LINES = 4;
+export const LOG_LINES = 3;
 
 /** 仲間の装備マーク（GD 18 章）: マスの右端に、装備している枠ごとに上から小さな四角。大きさとすき間はドット、色は枠ごと */
 export const GEAR_MARK = Object.freeze({
@@ -48,6 +51,9 @@ export const GEAR_MARK = Object.freeze({
 
 /** タッチ操作: 歩けない所を押したとき、近くの歩けるマスを探す距離（マス）、画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ reach: 0.5, buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
+
+/** スキルのボタンの名前: em ふつうの大きさ、chars 1 行に収める文字数（長い名前は語の切れ目で 2 行）、frame ボタンの左右の縁の合計（px） */
+export const SKILL_NAME = Object.freeze({ em: 0.68, chars: 5, frame: 6 });
 
 /** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
 export const OPEN_GUARD_MS = 300;
@@ -77,7 +83,7 @@ export const SATIETY_DANGER = 20;
 /** 持ち物の番号キーの表示（KEY_BINDINGS の slot と同じ並び） */
 export const SLOT_LABELS = Object.freeze(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]);
 
-/** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章） */
+/** 個体値の ★: floor(個体値 / divisor) 個（最大 max）の full と、残りの empty（GD 11 章）。カードではどちらも塗りの ★ にして、色で分ける（GD 234 章） */
 export const IV_STARS = Object.freeze({ divisor: 3, max: 5, full: "★", empty: "☆" });
 
 /** ボスの名前の大きな表示: 文字の大きさ（盤面の幅に対する割合）、長い文を 1 行に収める幅の割合 lineRatio、出てから消え始めるまでの割合 */
@@ -95,19 +101,6 @@ function bonusMark(n) {
   return n === 0 ? "" : ` (${signed(n)})`;
 }
 
-/**
- * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色。
- * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ。framePx は地図を囲む白い枠の太さ（CSS px、色は colors.frame）
- */
-export const MAP_VIEW = Object.freeze({
-  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, framePx: 2,
-  markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2, sign: 2.2, self: Object.freeze({ rim: 2.4, ring: 2, hole: 1.2, dot: 0.5 }) }), numberPx: 14,
-  colors: Object.freeze({
-    background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, entrance: COLOR.cold, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
-    item: COLOR.muted, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
-  }),
-});
-
 /** 割合を % にする（小数は 1 桁まで） @param {number} rate */
 const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
 
@@ -118,7 +111,9 @@ const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.flo
 export const STATUS_DETAIL = Object.freeze({ meter: Object.freeze({ height: 9, minWidth: 34, maxWidth: 130 }), satietyColor: COLOR.hot, expColor: COLOR.accent, timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
 
 /** ステータス画面の装備欄（GD 79 章）: 絵の倍率と幅の最大（px） */
-export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560, unequipHeight: "calc(44px / var(--tap, 1))" });
+export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560, unequipHeight: "calc(44 * var(--px, 1px))" });
+/** ステータス画面のパッシブの表（GD 235 章）: 列の幅（名前・短い効果・合計・四角の印・数）、狭い画面の 2 行の列の幅、四角の印の大きさ */
+export const PASSIVE_TABLE = Object.freeze({ columns: "7.2em minmax(0, 1fr) max-content 62px 2.2em", narrowColumns: "minmax(0, 1fr) max-content", pip: "10px" });
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
@@ -234,15 +229,15 @@ export const TEXT = Object.freeze({
   /** @param {string} key @param {string} name @param {string} desc @param {number} cd */
   skillButtonTip: (key, name, desc, cd) => `{[${key}] }${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
   skillEmptyTip: "まだスキルがない。レベルが上がると覚える",
+  sheetRecordTitle: "冒険の記録",
   /** @param {{ kills: number, recruits: number, turn: number }} s */
-  sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
+  sheetRecord: (s) => `倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
   sheetClose: "閉じる{（Esc）}",
   sheetFarewell: "お別れ",
   sheetEat: "食べる",
   sheetSkillsTitle: "スキル",
-  sheetNoSkills: "　なし",
-  /** @param {string} name @param {string} desc @param {number} cd */
-  sheetSkill: (name, desc, cd) => `　${name}（${cd > 0 ? `あと ${cd} ターン` : "使える"}）— ${desc}`,
+  sheetNoSkills: "なし",
+  sheetSkillReady: "使える",
   /** @param {boolean} on */
   sheetUseSkills: (on) => `スキルを使う: ${on ? "使う" : "使わない"}`,
   /** @param {boolean} on */

@@ -1,5 +1,6 @@
 // ログの表示（GD 37.3・228 章）: 直前の行動で増えた行をふつうの色、前の行を薄い色にし、続いた同じ文は 1 行にまとめる。state.log は変えない。描画のみ。
 import { logCount } from "../core/log.js";
+import { Z } from "../data/design.js";
 import { VOICE_COLOR } from "../data/hunger-mind.js";
 import { LOG_ALERTS, LOG_TEXT } from "../data/log-view.js";
 import { PANEL } from "../data/panel.js";
@@ -77,7 +78,7 @@ export function createLogView(log, latest) {
   let lines = [];
   // 欄に入りきらなかった新しい行の知らせ。欄の大きさも行の位置も変えずに、上の 1 行へ重ねる
   const above = document.createElement("div");
-  Object.assign(above.style, { position: "sticky", top: "0", height: "0", zIndex: "1" });
+  Object.assign(above.style, { position: "sticky", top: "0", height: "0", zIndex: Z.inner });
   const hint = document.createElement("div");
   hint.dataset.log = "above";
   Object.assign(hint.style, { display: "none", justifyContent: "flex-end", background: THEME.background });

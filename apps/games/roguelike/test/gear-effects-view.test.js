@@ -101,7 +101,7 @@ test("持ち物から装備する相手は番号でも選べる", () => {
 test("一時的な効果: 良いもの・悪いものの順に、残りターンと説明つきで並ぶ", () => {
   const s = scene("bread");
   assert.deepEqual(unitEffects(s, s.player), []);
-  assert.deepEqual(effectLines(s, s.player), ["一時的な効果 なし"]);
+  assert.deepEqual(effectLines(s, s.player), [], "なければ見出しごと出さない");
   s.player.ail = { sleep: 2, poison: 4, bind: 0 };
   s.player.buff = { atk: 1, def: 1.5, turns: 6 };
   s.boost = { turns: 30, rate: 1.5 };
@@ -113,15 +113,15 @@ test("一時的な効果: 良いもの・悪いものの順に、残りターン
   const [boost, , charm] = unitEffects(s, s.player);
   assert.deepEqual([effectChip(boost), effectChip(charm)], ["奮い立ち 30", "なつき"]);
   assert.match(effectTip(boost), /残り 30 ターン）\n攻撃が 1.5 倍/);
-  assert.equal(effectLines(s, s.player).length, 6);
+  assert.equal(effectLines(s, s.player).length, 5);
 });
 
-test("マスの説明: 敵の効果は名前の次の行。隠れている敵には出さない", () => {
+test("マスの説明: 敵の効果は名前の次の行から 1 つずつ、短い説明つき。隠れている敵には出さない", () => {
   const s = scene("bread");
   const m = s.monsters[0];
   m.buff = { atk: 0.7, def: 1, turns: 5 };
   m.sleep = 3;
-  assert.deepEqual(cellNames(s, m), [monsterName(m), "　攻撃↓ 5・眠り 3"]);
+  assert.deepEqual(cellNames(s, m), [monsterName(m), "　攻撃↓（残り 5 ターン）: 攻撃 0.7 倍", "　眠り（残り 3 ターン）: 動けない。攻撃で起きる"]);
   m.disguised = true;
   assert.equal(cellNames(s, m).length, 1);
 });

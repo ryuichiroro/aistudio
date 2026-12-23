@@ -1,5 +1,5 @@
 // 空腹の段階・50% の案内の窓・仲間がおいしそうに見えてくる演出（GD 236 章）の数値と文。段階は core/hunger.js、いつ何を出すかは core/hunger-mind.js が決める。
-import { COLOR, FONT } from "@kit/styles";
+import { COLOR } from "@kit/styles";
 import { SATIETY } from "./rules.js";
 import { THEME } from "./view.js";
 
@@ -17,7 +17,7 @@ export const PHANTOM_FX = Object.freeze({
   wait: 220, meat: 400, shiver: 420, sweat: 900, shake: 0.035, shakeMs: 90, bubbleWait: 500, bubble: 1600,
   sweatColor: COLOR.cold,
   drops: Object.freeze([[0.24, 0.02], [0.04, 0.2], [-0.05, 0.42]]), // 汗の位置（体の大きさに対する割合）。右上は一時的な効果の印があるので空ける
-  bubbleLook: Object.freeze({ paper: COLOR.white, ink: COLOR.background, font: FONT.mono, fontCells: 0.3, rise: 0.36 }),
+  bubbleLook: Object.freeze({ paper: COLOR.white, ink: COLOR.background, font: THEME.font, fontCells: 0.3, rise: 0.36 }),
 });
 
 /** 盤面の端のにじみ: opacity 段階ごとの濃さ、dim 軽量の設定か HP が危ないときに掛ける、clear 中央のにじまない広さ（%）、pulse 脈打つ 1 回（ミリ秒）と薄くなる割合、fade 消えるまで（ミリ秒） */

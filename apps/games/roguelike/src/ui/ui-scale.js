@@ -18,35 +18,43 @@ export function applyUiScale(root, inRun) {
   const { clientWidth, clientHeight } = document.documentElement;
   current = inRun ? uiScale(clientWidth, clientHeight) : 1;
   root.style.setProperty("zoom", String(current));
-  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（help.css）
+  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（buttons.css・help.css）
+  root.style.setProperty("--unzoom", String(1 / current)); // 倍率を打ち消す（help.css）
   root.style.setProperty("--vw", `calc(1vw / ${current})`);
   root.style.setProperty("--dvh", `calc(1dvh / ${current})`);
 }
 
 /**
- * 中身を高さに収めるための縮小率。画面の倍率と掛けて SHEET_FIT.minScale 倍より小さくはしない（残りはスクロール）。
- * @param {number} content 中身の高さ @param {number} room 使える高さ @param {number} scale 画面の表示倍率 @returns {number} 1 以下
+ * 中身が高さに収まる、いちばん大きい縮小率（0.01 刻み）。縮めると横に並ぶ列が増えて高さも変わるので、比例では決めず、候補ごとに並べ直した結果を fits で確かめる。
+ * 画面の倍率と掛けて SHEET_FIT.minScale 倍より小さくはしない（残りはスクロール）。
+ * @param {(zoom: number) => boolean} fits その縮小率で並べ直して、収まったか @param {number} scale 画面の表示倍率 @returns {number} 1 以下
  */
-export function fitZoom(content, room, scale) {
-  if (content <= room) return 1;
-  return Math.min(1, Math.max(Math.floor((room / content) * 100) / 100, SHEET_FIT.minScale / scale));
+export function fitZoom(fits, scale) {
+  if (scale <= SHEET_FIT.minScale || fits(1)) return 1;
+  let low = Math.ceil((SHEET_FIT.minScale / scale) * 100 - 1e-6); // 収まる大きさか、下限
+  let high = 100; // 収まらない大きさ
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (fits(middle / 100)) low = middle;
+    else high = middle;
+  }
+  return low / 100;
 }
+
+/** ステータス画面の列が、横に 2 つ並ばない幅か（スマホ）。 @param {number} width 表示領域の幅（倍率で割った px） @param {boolean} [hero] 自分のステータスか @returns {boolean} */
+export const sheetStacked = (width, hero = false) => width * SHEET_FIT.widthRatio < (hero ? SHEET_FIT.heroLeft + SHEET_FIT.heroRight : SHEET_FIT.columnMin * 2) + SHEET_FIT.frame;
 
 /** 重ねた画面を、中身が高さに収まるように縮める（on が false なら等倍に戻す）。大きさの上限は var(--vw)・var(--dvh) で決めておくこと。 @param {HTMLElement} element @param {boolean} on */
 export function fitHeight(element, on) {
   const top = element.scrollTop;
   const set = (/** @type {number} */ zoom) => {
     element.style.setProperty("zoom", String(zoom));
-    element.style.setProperty("--tap", String(Math.min(1, current * zoom))); // 押す所の高さをこれで割ると、縮めても画面の px で足りる
+    element.style.setProperty("--px", `calc(1px / ${current * zoom})`);
     element.style.setProperty("--vw", `calc(1vw / ${current * zoom})`);
     element.style.setProperty("--dvh", `calc(1dvh / ${current * zoom})`);
   };
-  set(1);
-  if (on) {
-    const zoom = fitZoom(element.scrollHeight, element.clientHeight, current);
-    set(zoom);
-    if (zoom < 1) set(Math.min(zoom, Math.max(zoom * fitZoom(element.scrollHeight, element.clientHeight, current), SHEET_FIT.minScale / current))); // 縮めない押す所のぶん、もう一度合わせる
-  }
+  const fits = (/** @type {number} */ zoom) => { set(zoom); return element.scrollHeight <= element.clientHeight; };
+  set(on ? fitZoom(fits, current) : 1);
   element.scrollTop = top;
 }
 

@@ -3,12 +3,15 @@ import { visibleAt } from "./combat-fx.js";
 import { currentChoice } from "../core/choices.js";
 import { skillReach } from "../core/skill-choice.js";
 import { HERO_START_FACING } from "../data/sprites/index.js";
-import { THEME, TOUCH, BANNER } from "../data/view.js";
+import { THEME, TOUCH } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
-import { FX_COLORS, AMBIENT } from "../data/fx.js";
+import { AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
 import { createStairsDialog } from "./stairs.js";
+import { createNushiDialog } from "./nushi-notice.js";
+import { createHungerGuideDialog } from "./hunger-guide.js";
+import { createBanner } from "./banner.js";
 import { createLearnDialog } from "./learn.js";
 import { createChoiceDialog } from "./level-choice.js";
 import { createAimHint } from "./aim.js";
@@ -25,11 +28,10 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
+import { menuSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
-import { createAllyCards } from "./allies.js";
 import { createOfferDialog } from "./offer.js";
-import { createPhoneAllies } from "./ally-phone.js";
-import { allyOrderStatus } from "../core/ally-order.js";
+import { createAllyPanel } from "./ally-panel.js";
 import { createOverlay } from "./overlay.js";
 import { createNotes } from "./notes.js";
 import { createScreens } from "./screens.js";
@@ -46,6 +48,7 @@ import { createPanel } from "./panel.js";
 import { initKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
+import { createLayers } from "./layers.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("./render-types.js").ViewState} ViewState */
@@ -75,16 +78,14 @@ export function createRenderer(root, handlers) {
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
   const tooltip = createTooltip();
+  tooltip.element.style.fontFamily = THEME.font;
   const inventory = createInventory(tooltip, (index, x, y) => {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
   });
-  const allyArgs = /** @type {const} */ ([openAlly, (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id }), (/** @type {number} */ id, /** @type {number} */ target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip]);
-  const allyCards = createAllyCards(...allyArgs);
-  const phoneAllies = createPhoneAllies(...allyArgs); // スマホのタブの中だけ（GD 226 章）
-  const allies = document.createElement("div");
+  const allies = createAllyPanel(handlers, openAlly, tooltip);
   const pad = createTouchPad(handlers.onInput);
-  const panel = createPanel({ items: inventory.element, allies, pad: pad.element });
+  const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
@@ -93,6 +94,7 @@ export function createRenderer(root, handlers) {
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onSelect: handlers.onSelect,
+    space: (m) => (tabs || !last ? null : menuSpace(root, board, [m, last.player])),
     onPreview: (reach) => { board.setPreview(reach); redrawBoard(); },
   }, tooltip);
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
@@ -108,6 +110,8 @@ export function createRenderer(root, handlers) {
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi, tooltip);
+  const nushi = createNushiDialog(handlers.onCloseNushi);
+  const hunger = createHungerGuideDialog(handlers.onCloseHunger);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi });
@@ -119,12 +123,7 @@ export function createRenderer(root, handlers) {
   let quality = "normal";
   const fx = createFx({ visibility: visibleAt, reduced: () => motion.matches || quality === "light", off: () => quality === "off" });
   motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
-  const banner = document.createElement("div");
-  Object.assign(banner.style, {
-    position: "absolute", left: "0", right: "0", top: "38%", textAlign: "center", pointerEvents: "none", display: "none",
-    color: FX_COLORS.banner, fontWeight: "bold", textShadow: `0 0 6px ${THEME.background}, 0 0 2px ${THEME.background}`,
-  });
-  board.element.append(banner);
+  const showBanner = createBanner(board.element);
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
@@ -139,11 +138,29 @@ export function createRenderer(root, handlers) {
   const titleWindow = createTitleWindow(() => handlers.onInput({ type: "close" }));
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
   titleWindow.register("name", nameEntry.element);
   titleWindow.register("help", help.element);
   titleWindow.register("dex", dex.element);
   titleWindow.register("expeditions", expeditions.element);
+  const layers = createLayers(root);
+  /** @type {HTMLElement | null} */
+  let settings = null;
+  /** 開いている窓を後ろから順に並べ、いちばん手前だけを選べるようにする。並びは data/design.js の Z と、上の置いた順に合わせる @param {ViewState} view */
+  const updateLayers = (view) => {
+    /** under は、手前の窓が開いている間だけ隠れている窓か（閉じたら戻る） */
+    const at = (/** @type {string} */ id, /** @type {HTMLElement | null} */ element, /** @type {Partial<import("./layers.js").Layer> & { under?: boolean }} */ more = {}) => ({ id, element, ...more });
+    const inside = view.fuse ? "fuse" : view.compare ? "compare" : view.equipPick !== null ? "equip" : view.givePick ? "give" : view.sheet?.confirming ? "confirm" : "sheet";
+    const kind = expeditions.element.dataset.view;
+    const pane = titleWindowPane(view, handlers.expeditions.isOpen());
+    const all = [
+      at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
+      at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
+      at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
+      at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame }),
+    ];
+    layers.update(/** @type {import("./layers.js").Layer[]} */ (all.filter(({ element, under }) => element && (under || (!element.hidden && element.style.display !== "none")))));
+  };
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
   createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
@@ -185,13 +202,7 @@ export function createRenderer(root, handlers) {
     const frame = { ...fx.frame(now), mind: mind.frame(now, menu.isOpen() || popup.isOpen()) };
     if (frame.mind?.kind === "shiver") frame.recoil[String(frame.mind.id)] = { x: frame.mind.x, y: 0 };
     board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook, quality);
-    banner.style.display = frame.banner ? "block" : "none";
-    if (frame.banner) {
-      banner.textContent = frame.banner.text;
-      banner.style.color = frame.banner.color;
-      banner.style.fontSize = `${Math.round(board.element.clientWidth * Math.min(BANNER.widthRatio, BANNER.lineRatio / frame.banner.text.length))}px`;
-      banner.style.opacity = String(frame.banner.t < BANNER.fadeFrom ? 1 : (1 - frame.banner.t) / (1 - BANNER.fadeFrom));
-    }
+    showBanner(frame.banner);
   };
   /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。終了画面の待ちが明けたら出す */
   const tick = () => {
@@ -202,8 +213,11 @@ export function createRenderer(root, handlers) {
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
     if (wasHolding && !holding && last && lastView) {
+      layers.remember();
       screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
-      if (last.bossOffer) { offer.update(last, false); handlers.onOfferShown(); } // 倒した演出のあとに、大ボスの申し出（GD 184 章）
+      if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
+      updateLayers(lastView);
+      if (last.bossOffer) handlers.onOfferShown();
     }
     wasHolding = holding;
     requestAnimationFrame(tick);
@@ -213,15 +227,12 @@ export function createRenderer(root, handlers) {
   const updateLists = (state, view) => {
     panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen }, view.mind?.voices);
     inventory.update(state, view.inventoryOpen, !tabs);
-    const compact = tabs && view.phone;
-    const shown = compact ? phoneAllies : allyCards;
-    if (shown.element.parentElement !== allies) allies.replaceChildren(shown.element);
-    const order = allyOrderStatus(handlers.achieved(), state.allies.length, state);
-    if (compact) phoneAllies.update(state, view.alliesOpen, order);
-    else allyCards.update(state, view.alliesOpen, !tabs, order);
+    allies.update(state, view, tabs);
+    panel.fit(state);
   };
   layout();
   new ResizeObserver(layout).observe(root);
+  document.fonts?.addEventListener("loadingdone", () => { layout(); if (last) status.update(last); }); // 書体が届くと文字の幅が変わるので、収まる大きさを決め直す
   window.addEventListener("resize", layout); // 倍率が変わって中の広さが同じままのときのため
 
   return {
@@ -231,11 +242,12 @@ export function createRenderer(root, handlers) {
     holding: () => fx.holding(performance.now()),
     dexBack: dex.back,
     titleInput: screens.titleInput,
+    titleSettings: (element) => { settings = element; titleWindow.register("sound", element); },
     summaryMove: screens.summaryMove,
     flashTitle: status.flashTitle,
     flashOffer: () => offer.flash(motion.matches || quality !== "normal"),
-    titleSettings: (element) => titleWindow.register("sound", element),
     draw(state, view) {
+      layers.remember();
       if (inRun !== view.started) { inRun = view.started; layout(); }
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -260,17 +272,15 @@ export function createRenderer(root, handlers) {
       updateLists(state, view);
       pad.element.style.display = view.showPad ? "flex" : "none";
       pause.update(view);
-      const expeditionOpen = handlers.expeditions.isOpen();
-      const titlePane = titleWindowPane(view, expeditionOpen);
-      titleWindow.show(titlePane);
-      main.inert = side.inert = titlePane !== null;
-      screens.element.inert = view.soundOpen || view.help !== null || view.dexOpen || view.naming !== null || expeditionOpen;
+      titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const front = currentChoice(state);
       growth.update(state, front !== null || view.foot !== null);
       offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
+      hunger.update(view.hungerGuide ?? null);
+      nushi.update(state, view.nushi ?? null, quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
       learn.update(state, view.cheerFirst || (front !== "learn" && front !== "allyPick"));
       choice.update(state, front !== "choose", view.levelUp, view.levelAllot);
@@ -278,10 +288,13 @@ export function createRenderer(root, handlers) {
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
       foot.update(state, view.equipPick !== null ? null : view.foot);
-      maps.update(state, view.mapOpen);
+      maps.update(state, view.mapOpen, tabs);
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);
+      updateLayers(view);
+      expeditions.settle();
+      nameEntry.settle();
     },
   };
 }

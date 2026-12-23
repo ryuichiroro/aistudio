@@ -2,12 +2,13 @@
 import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
 import { FUSE_TEXT } from "../data/fuse.js";
 import { skillById } from "../data/skills.js";
+import { Z } from "../data/design.js";
 import { OFFER_FLASH, TEXT, THEME } from "../data/view.js";
 import { allyBoost } from "../core/allies.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { offerChoices } from "../input/offer-pick.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -25,21 +26,20 @@ const LABELS = Object.freeze({ accept: TEXT.offerAccept, replace: TEXT.offerRepl
 export function createOfferDialog({ onAnswer }) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window,
     boxSizing: "border-box", width: "max-content", maxWidth: "calc(92 * var(--vw, 1vw))", flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "offer";
   const title = document.createElement("div");
-  title.style.color = THEME.accent;
+  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold" });
   const info = document.createElement("div");
   const note = document.createElement("div");
   note.style.color = THEME.muted;
   const buttons = document.createElement("div");
   Object.assign(buttons.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
   const made = /** @type {Record<OfferChoice, HTMLButtonElement>} */ (Object.fromEntries(/** @type {OfferChoice[]} */ (Object.keys(LABELS)).map((choice) => {
-    const b = overlayButton(LABELS[choice], () => onAnswer(choice));
-    b.dataset.choiceSound = "none"; // 音は選べたときだけ鳴らす（出た直後は選べない）
-    return [choice, b];
+    const kind = choice === "accept" || choice === "replace" ? "decide" : "normal";
+    return [choice, createButton(LABELS[choice], () => onAnswer(choice), { kind, sound: "none" })]; // 音は選べたときだけ鳴らす（出た直後は選べない）
   })));
   element.append(title, info, note, buttons);
   element.addEventListener("click", (e) => e.stopPropagation());

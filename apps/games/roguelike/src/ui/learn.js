@@ -1,4 +1,6 @@
 // スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
+import { createButton, setLine } from "./button.js";
+import { BUTTON, Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
@@ -27,7 +29,7 @@ import { createStatChanges } from "./stat-changes.js";
 export function createLearnDialog(handlers, tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: "2", boxSizing: "border-box",
+    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
     flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
@@ -81,6 +83,7 @@ export function line(text, color) {
   const el = document.createElement("div");
   setKeyText(el, text);
   el.style.color = color;
+  if (color === THEME.accent) el.style.fontWeight = "bold"; // 強調色の行は見出し
   return el;
 }
 
@@ -92,15 +95,13 @@ export function line(text, color) {
  * @returns {HTMLElement}
  */
 export function card(title, lines, tag) {
-  const el = document.createElement(tag);
-  if (el instanceof HTMLButtonElement) el.type = "button";
-  Object.assign(el.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-    padding: "6px 10px", minHeight: "40px", textAlign: "left", cursor: tag === "button" ? "pointer" : "default", touchAction: "manipulation",
-  });
-  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
-  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em" });
-  el.append(line(title, THEME.text), ...(lines.length > 0 ? [body] : []));
+  const el = tag === "button" ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
+  if (tag === "div") Object.assign(el.style, { border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px" });
+  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), tag === "button" ? BUTTON.note : THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
+  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em", fontWeight: "normal" });
+  const head = line(title, THEME.strong);
+  head.style.fontWeight = "bold";
+  el.append(head, ...(lines.length > 0 ? [body] : []));
   return el;
 }
 
@@ -119,7 +120,8 @@ function classCard(i, c, ally) {
  * @param {HTMLElement} el
  */
 function recommend(el) {
-  Object.assign(el.style, { position: "relative", borderColor: THEME.accent, boxShadow: `0 0 0 1px ${THEME.accent}`, paddingTop: "18px" }); // 上の余白は、札が見出しに重ならないように
+  Object.assign(el.style, { position: "relative", boxShadow: `0 0 0 1px ${THEME.accent}`, paddingTop: "18px" }); // 上の余白は、札が見出しに重ならないように
+  setLine(el, THEME.accent);
   const badge = document.createElement("span");
   badge.className = "recommend-badge";
   Object.assign(badge.style, {

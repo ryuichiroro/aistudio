@@ -1,4 +1,6 @@
 // 小さなメニュー（GD 17.2）: 自分のクリック（足踏み・スキル・足元・ステータス）と持ち物のクリック（使う・装備する・投げる・置く）。描画と入力の受け取りのみ。
+import { createButton, setLine } from "./button.js";
+import { Z } from "../data/design.js";
 import { THEME, MENU_WIDTH } from "../data/view.js";
 import { createGlow } from "./glow.js";
 
@@ -13,7 +15,7 @@ import { createGlow } from "./glow.js";
 export function createPopupMenu(tooltip) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: "2",
+    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: Z.popup,
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, width: `${MENU_WIDTH}px`, boxSizing: "border-box",
     wordBreak: "keep-all", overflowWrap: "anywhere", // 折り返すなら括弧の前で
   });
@@ -26,23 +28,12 @@ export function createPopupMenu(tooltip) {
     open(title, items, left, top) {
       const head = document.createElement("div");
       head.textContent = title;
-      Object.assign(head.style, { color: THEME.accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+      Object.assign(head.style, { color: THEME.accent, fontWeight: "bold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
       element.replaceChildren(head, ...items.map((item) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = item.label;
-        const off = item.disabled ?? false;
-        b.setAttribute("aria-disabled", String(off));
-        if (item.sound) b.dataset.choiceSound = item.sound;
-        Object.assign(b.style, {
-          font: "inherit", textAlign: "left", color: off ? THEME.muted : THEME.text, background: "transparent",
-          border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 8px", minHeight: "36px",
-          cursor: off ? "not-allowed" : "pointer", touchAction: "manipulation",
-        });
+        const b = createButton(item.label, () => { close(); item.onClick(); }, { layout: "row", disabled: item.disabled, sound: item.sound });
         const tip = item.tip;
         if (tip) tooltip.attach(b, () => tip, { beside: element });
-        if (item.glow) { b.style.borderColor = THEME.accent; createGlow(b)(true); }
-        b.addEventListener("click", () => { if (!off) { close(); item.onClick(); } });
+        if (item.glow) { setLine(b, THEME.accent); createGlow(b)(true); }
         return b;
       }));
       open = true;

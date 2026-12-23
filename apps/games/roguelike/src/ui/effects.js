@@ -1,7 +1,7 @@
 // 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 効果の一覧（DOM を使わない）と、札・盤面の印。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
 import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } from "../data/effects.js";
-import { EFFECT_ICONS } from "../data/sprites/index.js";
+import { EFFECT_ICONS, SPRITE_SIZE } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
 import { poisonLoss } from "../core/poison.js";
 import { venomsOf } from "../core/skills.js";
@@ -46,10 +46,13 @@ export function unitEffects(state, unit) {
   return out.sort((a, b) => Number(EFFECTS[b.id].good) - Number(EFFECTS[a.id].good));
 }
 
-/** マスの説明に出す短い文（名前と残りターン） @param {Effect} e @returns {string} */
+/** 札の読み上げの短い文（名前と残りターン） @param {Effect} e @returns {string} */
 export function effectChip(e) {
   return EFFECT_TEXT.chip(EFFECTS[e.id].name, e.turns) + (e.id === "poison" ? POISON_TEXT.chip(e.amount) : "");
 }
+
+/** 盤面で乗せたときと敵のメニューに出す行: 名前・残りターン・短い効果 @param {GameState} state @param {Unit} unit @returns {string[]} */
+export const effectBriefs = (state, unit) => unitEffects(state, unit).map((e) => EFFECT_TEXT.line(EFFECTS[e.id].name, e.turns, EFFECTS[e.id].brief(e.amount)));
 
 /** 効果の説明。重なっていれば合わせた倍率も @param {Effect} e @returns {string} */
 function describe(e) {
@@ -62,14 +65,13 @@ export function effectTip(e) {
 }
 
 /**
- * ステータス画面の行（見出しと、効果ごとの説明）。
+ * ステータス画面の行（効果ごとの説明。なければ空で、見出しごと出さない）。
  * @param {GameState} state
  * @param {Unit} unit
  * @returns {string[]}
  */
 export function effectLines(state, unit) {
-  const rows = unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, describe(e)));
-  return rows.length > 0 ? [EFFECT_TEXT.title, ...rows] : [`${EFFECT_TEXT.title} ${EFFECT_TEXT.none}`];
+  return unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, describe(e)));
 }
 
 /**
@@ -118,7 +120,7 @@ export function createEffectBar() {
 }
 
 /**
- * 盤面のキャラの左上に、効果ごとの小さな三角（良い効果は上向き、悪い効果は下向き）を並べる。同じ効果が重なっていても印は 1 つ。
+ * 盤面のキャラの左上に、効果ごとの小さな三角（良い効果は上向き、悪い効果は下向き）を並べる。同じ効果が重なっていても印は 1 つ。数が多いときは、隣のマスにはみ出さないように詰める。
  * @param {CanvasRenderingContext2D} ctx
  * @param {readonly Effect[]} effects
  * @param {number} left キャラの左上（デバイスピクセル）
@@ -127,9 +129,12 @@ export function createEffectBar() {
  */
 export function drawEffectMarks(ctx, effects, left, top, scale) {
   const size = EFFECT_MARK.size * scale;
-  effects.filter((e, i) => effects.findIndex((x) => x.id === e.id) === i).forEach((e, i) => {
-    const x = left + i * (size + EFFECT_MARK.gap * scale);
-    const [base, tip] = EFFECTS[e.id].good ? [top + size, top] : [top, top + size];
+  const kinds = effects.filter((e, i) => effects.findIndex((x) => x.id === e.id) === i);
+  const step = Math.min(size + EFFECT_MARK.gap * scale, (SPRITE_SIZE * scale - size) / Math.max(1, kinds.length - 1));
+  const y = top + EFFECT_MARK.top * scale;
+  kinds.forEach((e, i) => {
+    const x = left + i * step;
+    const [base, tip] = EFFECTS[e.id].good ? [y + size, y] : [y, y + size];
     ctx.beginPath();
     ctx.moveTo(x, base);
     ctx.lineTo(x + size, base);

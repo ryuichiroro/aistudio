@@ -14,6 +14,8 @@ export const WEAR_BUTTON = Object.freeze({ width: 72, height: 44 });
 export const HERO_TITLE_TEXT = Object.freeze({
   list: "名乗る称号",
   change: "称号を選ぶ",
+  /** 実績画面の、名乗り中の称号の横のボタン */
+  swap: "変える",
   none: "称号なし",
   wear: "名乗る",
   worn: "名乗り中",

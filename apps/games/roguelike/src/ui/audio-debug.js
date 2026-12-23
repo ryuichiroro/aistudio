@@ -1,6 +1,7 @@
 // 音の確認用の表示（GD 14.1）。URL に ?audiodebug を付けたときだけ、画面の隅に出す。描画のみで、操作は受けない。
 import { AUDIO_DEBUG } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
+import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 
 /** @typedef {import("@kit/sound").Song} Song */
@@ -18,7 +19,7 @@ export function showAudioDebug(root, status) {
   box.dataset.audioDebug = "";
   box.setAttribute("aria-hidden", "true");
   Object.assign(box.style, {
-    position: "fixed", left: "0", bottom: "0", zIndex: "99", pointerEvents: "none", whiteSpace: "pre", padding: "2px 4px",
+    position: "fixed", left: "0", bottom: "0", zIndex: Z.debug, pointerEvents: "none", whiteSpace: "pre", padding: "2px 4px",
     font: `10px/1.3 ${THEME.font}`, color: THEME.text, background: THEME.overlay,
   });
   const draw = () => {

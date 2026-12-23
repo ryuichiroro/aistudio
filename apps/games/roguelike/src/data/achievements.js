@@ -1,4 +1,4 @@
-// 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+// 実績（GD 188・194・239 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { COLOR } from "@kit/styles";
 import { SAVE_KEYS } from "./save-keys.js";
 import { LEVEL, RECRUIT } from "./rules.js";
@@ -10,6 +10,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
+ * @property {string} brief 一覧の行に出す短い条件（全文は condition）
  * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
  * @property {"god"} [tier] とくに難しい実績の段階。名前の横に印（ACHIEVEMENT_TEXT.tiers）を出す。なければ普通の実績
  * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
@@ -20,6 +21,9 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
  * @property {string} [heroTitle] 主人公の名前に付く称号（選んでいなければ、達成したもののうち定義順で最後の称号を表示。GD 221 章）
  * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
+ * @property {Readonly<{ name: string, brief: string }>} [passive] ON / OFF できる効果の名前と短い説明（GD 239 章）。数字は上の項目（allyRate など）から作る
+ * @property {string} [featureName] 解放する機能の短い名前（feature のとき）
+ * @property {string} [allyTitle] 仲間に付く称号
  * @property {true} [openReward] まだのときも実績画面に解放内容を出す（ほかに解放の条件を知る所がない機能）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る。称号があれば、そのあとに足す）
  * @property {string} log 達成したときのログ
@@ -37,6 +41,9 @@ export const NUSHI_GOAL = 3;
 /** 合成の実績の条件になる、仲間の合成値（master 極みの合成、expert 合成の達人、peak 合成の頂。peak の仲間は名前が金色になる） */
 export const FUSE_GOALS = Object.freeze({ master: 30, expert: 50, peak: 99 });
 
+/** 実績「合成の頂」で、合成値が最大の仲間に付く称号 */
+const PEAK_TITLE = "頂";
+
 /** 実績「育ての親」のあと、ストックの仲間が始まる Lv */
 const RAISED_START = 3;
 
@@ -44,6 +51,9 @@ const RAISED_START = 3;
 export const PARTY_CLEAR_SIZE = 3;
 export const ALLY_ORDER_ID = "partyLeader";
 const ALLY_ORDER_NAME = "隊列の指揮者";
+
+/** 大ボスの撃破種類数で達成する実績の条件 @param {number} goal */
+const bossKinds = (goal) => ({ condition: `大ボスを${goal}種類倒す`, brief: `大ボスを${goal}種類倒す`, when: /** @type {const} */ ("bossKinds"), goal });
 
 /** 仲間の順番変更に使う文言 */
 export const ALLY_ORDER_TEXT = Object.freeze({
@@ -58,91 +68,91 @@ export const ALLY_ORDER_TEXT = Object.freeze({
 /** @type {readonly Readonly<Achievement>[]} */
 export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
-    id: "firstRecruit", name: "はじめての仲間", note: "冒険で最初の仲間を迎えた証。", condition: "冒険中にモンスターを1体仲間にする", when: "recruited", heroTitle: "見習いテイマー",
+    id: "firstRecruit", name: "はじめての仲間", note: "冒険で最初の仲間を迎えた証。", condition: "冒険中にモンスターを1体仲間にする", brief: "モンスターを1体仲間にする", when: "recruited", heroTitle: "見習いテイマー",
     log: "実績『はじめての仲間』を達成！ 称号『見習いテイマー』を獲得した",
   }),
   Object.freeze({
-    id: "firstGuard", name: "封印を解く者", note: "中ボスを倒して、1階の階段の封印を解いた証。", condition: "1階の中ボスを倒す", when: "firstGuard", heroTitle: "封印を解く者",
+    id: "firstGuard", name: "封印を解く者", note: "中ボスを倒して、1階の階段の封印を解いた証。", condition: "1階の中ボスを倒す", brief: "1階の中ボスを倒す", when: "firstGuard", heroTitle: "封印を解く者",
     log: "実績『封印を解く者』を達成！ 称号『封印を解く者』を獲得した",
   }),
   Object.freeze({
-    id: "secondFloor", name: "その先へ", note: "階段を降りて、初めて2階に足を踏み入れた証。", condition: "2階に着く", when: "secondFloor", heroTitle: "探索者",
+    id: "secondFloor", name: "その先へ", note: "階段を降りて、初めて2階に足を踏み入れた証。", condition: "2階に着く", brief: "2階に着く", when: "secondFloor", heroTitle: "探索者",
     log: "実績『その先へ』を達成！ 称号『探索者』を獲得した",
   }),
   Object.freeze({
-    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, when: "fullParty", heroTitle: "小さな隊長", feature: true,
+    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, brief: `仲間が${RECRUIT.maxAllies}体そろう`, when: "fullParty", heroTitle: "小さな隊長", feature: true, featureName: "クラス",
     reward: "クラスが解放された（仲間の役割を選べる）",
     log: "実績『小さなパレード』を達成！ クラスが解放された。称号『小さな隊長』を獲得した",
   }),
   Object.freeze({
-    id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", when: "allySupport", heroTitle: "息ぴったり",
+    id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", brief: "仲間が味方越しに援護する", when: "allySupport", heroTitle: "息ぴったり",
     log: "実績『息を合わせて』を達成！ 称号『息ぴったり』を獲得した",
   }),
   Object.freeze({
-    id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", when: "clear", unlocks: "hard",
+    id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", brief: "ダンジョンをクリアする", when: "clear", unlocks: "hard",
     log: "実績『初踏破』を達成！ 強敵ダンジョンが解放された",
   }),
   Object.freeze({
-    id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", when: "topAlly", allyRate: ALLY_MASTERY_RATE,
+    id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", brief: `仲間が ${TOP_ALLY_RANK} ランクになる`, when: "topAlly", allyRate: ALLY_MASTERY_RATE, passive: Object.freeze({ name: "仲間の極意", brief: "仲間全員の攻撃・防御" }),
     reward: `仲間の極意（仲間全員の攻撃・防御が ${ALLY_MASTERY_RATE} 倍）`,
     log: "実績『至高の相棒』を達成！ 仲間の極意を身につけた",
   }),
   Object.freeze({
-    id: "topTeam", name: "至高の絆", note: "個体値ランク SS の仲間だけで隊を組んだ証。", condition: `冒険中、仲間${RECRUIT.maxAllies}体が同時に個体値ランク SS になる`, when: "topTeam", departSlots: 2,
+    id: "topTeam", name: "至高の絆", note: "個体値ランク SS の仲間だけで隊を組んだ証。", condition: `冒険中、仲間${RECRUIT.maxAllies}体が同時に個体値ランク SS になる`, brief: `仲間${RECRUIT.maxAllies}体が同時に ${TOP_ALLY_RANK} ランク`, when: "topTeam", departSlots: 2, passive: Object.freeze({ name: "出発枠の追加", brief: "出発時に選べる仲間" }),
     log: RETURNED_ALLY_TEXT.topTeamLog,
   }),
   Object.freeze({
-    id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
+    id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, brief: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
     log: "実績『ぬし使い』を達成！ ぬしの巣窟が解放された",
   }),
   Object.freeze({
-    id: "fuseMaster", name: "極みの合成", note: "合成の極意をつかんだ証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1,
+    id: "fuseMaster", name: "極みの合成", note: "合成の極意をつかんだ証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, brief: `合成で＋${FUSE_GOALS.master} にする`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1, passive: Object.freeze({ name: "合成の極意", brief: "合成1回で上がる＋" }),
     log: "実績『極みの合成』を達成！ 合成の極意を身につけた",
   }),
   Object.freeze({
-    id: "fuseExpert", name: "合成の達人", note: "極意のその先へ進んだ証。", condition: `合成で＋${FUSE_GOALS.expert} に到達する`, when: "fuse", goal: FUSE_GOALS.expert, fuseUp: 1,
+    id: "fuseExpert", name: "合成の達人", note: "極意のその先へ進んだ証。", condition: `合成で＋${FUSE_GOALS.expert} に到達する`, brief: `合成で＋${FUSE_GOALS.expert} にする`, when: "fuse", goal: FUSE_GOALS.expert, fuseUp: 1, passive: Object.freeze({ name: "合成の極意・二", brief: "合成1回でさらに上がる＋" }),
     reward: "合成の極意・二（合成するときの＋の上がり幅がさらに 1 増える）",
     log: "実績『合成の達人』を達成！ 合成の極意・二を身につけた",
   }),
   Object.freeze({
-    id: "fusePeak", name: "合成の頂", note: "これ以上ない高みまで合成した証。", condition: `合成で＋${FUSE_GOALS.peak} に到達する`, when: "fuse", goal: FUSE_GOALS.peak,
-    reward: `＋${FUSE_GOALS.peak} の仲間の名前が金色になり、称号『頂』が付く`,
-    log: `実績『合成の頂』を達成！ ＋${FUSE_GOALS.peak} の仲間に称号『頂』が付いた`,
+    id: "fusePeak", name: "合成の頂", note: "これ以上ない高みまで合成した証。", condition: `合成で＋${FUSE_GOALS.peak} に到達する`, brief: `合成で＋${FUSE_GOALS.peak} にする`, when: "fuse", goal: FUSE_GOALS.peak, allyTitle: PEAK_TITLE,
+    reward: `＋${FUSE_GOALS.peak} の仲間の名前が金色になり、称号『${PEAK_TITLE}』が付く`,
+    log: `実績『合成の頂』を達成！ ＋${FUSE_GOALS.peak} の仲間に称号『${PEAK_TITLE}』が付いた`,
   }),
   Object.freeze({
-    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者",
+    id: "heroMax", name: "極めし者", note: "自分を最後まで鍛え上げた証。", condition: `主人公が Lv${LEVEL.maxLevel} になる`, brief: `主人公が Lv${LEVEL.maxLevel} になる`, when: "heroMax", heroTitle: "極めし者",
     log: "実績『極めし者』を達成！ 称号『極めし者』を手に入れた",
   }),
   Object.freeze({
-    id: "allyMax", name: "育ての親", note: "仲間を最後まで育て上げた証。", condition: `仲間が Lv${LEVEL.maxLevel} になる`, when: "allyMax", stockLevel: RAISED_START,
+    id: "allyMax", name: "育ての親", note: "仲間を最後まで育て上げた証。", condition: `仲間が Lv${LEVEL.maxLevel} になる`, brief: `仲間が Lv${LEVEL.maxLevel} になる`, when: "allyMax", stockLevel: RAISED_START, passive: Object.freeze({ name: "育ての極意", brief: "連れて帰った仲間の始まり" }),
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
   Object.freeze({
-    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, when: "partyClear", feature: true, openReward: true,
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, brief: `仲間${PARTY_CLEAR_SIZE}人が全員生存でクリア`, when: "partyClear", feature: true, featureName: "仲間の順番変更", openReward: true,
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({
-    id: "soloClear", name: "孤高のパレード", note: "たったひとりの行進で、王の間を越えた証。", condition: "一度も仲間を連れずにダンジョンをクリアする（ストックからの同行も数える）", when: "soloClear", tier: "god", heroTitle: "孤高",
+    id: "soloClear", name: "孤高のパレード", note: "たったひとりの行進で、王の間を越えた証。", condition: "一度も仲間を連れずにダンジョンをクリアする（ストックからの同行も数える）", brief: "一度も仲間を連れずにクリア", when: "soloClear", tier: "god", heroTitle: "孤高",
     log: "実績『孤高のパレード』を達成！ 称号『孤高』を獲得した",
   }),
   Object.freeze({
-    id: "bossMonsters1", name: "王を越えた者", note: "最初の王が倒れた夜、中層に鋭い牙と翼を持つ者たちが姿を現した。", condition: "大ボスを1種類倒す", when: "bossKinds", goal: 1,
+    id: "bossMonsters1", name: "王を越えた者", note: "最初の王が倒れた夜、中層に鋭い牙と翼を持つ者たちが姿を現した。", ...bossKinds(1),
     reward: "第1弾「かっこいい系」の10体が2〜4階に出現する", log: "実績『王を越えた者』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
   Object.freeze({
-    id: "bossMonsters2", name: "二つの王冠の影", note: "二つ目の王冠が床に落ちた音を聞いて、通路の影がいっせいに振り向いた。", condition: "大ボスを2種類倒す", when: "bossKinds", goal: 2,
+    id: "bossMonsters2", name: "二つの王冠の影", note: "二つ目の王冠が床に落ちた音を聞いて、通路の影がいっせいに振り向いた。", ...bossKinds(2),
     reward: "第2弾「ホラー系」の10体が2〜4階に出現する", log: "実績『二つの王冠の影』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
   Object.freeze({
-    id: "bossMonsters3", name: "三つの王冠と小さな足音", note: "三つ目の王冠が床に落ちたあと、通路の奥から小さな足音がいくつも近づいてきた。", condition: "大ボスを3種類倒す", when: "bossKinds", goal: 3,
+    id: "bossMonsters3", name: "三つの王冠と小さな足音", note: "三つ目の王冠が床に落ちたあと、通路の奥から小さな足音がいくつも近づいてきた。", ...bossKinds(3),
     reward: "第3弾「かわいい系」の10体が2〜4階に出現する", log: "実績『三つの王冠と小さな足音』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
   Object.freeze({
-    id: "bossMonsters4", name: "四つの王冠と逆さの影", note: "四つ目の王冠が落ちたとき、砂が上へ流れ、天井に小さな影が揺れた。", condition: "大ボスを4種類倒す", when: "bossKinds", goal: 4,
+    id: "bossMonsters4", name: "四つの王冠と逆さの影", note: "四つ目の王冠が落ちたとき、砂が上へ流れ、天井に小さな影が揺れた。", ...bossKinds(4),
     reward: "第4弾「ミステリアス系」の10体が2〜4階に出現する", log: "実績『四つの王冠と逆さの影』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
   Object.freeze({
-    id: "bossMonsters5", name: "五つの王冠と白金の伝承", note: "五つ目の王冠が落ちると、白い柱のあいだから竪琴が鳴り、黄金の光が通路を照らした。", condition: "大ボスを5種類倒す", when: "bossKinds", goal: 5,
+    id: "bossMonsters5", name: "五つの王冠と白金の伝承", note: "五つ目の王冠が落ちると、白い柱のあいだから竪琴が鳴り、黄金の光が通路を照らした。", ...bossKinds(5),
     reward: "第5弾「神話モチーフ・レジェンド系」の10体が2〜4階に出現する", log: "実績『五つの王冠と白金の伝承』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
 ]);
@@ -175,10 +185,25 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   rewards: (first, second) => `${first}。${second}`,
   /** @param {string} title */
   heroTitle: (title) => `主人公に称号『${title}』が付く`,
-  perksTitle: "解放済みの効果",
-  perksNote: "パッシブは ON / OFF を選べます。次に始める冒険と「続きから」で効きます",
-  /** @param {string} text */
-  perk: (text) => `・${text}`,
+  passives: "パッシブ",
+  passivesNote: "次の冒険と「続きから」で効く",
+  /** 効果も称号もまだないとき */
+  noEffects: "実績を達成すると、ここに効果が並ぶ",
+  /** パッシブの数字 @type {Readonly<{ allyRate: (n: number) => string, departSlots: (n: number) => string, fuseUp: (n: number) => string, stockLevel: (n: number) => string }>} */
+  passiveValues: Object.freeze({ allyRate: (n) => `${n}倍`, departSlots: (n) => `${n}体`, fuseUp: (n) => `+${n}`, stockLevel: (n) => `Lv${n}` }),
+  /** @param {number} n まだ達成していない数 */
+  left: (n) => `あと ${n} つ`,
+  doneTitle: "達成済み",
+  marks: Object.freeze({ done: "★", locked: "☆" }),
+  /** まだのもののごほうび */
+  hidden: "達成すると分かる",
+  /** 一覧の行に出すごほうびの名前（種類が文でも分かるように）。モンスターは弾の番号 @type {Readonly<Record<"passive" | "dungeon" | "title" | "feature" | "monster", (name: string | number) => string>>} */
+  gifts: Object.freeze({ passive: (name) => `パッシブ「${name}」`, dungeon: (name) => `ダンジョン「${name}」`, title: (name) => `称号「${name}」`, feature: (name) => `機能「${name}」`, monster: (goal) => `モンスター「第${goal}弾」` }),
+  /** @param {string} title */
+  allyTitle: (title) => `仲間の称号「${title}」`,
+  tabs: Object.freeze({ effects: "効果と称号", list: "実績一覧" }),
+  /** 一覧のタブに添える、まだの数 @param {number} n */
+  tabLeft: (n) => `あと ${n}`,
   /** @param {string} name @param {string} note ダンジョンの説明 */
   dungeon: (name, note) => `${name}（冒険を始めるときに選べる）: ${note}`,
   departSlots: RETURNED_ALLY_TEXT.departSlots,
@@ -194,6 +219,9 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
  * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
  */
 export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900, closePx: 44, gap: 12, padding: "4px 4px 4px 10px" });
+
+/** 一覧の行に出すごほうびの、種類ごとの文字の色（GD 239 章） */
+export const GIFT_COLORS = Object.freeze({ title: COLOR.cold, passive: COLOR.success, dungeon: COLOR.rare, feature: COLOR.accent, monster: COLOR.hot });
 
 /** 段階の印（ui/tier-badge.js）: 金色の地に濃い文字。大きさは隣の名前に合わせる */
 export const TIER_BADGE = Object.freeze({ color: COLOR.background, background: COLOR.accent, fontSize: "0.85em", padding: "0 4px", gap: "4px", radius: "4px", lineHeight: "1.4" });

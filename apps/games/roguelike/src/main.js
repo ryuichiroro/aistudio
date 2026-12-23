@@ -1,5 +1,6 @@
 // roguelike の起動。シードを決め、入力（キー・タッチ）を reduce に、状態を描画につなぐ。
 // 画面だけの状態（タイトル、持ち物・仲間一覧の開閉、メニュー、ステータス画面・比較画面、ハイスコア）もここで持つ。
+import { applyDesignVars, trackFocusSource } from "./ui/design-vars.js";
 import { createKeyboard } from "@kit/input";
 import { recordBossMate } from "./core/boss-recruit.js";
 import { reduce } from "./core/reduce.js";
@@ -31,9 +32,8 @@ import { bossBar } from "./ui/foe-hp.js";
 import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createNushiNotice, holdBehind } from "./input/nushi-notice.js";
-import { createNushiDialog, createNushiSign } from "./ui/nushi-notice.js";
+import { createNushiSign } from "./ui/nushi-notice.js";
 import { createHungerGuide, createHungerMind } from "./input/hunger.js";
-import { createHungerGuideDialog } from "./ui/hunger-guide.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
@@ -69,6 +69,8 @@ const { saved, runIds } = stores.run.load();
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
 
 const root = getRoot();
+applyDesignVars();
+trackFocusSource();
 const phone = matchMedia(PHONE_QUERY).matches;
 /** 実績（GD 188 章）: 冒険とは別のキー */
 const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, played, runIds, onEarned: (ids) => cheer.show(ids) });
@@ -103,6 +105,8 @@ const screen = createRenderer(root, {
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => commands.levelPick.choose(index),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
+  onCloseNushi: () => closeNushi(),
+  onCloseHunger: (open) => closeHunger(open),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
   onPauseChoose: (i) => pause.choose(i),
@@ -159,16 +163,12 @@ const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.ho
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
-const nushiDialog = createNushiDialog(closeNushi);
-root.append(nushiDialog.element);
 /** 満腹度の案内の窓と、空腹の演出（GD 236 章）。?debug では、見たことを保存しない */
 const windowOpen = () => commands.overlayOpen() || Boolean(view.nushi || view.hungerGuide || view.cheerFirst) || screen.menu.isOpen() || screen.popup.isOpen() || screen.holding();
 const hungerSeen = tip.window("hunger");
 let hungerShown = false;
 const hungerGuide = createHungerGuide({ state: () => state, view, busy: windowOpen, memory: start.debug ? { seen: () => hungerShown, mark: () => { hungerShown = true; } } : hungerSeen, onOpen: () => { clicks.stop(); } });
 const hungerMind = createHungerMind({ state: () => state, view, busy: windowOpen, play: (name, delay) => sound.play(name, delay) });
-const hungerDialog = createHungerGuideDialog(closeHunger);
-root.append(hungerDialog.element);
 /** @param {boolean} open 続けて持ち物を開くか */
 function closeHunger(open) {
   const { food } = view.hungerGuide ?? {};
@@ -204,13 +204,11 @@ function redraw() {
   hungerMind.update();
   commands.levelPick.update();
   view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
+  nushiSign.update(state, view.nushiSign ?? null);
+  sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
+  settingRows.update(settings, view.heroName, view.started && state.status === "playing");
   screen.draw(state, view);
   commands.offerPick.update(); // 演出を始めたあとに見る（大ボスの申し出は、演出が終わるまで出ない）
-  nushiDialog.update(state, view.nushi ?? null, settings.quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
-  hungerDialog.update(view.hungerGuide ?? null);
-  nushiSign.update(state, view.nushiSign ?? null);
-  sound.update(state, view.started, view.soundOpen && !view.naming);
-  settingRows.update(settings, view.heroName, view.started && state.status === "playing");
 }
 
 /**

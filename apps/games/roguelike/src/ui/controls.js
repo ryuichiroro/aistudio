@@ -1,6 +1,7 @@
 // 常に出すボタン（GD 17.1）と、スマホ用の 8 方向パッド（@kit/input。設定で出すときだけ）。押されたら KeyAction を渡す。描画と入力の受け取りのみ。
 import { createPad } from "@kit/input";
 import { TOUCH_PAD, TOOLBAR } from "../data/keys.js";
+import { createButton, setCurrent } from "./button.js";
 import { THEME, TOUCH } from "../data/view.js";
 import { footNeedsAttention, hasFoot } from "../input/foot.js";
 
@@ -20,8 +21,7 @@ export function createToolbar(onInput) {
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = createButton("", () => onInput(b.input), { layout: "tool" });
     button.title = b.label;
     button.dataset.tool = b.input.type;
     const icon = document.createElement("span");
@@ -32,10 +32,8 @@ export function createToolbar(onInput) {
     button.append(icon, label);
     Object.assign(button.style, {
       display: "flex", flex: "1 1 0", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
-      height: `${TOUCH.toolbarHeight}px`, padding: "0", font: "inherit", lineHeight: "1.1", color: THEME.text, background: THEME.panel,
-      border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
+      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1.1", userSelect: "none",
     });
-    button.addEventListener("click", () => onInput(b.input));
     if (b.footOnly) footButtons.push(button);
     element.append(button);
   }
@@ -46,8 +44,7 @@ export function createToolbar(onInput) {
       const loud = footNeedsAttention(state);
       for (const b of footButtons) {
         b.style.display = show ? "flex" : "none";
-        b.style.borderColor = loud ? THEME.accent : THEME.border;
-        b.style.color = loud ? THEME.accent : THEME.text;
+        setCurrent(b, loud);
       }
     },
   };

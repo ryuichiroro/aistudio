@@ -1,0 +1,21 @@
+/* 画面全体の文字とスクロールバー（GD 234 章）。使う書体の名前は data/design.js の FONT_FAMILY、色も同じファイル。
+   書体は使う文字だけを抜き出して同梱したもの（作り直す手順は docs/ASSETS.md、ライセンスは fonts/OFL-MPlusRounded1c.txt）。
+   届くまでと、届かなかったとき・入っていない文字は、FONT_FAMILY の 2 つ目からの書体で出す。 */
+@font-face {
+  font-family: "Game Text";
+  src: url("./fonts/game-text-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Game Text";
+  src: url("./fonts/game-text-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+html { scrollbar-color: var(--color-scroll) var(--color-panel); }
+
+/* 数字は、書体が代わりのものになっても桁の幅をそろえる */
+#app { font-variant-numeric: tabular-nums; }

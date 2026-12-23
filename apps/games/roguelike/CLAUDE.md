@@ -23,11 +23,11 @@
 - `src/data/save-keys.js`・`src/input/saves.js` … 保存キーの名前（正本）と、保存先をまとめて開く処理。保存の形を変えるときは docs/ARCHITECTURE.md「保存の互換」
 - `src/core/body.js` … 体の大きさ（大物は 2×2）。駒どうしの距離・隣接・重なりは chebyshev や x・y の比較ではなく、ここの distance・canReach・covers を使う
 - `src/core/corridors.js`・`waypoints.js`・`doors.js` … 通路のつなぎ方、道しるべ（チェックポイント）、大物が入口をあける処理（GD 53 章）
-- `src/core/objective.js`・`entrances.js`・`ways.js`（まだ先がある所。GD 217 章）・`data/first-steps.js`・`ui/notes.js`・`ui/ground.js`・`ui/map-marks.js` … 初めての人のための表示（目的・動けない理由・床と壁・入口の印・地図の印。GD 214 章）
+- `src/core/objective.js`・`entrances.js`・`ways.js`（まだ先がある所。GD 217 章）・`data/first-steps.js`・`ui/notes.js`・`ui/ground.js`・`ui/map-marks.js` … 初めての人のための表示（目的・動けない理由・床と壁・入口の印・地図の印。GD 214 章。印の絵と凡例は `data/map-view.js`。GD 238 章）
 - `src/core/ally-support.js` … 味方越しの援護の相手（一直線と、部屋の外の曲がった列。GD 224 章）
 - `src/core/ally-danger.js`・`data/ally-danger.js` … 仲間が危ない知らせと、倒れた原因（GD 216 章）。`hurtParty` には原因（blame・blameSkill）を渡す
 - `src/ui/log-view.js`・`data/log-view.js`・`core/unit-name.js` … ログの見せ方と、ログに出す名前（GD 228 章）。`pushLog` の文には monsterName でなく unitName を使う
-- `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは render.js の updateLists が決める
+- `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは `ui/ally-panel.js` が決める
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
 - `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
@@ -39,9 +39,12 @@
 - `src/core/hunger.js`・`core/hunger-mind.js`・`data/hunger-mind.js`・`input/hunger.js`・`ui/hunger-guide.js`・`ui/hunger-mind.js` … 満腹度の案内の窓と、空腹の演出（GD 236 章）。演出は state を変えず、`view.mind` に置く。窓や演出を待たせる条件は `input/free-screen.js`
 - `src/input/level-pick.js`・`ui/level-choice.js` … レベルアップの窓（能力の変化・選択・能力ポイントを 1 枚で。GD 35.1・227 章）。選ぶものがないときの札は `ui/ally-growth.js`
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
+- `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
+- `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も書く
+- `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`
@@ -56,6 +59,7 @@
 - **状態は JSON 化できるプレーンなオブジェクト。** クラス・関数・Map/Set を入れない（あとで保存を足すため）
 - 依存の向き: ui → core → data
 - **キーの案内を含む文言は `{…}` で囲み、`ui/key-text.js` の setKeyText で出す**（GD 37.1・85。設定「キーの表示」が「常に表示」のときだけ出る）
+- **ボタンは `ui/button.js` の createButton で作る**（GD 212。見た目は `buttons.css`、色は `data/design.js` の BUTTON、線の色を変えるのは setLine（GD 234）。例外は `test/button.test.js` の一覧に理由を書く）
 - **遊びに関わる変更をしたら、`src/data/changelog.js` のいちばん上に日時（日本時間）と 1 行を足す**（タイトル画面の調整ログ。GD 89 章）
 - **モンスターの絵を変更・追加したら、同じ変更で `npm run gallery` を実行し、`monster-gallery/` も更新する（忘れると test/gallery.test.js が失敗する）。** 掲載内容が変わる場合は、`index.html` の名前・ID・件数と画像サイズもシートに揃える。セルの背景色は暗色の輪郭が見える青灰色を使い、系統名と件数はページの見出しに置く。
 - 名前・文言はオリジナル。既存作品の名称や決まり文句を使わない

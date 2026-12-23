@@ -11,7 +11,7 @@ import { createHitMark } from "./skill-bar.js";
 /** @typedef {import("../data/guide.js").GuideMark} GuideMark */
 
 /** 絵の 1 マス（canvas の px）と、地図の 1 マス。大きめに描いて、文字の大きさに合わせて縮める */
-const CELL = 64, MAP_CELL = 18;
+const CELL = 64, MAP_CELL = 18, MAP_PICTURE = 3.2;
 const SAMPLE = Object.freeze({ id: 0, species: "mokori", x: 0, y: 0 });
 
 /**
@@ -29,8 +29,8 @@ function picture(width, height, em, draw) {
   return canvas;
 }
 
-/** 地図の印 @param {import("./map-marks.js").MapSign} sign @param {number} [size] 大物の大きさ */
-const mapSign = (sign, size = 1) => () => picture(MAP_CELL * 2.6, MAP_CELL * 2.6, 1.15, (ctx) => drawMapSign(ctx, sign, MAP_CELL * 1.3, MAP_CELL * 1.3, MAP_CELL * size));
+/** 地図の印 @param {import("../data/map-view.js").MapSign} sign */
+const mapSign = (sign) => () => picture(MAP_CELL * MAP_PICTURE, MAP_CELL * MAP_PICTURE, 1.15, (ctx) => drawMapSign(ctx, sign, (MAP_CELL * MAP_PICTURE) / 2, (MAP_CELL * MAP_PICTURE) / 2, MAP_CELL));
 
 /** 盤面の駒。offer なら申し出中のハート、そうでなければ仲間の輪 @param {boolean} offer */
 const actor = (offer) => () => {
@@ -56,7 +56,7 @@ const skill = (chance) => () => {
 
 /** @type {Readonly<Record<GuideMark, () => HTMLElement>>} */
 const MARKS = Object.freeze({
-  midboss: mapSign("midboss", 1.5), stairs: mapSign("stairs"), way: mapSign("way"), waypoint: mapSign("waypoint"), self: mapSign("self"),
+  midboss: mapSign("midboss"), stairs: mapSign("stairs"), way: mapSign("way"), waypoint: mapSign("waypoint"), self: mapSign("self"),
   ally: actor(false), offer: actor(true), hit: skill(false), chance: skill(true),
   entrance: () => picture(CELL * 1.6, CELL, 1.7, (ctx) => drawEntrance(ctx, { at: { x: 0.3, y: 0 }, out: { x: 0, y: -1 }, toward: { x: 0, y: -1 }, open: true, framed: true }, CELL, CELL / 16)),
 });

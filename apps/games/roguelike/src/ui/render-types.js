@@ -24,6 +24,8 @@
  * @property {(index: number) => void} onChoose レベルアップの選択肢を選ぶ（GD 47 章）
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）
  * @property {() => void} onStay 階段の確認でとどまる
+ * @property {() => void} onCloseNushi ぬしの知らせを閉じる（GD 225 章）
+ * @property {(open: boolean) => void} onCloseHunger 満腹度の案内の窓を閉じる（open は続けて持ち物を開くか。GD 236 章）
  * @property {(index: number) => void} onFootChoose 足元の画面で選んだ（選択肢の番目）
  * @property {(index: number) => void} onPauseChoose 冒険中のメニューで選んだ（項目の番目。GD 198 章）
  * @property {() => void} onCancelAim 投げる向きの選択をやめる

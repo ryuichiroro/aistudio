@@ -17,6 +17,7 @@ import { ivStars } from "./sheet-text.js";
 /** @typedef {import("../core/monster.js").Ally} Ally */
 /** 比べる相手より高い / 低い / 同じか比べない @typedef {"up" | "down" | null} Diff */
 /** @typedef {{ key: import("../data/monsters.js").StatKey, label: string, stars: string, iv: number, ivDiff: Diff, value: string, bonus: string, valueDiff: Diff }} StatRow */
+/** スキルか特性: name は札の文字（残りの待ちターンつき）、tip は乗せる・長押しの説明、title・desc・cd はステータス画面の一覧の名前・説明・残りの待ちターン（特性は null） @typedef {{ name: string, tip: string, title: string, desc: string, cd: number | null }} CardSkill */
 /**
  * カードの中身。species は名前と違うときだけ（同じなら null）、badges は合成の頂の称号・大ボスの仲間の形態・色違い・ぬしの印、skills は特性（あれば先頭。GD 86 章）とスキルで、tip は乗せる・長押しの説明、equipment は着けているものだけ
  * @typedef {object} CardModel
@@ -29,7 +30,7 @@ import { ivStars } from "./sheet-text.js";
  * @property {number} fuse 合成値（GD 176 章）
  * @property {{ value: number, diff: Diff }} total 個体値の合計
  * @property {StatRow[]} stats HP・攻撃・防御・速さ・運
- * @property {{ name: string, tip: string }[]} skills
+ * @property {CardSkill[]} skills
  * @property {string[]} equipment
  */
 
@@ -77,7 +78,7 @@ export function cardModel(ally, rival) {
       key, label: CARD_TEXT.statLabels[key], stars: ivStars(ally.ivs[key]), iv: ally.ivs[key], ivDiff: diff(ally.ivs[key], rival?.ivs[key]),
       value: key === "hp" ? `${ally.hp}/${power.hp}` : String(power[key]), bonus: CARD_TEXT.bonus(bonus[key] ?? 0), valueDiff: diff(power[key], other?.[key]),
     })),
-    skills: [...(talent ? [{ name: TALENT_TEXT.chip(TALENTS[talent].name), tip: TALENT_TEXT.tip(TALENTS[talent].name, TALENTS[talent].desc) }] : []), ...ally.skills.map((s) => { const k = slotSkill(s); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd) }; })],
+    skills: [...(talent ? [{ name: TALENT_TEXT.chip(TALENTS[talent].name), tip: TALENT_TEXT.tip(TALENTS[talent].name, TALENTS[talent].desc), title: TALENT_TEXT.chip(TALENTS[talent].name), desc: TALENTS[talent].desc, cd: null }] : []), ...ally.skills.map((s) => { const k = slotSkill(s); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd), title: k.name, desc: k.desc, cd: s.cd }; })],
     equipment: EQUIP_SLOTS.flatMap((slot) => {
       const kind = ally.equipment[slot];
       if (!kind) return [];

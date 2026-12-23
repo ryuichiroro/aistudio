@@ -29,14 +29,14 @@ test("制作者名が、クレジット画面・LICENSE・package.json で一致
 
 test("同梱フォントはすべてクレジットと LICENSE に載り、著作権表示がライセンス文書と同じ", () => {
   const bundled = readdirSync(new URL("../fonts/", import.meta.url)).filter((f) => /\.(woff2?|ttf|otf)$/.test(f)).sort();
-  assert.deepEqual(FONT_CREDITS.map((f) => f.file).sort(), bundled);
-  const license = read("../../../../LICENSE"), css = read("../title.css");
+  assert.deepEqual(FONT_CREDITS.flatMap((f) => f.files).sort(), bundled);
+  const license = read("../../../../LICENSE"), css = read("../title.css") + read("../base.css");
   assert.ok(license.startsWith(CREDITS_TEXT.copyright));
   for (const font of FONT_CREDITS) {
     const text = read(`../fonts/${font.licenseFile}`);
     assert.ok(text.startsWith(font.copyright), font.name);
     assert.ok(text.includes(font.license), font.name);
-    assert.ok(css.includes(`font-family: "${font.name}"`) && css.includes(font.file), font.name);
+    for (const file of font.files) assert.ok(css.includes(`./fonts/${file}`), file);
     for (const part of [font.name, font.copyright, font.license, font.licenseFile]) assert.ok(license.includes(part), `LICENSE: ${part}`);
   }
 });

@@ -1,6 +1,6 @@
 import { ALLY_ORDER_TEXT as T } from "../data/achievements.js";
 import { THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 
 /** @typedef {import("../core/ally-order.js").AllyOrderStatus} AllyOrderStatus */
 /** @typedef {{ id: number, name: string }} Member */
@@ -15,15 +15,15 @@ export function createPartyOrder(status, party, onSwap) {
   if (status === "locked") return null;
   const choices = document.createElement("div");
   Object.assign(choices.style, { flexBasis: "100%", flexWrap: "wrap", gap: "4px", color: THEME.muted });
-  const button = overlayButton(T.button, () => {
+  const button = createButton(T.button, () => {
     if (choices.hidden) { expand(true); choices.querySelector("button")?.focus(); }
     else expand(false);
-  });
+  }, { kind: "small" });
   button.dataset.allyOrder = KEY;
   button.dataset.orderFor = KEY;
   button.title = status === "ready" ? T.label : T[status];
   button.setAttribute("aria-label", T.label);
-  Object.assign(button.style, { flex: "none", fontSize: "0.8em", padding: "1px 6px", touchAction: "manipulation" });
+  button.style.flex = "none";
 
   /** @param {boolean} open */
   function expand(open) {
@@ -36,7 +36,7 @@ export function createPartyOrder(status, party, onSwap) {
     choices.setAttribute("role", "status");
     choices.textContent = T[status];
   } else party.forEach((a, i) => party.slice(i + 1).forEach((b, j) => {
-    const option = overlayButton(T.swapPair(i + 1, a.name, i + j + 2, b.name), () => { expand(false); button.focus(); onSwap(a.id, b.id); });
+    const option = createButton(T.swapPair(i + 1, a.name, i + j + 2, b.name), () => { expand(false); button.focus(); onSwap(a.id, b.id); });
     option.dataset.orderFor = KEY;
     choices.append(option);
   }));

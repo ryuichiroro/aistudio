@@ -11,7 +11,7 @@ export const ELEMENT_NAMES = Object.freeze({
 export const SUPPORT = Object.freeze({
   heal: { colors: [COLOR.success, COLOR.text], hit: "rise", shot: "orb" },
   boost: { colors: [COLOR.accent, COLOR.hot], hit: "rise", shot: "orb" },
-  weaken: { colors: [COLOR.rare, COLOR.muted], hit: "rise", shot: "orb" },
+  weaken: { colors: [COLOR.rare, COLOR.decor], hit: "rise", shot: "orb" },
 });
 
 export const ELEMENT_FX = Object.freeze({

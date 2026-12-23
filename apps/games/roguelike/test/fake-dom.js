@@ -3,7 +3,7 @@
 /** 押したことが親へ伝わる、最小の要素 */
 export class El {
   constructor() {
-    this.style = /** @type {Record<string, any>} */ ({ setProperty() {} });
+    this.style = /** @type {Record<string, any>} */ ({ setProperty() {}, removeProperty() {} });
     this.dataset = /** @type {Record<string, string>} */ ({});
     this.attributes = /** @type {Record<string, string>} */ ({});
     this.children = /** @type {El[]} */ ([]);
@@ -21,6 +21,8 @@ export class El {
   prepend(...items) { const rest = this.children; this.children = []; this.append(...items, ...rest); }
   /** @param {string} name @param {string} value */
   setAttribute(name, value) { this.attributes[name] = value; }
+  /** @param {string} name */
+  getAttribute(name) { return this.attributes[name] ?? null; }
   /** @param {string} type @param {(e: any) => void} handler */
   addEventListener(type, handler) { (this.handlers[type] ??= []).push(handler); }
   /** @returns {El[]} */
@@ -48,7 +50,7 @@ const g = /** @type {any} */ (globalThis);
 const saved = { document: g.document, matchMedia: g.matchMedia, HTMLButtonElement: g.HTMLButtonElement, HTMLElement: g.HTMLElement };
 /** 画面の代わりを置く */
 export function installDom() {
-  g.document = { createElement: (/** @type {string} */ tag) => (tag === "button" ? new ButtonEl() : new El()), createTextNode: (/** @type {string} */ text) => text, activeElement: null };
+  g.document = { createElement: (/** @type {string} */ tag) => (tag === "button" ? new ButtonEl() : new El()), createTextNode: (/** @type {string} */ text) => text, documentElement: Object.assign(new El(), { clientWidth: 1280, clientHeight: 720 }), activeElement: null };
   g.matchMedia = () => ({ matches: true });
   g.HTMLButtonElement = ButtonEl;
   g.HTMLElement = El;

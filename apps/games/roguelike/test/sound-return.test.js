@@ -29,8 +29,8 @@ test("別タブから戻って正常に鳴っているとき、何度クリッ�
   const listeners = {};
   const listen = (/** @type {string} */ type, /** @type {any} */ f) => { (listeners[type] ??= []).push(f); };
   const fire = (/** @type {string} */ type) => { for (const f of listeners[type] ?? []) f({ type, isTrusted: true }); };
-  const element = () => ({ style: {}, dataset: {}, append() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {} });
-  const doc = { visibilityState: "visible", hasFocus: () => doc.visibilityState === "visible", addEventListener: listen, createElement: element };
+  const element = () => ({ style: { setProperty() {}, removeProperty() {} }, dataset: {}, append() {}, replaceChildren() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {} });
+  const doc = { visibilityState: "visible", hasFocus: () => doc.visibilityState === "visible", addEventListener: listen, createElement: element, createTextNode: () => ({}) };
   const globals = { document: doc, window: { addEventListener: listen }, location: { search: "" }, AudioContext: FakeAudio };
   for (const [key, value] of Object.entries(globals)) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, key);

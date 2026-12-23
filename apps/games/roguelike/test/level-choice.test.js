@@ -14,7 +14,7 @@ import { skillArea } from "../src/core/skill-choice.js";
 import { tickSurvival } from "../src/core/survival.js";
 import { HERO_SKILLS, skillById } from "../src/data/skills.js";
 import { PASSIVES } from "../src/data/passives.js";
-import { passiveLines } from "../src/ui/sheet-text.js";
+import { passiveRows } from "../src/ui/sheet-text.js";
 import { awaitsAnswer } from "../src/input/foot.js";
 import { fromAscii } from "./helpers.js";
 
@@ -141,10 +141,8 @@ test("ほかのパッシブ: 会心・回避・クールタイム・仲間率・
 });
 
 test("ステータス画面のパッシブ: 重ねた数をまとめて出す", () => {
-  assert.equal(passiveLines().length, 2);
-  const rows = passiveLines(["might", "fortune", "might"]);
-  assert.equal(rows.length, 3);
-  assert.match(rows[1], /腕力（2\/3）/);
+  assert.deepEqual(passiveRows(), []);
+  assert.deepEqual(passiveRows(["might", "fortune", "might", "plague"]).map((r) => [r.name, r.total, r.count, r.mark]), [["腕力", "+16%", 2, "2/3"], ["幸運", "+6", 1, "1/5"], ["毒の連鎖", "", 1, "最大"]]);
 });
 
 test("GD 47 章の新しいスキルは（外したものを除いて）主人公の候補に入っている", () => {

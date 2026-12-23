@@ -31,6 +31,7 @@ export function createChangelog() {
   Object.assign(list.style, { flex: "0 1 auto", minHeight: "0", overflowY: "auto", touchAction: "pan-y" }); // 端まで送ったら、続けてタイトル画面を送る（overscroll-behavior で止めると、送る中身がない 3 件の表示でも、ここではタイトルが動かない）
   const more = document.createElement("button");
   more.type = "button";
+  more.className = "tap";
   more.dataset.choiceSound = "cursor";
   Object.assign(more.style, { flex: "none", alignSelf: "center", font: "inherit", color: THEME.accent, background: "transparent", border: "none", minHeight: "36px", padding: "0 16px", cursor: "pointer", textDecoration: "underline" });
   let open = false;

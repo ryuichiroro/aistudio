@@ -1,6 +1,8 @@
 // 画面の並べ方（GD 37.3）: 横長なら盤面の右に、縦長なら盤面の下に情報パネル。表示領域いっぱいに広げ、ページはスクロールさせない。
 // 盤面とパネルの大きさは表示領域の大きさだけから px で決める（中身の量では変わらない）。
-import { BOARD_VIEW, THEME, LAYOUT, TOUCH } from "../data/view.js";
+import { FOCUS_ROOM } from "../data/design.js";
+import { BOARD_VIEW, THEME, LAYOUT, SKILL_NAME, TOUCH } from "../data/view.js";
+import { HERO_SKILLS } from "../data/skills.js";
 import { SPRITE_SIZE } from "../data/sprites/index.js";
 import { PANEL } from "../data/panel.js";
 import { fitScale } from "./camera.js";
@@ -77,10 +79,11 @@ export function initLayout(p) {
     position: "relative", display: "flex", boxSizing: "border-box", width: "100%", height: "calc(100 * var(--dvh, 1dvh))", gap, padding: gap, overflow: "hidden",
     color: THEME.text, fontFamily: THEME.font, fontSize: `${LAYOUT.fontSize}px`, lineHeight: "1.35", overflowWrap: "anywhere",
   });
-  Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "hidden" });
-  Object.assign(p.status.style, { flex: "none", overflow: "hidden" });
+  Object.assign(p.main.style, { display: "flex", flexDirection: "column", flex: "none", overflow: "clip" });
+  Object.assign(p.status.style, { flex: "none", overflow: "clip" });
   Object.assign(p.board.style, { flex: "none" });
-  Object.assign(p.side.style, { display: "flex", flexDirection: "column", flex: "none", gap, overflow: "hidden" });
+  Object.assign(p.side.style, { display: "flex", flexDirection: "column", flex: "none", gap, overflow: "clip" });
+  for (const part of [p.main, p.status, p.side]) part.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のボタンの選択枠と、指で押せる範囲を切らない
 }
 
 /**
@@ -92,6 +95,12 @@ export function applyLayout(p, plan) {
   p.root.dataset.layout = plan.wide ? "wide" : "tall";
   p.root.style.flexDirection = plan.wide ? "row" : "column";
   p.main.style.width = `${plan.board.width}px`;
+  // スキルのボタンの文字（GD 238 章）: 広い画面では画面上の 12px を下回らせず、5 文字の名前が 1 行に入る大きさにする。スマホは今のまま
+  const button = (plan.side.width - TOUCH.gap * (HERO_SKILLS.max - 1)) / HERO_SKILLS.max;
+  for (const [name, value] of Object.entries({ "--read-min": "calc(12 * var(--px, 1px))", "--skill-char": `${(button - SKILL_NAME.frame) / SKILL_NAME.chars}px`, "--skill-pad": "0px" })) {
+    if (plan.tabs) p.side.style.removeProperty(name);
+    else p.side.style.setProperty(name, value);
+  }
   p.status.style.height = `${plan.statusHeight}px`;
   Object.assign(p.board.style, { width: `${plan.board.width}px`, height: `${plan.board.height}px` });
   Object.assign(p.side.style, { width: `${plan.side.width}px`, height: `${plan.side.height}px` });

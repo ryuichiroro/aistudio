@@ -1,7 +1,8 @@
 // 満腹度が初めて 50% を切ったときの案内の窓（GD 236 章）。描画のみ。
+import { Z } from "../data/design.js";
 import { HUNGER_GUIDE as G, HUNGER_GUIDE_TEXT as T } from "../data/hunger-mind.js";
 import { THEME } from "../data/view.js";
-import { decideButton, overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
 
 /** @typedef {import("../input/hunger.js").HungerGuide} HungerGuide */
@@ -17,7 +18,7 @@ export const hungerGuideLines = ({ food }) => [T.body, T.empty, food ? T.food(fo
 export function createHungerGuideDialog(onClose) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1", boxSizing: "border-box",
+    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window, boxSizing: "border-box",
     width: "max-content", maxWidth: `min(calc(92 * var(--vw, 1vw)), ${G.width}px)`, maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
     flexDirection: "column", gap: "10px", padding: "12px 16px", background: THEME.panel, border: `2px solid ${G.border}`, borderRadius: `${THEME.radius}px`,
   });
@@ -46,13 +47,11 @@ export function createHungerGuideDialog(onClose) {
         Object.assign(el.style, { lineHeight: "1.55", overflowWrap: "anywhere", color: i === 2 && guide.food ? THEME.accent : THEME.text });
         return el;
       });
+      // 音は、閉じられたかどうかで main.js が決める
       const row = document.createElement("div");
       Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
-      row.append(...(guide.food ? [decideButton(T.open, () => onClose(true)), overlayButton(T.later, () => onClose(false))] : [decideButton(T.ok, () => onClose(false))]));
-      for (const b of row.querySelectorAll("button")) {
-        b.dataset.choiceSound = "none"; // 音は、閉じられたかどうかで main.js が決める
-        Object.assign(b.style, { flex: "1 1 auto", minHeight: `${G.buttonPx}px` });
-      }
+      row.append(...(guide.food ? [createButton(T.open, () => onClose(true), { kind: "decide", sound: "none" }), createButton(T.later, () => onClose(false), { sound: "none" })] : [createButton(T.ok, () => onClose(false), { kind: "decide", sound: "none" })]));
+      for (const b of row.querySelectorAll("button")) Object.assign(b.style, { flex: "1 1 auto", minHeight: `${G.buttonPx}px` });
       element.replaceChildren(title, ...lines, row);
     },
   };

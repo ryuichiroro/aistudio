@@ -84,7 +84,7 @@ test("並べ方: どの画面でも盤面とパネルが表示領域に収まり
 /** style と中身だけを持つ、最小の要素（実際の大きさはブラウザで確かめる） */
 class FakeElement {
   constructor() {
-    this.style = /** @type {Record<string, any>} */ ({ setProperty() {} });
+    this.style = /** @type {Record<string, any>} */ ({ setProperty() {}, removeProperty() {} });
     this.dataset = /** @type {Record<string, string>} */ ({});
     this.children = /** @type {unknown[]} */ ([]);
   }

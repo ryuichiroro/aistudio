@@ -26,9 +26,11 @@ export function statRow(change) {
   return statCells(change).map((text, i) => {
     const cell = document.createElement("span");
     cell.textContent = text;
-    Object.assign(cell.style, { whiteSpace: "nowrap", textAlign: i > 0 ? "right" : "left" });
+    Object.assign(cell.style, { whiteSpace: "nowrap", textAlign: i > 0 ? "right" : "left", ...(i === 0 ? {} : { fontWeight: "bold" }) });
     if (before === after) cell.style.color = THEME.muted;
-    else if (i === STAT_COLUMNS - 1) Object.assign(cell.style, { color: after > before ? THEME.success : THEME.danger, fontWeight: "bold" });
+    else if (i === 0) cell.style.color = THEME.muted;
+    else if (i === 3) cell.style.color = THEME.strong;
+    else if (i === STAT_COLUMNS - 1) Object.assign(cell.style, { color: after > before ? THEME.success : THEME.danger });
     return cell;
   });
 }

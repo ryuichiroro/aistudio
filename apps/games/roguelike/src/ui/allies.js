@@ -1,4 +1,7 @@
 // 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）。描画のみ。加わりたがっているときの窓は offer.js。
+import { createButton } from "./button.js";
+import { numText } from "./num-text.js";
+import { FOCUS_ROOM } from "../data/design.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
@@ -34,9 +37,10 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   const element = document.createElement("div");
   const head = document.createElement("div");
-  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background });
+  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように
   const title = document.createElement("div");
   title.style.flex = "1";
+  head.className = "tap"; // 「全員」のボタンの押せる範囲が、下のカードに重ならない高さ
   const all = smallButton("", () => onTactic(null));
   const orderAt = document.createElement("div");
   const choices = document.createElement("div");
@@ -81,8 +85,6 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
         shownOrder = orderKey;
         const focused = head.contains(document.activeElement) || choices.contains(document.activeElement) ? focusedAllyOrder() : undefined;
         const party = state.allies.length > 0 ? createPartyOrder(order, state.allies.map((a) => ({ id: a.id, name: monsterName(a) })), onOrder) : null;
-        if (party) Object.assign(party.button.style, { minHeight: "0", font: "inherit", fontSize: "0.8em", padding: "1px 6px" }); // 「全員」と同じ大きさ
-        if (party) for (const b of party.choices.querySelectorAll("button")) Object.assign(b.style, { minHeight: "0", fontSize: "0.9em", padding: "4px 8px" }); // 開いても仲間のカードが見えるように
         orderAt.replaceChildren(...(party ? [party.button] : []));
         choices.replaceChildren(...(party ? [party.choices] : []));
         restoreAllyOrderFocus(head, focused);
@@ -138,10 +140,10 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   Object.assign(top.style, { display: "flex", flexWrap: "wrap", columnGap: "0.6em", whiteSpace: "nowrap", fontSize: ALLY_CARD.fontSize });
   const text = document.createElement("div");
   text.dataset.name = "";
-  Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" });
+  Object.assign(text.style, { flex: `1 1 ${ALLY_CARD.nameWidth}`, minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", color: THEME.strong, fontWeight: "bold" });
   if (isFusePeak(a)) text.style.color = BADGE_COLORS.peak;
   setKeyText(text, name);
-  top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
+  top.append(text, ...[TEXT.allyCardLevel(a.level), TEXT.allyCardHp(a.hp, maxHp)].map((t) => numText(t)));
   const bar = document.createElement("div");
   Object.assign(bar.style, { height: `${ALLY_CARD.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden", marginTop: "2px" });
   const fill = document.createElement("div");
@@ -163,6 +165,7 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   select.setAttribute("role", "button");
   select.setAttribute("aria-label", monsterName(a));
   select.tabIndex = 0;
+  select.className = "tap-card";
   Object.assign(select.style, { display: "flex", alignItems: "center", gap: "6px", flex: "1", minWidth: "0" });
   select.append(allyPortrait(a, ALLY_CARD.spriteScale), body);
   el.append(select, tactic);
@@ -192,7 +195,7 @@ function skillChips(a, tooltip) {
     const skill = slotSkill(s);
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
-    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.muted : THEME.text });
+    Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.disabled : THEME.text });
     tooltip.attach(chip, () => CARD_TEXT.skillTip(skill.name, skill.desc, s.cd));
     return chip;
   }));
@@ -207,23 +210,5 @@ function skillChips(a, tooltip) {
  * @returns {HTMLButtonElement}
  */
 function smallButton(label, onClick) {
-  const b = button(label, onClick);
-  b.dataset.choiceSound = "cursor";
-  Object.assign(b.style, { fontSize: "0.8em", padding: "1px 6px", borderRadius: `${THEME.radius}px` });
-  b.addEventListener("click", (e) => e.stopPropagation());
-  return b;
-}
-
-/**
- * @param {string} label
- * @param {() => void} onClick
- * @returns {HTMLButtonElement}
- */
-function button(label, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  setKeyText(b, label);
-  Object.assign(b.style, { font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, padding: "2px 8px", cursor: "pointer" });
-  b.addEventListener("click", onClick);
-  return b;
+  return createButton(label, (e) => { e.stopPropagation(); onClick(); }, { kind: "small", sound: "cursor" });
 }

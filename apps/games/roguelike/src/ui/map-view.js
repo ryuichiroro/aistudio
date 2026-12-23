@@ -1,24 +1,22 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
+import { createButton, setLine } from "./button.js";
+import { Z } from "../data/design.js";
 import { belowBossBar } from "../data/board-view.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
-import { MAP_VIEW, THEME, TEXT } from "../data/view.js";
+import { MAP_SIGNS, MAP_VIEW } from "../data/map-view.js";
+import { THEME, TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { TILE } from "../data/dungeon.js";
-import { centerOf, sizeOf } from "../core/body.js";
-import { speciesById } from "../data/monsters.js";
 import { warpBlocked } from "../core/waypoints.js";
-import { openWays } from "../core/ways.js";
-import { metMidBosses } from "../core/objective.js";
-import { createMapLegend, drawMapSign, drawMark } from "./map-marks.js";
+import { createMapLegend, drawMapSign, mapMarks } from "./map-marks.js";
 import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
 /**
- * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。full なら見つけたアイテムと大ボスの印も描く。
- * 中ボスの印は、実際に見てから（metMidBosses）倒すまで。予兆が出ても場所は分からない（GD 35.3）。
+ * 既知のマスと印を canvas に描く。1 マス cellPx（デバイスピクセル）。出す印は mapMarks。全体マップでは、道しるべのそばに番号も書く。
  * @param {HTMLCanvasElement} canvas
  * @param {GameState} state
  * @param {number} cellPx 1 以上の整数
@@ -33,46 +31,31 @@ export function drawMap(canvas, state, cellPx, full) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const colors = MAP_VIEW.colors;
   const ground = mapColors(themeKey(state.theme, state.look)); // 床・壁は景色の色（GD 22.2）
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
     ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
-  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ */
-  const mark = (b, color, size) => { const p = centerOf(b); drawMark(ctx, "square", color, (p.x + 0.5) * cellPx, (p.y + 0.5) * cellPx, cellPx * size * sizeOf(b)); };
-  /** @param {import("../core/body.js").Body} b @param {import("./map-marks.js").MapSign} kind */
-  const sign = (b, kind) => { const p = centerOf(b); drawMapSign(ctx, kind, (p.x + 0.5) * cellPx, (p.y + 0.5) * cellPx, cellPx * sizeOf(b)); };
-  const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
-  const stairs = tiles.indexOf(TILE.stairs);
-  if (stairs >= 0 && state.seen[stairs] === 1) sign({ x: stairs % width, y: Math.floor(stairs / width) }, "stairs");
-  for (const w of openWays(state)) sign(w.at, "way");
-  if (full) {
-    for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
-    for (const c of state.chests ?? []) if (seenAt(c)) mark(c, colors.chest, MAP_VIEW.markSize.big); // 宝箱（GD 108 章）
-    for (const m of state.monsters) {
-      if (m.disguised && seenAt(m)) mark(m, colors.item, MAP_VIEW.markSize.small); // 化けた中ボスはアイテムに見せる
-      else if (speciesById(m.species).boss && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
-    }
+  const marks = mapMarks(state, full);
+  for (const m of marks) drawMapSign(ctx, m.sign, m.x * cellPx, m.y * cellPx, cellPx * m.size);
+  if (!full) return;
+  const { colors, numberPx, numberGap } = MAP_VIEW;
+  const px = Math.round(numberPx * pixelRatio());
+  for (const m of marks) {
+    if (m.number === undefined) continue;
+    const reach = (MAP_SIGNS[m.sign].parts[0].size / 2 + numberGap) * cellPx;
+    const right = m.x * cellPx + reach + px <= canvas.width; // 右の端では左に書く
+    ctx.font = `bold ${px}px ${THEME.font}`;
+    Object.assign(ctx, { textAlign: right ? "left" : "right", textBaseline: "middle", lineJoin: "round", lineWidth: Math.max(3, px / 4), strokeStyle: colors.outline, fillStyle: colors.number });
+    const [x, y] = [m.x * cellPx + (right ? reach : -reach), Math.max(px / 2, Math.min(canvas.height - px / 2, m.y * cellPx))];
+    ctx.strokeText(String(m.number), x, y);
+    ctx.fillText(String(m.number), x, y);
   }
-  for (const m of metMidBosses(state)) sign(m, "midboss");
-  for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
-  (state.waypoints ?? []).forEach((w, i) => { // 道しるべは見ていなくても印。全体マップでは番号も（GD 53 章）
-    sign(w, w.lit ? "waypoint" : "waypointDark");
-    if (!full) return;
-    ctx.font = `bold ${Math.round(MAP_VIEW.numberPx * pixelRatio())}px ${THEME.font}`;
-    Object.assign(ctx, { textAlign: "center", textBaseline: "bottom", lineWidth: 3, strokeStyle: colors.outline, fillStyle: w.lit ? colors.waypoint : colors.player });
-    const [x, y] = [(w.x + 0.5) * cellPx, (w.y - 0.6) * cellPx];
-    ctx.strokeText(String(i + 1), x, y);
-    ctx.fillText(String(i + 1), x, y);
-  });
-  for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
-  sign(state.player, "self");
 }
 
 /**
- * 全体マップの 1 マスの大きさ（CSS px、1 以上の整数）。普段は枠に収まる最大、zoomed ならそれより大きく（はみ出した分は枠の中で動かして見る。GD 61 章）。
+ * 狭い画面（スマホ）の全体マップの 1 マスの大きさ（CSS px、1 以上の整数）。普段は枠に収まる最大、zoomed ならそれより大きく（はみ出した分は枠の中で動かして見る。GD 61 章）。
  * @param {{ width: number, height: number }} board 盤面の大きさ（CSS px）
  * @param {{ width: number, height: number }} map マス数
  * @param {boolean} zoomed
@@ -84,10 +67,23 @@ export function fullCellPx(board, map, zoomed) {
 }
 
 /**
+ * 広い画面の全体マップの 1 マスの大きさ（GD 238 章）。見出し・凡例・ボタンを除いた広さいっぱいで、マスの形が崩れないように、デバイスピクセルの整数にする。
+ * @param {{ width: number, height: number }} room 地図に使える広さ（CSS px）
+ * @param {{ width: number, height: number }} map マス数
+ * @param {number} ratio CSS px あたりのデバイスピクセル
+ * @param {boolean} zoomed 地図を押して拡大しているか（はみ出した分は枠の中で動かして見る）
+ * @returns {number} デバイスピクセル（1 以上の整数）
+ */
+export function wideCellPx(room, map, ratio, zoomed) {
+  const fit = Math.max(1, Math.floor(Math.min((room.width * ratio) / map.width, (room.height * ratio) / map.height)));
+  return zoomed ? Math.max(Math.round(MAP_VIEW.zoomCellPx * ratio), fit * MAP_VIEW.wideZoomRate) : fit;
+}
+
+/**
  * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
  * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した
- * @returns {{ update: (state: GameState, open: boolean) => void }} open は全体マップを出すか。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
+ * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void }} element は全体マップ。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
  */
 export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
@@ -99,7 +95,7 @@ export function createMapViews(board, handlers) {
   const fullBox = document.createElement("div");
   Object.assign(fullBox.style, {
     position: "absolute", inset: "0", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center",
-    gap: "6px", background: THEME.overlay, cursor: "pointer", zIndex: "1",
+    gap: "6px", background: THEME.overlay, cursor: "pointer", zIndex: Z.board,
   });
   mini.dataset.map = "mini";
   mini.dataset.choiceSound = "confirm";
@@ -110,7 +106,7 @@ export function createMapViews(board, handlers) {
   fullBox.dataset.map = "full";
   fullBox.dataset.choiceSound = "cancel";
   const title = document.createElement("div");
-  title.style.color = THEME.accent;
+  Object.assign(title.style, { color: THEME.accent, flex: "none" });
   const fullCanvas = document.createElement("canvas");
   fullCanvas.dataset.choiceSound = "cursor";
   fullCanvas.setAttribute("role", "button");
@@ -121,25 +117,14 @@ export function createMapViews(board, handlers) {
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
-  const close = document.createElement("button");
-  close.type = "button";
-  close.dataset.choiceSound = "cancel";
-  setKeyText(close, TEXT.mapClose);
-  Object.assign(close.style, {
-    font: "inherit", color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "36px", cursor: "pointer",
-  });
-  const back = document.createElement("button"); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
-  back.type = "button";
-  back.dataset.choiceSound = "cancel";
-  back.textContent = PLAY_TEXT.mapBack;
-  Object.assign(back.style, {
-    position: "absolute", right: "4px", top: "4px", zIndex: "1", font: "inherit", color: THEME.text, background: THEME.panel,
-    border: `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`, borderRadius: `${THEME.radius}px`, padding: "0 16px", minHeight: "44px", cursor: "pointer",
-  });
+  const close = createButton(TEXT.mapClose, undefined, { sound: "cancel" });
+  const back = createButton(PLAY_TEXT.mapBack, undefined, { sound: "cancel" }); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
+  Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: `0 ${11 + MAP_VIEW.framePx}px` });
+  setLine(back, MAP_VIEW.colors.frame);
   const warps = document.createElement("div");
-  Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px" });
+  Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px", flex: "none" });
   const legend = createMapLegend();
-  fullBox.append(title, frame, legend, warps, close, back);
+  fullBox.append(title, frame, legend.element, warps, close, back);
   let shown = "";
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {
@@ -149,19 +134,13 @@ export function createMapViews(board, handlers) {
     if (key === shown) return; // 描き直しのたびに作り替えると、押している途中のボタンが消える
     shown = key;
     warps.replaceChildren(...reasons.map((why, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("aria-disabled", String(why !== null)); // disabled にすると、押したときに地図のほうが閉じる
+      const b = createButton("", undefined, { current: why === null, disabled: why !== null }); // disabled にすると、押したときに地図のほうが閉じる
       const label = document.createElement("div");
       setKeyText(label, TEXT.mapWarp(i + 1, used[i]));
       const note = document.createElement("div");
       note.textContent = why ?? "";
-      note.style.fontSize = "0.85em";
+      Object.assign(note.style, { fontSize: "0.85em", color: THEME.muted }); // 飛べない理由は読む文字
       b.append(label, note);
-      Object.assign(b.style, {
-        font: "inherit", color: why ? THEME.muted : THEME.text, background: THEME.panel, border: `1px solid ${why ? THEME.border : THEME.accent}`,
-        borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "44px", cursor: why ? "not-allowed" : "pointer",
-      });
       b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onWarp(i); });
       return b;
     }));
@@ -170,20 +149,29 @@ export function createMapViews(board, handlers) {
   for (const el of [mini, fullBox]) el.addEventListener("pointerdown", (e) => e.stopPropagation());
   mini.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpen(); });
   fullBox.addEventListener("click", (e) => { e.stopPropagation(); handlers.onClose(); }); // 「閉じる」も同じ
-  let zoomed = false;
+  let zoomed = false, compact = false;
   /** @type {GameState | null} */
   let last = null;
   const drawFull = () => {
     if (!last) return;
     const { width, height } = last.map;
-    const room = { width: board.clientWidth, height: board.clientHeight };
-    const css = fullCellPx(room, last.map, zoomed);
-    drawMap(fullCanvas, last, Math.max(1, Math.round(css * pixelRatio())), true);
+    const ratio = pixelRatio(), { gapPx, framePx } = MAP_VIEW;
+    setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle); // 高さを測る前に入れる
+    legend.update(mapMarks(last, true), compact);
+    fullBox.style.gap = compact ? "6px" : `${gapPx}px`;
+    legend.element.style.display = compact && zoomed ? "none" : "block";
+    close.style.display = compact ? "" : "none"; // 広い画面は、右上の「戻る」だけ
+    title.style.lineHeight = compact ? "" : `${back.offsetTop + back.offsetHeight}px`; // 地図を「戻る」の下から始める
+    const area = { width: board.clientWidth, height: board.clientHeight };
+    const used = [title, legend.element, warps].reduce((sum, el) => sum + el.offsetHeight + gapPx, 0);
+    const room = compact
+      ? { width: Math.floor(area.width * MAP_VIEW.fullWidth), height: Math.floor(area.height * MAP_VIEW.fullHeight) }
+      : { width: area.width - (gapPx + framePx) * 2, height: area.height - used - gapPx - framePx * 2 };
+    const css = compact ? fullCellPx(area, last.map, zoomed) : wideCellPx(room, last.map, ratio, zoomed) / ratio;
+    drawMap(fullCanvas, last, Math.max(1, Math.round(css * ratio)), true);
     Object.assign(fullCanvas.style, { width: `${width * css}px`, height: `${height * css}px`, cursor: zoomed ? "zoom-out" : "zoom-in" });
-    Object.assign(frame.style, { width: `${Math.min(width * css, Math.floor(room.width * MAP_VIEW.fullWidth))}px`, height: `${Math.min(height * css, Math.floor(room.height * MAP_VIEW.fullHeight))}px` });
-    legend.style.display = zoomed ? "none" : "block";
-    if (fullBox.scrollHeight > fullBox.clientHeight) legend.style.display = "none"; // 低い画面では、地図とボタンを優先する
-    setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
+    Object.assign(frame.style, { width: `${Math.min(width * css, room.width)}px`, height: `${Math.min(height * css, room.height)}px` });
+    if (fullBox.scrollHeight > fullBox.clientHeight) legend.element.style.display = "none"; // 低い画面では、地図とボタンを優先する
     fullCanvas.setAttribute("aria-label", zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
   };
   /** マウスで地図をつかんで動かす（指は枠のスクロールにまかせる） @type {{ x: number, y: number, left: number, top: number, moved: boolean } | null} */
@@ -215,7 +203,9 @@ export function createMapViews(board, handlers) {
   board.append(mini, fullBox);
 
   return {
-    update(state, open) {
+    element: fullBox,
+    update(state, open, narrow = false) {
+      compact = narrow;
       const ratio = pixelRatio();
       const { width, height } = state.map;
       const miniCss = Math.max(1, Math.min(MAP_VIEW.miniCellPx, Math.floor((board.clientWidth * MAP_VIEW.miniWidthRatio) / width)));

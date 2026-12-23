@@ -1,8 +1,10 @@
 // 情報パネルの中身（GD 37.3）: 持ち物・仲間・ログ。広い画面では縦に並べ、スマホではタブで切り替える。どれも決まった高さの中でスクロールする。描画のみ。
+import { FOCUS_ROOM } from "../data/design.js";
 import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
 import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
+import { createButton, setCurrent } from "./button.js";
 import { setKeyText } from "./key-text.js";
 import { createLogView } from "./log-view.js";
 
@@ -10,13 +12,21 @@ import { createLogView } from "./log-view.js";
 /** @typedef {import("../data/panel.js").PanelTab} PanelTab */
 
 /**
+ * 縦に並べるときの、ログの行数（GD 238 章）。持ち物と仲間に要る高さを先に取り、残りをログに回す。足りなければ LOG_LINES 行まで縮める。
+ * @param {number} room 3 つの欄を合わせた高さ（px） @param {number} items 持ち物欄の中身の高さ @param {number} allies 仲間欄の中身の高さ
+ * @returns {number}
+ */
+export const logLines = (room, items, allies) => Math.max(LOG_LINES, Math.floor((room - items - allies) / PANEL.statusLine));
+
+/**
  * @param {{ items: HTMLElement, allies: HTMLElement, pad: HTMLElement }} parts items は持ち物欄、allies は仲間のカード、pad は 8 方向パッド
- * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void }}
- *   latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）
+ * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void, fit: (state: GameState) => void }}
+ *   fit は、持ち物と仲間の欄を描いたあとに呼び、余った高さをログに回す。latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）
  */
 export function createPanel(parts) {
   const element = document.createElement("div");
-  Object.assign(element.style, { display: "flex", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minHeight: "0", overflow: "hidden" });
+  Object.assign(element.style, { display: "flex", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minHeight: "0", overflow: "clip" });
+  element.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のタブの選択枠を切らない
   const content = document.createElement("div");
   Object.assign(content.style, { display: "flex", flexDirection: "column", gap: `${LAYOUT.gap}px`, flex: "1 1 0", minWidth: "0", minHeight: "0" });
   const tabRow = document.createElement("div");
@@ -29,6 +39,7 @@ export function createPanel(parts) {
   for (const [name, el] of Object.entries(sections)) {
     el.dataset.section = name;
     Object.assign(el.style, { overflowY: "auto", overflowX: "hidden", minHeight: "0" });
+    if (name !== "log") Object.assign(el.style, { padding: FOCUS_ROOM, margin: `-${FOCUS_ROOM}` }); // 端のマスとボタンの選択枠を切らない。中身の位置は変えない
   }
   const latest = document.createElement("div");
   latest.dataset.log = "latest";
@@ -43,33 +54,27 @@ export function createPanel(parts) {
   let was = { items: false, allies: false };
   const logView = createLogView(log, latest);
   const buttons = /** @type {const} */ (["items", "allies", "log"]).map((name) => {
-    const b = document.createElement("button");
-    b.type = "button";
+    const b = createButton("", () => { active = name; arrange(); }, { layout: "tab", sound: "cursor" });
     b.dataset.tab = name;
-    b.dataset.choiceSound = "cursor";
-    Object.assign(b.style, {
-      flex: "1 1 0", minWidth: "0", height: `${PANEL.tabHeight}px`, padding: "0 2px", font: "inherit", fontSize: "0.9em", whiteSpace: "nowrap", overflow: "hidden",
-      background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", touchAction: "manipulation",
-    });
-    b.addEventListener("click", () => { active = name; arrange(); });
+    Object.assign(b.style, { flex: "1 1 0", height: `${PANEL.tabHeight}px`, fontSize: "0.9em", whiteSpace: "nowrap" });
     return { name, b };
   });
   tabRow.append(...buttons.map((t) => t.b));
   content.append(tabRow, log, parts.items, parts.allies);
   element.append(content, parts.pad);
 
+  let lines = LOG_LINES;
+  /** 前に測ったときの広さと人数・個数と、要る高さ */
+  let need = { key: "", items: 0, allies: 0 };
   const arrange = () => {
     element.style.flexDirection = tabs ? "row" : "column"; // タブのときはパッドを横に並べ、盤面の大きさを変えない
     tabRow.style.display = tabs ? "flex" : "none";
-    for (const { name, b } of buttons) {
-      b.style.borderColor = name === active ? THEME.accent : THEME.border;
-      b.style.color = name === active ? THEME.accent : THEME.text;
-    }
+    for (const { name, b } of buttons) setCurrent(b, name === active);
     for (const [name, el] of Object.entries(sections)) {
       el.style.display = !tabs || name === active ? "block" : "none";
-      el.style.flex = !tabs && name === "log" ? "none" : "1 1 0";
+      el.style.flex = tabs ? "1 1 0" : name === "log" ? "none" : "0 1 auto";
     }
-    log.style.height = tabs ? "auto" : `${LOG_LINES * PANEL.statusLine}px`;
+    log.style.height = tabs ? "auto" : `${lines * PANEL.statusLine}px`;
     latest.style.display = tabs && active !== "log" ? "block" : "none";
     logView.toEnd();
   };
@@ -91,6 +96,19 @@ export function createPanel(parts) {
       setKeyText(buttons[1].b, `${TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies)}${state.allies.some((a) => a.warned) ? ALLY_DANGER_TEXT.mark : ""}`);
       buttons[2].b.textContent = PANEL_TEXT.logTitle;
       logView.update(state, voices);
+    },
+    fit(state) {
+      if (tabs) return;
+      const height = content.clientHeight;
+      const key = [height, state.inventory.length, state.allies.length].join();
+      const [items, allies] = [parts.items, parts.allies].map((el) => el.scrollHeight - 2 * parseFloat(FOCUS_ROOM));
+      // 仲間のカードはクールタイムの文字で 1 段伸び縮みするので、同じ顔ぶれの間は高いほうに合わせて、ログの行数を揺らさない
+      need = need.key === key ? { key, items: Math.max(items, need.items), allies: Math.max(allies, need.allies) } : { key, items, allies };
+      const next = logLines(height - LAYOUT.gap * 2, need.items, need.allies);
+      if (next === lines) return;
+      lines = next;
+      log.style.height = `${lines * PANEL.statusLine}px`;
+      logView.toEnd();
     },
   };
 }

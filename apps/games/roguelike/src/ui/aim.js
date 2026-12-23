@@ -1,5 +1,7 @@
 // 投げる向き・スキルの向き・向きだけ変える選択中の表示（GD 9・21・35.4 章）: 何を投げる / 使うかと操作の案内、やめるボタン。向きの入力は main.js が受ける。描画のみ。
+import { createButton, setDisabled } from "./button.js";
 import { bagItemAt } from "../core/footing.js";
+import { Z } from "../data/design.js";
 import { THEME, TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -18,27 +20,16 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
 export function createAimHint(handlers) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "12%", transform: "translateX(-50%)", display: "none", zIndex: "1",
+    position: "absolute", left: "50%", top: "12%", transform: "translateX(-50%)", display: "none", zIndex: Z.board,
     boxSizing: "border-box", width: "max-content", maxWidth: "94%", alignItems: "center", gap: "10px", padding: "6px 12px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
   });
   element.dataset.dialog = "aim";
   element.addEventListener("click", (e) => e.stopPropagation());
   const text = document.createElement("div");
   text.style.whiteSpace = "pre-wrap";
-  const button = (/** @type {string} */ label, /** @type {string} */ border, /** @type {() => void} */ onClick) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    setKeyText(b, label);
-    Object.assign(b.style, {
-      font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${border}`,
-      borderRadius: `${THEME.radius}px`, padding: "6px 12px", minHeight: "36px", flex: "none", cursor: "pointer",
-    });
-    b.addEventListener("click", onClick);
-    return b;
-  };
-  const use = button(BOARD_TEXT.reachUse, THEME.accent, handlers.onUse); // 向きの要らないスキルだけ
-  const cancel = button(TEXT.cancel, THEME.border, handlers.onCancel);
-  cancel.dataset.choiceSound = "cancel";
+  const use = createButton(BOARD_TEXT.reachUse, handlers.onUse, { kind: "decide" }); // 向きの要らないスキルだけ
+  const cancel = createButton(TEXT.cancel, handlers.onCancel, { sound: "cancel" });
+  use.style.flex = cancel.style.flex = "none";
   element.append(text, use, cancel);
   return {
     element,
@@ -55,8 +46,7 @@ export function createAimHint(handlers) {
         const { name } = skillById(skill.id);
         const { hits, misses } = skillReach(state, skillAim);
         const miss = misses.length > 0 && (hits.length > 0 || !confirms) ? `\n${BOARD_TEXT.reachMiss}` : "";
-        use.disabled = hits.length === 0;
-        use.style.opacity = hits.length === 0 ? "0.45" : "1";
+        setDisabled(use, hits.length === 0);
         setKeyText(text, confirms ? `${BOARD_TEXT.reachTitle(name)}\n${BOARD_TEXT.reachHint(hits.length)}${miss}` : `${TEXT.aimSkillTitle(name)}\n${TEXT.aimHint}${miss}`);
       }
     },

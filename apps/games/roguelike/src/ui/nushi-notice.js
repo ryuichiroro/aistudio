@@ -2,9 +2,10 @@
 import { dangerOf } from "../core/lords.js";
 import { monsterName } from "../core/monster.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
+import { Z } from "../data/design.js";
 import { NUSHI_NOTICE as N, NUSHI_NOTICE_TEXT as T } from "../data/nushi-notice.js";
 import { THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { monsterPortrait } from "./monster-portrait.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -40,9 +41,8 @@ export function createNushiSign(onClose) {
   element.addEventListener("click", (e) => { e.stopPropagation(); onClose(); }); // 「×」もここで受ける。下のマスは押さない
   const text = document.createElement("div");
   Object.assign(text.style, { flex: "1 1 0", minWidth: "0", overflowWrap: "anywhere" });
-  const close = overlayButton(T.signCloseMark, () => {});
+  const close = createButton(T.signCloseMark, undefined, { sound: "none" });
   close.setAttribute("aria-label", T.signClose);
-  close.dataset.choiceSound = "none";
   Object.assign(close.style, { flex: "none", width: `${N.closePx}px`, minHeight: `${N.closePx}px`, padding: "0" });
   element.append(text, close);
   let shown = "";
@@ -71,7 +71,7 @@ export function createNushiSign(onClose) {
 export function createNushiDialog(onClose) {
   const element = document.createElement("div");
   Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1", boxSizing: "border-box",
+    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window, boxSizing: "border-box",
     width: "max-content", maxWidth: `min(calc(92 * var(--vw, 1vw)), ${N.width}px)`, maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
     flexDirection: "column", gap: "8px", padding: "10px 14px", cursor: "pointer",
     background: THEME.panel, border: `2px solid ${N.border}`, borderRadius: `${THEME.radius}px`, boxShadow: `0 0 ${N.glow}px ${N.border}`,
@@ -84,9 +84,8 @@ export function createNushiDialog(onClose) {
   Object.assign(title.style, { color: N.border, fontWeight: "bold", fontSize: "1.15em" });
   const body = document.createElement("div");
   Object.assign(body.style, { display: "flex", alignItems: "center", gap: "12px" });
-  const close = overlayButton(T.close, () => {});
+  const close = createButton(T.close, undefined, { sound: "none" });
   close.style.minHeight = `${N.closePx}px`;
-  close.dataset.choiceSound = "none";
   element.append(title, body, close);
   let shown = "";
   return {

@@ -8,26 +8,6 @@ export const LIST_SCALE = 3;
 export const DETAIL_SCALE = 6;
 
 /**
- * ボタンを作る。
- * @param {string} label
- * @param {() => void} onClick
- * @param {"cursor" | "cancel" | "confirm"} [sound]
- * @returns {HTMLButtonElement}
- */
-export function button(label, onClick, sound = "confirm") {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.dataset.choiceSound = sound;
-  b.textContent = label;
-  Object.assign(b.style, {
-    font: "inherit", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`,
-    borderRadius: `${THEME.radius}px`, padding: "0 12px", minHeight: "40px", cursor: "pointer",
-  });
-  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
-  return b;
-}
-
-/**
  * ドット絵（silhouette なら 1 色の影にする）。
  * @param {readonly string[]} rows
  * @param {import("@kit/pixel").Palette} palette
@@ -62,7 +42,7 @@ export function dexGrid() {
  * @param {string} [color] 名前の色
  * @returns {HTMLElement}
  */
-export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
+export function dexCard(picture, name, seen, onOpen, color = THEME.strong) {
   const card = document.createElement("div");
   card.setAttribute("role", "button");
   card.setAttribute("aria-disabled", String(!seen));
@@ -73,7 +53,7 @@ export function dexCard(picture, name, seen, onOpen, color = THEME.text) {
   });
   const label = document.createElement("div");
   label.textContent = DEX_TEXT.itemName(name, seen);
-  label.style.color = seen ? color : THEME.muted;
+  Object.assign(label.style, { color: seen ? color : THEME.disabled, fontWeight: "bold" });
   card.append(picture, label);
   if (seen) card.addEventListener("click", onOpen);
   return card;

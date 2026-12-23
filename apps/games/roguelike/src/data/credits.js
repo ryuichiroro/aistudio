@@ -10,12 +10,12 @@ const RIGHTS_HOLDER = `りゅう（${AUTHOR}）`;
 const OFL = "SIL Open Font License, Version 1.1";
 
 /**
- * 同梱しているフォント。file と licenseFile は fonts/ の中の名前、copyright は licenseFile の表示のまま。
- * @type {readonly Readonly<{ name: string, file: string, copyright: string, license: string, licenseFile: string }>[]}
+ * 同梱しているフォント。files と licenseFile は fonts/ の中の名前、copyright は licenseFile の表示のまま。
+ * @type {readonly Readonly<{ name: string, files: readonly string[], copyright: string, license: string, licenseFile: string }>[]}
  */
 export const FONT_CREDITS = Object.freeze([
-  Object.freeze({ name: "M PLUS Rounded 1c", file: "m-plus-rounded-1c-800.woff2", copyright: "Copyright 2016 The Rounded M+ Project Authors.", license: OFL, licenseFile: "OFL-MPlusRounded1c.txt" }),
-  Object.freeze({ name: "DotGothic16", file: "dotgothic16.woff2", copyright: "Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)", license: OFL, licenseFile: "OFL-DotGothic16.txt" }),
+  Object.freeze({ name: "M PLUS Rounded 1c", files: Object.freeze(["game-text-bold.woff2", "game-text-medium.woff2", "m-plus-rounded-1c-800.woff2"]), copyright: "Copyright 2016 The Rounded M+ Project Authors.", license: OFL, licenseFile: "OFL-MPlusRounded1c.txt" }),
+  Object.freeze({ name: "DotGothic16", files: Object.freeze(["dotgothic16.woff2"]), copyright: "Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)", license: OFL, licenseFile: "OFL-DotGothic16.txt" }),
 ]);
 
 /**
@@ -40,7 +40,7 @@ export const CREDITS_TEXT = Object.freeze({
   copyright: `Copyright (c) 2026 ${RIGHTS_HOLDER}. All rights reserved.`,
   terms: "無断での利用・再配布を禁じます。",
   fonts: "使用フォント",
-  fontNote: "タイトルロゴに使う文字だけを抜き出して同梱しています。",
+  fontNote: "使う文字だけを抜き出して同梱しています。M PLUS Rounded 1c は画面の文字とタイトルロゴ、DotGothic16 はタイトルロゴに使っています。",
   code: "使用プログラム",
   codeNote: "乱数の計算に使っています。",
   source: "出典（別のタブで開く）",

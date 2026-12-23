@@ -8,8 +8,9 @@ import { PHONE_ALLY as P, PHONE_ALLY_TEXT as T } from "../data/panel.js";
 import { RECRUIT } from "../data/rules.js";
 import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 import { HP_DANGER_RATIO, TEXT, THEME } from "../data/view.js";
-import { overlayButton } from "./ally-compare.js";
 import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createButton } from "./button.js";
+import { numText } from "./num-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
 import { allyPortrait } from "./monster-portrait.js";
 
@@ -97,13 +98,13 @@ function card(a, maxHp, chips, onSelect, onTactic) {
   const top = row({ alignItems: "flex-start", gap: P.gap, flex: "1" });
   const name = document.createElement("div");
   name.dataset.name = "";
-  Object.assign(name.style, { flex: `1 1 ${P.nameMin}`, minWidth: "0", overflowWrap: "anywhere" });
+  Object.assign(name.style, { flex: `1 1 ${P.nameMin}`, minWidth: "0", overflowWrap: "anywhere", color: THEME.strong, fontWeight: "bold" });
   if (isFusePeak(a)) name.style.color = BADGE_COLORS.peak;
   if (a.warned) name.append(text(ALLY_DANGER_TEXT.mark, { color: THEME.danger, fontWeight: "bold" }, "danger"));
   name.append(text(isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a)));
   top.append(allyPortrait(a, P.spriteScale), name);
   const numbers = row({ justifyContent: "space-between", columnGap: P.gap }); // とても狭いとき（8 方向パッドを出したとき）だけ 2 行に折り返す
-  numbers.append(text(T.level(a.level)), text(T.hp(a.hp, maxHp)));
+  numbers.append(numText(T.level(a.level)), numText(T.hp(a.hp, maxHp)));
   const bar = document.createElement("div");
   Object.assign(bar.style, { height: `${P.barHeight}px`, background: THEME.border, borderRadius: "2px", overflow: "hidden" });
   const fill = document.createElement("div");
@@ -118,7 +119,7 @@ function card(a, maxHp, chips, onSelect, onTactic) {
   }
   const tactic = tapButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
   tactic.setAttribute("aria-label", TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name));
-  tactic.style.width = "100%";
+  Object.assign(tactic.style, { width: "100%", minWidth: "0" });
   el.append(select, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;
@@ -142,14 +143,11 @@ function text(content, style = {}, mark) {
 
 /** 作戦のボタン（押してもカードのクリックにはしない） @param {string} label @param {() => void} onClick @returns {HTMLButtonElement} */
 function tapButton(label, onClick) {
-  const b = asTapTarget(overlayButton(label, onClick));
-  b.dataset.choiceSound = "cursor";
-  b.addEventListener("click", (e) => e.stopPropagation());
-  return b;
+  return asTapTarget(createButton(label, (e) => { e.stopPropagation(); onClick(); }, { sound: "cursor" }));
 }
 
 /** 指で押せる大きさにする @template {HTMLElement} T @param {T} b @returns {T} */
 function asTapTarget(b) {
-  Object.assign(b.style, { flex: "none", minHeight: `${P.tapHeight}px`, padding: P.tapPadding, boxSizing: "border-box", fontSize: P.fontSize, touchAction: "manipulation" });
+  Object.assign(b.style, { flex: "none", minHeight: `${P.tapHeight}px`, padding: P.tapPadding, fontSize: P.fontSize });
   return b;
 }

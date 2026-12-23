@@ -13,17 +13,17 @@ import { TRICK_ELEMENTS } from "./skills3.js";
 
 /** @type {Readonly<Record<Element, Look>>} */
 export const ELEMENTS = Object.freeze({
-  blade: { colors: [COLOR.text, COLOR.muted], hit: "slash", shot: "needle" },
+  blade: { colors: [COLOR.text, COLOR.decor], hit: "slash", shot: "needle" },
   fire: { colors: [COLOR.hot, COLOR.accent], hit: "rise", shot: "orb" },
   ice: { colors: [COLOR.cold, COLOR.text], hit: "shards", shot: "needle" },
   water: { colors: [COLOR.cold, COLOR.text], hit: "rise", shot: "orb" },
   wind: { colors: [COLOR.success, COLOR.text], hit: "slash", shot: "needle" },
-  earth: { colors: [COLOR.earth, COLOR.muted], hit: "smash", shot: "orb" },
+  earth: { colors: [COLOR.earth, COLOR.decor], hit: "smash", shot: "orb" },
   leaf: { colors: [COLOR.success, COLOR.earth], hit: "shards", shot: "needle" },
   spore: { colors: [COLOR.success, COLOR.rare], hit: "rise", shot: "orb" },
   light: { colors: [COLOR.accent, COLOR.text], hit: "shards", shot: "orb" },
-  dark: { colors: [COLOR.rare, COLOR.muted], hit: "slash", shot: "orb" },
-  sound: { colors: [COLOR.accent, COLOR.muted], hit: "smash", shot: "orb" },
+  dark: { colors: [COLOR.rare, COLOR.decor], hit: "slash", shot: "orb" },
+  sound: { colors: [COLOR.accent, COLOR.decor], hit: "smash", shot: "orb" },
   thunder: { colors: [COLOR.accent, COLOR.cold], hit: "shards", shot: "needle" },
 });
 

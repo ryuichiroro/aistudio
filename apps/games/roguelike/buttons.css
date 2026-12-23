@@ -1,0 +1,81 @@
+/* ボタンの共通の見た目（GD 212 章。作るのは src/ui/button.js）。色・文字・余白は data/design.js。
+   --px は画面上の 1px（ui/ui-scale.js。表示倍率で割ってある）。高さは倍率が掛かったあとの px で決める。
+   立体は画像を使わず、背景の色の帯 5 枚（下・右・上・左の縁と、面）で描く（GD 234 章）。外側の線 2px は、border の 1px と、その内側に残る地色の 1px。
+   box-shadow は、ねらい目の光（ui/glow.js）のために空けておく。線の色は ui/button.js の setLine で変える。 */
+.btn {
+  --face: var(--btn-normal-face);
+  --light: var(--btn-normal-light);
+  --shade: var(--btn-normal-shade);
+  --edge: 3px;
+  --edge-bottom: 5px;
+  box-sizing: border-box;
+  min-width: calc(36 * var(--px, 1px));
+  min-height: calc(36 * var(--px, 1px));
+  padding: calc(3 * var(--px, 1px)) var(--space-lg);
+  color: var(--btn-normal-text);
+  background:
+    linear-gradient(var(--shade) 0 0) center bottom 1px / calc(100% - 2px) var(--edge-bottom),
+    linear-gradient(var(--shade) 0 0) right 1px center / var(--edge) calc(100% - 2px),
+    linear-gradient(var(--light) 0 0) center top 1px / calc(100% - 2px) var(--edge),
+    linear-gradient(var(--light) 0 0) left 1px center / var(--edge) calc(100% - 2px),
+    linear-gradient(var(--face) 0 0) center / calc(100% - 2px) calc(100% - 2px)
+    var(--btn-line);
+  background-repeat: no-repeat;
+  background-origin: padding-box;
+  border: 1px solid var(--btn-line);
+  border-radius: 0;
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: bold;
+  line-height: 1.25;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn[data-current="true"] { --btn-line: var(--color-accent); color: var(--color-accent); }
+
+.btn-danger { --face: var(--btn-danger-face); --light: var(--btn-danger-light); --shade: var(--btn-danger-shade); color: var(--btn-danger-text); }
+
+.btn-decide { --face: var(--btn-decide-face); --light: var(--btn-decide-light); --shade: var(--btn-decide-shade); color: var(--btn-decide-text); }
+.btn-decide[aria-pressed="true"] { --btn-line: var(--color-accent); --face: var(--btn-pressed-face); --light: var(--btn-pressed-light); --shade: var(--btn-pressed-shade); color: var(--btn-pressed-text); }
+
+.btn-small { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: calc(24 * var(--px, 1px)); padding: 0 var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
+
+.btn-row, .btn-card { text-align: left; }
+.btn-card { padding: var(--space-sm) var(--space-lg); line-height: 1.35; }
+.btn-tool, .btn-tab { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: 0; padding: 0 1px; }
+
+/* 使用不可: 縁を付けず、暗くする */
+.btn:is(:disabled, [aria-disabled="true"]) { --face: var(--btn-off-face); --light: var(--btn-off-light); --shade: var(--btn-off-shade); color: var(--btn-off-text); cursor: default; }
+
+@media (hover: hover) {
+  .btn:not(:disabled, [aria-disabled="true"]):hover { filter: brightness(1.12); }
+}
+
+/* 押している間は 2px 沈む。上に空いた 2px も押せるままにして、縁を押したときに外れないようにする */
+.btn:not(:disabled, [aria-disabled="true"]):active { filter: brightness(0.92); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 3px; translate: 0 2px; }
+  .btn-small:not(:disabled, [aria-disabled="true"]):active, .btn:is(.btn-tool, .btn-tab):not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 2px; }
+  .btn:not(:disabled, [aria-disabled="true"]):active::before { content: ""; position: absolute; inset: -3px 0 auto; height: 3px; }
+}
+
+/* 指で操作する端末（data/panel.js の PHONE_QUERY と同じ条件）: 押せる範囲を縦横 44px 以上にする */
+@media (hover: none) and (pointer: coarse) {
+  .btn, .tap { min-width: calc(44 * var(--px, 1px)); min-height: calc(44 * var(--px, 1px)); }
+
+  /* 冒険中の小さいボタン: 見た目はあまり変えず、透明な ::after で広げる。隣とのすき間の中に収める */
+  .btn-small { min-height: calc(28 * var(--px, 1px)); }
+  .btn-tool, .btn-tab { min-width: 0; min-height: 0; }
+  .btn-small, .btn-tool, .btn-tab { position: relative; }
+  .btn-small::after, .btn-tool::after, .btn-tab::after { content: ""; position: absolute; left: -1px; right: -1px; }
+  .btn-small::after, .btn-tool::after { top: 50%; height: calc(44 * var(--px, 1px)); transform: translateY(-50%); }
+  .btn-tab::after { top: -5px; bottom: -7px; } /* 上はスキルの範囲があるので、下へ多めに広げる */
+
+  /* ボタンの役割を持つ欄: 大きさを変えずに広げる。中の説明（ツールチップ）より下に敷く */
+  .tap-card, .tap-up, .title-updates summary { position: relative; isolation: isolate; }
+  :where(.tap-card, .tap-up, .title-updates summary)::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+  .tap-card::before { top: -2px; bottom: -2px; } /* 仲間のカードの余白まで */
+  .tap-up::before { top: -3px; } /* 名前と HP の表示。下は盤面なので上だけ */
+  .title-updates summary::before { top: -13px; bottom: -13px; }
+}

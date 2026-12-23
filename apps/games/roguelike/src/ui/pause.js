@@ -1,6 +1,8 @@
 // 冒険中に Esc で開くメニュー（GD 198 章）。描画のみ。操作は input/pause.js。
+import { Z } from "../data/design.js";
 import { PAUSE_ITEMS, PAUSE_TEXT } from "../data/pause.js";
 import { THEME } from "../data/view.js";
+import { createButton, setCurrent } from "./button.js";
 import { setKeyText } from "./key-text.js";
 
 /**
@@ -10,7 +12,7 @@ import { setKeyText } from "./key-text.js";
  */
 export function createPauseMenu(handlers) {
   const element = document.createElement("div");
-  Object.assign(element.style, { position: "fixed", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: "2" });
+  Object.assign(element.style, { position: "fixed", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: Z.confirm });
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
   element.addEventListener("click", (e) => e.stopPropagation());
   const dialog = document.createElement("section");
@@ -25,14 +27,8 @@ export function createPauseMenu(handlers) {
   title.textContent = PAUSE_TEXT.title;
   Object.assign(title.style, { color: THEME.accent, fontSize: "1.5em", fontWeight: "bold", textAlign: "center" });
   const buttons = PAUSE_ITEMS.map((item, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    setKeyText(b, item.label);
-    Object.assign(b.style, {
-      font: "inherit", fontSize: "1.1em", color: THEME.text, background: "transparent", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
-      flex: "none", minHeight: "48px", padding: "0 12px", cursor: "pointer", touchAction: "manipulation",
-    });
-    b.addEventListener("click", () => handlers.onChoose(i));
+    const b = createButton(item.label, () => handlers.onChoose(i));
+    b.style.flex = "none";
     return b;
   });
   const hint = document.createElement("div");
@@ -44,11 +40,7 @@ export function createPauseMenu(handlers) {
     element,
     update(view) {
       element.style.display = view.pause !== null && !view.soundOpen && !view.dexOpen && view.help === null && !view.naming ? "flex" : "none";
-      buttons.forEach((b, i) => {
-        const current = i === view.pause;
-        b.style.borderColor = current ? THEME.accent : THEME.border;
-        b.style.color = current ? THEME.accent : THEME.text;
-      });
+      buttons.forEach((b, i) => setCurrent(b, i === view.pause));
     },
   };
 }

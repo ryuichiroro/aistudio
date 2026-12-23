@@ -6,7 +6,7 @@ import { SWIPE_THRESHOLD } from "../data/keys.js";
 import { THEME } from "../data/view.js";
 import { createCheerControl } from "./achievement-queue.js";
 import { cheerRow } from "./achievements.js";
-import { overlayButton } from "./ally-compare.js";
+import { createButton } from "./button.js";
 import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
 import { tierBadge } from "./tier-badge.js";
 
@@ -96,10 +96,8 @@ function cheerFrame(parts, close) {
 
 /** 右上の「×」 @param {() => void} close @returns {HTMLButtonElement} */
 function closeButton(close) {
-  const button = overlayButton(T.cheerCloseMark, () => {});
-  button.addEventListener("click", (e) => { e.stopPropagation(); close(); });
+  const button = createButton(T.cheerCloseMark, (e) => { e.stopPropagation(); close(); }, { sound: "none" });
   button.dataset.cheerClose = "";
-  button.dataset.choiceSound = "none";
   button.setAttribute("aria-label", T.cheerClose);
   Object.assign(button.style, { flex: "none", alignSelf: "flex-start", width: `${C.closePx}px`, minHeight: `${C.closePx}px`, padding: "0", fontSize: `${C.iconPx}px`, lineHeight: "1" });
   ownKeys(button);

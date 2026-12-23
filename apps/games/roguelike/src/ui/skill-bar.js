@@ -1,11 +1,14 @@
 // 主人公のスキルのボタン 6 つ（GD 21.1）。常に出し、押すとキーと同じ入力を渡す。クールタイム中は残りのターン数を出す。今がねらい目のスキル（状態異常の決め技）は光り、今、敵に当たるスキルには動かない枠と ◎ が付く（GD 154 章）。描画のみ。
+import { createButton, setDisabled, setLine } from "./button.js";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
 import { heroDesc } from "../data/hero-synergy.js";
 import { SKILL_KEY_LABELS } from "../data/keys.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
-import { THEME, TOUCH, TEXT } from "../data/view.js";
+import { BUTTON } from "../data/design.js";
+import { SKILL_NAME, THEME, TOUCH, TEXT } from "../data/view.js";
 import { BOARD_TEXT, SKILL_HIT } from "../data/board-view.js";
 import { skillSign } from "../core/skill-choice.js";
+import { phrases, setPhrases } from "./phrase.js";
 import { createGlow } from "./glow.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -37,23 +40,20 @@ export function createSkillBar(onInput, tooltip) {
   /** @type {{ tip: string }[]} */
   const tips = [];
   const buttons = SKILL_KEY_LABELS.slice(0, HERO_SKILLS.max).map((_, slot) => {
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = createButton("", () => onInput({ type: "skill", slot }), { layout: "tool" });
     button.dataset.skill = String(slot);
     const keyLabel = document.createElement("span");
-    Object.assign(keyLabel.style, { fontSize: "0.62em", lineHeight: "1", whiteSpace: "nowrap", color: THEME.muted });
+    Object.assign(keyLabel.style, { fontSize: "max(0.62em, var(--read-min, 0px))", lineHeight: "1", whiteSpace: "nowrap", color: BUTTON.note });
     const name = document.createElement("span");
-    Object.assign(name.style, { fontSize: "0.68em", lineHeight: "1.15", textAlign: "center", maxWidth: "100%" });
+    Object.assign(name.style, { fontSize: `${SKILL_NAME.em}em`, lineHeight: "1.15", textAlign: "center", maxWidth: "100%" });
     const hit = createHitMark();
     button.append(keyLabel, name, hit);
     Object.assign(button.style, {
-      position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
-      height: `${TOUCH.toolbarHeight}px`, padding: "0 1px", font: "inherit", lineHeight: "1.1", color: THEME.text, background: THEME.panel,
-      border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "pointer", userSelect: "none", touchAction: "manipulation",
+      position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0",
+      height: `${TOUCH.toolbarHeight}px`, padding: "0 var(--skill-pad, 1px)", lineHeight: "1.1", userSelect: "none",
     });
-    button.addEventListener("click", () => { if (button.getAttribute("aria-disabled") !== "true") onInput({ type: "skill", slot }); });
     tips.push({ tip: TEXT.skillEmptyTip });
-    tooltip.attach(button, () => plainText(tips[slot].tip, keysShown(element)));
+    tooltip.attach(button, () => plainText(phrases(tips[slot].tip), keysShown(element)), { keepWords: true });
     element.append(button);
     return { button, keyLabel, name, hit, glow: createGlow(button) };
   });
@@ -72,18 +72,18 @@ export function createSkillBar(onInput, tooltip) {
         const s = skills[slot];
         const skill = s && skillById(s.id);
         const ready = s !== undefined && s.cd === 0;
-        button.setAttribute("aria-disabled", String(!ready));
-        name.textContent = skill ? skill.name : "";
+        setDisabled(button, !ready);
+        setPhrases(name, skill ? skill.name : "");
+        name.style.fontSize = skill?.name.length === SKILL_NAME.chars ? `max(var(--read-min, 0px), min(${SKILL_NAME.em}em, var(--skill-char, ${SKILL_NAME.em}em)))` : `${SKILL_NAME.em}em`;
         setKeyText(keyLabel, !s ? "" : s.cd > 0 ? `{${SKILL_KEY_LABELS[slot]} }${TEXT.skillCooldown(s.cd)}` : `{${SKILL_KEY_LABELS[slot]}}`);
-        keyLabel.style.color = s && s.cd > 0 ? THEME.danger : THEME.muted;
+        keyLabel.style.color = s && s.cd > 0 ? THEME.danger : BUTTON.note;
         const sign = signs[slot] ?? null;
         const opening = sign !== null && sign !== "hit";
         glow(opening);
         hit.style.display = sign === "hit" ? "" : "none";
         tips[slot].tip = skill ? TEXT.skillButtonTip(SKILL_KEY_LABELS[slot], skill.name, heroDesc(skill), s.cd) + (sign ? `\n${BOARD_TEXT.opening[sign]}` : "") : TEXT.skillEmptyTip;
-        button.style.opacity = ready ? "1" : skill ? "0.55" : "0.35"; // 押せなくはしない（説明は見られる。使えないときは core が受け付けない）
-        button.style.cursor = ready ? "pointer" : "default";
-        button.style.borderColor = aimingSlot === slot || opening ? THEME.accent : sign === "hit" ? SKILL_HIT.color : THEME.border;
+        button.style.opacity = skill ? "1" : "0.35"; // 押せなくはしない（説明は見られる。使えないときは core が受け付けない）
+        setLine(button, aimingSlot === slot || opening ? THEME.accent : sign === "hit" ? SKILL_HIT.color : null);
       });
     },
   };
