@@ -6,6 +6,9 @@ import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { heroPortrait } from "./hero.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { allyFromOffer } from "../core/allies.js";
+import { offerAdvice } from "../core/class-advice.js";
+import { ADVICE_TEXT } from "../data/class-advice.js";
+import { classById } from "../data/classes.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
@@ -152,8 +155,10 @@ export function createOverlay(onUi, tooltip) {
       }
       if (playing && view.compare && state.offer) {
         const fresh = allyFromOffer(state, state.offer);
+        const advice = offerAdvice(state); // クラスのロック中は出さない（GD 232 章）
         const compare = createAllyCompare(fresh, state.allies, tooltip, {
           decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }), chooseLabel: FUSE_TEXT.pick,
+          under: advice ? [ADVICE_TEXT.recommend(advice.classes.flatMap((id) => classById(id) ?? [])), ADVICE_TEXT.reasons(advice.reasons)] : [],
         });
         show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.compareWidth}px)`);
         return;

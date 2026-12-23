@@ -56,7 +56,7 @@
 
 ## モンスターの足し方（DATA1）
 1. `apps/games/roguelike/src/data/sprites/<名前>.js` に絵を書く
-2. `src/data/waves/<名前>.js` に 1 弾分（種族・クラス・習得・攻撃の個性・ぬしの技と属性・説明）を書く。形は `src/data/waves.js` の `Wave`、見本は `waves/legend.js`
+2. `src/data/waves/<名前>.js` に 1 弾分（種族・習得・攻撃の個性・ぬしの技と属性・説明）を書く。形は `src/data/waves.js` の `Wave`、見本は `waves/legend.js`
 3. `src/data/waves.js` の `WAVES` に足す（import と 1 行）。まとめた表にはここから全部入る
 4. `npm run gallery` で素材一覧を作り直し、`changelog.js` と GAME-DESIGN.md に書く
 - 新しい解放条件は `achievements.js`、新しい特性は `talents.js` と core に足す。書き漏れ・重複・一覧への足し忘れは `test/waves.test.js` が見つける
@@ -318,3 +318,4 @@
 - 2026-12-23 roguelike: START4A レベルアップの窓は、core の選択（levelChoice）の順番を変えず、表示用の levelUp を選択の窓に渡して 1 枚にする — 途中セーブと選んだ結果を変えずにまとめるため。選ぶもののないレベルアップは出来事から札を作る（GD 227 章）
 - 2026-12-23 workspace: LOAD1 で START1 の「まとめるビルドは入れず」を変え、公開時だけ esbuild で 1 つにまとめる — 起動で約 470 個を読むと GitHub Pages のアクセス制限（429）に当たりやすく、1 つ欠けても始まらないため。開発はビルドなしのまま。失敗から戻る表示（START1）は残す。
 - 2026-12-23 workspace: LOAD1 の `game.js` の名前は変えず、`?v=` の印で新しいファイルを取らせる — 名前に印を入れると、古い index.html が残っている人に 404 を出すため。`import.meta` を使う部品はまとめると場所がずれるので、公開時にエラーで止める。
+- 2026-12-23 roguelike: CLASSREC1 おすすめのクラスは、種ごとの手書きの表をやめて点数で計算し、保存しない — 個体値と技の違いを出せ、種を足しても表の書き足しがいらず、重みを直せば全種に効くため（GD 232 章）

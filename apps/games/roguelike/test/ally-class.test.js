@@ -6,12 +6,10 @@ import { reduce } from "../src/core/reduce.js";
 import { monsterStats } from "../src/core/monster.js";
 import { cooldownOf } from "../src/core/gear-effects.js";
 import { emptyEquipment } from "../src/core/equipment.js";
-import { byTaunt, recommendedClass, startAllyPicks, tauntedTarget } from "../src/core/ally-class.js";
+import { byTaunt, startAllyPicks, tauntedTarget } from "../src/core/ally-class.js";
 import { chooseSkill } from "../src/core/skill-ai.js";
 import { allyGainExp, expForNext } from "../src/core/progress.js";
-import { BOSS_ALLY_SPECIES } from "../src/data/boss-allies.js";
-import { CLASSES, CLASS_RULES, RECOMMENDED_CLASS } from "../src/data/classes.js";
-import { SPECIES } from "../src/data/monsters.js";
+import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { LEARNSETS, skillById } from "../src/data/skills.js";
 import { SUPPORT_LEARNSETS, SUPPORT_SPECIES } from "../src/data/supporters.js";
 import { fromAscii } from "./helpers.js";
@@ -145,19 +143,4 @@ test("サポート向けの 5 種は補助のスキルだけを覚え、仲間�
   const used = reduce({ ...s, player: { ...s.player, ail: { ...s.player.ail, poison: 3 } } }, { type: "wait" });
   assert.equal(used.player.ail.poison, 0, "治す");
   assert.ok(used.allies[0].skills[0].cd > 0);
-});
-
-test("おすすめの表は全種をちょうど埋め、どれも実在するクラス", () => {
-  assert.deepEqual(Object.keys(RECOMMENDED_CLASS).sort(), [...SPECIES, ...BOSS_ALLY_SPECIES].map((s) => s.id).sort());
-  const ids = CLASSES.map((c) => c.id);
-  for (const [species, id] of Object.entries(RECOMMENDED_CLASS)) assert.ok(ids.includes(id), `${species}: ${id}`);
-});
-
-test("おすすめのクラス: 選べる中にあればその id、なければ null。色違い・ぬしは元の種と同じ", () => {
-  const all = CLASSES.map((c) => c.id);
-  assert.equal(recommendedClass("hotarubina", all), "support");
-  assert.equal(recommendedClass("hotarubina", ["tank", "attacker"]), null);
-  for (const id of ["unknown", "toString"]) assert.equal(recommendedClass(id, all), null);
-  const ally = fromAscii(["#####", "#@M.#", "#####"]).allies[0];
-  for (const form of [{ shiny: true }, { nushi: true }]) assert.equal(recommendedClass({ ...ally, ...form }.species, all), RECOMMENDED_CLASS[ally.species]);
 });

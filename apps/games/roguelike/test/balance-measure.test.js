@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { classAdvice } from "../src/core/class-advice.js";
 import { createRng } from "@kit/rng";
 import { allyDowns, heroKiller, recordZap } from "../scripts/balance-events.js";
 import { LATE_SPECIES, measurementStart, stockSpeciesFor } from "../scripts/balance-stock.js";
@@ -79,7 +80,7 @@ test("ストックから指定の通常種が出発時の同行枠に Lv1 で入
     assert.equal(ally.species, species);
     assert.equal(ally.level, 1);
     assert.equal(ally.exp, 0);
-    assert.equal(ally.role, "tank");
+    assert.equal(ally.role, classAdvice({ species, ivs: ally.ivs, skills: [] }).best, "いちばん点の高いクラス");
     assert.equal(ally.hp, allyPower(ally).hp);
     assert.ok(ally.stockId > 0);
     assert.deepEqual(STAT_KEYS.map((stat) => ally.ivs[stat]), [8, 8, 8, 8, 8]);

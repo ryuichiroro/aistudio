@@ -1,7 +1,7 @@
 // 仲間のクラスとスキルの選択（GD 157 章）: 仲間になったときのクラス選び、3 つ目からのスキルの 2 択、タンクの狙われやすさ。draft を書き換える。
 import { advanceClass, availableSkills, queueClass } from "./choices.js";
 import { createRng } from "@kit/rng";
-import { CLASSES, CLASS_RULES, CLASS_TEXT, RECOMMENDED_CLASS, classById } from "../data/classes.js";
+import { CLASSES, CLASS_RULES, CLASS_TEXT, classById } from "../data/classes.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { ALLY_SKILLS, ALLY_SKILL_LEVEL } from "../data/ally-skills.js";
 import { speciesById } from "../data/monsters.js";
@@ -152,17 +152,6 @@ export function answerAllyPick(draft, index) {
   }
   draft.allyPick = null;
   nextAllyPick(draft);
-}
-
-/**
- * その種におすすめのクラス（GD 181 章）。色違い・ぬしも種の id は同じなので、元の種と同じになる。
- * @param {string} speciesId
- * @param {readonly string[]} choices 選べるクラスの id
- * @returns {import("../data/classes.js").ClassId | null} 選べる中になければ（知らない種も）null
- */
-export function recommendedClass(speciesId, choices) {
-  const id = Object.hasOwn(RECOMMENDED_CLASS, speciesId) ? RECOMMENDED_CLASS[speciesId] : null;
-  return id !== null && choices.includes(id) ? id : null;
 }
 
 /**

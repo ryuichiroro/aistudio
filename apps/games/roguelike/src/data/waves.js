@@ -1,4 +1,4 @@
-// モンスターの弾の一覧。新しい弾は data/waves/<名前>.js に 1 ファイルで書き、WAVES に 1 行足すと、種族・技・習得・属性・ぬしの技・説明・クラス・絵の全部の表に入る（足し方は docs/ARCHITECTURE.md「モンスターの足し方」）。
+// モンスターの弾の一覧。新しい弾は data/waves/<名前>.js に 1 ファイルで書き、WAVES に 1 行足すと、種族・技・習得・属性・ぬしの技・説明・絵の全部の表に入る（足し方は docs/ARCHITECTURE.md「モンスターの足し方」）。
 // 循環 import を避けるため、ここと弾のファイルから monsters.js・skills.js など「まとめた表」は読まない（型だけは可）。
 import { BOSS_UNLOCK_DESC, BOSS_UNLOCK_ELEMENTS, BOSS_UNLOCK_LEARNSETS, BOSS_UNLOCK_NUSHI, BOSS_UNLOCK_SKILLS, BOSS_UNLOCK_SPECIES } from "./boss-unlock.js";
 import { NEWCOMER_ELEMENTS, NEWCOMER_LEARNSETS, NEWCOMER_NUSHI_SKILLS, NEWCOMER_SKILLS, NEWCOMER_SPECIES } from "./newcomers.js";
@@ -16,7 +16,6 @@ import { LEGEND_WAVE } from "./waves/legend.js";
 /**
  * @typedef {object} WaveMonster 1 体分。どれも省けない（欠けると test/waves.test.js が落ちる）
  * @property {Omit<Species, "floors"> & Partial<Species>} species 種族（弾で同じ項目は Wave.common に書く）
- * @property {import("./classes.js").ClassId} role おすすめのクラス
  * @property {readonly Learn[]} learn 習得候補
  * @property {Learn | null} trick 攻撃の個性のスキル（data/skills3.js）を 1 つ。補助のスキルだけを覚えるサポート向けの種族（GD 157 章）は null
  * @property {WaveSkill} nushi ぬしの特技（id は n + 種族 id の先頭を大文字にしたもの）
@@ -65,7 +64,7 @@ const legend = tablesOf(LEGEND_WAVE);
 
 /** 弾の一覧（この順に表へ並ぶ。抽選と図鑑の順に効くので、前からあるものの順は変えない） @type {readonly WaveTables[]} */
 export const WAVES = Object.freeze([
-  // 前の形のファイル。中身に手を入れるときに data/waves/ へ移す（絵・攻撃の個性・クラスは sprites/newcomers-all.js・skills3.js・classes.js にある）
+  // 前の形のファイル。中身に手を入れるときに data/waves/ へ移す（絵・攻撃の個性は sprites/newcomers-all.js・skills3.js にある）
   { species: NEWCOMER_SPECIES, skills: NEWCOMER_SKILLS, learnsets: NEWCOMER_LEARNSETS, elements: NEWCOMER_ELEMENTS, nushi: NEWCOMER_NUSHI_SKILLS },
   { species: NEWCOMER2_SPECIES, skills: NEWCOMER2_SKILLS, learnsets: NEWCOMER2_LEARNSETS, elements: NEWCOMER2_ELEMENTS, nushi: NEWCOMER2_NUSHI_SKILLS, desc: NEWCOMER2_DESC },
   { species: NEWCOMER3_SPECIES, skills: NEWCOMER3_SKILLS, learnsets: NEWCOMER3_LEARNSETS, elements: NEWCOMER3_ELEMENTS, nushi: NEWCOMER3_NUSHI_SKILLS, desc: NEWCOMER3_DESC },
@@ -95,8 +94,6 @@ const monsters = files.flatMap((w) => w.monsters);
 
 /** 種族 id → 絵（新しい形の弾だけ） */
 export const WAVE_SPRITES = merged(files.map((w) => w.sprites));
-/** 種族 id → おすすめのクラス（新しい形の弾だけ） */
-export const WAVE_ROLES = byId(monsters, (m) => m.role);
 
 /**
  * 攻撃の個性のスキルを覚える種族と Lv（新しい形の弾だけ）。

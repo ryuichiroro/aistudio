@@ -1,5 +1,4 @@
 // 仲間のクラス（GD 157 章）: 仲間になったときに選ぶ。伸びやすさ（成長率の倍率）・狙われやすさ・スキルのクールタイムの短縮。足すときは CLASSES に 1 件。
-import { WAVE_ROLES } from "./waves.js";
 
 /**
  * @typedef {"tank" | "attacker" | "support"} ClassId
@@ -31,103 +30,6 @@ export const CLASSES = Object.freeze([
     growth: { hp: 1.15, atk: 1, def: 1, spd: 1.15, luk: 1 }, taunt: 0, cut: { attack: 0, support: 3 },
   }),
 ]);
-
-/** モンスターの種 → クラスを選ぶ画面で「おすすめ」を付けるクラス（全種。GD 181 章）。waves/ の弾の種は、そのファイルの role に書く。迷う種だけ理由を添える @type {Readonly<Record<string, ClassId>>} */
-export const RECOMMENDED_CLASS = Object.freeze({
-  kenookami: "attacker", tategamilion: "tank", hayabusagiri: "attacker", kuroganesasori: "attacker", yoroiwani: "tank",
-  tsurugibana: "attacker", hougekikarakuri: "attacker", iwanokiba: "tank", yaminotsubasa: "attacker", hikarinoyari: "support",
-  kuchisake: "attacker", medamadarake: "support", kaminagashi: "attacker", honekago: "tank", kumonosudama: "support",
-  yorunokuchi: "attacker", doronuma: "tank", karekiba: "attacker", nejikugi: "attacker", kemonokage: "support",
-  mochiusa: "support", purinhiyo: "support", amedamagame: "tank", ichigomushi: "support", hanakanmuri: "support",
-  yukidarumo: "tank", hoshikuzu: "support", omochabako: "support", chibitsuno: "attacker", milkneko: "attacker",
-  yakusokumaga: "support", sakasamaga: "attacker", usonakimaga: "support", fuusenkarakuri: "support", jabaramori: "tank",
-  jishakugoro: "tank", sunadokeiwa: "support", hanehiraki: "attacker", kobumori: "tank", bonsaimori: "support",
-  ...WAVE_ROLES,
-  // タンク: 防御が高い種
-  karatoge: "tank", tsuchikure: "tank", kaimoguri: "tank", yakeiwa: "tank", neishi: "tank", harisui: "tank",
-  tetsumori: "tank", koroishi: "tank", kooriiwa: "tank", ishibane: "tank", hasamizu: "tank", kabaigame: "tank",
-  kokedaruma: "tank", yoroimushi: "tank", tsurugiiwa: "tank", hakamori: "tank", tomuraigane: "tank", marunomigame: "tank",
-  yobigane: "tank", ooguro: "tank", mayunonushi: "tank",
-  karayoroi: "tank", // 攻撃も同じだけ伸びるが、HP が高く動きが遅い
-  mokori: "tank", // HP が伸びやすく、攻撃は伸びにくい
-  tsutamaki: "tank", // HP が伸びやすく、つるで敵を足止めする
-  shimonoke: "tank", // HP の伸びが最大級で、動きが遅い
-  iwaguma: "tank", // HP の伸びが最大級で、甲羅がためも覚える
-  nebarimai: "tank", // 防御が攻撃より伸び、粘液で敵を止める
-  koganeibara: "tank", // 攻撃と防御が同じだけ伸び、足止めと守りの技がある
-  awagani: "tank", // 撃つ種だが、防御が攻撃より伸びる
-  harikaeshi: "tank", // やり返す構えは、狙われるほど生きる
-  yoroimaga: "tank", // やり返す構えと守りの技があり、HP も高い
-  kuchihakishi: "tank", // やり返す構えがあり、HP と防御が高い
-  mutsuashi: "tank", // 攻撃と防御が同じだけ伸び、HP も高い
-  kibaazara: "tank", // HP の伸びが大きく、動きが遅い
-  marumogu: "tank", // HP が伸びやすく、甲羅がためで耐える
-  hoshikujira: "tank", // HP の伸びが大きく、攻撃は伸びにくい
-  itomakigumo: "tank", // HP が高く、糸と毒で敵を引きつける
-  utsushimi: "tank", // 防御がいちばん高く、守りの陣を使う
-  algadon: "tank", // HP と防御の伸びが最大級で、守りの陣を使う
-  abyssgar: "tank", // HP の伸びが全種で最大
-  ooguroAlly: "tank", mayunonushiAlly: "tank", // 仲間になった大ボス（GD 182 章）。女王はサポート、ほかの姿はアタッカー
-  mayuqueenAlly: "support", // 固有スキルが味方の強化で、敵を弱らせる技が 2 つ
-  // アタッカー: 攻撃か速さが伸び、攻撃の技が中心の種
-  tsunousa: "attacker", hibachi: "attacker", kazekiri: "attacker", potari: "attacker", kirabane: "attacker", hitodamari: "attacker",
-  hyougaeru: "attacker", yorubasa: "attacker", togemi: "attacker", kageboushi: "attacker", yukifukuro: "attacker", nehori: "attacker",
-  karehane: "attacker", kokehiyo: "attacker", sunabasami: "attacker", homurao: "attacker", uzuhebi: "attacker", honekatari: "attacker",
-  kuchibana: "attacker", rouzuka: "attacker", horikarakuri: "attacker", miharime: "attacker", harikoro: "attacker", yorugitsune: "attacker",
-  kamagiri: "attacker", dokuga: "attacker", kawasen: "attacker", hashibuto: "attacker", homurabane: "attacker", fukureuo: "attacker",
-  chouchinbo: "attacker", shironuno: "attacker", furufumi: "attacker", tobigoma: "attacker", chibimaga: "attacker", medamaga: "attacker",
-  tsunomaga: "attacker", yumekui: "attacker", yomiuta: "attacker", kurobara: "attacker", yoiageha: "attacker", gekkouko: "attacker",
-  madowashi: "attacker", yorukou: "attacker", tochirisu: "attacker", kiraragumo: "attacker", horimaga: "attacker", haigarasu: "attacker",
-  tsuppashiri: "attacker", hazebozu: "attacker", toomegane: "attacker", kanterama: "attacker", homurayuri: "attacker", yukizukin: "attacker",
-  koorijika: "attacker", hikuimushi: "attacker", honedori: "attacker", hainomiko: "attacker", dongryuu: "attacker", tejinapen: "attacker",
-  suminagashi: "attacker", hoshitsunagi: "attacker", nagaashi: "attacker", nukegaku: "attacker", tokeiro: "attacker", obinaga: "attacker",
-  kageasobi: "attacker", yuragi: "attacker", ashimoguri: "attacker", futatsukage: "attacker", tamezuchi: "attacker", ooguro2: "attacker",
-  nagihara: "attacker", nagihara2: "attacker", mayunonushi2: "attacker", mayuqueen: "attacker", sumikui: "attacker", sumikui2: "attacker",
-  kakashigama: "attacker", omotegae: "attacker", irekawari: "attacker", mergoa: "attacker", mergoa2: "attacker", bargrea: "attacker",
-  necrovas: "attacker", diazeal: "attacker",
-  ooguro2Ally: "attacker", nagiharaAlly: "attacker", nagihara2Ally: "attacker", mayunonushi2Ally: "attacker",
-  sumikuiAlly: "attacker", sumikui2Ally: "attacker", mergoaAlly: "attacker", mergoa2Ally: "attacker",
-  ginkagami: "attacker", // 防御も高いが、撃つ種で攻撃の技が 3 つ
-  houryuu: "attacker", // 防御も高いが、攻撃がそれ以上に伸びる
-  oomaga: "attacker", // HP と防御も高いが、攻撃の伸びが最大級
-  sunamori: "attacker", // HP も高いが、攻撃の伸びが最大級
-  mukuroryuu: "attacker", // HP も高いが、攻撃がよく伸びて強撃が 3 つ
-  tokimori: "attacker", // 回復も覚えるが、遠距離の技が多い
-  mureari: "attacker", // 能力は低めだが、技は攻撃が中心
-  shidagakure: "attacker", // 足止めもするが、遠距離の技が 2 つ
-  tsuyukurage: "attacker", // 回復も覚えるが、撃つ種で攻撃が伸びる
-  dorome: "attacker", // HP も伸びるが、防御が低い
-  sabotaro: "attacker", // 防御も伸びるが、撃つ種で遠距離の技が 2 つ
-  akenotori: "attacker", // 回復と治療も覚えるが、攻撃と速さがよく伸びる
-  kodamabi: "attacker", // 回復も覚えるが、撃つ種で攻撃が伸びる
-  taruhou: "attacker", // 回復も覚えるが、攻撃の伸びが大きい
-  tetsukiba: "attacker", // 回復も覚えるが、突進して戦う
-  karamenya: "attacker", // 回復も覚えるが、噛みつく技と速さがある
-  tsukiyomaga: "attacker", // 強化と弱体も覚えるが、攻撃がよく伸びる
-  utakata: "attacker", // 治療も覚えるが、撃つ種で遠距離の技が 2 つ
-  zuregami: "attacker", // 回復と弱体も覚えるが、撃つ種で攻撃が伸びる
-  haratsuzumi: "attacker", // 伸びは平均的だが、強い一撃の技が 2 つ
-  tsuzurabake: "attacker", // 伸びは平均的だが、強い一撃の技が 2 つ
-  // サポート: 補助の技が中心の種
-  tsuyuhami: "support", hotarubina: "support", komoridake: "support", suzunari: "support", kasumimori: "support", hanamori: "support",
-  nemuritake: "support", // 回復と弱体を覚え、攻撃は伸びにくい
-  tomoshimushi: "support", // 回復と治療を覚え、攻撃は伸びにくい
-  naoshigani: "support", // 防御も高いが、回復・治療・強化がそろう
-  nejimaru: "support", // 回復と強化を覚え、攻撃は伸びにくい
-  donkoro: "support", // 回復を覚え、攻撃は伸びにくい
-  sakebine: "support", // 眠り・足止め・弱体で味方を助ける
-  yunoko: "support", // HP も高いが、回復と治療がそろう
-  kasanedake: "support", // 回復と強化がそろう
-  hanedane: "support", // 回復を覚え、攻撃は伸びにくい
-  watasuzume: "support", // 回復と強化がそろう
-  odoriginu: "support", // 攻撃も伸びるが、技は強化と弱体が中心
-  orugorin: "support", // 回復と弱体がそろう
-  konpeigoro: "support", // 能力は平均的で、回復と強化がそろう
-  oriduru: "support", // 回復を覚え、攻撃は伸びにくい
-  mitsugomame: "support", // 回復と強化がそろう
-  wakaremochi: "support", // 回復と強化がそろう
-  ayatsuriko: "support", // 攻撃の技がなく、弱体と足止めで戦う
-});
 
 /** 「おすすめ」の札: 文言と、星のドット絵（# が星） */
 export const RECOMMEND_BADGE = Object.freeze({

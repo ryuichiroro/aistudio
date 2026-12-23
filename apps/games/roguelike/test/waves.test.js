@@ -2,7 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { CLASSES, RECOMMENDED_CLASS } from "../src/data/classes.js";
 import { DEX_DESC } from "../src/data/dex.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { NUSHI_SKILLS } from "../src/data/nushi.js";
@@ -32,7 +31,6 @@ function gaps(wave) {
       "攻撃の個性（trick）": m.trick === null || TRICK_SKILLS.some((k) => k.id === m.trick?.id),
       "説明（desc）": m.desc,
       "絵（sprites）": wave.sprites?.[s.id],
-      "クラス（role）": CLASSES.some((c) => c.id === m.role),
     }).filter(([, ok]) => !ok).map(([part]) => `${s.id}: ${part}`);
   });
   return [...out, ...(wave.skills ?? []).filter((k) => !ELEMENTS[k.element]).map((k) => `${k.skill.id}: 技の属性（element）`)];
@@ -43,7 +41,7 @@ test("種族 ID と技 ID は、弾をまたいでも重ならない", () => {
   assert.deepEqual(repeated(SKILLS), [], "重なった技 ID");
 });
 
-test("弾のファイルは、技・習得・属性・説明・絵・クラスが全員分そろっている", () => {
+test("弾のファイルは、技・習得・属性・説明・絵が全員分そろっている", () => {
   for (const { file, exported } of files) for (const wave of exported) assert.deepEqual(gaps(wave), [], `waves/${file} に欠けているもの`);
 });
 
@@ -72,7 +70,7 @@ test("data/waves/ のファイルは、どれも一覧 WAVES に入っている"
 test("一覧の弾は、前の形のファイルの分も全部の表に入る", () => {
   const missing = WAVE_SPECIES.flatMap((s) => Object.entries({
     種族: SPECIES.includes(s), 習得: LEARNSETS[s.id]?.learn.length, ぬしの技: SKILLS.some((k) => k.id === NUSHI_SKILLS[s.id]),
-    属性: SKILL_ELEMENTS[NUSHI_SKILLS[s.id]], 説明: DEX_DESC[s.id], 絵: MONSTER_SPRITES[s.id], クラス: RECOMMENDED_CLASS[s.id],
+    属性: SKILL_ELEMENTS[NUSHI_SKILLS[s.id]], 説明: DEX_DESC[s.id], 絵: MONSTER_SPRITES[s.id],
   }).filter(([, ok]) => !ok).map(([part]) => `${s.id}: ${part}`));
   assert.deepEqual(missing, []);
   for (const m of LEGEND_WAVE.monsters) {

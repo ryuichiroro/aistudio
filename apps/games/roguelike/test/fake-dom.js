@@ -50,7 +50,7 @@ const g = /** @type {any} */ (globalThis);
 const saved = { document: g.document, matchMedia: g.matchMedia, HTMLButtonElement: g.HTMLButtonElement, HTMLElement: g.HTMLElement };
 /** 画面の代わりを置く */
 export function installDom() {
-  g.document = { createElement: (/** @type {string} */ tag) => (tag === "button" ? new ButtonEl() : new El()), createTextNode: (/** @type {string} */ text) => text, activeElement: null };
+  g.document = { createElement: (/** @type {string} */ tag) => (tag === "button" ? new ButtonEl() : new El()), createTextNode: (/** @type {string} */ text) => text, documentElement: Object.assign(new El(), { clientWidth: 1280, clientHeight: 720 }), activeElement: null };
   g.matchMedia = () => ({ matches: true });
   g.HTMLButtonElement = ButtonEl;
   g.HTMLElement = El;

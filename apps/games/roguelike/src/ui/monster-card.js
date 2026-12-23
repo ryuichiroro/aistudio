@@ -15,11 +15,11 @@ const RANK_FONT = MONSTER_CARD.rankFont;
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, spriteScale?: number, action?: HTMLElement, selected?: boolean }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、gearApart は装備をカードの外に出すか（ステータス画面の装備欄。GD 79 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
+ * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, under?: readonly string[], spriteScale?: number, action?: HTMLElement, selected?: boolean }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、under は名前のすぐ下に出す行（おすすめのクラス。GD 232 章）、gearApart は装備をカードの外に出すか（ステータス画面の装備欄。GD 79 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, spriteScale, action, selected = false } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, under = [], spriteScale, action, selected = false } = {}) {
   const m = cardModel(ally, rival);
   const size = compact ? MONSTER_CARD.compact : MONSTER_CARD;
   const small = (/** @type {string} */ normal) => (gearApart ? "var(--text-xs)" : normal);
@@ -46,7 +46,7 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const total = text(CARD_TEXT.ivTotal(m.total.value), {});
   total.append(diffMark(m.total.diff));
   sub.append(text(CARD_TEXT.level(m.level), {}), ...(m.fuse ? [text(FUSE_TEXT.badge(m.fuse), { color: THEME.accent })] : []), total);
-  titles.append(nameRow, ...(badges.childElementCount ? [badges] : []), sub);
+  titles.append(nameRow, ...under.map((u, i) => text(u, { display: "block", fontSize: "0.92em", color: i === 0 ? THEME.accent : THEME.text })), ...(badges.childElementCount ? [badges] : []), sub);
   const portrait = allyPortrait(ally, spriteScale ?? (big ? size.bigScale : size.spriteScale));
   portrait.dataset.titleSprite = "";
   portrait.style.margin = "0 auto"; // 名前が下の行へ回ったときは中央に

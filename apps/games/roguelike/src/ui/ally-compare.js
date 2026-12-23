@@ -10,7 +10,7 @@ import { createMonsterCard } from "./monster-card.js";
  * 迎えたい仲間と入れ替え候補を並べる。幅が足りないときは上下に並ぶ。
  * @param {Ally} fresh @param {readonly Ally[]} allies
  * @param {import("@kit/tooltip").Tooltip} tooltip
- * @param {{ decline: () => void, choose: (id: number) => void, skipLabel?: string, chooseLabel?: string }} actions
+ * @param {{ decline: () => void, choose: (id: number) => void, skipLabel?: string, chooseLabel?: string, under?: readonly string[] }} actions under は迎えたい仲間の名前の下に出す行
  * @returns {HTMLElement}
  */
 export function createAllyCompare(fresh, allies, tooltip, actions) {
@@ -18,7 +18,7 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   const size = MONSTER_CARD.compact;
   Object.assign(cards.style, { display: "flex", gap: "6px", flexWrap: "wrap", fontSize: size.font });
   const decline = createButton(actions.skipLabel ?? CARD_TEXT.giveUp, actions.decline, { sound: "cancel" });
-  const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh,
+  const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh, under: actions.under,
     action: decline });
   main.style.flex = `1 1 ${size.freshMin}px`;
   const list = document.createElement("div");
