@@ -15,11 +15,14 @@
  *   | { type: "dex" }
  *   | { type: "foot" }
  *   | { type: "tactic", id: number | null }
- *   | { type: "allyOrder", id: number, target: number }
+ *   | { type: "order" }
+ *   | { type: "orderPick", id: number }
+ *   | { type: "allyOrder", ids: readonly number[] }
  *   | { type: "slot", index: number }
  *   | { type: "skill", slot: number }
  *   | { type: "close" }} KeyAction
  * attack は向いている方の隣を攻撃、turn は向きだけ変える選択に入る（GD 35.4）。skill は主人公の slot 番目のスキル（向きが要るものは向きの選択に入る）。confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出では閉じない（GD 231 章）。inventory・allies・status（自分のステータス画面）・slot は画面の操作
+ * order は仲間の順番を並べ始める・やめる、orderPick は並べる間にカードを押す、allyOrder は並べたい順の id で並びを決める（GD 248 章）
  */
 
 /** @type {Readonly<Record<string, KeyAction>>} */

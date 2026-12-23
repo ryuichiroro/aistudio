@@ -19,7 +19,7 @@ import { createLogView } from "./log-view.js";
 export const logLines = (room, items, allies) => Math.max(LOG_LINES, Math.floor((room - items - allies) / PANEL.statusLine));
 
 /**
- * @param {{ items: HTMLElement, allies: HTMLElement, pad: HTMLElement }} parts items は持ち物欄、allies は仲間のカード、pad は 8 方向パッド
+ * @param {{ items: HTMLElement, allies: HTMLElement, pad: HTMLElement, onTab: () => void }} parts items は持ち物欄、allies は仲間のカード、pad は 8 方向パッド、onTab はほかのタブを押したとき
  * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean, pad?: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void, fit: (state: GameState) => void }}
  *   fit は、持ち物と仲間の欄を描いたあとに呼び、余った高さをログに回す。latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）。pad は 8 方向パッドを出すか
  */
@@ -54,7 +54,7 @@ export function createPanel(parts) {
   let was = { items: false, allies: false };
   const logView = createLogView(log, latest);
   const buttons = /** @type {const} */ (["items", "allies", "log"]).map((name) => {
-    const b = createButton("", () => { active = name; arrange(); }, { layout: "tab", sound: "cursor" });
+    const b = createButton("", () => { if (name !== active) parts.onTab(); active = name; arrange(); }, { layout: "tab", sound: "cursor" });
     b.dataset.tab = name;
     Object.assign(b.style, { flex: "1 1 0", height: `${PANEL.tabHeight}px`, fontSize: "0.9em", whiteSpace: "nowrap" });
     return { name, b };

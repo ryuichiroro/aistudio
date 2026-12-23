@@ -28,6 +28,7 @@
 - `src/core/ally-danger.js`・`data/ally-danger.js` … 仲間が危ない知らせと、倒れた原因（GD 216 章）。`hurtParty` には原因（blame・blameSkill）を渡す
 - `src/ui/log-view.js`・`data/log-view.js`・`core/unit-name.js` … ログの見せ方と、ログに出す名前（GD 228 章）。`pushLog` の文には monsterName でなく unitName を使う
 - `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは `ui/ally-panel.js` が決める
+- `src/input/order-pick.js`・`ui/ally-order.js`・`ui/departure-party.js` … 仲間の順番を、並べたい順に押して決める（GD 248 章）。冒険中と出発前で共通
 - `src/ui/layout.js`・`data/view.js` の PHONE … 画面の並べ方と、スマホだけの大きさ（GD 246 章）。スマホだけ変える値は、applyLayout が付ける CSS の変数で渡す
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
 - `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く

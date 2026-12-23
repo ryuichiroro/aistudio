@@ -22,6 +22,7 @@ import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { createInputRouter } from "./input/router.js";
+import { createAllyOrder } from "./input/order-pick.js";
 import { createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
@@ -85,10 +86,12 @@ const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
   help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
+const order = createAllyOrder({ state: () => state, view, achieved: achievements.done, windowOpen: () => frontOpen(), commit: (ids) => handleInput({ type: "allyOrder", ids }), redraw, select });
 const screen = createRenderer(root, {
+  order, onTab: () => { if (order.active()) { order.stop(); redraw(); } },
   onHold: () => tip.held(),
   onSelect: select,
-  onBoardClick: (cell, left, top, touch) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top, touch); },
+  onBoardClick: (cell, left, top, touch) => { if (view.cheerFirst) cheer.close(); else clicks.board(cell, left, top, touch); if (order.active()) redraw(); }, // メニューが開いたら、順番選びをやめる
   onAttack(id) {
     screen.menu.close();
     dispatch({ type: "attack", id });
@@ -99,7 +102,7 @@ const screen = createRenderer(root, {
     if (dir === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
     else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
-  onUse: (index, left, top, from) => clicks.item(index, left, top, from),
+  onUse: (index, left, top, from) => { clicks.item(index, left, top, from); if (order.active()) redraw(); },
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },
   onAnswer: (choice) => commands.offerPick.choose(choice),
   onOfferShown: () => commands.offerPick.update(),
@@ -167,7 +170,7 @@ const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.ho
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
 /** 満腹度の案内の窓と、空腹の演出（GD 236 章）。?debug では、見たことを保存しない */
-const windowOpen = () => commands.overlayOpen() || Boolean(view.nushi || view.hungerGuide || view.cheerFirst) || screen.menu.isOpen() || screen.popup.isOpen() || screen.holding();
+const frontOpen = () => commands.overlayOpen() || Boolean(view.nushi || view.hungerGuide || view.cheerFirst) || screen.menu.isOpen() || screen.popup.isOpen(), windowOpen = () => frontOpen() || screen.holding();
 const hungerSeen = tip.window("hunger");
 let hungerShown = false;
 const hungerGuide = createHungerGuide({ state: () => state, view, busy: windowOpen, memory: start.debug ? { seen: () => hungerShown, mark: () => { hungerShown = true; } } : hungerSeen, onOpen: () => { clicks.stop(); } });
@@ -186,7 +189,7 @@ screen.board.querySelector("[data-bar=tip]")?.before(nushiSign.element);
 function closeNushi() { const closed = nushi.close(); if (closed) select("cancel"); return closed; }
 function closeSign() { const open = nushi.closeSign(); if (open && !view.nushiSign) select("cancel"); return open; }
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeHunger, closeCheer: () => cheer.close() });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, order, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeHunger, closeCheer: () => cheer.close() });
 /** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
 function wear(id) {
   if (!achievements.wear(id)) { select("blocked"); return false; }
@@ -206,6 +209,7 @@ function redraw() {
   hungerGuide.update();
   hungerMind.update();
   commands.levelPick.update();
+  order.sync();
   view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
   nushiSign.update(state, view.nushiSign ?? null);
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる

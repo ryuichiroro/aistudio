@@ -20,6 +20,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @property {ReturnType<typeof import("./ending.js").createEnding>} ending
  * @property {ReturnType<typeof import("./title.js").createTitle>} title
  * @property {ReturnType<typeof import("./pause.js").createPause>} pause
+ * @property {import("./order-pick.js").OrderPick} order 仲間の順番選び
  * @property {() => readonly string[]} achieved 達成済みの実績の id
  * @property {(state: GameState) => void} save 途中セーブ
  * @property {(action: import("../core/reduce.js").Action) => void} dispatch
@@ -40,7 +41,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @returns {(input: KeyAction) => void} どの入力も自動移動を止める
  */
 export function createInputRouter(ctx) {
-  const { view, screen, clicks, commands, expeditions, ending, title, pause, dispatch, redraw, select, closeMenus, warp, openGuide } = ctx;
+  const { view, screen, clicks, commands, expeditions, ending, title, pause, order, dispatch, redraw, select, closeMenus, warp, openGuide } = ctx;
   /** 押しっぱなしの判定: 直前の入力とその時刻 */
   let lastInput = { key: "", at: -Infinity };
   return (input) => {
@@ -130,6 +131,12 @@ export function createInputRouter(ctx) {
       return;
     }
     if (state.offer) { commands.offerPick.input(input); return; } // 選ぶまで閉じない（GD 231 章）
+    if (order.active()) { // 仲間の順番を並べる間: 1〜3 キーはカード、閉じるは並べるのをやめるだけ（GD 248 章）
+      if (input.type === "slot") { order.pressAt(input.index); return; }
+      if (input.type === "tactic") { select("blocked"); return; }
+      if (input.type === "close") { order.cancel(); return; }
+      if (input.type === "inventory") order.stop();
+    }
     switch (input.type) {
       case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
       case "map": select("confirm"); closeMenus(); view.mapOpen = true; redraw(); return;
@@ -147,9 +154,11 @@ export function createInputRouter(ctx) {
         else if (view.alliesOpen) select("blocked");
         return;
       case "tactic": commands.cycleTactic(input.id); return;
+      case "order": closeMenus(); order.toggle(); return;
+      case "orderPick": order.press(input.id); return;
       case "allyOrder": {
-        const next = reorderAllies(state, ctx.achieved(), input.id, input.target);
-        if (next === state) { select("blocked"); return; }
+        const next = reorderAllies(state, ctx.achieved(), input.ids);
+        if (next === state) { select("blocked"); redraw(); return; }
         ctx.setState(next);
         ctx.save(next);
         select("confirm");

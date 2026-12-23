@@ -1,7 +1,7 @@
-// スマホの仲間欄（GD 226 章）: 作戦のボタンとカードの押し分け、「順番」の出し方、危険と状態異常の印。
+// スマホの仲間欄（GD 226 章）: 作戦のボタンとカードの押し分け、危険と状態異常の印。「順番」は ally-order.test.js。
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { ALLY_ORDER_ID, ALLY_ORDER_TEXT } from "../src/data/achievements.js";
+import { ALLY_ORDER_ID } from "../src/data/achievements.js";
 import { GUIDE_PAGES, guideText } from "../src/data/guide.js";
 import { PHONE_ALLY } from "../src/data/panel.js";
 import { achievementRows } from "../src/ui/achievements.js";
@@ -12,18 +12,16 @@ import { fromAscii } from "./helpers.js";
 beforeEach(installDom);
 afterEach(removeDom);
 
-/** @param {import("../src/core/ally-order.js").AllyOrderStatus} [order] */
-function setup(order = "locked") {
+function setup() {
   const state = fromAscii(["#######", "#@MUK.#", "#######"]);
   const calls = /** @type {any[]} */ ([]);
-  const party = createPhoneAllies((id) => calls.push(["sheet", id]), (id) => calls.push(["tactic", id]), (id, target) => calls.push(["order", id, target]), /** @type {any} */ ({ attach() {} }));
+  const party = createPhoneAllies((id) => calls.push(["sheet", id]), (id) => calls.push(["tactic", id]), { toggle() {}, press() {} }, /** @type {any} */ ({ attach() {} }));
   const root = /** @type {El} */ (/** @type {unknown} */ (party.element));
-  const update = (/** @type {typeof state} */ s, o = order) => party.update(s, false, o);
+  const update = (/** @type {typeof state} */ s) => party.update(s, false, { status: "locked", picked: null, returned: false });
   update(state);
   return {
     state, calls, root, update,
     card: (/** @type {number} */ id) => /** @type {El} */ (root.all().find((el) => el.dataset.allyId === String(id))),
-    orders: () => root.all().filter((el) => el.dataset.allyOrder !== undefined),
   };
 }
 
@@ -42,30 +40,6 @@ test("カードのほかの所（名前・余白）を押すと、その仲間�
   /** @type {El} */ (el.all().find((c) => c.dataset.name !== undefined)).click();
   el.click();
   assert.deepEqual(calls, [["sheet", state.allies[2].id], ["sheet", state.allies[2].id]]);
-});
-
-test("解放前は「順番」が出ず、解放後は 1 つだけ出て、選んだ 2 体を入れ替える", () => {
-  const before = setup("locked");
-  assert.equal(before.orders().length, 0);
-  assert.ok(!before.root.textContent.includes(ALLY_ORDER_TEXT.button));
-  const { state, calls, root, orders, update } = setup("ready");
-  assert.equal(orders().length, 1);
-  orders()[0].click();
-  const options = root.all().filter((el) => el.dataset.orderFor === "party" && el.dataset.allyOrder === undefined);
-  assert.equal(options.length, 3, "3 体なら 3 通り");
-  options[2].click();
-  assert.deepEqual(calls, [["order", state.allies[1].id, state.allies[2].id]]);
-  update({ ...state, allies: [] });
-  assert.equal(orders().length, 0, "仲間がいなければ出さない");
-});
-
-test("順番を変えられないときは、押すと理由が出る", () => {
-  const { root, orders } = setup("enemy");
-  assert.equal(orders().length, 1);
-  orders()[0].click();
-  const reason = root.all().find((el) => el.attributes.role === "status");
-  assert.equal(reason?.textContent, ALLY_ORDER_TEXT.enemy);
-  assert.equal(reason?.style.display, "flex");
 });
 
 test("危険と状態異常の印は、該当する仲間のカードにだけ出る。倒れた仲間のカードは消える", () => {

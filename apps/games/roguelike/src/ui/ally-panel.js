@@ -11,7 +11,7 @@ import { createPhoneAllies } from "./ally-phone.js";
  */
 export function createAllyPanel(handlers, openAlly, tooltip) {
   const onTactic = (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id });
-  const onOrder = (/** @type {number} */ id, /** @type {number} */ target) => handlers.onInput({ type: "allyOrder", id, target });
+  const onOrder = { toggle: () => handlers.onInput({ type: "order" }), press: (/** @type {number} */ id) => handlers.onInput({ type: "orderPick", id }) };
   const cards = createAllyCards(openAlly, onTactic, onOrder, tooltip);
   const phone = createPhoneAllies(openAlly, onTactic, onOrder, tooltip);
   const element = document.createElement("div");
@@ -21,7 +21,7 @@ export function createAllyPanel(handlers, openAlly, tooltip) {
       const compact = tabs && view.phone;
       const shown = compact ? phone : cards;
       if (shown.element.parentElement !== element) element.replaceChildren(shown.element);
-      const order = allyOrderStatus(handlers.achieved(), state.allies.length, state);
+      const order = { status: allyOrderStatus(handlers.achieved(), state.allies.length, state), ...handlers.order.view() };
       if (compact) phone.update(state, view.alliesOpen, order);
       else cards.update(state, view.alliesOpen, !tabs, order);
     },

@@ -28,7 +28,7 @@ function setup(first = fromAscii(FIELD, { rooms: [{ x: 1, y: 1, w: 8, h: 3 }] })
   });
   const closed = { isOpen: () => false, close() {} };
   const route = createInputRouter(/** @type {any} */ ({
-    state: () => state, view, select() {}, redraw: refresh, closeMenus() {}, clicks: { stop: () => false }, expeditions: closed,
+    state: () => state, view, select() {}, redraw: refresh, closeMenus() {}, clicks: { stop: () => false }, order: { active: () => false }, expeditions: closed,
     screen: { menu: closed, popup: closed, holding: () => false }, pause: { open: () => { done.paused++; } },
     commands: { overlayOpen: () => view.overlay, handleUi: () => { done.back++; view.overlay = false; }, learnInput: (/** @type {any} */ i) => { state = reduce(state, { type: "allyPick", index: i.index }); refresh(); } },
     dispatch: (/** @type {any} */ a) => { state = reduce(state, a); refresh(); }, closeCheer: cheer.close, closeSign: () => false,

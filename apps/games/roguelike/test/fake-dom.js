@@ -27,8 +27,8 @@ export class El {
   addEventListener(type, handler) { (this.handlers[type] ??= []).push(handler); }
   /** @returns {El[]} */
   all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-  /** 使うのは "button" と、順番のボタンだけ @param {string} [selector] */
-  querySelectorAll(selector = "button") { return this.all().filter((el) => el instanceof ButtonEl && (!selector.includes("data-ally-order") || el.dataset.allyOrder !== undefined)); }
+  /** 使うのは "button" と、順番のボタン・並べる間のカードだけ @param {string} [selector] */
+  querySelectorAll(selector = "button") { const card = selector.match(/^\[data-order-card(?:="(.+)")?\]$/); if (card) return this.all().filter((el) => el.dataset.orderCard !== undefined && (!card[1] || el.dataset.orderCard === card[1])); return this.all().filter((el) => el instanceof ButtonEl && (!selector.includes("data-ally-order") || el.dataset.allyOrder !== undefined)); }
   /** @param {string} [selector] */
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
   /** @param {El | null} el @returns {boolean} */

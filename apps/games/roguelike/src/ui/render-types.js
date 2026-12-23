@@ -42,6 +42,8 @@
  * @property {() => void} onRetry 倒れて、最後に触れた道しるべからやり直す（GD 96 章）
  * @property {() => void} onGiveUp やり直さずに終わる
  * @property {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} expeditions クリア記録とストックの操作
+ * @property {import("../input/order-pick.js").OrderPick} order 仲間の順番選び（GD 248 章）
+ * @property {() => void} onTab 情報欄のタブを替えた
  * @property {() => readonly string[]} achieved 達成済みの実績の id
  * @property {() => readonly string[]} perksOff 効果を OFF にした実績の id
  * @property {(id: string) => void} onTogglePerk 実績の効果の ON / OFF を押した（GD 199 章）

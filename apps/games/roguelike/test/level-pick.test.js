@@ -52,7 +52,7 @@ function play(first) {
     redraw();
   };
   const ctx = /** @type {any} */ ({
-    state: () => state, view, dispatch, redraw, select() {}, closeMenus() {}, clicks: { stop: () => false }, expeditions: { isOpen: () => false }, closeCheer: () => false, closeSign: () => false,
+    state: () => state, view, dispatch, redraw, select() {}, closeMenus() {}, clicks: { stop: () => false }, order: { active: () => false }, expeditions: { isOpen: () => false }, closeCheer: () => false, closeSign: () => false,
     screen: { menu: { isOpen: () => false }, popup: { isOpen: () => false } }, guard: createOpenGuard(() => time), autoPickup: () => { settings.itemStep = "auto"; },
   });
   const commands = ctx.commands = createCommands(ctx);

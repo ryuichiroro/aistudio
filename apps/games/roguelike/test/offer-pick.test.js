@@ -44,7 +44,7 @@ function play(first) {
     commands.offerPick.update();
   };
   const ctx = /** @type {any} */ ({
-    state: () => state, view, redraw, select() {}, closeMenus() {}, clicks: { stop: () => false }, expeditions: { isOpen: () => false }, closeCheer: () => false, closeSign: () => false,
+    state: () => state, view, redraw, select() {}, closeMenus() {}, clicks: { stop: () => false }, order: { active: () => false }, expeditions: { isOpen: () => false }, closeCheer: () => false, closeSign: () => false,
     dispatch(/** @type {any} */ a) { const next = reduce(state, a); if (next !== state) { state = next; redraw(); } },
     screen: { holding: () => at.holding, dexBack: () => false, menu: { isOpen: () => false }, popup: { isOpen: () => false } }, pause: { open: () => { at.paused++; } },
     guard: createOpenGuard(() => time), holding: () => at.holding, flashOffer: () => { at.flashes++; }, openGuide(/** @type {number | null} */ page) { view.help = page; redraw(); },
