@@ -48,7 +48,7 @@ test("仲間は見えている敵に近づいて攻撃し、倒せば倒した�
   for (let i = 0; i < 40 && s.monsters.length > 0; i++) {
     s = heal(reduce(s, { type: "wait" }));
     s = { ...s, allies: s.allies.map((a) => ({ ...a, hp: 99 })) }; // 乱数しだいで先に倒れないように
-    if (s.log.some((l) => l.startsWith("モコリの攻撃。モコリに"))) hit = true;
+    if (s.log.some((l) => l.startsWith("仲間のモコリの攻撃。敵のモコリに"))) hit = true;
   }
   assert.ok(hit, "仲間の攻撃のログ");
   assert.equal(s.monsters.length, 0);

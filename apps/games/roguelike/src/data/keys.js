@@ -15,7 +15,7 @@
  *   | { type: "dex" }
  *   | { type: "foot" }
  *   | { type: "tactic", id: number | null }
- *   | { type: "allyOrder", id: number, target?: number }
+ *   | { type: "allyOrder", id: number, target: number }
  *   | { type: "slot", index: number }
  *   | { type: "skill", slot: number }
  *   | { type: "close" }} KeyAction

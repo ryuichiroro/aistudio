@@ -36,11 +36,16 @@ export function fitHeight(element, on) {
   const top = element.scrollTop;
   const set = (/** @type {number} */ zoom) => {
     element.style.setProperty("zoom", String(zoom));
+    element.style.setProperty("--tap", String(Math.min(1, current * zoom))); // 押す所の高さをこれで割ると、縮めても画面の px で足りる
     element.style.setProperty("--vw", `calc(1vw / ${current * zoom})`);
     element.style.setProperty("--dvh", `calc(1dvh / ${current * zoom})`);
   };
   set(1);
-  if (on) set(fitZoom(element.scrollHeight, element.clientHeight, current));
+  if (on) {
+    const zoom = fitZoom(element.scrollHeight, element.clientHeight, current);
+    set(zoom);
+    if (zoom < 1) set(Math.min(zoom, Math.max(zoom * fitZoom(element.scrollHeight, element.clientHeight, current), SHEET_FIT.minScale / current))); // 縮めない押す所のぶん、もう一度合わせる
+  }
   element.scrollTop = top;
 }
 

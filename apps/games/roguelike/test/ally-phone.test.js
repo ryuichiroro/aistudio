@@ -6,52 +6,11 @@ import { GUIDE_PAGES } from "../src/data/guide.js";
 import { PHONE_ALLY } from "../src/data/panel.js";
 import { achievementRows } from "../src/ui/achievements.js";
 import { createPhoneAllies } from "../src/ui/ally-phone.js";
+import { El, installDom, removeDom } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
 
-/** 押したことが親へ伝わる、最小の要素 */
-class El {
-  constructor() {
-    this.style = /** @type {Record<string, any>} */ ({ setProperty() {} });
-    this.dataset = /** @type {Record<string, string>} */ ({});
-    this.attributes = /** @type {Record<string, string>} */ ({});
-    this.children = /** @type {El[]} */ ([]);
-    this.parent = /** @type {El | null} */ (null);
-    this.handlers = /** @type {Record<string, ((e: any) => void)[]>} */ ({});
-    this.own = "";
-  }
-  get textContent() { return this.own + this.children.map((c) => c.textContent).join(""); }
-  set textContent(text) { this.own = text; this.children = []; }
-  /** @param {(El | string)[]} items */
-  append(...items) { for (const item of items) { const el = typeof item === "string" ? Object.assign(new El(), { own: item }) : item; el.parent = this; this.children.push(el); } }
-  /** @param {(El | string)[]} items */
-  replaceChildren(...items) { this.children = []; this.own = ""; this.append(...items); }
-  /** @param {string} name @param {string} value */
-  setAttribute(name, value) { this.attributes[name] = value; }
-  /** @param {string} type @param {(e: any) => void} handler */
-  addEventListener(type, handler) { (this.handlers[type] ??= []).push(handler); }
-  /** @returns {El[]} */
-  all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-  querySelectorAll() { return this.all().filter((el) => el instanceof ButtonEl); } // 使うのは "button" だけ
-  querySelector() { return this.querySelectorAll()[0] ?? null; }
-  contains() { return false; }
-  focus() {}
-  getContext() { return { fillRect() {}, drawImage() {} }; }
-  click() {
-    let stopped = false;
-    const event = { stopPropagation: () => { stopped = true; } };
-    for (let el = /** @type {El | null} */ (this); el && !stopped; el = el.parent) for (const handler of el.handlers.click ?? []) handler(event);
-  }
-}
-class ButtonEl extends El {}
-
-const g = /** @type {any} */ (globalThis);
-const saved = { document: g.document, matchMedia: g.matchMedia, HTMLButtonElement: g.HTMLButtonElement };
-beforeEach(() => {
-  g.document = { createElement: (/** @type {string} */ tag) => (tag === "button" ? new ButtonEl() : new El()), createTextNode: (/** @type {string} */ text) => text, activeElement: null };
-  g.matchMedia = () => ({ matches: true });
-  g.HTMLButtonElement = ButtonEl;
-});
-afterEach(() => { Object.assign(g, saved); });
+beforeEach(installDom);
+afterEach(removeDom);
 
 /** @param {import("../src/core/ally-order.js").AllyOrderStatus} [order] */
 function setup(order = "locked") {

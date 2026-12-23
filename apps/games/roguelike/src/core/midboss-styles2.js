@@ -6,7 +6,7 @@ import { cellsOf, centerOf, covers, distance } from "./body.js";
 import { canDodge, escapable, strikeCells } from "./boss-danger.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep, isWalkable } from "./map.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { canStand } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -52,7 +52,7 @@ function ring(draft, m, near, far) {
  */
 export function drumTurn(draft, rng, m, u) {
   const far = u.range ?? 2;
-  const name = monsterName(m);
+  const name = unitName(draft, m);
   if (m.omen) {
     if (draft.turn < (m.omen.at ?? 0)) return true;
     const { cells, then } = m.omen;
@@ -84,7 +84,7 @@ function resting(m) {
  * @returns {boolean} 番を使ったか
  */
 export function tossTurn(draft, rng, m, u) {
-  const name = monsterName(m);
+  const name = unitName(draft, m);
   if (m.omen) {
     if (draft.turn < (m.omen.at ?? 0)) return true;
     const { cells, then } = m.omen;
@@ -131,7 +131,7 @@ export function maskTurn(draft, m, u) {
   m.mask = m.mask === "anger" ? "smile" : "anger";
   m.charge = (u.interval ?? 1) - 1;
   const text = MIDBOSS_TEXT.mask[m.mask];
-  pushLog(draft, `${monsterName(m)}${text}`);
+  pushLog(draft, `${unitName(draft, m)}${text}`);
   pushEvent(draft, { kind: "hint", text: MIDBOSS_TEXT.maskHint[m.mask] });
 }
 
@@ -145,7 +145,7 @@ export function maskTurn(draft, m, u) {
  * @returns {boolean} 番を使ったか
  */
 export function swapTurn(draft, rng, m, u) {
-  const name = monsterName(m);
+  const name = unitName(draft, m);
   const hero = draft.player;
   if (m.omen) {
     const { cells, then, turn, at = 0 } = m.omen;

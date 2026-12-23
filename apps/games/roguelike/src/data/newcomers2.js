@@ -78,8 +78,11 @@ export const STYLE_TEXT = Object.freeze({
   burst: (name) => `${name}は大爆発した！`,
   /** @param {string} name @param {number} damage */
   caught: (name, damage) => `${name}も爆発に巻き込まれ、${damage} のダメージ！`,
-  /** @param {string} name */
-  stance: (name) => `${name}は針を広げて構えた。隣から打つとはね返される！`,
+  /** @param {string} name @param {number} turns */
+  stance: (name, turns) => `${name}は針を広げて構えた。隣から打つとはね返される。${turns} ターン待つか、離れて攻撃しよう。`,
+  /** 敵のメニュー（GD 228 章） @param {number} left 残りのターン */
+  stanceMenu: (left) => `構え（あと ${left} ターン）: 隣から打つとはね返される。待つか、離れて攻撃しよう。`,
+  stanceAttack: "攻撃（はね返される）",
   /** @param {string} name @param {string} who @param {number} damage */
   counter: (name, who, damage) => `${name}の針がやり返した！ ${who}に ${damage} のダメージ`,
   /** @param {string} name @param {string} who @param {number} damage */

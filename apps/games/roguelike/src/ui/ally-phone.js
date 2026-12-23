@@ -20,7 +20,7 @@ import { allyPortrait } from "./monster-portrait.js";
  * スマホの仲間欄。カードの作戦のボタンのほかの所を押すと onSelect。解放後だけ、「全員」の横に「順番」を 1 つ出す。中身が変わったときだけ作り直す。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
- * @param {(id: number, target?: number) => void} onOrder 2 体を入れ替える
+ * @param {(id: number, target: number) => void} onOrder 2 体を入れ替える
  * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果の説明
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, order: import("../core/ally-order.js").AllyOrderStatus) => void }}
  */
@@ -40,12 +40,12 @@ export function createPhoneAllies(onSelect, onTactic, onOrder, tooltip) {
       const headKey = JSON.stringify([order, allies.map((a) => [a.id, monsterName(a)]), allies[0]?.tactic]);
       if (headKey !== shownHead) {
         shownHead = headKey;
-        const focused = head.contains(document.activeElement) ? focusedAllyOrder() : undefined;
+        const focused = head.contains(document.activeElement) || choices.contains(document.activeElement) ? focusedAllyOrder() : undefined;
         const hint = document.createElement("div");
         Object.assign(hint.style, { flex: "1 1 0", minWidth: P.hintMin, color: THEME.muted });
         hint.textContent = T.hint;
         const all = allies.length > 0 ? [tapButton(TACTIC_TEXT.allButton(TACTIC_NAMES[allies[0].tactic].short), () => onTactic(null))] : [];
-        const party = createPartyOrder(order, allies.map((a) => ({ id: a.id, name: monsterName(a) })), (id, target) => onOrder(id, target));
+        const party = createPartyOrder(order, allies.map((a) => ({ id: a.id, name: monsterName(a) })), onOrder);
         const swap = party && allies.length > 0 ? party : null;
         if (swap) { asTapTarget(swap.button); for (const b of swap.choices.querySelectorAll("button")) Object.assign(asTapTarget(b).style, { flex: "1 1 100%", minWidth: "0", textAlign: "left" }); }
         head.style.display = allies.length > 0 ? "flex" : "none";

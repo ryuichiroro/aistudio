@@ -13,6 +13,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { canStep, isWalkable, tileAt } from "./map.js";
 import { roomDistance, walkDistances } from "./midboss-place.js";
 import { createMonster, enemyHpRate, floorScale, foePower, monsterName, monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { rollIvs } from "./stats.js";
 import { enlarge, isOccupied } from "./units.js";
 
@@ -93,7 +94,7 @@ export function warnLord(draft) {
     if (m.warned || d > LORD.warnDistance) continue;
     m.warned = true;
     const { stars, label } = dangerOf(draft, m);
-    pushLog(draft, LORD_TEXT.warn(monsterName(m), stars));
+    pushLog(draft, LORD_TEXT.warn(unitName(draft, m), stars));
     pushLog(draft, label);
     pushEvent(draft, { kind: "danger", at: centerOf(m), id: m.id, stars });
   }
@@ -124,7 +125,7 @@ export function lordTurn(draft, rng, m, stepToward) {
   if (m.still) {
     m.still = false;
     m.charge = 1;
-    pushLog(draft, LORD_TEXT.line(monsterName(m), info.line));
+    pushLog(draft, LORD_TEXT.line(unitName(draft, m), info.line));
     pushEvent(draft, { kind: "notice", at: centerOf(m), id: m.id });
     pushEvent(draft, { kind: "bossRoom", name: monsterName(m) });
     return true;
@@ -132,7 +133,7 @@ export function lordTurn(draft, rng, m, stepToward) {
   const rage = m.hp <= max * LORD.rage;
   if (rage && !m.enraged) {
     m.enraged = true;
-    pushLog(draft, LORD_TEXT.rage(monsterName(m)));
+    pushLog(draft, LORD_TEXT.rage(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "boost" });
   }
   if (m.omen) {
@@ -142,7 +143,7 @@ export function lordTurn(draft, rng, m, stepToward) {
     const again = info.style === "laser" && !m.diagonal; // 十字のあと、すぐに斜め
     if (info.style === "laser") m.diagonal = again;
     m.charge = again ? 0 : info.interval - (rage ? 1 : 0);
-    pushLog(draft, LORD_TEXT.act(monsterName(m), info.blast));
+    pushLog(draft, LORD_TEXT.act(unitName(draft, m), info.blast));
     strikeCells(draft, rng, m, cells, info.power * (rage ? LORD.ragePower : 1), LORD.allyRate);
     return true;
   }
@@ -150,7 +151,7 @@ export function lordTurn(draft, rng, m, stepToward) {
   if (info.style === "vortex") pullIn(draft, m, party);
   const cells = leaveWayOut(draft, omenCells(draft, rng, m, room, party), info.delay);
   m.omen = { cells, turn: draft.turn + info.delay - 1 };
-  pushLog(draft, LORD_TEXT.act(monsterName(m), info.omen));
+  pushLog(draft, LORD_TEXT.act(unitName(draft, m), info.omen));
   pushEvent(draft, { kind: "omen", cells });
   return true;
 }

@@ -5,7 +5,8 @@ import { allyMayHit } from "./combo.js";
 import { allyPower } from "./effective.js";
 import { styleOf } from "./foe-guard.js";
 import { pushEvent, pushLog } from "./log.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { inLine } from "./skill-ai.js";
 import { strikeWith } from "./skill-strike.js";
 
@@ -33,7 +34,7 @@ export function allyStyleTurn(draft, rng, a) {
   const target = foes.filter((m) => inLine(draft, a, m, skill.range ?? 1, draft.monsters)).sort((p, q) => distance(a, p) - distance(a, q))[0];
   if (!target) return false;
   if (style === "snipe" && a.aim !== draft.turn - 1) { // 1 ターン狙いをつけてから撃つ
-    if (a.aim !== draft.turn) pushLog(draft, STYLE_TEXT.aim(monsterName(a)));
+    if (a.aim !== draft.turn) pushLog(draft, STYLE_TEXT.aim(unitName(draft, a)));
     a.aim = draft.turn;
     return true;
   }
@@ -56,14 +57,14 @@ export function allyStyleTurn(draft, rng, a) {
 function burst(draft, rng, a, near) {
   const { rest, keep, sleep } = ALLY_STYLES.bomb;
   const skill = STYLE_SKILLS.bomb;
-  pushLog(draft, STYLE_TEXT.burst(monsterName(a)));
+  pushLog(draft, STYLE_TEXT.burst(unitName(draft, a)));
   pushEvent(draft, { kind: "skill", at: centerOf(a), unit: a.id, skill: skill.id });
   const hit = new Set(near);
   for (const m of near) if (draft.status === "playing" && draft.monsters.includes(m)) strikeWith(draft, rng, a, m, skill, false, hit);
   a.charge = rest;
   a.hp = Math.max(1, Math.floor(a.hp * keep));
   a.ail.sleep = sleep;
-  pushLog(draft, STYLE_TEXT.rest(monsterName(a)));
+  pushLog(draft, STYLE_TEXT.rest(unitName(draft, a)));
   return true;
 }
 
@@ -78,6 +79,6 @@ function slam(draft, a, target) {
   const v = bearing(a, target);
   if (canStepBody(draft.map, target, { x: target.x + v.x, y: target.y + v.y })) return;
   target.sleep = Math.max(target.sleep, ALLY_STYLES.dash.stun);
-  pushLog(draft, STYLE_TEXT.crash(monsterName(target)));
+  pushLog(draft, STYLE_TEXT.crash(unitName(draft, target)));
   pushEvent(draft, { kind: "crash", at: centerOf(target) });
 }

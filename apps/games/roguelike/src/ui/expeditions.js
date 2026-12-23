@@ -15,7 +15,7 @@ import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { TEXT, THEME } from "../data/view.js";
 import { achievementList } from "./achievements.js";
 import { createAllyCompare, decideButton, overlayButton as button } from "./ally-compare.js";
-import { createAllyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
 import { creditList } from "./credits.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
@@ -34,6 +34,15 @@ import { createTitleList } from "./title-list.js";
 export function departChoice(party, slots, id) {
   const selected = party.some((p) => p.entry.id === id);
   return { label: selected ? T.pickedAlly : T.pickAlly, selected, disabled: !selected && party.length >= slots };
+}
+
+/** 選んだ仲間の一覧と、その横の「順番」（解放前は一覧だけ。GD 228 章） @param {HTMLElement} names @param {ReturnType<typeof createPartyOrder>} order */
+function pickedRow(names, order) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "center" });
+  row.append(names, ...(order ? [order.button, order.choices] : []));
+  if (order) for (const b of [order.button, ...order.choices.querySelectorAll("button")]) Object.assign(b.style, { minHeight: "44px", padding: "0 10px" });
+  return row;
 }
 
 /** @param {HTMLElement[]} cards */
@@ -142,23 +151,16 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         const pressed = document.activeElement?.closest("[data-card]")?.getAttribute("data-card");
         const focusedOrder = selecting ? focusedAllyOrder() : undefined;
         const members = party.map(({ entry }) => ({ id: entry.id, name: monsterName(fromStock(entry)) }));
-        const status = allyOrderStatus(achieved, members.length);
+        const order = selecting && members.length > 0 ? createPartyOrder(allyOrderStatus(achieved, members.length), members, flow.reorderDeparture) : null;
         const cards = data.stock.map((entry) => {
           const choice = departChoice(party, slots, entry.id);
           const action = selecting ? decideButton(choice.label, () => flow.pickDeparture(entry.id), choice) : decideButton(T.seeAlly, () => flow.inspect(entry.id));
-          if (selecting && choice.selected) {
-            const order = createAllyOrder(entry.id, status, members, (target) => flow.reorderDeparture(entry.id, target));
-            const row = document.createElement("div");
-            Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" });
-            row.append(action, order.button, order.choices);
-            return createMonsterCard(fromStock(entry), tooltip, { compact: true, action: row, selected: true });
-          }
-          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action });
+          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action, ...(selecting && choice.selected ? { selected: true } : {}) });
         });
         const leave = () => decideButton(T.departReady, () => flow.depart());
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order), leave()] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [party.length ? leave() : button(T.departAlone, () => flow.depart()), back] : [back]);
         if (selecting) {
           dialog.scrollTop = top;

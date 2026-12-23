@@ -76,7 +76,7 @@ export function createRenderer(root, handlers) {
     const at = pointIn(root, x, y);
     handlers.onUse(index, at.x, at.y);
   });
-  const allyArgs = /** @type {const} */ ([openAlly, (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id }), (/** @type {number} */ id, /** @type {number | undefined} */ target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip]);
+  const allyArgs = /** @type {const} */ ([openAlly, (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id }), (/** @type {number} */ id, /** @type {number} */ target) => handlers.onInput({ type: "allyOrder", id, target }), tooltip]);
   const allyCards = createAllyCards(...allyArgs);
   const phoneAllies = createPhoneAllies(...allyArgs); // スマホのタブの中だけ（GD 226 章）
   const allies = document.createElement("div");

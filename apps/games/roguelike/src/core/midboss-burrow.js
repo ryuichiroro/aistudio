@@ -5,7 +5,7 @@ import { enemyAttack } from "./actions.js";
 import { around, centerOf, distance, sizeOf } from "./body.js";
 import { pushEvent, pushLog } from "./log.js";
 import { isWalkable } from "./map.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { canStand } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -48,7 +48,7 @@ export function burrowTurn(draft, rng, m, u, foes) {
     if (m.charge < (u.up ?? 1)) return false;
     m.charge = 0;
     m.under = u.down ?? 1;
-    pushLog(draft, MIDBOSS_TEXT.dive(monsterName(m)));
+    pushLog(draft, MIDBOSS_TEXT.dive(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
     return true;
   }
@@ -71,7 +71,7 @@ export function burrowTurn(draft, rng, m, u, foes) {
   delete m.under;
   delete m.rise;
   if (at) { m.x = at.x; m.y = at.y; }
-  pushLog(draft, MIDBOSS_TEXT.rise(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.rise(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
   for (const f of foes) if (hit.some((c) => c.x === f.x && c.y === f.y)) powerAttack(draft, rng, m, f, u.power ?? 1);
   return true;

@@ -138,7 +138,7 @@ const isPending = (v) => objOrNull(v.skillOffer) && objOrNull(v.offer)
 const isBelongings = (v) => strings(v.inventory) && optional(v.counts, (c) => Array.isArray(c) && c.every((n) => int(n) && n > 0))
   && objOrNull(v.boost) && optional(v.charm, (c) => typeof c === "boolean")
   && obj(v.retreat) && int(v.retreat.streak) && int(v.retreat.turns)
-  && strings(v.log) && Array.isArray(v.events);
+  && strings(v.log) && optional(v.logged, int) && Array.isArray(v.events);
 
 /** やり直しの地点。中にもう 1 つは持てない @param {Raw} v @returns {boolean} */
 const isCheckpoint = (v) => optional(v.checkpoint, (c) => c === null || (obj(c) && c.checkpoint === undefined && isSavedGame(c)));

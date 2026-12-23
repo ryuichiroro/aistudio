@@ -15,7 +15,8 @@ import { legendHitRate } from "./legend-talents.js";
 import { leech, talentAmount } from "./talents.js";
 import { defFactor, partyDamage, rollEvade, wardsAilments } from "./gear-effects.js";
 import { canStand, isBlocked } from "./units.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
 import { blame, blameSkill } from "./ally-danger.js";
@@ -231,7 +232,7 @@ export function alive(draft, u) {
 
 /** @param {GameState} draft @param {Unit} u @returns {string} */
 export function nameOf(draft, u) {
-  return u === draft.player ? heroName(draft) : monsterName(/** @type {Monster} */ (u));
+  return u === draft.player ? heroName(draft) : unitName(draft, /** @type {Monster} */ (u));
 }
 
 /** @param {GameState} draft @param {Unit} u @returns {import("./log.js").UnitRef} */

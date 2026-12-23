@@ -5,6 +5,7 @@ import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
 import { cellsOf, centerOf, distance } from "./body.js";
 import { monsterName, monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { raisePillars } from "./pillars.js";
@@ -56,7 +57,7 @@ export function gateHit(draft, m, damage) {
   const info = bossInfo(m.species);
   if (!info) return damage;
   if (m.aloft) { pushLog(draft, BOSS_TEXT.aloft); return 0; }
-  if (m.locked) { pushLog(draft, BOSS_TEXT.blocked(monsterName(m))); return 0; }
+  if (m.locked) { pushLog(draft, BOSS_TEXT.blocked(unitName(draft, m))); return 0; }
   damage = realDamage(draft, m, damage);
   const gate = m.gate ?? 0;
   const gates = info.gates ?? BOSS_GATES;
@@ -118,7 +119,7 @@ function reachGate(draft, m, info, gate) {
     blowOut(draft, m);
   }
   m.locked = true;
-  pushLog(draft, BOSS_TEXT.gateLock(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.gateLock(unitName(draft, m)));
   pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.gateBanner });
   if (info.style === "tide") m.omen = undefined; // 大波をやめて満ち潮へ
   if (info.style !== "gale" || !draft.bossRoom) return;
@@ -138,7 +139,7 @@ function reachGate(draft, m, info, gate) {
   if (perch) { m.x = perch.x; m.y = perch.y; } // 部屋の中ほどの天井へ（入口をふさがない）
   m.wind = undefined;
   raisePillars(draft);
-  pushLog(draft, BOSS_TEXT.rise(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.rise(unitName(draft, m)));
 }
 
 /**
@@ -150,7 +151,7 @@ export function blowOut(draft, m) {
   delete m.exposed;
   m.sleep = 0;
   draft.candles = draft.candles.map((c) => ({ ...c, lit: false }));
-  pushLog(draft, BOSS_TEXT.blowOut(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.blowOut(unitName(draft, m)));
   pushEvent(draft, { kind: "blast", cells: draft.candles.map((c) => ({ x: c.x, y: c.y })) });
 }
 
@@ -163,7 +164,7 @@ export function unlockGate(draft, m) {
   if (!m.locked) return;
   delete m.locked;
   m.gate = (m.gate ?? 0) + 1;
-  pushLog(draft, BOSS_TEXT.gateOpen(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.gateOpen(unitName(draft, m)));
   pushEvent(draft, { kind: "phase", at: centerOf(m), name: BOSS_TEXT.openBanner });
 }
 

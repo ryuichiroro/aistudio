@@ -7,7 +7,7 @@ import { canSee, sightLimit } from "./vision.js";
 import { canStep } from "./map.js";
 import { isOccupied } from "./units.js";
 import { aimable } from "./midboss-guard.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { allyPower } from "./effective.js";
 import { pushLog } from "./log.js";
 import { roomDistance, walkDistances } from "./midboss-place.js";
@@ -43,7 +43,7 @@ export function setTactic(state, id, tactic) {
   const draft = copyState(state);
   for (const a of draft.allies) if (id === null || a.id === id) a.tactic = tactic;
   const name = TACTIC_NAMES[tactic].name;
-  pushLog(draft, id === null ? MESSAGES.tacticAll(name) : MESSAGES.tacticSet(monsterName(targets[0]), name));
+  pushLog(draft, id === null ? MESSAGES.tacticAll(name) : MESSAGES.tacticSet(unitName(draft, targets[0]), name));
   return draft;
 }
 

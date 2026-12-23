@@ -43,17 +43,13 @@ export const PARTY_CLEAR_SIZE = 3;
 export const ALLY_ORDER_ID = "partyLeader";
 const ALLY_ORDER_NAME = "隊列の指揮者";
 
-/** 仲間カードの順番変更に使う文言 */
+/** 仲間の順番変更に使う文言 */
 export const ALLY_ORDER_TEXT = Object.freeze({
   button: "順番",
-  lockedButton: "🔒 順番",
-  locked: `実績『${ALLY_ORDER_NAME}』で解放`,
   enemy: "敵が見えている間は順番を変更できない",
   alone: "仲間が2人以上いると順番を変更できる",
   label: "仲間の順番を変更",
-  /** @param {number} position @param {string} name */
-  swapWith: (position, name) => `${position}番の${name}と入れ替える`,
-  /** スマホの、仲間欄に 1 つだけのボタンで選ぶ 2 体（GD 226 章） @param {number} a @param {string} nameA @param {number} b @param {string} nameB */
+  /** 仲間欄に 1 つだけのボタンで選ぶ 2 体（GD 226・228 章） @param {number} a @param {string} nameA @param {number} b @param {string} nameB */
   swapPair: (a, nameA, b, nameB) => `${a}番の${nameA} ⇄ ${b}番の${nameB}`,
 });
 

@@ -8,7 +8,8 @@ import { rollDamage } from "./combat.js";
 import { monsterPower, unitPower } from "./effective.js";
 import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -29,11 +30,21 @@ export function styleOf(u) {
 }
 
 /** @param {GameState} draft @param {Unit} u @returns {string} */
-const nameOf = (draft, u) => ("species" in u ? monsterName(u) : heroName(draft));
+const nameOf = (draft, u) => ("species" in u ? unitName(draft, u) : heroName(draft));
 /** @param {Unit} u @returns {import("./log.js").UnitRef} */
 const refOf = (u) => ("species" in u ? u.id : "player");
 /** 眠り・ひるみで動けないか @param {GameState} draft @param {Monster} m */
 const helpless = (draft, m) => m.sleep > 0 || m.ail.sleep > 0 || m.dormant === true || m.stagger === draft.turn;
+
+/**
+ * 反撃の構えで、隣からの攻撃をはね返すか（眠り・ひるみで動けなければ、構えていてもふつうに当たる）。
+ * @param {GameState} state
+ * @param {Monster} m
+ * @returns {boolean}
+ */
+export function braced(state, m) {
+  return Boolean(m.stance) && !helpless(state, m);
+}
 
 /**
  * 反撃の構えをとっている敵に、隣から打ったとき: 攻撃は届かず、打った者が受けるダメージを返す（ログと演出も出す）。構えていない・動けない・離れた攻撃なら null（ふつうに当たる）。
@@ -45,9 +56,9 @@ const helpless = (draft, m) => m.sleep > 0 || m.ail.sleep > 0 || m.dormant === t
  * @returns {number | null}
  */
 export function stanceBack(draft, rng, m, attacker, def) {
-  if (!m.stance || helpless(draft, m) || distance(m, attacker) > 1) return null;
+  if (!braced(draft, m) || distance(m, attacker) > 1) return null;
   const damage = rollDamage(rng, monsterPower(m).atk * FOE_STYLES.stance.power, def);
-  pushLog(draft, STYLE_TEXT.counter(monsterName(m), nameOf(draft, attacker), damage));
+  pushLog(draft, STYLE_TEXT.counter(unitName(draft, m), nameOf(draft, attacker), damage));
   pushEvent(draft, { kind: "counter", ...contact(m, attacker) });
   pushEvent(draft, { kind: "attack", ...contact(m, attacker), attacker: m.id, target: refOf(attacker), hit: true, damage });
   return damage;
@@ -65,7 +76,7 @@ export function strikeBack(draft, rng, m, target) {
   if (draft.status !== "playing" || !draft.allies.includes(target) || !draft.monsters.includes(m) || !canReach(draft.map, target, m)) return;
   const damage = rollDamage(rng, unitPower(draft, target).atk * ALLY_STYLES.stance.power, monsterPower(m).def);
   target.charge = ALLY_STYLES.stance.rest;
-  pushLog(draft, STYLE_TEXT.counter(monsterName(target), monsterName(m), damage));
+  pushLog(draft, STYLE_TEXT.counter(unitName(draft, target), unitName(draft, m), damage));
   pushEvent(draft, { kind: "counter", ...contact(target, m) });
   pushEvent(draft, { kind: "attack", ...contact(target, m), attacker: target.id, target: m.id, hit: true, damage });
   damageEnemy(draft, rng, m, damage, target);
@@ -91,7 +102,7 @@ export function shareHit(draft, rng, t, damage, by) {
   const g = side.find((u) => u !== t && styleOf(u) === "guard" && !helpless(draft, u) && distance(u, t) === 1
     && (foe || (u.hp > share && u.hp > unitPower(draft, u).hp * FOE_STYLES.guard.minHp)));
   if (!g) return damage;
-  pushLog(draft, STYLE_TEXT.guard(monsterName(g), nameOf(draft, t), share));
+  pushLog(draft, STYLE_TEXT.guard(unitName(draft, g), nameOf(draft, t), share));
   pushEvent(draft, { kind: "guard", from: centerOf(g), to: centerOf(t) });
   pushEvent(draft, { kind: "damage", at: centerOf(g), target: g.id, amount: share });
   if (foe) damageEnemy(draft, rng, g, share, /** @type {Player | Ally} */ (by));

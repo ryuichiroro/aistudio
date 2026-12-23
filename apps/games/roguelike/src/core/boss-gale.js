@@ -5,7 +5,7 @@ import { WIND_DIRS, unlockGate } from "./boss-gate.js";
 import { centerOf } from "./body.js";
 import { pushEvent, pushLog } from "./log.js";
 import { isWalkable } from "./map.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { clearPillars, pillarsOf, raisePillars, shelterCells } from "./pillars.js";
 import { isOccupied } from "./units.js";
 import { roomAt } from "./vision.js";
@@ -104,7 +104,7 @@ function land(draft, m, info) {
   m.wind = undefined;
   m.gust = 0;
   m.sleep = info.stun ?? 0;
-  pushLog(draft, BOSS_TEXT.land(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.land(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
   unlockGate(draft, m);
 }

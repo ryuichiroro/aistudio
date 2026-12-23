@@ -4,6 +4,7 @@ import { skillById } from "../data/skills.js";
 import { allyPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** 倒れた原因。by は打った者の id、name はその名前（毒にはない）、skill は技の id @typedef {{ how: "attack" | "skill" | "omen" | "counter" | "poison", by?: number, name?: string, skill?: string }} DownCause */
@@ -49,7 +50,7 @@ export function watchAllies(draft) {
     if (a.warned && a.hp > max * ALLY_DANGER.clear) delete a.warned;
     if (a.warned || a.hp > max * ALLY_DANGER.ratio) continue;
     a.warned = true;
-    pushLog(draft, ALLY_DANGER_TEXT.log(monsterName(a), a.hp, max));
+    pushLog(draft, ALLY_DANGER_TEXT.log(unitName(draft, a), a.hp, max));
     pushEvent(draft, { kind: "allyDanger", id: a.id });
   }
 }

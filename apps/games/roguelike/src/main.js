@@ -199,7 +199,9 @@ function dispatch(action) {
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
   view.facing = facing;
+  if (tip.stops(state, action, tipsOn())) { select("blocked"); redraw(); return; } // 構えている敵へ初めてぶつかる前に、対処を出す（GD 228 章）
   const next = reduce(state, action);
+  if (next !== state && (action.type === "equip" || action.type === "wear")) tip.equipped(next, tipsOn());
   const choice = actionSelection(state, next, action);
   if (choice) select(choice);
   if (next === state) {

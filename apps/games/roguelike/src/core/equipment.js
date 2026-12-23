@@ -7,7 +7,7 @@ import { tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { addItem, setSlot, takeOne } from "./bag.js";
 import { pushLog } from "./log.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { allyPower, playerPower } from "./effective.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -45,7 +45,7 @@ export function wearerOf(state, who) {
  */
 export function wearerName(state, who) {
   const ally = who === "player" ? null : state.allies.find((a) => a.id === who);
-  return ally ? monsterName(ally) : heroName(state);
+  return ally ? unitName(state, ally) : heroName(state);
 }
 
 /**

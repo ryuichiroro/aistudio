@@ -11,7 +11,8 @@ import { monsterPower, passiveAmount, playerPower } from "./effective.js";
 import { wardsAilments } from "./gear-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { addAilment, isAiling } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -66,7 +67,7 @@ export function synergyRate(draft, unit, m, skill) {
   const bonus = matchBonus(draft, m, skill);
   const when = HERO_SYNERGY[skill.id]?.when;
   if (bonus > 0 && when === "guard") pushLog(draft, SYNERGY_TEXT.guard(skill.name));
-  else if (bonus > 0 && when !== "far") pushLog(draft, SYNERGY_TEXT.ail(monsterName(m), skill.name));
+  else if (bonus > 0 && when !== "far") pushLog(draft, SYNERGY_TEXT.ail(unitName(draft, m), skill.name));
   return stance * (1 + bonus) * (p.flow?.surge ?? 1);
 }
 
@@ -174,12 +175,12 @@ export function bumpFoe(draft, rng, m, skill) {
   pushEvent(draft, { kind: "crash", at: centerOf(m) });
   if (!wardsAilments(m)) {
     addAilment(m, "bind", turns, skill.id);
-    pushLog(draft, SYNERGY_TEXT.bump(monsterName(m)));
+    pushLog(draft, SYNERGY_TEXT.bump(unitName(draft, m)));
   }
   const power = passiveAmount(draft.player, "slam");
   if (power === 0) return;
   const damage = rollDamage(rng, playerPower(draft).atk * power, monsterPower(m).def);
-  pushLog(draft, SYNERGY_TEXT.slam(monsterName(m), damage));
+  pushLog(draft, SYNERGY_TEXT.slam(unitName(draft, m), damage));
   pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage });
   damageEnemy(draft, rng, m, damage, draft.player);
 }

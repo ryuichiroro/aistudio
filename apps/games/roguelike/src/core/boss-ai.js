@@ -2,7 +2,7 @@
 import { MESSAGES } from "../data/messages.js";
 import { BOSS_CHOICES, bossInfo } from "../data/bosses.js";
 import { covers, distance } from "./body.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isWalkable } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { galeTurn } from "./boss-gale.js";
@@ -101,7 +101,7 @@ export function omenTurn(draft, rng, m, info) {
     const cells = m.omen.cells;
     m.omen = undefined;
     m.charge = info.interval ?? 0;
-    pushLog(draft, MESSAGES.bossBlast(monsterName(m)));
+    pushLog(draft, MESSAGES.bossBlast(unitName(draft, m)));
     strikeCells(draft, rng, m, cells, info.power ?? 1, info.allyRate);
     return true;
   }
@@ -115,7 +115,7 @@ export function omenTurn(draft, rng, m, info) {
     if (canDodge(draft, more)) cells = more;
   }
   m.omen = { cells, turn: draft.turn };
-  pushLog(draft, MESSAGES.bossOmen(monsterName(m)));
+  pushLog(draft, MESSAGES.bossOmen(unitName(draft, m)));
   pushEvent(draft, { kind: "omen", cells });
   return !info.swift;
 }

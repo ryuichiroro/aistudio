@@ -3,8 +3,8 @@ import { THEME, TEXT, LAYOUT, LOG_LINES } from "../data/view.js";
 import { PANEL, PANEL_TEXT } from "../data/panel.js";
 import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
 import { INVENTORY_MAX, RECRUIT } from "../data/rules.js";
-import { adventureLogText } from "../data/strings.ja.js";
 import { setKeyText } from "./key-text.js";
+import { createLogView } from "./log-view.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/panel.js").PanelTab} PanelTab */
@@ -34,14 +34,14 @@ export function createPanel(parts) {
   latest.dataset.log = "latest";
   Object.assign(latest.style, {
     padding: "2px 6px", pointerEvents: "none", background: THEME.overlay,
-    whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis",
+    whiteSpace: "nowrap", overflow: "hidden",
   });
 
   let tabs = false;
   /** @type {PanelTab} */
   let active = "items";
   let was = { items: false, allies: false };
-  let shownLog = "";
+  const logView = createLogView(log, latest);
   const buttons = /** @type {const} */ (["items", "allies", "log"]).map((name) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -71,7 +71,7 @@ export function createPanel(parts) {
     }
     log.style.height = tabs ? "auto" : `${LOG_LINES * PANEL.statusLine}px`;
     latest.style.display = tabs && active !== "log" ? "block" : "none";
-    log.scrollTop = log.scrollHeight;
+    logView.toEnd();
   };
   arrange();
 
@@ -90,13 +90,7 @@ export function createPanel(parts) {
       setKeyText(buttons[0].b, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       setKeyText(buttons[1].b, `${TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies)}${state.allies.some((a) => a.warned) ? ALLY_DANGER_TEXT.mark : ""}`);
       buttons[2].b.textContent = PANEL_TEXT.logTitle;
-      const lines = state.log.map(adventureLogText);
-      const text = lines.join("\n");
-      if (text === shownLog) return;
-      shownLog = text;
-      log.textContent = text;
-      log.scrollTop = log.scrollHeight;
-      latest.textContent = lines.slice(-PANEL.overlayLines).join("\n");
+      logView.update(state);
     },
   };
 }

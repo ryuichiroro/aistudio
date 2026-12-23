@@ -10,7 +10,8 @@ import { canStep, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { damageEnemy } from "./actions.js";
 import { realDamage } from "./boss-gate.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { partyView, roamRooms } from "./vision.js";
 import { isBlocked } from "./units.js";
 import { allyGainExp, expForNext, gainExp } from "./progress.js";
@@ -84,7 +85,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
     case "exp": {
       const ally = draft.allies.find((a) => a.id === target);
       if (ally) {
-        pushLog(draft, MESSAGES.studiedAlly(item.name, monsterName(ally), expOf(item, ally.level)));
+        pushLog(draft, MESSAGES.studiedAlly(item.name, unitName(draft, ally), expOf(item, ally.level)));
         allyGainExp(draft, rng, ally, expOf(item, ally.level));
         break;
       }
@@ -106,7 +107,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
       target.ail.bind = Math.max(target.ail.bind, turnsOn(item, target));
       pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "bind" });
-      pushLog(draft, MESSAGES.snared(monsterName(target)));
+      pushLog(draft, MESSAGES.snared(unitName(draft, target)));
       break;
     }
     case "lull": {
@@ -114,7 +115,7 @@ export function applyExtraEffect(draft, rng, item, dir, target = "player") {
       if (!target) { pushLog(draft, MESSAGES.thrownMiss(item.name)); break; }
       addAilment(target, "sleep", turnsOn(item, target), item.id);
       pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "sleep" });
-      pushLog(draft, MESSAGES.skillAil(monsterName(target), MESSAGES.ailText.sleep));
+      pushLog(draft, MESSAGES.skillAil(unitName(draft, target), MESSAGES.ailText.sleep));
       break;
     }
     case "charm":
@@ -224,7 +225,7 @@ function launch(draft, item, dir, all = false) {
  */
 export function itemDamage(draft, rng, target, amount) {
   const dealt = realDamage(draft, target, amount);
-  pushLog(draft, MESSAGES.itemHit(monsterName(target), dealt));
+  pushLog(draft, MESSAGES.itemHit(unitName(draft, target), dealt));
   pushEvent(draft, { kind: "damage", at: centerOf(target), target: target.id, amount: dealt });
   damageEnemy(draft, rng, target, amount, draft.player);
 }

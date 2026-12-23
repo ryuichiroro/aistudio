@@ -10,7 +10,7 @@ import { MESSAGES } from "../data/messages.js";
 import { distance } from "./body.js";
 import { canSee } from "./vision.js";
 import { pushLog } from "./log.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { allyPower } from "./effective.js";
 import { formationTaunt } from "./formation-talents.js";
 
@@ -114,7 +114,7 @@ export function nextAllyPick(draft, rng) {
     const options = skillCandidates(own, ally, draft.classLocked);
     if (options.length < CLASS_RULES.choices) { owePicks(draft, ally, ally.level, ally.picks); delete ally.picks; continue; }
     draft.allyPick = { who: ally.id, kind: "skill", options };
-    pushLog(draft, CLASS_TEXT.skillAsk(monsterName(ally)));
+    pushLog(draft, CLASS_TEXT.skillAsk(unitName(draft, ally)));
     break;
   }
   if (!rng) draft.rngState = own.getState();
@@ -140,15 +140,15 @@ export function answerAllyPick(draft, index) {
     const delta = ally.hp - (pick.initialHp ?? ally.hp);
     ally.hp = full ? max : Math.min(max, Math.max(1, Math.floor(max * (pick.rate ?? 1)) + delta));
     if (ally.owedPicks) { ally.picks = (ally.picks ?? 0) + ally.owedPicks; delete ally.owedPicks; }
-    pushLog(draft, CLASS_TEXT.classChosen(monsterName(ally), role.name));
+    pushLog(draft, CLASS_TEXT.classChosen(unitName(draft, ally), role.name));
   } else {
     const id = index === null ? undefined : pick.options[index];
     if (index !== null && !id) return;
     ally.picks = Math.max(0, (ally.picks ?? 1) - 1);
     if (ally.picks === 0) delete ally.picks;
-    if (!id) pushLog(draft, CLASS_TEXT.skillSkipped(monsterName(ally)));
-    else if (ally.skills.length < SKILL_RULES.max) { ally.skills.push({ id, cd: 0 }); pushLog(draft, MESSAGES.learned(monsterName(ally), skillById(id).name)); }
-    else { draft.skillOffer = { who: ally.id, skill: id }; pushLog(draft, MESSAGES.learnFull(monsterName(ally), skillById(id).name)); }
+    if (!id) pushLog(draft, CLASS_TEXT.skillSkipped(unitName(draft, ally)));
+    else if (ally.skills.length < SKILL_RULES.max) { ally.skills.push({ id, cd: 0 }); pushLog(draft, MESSAGES.learned(unitName(draft, ally), skillById(id).name)); }
+    else { draft.skillOffer = { who: ally.id, skill: id }; pushLog(draft, MESSAGES.learnFull(unitName(draft, ally), skillById(id).name)); }
   }
   draft.allyPick = null;
   nextAllyPick(draft);

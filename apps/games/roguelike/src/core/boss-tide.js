@@ -6,7 +6,7 @@ import { escapable, strikeCells, walkSteps } from "./boss-danger.js";
 import { unlockGate } from "./boss-gate.js";
 import { pushEvent, pushLog } from "./log.js";
 import { tileAt } from "./map.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -43,7 +43,7 @@ export function tideTurn(draft, rng, m, info) {
     const { cells } = m.omen;
     m.omen = undefined;
     m.charge = info.interval ?? 0;
-    pushLog(draft, BOSS_TEXT.wave(monsterName(m)));
+    pushLog(draft, BOSS_TEXT.wave(unitName(draft, m)));
     strikeCells(draft, rng, m, cells, info.power ?? 1, info.allyRate);
     return true;
   }
@@ -55,7 +55,7 @@ export function tideTurn(draft, rng, m, info) {
   const lead = info.lead ?? 1;
   if (cells.length === 0 || !escapable(draft, cells, lead)) return false;
   m.omen = { cells, turn: draft.turn, at: draft.turn + lead };
-  pushLog(draft, BOSS_TEXT.waveOmen(monsterName(m), lead));
+  pushLog(draft, BOSS_TEXT.waveOmen(unitName(draft, m), lead));
   pushEvent(draft, { kind: "omen", cells });
   return false;
 }
@@ -101,7 +101,7 @@ function ebb(draft, m, info) {
   delete m.held;
   m.charge = info.interval ?? 0;
   m.sleep = info.stun ?? 0;
-  pushLog(draft, BOSS_TEXT.ebb(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.ebb(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
   unlockGate(draft, m);
 }
