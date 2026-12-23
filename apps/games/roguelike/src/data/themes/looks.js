@@ -41,6 +41,14 @@ export const THEME_LOOKS = Object.freeze({
     Object.freeze({ name: "灰の谷", hue: 180, sat: 0.4, light: 0.9 }),
     Object.freeze({ name: "苔骨の谷", hue: 60, sat: 1.4, light: 1.0 }),
   ]),
+  gemVault: Object.freeze([
+    Object.freeze({ name: "紅玉の宝石庫", hue: 130, sat: 1.1, light: 1.0, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m"]) }),
+    Object.freeze({ name: "翠玉の宝石庫", hue: -75, sat: 1.1, light: 0.95, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m"]) }),
+  ]),
+  palmShore: Object.freeze([
+    Object.freeze({ name: "夕焼けの浜辺", hue: -18, sat: 1.35, light: 0.95, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m", "h", "k", "e", "f"]) }),
+    Object.freeze({ name: "月夜の浜辺", hue: 175, sat: 0.9, light: 0.8, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m", "h", "k", "e", "f"]) }),
+  ]),
   oldCastle: Object.freeze([
     Object.freeze({ name: "紅月の回廊", hue: -40, sat: 1.3, light: 0.95 }),
     Object.freeze({ name: "苔むす回廊", hue: -100, sat: 0.9, light: 1.0 }),

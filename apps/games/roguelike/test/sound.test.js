@@ -22,8 +22,8 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 14・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
-  assert.equal(Object.keys(NORMAL_SONGS).length, 14);
+test("曲は通常 18・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+  assert.equal(Object.keys(NORMAL_SONGS).length, 18);
   assert.equal(Object.keys(BOSS_SONGS).length, 15);
   for (const song of [TITLE_SONG, FINAL_BATTLE_SONG, ...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
@@ -39,9 +39,9 @@ test("決戦曲の25小節目から、タイトル曲の主題を一節そのま
   assert.deepEqual(battle.slice(24, 28), title.slice(0, 4));
 });
 
-test("景色ごとに通常曲が決まり（4 景色は 2 曲を階ごとに交互）、どの曲もどこかの景色で使う", () => {
+test("景色ごとに通常曲が決まり（6 景色は 2 曲を階ごとに交互）、どの曲もどこかの景色で使う", () => {
   const songs = THEMES.flatMap((t) => [t.song, ...(t.songs ?? [])]);
-  assert.equal(THEMES.filter((t) => t.songs?.length).length, 4);
+  assert.equal(THEMES.filter((t) => t.songs?.length).length, 6);
   const moss = themeById("mossCave");
   assert.deepEqual([1, 2].map((f) => floorSong(moss, f)), ["spring", "grove"], "階ごとに交互");
   for (const name of songs) assert.ok(NORMAL_SONGS[name], name);

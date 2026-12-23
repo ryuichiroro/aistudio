@@ -10,7 +10,7 @@ const species = (s) => Object.freeze({ ...s, base: Object.freeze({ ...s.base }),
 export const SUPPORT_SPECIES = Object.freeze([
   species({
     id: "hotarubina", name: "ホタルビナ", lineage: "bird", base: { hp: 11, atk: 3, def: 3, spd: 6, luk: 5 }, growth: { hp: 2.6, atk: 0.8, def: 0.7, spd: 0.6, luk: 0.6 },
-    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 3 }, themes: ["mossCave", "rootHollow", "sunkenRuins"],
+    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 3 }, themes: ["mossCave", "rootHollow", "sunkenRuins", "palmShore"],
   }),
   species({
     id: "tsuyuhami", name: "ツユハミ", lineage: "insect", base: { hp: 10, atk: 3, def: 4, spd: 5, luk: 4 }, growth: { hp: 2.5, atk: 0.8, def: 0.8, spd: 0.5, luk: 0.5 },

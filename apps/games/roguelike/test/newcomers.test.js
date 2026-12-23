@@ -33,7 +33,7 @@ test("どの景色・階でも、その景色の敵が 9 種以上いる", () =>
     const n = speciesForFloor(f, t.id).filter((id) => speciesById(id).themes).length;
     assert.ok(n >= 9, `${t.id} ${f}F: ${n}`);
   }
-  assert.equal(THEMES.length, 10);
+  assert.equal(THEMES.length, 12);
 });
 
 test("もう出た種族は出にくいが、出なくはならない", () => {

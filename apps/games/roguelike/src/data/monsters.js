@@ -81,21 +81,21 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 6, atk: 3, def: 2, spd: 6, luk: 3 }),
     growth: Object.freeze({ hp: 1.8, atk: 0.8, def: 0.5, spd: 0.6, luk: 0.4 }),
     recruitRate: 0.30, exp: 2, floors: Object.freeze({ min: 1, max: 3 }),
-    themes: Object.freeze(["sunkenRuins"]), trait: "pack",
+    themes: Object.freeze(["sunkenRuins", "palmShore"]), trait: "pack",
   }),
   Object.freeze({
     id: "kaimoguri", name: "カイモグリ", lineage: "water",
     base: Object.freeze({ hp: 14, atk: 4, def: 7, spd: 2, luk: 3 }),
     growth: Object.freeze({ hp: 3.0, atk: 0.9, def: 1.5, spd: 0.2, luk: 0.4 }),
     recruitRate: 0.18, exp: 3, floors: Object.freeze({ min: 1, max: 3 }),
-    themes: Object.freeze(["sunkenRuins", "sandTemple"]), trait: "sleeper",
+    themes: Object.freeze(["sunkenRuins", "sandTemple", "palmShore"]), trait: "sleeper",
   }),
   Object.freeze({
     id: "kirabane", name: "キラバネ", lineage: "insect",
     base: Object.freeze({ hp: 9, atk: 6, def: 2, spd: 6, luk: 6 }),
     growth: Object.freeze({ hp: 2.2, atk: 1.3, def: 0.5, spd: 0.6, luk: 0.6 }),
     recruitRate: 0.15, exp: 4, floors: Object.freeze({ min: 2, max: 4 }),
-    themes: Object.freeze(["crystalMine", "mushroomGrotto"]), trait: "shooter",
+    themes: Object.freeze(["crystalMine", "mushroomGrotto", "gemVault"]), trait: "shooter",
   }),
   Object.freeze({
     id: "yakeiwa", name: "ヤケイワ", lineage: "stone",
@@ -179,7 +179,7 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 12, atk: 3, def: 8, spd: 2, luk: 1 }),
     growth: Object.freeze({ hp: 2.6, atk: 0.7, def: 1.6, spd: 0.2, luk: 0.2 }),
     recruitRate: 0.2, exp: 3, floors: Object.freeze({ min: 1, max: 2 }),
-    themes: Object.freeze(["rootHollow"]),
+    themes: Object.freeze(["rootHollow", "gemVault"]),
   }),
   Object.freeze({
     id: "shidagakure", name: "シダガクレ", lineage: "plant",
@@ -193,7 +193,7 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 12, atk: 5, def: 3, spd: 3, luk: 3 }),
     growth: Object.freeze({ hp: 2.5, atk: 1.1, def: 0.6, spd: 0.3, luk: 0.4 }),
     recruitRate: 0.15, exp: 4, floors: Object.freeze({ min: 2, max: 3 }),
-    themes: Object.freeze(["mushroomGrotto"]), trait: "shooter",
+    themes: Object.freeze(["mushroomGrotto", "palmShore"]), trait: "shooter",
   }),
   Object.freeze({
     id: "sunamori", name: "スナモリ", lineage: "stone",

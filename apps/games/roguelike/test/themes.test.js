@@ -11,10 +11,10 @@ import { ambientParticles, mapColors, themeTileLayers } from "../src/ui/scenery.
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-test("景色のデータ: 10 種、ボス専用は 1 種、絵はパレットに合い、床・壁は 2〜3 種、見たことがある版も同じ記号", () => {
-  assert.equal(THEMES.length, 10);
+test("景色のデータ: 12 種、ボス専用は 1 種、絵はパレットに合い、床・壁は 2〜3 種、見たことがある版も同じ記号", () => {
+  assert.equal(THEMES.length, 12);
   assert.equal(THEMES.filter((t) => t.boss).length, 1);
-  assert.equal(new Set(THEMES.map((t) => t.name)).size, 10);
+  assert.equal(new Set(THEMES.map((t) => t.name)).size, 12);
   for (const t of THEMES) {
     assert.deepEqual(Object.keys(t.palettes.seen).sort(), Object.keys(t.palettes.lit).sort(), t.id);
     assert.ok(t.floor.length >= 2 && t.floor.length <= 3 && t.wall.length >= 2 && t.wall.length <= 3, t.id);

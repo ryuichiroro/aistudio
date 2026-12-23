@@ -18,6 +18,7 @@ const TITLES = {
   corridor: "石の回廊", spring: "地下の泉", draft: "風の抜け道", ruins: "眠る遺跡", crystal: "水晶のきらめき",
   ember: "灼ける裂け目", grove: "木漏れ日の小径", tide: "満ち引きの間", glimmer: "きらめく鉱脈",
   rootbeat: "根の鼓動", lantern: "茸のともしび", mirage: "砂の蜃気楼", marrow: "骨鳴り", frost: "霜の子守歌",
+  jewelbox: "宝石箱の階段", goldvein: "黄金の鉱脈", palmshade: "ヤシの木かげ", coralwave: "珊瑚のさざ波",
   ironLord: "鉄の主", deepPulse: "最下層の鼓動", galeSong: "吹きすさぶ羽", wingSong: "羽ばたく主",
   sootDance: "煤の舞", abyssTide: "満ちる潮", nushiAlarm: "大物の影", nushiDuel: "牙の間合い", gatekeeper: "門番の足音", darkMeal: "口の中の闇",
 };
