@@ -36,6 +36,17 @@ export function phrases(text) {
   }).join("");
 }
 
+/**
+ * 2 行までに分けて全部出すのに要る幅（em）。半角は 0.65 文字と数える。
+ * @param {string} text @returns {number}
+ */
+export function twoLineWidth(text) {
+  const widths = phrases(text).split(BREAK).map((word) => [...word].reduce((sum, c) => sum + (c === JOIN ? 0 : c.charCodeAt(0) < 128 ? 0.65 : 1), 0));
+  const all = widths.reduce((sum, w) => sum + w, 0);
+  let first = 0;
+  return widths.reduce((best, w) => { first += w; return Math.min(best, Math.max(first, all - first)); }, all);
+}
+
 /** 要素に、語の途中で折り返さない文を入れる @template {HTMLElement} T @param {T} el @param {string} text @returns {T} */
 export function setPhrases(el, text) {
   el.textContent = phrases(text);

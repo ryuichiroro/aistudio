@@ -1,4 +1,6 @@
 // 冒険中の勧誘とクリア後のストックで使う比較・入れ替え部品。
+import { monsterName } from "../core/monster.js";
+import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createButton } from "./button.js";
 import { withoutBuff } from "./card-model.js";
@@ -23,9 +25,12 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   main.style.flex = `1 1 ${size.freshMin}px`;
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "1fr", gap: "5px", flex: `2 1 ${size.listMin}px`, minWidth: "0" });
-  list.append(...allies.map((ally) => createMonsterCard(withoutBuff(ally), tooltip, {
-    rival: fresh, compact: true, action: createButton(actions.chooseLabel ?? CARD_TEXT.pick, () => actions.choose(ally.id), { kind: "decide" }),
-  })));
+  list.append(...allies.map((ally) => {
+    const label = actions.chooseLabel ?? CARD_TEXT.pick;
+    const action = createButton(label, () => actions.choose(ally.id), { kind: "decide" });
+    action.setAttribute("aria-label", EXPEDITION_TEXT.cardAction(label, monsterName(ally)));
+    return createMonsterCard(withoutBuff(ally), tooltip, { rival: fresh, compact: true, action });
+  }));
   cards.append(main, list);
   return cards;
 }

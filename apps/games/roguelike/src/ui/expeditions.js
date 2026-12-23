@@ -21,8 +21,9 @@ import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./all
 import { creditList } from "./credits.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickRows } from "./learn.js";
-import { createMonsterCard } from "./monster-card.js";
+import { cardGrid, createMonsterCard } from "./monster-card.js";
 import { recordList } from "./records.js";
+import { createStatChanges } from "./stat-changes.js";
 import { createTitleList } from "./title-list.js";
 
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
@@ -38,6 +39,9 @@ export function departChoice(party, slots, id) {
   return { label: selected ? T.pickedAlly : T.pickAlly, selected, disabled: !selected && party.length >= slots };
 }
 
+/** 窓の幅（px） */
+const PANEL_WIDTH = 840;
+
 /** 選んだ仲間の一覧と、その横の「順番」（解放前は一覧だけ。GD 228 章） @param {HTMLElement} names @param {ReturnType<typeof createPartyOrder>} order */
 function pickedRow(names, order) {
   const row = document.createElement("div");
@@ -47,13 +51,19 @@ function pickedRow(names, order) {
   return row;
 }
 
-/** @param {HTMLElement[]} cards */
-function grid(cards) {
-  const box = document.createElement("div");
-  Object.assign(box.style, { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${MONSTER_CARD.gridMin}em), 1fr))`, gap: "8px" });
-  box.append(...cards);
-  return box;
+/** カードのボタン。読み上げでは仲間の名前も伝える @param {string} label @param {import("../core/monster.js").Ally} ally @param {() => void} onClick @param {Parameters<typeof createButton>[2]} [options] */
+function cardButton(label, ally, onClick, options) {
+  const button = createButton(label, onClick, options);
+  button.setAttribute("aria-label", T.cardAction(label, monsterName(ally)));
+  return button;
 }
+
+/** 個体値の更新で変わる能力（前と、実際に保存する値） @param {import("../core/stats.js").Stats} before @param {import("../core/stats.js").Stats} after */
+const updateNotes = (before, after) => [
+  line(T.updateTitle, THEME.muted),
+  createStatChanges(STAT_KEYS.filter((k) => after[k] !== before[k]).map((k) => ({ label: CARD_TEXT.statLabels[k], before: before[k], after: after[k] }))),
+  line(T.updateNote, THEME.accent),
+];
 
 /**
  * タイトルやクリア画面に重ねる記録・ストック・実績・ダンジョン選びの画面を作る。
@@ -70,7 +80,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
   const dialog = document.createElement("section");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
-  Object.assign(dialog.style, { boxSizing: "border-box", width: "min(calc(94 * var(--vw, 1vw)), 840px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
+  Object.assign(dialog.style, { boxSizing: "border-box", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
     padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
@@ -120,6 +130,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       pick = null;
       settle = null;
       if (!panel) return;
+      dialog.style.width = `min(calc(94 * var(--vw, 1vw)), ${PANEL_WIDTH}px)`;
       const stockTitle = T.stockCount(data.stock.length, EXPEDITIONS.stockLimit);
       const closeButton = () => {
         const b = createButton(TEXT.sheetClose, flow.close, { sound: "cancel" });
@@ -159,13 +170,14 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         const order = selecting && members.length > 0 ? createPartyOrder(allyOrderStatus(achieved, members.length), members, flow.reorderDeparture) : null;
         const cards = data.stock.map((entry) => {
           const choice = departChoice(party, slots, entry.id);
-          const action = selecting ? createButton(choice.label, () => flow.pickDeparture(entry.id), { kind: "decide", pressed: choice.selected, disabled: choice.disabled }) : createButton(T.seeAlly, () => flow.inspect(entry.id));
-          return createMonsterCard(fromStock(entry), tooltip, { compact: true, action, ...(selecting && choice.selected ? { selected: true } : {}) });
+          const ally = fromStock(entry);
+          const action = selecting ? cardButton(choice.label, ally, () => flow.pickDeparture(entry.id), { kind: "decide", pressed: choice.selected, disabled: choice.disabled }) : cardButton(T.seeAlly, ally, () => flow.inspect(entry.id));
+          return createMonsterCard(ally, tooltip, { compact: true, aligned: true, action, ...(selecting && choice.selected ? { selected: true } : {}) });
         });
         const leave = (/** @type {import("./button.js").ButtonKind} */ kind) => createButton(T.departReady, () => flow.depart(), { kind }); // 上と下の 2 つ。金の塗りは上だけ
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order), leave("decide")] : []), cards.length ? grid(cards) : line(T.noStock, THEME.muted)],
+          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order), leave("decide")] : []), cards.length ? cardGrid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [party.length ? leave("normal") : createButton(T.departAlone, () => flow.depart()), back] : [back]);
         if (selecting) {
           dialog.scrollTop = top;
@@ -176,12 +188,15 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         const cards = withBossMate(state).allies.map((ally) => {
           const registration = stockRegistration(data.stock, ally);
           const stored = registration.kind === "update" ? data.stock.find((entry) => entry.id === registration.id) : undefined;
-          const gains = registration.kind === "update" && stored ? STAT_KEYS.filter((k) => registration.ivs[k] > stored.ivs[k]).map((k) => T.ivGain(CARD_TEXT.statLabels[k], stored.ivs[k], registration.ivs[k])) : [];
-          const choose = createButton(T.registrationAction[registration.kind], () => flow.pickRegistration(ally.id), { kind: "decide", disabled: !("ivs" in registration) });
-          return createMonsterCard(ally, tooltip, { compact: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : gains.length ? [T.updateNote(gains.join("・"))] : [] });
+          const choose = cardButton(T.registrationAction[registration.kind], ally, () => flow.pickRegistration(ally.id), { kind: "decide", disabled: !("ivs" in registration) });
+          return createMonsterCard(ally, tooltip, { compact: true, aligned: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : registration.kind === "update" && stored ? updateNotes(stored.ivs, registration.ivs) : [] });
         });
         const skip = createButton(T.skipRegister, flow.skipRegistration, { sound: "cancel" });
-        show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), grid(cards)], [skip]);
+        const { font, cardWidth, minWidth } = MONSTER_CARD.register;
+        dialog.style.width = `min(calc(94 * var(--vw, 1vw)), ${Math.max(minWidth, cards.length * cardWidth)}px)`;
+        const list = cardGrid(cards);
+        Object.assign(list.style, { fontSize: font, margin: "0 auto" });
+        show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), list], [skip]);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
         if (!ally) { show(T.register, [], [back]); return; }

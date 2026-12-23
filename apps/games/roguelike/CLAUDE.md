@@ -40,6 +40,7 @@
 - `src/input/level-pick.js`・`ui/level-choice.js` … レベルアップの窓（能力の変化・選択・能力ポイントを 1 枚で。GD 35.1・227 章）。選ぶものがないときの札は `ui/ally-growth.js`
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
+- `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト

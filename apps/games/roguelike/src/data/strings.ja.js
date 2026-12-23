@@ -30,6 +30,7 @@ export const TITLE_TEXT = Object.freeze({
 
 const returned = "連れて帰った仲間";
 const register = "仲間を連れて帰る";
+const take = "この子を連れて帰る";
 
 /** 仲間の持ち帰り・出発・クリア記録の文言。 @param {number} ivGain 個体値更新1回の上限 */
 export function expeditionText(ivGain) {
@@ -39,14 +40,14 @@ export function expeditionText(ivGain) {
     openRecords: "記録",
     openStock: "仲間",
     register,
-    registrationAction: { available: register, unknownIvs: register, alreadyStocked: "すでに連れて帰った仲間です", update: `${returned}の個体値を更新する` },
+    registrationAction: { available: take, unknownIvs: take, alreadyStocked: "すでに連れて帰った仲間です", update: "個体値を更新する" },
     registerTitle: "連れて帰る仲間を1体選ぶ",
     /** @param {number} level */
     registerHint: (level) => `連れて帰った仲間は、次の冒険に加入時の個体値とLv${level}の状態で連れて行けます。`,
-    /** @param {string} gains */
-    updateNote: (gains) => `連れて帰ったあとに残る個体値: ${gains}（1 回の更新で各能力 +${ivGain} まで）`,
-    /** @param {string} label @param {number} before @param {number} after */
-    ivGain: (label, before, after) => `${label} ${before} → ${after}`,
+    /** カードのボタンの読み上げ（どの仲間のボタンか） @param {string} label @param {string} name */
+    cardAction: (label, name) => `${label}（${name}）`,
+    updateTitle: `残る個体値（1 回で各能力 +${ivGain} まで）`,
+    updateNote: "前に連れて帰った同じ仲間が強くなります",
     registerUnknownIvs: "仲間になった時点の個体値の記録がないため、今回は連れて帰れません。",
     skipRegister: "連れて帰らずに戻る",
     replaceYes: "入れ替える",

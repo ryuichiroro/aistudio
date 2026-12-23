@@ -14,7 +14,7 @@ test("仲間の画面や遊び方・実績・ログの表示文言に旧称が�
     "ネホリを、ストックに残す仲間の候補に加えた。",
   ];
   const text = [
-    T, T.stockCount(2, 10), T.registerHint(1), T.updateNote("HP 4 → 5"), T.replace("ネホリ", "ハリコロ"), T.departHint(2),
+    T, T.stockCount(2, 10), T.registerHint(1), T.cardAction("ステータスを見る", "ネホリ"), T.replace("ネホリ", "ハリコロ"), T.departHint(2),
     GUIDE_PAGES, BOSS_RECRUIT_TEXT, BOSS_RECRUIT_TEXT.accept("ネホリ"),
     ACHIEVEMENTS.map(({ condition: _condition, ...achievement }) => achievement),
     ACHIEVEMENT_TEXT.departSlots(2), ACHIEVEMENT_TEXT.stockLevel(3), CHANGELOG,

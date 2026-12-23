@@ -2,6 +2,9 @@
 import { COLOR, FONT, RADIUS } from "@kit/styles";
 
 /** @typedef {{ left: number, top: number, width: number, height: number }} Rect */
+/** 札の幅の上限 */
+const MAX_WIDTH = "min(260px, calc(100vw - 16px))";
+
 /** @typedef {{ text: string, rect: Rect }} AreaTip 出す中身と、位置決めの基準（画面座標） */
 
 /**
@@ -40,6 +43,31 @@ export function placeBeside(anchor, tip, viewport, gap = 6) {
 }
 
 /**
+ * 入れ物（カードなど）の幅の中で、出す位置を決める。基準の上、入らなければ下、それも入れ物に入らなければ基準の右か左。どれも入れ物に入らないときは placeTooltip の高さにして、左右だけ入れ物に収める。
+ * @param {Rect} anchor 基準の位置（画面座標）
+ * @param {{ width: number, height: number }} tip ツールチップの大きさ（幅は入れ物の幅まで）
+ * @param {{ width: number, height: number }} viewport 画面の大きさ
+ * @param {Rect} host 入れ物の位置（画面座標）
+ * @param {number} [gap=6] 基準・画面の端とのすき間（px）
+ * @returns {{ left: number, top: number }}
+ */
+export function placeWithin(anchor, tip, viewport, host, gap = 6) {
+  const right = host.left + host.width;
+  const top = Math.max(host.top, gap);
+  const bottom = Math.min(host.top + host.height, viewport.height - gap);
+  const left = clamp(anchor.left + anchor.width / 2 - tip.width / 2, Math.max(host.left, gap), Math.min(right, viewport.width - gap) - tip.width);
+  const above = anchor.top - gap - tip.height;
+  const below = anchor.top + anchor.height + gap;
+  if (above >= top) return { left, top: above };
+  if (below + tip.height <= bottom) return { left, top: below };
+  const after = anchor.left + anchor.width + gap;
+  const before = anchor.left - gap - tip.width;
+  const side = after + tip.width <= right ? after : before >= host.left ? before : null;
+  if (side !== null && tip.height <= bottom - top) return { left: side, top: clamp(anchor.top, top, bottom - tip.height) };
+  return { left, top: placeTooltip(anchor, tip, viewport, gap).top };
+}
+
+/**
  * @param {number} v
  * @param {number} min
  * @param {number} max min より小さければ min を優先
@@ -52,6 +80,7 @@ function clamp(v, min, max) {
 /**
  * @typedef {object} AttachOptions
  * @property {HTMLElement} [beside] 渡すと、上下ではなくその要素の横に出す（縦に並んだ一覧で、ほかの項目を隠さない）
+ * @property {HTMLElement} [within] 渡すと、その要素の幅の中に出す（横に並んだカードで、隣のカードを隠さない）。beside とは一緒に使わない
  * @property {boolean} [press] 押したとき（click）と、キーボードで選んだときにも出す（説明を見るだけの行向け）。指で出したものは、もう一度押すと消える。選択が移ると消える
  * @property {boolean} [keepWords] 空白と、content に入れた幅のない空白（U+200B）だけで折り返す（1 語が幅より長いときを除く）
  */
@@ -79,14 +108,17 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   element.setAttribute("role", "tooltip");
   Object.assign(element.style, {
     position: "fixed", left: "0", top: "0", display: "none", pointerEvents: "none", zIndex: "1000",
-    maxWidth: "min(260px, calc(100vw - 16px))", padding: "6px 8px", boxSizing: "border-box", whiteSpace: "pre-line",
+    maxWidth: MAX_WIDTH, padding: "6px 8px", boxSizing: "border-box", whiteSpace: "pre-line",
     background: COLOR.surface, color: COLOR.text, border: `1px solid ${COLOR.border}`, borderRadius: `${RADIUS.small}px`,
     fontFamily: FONT.mono, fontSize: "0.9em", lineHeight: "1.4",
   });
   doc.body.append(element);
 
-  /** @param {Rect} anchor @param {string} text @param {typeof placeTooltip} [placer] @param {boolean} [keepWords] */
-  const show = (anchor, text, placer = placeTooltip, keepWords = false) => {
+  /** @param {Rect} anchor @param {string} text @param {typeof placeTooltip} [placer] @param {boolean} [keepWords] @param {HTMLElement} [within] */
+  const show = (anchor, text, placer = placeTooltip, keepWords = false, within) => {
+    const host = within?.getBoundingClientRect();
+    const zoom = Number(element.style.getPropertyValue("zoom")) || 1; // 利用者が element を拡大していれば、left・top もその分大きくなる
+    element.style.maxWidth = host ? `min(260px, ${host.width / zoom}px)` : MAX_WIDTH;
     element.style.wordBreak = keepWords ? "keep-all" : "";
     element.style.overflowWrap = keepWords ? "break-word" : "";
     follow = null;
@@ -95,8 +127,8 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
     element.style.display = "block";
     const tip = element.getBoundingClientRect();
     const view = doc.documentElement;
-    const p = placer(anchor, tip, { width: view.clientWidth, height: view.clientHeight }, gap);
-    const zoom = Number(element.style.getPropertyValue("zoom")) || 1; // 利用者が element を拡大していれば、left・top もその分大きくなる
+    const size = { width: view.clientWidth, height: view.clientHeight };
+    const p = host ? placeWithin(anchor, tip, size, host, gap) : placer(anchor, tip, size, gap);
     element.style.left = `${p.left / zoom}px`;
     element.style.top = `${p.top / zoom}px`;
     element.style.visibility = "visible";
@@ -119,8 +151,9 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
    * @param {(clientX: number, clientY: number) => AreaTip | null} at 押した場所の中身
    * @param {typeof placeTooltip} [placer] 位置の決め方
    * @param {boolean} [keepWords]
+   * @param {HTMLElement} [within]
    */
-  const holdToShow = (target, at, placer = placeTooltip, keepWords = false) => {
+  const holdToShow = (target, at, placer = placeTooltip, keepWords = false, within) => {
     Object.assign(target.style, { userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
@@ -137,7 +170,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const tip = at(start.x, start.y);
         if (!tip) return;
         swallowClick = true;
-        show(tip.rect, tip.text, placer, keepWords);
+        show(tip.rect, tip.text, placer, keepWords, within);
         pinned = target;
       }, longPressMs);
     });
@@ -158,7 +191,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   return {
     element,
     hide,
-    attach(target, content, { beside, press = false, keepWords = false } = {}) {
+    attach(target, content, { beside, within, press = false, keepWords = false } = {}) {
       const placer = beside ? placeBeside : placeTooltip;
       const anchor = () => {
         const { left, top, width, height } = target.getBoundingClientRect();
@@ -166,10 +199,10 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const host = beside.getBoundingClientRect();
         return { left: host.left, top, width: host.width, height };
       };
-      const open = () => show(anchor(), content(), placer, keepWords);
+      const open = () => show(anchor(), content(), placer, keepWords, within);
       target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") open(); });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
-      holdToShow(target, () => ({ text: content(), rect: anchor() }), placer, keepWords);
+      holdToShow(target, () => ({ text: content(), rect: anchor() }), placer, keepWords, within);
       if (!press) return;
       target.addEventListener("click", () => {
         const again = closed === target;

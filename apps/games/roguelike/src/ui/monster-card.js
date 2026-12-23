@@ -1,16 +1,19 @@
 // モンスターのカード（GD 38 章）: 絵・名前・ランク・個体値・能力値・スキル・装備。中身は ui/card-model.js が作る。描画のみ。
-import { STAR, TEXT_SIZE } from "../data/design.js";
+import { STAR } from "../data/design.js";
 import { IV_STARS, THEME } from "../data/view.js";
 import { BADGE_COLORS, CARD_TEXT, DIFF_MARKS, MONSTER_CARD, RANK_COLORS } from "../data/monster-card.js";
 import { FUSE_TEXT } from "../data/fuse.js";
 import { cardModel } from "./card-model.js";
 import { numText } from "./num-text.js";
 import { allyPortrait } from "./monster-portrait.js";
+import { KEEP_WORDS, phrases, twoLineWidth } from "./phrase.js";
 
 /** @typedef {import("../core/monster.js").Ally} Ally */
 
 /** ランクの印の文字の大きさ（em） */
 const RANK_FONT = MONSTER_CARD.rankFont;
+/** そろえて並べるカードの段の数: 名前・表・スキル・装備・足す行・ボタン */
+const ROWS = 6;
 /** 表の数字 */
 const NUMBER = Object.freeze({ textAlign: "right", color: THEME.strong, fontWeight: "bold" });
 
@@ -18,11 +21,11 @@ const NUMBER = Object.freeze({ textAlign: "right", color: THEME.strong, fontWeig
  * カードを作る。
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
- * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, under?: readonly string[], spriteScale?: number, action?: HTMLElement, selected?: boolean }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、under は名前のすぐ下に出す行（おすすめのクラス。GD 232 章）、gearApart はスキルと装備をカードの外に出すか（ステータス画面。GD 79・235 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
+ * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: (string | HTMLElement)[], gearApart?: boolean, under?: readonly string[], spriteScale?: number, action?: HTMLElement, selected?: boolean, aligned?: boolean }} [options]
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes はボタンのすぐ上に足す行、under は名前のすぐ下に出す行（おすすめのクラス。GD 232 章）、gearApart はスキルと装備をカードの外に出すか（ステータス画面。GD 79・235 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（aligned と big ではいちばん下に、カードの幅いっぱいで置く。GD 237 章。入れ替え画面だけは名前の段の右で、狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）、aligned は grid（cardGrid）の中に置くか（同じ段のカードと、名前・表・スキル・装備・ボタンの始まる高さがそろう）
  * @returns {HTMLElement}
  */
-export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, under = [], spriteScale, action, selected = false } = {}) {
+export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, under = [], spriteScale, action, selected = false, aligned = false } = {}) {
   const m = cardModel(ally, rival);
   const size = compact ? MONSTER_CARD.compact : MONSTER_CARD;
   const small = (/** @type {string} */ normal) => (gearApart ? "var(--text-xs)" : normal);
@@ -30,15 +33,18 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
     display: "flex", flexDirection: "column", gap: compact ? "3px" : "6px", padding: compact ? "5px 8px" : "8px 10px", boxSizing: "border-box", minWidth: "0",
     border: heading ? `2px solid ${THEME.accent}` : `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, background: heading ? THEME.background : "transparent",
   });
+  if (aligned) {
+    Object.assign(el.style, { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridRow: `span ${ROWS}`, gridTemplateRows: "auto auto auto auto 1fr auto" });
+    el.style.gridTemplateRows = "subgrid"; // 使えないブラウザでは、上の指定のまま（段はそろわないが、中身は同じ）
+  }
   el.dataset.card = String(ally.id);
   if (selected) Object.assign(el.style, { borderColor: THEME.accent, boxShadow: `0 0 0 1px ${THEME.accent}, 0 0 12px ${THEME.accent}` });
   if (heading) el.append(text(heading, { color: THEME.accent, fontWeight: "bold" }));
 
-  const head = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" });
-  const lead = box({ display: "flex", flexWrap: big ? "wrap" : "nowrap", alignItems: "flex-start", gap: "6px 10px", flex: `1 1 ${size.leadMin}em`, minWidth: "0" });
+  const head = box({ display: "flex", flexWrap: big ? "wrap" : "nowrap", alignItems: "flex-start", alignContent: "start", gap: "6px 10px", minWidth: "0" });
   const titles = box({ flex: `1 1 ${size.titleMin}em`, minWidth: "0", containerType: "inline-size" }); // 名前の大きさを、この欄の幅から決める
-  const nameRow = box({ display: "flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" });
-  const name = text(m.name, { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", fontSize: nameSize(m.name, m.rank, big, gearApart ? TEXT_SIZE.xs : undefined), fontWeight: "bold", color: m.badges.includes("peak") ? BADGE_COLORS.peak : THEME.strong });
+  const nameRow = box({ display: "flex", alignItems: "flex-start", gap: "8px", whiteSpace: "nowrap" });
+  const name = text(phrases(m.name), { minWidth: "0", whiteSpace: "normal", lineHeight: "1.25", paddingTop: "0.2em", ...KEEP_WORDS, fontSize: nameSize(m.name, m.rank, big), fontWeight: "bold", color: m.badges.includes("peak") ? BADGE_COLORS.peak : THEME.strong });
   name.dataset.cardName = "";
   nameRow.append(name, rankMark(m.rank, big));
   const badges = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 6px", fontSize: small("0.8em"), whiteSpace: "nowrap" });
@@ -53,34 +59,58 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const portrait = allyPortrait(ally, spriteScale ?? (big ? size.bigScale : size.spriteScale));
   portrait.dataset.titleSprite = "";
   portrait.style.margin = "0 auto"; // 名前が下の行へ回ったときは中央に
-  lead.append(portrait, titles);
-  head.append(lead);
+  head.append(portrait, titles);
 
-  const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px" }); // 横に広いカードだけ、表の右にスキルと装備が並ぶ
   const tables = box({ display: "flex", flexWrap: "wrap", gap: "6px 1em", flex: `1 1 ${size.tablesMin}em`, minWidth: "0", fontSize: small("0.85em") });
   tables.append(ivTable(m.stats, !!rival), statTable(m.stats, !!rival));
-  body.append(tables);
-  if (!gearApart) {
-    const info = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
-    info.append(skillList(m.skills, tooltip), equipmentList(m.equipment));
-    body.append(info);
+  const info = gearApart ? [] : [skillList(m.skills, tooltip, el), equipmentList(m.equipment)];
+  const below = aligned || big;
+  const foot = notes.map((n) => (typeof n === "string" ? text(n, { fontSize: "0.92em" }) : n));
+  if (action && below) Object.assign(action.style, { width: "100%", marginTop: "auto", whiteSpace: "nowrap" });
+  if (aligned) {
+    for (const part of info) part.style.fontSize = "0.92em";
+    const extra = box({ display: "flex", flexDirection: "column", gap: "3px", alignSelf: "end" });
+    extra.append(...foot);
+    el.append(head, tables, ...info, extra, ...(action ? [action] : []));
+    return el;
   }
-  el.append(head, body);
-  for (const n of notes) el.append(text(n, { fontSize: "0.92em" }));
-  if (action && big) { action.style.marginTop = "auto"; el.append(action); }
-  else if (action) { action.style.marginLeft = "auto"; head.append(action); }
+  const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px" }); // 横に広いカードだけ、表の右にスキルと装備が並ぶ
+  body.append(tables);
+  if (info.length > 0) {
+    const column = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
+    column.append(...info);
+    info[1].style.marginTop = "4px";
+    body.append(column);
+  }
+  if (action && !below) {
+    const top = box({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px" });
+    head.style.flex = `1 1 ${size.leadMin}em`;
+    action.style.marginLeft = "auto";
+    top.append(head, action);
+    el.append(top, body, ...foot);
+  } else el.append(head, body, ...foot, ...(action ? [action] : []));
   return el;
 }
 
 /**
- * 名前の文字の大きさ: 折り返さず、欄の幅からランクの印を引いた残りに収まるまで小さくする（下限まで縮めても入らなければ省略）。
- * @param {string} name @param {string} rank @param {boolean} big @param {number} [least] 文字の大きさの下限（px） @returns {string}
+ * カードを並べる入れ物。入る数だけ横に並べ、aligned のカードなら、同じ段で中身とボタンの高さがそろう。1 枚の幅は gridMax まで。
+ * @param {HTMLElement[]} cards @returns {HTMLElement}
  */
-function nameSize(name, rank, big, least = MONSTER_CARD.name.minPx) {
-  const { min, normal, bigger, markPad } = MONSTER_CARD.name;
-  const width = [...name].reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 0.65 : 1), 0); // 文字の幅（em）
+export function cardGrid(cards) {
+  const el = box({ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${MONSTER_CARD.gridMin}em), 1fr))`, gap: "8px", maxWidth: `${cards.length * MONSTER_CARD.gridMax}em` });
+  el.append(...cards);
+  return el;
+}
+
+/**
+ * 名前の文字の大きさ: 欄の幅からランクの印を引いた残りに、2 行までで全部収まるまで小さくする（GD 237 章）。
+ * @param {string} name @param {string} rank @param {boolean} big @returns {string}
+ */
+function nameSize(name, rank, big) {
+  const { min, minPx, normal, bigger, markPad } = MONSTER_CARD.name;
+  const width = twoLineWidth(name);
   const mark = rank.length * (big ? RANK_FONT.big : RANK_FONT.normal) * 0.75;
-  return `clamp(max(${min}em, ${least}px), calc((100cqi - ${mark}em - ${markPad}px) / ${width}), ${big ? bigger : normal}em)`;
+  return `clamp(max(${min}em, calc(${minPx} * var(--px, 1px))), calc((100cqi - ${mark}em - ${markPad}px) / ${width}), ${big ? bigger : normal}em)`;
 }
 
 /** @param {string} label @param {string} color @returns {HTMLElement} 枠つきの小さな印 */
@@ -141,37 +171,37 @@ function statTable(rows, compared) {
  * スキルの名前を並べる。乗せる・長押しで説明。
  * @param {{ name: string, tip: string }[]} skills
  * @param {import("@kit/tooltip").Tooltip} tooltip
+ * @param {HTMLElement} card 説明を出す幅（隣のカードを隠さない）
  * @returns {HTMLElement}
  */
-function skillList(skills, tooltip) {
-  const row = box({ display: "flex", flexWrap: "wrap", gap: "3px 6px" });
+function skillList(skills, tooltip, card) {
+  const row = box({ display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "start", gap: "3px 6px" });
   for (const s of skills) {
     const chip = text(s.name, { padding: "1px 6px", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: "help", touchAction: "manipulation" });
     chip.dataset.skillName = s.name;
-    tooltip.attach(chip, () => s.tip);
+    tooltip.attach(chip, () => phrases(s.tip), { within: card, keepWords: true });
     row.append(chip);
   }
   if (skills.length === 0) row.append(text(CARD_TEXT.none, {}));
-  return labeled(CARD_TEXT.skills, row);
+  return labeled("skills", CARD_TEXT.skills, row);
 }
 
-/** @param {string[]} equipment @returns {HTMLElement} */
+/** 装備の一覧。「最大 HP +30」のような 1 つの効果の途中では折り返さない @param {string[]} equipment @returns {HTMLElement} */
 function equipmentList(equipment) {
   const list = box({});
   list.append(...(equipment.length > 0 ? equipment : [CARD_TEXT.none]).map((line) => {
-    const row = text("", { display: "block" });
+    const row = text("", { display: "block", ...KEEP_WORDS });
     const at = line.indexOf("（"); // 効果は緑
-    row.append(text(at < 0 ? line : line.slice(0, at), {}), ...(at < 0 ? [] : [text(line.slice(at), { color: THEME.success })]));
+    row.append(text(at < 0 ? line : `${line.slice(0, at)}\u200b`, {}), ...(at < 0 ? [] : [text(line.slice(at).replace(/ (?=HP|[+−])/g, "\u00a0"), { color: THEME.success })]));
     return row;
   }));
-  const el = labeled(CARD_TEXT.equipment, list);
-  el.style.marginTop = "4px";
-  return el;
+  return labeled("equipment", CARD_TEXT.equipment, list);
 }
 
-/** @param {string} label @param {HTMLElement} content @returns {HTMLElement} 左に見出し、右に中身 */
-function labeled(label, content) {
+/** @param {string} part @param {string} label @param {HTMLElement} content @returns {HTMLElement} 左に見出し、右に中身 */
+function labeled(part, label, content) {
   const el = box({ display: "flex", gap: "8px" });
+  el.dataset.cardPart = part;
   Object.assign(content.style, { flex: "1", minWidth: "0" });
   el.append(text(label, { color: THEME.muted, flex: "none", width: "3em" }), content);
   return el;
