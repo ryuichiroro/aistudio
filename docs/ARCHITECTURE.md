@@ -3,14 +3,14 @@
 ## 構成
 ```
 /
-├─ package.json          workspaces: ["packages/*", "apps/*/*"], engines.node >=22, devDependencies: typescript のみ
+├─ package.json          workspaces: ["packages/*", "apps/*/*"], engines.node >=22, devDependencies: typescript, esbuild（公開時だけ使う。版は固定）
 ├─ tsconfig.json         allowJs, checkJs, noEmit, strict, module/moduleResolution: nodenext, lib: dom + es2023。対象は packages/*/src と apps/*/*/src
 ├─ .gitattributes        * text=auto eol=lf（画像・音声は binary）
 ├─ .editorconfig / .gitignore
 ├─ favicon.svg           全アプリ共通のアイコン（1 つだけ置き、各 index.html から相対パスで参照）
 ├─ apps/games/roguelike/ 最初のプロジェクト
 ├─ packages/<名前>/      @kit/<名前>（必要になったフェーズで作る）
-├─ scripts/              dev-server.js, sync.js, test.js, check.js, lib/workspace.js（アプリ/パッケージ列挙の共通処理）
+├─ scripts/              dev-server.js, sync.js, test.js, check.js, pages.js（公開用の _site）, lib/workspace.js（アプリ/パッケージ列挙の共通処理）, lib/site-bundle.js（公開用にまとめる処理）
 └─ docs/                 役割は下の「文書の役割」
 ```
 
@@ -38,12 +38,14 @@
 - **Node（テスト・型検査）:** npm workspaces が `node_modules/@kit/*` をリンクし、`import '@kit/rng'` で解決
 - **ブラウザ:** 各アプリの index.html の import map で `@kit/*` → `packages/*/src/index.js` を解決
 - **sync.js:** アプリの package.json の `@kit/*` 依存を推移的にたどり、index.html からの**相対パス**で import map を書き込む。相対パスなので dev-server でも GitHub Pages でも同じ HTML が動く
-- **dev-server.js:** node:http でリポジトリルートを配信（MIME 対応）。`/` から roguelike へのリンク
+- **dev-server.js:** node:http でリポジトリルートを配信（MIME 対応）。`/` から roguelike へのリンク。`--site` を付けると `_site` を `/aistudio/` の下で配信（`npm run site`）
 - **test.js / check.js:** node:test の run() と tsc を包み、成功時 1 行・失敗時は失敗箇所だけを出す。test は名前で対象を絞れる
 - **依存の向き:** apps → packages のみ。アプリ間、packages → apps は禁止（当面はレビューで守る）
 
 ## 公開（P5）
-- GitHub Actions でリポジトリから node_modules・test・docs 等を除いたファイルを GitHub Pages にアップロード
+- GitHub Actions が test → check → `scripts/pages.js` の順に動かし、できた `_site` を GitHub Pages にアップロード。どれかが失敗したら公開しない
+- 開発時はビルドなし。公開時だけ、アプリの `src/main.js` から始まる部品（@kit/* も）を esbuild で `game.js` 1 つにまとめて縮める。まとめる前の src と packages は載せず、ソースマップを別ファイルで載せる
+- `_site` の index.html だけ、読み込み先を `game.js` に替え、import map を外し、JavaScript と CSS に中身から作った印 `?v=…` を付ける。書き換える所が見つからなければエラーで止まる
 - 階層はそのまま。ルート index.html から roguelike へリンク、アプリは `/apps/games/roguelike/`
 
 ## 保存の互換（SAVE1）
@@ -314,3 +316,5 @@
 - 2026-12-23 roguelike: START3B ぬし専用モンスターの名前は、出す場所ごとでなく monsterName で伏せる — 仲間が先に見つけたときのログ・ツールチップ・メニューからも漏れないようにするため（GD 225 章）
 - 2026-12-23 roguelike: PARTY1 スマホの仲間のカードは、PC のカードに分岐を足さず別の部品（ui/ally-phone.js）にする — 中身も並びも違い、PC の見た目を変えないことを保ちやすいため（GD 226 章）
 - 2026-12-23 roguelike: START4A レベルアップの窓は、core の選択（levelChoice）の順番を変えず、表示用の levelUp を選択の窓に渡して 1 枚にする — 途中セーブと選んだ結果を変えずにまとめるため。選ぶもののないレベルアップは出来事から札を作る（GD 227 章）
+- 2026-12-23 workspace: LOAD1 で START1 の「まとめるビルドは入れず」を変え、公開時だけ esbuild で 1 つにまとめる — 起動で約 470 個を読むと GitHub Pages のアクセス制限（429）に当たりやすく、1 つ欠けても始まらないため。開発はビルドなしのまま。失敗から戻る表示（START1）は残す。
+- 2026-12-23 workspace: LOAD1 の `game.js` の名前は変えず、`?v=` の印で新しいファイルを取らせる — 名前に印を入れると、古い index.html が残っている人に 404 を出すため。`import.meta` を使う部品はまとめると場所がずれるので、公開時にエラーで止める。
