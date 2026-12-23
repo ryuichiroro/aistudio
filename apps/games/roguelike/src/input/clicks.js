@@ -64,6 +64,7 @@ export function createClicks(ctx) {
     const dir = ctx.canAct() ? walkStep(prev, walk) : null;
     if (!dir) { if (ctx.canAct()) say(stuck(prev, walk)); stop(); return; }
     ctx.dispatch({ type: "move", dir });
+    if (!walk) return; // 途中で窓が出て、止められた（GD 236 章）
     const next = ctx.state();
     const why = next === prev ? "blocked" : walkStop(prev, next, walk);
     if (why) {

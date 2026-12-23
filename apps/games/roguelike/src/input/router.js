@@ -30,6 +30,7 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @property {() => boolean} closeCheer 見えている達成のバナーを 1 つ閉じる。閉じたら true
  * @property {() => boolean} closeNushi ぬしの知らせを閉じる
  * @property {() => boolean} closeSign ぬしの気配の札を閉じる。出ていなければ false
+ * @property {(open: boolean) => void} closeHunger 満腹度の案内の窓を閉じる（open は続けて持ち物を開くか）
  * @property {(page: number | null) => void} openGuide 遊び方の章を開く（null は閉じる）
  */
 
@@ -74,6 +75,7 @@ export function createInputRouter(ctx) {
       return;
     }
     if (view.nushi) { if (input.type === "confirm" || input.type === "close") ctx.closeNushi(); return; } // ぬしの知らせ: 閉じるまでほかの入力は受けない（GD 225 章）
+    if (view.hungerGuide) { if (input.type === "confirm" || input.type === "close") ctx.closeHunger(input.type === "confirm"); return; } // 満腹度の案内（GD 236 章）
     if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
     if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
     if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }

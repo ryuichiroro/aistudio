@@ -55,6 +55,11 @@ test("公開用ビルドの、どのファイルの読み込み先も実在す�
   assert.ok(checked >= 2, `調べたフォント ${checked}`);
 });
 
+test("満腹度の指定（?satiety=）は開発時だけで、公開版には入らない", () => {
+  assert.match(readFileSync(new URL("../src/start.js", import.meta.url), "utf8"), /params\.get\("satiety"\)/);
+  assert.doesNotMatch(readFileSync(join(app, BUNDLE_NAME), "utf8"), /get\(["'`]satiety["'`]\)/);
+});
+
 test("まとめた JavaScript に、解決できていない import が残っていない", () => {
   const code = readFileSync(join(app, BUNDLE_NAME), "utf8");
   assert.doesNotMatch(code, /(?:\bfrom|\bimport)\s*\(?\s*["'`](?:@kit\/|\.{1,2}\/)/);

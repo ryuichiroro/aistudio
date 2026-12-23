@@ -22,6 +22,7 @@ import { createStatusBar } from "./status-bar.js";
 import { createNameEntry } from "./name-entry.js";
 import { createBossBar } from "./foe-hp.js";
 import { createBoard } from "./board.js";
+import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
@@ -70,6 +71,7 @@ export function createRenderer(root, handlers) {
   /** @param {number} id */
   const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => redrawBoard());
+  const mind = createMindView(board.element); // 空腹の演出（GD 236 章）
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
   const tooltip = createTooltip();
@@ -180,7 +182,8 @@ export function createRenderer(root, handlers) {
   const redrawBoard = () => {
     if (!last) return;
     const now = performance.now();
-    const frame = fx.frame(now);
+    const frame = { ...fx.frame(now), mind: mind.frame(now, menu.isOpen() || popup.isOpen()) };
+    if (frame.mind?.kind === "shiver") frame.recoil[String(frame.mind.id)] = { x: frame.mind.x, y: 0 };
     board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook, quality);
     banner.style.display = frame.banner ? "block" : "none";
     if (frame.banner) {
@@ -194,7 +197,7 @@ export function createRenderer(root, handlers) {
   const tick = () => {
     const now = performance.now();
     const idleFrame = Math.floor(now / Math.min(IDLE_FRAME_MS, AMBIENT.frameMs));
-    if (last && lastView?.started && (fx.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
+    if (last && lastView?.started && (fx.busy(now) || mind.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     else if (!lastView?.started) screens.drawTitle(now);
     lastIdleFrame = idleFrame;
     const holding = fx.holding(now);
@@ -208,7 +211,7 @@ export function createRenderer(root, handlers) {
   requestAnimationFrame(tick);
   /** @param {GameState} state @param {ViewState} view */
   const updateLists = (state, view) => {
-    panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen });
+    panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen }, view.mind?.voices);
     inventory.update(state, view.inventoryOpen, !tabs);
     const compact = tabs && view.phone;
     const shown = compact ? phoneAllies : allyCards;
@@ -250,6 +253,7 @@ export function createRenderer(root, handlers) {
       showKeys(view.keys);
       notes.update(state, view);
       status.update(state);
+      mind.update(state, view.mind ?? null, quality, motion.matches, now);
       boss.update(state, view.foeHp);
       if (!menu.isOpen()) board.setPreview(view.skillAim !== null && state.status === "playing" ? skillReach(state, view.skillAim) : null); // 使う前に、当たる敵と当たらない敵を見せる（GD 223 章）
       redrawBoard();

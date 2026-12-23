@@ -1,7 +1,7 @@
 // 冒険の始め方: シードの決め方と、開発用の ?debug（GD 22.3・24・25・32 章）。URL を読むだけで、画面には触らない。
 import { createGame } from "./core/reduce.js";
 import { NUSHI } from "./data/nushi.js";
-import { DEBUG_BOSS, FLOORS } from "./data/rules.js";
+import { DEBUG_BOSS, FLOORS, SATIETY } from "./data/rules.js";
 import { THEMES } from "./data/themes/index.js";
 import { UNIQUE_MIDBOSSES } from "./data/midbosses.js";
 import { BOSS_CHOICES } from "./data/bosses.js";
@@ -14,7 +14,7 @@ export function randomSeed() {
 
 /**
  * ?debug=boss: ボス部屋の入口から始める。?debug=theme-<id>: その景色の階から。?debug=midboss-<種族 id>: その中ボスの部屋の入口から。
- * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=nushi: ぬしが出やすい。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
+ * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=nushi: ぬしが出やすい。?satiety=<数>: 満腹度をその値にして始める（ほかと組み合わせられる。開発時だけ）。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
  * @param {string} search location.search
  * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number) => import("./core/reduce.js").GameState }}
  * firstSeed は ?seed= があればそれ、なければランダム
@@ -29,17 +29,24 @@ export function readStart(search) {
   const lord = LORDS.find((l) => l.species === after("lord-"));
   const nushi = debug === "nushi";
   const seed = Number.parseInt(params.get("seed") ?? "", 10);
+  /** 満腹度の指定（?satiety=7）。開発時だけで、公開用にまとめるときは DEV: の行ごと消える（scripts/lib/site-bundle.js） @type {number | null} */
+  let satiety = null;
+  DEV: if (/^\d+$/.test(params.get("satiety") ?? "")) satiety = Math.min(SATIETY.max, Number(params.get("satiety")));
+  /** @param {import("./core/reduce.js").GameState} state */
+  const starve = (state) => (satiety === null ? state : { ...state, player: { ...state.player, satiety } });
   return {
-    debug: debug === "boss" || boss !== undefined || theme !== null || midboss !== null || lord !== undefined || nushi,
+    debug: satiety !== null || debug === "boss" || boss !== undefined || theme !== null || midboss !== null || lord !== undefined || nushi,
     hasSeed: params.has("seed"),
     firstSeed: () => (Number.isFinite(seed) ? seed >>> 0 : randomSeed()),
-    newGame(s) {
-      if (nushi) return createGame(s, { nushiScale: NUSHI.debugScale });
-      if (lord) return createGame(s, { startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
-      if (theme) return createGame(s, { startFloor: theme.floors[0], theme: theme.id });
-      if (midboss) return createGame(s, { startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
-      if (debug === "boss" || boss !== undefined) return createGame(s, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
-      return createGame(s);
-    },
+    newGame: (s) => starve(start(s)),
   };
+  /** @param {number} s */
+  function start(s) {
+    if (nushi) return createGame(s, { nushiScale: NUSHI.debugScale });
+    if (lord) return createGame(s, { startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
+    if (theme) return createGame(s, { startFloor: theme.floors[0], theme: theme.id });
+    if (midboss) return createGame(s, { startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
+    if (debug === "boss" || boss !== undefined) return createGame(s, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
+    return createGame(s);
+  }
 }

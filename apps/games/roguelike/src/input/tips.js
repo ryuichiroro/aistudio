@@ -1,6 +1,6 @@
 import { createStore } from "@kit/storage";
 import { DIRECTIONS } from "@kit/grid";
-import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, SETTING_TIPS, TIPS, TIP_RULES, TIP_URGENCY } from "../data/tips.js";
+import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, SETTING_TIPS, TIPS, TIP_RULES, TIP_URGENCY, WINDOW_TIPS } from "../data/tips.js";
 import { HP_DANGER_RATIO } from "../data/view.js";
 import { heroSight } from "../core/vision.js";
 import { canReach } from "../core/body.js";
@@ -13,7 +13,7 @@ import { stairsSealed } from "../core/units.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {keyof typeof TIPS} Tip */
-/** @typedef {Tip | keyof typeof SETTING_TIPS} SeenTip 見たことを覚える案内 */
+/** @typedef {Tip | keyof typeof SETTING_TIPS | typeof WINDOW_TIPS[number]} SeenTip 見たことを覚える案内 */
 /** @typedef {import("../ui/render.js").ViewState} View */
 
 /** 未表示で、今の状況に合う案内を一つ選ぶ。隠れた敵は知らせない。道しるべと階段は、通り過ぎたあとでも見つけていれば案内する。
@@ -43,12 +43,12 @@ function nextTip(s, seen) {
 export function createTips(storage, now = () => performance.now()) {
   const store = createStore({
     key: TIP_RULES.key, version: TIP_RULES.version, defaults: /** @type {SeenTip[]} */ ([]), storage,
-    validate: /** @returns {v is SeenTip[]} */ (/** @type {unknown} */ v) => Array.isArray(v) && v.every(k => typeof k === "string" && (Object.hasOwn(TIPS, k) || Object.hasOwn(SETTING_TIPS, k))),
+    validate: /** @returns {v is SeenTip[]} */ (/** @type {unknown} */ v) => Array.isArray(v) && v.every(k => typeof k === "string" && (Object.hasOwn(TIPS, k) || Object.hasOwn(SETTING_TIPS, k) || WINDOW_TIPS.some((w) => w === k))),
   });
   const seen = store.load();
-  /** @type {{ seed: number, turn: number, at: number, id: SeenTip } | null} */
+  /** @type {{ seed: number, turn: number, at: number, id: Exclude<SeenTip, typeof WINDOW_TIPS[number]> } | null} */
   let active = null;
-  /** @param {GameState} s @param {SeenTip} id */
+  /** @param {GameState} s @param {Exclude<SeenTip, typeof WINDOW_TIPS[number]>} id */
   const start = (s, id) => {
     active = { id, seed: s.seed, turn: s.turn, at: now() };
     seen.push(id);
@@ -63,7 +63,7 @@ export function createTips(storage, now = () => performance.now()) {
     if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
-    const text = (/** @type {SeenTip} */ id) => {
+    const text = (/** @type {Exclude<SeenTip, typeof WINDOW_TIPS[number]>} */ id) => {
       if (id === "bumpOff" || id === "stance" || id === "unequip") return SETTING_TIPS[id];
       if (id === "move" && v.phone && !v.showPad) return TIPS.move + MOVE_PAD_TIP;
       if (id === "attack" && bump) return ATTACK_BUMP_TIP[v.phone ? "touch" : "pc"];
@@ -78,7 +78,7 @@ export function createTips(storage, now = () => performance.now()) {
     start(s, id);
     return text(id);
   };
-  /** まだ見ていなければ出す @param {SeenTip} id */
+  /** まだ見ていなければ出す @param {Exclude<SeenTip, typeof WINDOW_TIPS[number]>} id */
   const once = (id) => (/** @type {GameState} */ s, /** @type {boolean} ヒントを出す設定か */ enabled) => {
     if (!enabled || seen.includes(id)) return false;
     start(s, id);
@@ -87,6 +87,8 @@ export function createTips(storage, now = () => performance.now()) {
   const warnStance = once("stance");
   let stoppedAt = -Infinity;
   return Object.assign(tip, {
+    /** 窓で 1 回だけ知らせることの、見たことの保存（GD 236 章） @param {typeof WINDOW_TIPS[number]} id */
+    window: (id) => ({ seen: () => seen.includes(id), mark() { if (!seen.includes(id)) { seen.push(id); store.save(seen); } } }),
     bumped: once("bumpOff"),
     equipped: once("unequip"),
     /** @param {GameState} s @param {import("../core/reduce.js").Action} action @param {boolean} enabled ヒントを出す設定か */

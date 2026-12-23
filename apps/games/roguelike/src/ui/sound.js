@@ -85,8 +85,8 @@ export function createGameSound(root, handlers) {
   return {
     element: panel.element,
     selection,
-    /** 効果音を 1 つ鳴らす @param {import("../data/sound.js").SfxName} name */
-    play: (name) => engine.playEffect(SFX[name]),
+    /** 効果音を 1 つ鳴らす @param {import("../data/sound.js").SfxName} name @param {number} [delay] ミリ秒 */
+    play: (name, delay = 0) => engine.playEffect(SFX[name], delay),
     /**
      * reduce の前後で効果音を鳴らす。仲間を食べたら不気味な曲を 1 周流す（GD 48.1）。speed は早送りの倍率。
      * @param {GameState} prev @param {GameState} next @param {Action} action @param {number} speed

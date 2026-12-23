@@ -11,7 +11,7 @@ import { createLogView } from "./log-view.js";
 
 /**
  * @param {{ items: HTMLElement, allies: HTMLElement, pad: HTMLElement }} parts items は持ち物欄、allies は仲間のカード、pad は 8 方向パッド
- * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean }) => void }}
+ * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void }}
  *   latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）
  */
 export function createPanel(parts) {
@@ -83,14 +83,14 @@ export function createPanel(parts) {
       tabs = on;
       arrange();
     },
-    update(state, selected) {
+    update(state, selected, voices) {
       const opened = selected.items && !was.items ? "items" : selected.allies && !was.allies ? "allies" : null;
       was = { ...selected };
       if (opened) { active = opened; arrange(); }
       setKeyText(buttons[0].b, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       setKeyText(buttons[1].b, `${TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies)}${state.allies.some((a) => a.warned) ? ALLY_DANGER_TEXT.mark : ""}`);
       buttons[2].b.textContent = PANEL_TEXT.logTitle;
-      logView.update(state);
+      logView.update(state, voices);
     },
   };
 }
