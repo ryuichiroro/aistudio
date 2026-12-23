@@ -1,48 +1,22 @@
-// カゼキリの絵（16×16、待機 2 コマ）。刃のような翼で風を切る鳥。
+// カゼキリの絵（16×16、待機 2 コマ）。刃のような両翼を掲げた、正面向きの青い鳥。
+import { mirrored } from "./mirror.js";
 
-const palette = Object.freeze({
-  ".": null, k: "#0e1218", b: "#3f6fb0", B: "#7fb0e8", w: "#e8eef6", y: "#ffb020", r: "#d6334a",
-});
-
-export const KAZEKIRI_SPRITE = Object.freeze({
-  palette,
-  shinyPalette: Object.freeze({ ...palette, b: "#b0503f", B: "#e8a07f", y: "#7fe0b0" }),
-  frames: Object.freeze([
-    Object.freeze([
-      "................",
-      "k..............k",
-      "kBk...........kB",
-      ".kBk...kkk...kBk",
-      "..kBbk.kbBk.kbBk",
-      "...kBbkbbbbkbBk.",
-      "....kbbbwkbbbk..",
-      ".....kbbbbyyk...",
-      ".....kbbbbbk....",
-      "......kbwwbk....",
-      "......kbwwk.....",
-      ".......kbbk.....",
-      "......krkrk.....",
-      "................",
-      "................",
-      "................",
-    ]),
-    Object.freeze([
-      "................",
-      "................",
-      "........kkk.....",
-      ".......kbBk.....",
-      "......kbbbbk....",
-      "..kkkkbbbwkbkkk.",
-      ".kBBBbbbbbyykBBk",
-      "kBbbkkbbbbbkkbbB",
-      "kk...kbbbbbk..kk",
-      "......kbwwbk....",
-      "......kbwwk.....",
-      ".......kbbk.....",
-      "......krkrk.....",
-      "................",
-      "................",
-      "................",
-    ]),
-  ]),
-});
+export const KAZEKIRI_SPRITE = mirrored({ n: "#26457c", b: "#3f6fb0", B: "#7fb0e8", l: "#bfe0ff", w: "#f4f8ff", y: "#ffb020", r: "#d6334a" },
+    { n: "#74303a", b: "#b0503f", B: "#e8a07f", l: "#ffd6b8", y: "#7fe0b0" }, `
+    k.......
+    kk.....k
+    kwk...kB
+    kwBk.kbB
+    klwBkbbB
+    .klBkbbb
+    .klBkkbb
+    .knlbwkb
+    ..klbbby
+    ..knbbwy
+    ...knwww
+    ....kbww
+    ....knbw
+    .....kbb
+    .....krk
+    .....kk.
+  `, 12);
