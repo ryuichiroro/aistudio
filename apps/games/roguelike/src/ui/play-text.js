@@ -6,6 +6,7 @@ import { PLAY_TEXT as T } from "../data/play-text.js";
 import { TEXT } from "../data/view.js";
 import { skillById } from "../data/skills.js";
 import { HERO_SYNERGY, SYNERGY_TEXT } from "../data/hero-synergy.js";
+import { CARD_TEXT } from "../data/monster-card.js";
 import { itemById } from "../data/items.js";
 import { itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
@@ -41,6 +42,17 @@ export function levelUpView(events) {
     stats: STAT_KEYS.filter((k) => last.after[k] > first.before[k]).map((k) => ({ label: STAT_NAMES[k], before: first.before[k], after: last.after[k] })),
     points: ALLOT_TEXT.gained(ups.length * ALLOT.perLevel),
   };
+}
+
+/**
+ * 選ぶ画面に 1 行で出す、増えた分だけの能力（GD 241 章）。変わらない能力は入れない。
+ * @param {LevelUpView["stats"]} stats
+ * @returns {{ label: string, gain: string }[]}
+ */
+export function gainParts(stats) {
+  return stats.filter((s) => s.after > s.before).map((s) => ({
+    label: s.label === STAT_NAMES.hp ? CARD_TEXT.statLabels.hp : s.label, gain: T.gain(s.after - s.before),
+  }));
 }
 
 /**

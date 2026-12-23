@@ -1,5 +1,5 @@
 // 盤面の上に重ねる画面（GD 10・11 章）: ステータス（自分 / 仲間で同じ部品）、お別れの確認、入れ替えの比較と確認。描画のみ。
-import { FOCUS_ROOM, SPACE, Z } from "../data/design.js";
+import { Z } from "../data/design.js";
 import { SHEET_FIT, THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
@@ -32,6 +32,7 @@ import { effectLines } from "./effects.js";
 import { EFFECT_TEXT } from "../data/effects.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /**
@@ -65,43 +66,38 @@ const FINAL = ["confirmSheet", "fuseApply"];
  * @returns {{ element: HTMLElement, update: (state: GameState, view: OverlayView) => void, fit: () => void }} fit は表示領域が変わったときに、ステータス画面を高さに収め直す
  */
 export function createOverlay(onUi, tooltip) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window,
-    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "max-content", maxWidth: "calc(94 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))",
-    overflowY: "auto", boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "overlay";
-  element.addEventListener("click", (e) => e.stopPropagation());
+  const win = createWindow("overlay", { dim: true, zIndex: Z.window, onClose: () => onUi({ type: "back" }) });
+  const { element, body: rows } = win;
 
   /**
-   * @param {string | HTMLElement[]} title 空なら見出しを出さない
+   * @param {string | HTMLElement[]} title
    * @param {HTMLElement[]} body
-   * @param {[string, UiCommand][]} buttons 空なら下のボタンの列を出さない
-   * @param {string} [width] 画面の幅（省くと中身に合わせる）
-   * @param {boolean} [fitted] ステータスか: 高さに収まるように縮め、「閉じる」（buttons の最後）は送らなくても見える位置に置く
+   * @param {[string, UiCommand][]} buttons 下のボタン。やめるボタンがあれば、右上の「閉じる」を出さない
+   * @param {object} [options]
+   * @param {string} [options.width] 画面の幅（省くと中身に合わせる）
+   * @param {boolean} [options.fitted] ステータスか: 高さに収まるように縮める
+   * @param {boolean} [options.closes] 右上の「閉じる」を出すか
    */
-  const show = (title, body, buttons, width = "max-content", fitted = false) => {
-    const head = document.createElement("div");
-    Object.assign(head.style, { color: THEME.accent, fontWeight: "bold", whiteSpace: "pre-wrap", fontSize: "1.1em" });
-    head.append(...(typeof title === "string" ? [title] : title));
-    const row = document.createElement("div");
-    Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
-    row.append(...buttons.map(([label, cmd]) => createButton(label, () => onUi(cmd), { kind: FINAL.includes(cmd.type) ? "danger" : "normal", sound: cmd.type === "back" ? "cancel" : undefined })));
-    const rows = buttons.length > 0 ? [row] : [];
-    if (fitted && stacked && buttons.length > 1) { // 1 列では、ほかのボタンは中身といっしょに送り、「閉じる」だけを残す
-      const last = document.createElement("div");
-      Object.assign(last.style, { display: "flex", justifyContent: "flex-end" });
-      last.append(/** @type {HTMLElement} */ (row.lastElementChild));
-      rows.push(last);
-    }
-    if (fitted) Object.assign(rows[rows.length - 1].style, { position: "sticky", bottom: `-${SPACE.lg}px`, background: THEME.panel, marginBottom: `-${SPACE.lg}px`, padding: `${SPACE.xs}px 0 ${SPACE.lg}px` });
-    element.style.scrollPaddingBottom = fitted ? `calc(44px + ${SPACE.lg + SPACE.xs}px + ${FOCUS_ROOM})` : ""; // Tab で選んだ部品が「閉じる」の下に隠れないように
-    element.replaceChildren(...(title ? [head] : []), ...body, ...rows);
+  const show = (title, body, buttons, { width = "", fitted = false, closes = false } = {}) => {
+    const made = buttons.map(([label, cmd]) => createButton(label, () => onUi(cmd), cmd.type === "back" ? { kind: "cancel", sound: "cancel" } : { kind: FINAL.includes(cmd.type) ? "danger" : "normal" }));
+    win.heading(title);
+    win.size("medium", !width);
+    win.line(buttons.some(([, cmd]) => FINAL.includes(cmd.type)) ? "alert" : "normal");
+    win.closeAs(closes ? "close" : null);
     element.style.width = width;
-    element.style.display = "flex";
+    if (fitted && stacked && made.length > 0) { // 1 列では、下のボタンも中身といっしょに送る
+      const row = document.createElement("div");
+      Object.assign(row.style, { display: "flex", gap: "8px", flexWrap: "wrap" });
+      row.append(...made);
+      win.actions([]);
+      rows.replaceChildren(...body, row);
+    } else {
+      win.actions(made);
+      rows.replaceChildren(...body);
+    }
+    win.show(true);
     fitting = fitted;
-    fitHeight(element, fitting);
+    fitHeight(element, fitting, rows);
   };
   let fitting = false;
   let stacked = false; // 列が横に並ばない幅か（スマホ）
@@ -140,7 +136,7 @@ export function createOverlay(onUi, tooltip) {
     fit: () => {
       if (element.style.display === "none") return;
       if (lastState && shown) self.update(lastState, shown); // 1 列と 2 列以上が入れ替わったら、並べ直す
-      fitHeight(element, fitting);
+      fitHeight(element, fitting, rows);
     },
     /** @param {GameState} state @param {OverlayView} view */
     update(state, view) {
@@ -149,7 +145,7 @@ export function createOverlay(onUi, tooltip) {
       const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook, stacked]);
       if (state === lastState && key === lastView) return;
       const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick, view.fuse && { ...view.fuse, plan: null }]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
-      if (place !== lastPlace) { tooltip.hide(); element.scrollTop = 0; }
+      if (place !== lastPlace) { tooltip.hide(); rows.scrollTop = 0; }
       lastPlace = place;
       lastState = state;
       lastView = key;
@@ -157,7 +153,7 @@ export function createOverlay(onUi, tooltip) {
       const fuse = playing && view.fuse ? fusePanel(state, view.fuse, onUi, tooltip) : null;
       if (fuse) {
         tooltip.hide();
-        show(fuse.title, fuse.body, [.../** @type {[string, UiCommand][]} */ (fuse.confirm ? [[fuse.confirm, { type: "fuseApply" }]] : []), [TEXT.cancel, { type: "back" }]], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.sheetWidth}px)`);
+        show(fuse.title, fuse.body, [.../** @type {[string, UiCommand][]} */ (fuse.confirm ? [[fuse.confirm, { type: "fuseApply" }]] : []), [TEXT.cancel, { type: "back" }]], { width: `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.sheetWidth}px)` });
         return;
       }
       if (playing && view.compare && state.offer) {
@@ -167,7 +163,8 @@ export function createOverlay(onUi, tooltip) {
           decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }), chooseLabel: FUSE_TEXT.pick,
           under: advice ? [ADVICE_TEXT.recommend(advice.classes.flatMap((id) => classById(id) ?? [])), ADVICE_TEXT.reasons(advice.reasons)] : [],
         });
-        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.compareWidth}px)`);
+        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], { width: `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.compareWidth}px)`, closes: true });
+        win.closeAs("back"); // 仲間の申し出に帰る
         return;
       }
       const pickIndex = playing ? view.equipPick : null;
@@ -212,7 +209,7 @@ export function createOverlay(onUi, tooltip) {
         const name = document.createElement("span");
         name.textContent = sheet.title;
         Object.assign(name.style, { marginRight: "8px", color: THEME.strong });
-        show([name, ...(sheet.heroTitle ? [createTitleBadge(sheet.heroTitle)] : [])], [body], [[TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.heroWidth), true);
+        show([name, ...(sheet.heroTitle ? [createTitleBadge(sheet.heroTitle)] : [])], [body], [], { width: sheetWidth(SHEET_FIT.heroWidth), fitted: true, closes: true });
       } else if (ally && view.sheet?.confirming) {
         const eat = view.sheet.confirming === "eat";
         const question = eat ? TEXT.eatConfirm(monsterName(ally), EAT_ALLY) : TEXT.farewellConfirm(monsterName(ally));
@@ -229,10 +226,8 @@ export function createOverlay(onUi, tooltip) {
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [columns([card], [gearList(ally.equipment, ally.id), section(CARD_TEXT.skills, skillRows(cardModel(ally).skills)), ...effectSection(effectLines(state, ally)), allyLines(allyNotes(ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
-      } else {
-        element.style.display = "none";
-      }
+        show(monsterName(ally), [columns([card], [gearList(ally.equipment, ally.id), section(CARD_TEXT.skills, skillRows(cardModel(ally).skills)), ...effectSection(effectLines(state, ally)), allyLines(allyNotes(ally))])], buttons, { width: sheetWidth(SHEET_FIT.allyWidth), fitted: true, closes: true });
+      } else win.show(false);
     },
   };
   return self;
@@ -255,6 +250,6 @@ function columns(...groups) {
 function note(text) {
   const el = document.createElement("div");
   el.textContent = text;
-  Object.assign(el.style, { color: THEME.muted, fontSize: "0.85em" });
+  Object.assign(el.style, { color: THEME.muted, fontSize: "0.86em" });
   return el;
 }

@@ -10,11 +10,11 @@ const species = (s) => Object.freeze({ ...s, base: Object.freeze({ ...s.base }),
 export const NEWCOMER2_SPECIES = Object.freeze([
   species({
     id: "nebarimai", name: "ネバリマイ", lineage: "water", style: "slime", base: { hp: 12, atk: 4, def: 5, spd: 3, luk: 3 }, growth: { hp: 2.8, atk: 1, def: 1.1, spd: 0.3, luk: 0.4 },
-    recruitRate: 0.22, exp: 3, floors: { min: 1, max: 2 }, themes: ["mossCave", "sunkenRuins"],
+    recruitRate: 0.22, exp: 3, floors: { min: 1, max: 2 }, themes: ["mossCave", "sunkenRuins", "palmShore"],
   }),
   species({
     id: "kabaigame", name: "カバイガメ", lineage: "water", style: "guard", base: { hp: 16, atk: 4, def: 6, spd: 2, luk: 3 }, growth: { hp: 3.4, atk: 0.9, def: 1.2, spd: 0.2, luk: 0.4 },
-    recruitRate: 0.18, exp: 4, floors: { min: 1, max: 3 }, themes: ["sunkenRuins", "mushroomGrotto"],
+    recruitRate: 0.18, exp: 4, floors: { min: 1, max: 3 }, themes: ["sunkenRuins", "mushroomGrotto", "palmShore"],
   }),
   species({
     id: "tsuppashiri", name: "ツッパシリ", lineage: "beast", style: "dash", base: { hp: 13, atk: 6, def: 4, spd: 5, luk: 3 }, growth: { hp: 2.8, atk: 1.2, def: 0.9, spd: 0.5, luk: 0.4 },

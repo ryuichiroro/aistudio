@@ -1,5 +1,7 @@
 // 常に出すボタン（GD 17.1）と、スマホ用の 8 方向パッド（@kit/input。設定で出すときだけ）。押されたら KeyAction を渡す。描画と入力の受け取りのみ。
 import { createPad } from "@kit/input";
+import { createSpriteCanvas } from "@kit/pixel";
+import { ICON_PALETTE, UI_ICONS } from "../data/ui-icons.js";
 import { TOUCH_PAD, TOOLBAR } from "../data/keys.js";
 import { createButton, setCurrent } from "./button.js";
 import { THEME, TOUCH } from "../data/view.js";
@@ -24,15 +26,16 @@ export function createToolbar(onInput) {
     const button = createButton("", () => onInput(b.input), { layout: "tool" });
     button.title = b.label;
     button.dataset.tool = b.input.type;
-    const icon = document.createElement("span");
-    icon.textContent = b.icon;
+    const icon = createSpriteCanvas(UI_ICONS[b.icon], ICON_PALETTE, 4); // 表示倍率を掛けてもぼやけないように、大きめに描いて縮める
+    icon.setAttribute("aria-hidden", "true");
+    Object.assign(icon.style, { width: "12px", height: "12px", flex: "none", marginBottom: "2px" });
     const label = document.createElement("span");
     label.textContent = b.label;
     Object.assign(label.style, { fontSize: "0.68em", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" });
     button.append(icon, label);
     Object.assign(button.style, {
       display: "flex", flex: "1 1 0", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
-      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1.1", userSelect: "none",
+      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1", userSelect: "none",
     });
     if (b.footOnly) footButtons.push(button);
     element.append(button);

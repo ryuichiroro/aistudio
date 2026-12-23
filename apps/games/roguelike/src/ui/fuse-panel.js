@@ -99,7 +99,7 @@ function choice(label, picked, onClick, disabled = false, sound = "cursor") {
 
 /** @param {string} text @returns {HTMLElement} 小さな説明 */
 function small(text) {
-  const el = box({ color: THEME.muted, fontSize: "0.85em" });
+  const el = box({ color: THEME.muted, fontSize: "0.86em" });
   el.textContent = text;
   return el;
 }

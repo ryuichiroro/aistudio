@@ -17,7 +17,7 @@ export const NEWCOMER4_SPECIES = Object.freeze([
   }),
   species({
     id: "oriduru", name: "オリヅル", lineage: "bird", base: { hp: 9, atk: 4, def: 3, spd: 6, luk: 6 }, growth: { hp: 2.2, atk: 1, def: 0.6, spd: 0.6, luk: 0.6 },
-    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 2 }, themes: ["mossCave", "sunkenRuins"],
+    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 2 }, themes: ["mossCave", "sunkenRuins", "palmShore"],
   }),
   species({
     id: "nagaashi", name: "ナガアシ", lineage: "bird", base: { hp: 15, atk: 7, def: 3, spd: 8, luk: 4 }, growth: { hp: 2.7, atk: 1.3, def: 0.7, spd: 0.8, luk: 0.5 },
@@ -41,7 +41,7 @@ export const NEWCOMER4_SPECIES = Object.freeze([
   }),
   species({
     id: "obinaga", name: "オビナガ", lineage: "water", base: { hp: 12, atk: 5, def: 3, spd: 6, luk: 4 }, growth: { hp: 2.6, atk: 1.1, def: 0.7, spd: 0.6, luk: 0.5 },
-    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 3 }, themes: ["sunkenRuins"],
+    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 3 }, themes: ["sunkenRuins", "palmShore"],
   }),
   species({
     id: "kageasobi", name: "カゲアソビ", lineage: "demon", talent: "leech", base: { hp: 15, atk: 7, def: 4, spd: 5, luk: 5 }, growth: { hp: 2.7, atk: 1.3, def: 0.8, spd: 0.5, luk: 0.6 },

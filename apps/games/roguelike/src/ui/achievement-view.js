@@ -5,8 +5,9 @@ import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { KEY_BINDINGS } from "../data/keys.js";
 import { TEXT } from "../data/view.js";
 import { achievementGroups, passiveRows } from "./achievements.js";
-import { createButton, setCurrent } from "./button.js";
+import { createButton } from "./button.js";
 import { setPhrases } from "./phrase.js";
+import { createTabs } from "./tabs.js";
 import { tierBadge } from "./tier-badge.js";
 import { createTitleBadge, ownKeys } from "./title-badge.js";
 
@@ -102,22 +103,17 @@ export function createAchievementView({ onToggle, onTitles, select }) {
   const showTab = (next) => {
     tab = next;
     element.dataset.tab = next;
-    for (const pane of /** @type {Pane[]} */ (["effects", "list"])) { setCurrent(tabs[pane], pane === next); tabs[pane].setAttribute("aria-pressed", String(pane === next)); }
+    tabs.set(next);
     restore();
   };
   const restore = () => { for (const pane of /** @type {Pane[]} */ (["effects", "list"])) panes[pane].scrollTop = tops[pane]; };
-  /** @param {Pane} pane */
-  const createTab = (pane) => {
-    const b = createButton(T.tabs[pane], () => showTab(pane), { sound: "cursor" });
-    b.dataset.achTab = pane;
-    ownKeys(b);
-    panes[pane].addEventListener("scroll", () => { if (panes[pane].clientHeight > 0) tops[pane] = panes[pane].scrollTop; });
-    return b;
-  };
-  const tabs = { effects: createTab("effects"), list: createTab("list") };
-  const tabRow = box("ach-tabs");
-  tabRow.append(tabs.effects, tabs.list);
+  for (const pane of /** @type {Pane[]} */ (["effects", "list"])) panes[pane].addEventListener("scroll", () => { if (panes[pane].clientHeight > 0) tops[pane] = panes[pane].scrollTop; });
   const body = box("ach-body");
+  const tabs = createTabs(/** @type {Pane[]} */ (["effects", "list"]).map((id) => ({ id, label: T.tabs[id] })), { label: T.title, panel: body, onPick: (id) => showTab(id) });
+  const tabRow = tabs.element;
+  const tabOf = (/** @type {Pane} */ pane) => /** @type {HTMLButtonElement} */ (tabs.buttons.get(pane));
+  tabRow.className += " ach-tabs";
+  for (const [id, b] of tabs.buttons) { b.dataset.achTab = id; ownKeys(b); }
   body.append(panes.effects, panes.list);
   element.append(head, tabRow, body);
   showTab(tab);
@@ -172,7 +168,7 @@ export function createAchievementView({ onToggle, onTitles, select }) {
         const all = ACHIEVEMENTS.length, left = groups.find((g) => !g.done)?.rows.length ?? 0;
         count.textContent = T.count(all - left, all);
         fill.style.width = `${((all - left) / all) * 100}%`;
-        tabs.list.replaceChildren(T.tabs.list, ...(left > 0 ? [box("ach-left", T.tabLeft(left), "span")] : []));
+        tabOf("list").replaceChildren(T.tabs.list, ...(left > 0 ? [box("ach-left", T.tabLeft(left), "span")] : []));
         panes.list.replaceChildren(...groups.flatMap((g) => [box("ach-heading ach-heading-name", g.title),
           ...g.rows.map((row) => createItem(row, open.has(row.id), (id, on) => { if (on) open.add(id); else open.delete(id); }))]));
         restore();
@@ -199,7 +195,7 @@ export function createAchievementView({ onToggle, onTitles, select }) {
       if (panes[from].contains(now)) picked[from] = controls(panes[from]).findIndex((b) => b === now);
       if (side) {
         if (panes[side].contains(now)) return;
-        const narrow = tabRow.clientHeight > 0, to = controls(panes[side])[picked[side]] ?? controls(panes[side])[0] ?? (narrow ? tabs[side] : null);
+        const narrow = tabRow.clientHeight > 0, to = controls(panes[side])[picked[side]] ?? controls(panes[side])[0] ?? (narrow ? tabOf(side) : null);
         if (!to) return;
         if (narrow && tab !== side) showTab(side);
         to.focus();

@@ -195,6 +195,7 @@ test("「これからは自動で拾う」: その場で拾って設定も変わ
   const options = footOptions(g.state(), g.view.foot);
   const at = options.findIndex((o) => o.auto);
   assert.match(options[at].label, /自動で拾う（設定で戻せる）/);
+  assert.equal(options.findIndex((o) => o.close), at - 1, "「拾わない」はこの 1 つ前（番号キーの順を変えない）");
   const turn = g.state().turn;
   g.input(slot(at));
   assert.deepEqual([g.view.foot, g.settings.itemStep, g.state().inventory, g.state().items, g.state().turn], [null, "auto", ["bread"], [], turn]);

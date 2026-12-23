@@ -21,9 +21,8 @@ export const FIRST_SKILL = Object.freeze({
 export const FIRST_SKILL_TEXT = Object.freeze({
   title: "最初の技を 1 つ選ぶ",
   hint: "この冒険で最初から使える技。ほかの技も、レベルが上がると覚えられる{（番号キーで選ぶ）}",
-  /** @param {number} i @param {string} name @param {string} role 使い方 */
-  option: (i, name, role) => `{${i + 1}. }${role}「${name}」`,
+  /** 種類の札の代わりに出す使い方。スマホの幅でも、名前と威力・待ちの札と 1 行に並ぶ長さにする */
   roles: Object.freeze(/** @type {Record<FirstRole, string>} */ ({
-    strong: "1 体に強い", around: "周りをまとめて攻撃", far: "離れた敵に届く", control: "敵を動けなくする・遠ざける",
+    strong: "1 体に強い", around: "周りをまとめて攻撃", far: "離れた敵に届く", control: "止める・遠ざける",
   })),
 });

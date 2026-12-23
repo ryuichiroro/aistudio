@@ -9,6 +9,8 @@ import { ROOT_HOLLOW_THEME } from "./root-hollow.js";
 import { MUSHROOM_GROTTO_THEME } from "./mushroom-grotto.js";
 import { SAND_TEMPLE_THEME } from "./sand-temple.js";
 import { BONE_VALE_THEME } from "./bone-vale.js";
+import { GEM_VAULT_THEME } from "./gem-vault.js";
+import { PALM_SHORE_THEME } from "./palm-shore.js";
 import { THEME_LOOKS, shiftColor } from "./looks.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -35,7 +37,8 @@ import { THEME_LOOKS, shiftColor } from "./looks.js";
 /** 全景色（並びは選ぶときの順） @type {readonly Theme[]} */
 export const THEMES = Object.freeze([
   MOSS_CAVE_THEME, SUNKEN_RUINS_THEME, CRYSTAL_MINE_THEME, FROZEN_HOLLOW_THEME, EMBER_RIFT_THEME,
-  ROOT_HOLLOW_THEME, MUSHROOM_GROTTO_THEME, SAND_TEMPLE_THEME, BONE_VALE_THEME, OLD_CASTLE_THEME,
+  ROOT_HOLLOW_THEME, MUSHROOM_GROTTO_THEME, SAND_TEMPLE_THEME, BONE_VALE_THEME,
+  GEM_VAULT_THEME, PALM_SHORE_THEME, OLD_CASTLE_THEME,
 ]);
 
 /**

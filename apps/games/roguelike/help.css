@@ -1,53 +1,29 @@
 /* 遊び方の画面（GD 230 章。作るのは src/ui/help.js・help-body.js）。色・文字・余白は data/design.js の共通の値。
    冒険中の表示倍率（--unzoom。ui/ui-scale.js）を打ち消し、タイトルの窓の中でも冒険中でも同じ大きさにする。 */
-.help, .title-window[data-pane="help"] {
-  --help-width: min(96vw, 1600px);
-  --help-height: min(96dvh, 1030px);
-  --help-pad: var(--space-lg);
-  --help-small: var(--text-md);
-  font-size: var(--text-lg);
-  line-height: 1.45;
-}
-
-.help {
+.win.help {
   zoom: var(--unzoom, 1);
   --px: 1px;
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  box-sizing: border-box;
-  flex-direction: column;
+  --help-small: var(--text-md);
+  width: min(96vw, 1600px);
+  max-width: none;
+  height: min(96dvh, 1030px);
+  max-height: none;
   gap: var(--space-sm);
-  width: var(--help-width);
-  height: var(--help-height);
-  padding: var(--help-pad);
-  color: var(--color-text);
-  background: var(--color-panel);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
+  font-size: var(--text-lg);
+  line-height: 1.45;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-
-/* タイトルの窓: 窓のほうを同じ大きさにする（title.css の値を置き換える） */
-.title-window[data-pane="help"] { --title-window-padding: var(--help-pad); width: var(--help-width); height: var(--help-height); border: 1px solid var(--title-window-border); border-radius: 6px; }
-.title-window[data-pane="help"] > .help { font-size: 1em !important; overflow: hidden !important; }
-.title-window[data-pane="help"] > .title-window-back { right: var(--help-pad); min-height: 44px !important; font-size: 1em !important; }
-
-.help > .help-head.help-head.help-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; column-gap: var(--space-xl); box-sizing: border-box; min-height: 44px !important; font-size: 1em !important; font-weight: normal !important; }
-.help-title { color: var(--color-accent); font-size: var(--text-xl); font-weight: bold; }
-.help-again { color: var(--help-muted); font-size: var(--help-small); }
+/* 見出しは、ほかの窓と同じ大きさにする（倍率を打ち消した分を戻す） */
+.help .win-title { font-size: calc(1.15 * var(--text-md) / var(--unzoom, 1)); }
+.title-window .help .win-title { font-size: calc(1.2 * var(--title-text)); }
+.help .win-note { font-size: var(--help-small); }
 
 /* ボタンの見た目は buttons.css。ここでは押せる高さと、今のページの下線だけを足す */
 .help .btn { min-height: 44px !important; padding-block: 0; font-size: 1em !important; white-space: nowrap; }
-.help .btn[data-current="true"] { box-shadow: inset 0 -5px 0 var(--color-accent); font-weight: bold; }
+.help .help-devices .btn[data-current="true"] { --floor: var(--color-accent); }
 
-.help-tabs { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(4.25em, 1fr)); gap: var(--space-sm); max-width: 56em; }
-.help .help-tabs .btn { padding: 0; }
-.help-foot { display: flex; flex: none; gap: var(--space-sm); }
-
-.help-body { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.4em; container-type: inline-size; scrollbar-color: var(--color-border) var(--color-panel); }
+.win-body.help-body { display: block; flex: 1 1 0; padding-right: 0.4em; container-type: inline-size; }
 /* 続きの案内: 出していない間も高さを空けておき、中身を動かさない */
 .help-more { flex: none; color: var(--color-accent); border-top: 1px solid var(--color-accent); font-size: var(--help-small); text-align: center; visibility: hidden; }
 .help-more[data-on="true"] { visibility: visible; }
@@ -86,7 +62,7 @@ span.help-mark { margin: 0.12em 0.15em 0.12em 0.45em; } /* 技のボタン: 光�
 
 /* スマホ: 画面いっぱいに使う */
 @media (max-width: 600px) {
-  .help, .title-window[data-pane="help"] { --help-width: 98vw; --help-height: 99dvh; --help-pad: var(--space-md); font-size: var(--text-md); --help-small: var(--text-xs); }
+  .win.help { --win-pad: var(--space-md); --help-small: var(--text-xs); width: 98vw; height: 99dvh; font-size: var(--text-md); }
   .help-items { row-gap: var(--space-md); }
 }
 

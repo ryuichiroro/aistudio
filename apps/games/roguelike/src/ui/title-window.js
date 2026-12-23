@@ -1,9 +1,7 @@
-import { createButton } from "./button.js";
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
 import { NAME_TEXT } from "../data/hero-name.js";
-import { TITLE_TEXT } from "../data/strings.ja.js";
-import { TEXT, THEME } from "../data/view.js";
+import { TEXT } from "../data/view.js";
 
 const labels = {
   name: NAME_TEXT.title, sound: TEXT.settingsTitle, help: GUIDE_TEXT.title, dex: DEX_TEXT.title, expeditions: "",
@@ -23,25 +21,17 @@ export function titleWindowPane(view, expeditions) {
   return view.dexOpen ? "dex" : null;
 }
 
-/** 既存の画面をタイトル共通の窓に載せ、閉じたら元の場所へ戻す。フォーカスは ui/layers.js が frame に置く。
- * @param {() => void} onBack @param {Document} [doc] */
-export function createTitleWindow(onBack, doc = document) {
+/** 冒険中と同じ窓を、タイトルでは幕の中央に載せ、閉じたら元の場所へ戻す（大きさは title.css）。枠と「戻る」は、それぞれの窓のもの（ui/window.js）。フォーカスは ui/layers.js が frame に置く。
+ * @param {Document} [doc] */
+export function createTitleWindow(doc = document) {
   const element = doc.createElement("div");
-  element.className = "title-window-backdrop";
-  element.style.background = THEME.overlay;
+  element.className = "win-backdrop title-window-backdrop";
   element.dataset.backdrop = "";
   element.hidden = true;
   const frame = doc.createElement("section");
   frame.className = "title-window";
-  frame.style.setProperty("--title-window-panel", THEME.panel);
-  frame.style.setProperty("--title-window-border", THEME.accent);
-  frame.style.setProperty("--title-window-scroll", THEME.border);
   frame.dataset.dialog = "title";
   frame.tabIndex = -1;
-  const back = createButton("", onBack, { sound: "cancel", doc });
-  back.className += " title-window-back";
-  back.textContent = TITLE_TEXT.back;
-  frame.append(back);
   element.append(frame);
   /** @type {Map<TitlePane, { node: HTMLElement, home: Comment, backdrop: boolean }>} */
   const panes = new Map();
@@ -70,8 +60,7 @@ export function createTitleWindow(onBack, doc = document) {
       if (next && key) {
         shown = key;
         if (next.backdrop) delete next.node.dataset.backdrop;
-        frame.dataset.pane = key; // 画面ごとの窓の大きさ（help.css）
-        back.after(next.node);
+        frame.append(next.node);
         // 実績などの画面は内側の枠にダイアログのラベルを持っている。
         frame.setAttribute("role", key === "expeditions" ? "presentation" : "dialog");
         if (labels[key]) {

@@ -1,8 +1,8 @@
 // ボタンの共通の部品（GD 212 章）。見た目は buttons.css。src/ui のボタンはここで作る（例外は test/button.test.js の一覧）。
 import { setKeyText } from "./key-text.js";
 
-/** normal 通常 / decide 決定（金の塗り。1 つの画面で原則 1 つ） / danger 取り消せない操作 / small 小 @typedef {"normal" | "decide" | "danger" | "small"} ButtonKind */
-/** row 左寄せの 1 行 / card 説明つきの選択肢 / tool 高さの決まった冒険中のボタン / tab 同じくタブ @typedef {"row" | "card" | "tool" | "tab"} ButtonLayout */
+/** normal 通常 / decide 決定（金の塗り。1 つの画面で原則 1 つ） / danger 取り消せない操作 / cancel やめる・戻る・閉じる（GD 243 章） / small 小 @typedef {"normal" | "decide" | "danger" | "cancel" | "small"} ButtonKind */
+/** row 左寄せの 1 行 / card 説明つきの選択肢 / tool 高さの決まった冒険中のボタン / tab 同じくタブ / page 窓の中のタブ（ui/tabs.js） @typedef {"row" | "card" | "tool" | "tab" | "page"} ButtonLayout */
 
 /**
  * ボタンを作る。使用不可（aria-disabled）の間は onClick を呼ばない。

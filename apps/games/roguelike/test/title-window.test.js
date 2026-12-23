@@ -37,12 +37,12 @@ class TestNode {
   focus() {}
 }
 
-test("タイトルから開く8画面は、すべて同じ大きな窓の中に置く", () => {
+test("タイトルから開く8画面は、すべてタイトルの幕の中に 1 つずつ置く", () => {
   const doc = /** @type {Document} */ (/** @type {unknown} */ ({
     createElement: () => new TestNode(), createComment: () => new TestNode(), activeElement: null,
   }));
   const root = new TestNode();
-  const shared = createTitleWindow(() => {}, doc);
+  const shared = createTitleWindow(doc);
   const panes = {
     name: new TestNode(), sound: new TestNode(), help: new TestNode(), dex: new TestNode(), expeditions: new TestNode(),
   };
@@ -68,7 +68,7 @@ test("タイトルから開く8画面は、すべて同じ大きな窓の中に�
     assert.ok(selected);
     shared.show(selected);
     assert.equal(overlay.hidden, false);
-    assert.equal(overlay.children[0].children[1], panes[selected]);
+    assert.equal(overlay.children[0].children[0], panes[selected]);
     shared.show(null);
     assert.equal(panes[selected].parent, root);
   }

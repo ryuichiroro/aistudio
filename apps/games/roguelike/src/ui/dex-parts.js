@@ -48,7 +48,7 @@ export function dexCard(picture, name, seen, onOpen, color = THEME.strong) {
   card.setAttribute("aria-disabled", String(!seen));
   card.tabIndex = 0;
   Object.assign(card.style, {
-    display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", padding: "6px 2px", fontSize: "0.85em", textAlign: "center",
+    display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", padding: "6px 2px", fontSize: "0.86em", textAlign: "center",
     border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, cursor: seen ? "pointer" : "default",
   });
   const label = document.createElement("div");

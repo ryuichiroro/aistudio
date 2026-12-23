@@ -237,83 +237,45 @@
 
 .title-updates [data-changelog] { max-width: 100%; }
 
-.title-window-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-titleWindow);
-  display: grid;
-  place-items: center;
-}
-
+/* タイトルから開く窓（GD 243 章）: 枠は windows.css のまま、文字と幅だけを大きくする。高さは中身に合わせる */
+.title-window-backdrop { z-index: var(--z-titleWindow); display: block; }
 .title-window-backdrop[hidden] { display: none; }
 
 .title-window {
-  --title-window-padding: clamp(14px, calc(2.7 * var(--vw, 1vw)), 38px);
-  box-sizing: border-box;
-  position: relative;
-  width: 70%;
-  height: 80%;
+  --title-text: clamp(1rem, calc(1.58 * var(--vw, 1vw)), 1.4rem);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  background: var(--title-window-panel);
-  scrollbar-color: var(--title-window-scroll) var(--title-window-panel);
-  border: 1px solid var(--title-window-border);
-  border-radius: 6px;
   outline: none;
-  font-size: clamp(1rem, calc(1.58 * var(--vw, 1vw)), 1.4rem);
+  pointer-events: none; /* 窓の外は、下の幕を押したことにする */
+}
+.title-window .win {
+  --win-pad: clamp(12px, calc(1.6 * var(--vw, 1vw)), 26px);
+  --win-gap: 10px;
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: min(70vw, 32em);
+  max-width: none;
+  max-height: 88dvh;
+  pointer-events: auto;
+  font-size: var(--title-text);
   line-height: 1.5;
+  box-shadow: var(--win-shadow);
 }
-
-.title-window > [data-title-pane],
-.title-window > [data-title-pane="expeditions"] > section {
-  box-sizing: border-box;
-  position: static !important;
-  transform: none !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  max-height: none !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain;
-  padding: var(--title-window-padding) !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-}
-
-.title-window > [data-title-pane="expeditions"] { padding: 0 !important; }
-.title-window [data-title-pane-back] { display: none !important; }
-
-.title-window-back {
-  position: absolute;
-  top: var(--title-window-padding);
-  right: calc(var(--title-window-padding) + 10px);
-  z-index: var(--z-titleBack);
-  min-width: 4em;
-  padding: 0 0.65em;
-  font-size: inherit;
-}
-
-.title-window > [data-title-pane]:not([data-title-pane="expeditions"]) > :first-child,
-.title-window > [data-title-pane="expeditions"] > section > :first-child {
-  box-sizing: border-box;
-  min-height: clamp(44px, calc(6 * var(--dvh, 1dvh)), 56px);
-  padding-inline-end: 5em;
-}
+.title-window .win-medium { width: min(70vw, 42em); }
+.title-window .win-large { width: min(70vw, 60em); }
+.title-window .win-title { font-size: calc(1.2 * var(--title-text)); }
+.title-window .win-close { min-width: 4em; padding-inline: 0.65em; font-size: var(--title-text) !important; }
+.title-window > .win-backdrop { position: static; width: 100%; height: 100%; min-height: 0; background: none; }
 
 .title-window :is(button, input, select) {
   font-size: max(1rem, 1em) !important;
   min-height: clamp(44px, calc(6 * var(--dvh, 1dvh)), 56px) !important;
-}
-
-.title-window [data-title-pane="name"] > label,
-.title-window [data-title-pane="help"] > :first-child,
-.title-window [data-title-pane="sound"] > :first-child,
-.title-window [data-title-pane="dex"] > :first-child > :first-child {
-  font-size: 1.35em !important;
-  font-weight: 700;
 }
 
 .title-window .name-look-choices { gap: clamp(8px, calc(2 * var(--vw, 1vw)), 20px) !important; }
@@ -347,6 +309,7 @@
 
   /* 「はじめる」と、階・Lv・ターン数が付く「続きから」は横いっぱい */
   .title-menu button:nth-child(-n + 2) { grid-column: 1 / -1; }
-  .title-window { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  .title-window .win { width: 100%; max-height: 100%; }
+  .title-window .win[data-fill="true"] { height: 100%; }
   .title-window [data-dex-sprite] { zoom: 1.15; }
 }

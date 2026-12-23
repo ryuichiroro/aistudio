@@ -2,18 +2,20 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
+import { COLOR } from "@kit/styles";
 import { damageEnemy, hurtParty } from "../src/core/actions.js";
 import { newAchievements, recordsOf } from "../src/core/achievements.js";
 import { retry } from "../src/core/checkpoint.js";
 import { emptyDex } from "../src/core/dex.js";
 import { emptyExpeditions, startWithStock } from "../src/core/expeditions.js";
 import { createGame, reduce } from "../src/core/reduce.js";
-import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT, TIER_BADGE } from "../src/data/achievements.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createRunSave } from "../src/input/run-save.js";
 import { achievementRows, cheerRow, runAchievementCards, runAchievementSummary } from "../src/ui/achievements.js";
 import { createAchievementView } from "../src/ui/achievement-view.js";
+import { contrast } from "./contrast.js";
 import { El, installDom, removeDom } from "./fake-dom.js";
 import { fromAscii, settle } from "./helpers.js";
 
@@ -176,4 +178,15 @@ test("「神」の印はこの 1 件だけに、未達成・達成済み・バ�
   const locked = achievementRows([]).find((r) => r.id === ID);
   assert.ok(locked && !locked.done && locked.condition.includes("ストック"));
   assert.equal(ACHIEVEMENT_STORE.version, 2);
+});
+
+test("「神」の印は、薄い金を重ねたどの地の上でも 4.5:1 以上で読める", () => {
+  const [, gold, percent] = TIER_BADGE.background.match(/^color-mix\(in srgb, (#[0-9a-f]{6}) (\d+)%, transparent\)$/) ?? [];
+  assert.ok(gold && percent, TIER_BADGE.background);
+  const rgb = (/** @type {string} */ hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  for (const under of [COLOR.background, COLOR.surface]) {
+    const base = rgb(under), rate = Number(percent) / 100;
+    const ground = `#${rgb(gold).map((c, i) => Math.round(c * rate + base[i] * (1 - rate)).toString(16).padStart(2, "0")).join("")}`;
+    assert.ok(contrast(TIER_BADGE.color, ground) >= 4.5, `${under}: ${contrast(TIER_BADGE.color, ground).toFixed(2)}`);
+  }
 });

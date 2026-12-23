@@ -1,0 +1,68 @@
+/* 窓の共通の枠（GD 243 章。作るのは src/ui/window.js、値は data/design.js の WINDOW）。
+   上の見出しと右上のボタン、下のボタンの列は動かさず、間の中身（.win-body）だけを縦に送る。
+   --vw・--dvh は表示倍率で割った画面の広さ（ui/ui-scale.js）。タイトルの窓の中での大きさは title.css。 */
+.win {
+  --win-width: var(--win-small);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--win-gap);
+  width: min(calc(94 * var(--vw, 1vw)), var(--win-width));
+  max-height: calc(97 * var(--dvh, 1dvh));
+  padding: var(--win-pad);
+  overflow: hidden;
+  outline: none;
+  color: var(--color-text);
+  background: var(--win-face);
+  border: 1px solid var(--win-normal);
+  border-radius: var(--radius);
+  box-shadow: var(--win-shadow);
+}
+.win-medium { --win-width: var(--win-medium); }
+.win-large { --win-width: var(--win-large); }
+/* 中身の少ない窓: 幅を中身に合わせ、空きを作らない */
+.win-fit { width: max-content; max-width: min(calc(94 * var(--vw, 1vw)), var(--win-width)); }
+.win-high { top: 40%; }
+.win-top { top: 4%; transform: translateX(-50%); max-height: calc(92 * var(--dvh, 1dvh)); }
+/* 中身が替わっても高さを変えない窓（タブのある図鑑） */
+.win[data-fill="true"] { height: calc(94 * var(--dvh, 1dvh)); }
+.win[data-fill="true"] > .win-body { flex: 1 1 0; }
+.win[data-line="alert"] { border-color: var(--win-alert); }
+.win[data-line="menu"] { border-color: var(--win-menu); }
+/* 背後を押せない窓は、周りを暗くする。影なので、枠の外を押したことは今までどおり分かる（input/outside.js） */
+.win[data-dim] { box-shadow: var(--win-shadow), 0 0 0 100vmax var(--win-dim); }
+
+.win-head { display: flex; flex: none; align-items: flex-start; gap: var(--space-md); }
+.win-titles { flex: 1 1 0; min-width: 0; }
+.win-title { color: var(--win-normal); font-size: 1.15em; font-weight: bold; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.win[data-line="alert"] .win-title { color: var(--win-alert); }
+.win-note { color: var(--color-text); font-size: 0.9em; line-height: 1.4; opacity: 0.8; }
+.win-fit .win-titles { flex-basis: auto; }
+.win-corner, .win-close { flex: none; }
+:is(.win-note, .win-corner, .win-foot, .win-body):empty { display: none; }
+
+/* 選択枠と立体の縁が、送る範囲の端で切れないように、少し外へ広げる */
+.win-body { display: flex; flex: 0 1 auto; flex-direction: column; gap: var(--win-gap); min-height: 0; margin: -4px; padding: 4px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--color-border) var(--win-face); }
+.win-body > * { flex: none; }
+
+/* 下のボタン: 決める・ほか・取り消せない操作の順で、やめるはいつも右の端 */
+.win-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
+.win-foot > .btn-cancel { margin-left: auto; }
+.win-foot > .btn-decide + .btn-danger { margin-left: calc(3 * var(--space-lg)); }
+.win-foot > .btn-row { flex: 1 1 100%; }
+
+/* 窓の後ろを覆う幕 */
+.win-backdrop { position: absolute; inset: 0; align-items: center; justify-content: center; background: var(--win-dim); }
+.win-backdrop > .win { position: relative; left: auto; top: auto; transform: none; }
+
+/* 記録・ストックなど（ui/expeditions.js）: 中身は、すき間を自分で持つ */
+[data-dialog="expedition"] > .win-body { display: block; }
+
+/* 小さなメニュー: 置く所は ui/menu-place.js か、押した所 */
+.win-menu { left: auto; top: auto; transform: none; width: max-content; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
+
+/* 窓の中のタブ（ui/tabs.js）: 同じ幅で並べ、入らない分は次の段へ */
+.win-tabs { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(min(5.4em, 100%), 1fr)); gap: var(--space-sm); max-width: 48em; }

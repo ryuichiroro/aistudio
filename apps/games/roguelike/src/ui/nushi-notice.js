@@ -2,11 +2,12 @@
 import { dangerOf } from "../core/lords.js";
 import { monsterName } from "../core/monster.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
-import { Z } from "../data/design.js";
+import { WINDOW, Z } from "../data/design.js";
 import { NUSHI_NOTICE as N, NUSHI_NOTICE_TEXT as T } from "../data/nushi-notice.js";
 import { THEME } from "../data/view.js";
 import { createButton } from "./button.js";
 import { monsterPortrait } from "./monster-portrait.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/nushi-notice.js").NushiNotice} NushiNotice */
@@ -69,24 +70,16 @@ export function createNushiSign(onClose) {
  * @returns {{ element: HTMLElement, update: (state: GameState, notice: NushiNotice | null, still: boolean) => void }} still は動かさない（動きを減らす設定）
  */
 export function createNushiDialog(onClose) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window, boxSizing: "border-box",
-    width: "max-content", maxWidth: `min(calc(92 * var(--vw, 1vw)), ${N.width}px)`, maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
-    flexDirection: "column", gap: "8px", padding: "10px 14px", cursor: "pointer",
-    background: THEME.panel, border: `2px solid ${N.border}`, borderRadius: `${THEME.radius}px`, boxShadow: `0 0 ${N.glow}px ${N.border}`,
-  });
-  element.dataset.dialog = "nushi";
+  const win = createWindow("nushi", { fit: true, line: "alert", dim: true, zIndex: Z.window, onClose: () => {}, closeSound: "none" }); // 「閉じる」も、下の click で受ける
+  const { element } = win;
+  element.className += " win-high";
+  element.style.cursor = "pointer";
   element.dataset.choiceSound = "none"; // 音は閉じられたかどうかで main.js が決める
   element.setAttribute("role", "alertdialog");
-  element.addEventListener("click", (e) => { e.stopPropagation(); onClose(); }); // 「閉じる」もここで受ける
-  const title = document.createElement("div");
-  Object.assign(title.style, { color: N.border, fontWeight: "bold", fontSize: "1.15em" });
+  element.addEventListener("click", onClose);
   const body = document.createElement("div");
   Object.assign(body.style, { display: "flex", alignItems: "center", gap: "12px" });
-  const close = createButton(T.close, undefined, { sound: "none" });
-  close.style.minHeight = `${N.closePx}px`;
-  element.append(title, body, close);
+  win.body.append(body);
   let shown = "";
   return {
     element,
@@ -94,11 +87,11 @@ export function createNushiDialog(onClose) {
       const key = notice ? `${notice.kind}:${notice.ids}` : "";
       if (key === shown) return;
       shown = key;
-      element.style.display = notice ? "flex" : "none";
+      win.show(notice !== null);
       if (!notice) return;
       const view = noticeView(state, notice);
       element.setAttribute("aria-label", [view.title, ...view.lines].join(" "));
-      title.textContent = view.title;
+      win.heading(view.title);
       const text = document.createElement("div");
       Object.assign(text.style, { minWidth: "0", overflowWrap: "anywhere", lineHeight: "1.5" });
       text.append(...view.lines.map((line, i) => {
@@ -110,8 +103,8 @@ export function createNushiDialog(onClose) {
       const { monster: m } = view;
       body.replaceChildren(...(m ? [monsterPortrait(m, N.scale, { sparkle: m.shiny, glow: `drop-shadow(0 0 6px ${MIGHTY_AURA.color})` })] : []), text);
       if (still) return;
-      const off = { boxShadow: `0 0 0 ${N.border}` };
-      element.animate([{ ...off, opacity: 0 }, { boxShadow: `0 0 ${N.glow * 2}px ${N.border}`, opacity: 1 }, { boxShadow: `0 0 ${N.glow}px ${N.border}` }], { duration: N.openMs, easing: "ease-out" });
+      const glow = (/** @type {number} */ px) => `0 0 ${px}px ${N.border}, 0 0 0 100vmax ${WINDOW.dim}`; // 出るときだけ赤く光る
+      element.animate([{ boxShadow: glow(0), opacity: 0 }, { boxShadow: glow(N.glow * 2), opacity: 1 }, { boxShadow: glow(0) }], { duration: N.openMs, easing: "ease-out" });
     },
   };
 }

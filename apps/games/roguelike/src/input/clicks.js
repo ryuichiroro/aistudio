@@ -161,9 +161,9 @@ export function createClicks(ctx) {
     },
     /**
      * 持ち物をクリックした: 使う / 装備する / 投げる / 置く のメニュー（2 個以上なら、1 つ置くかまとめて置くか）。
-     * @param {number} index @param {number} left @param {number} top
+     * @param {number} index @param {number} left @param {number} top @param {import("../ui/popup.js").PopupPlace} [from] 持ち物を隠さずに出す所
      */
-    item(index, left, top) {
+    item(index, left, top, from) {
       stop();
       say(null);
       ctx.screen.menu.close();
@@ -171,14 +171,14 @@ export function createClicks(ctx) {
       const kind = state.inventory[index];
       if (!ctx.canAct() || kind === undefined) return;
       const item = itemById(kind);
-      const main = item.effect === "equip" ? TEXT.itemEquip : isAimed(item) ? TEXT.itemThrow : TEXT.itemUse;
+      const main = item.effect === "equip" ? { label: TEXT.itemEquip, tip: TEXT.itemEquipTip } : isAimed(item) ? { label: TEXT.itemThrow, tip: TEXT.itemThrowTip } : { label: TEXT.itemUse };
       const held = countAt(state, index);
       const drop = (/** @type {string} */ label, /** @type {number} */ count) => ({ label, onClick: () => ctx.dispatch({ type: "drop", index, count }), disabled: !canDrop(state, index, count) });
       ctx.screen.popup.open(withCount(item.name, held), [
-        { label: main, onClick: () => ctx.chooseItem(index) },
+        { ...main, onClick: () => ctx.chooseItem(index) },
         ...(item.effect === "equip" ? [{ label: TEXT.itemEquipped, onClick: () => ctx.input({ type: "status" }) }] : []), // 外し方を探す人のために、自分の装備欄を開く（GD 228 章）
         ...(held > 1 ? [drop(TEXT.itemDropOne, 1), drop(TEXT.itemDropAll(held), held)] : [drop(TEXT.itemDrop, 1)]), // GD 229 章
-      ], left, top);
+      ], left, top, from);
     },
   };
 }

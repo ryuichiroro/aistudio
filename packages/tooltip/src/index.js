@@ -98,6 +98,7 @@ function clamp(v, min, max) {
  * @property {HTMLElement} [within] 渡すと、その要素の幅の中に出す（横に並んだカードで、隣のカードを隠さない）。beside とは一緒に使わない
  * @property {() => HTMLElement | null} [leftOf] 出すたびに呼び、返した要素の左の外側に出す（右端の一覧で、一覧を隠さない）。null か、左に入らなければ上か下。beside・within とは一緒に使わない
  * @property {boolean} [press] 押したとき（click）と、キーボードで選んだときにも出す（説明を見るだけの行向け）。指で出したものは、もう一度押すと消える。選択が移ると消える
+ * @property {boolean} [focus] キーボードで選んだときにも出す（押すと別のことが起きるボタン向け。押しても出さない）。選択が移ると消える。press なら書かなくてよい
  * @property {boolean} [keepWords] 空白と、content に入れた幅のない空白（U+200B）だけで折り返す（1 語が幅より長いときを除く）
  */
 
@@ -207,7 +208,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   return {
     element,
     hide,
-    attach(target, content, { beside, within, leftOf, press = false, keepWords = false } = {}) {
+    attach(target, content, { beside, within, leftOf, press = false, focus = press, keepWords = false } = {}) {
       /** @type {typeof placeTooltip} */
       const placer = beside ? placeBeside : (rect, tip, view, space) => {
         const host = leftOf?.();
@@ -223,6 +224,11 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
       target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") open(); });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
       holdToShow(target, () => ({ text: content(), rect: anchor() }), placer, keepWords, within);
+      if (focus) {
+        const openByKey = () => { open(); follow = openByKey; }; // 選んだ要素が見える所まで送られても、消さずに付いていく
+        target.addEventListener("focus", () => { if (target.matches(":focus-visible")) openByKey(); });
+        target.addEventListener("blur", () => { if (!pinned || pinned === target) hide(); }); // ほかの要素を長押しして選択が移ったときは、そちらの説明を残す
+      }
       if (!press) return;
       target.addEventListener("click", () => {
         const again = closed === target;
@@ -231,9 +237,6 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         open();
         pinned = target;
       });
-      const openByKey = () => { open(); follow = openByKey; }; // 選んだ要素が見える所まで送られても、消さずに付いていく
-      target.addEventListener("focus", () => { if (target.matches(":focus-visible")) openByKey(); });
-      target.addEventListener("blur", hide);
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pinned = null; });
     },
     attachArea(target, at) {

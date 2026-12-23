@@ -9,31 +9,31 @@ const species = (s) => Object.freeze({ ...s, base: Object.freeze({ ...s.base }),
 export const NEWCOMER3_SPECIES = Object.freeze([
   species({
     id: "marumogu", name: "マルモグ", lineage: "beast", base: { hp: 13, atk: 5, def: 4, spd: 4, luk: 3 }, growth: { hp: 2.9, atk: 1.1, def: 0.9, spd: 0.4, luk: 0.4 },
-    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave"],
+    recruitRate: 0.24, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave", "gemVault"],
   }),
   species({
     id: "hanedane", name: "ハネダネ", lineage: "plant", trait: "pack", base: { hp: 8, atk: 4, def: 2, spd: 6, luk: 4 }, growth: { hp: 2, atk: 0.9, def: 0.6, spd: 0.6, luk: 0.5 },
-    recruitRate: 0.26, exp: 2, floors: { min: 1, max: 2 }, themes: ["mossCave", "rootHollow"],
+    recruitRate: 0.26, exp: 2, floors: { min: 1, max: 2 }, themes: ["mossCave", "rootHollow", "palmShore"],
   }),
   species({
     id: "watasuzume", name: "ワタスズメ", lineage: "bird", trait: "coward", base: { hp: 10, atk: 4, def: 3, spd: 7, luk: 6 }, growth: { hp: 2.3, atk: 1, def: 0.7, spd: 0.7, luk: 0.6 },
-    recruitRate: 0.22, exp: 3, floors: { min: 1, max: 3 }, themes: ["mossCave", "frozenHollow"],
+    recruitRate: 0.22, exp: 3, floors: { min: 1, max: 3 }, themes: ["mossCave", "frozenHollow", "palmShore"],
   }),
   species({
     id: "awagani", name: "アワガニ", lineage: "water", trait: "shooter", base: { hp: 13, atk: 5, def: 6, spd: 3, luk: 3 }, growth: { hp: 2.8, atk: 1.1, def: 1.2, spd: 0.3, luk: 0.4 },
-    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 3 }, themes: ["sunkenRuins"],
+    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 3 }, themes: ["palmShore", "sunkenRuins"],
   }),
   species({
     id: "yoroimushi", name: "ヨロイムシ", lineage: "insect", style: "stance", base: { hp: 13, atk: 4, def: 7, spd: 2, luk: 2 }, growth: { hp: 2.8, atk: 0.9, def: 1.3, spd: 0.2, luk: 0.3 },
-    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 2 }, themes: ["mossCave", "rootHollow"],
+    recruitRate: 0.2, exp: 4, floors: { min: 1, max: 2 }, themes: ["mossCave", "rootHollow", "gemVault"],
   }),
   species({
     id: "kodamabi", name: "コダマビ", lineage: "spirit", trait: "shooter", base: { hp: 10, atk: 5, def: 3, spd: 5, luk: 5 }, growth: { hp: 2.3, atk: 1.1, def: 0.7, spd: 0.5, luk: 0.6 },
-    recruitRate: 0.2, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave"],
+    recruitRate: 0.2, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave", "gemVault"],
   }),
   species({
     id: "tsurugiiwa", name: "ツルギイワ", lineage: "stone", talent: "mirror", base: { hp: 13, atk: 5, def: 6, spd: 3, luk: 3 }, growth: { hp: 2.7, atk: 1.1, def: 1.2, spd: 0.3, luk: 0.4 },
-    recruitRate: 0.14, exp: 5, floors: { min: 2, max: 4 }, themes: ["crystalMine"],
+    recruitRate: 0.14, exp: 5, floors: { min: 2, max: 4 }, themes: ["crystalMine", "gemVault"],
   }),
   species({
     id: "tetsukiba", name: "テツキバ", lineage: "machine", style: "dash", base: { hp: 15, atk: 6, def: 5, spd: 4, luk: 3 }, growth: { hp: 2.9, atk: 1.2, def: 1, spd: 0.4, luk: 0.4 },
@@ -109,15 +109,15 @@ export const NEWCOMER3_SPECIES = Object.freeze([
   }),
   species({
     id: "dongryuu", name: "ドングリュウ", lineage: "plant", base: { hp: 12, atk: 5, def: 4, spd: 4, luk: 4 }, growth: { hp: 2.7, atk: 1.1, def: 0.9, spd: 0.4, luk: 0.5 },
-    recruitRate: 0.26, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave"],
+    recruitRate: 0.26, exp: 3, floors: { min: 1, max: 2 }, themes: ["rootHollow", "mossCave", "palmShore"],
   }),
   species({
     id: "karamenya", name: "カラメニャ", lineage: "beast", style: "slime", base: { hp: 13, atk: 5, def: 3, spd: 6, luk: 5 }, growth: { hp: 2.7, atk: 1.2, def: 0.7, spd: 0.6, luk: 0.6 },
-    recruitRate: 0.2, exp: 4, floors: { min: 2, max: 3 }, themes: ["mushroomGrotto", "sunkenRuins"],
+    recruitRate: 0.2, exp: 4, floors: { min: 2, max: 3 }, themes: ["mushroomGrotto", "sunkenRuins", "palmShore"],
   }),
   species({
     id: "konpeigoro", name: "コンペイゴロ", lineage: "stone", trait: "pack", base: { hp: 10, atk: 5, def: 5, spd: 4, luk: 6 }, growth: { hp: 2.4, atk: 1.1, def: 1, spd: 0.4, luk: 0.6 },
-    recruitRate: 0.18, exp: 4, floors: { min: 2, max: 4 }, themes: ["crystalMine"],
+    recruitRate: 0.18, exp: 4, floors: { min: 2, max: 4 }, themes: ["crystalMine", "gemVault"],
   }),
   species({
     id: "hoshikujira", name: "ホシクジラ", lineage: "water", trait: "sleeper", base: { hp: 22, atk: 6, def: 5, spd: 2, luk: 6 }, growth: { hp: 3.6, atk: 1.1, def: 1, spd: 0.2, luk: 0.6 },

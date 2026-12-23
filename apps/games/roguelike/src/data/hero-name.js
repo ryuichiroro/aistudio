@@ -13,5 +13,4 @@ export const NAME_TEXT = Object.freeze({
   ok: "この姿ではじめる{（Enter）}",
   rename: "決定{（Enter）}",
   setting: "名前と見た目",
-  cancel: "戻る{（Esc）}",
 });

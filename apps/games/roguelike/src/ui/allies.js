@@ -37,7 +37,7 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   const element = document.createElement("div");
   const head = document.createElement("div");
-  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: "0", background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように
+  Object.assign(head.style, { display: "flex", alignItems: "center", gap: "6px", position: "sticky", top: `-${FOCUS_ROOM}`, margin: `-${FOCUS_ROOM} 0 -2px`, background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように。ボタンの高さは欄の上下のすき間に逃がし、欄を高くしない
   const title = document.createElement("div");
   title.style.flex = "1";
   head.className = "tap"; // 「全員」のボタンの押せる範囲が、下のカードに重ならない高さ

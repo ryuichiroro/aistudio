@@ -88,9 +88,9 @@ test("カードは 1 体でも 3 列のまま。名前の文字は 11px 以上",
   assert.ok(parseInt(PHONE_ALLY.fontSize, 10) >= 11 && PHONE_ALLY.tapHeight >= 44);
 });
 
-test("順番の解放条件は、実績画面と遊び方で読める", () => {
+test("順番の解放条件は、遊び方の「仲間」に実績の名前と一緒に出る。実績画面では、達成するまでごほうびを見せない", () => {
   const row = achievementRows([]).find((r) => r.id === ALLY_ORDER_ID);
-  assert.ok(row && !row.done);
-  assert.match(row.unlocks ?? "", /仲間の順番/);
-  assert.ok(GUIDE_PAGES.flatMap((p) => p.items).map(guideText).some((text) => text.includes(row.name) && text.includes(row.condition)));
+  assert.ok(row && !row.done && !("unlocks" in row));
+  assert.equal(row.name, "隊列の指揮者");
+  assert.ok(GUIDE_PAGES.filter((p) => p.title === "仲間").flatMap((p) => p.items).map(guideText).some((text) => text.includes(row.name) && text.includes(row.condition)));
 });

@@ -20,7 +20,7 @@ export function createHitMark() {
   hit.textContent = SKILL_HIT.mark;
   hit.dataset.hit = "";
   hit.setAttribute("aria-hidden", "true");
-  Object.assign(hit.style, { position: "absolute", top: "-5px", right: "-3px", fontSize: `${SKILL_HIT.px}px`, lineHeight: "1", color: SKILL_HIT.color, background: THEME.panel, borderRadius: "50%", pointerEvents: "none" });
+  Object.assign(hit.style, { position: "absolute", top: "calc(-4px - var(--line, 0px) - var(--edge, 0px))", right: "-3px", fontSize: `${SKILL_HIT.px}px`, lineHeight: "1", color: SKILL_HIT.color, background: THEME.panel, borderRadius: "50%", pointerEvents: "none" });
   return hit;
 }
 

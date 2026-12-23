@@ -2,8 +2,9 @@
 import { createButton, setDisabled } from "./button.js";
 import { bagItemAt } from "../core/footing.js";
 import { Z } from "../data/design.js";
-import { THEME, TEXT } from "../data/view.js";
+import { TEXT } from "../data/view.js";
 import { setKeyText } from "./key-text.js";
+import { createMenuFrame } from "./window.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
@@ -18,17 +19,13 @@ import { skillConfirms, skillReach } from "../core/skill-choice.js";
  * @returns {{ element: HTMLElement, update: (state: GameState, aiming: number | null, skillAim: number | null, turning: boolean) => void }} aiming は投げる持ち物の位置、skillAim は向きを選んでいるスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか
  */
 export function createAimHint(handlers) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "12%", transform: "translateX(-50%)", display: "none", zIndex: Z.board,
-    boxSizing: "border-box", width: "max-content", maxWidth: "94%", alignItems: "center", gap: "10px", padding: "6px 12px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
+  const element = createMenuFrame({ zIndex: Z.board });
+  Object.assign(element.style, { left: "50%", top: "12%", transform: "translateX(-50%)", maxWidth: "94%", flexDirection: "row", alignItems: "center", gap: "10px" });
   element.dataset.dialog = "aim";
-  element.addEventListener("click", (e) => e.stopPropagation());
   const text = document.createElement("div");
   text.style.whiteSpace = "pre-wrap";
   const use = createButton(BOARD_TEXT.reachUse, handlers.onUse, { kind: "decide" }); // 向きの要らないスキルだけ
-  const cancel = createButton(TEXT.cancel, handlers.onCancel, { sound: "cancel" });
+  const cancel = createButton(TEXT.cancel, handlers.onCancel, { kind: "cancel", sound: "cancel" });
   use.style.flex = cancel.style.flex = "none";
   element.append(text, use, cancel);
   return {

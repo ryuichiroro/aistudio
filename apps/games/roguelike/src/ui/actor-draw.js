@@ -131,7 +131,7 @@ export function actorPainter(ctx, cell, timeMs, fx) {
     return place(unit, chooseActorFrame(animation, timeMs, unit.movedAt ?? -Infinity, !!unit.asleep, action), animation.palette, shadowSize, animation.padded, undefined, outline);
   }
 
-  /** @param {Unit & { equipment: import("./hero.js").Worn }} unit @param {import("../data/hero-look.js").HeroLook} look @param {HeroStyle} [style] */
+  /** @param {Unit & { equipment: import("./hero.js").Worn }} unit @param {import("../data/hero-look.js").HeroId} look @param {HeroStyle} [style] */
   function hero(unit, look, style = "outline") {
     const animation = heroAnimation(unit.equipment, unit.facing ?? "s", look);
     const frame = chooseActorFrame(animation, timeMs, unit.movedAt ?? -Infinity, !!unit.asleep, fx?.poses[String(unit.id)]);

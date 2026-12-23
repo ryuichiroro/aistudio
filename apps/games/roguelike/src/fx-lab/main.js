@@ -1,4 +1,4 @@
-import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
+import { HERO_ARTS, HERO_LOOK } from "../data/hero-look.js";
 import { ITEMS } from "../data/items.js";
 import { WORN_GEAR } from "../data/sprites/index.js";
 import { ELEMENT_NAMES } from "../data/element-fx.js";
@@ -11,6 +11,7 @@ import { buildScene, createSceneFx } from "./scene.js";
 import { createAudio } from "./audio.js";
 import { compareView, createStage } from "./stage.js";
 import { createHeroComparison } from "./hero-comparison.js";
+import { createHeroFramesSheet } from "./hero-frames-sheet.js";
 import { createAuraComparison } from "./aura-comparison.js";
 import { el, input, select, settings, notify } from "./settings.js";
 
@@ -29,8 +30,9 @@ const heroSelect = select("hero-look");
 const heroComparePose = select("hero-compare-pose");
 const heroCompareDirection = select("hero-compare-direction");
 const drawHeroComparison = createHeroComparison(el("hero-comparison"));
+const drawHeroFrames = createHeroFramesSheet(el("hero-frames"));
 createAuraComparison(el("aura-comparison"), () => /** @type {keyof typeof QUALITY} */ (select("quality").value || "normal"), () => motion.matches);
-for (const { id, name } of HERO_CHOICES) heroSelect.add(new Option(id + "　" + name, id));
+for (const { id, name } of HERO_ARTS) heroSelect.add(new Option(id + "　" + name, id));
 const weaponSelect = select("hero-weapon");
 for (const { id, name, slot } of ITEMS) if (slot === "weapon" && WORN_GEAR[id]) weaponSelect.add(new Option(name, id));
 heroSelect.onchange = () => draw();
@@ -142,10 +144,11 @@ function draw() {
   const start = performance.now();
   const frame = fx.frame(elapsed);
   const actors = scene.actors.filter(a => a.defeatAt > elapsed);
-  const lookId = HERO_CHOICES.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default;
+  const lookId = HERO_ARTS.find(c => c.id === heroSelect.value)?.id ?? HERO_LOOK.default;
   const appearance = { look: lookId, weapon: weaponSelect.value || null, shiny: input("actor-shiny").checked };
   const direction = /** @type {Config["direction"]} */ (heroCompareDirection.value);
   drawHeroComparison(direction, heroComparePose.value, appearance.weapon);
+  drawHeroFrames(lookId, appearance.weapon);
   let particles = stage.draw({ actors }, frame, config, fx.boardTime(elapsed), appearance);
   if (comparison) particles += criticalStage.draw(comparison, comparisonFx.frame(elapsed), config, comparisonFx.boardTime(elapsed), appearance);
   const time = elapsed * config.duration;

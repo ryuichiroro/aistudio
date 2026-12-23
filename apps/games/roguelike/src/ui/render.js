@@ -28,7 +28,7 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
-import { menuSpace } from "./menu-place.js";
+import { menuSpace, slotSpace, windowSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
@@ -60,7 +60,7 @@ import { createLayers } from "./layers.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, dexMove: (dir: import("@kit/grid").Dir) => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement, closeAs: (kind: import("./window.js").CloseKind) => void) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。dexMove は図鑑のタブを左右に動かす（動いたら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -71,25 +71,25 @@ export function createRenderer(root, handlers) {
   const showKeys = initKeyText(root);
   const main = document.createElement("div");
   const status = createStatusBar(() => handlers.onUi({ type: "openSheet", target: "player" }), handlers.playTime);
-  /** @param {number} id */
-  const openAlly = (id) => handlers.onUi({ type: "openSheet", target: id });
-  const board = createBoard(() => redrawBoard());
+  const openAlly = (/** @type {number} */ id) => handlers.onUi({ type: "openSheet", target: id });
+  const board = createBoard(() => { redrawBoard(); foot.place(); stairs.place(); });
   const mind = createMindView(board.element); // 空腹の演出（GD 236 章）
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
   const tooltip = createTooltip();
   tooltip.element.style.fontFamily = THEME.font;
-  const inventory = createInventory(tooltip, (index, x, y) => {
+  const popup = createPopupMenu(tooltip);
+  const inventory = createInventory(tooltip, (index, x, y, slot) => {
     const at = pointIn(root, x, y);
-    handlers.onUse(index, at.x, at.y);
-  });
+    handlers.onUse(index, at.x, at.y, { space: slotSpace(root, tabs ? root : board.element, slot), leftOf: tabs ? null : popup.element });
+  }, popup.itemMenu);
   const allies = createAllyPanel(handlers, openAlly, tooltip);
   const pad = createTouchPad(handlers.onInput);
   const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
-  const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
-  board.element.append(boss.element, effects.element, growth.element);
+  board.element.append(boss.element, effects.element);
+  const growth = createAllyGrowth(root, board.element); // レベルアップの札（GD 81・240 章）
   const notes = createNotes(board.element, panel.latest); // 目的・ヒント・動けない理由（GD 214 章）
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
@@ -102,21 +102,21 @@ export function createRenderer(root, handlers) {
     const effect = effects.tipAt(x, y);
     if (effect) return effect;
     const cell = board.cellAt(x, y);
-    const names = cellNames(last, cell);
+    const names = cellNames(last, cell, menu.target());
     return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
   });
-  const popup = createPopupMenu(tooltip);
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi, tooltip);
   const nushi = createNushiDialog(handlers.onCloseNushi);
   const hunger = createHungerGuideDialog(handlers.onCloseHunger);
-  const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
+  const space = () => (last ? windowSpace(root, board, last) : null);
+  const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay, space });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
-  const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi });
+  const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi }, tooltip);
   const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm });
-  const foot = createFootDialog({ onChoose: handlers.onFootChoose });
+  const foot = createFootDialog({ onChoose: handlers.onFootChoose, space });
   const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   /** @type {keyof typeof import("../data/fx.js").QUALITY} */
@@ -135,17 +135,15 @@ export function createRenderer(root, handlers) {
   });
   const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect, handlers.onTogglePerk, handlers.onWear);
   const nameEntry = createNameEntry({ onName: handlers.onName });
-  const titleWindow = createTitleWindow(() => handlers.onInput({ type: "close" }));
+  const titleWindow = createTitleWindow();
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
   root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
-  titleWindow.register("name", nameEntry.element);
-  titleWindow.register("help", help.element);
-  titleWindow.register("dex", dex.element);
-  titleWindow.register("expeditions", expeditions.element);
+  for (const [key, { element }] of Object.entries({ name: nameEntry, help, dex, expeditions })) titleWindow.register(/** @type {import("./title-window.js").TitlePane} */ (key), element);
   const layers = createLayers(root);
   /** @type {HTMLElement | null} */
   let settings = null;
+  let settingsCloseAs = (/** @type {import("./window.js").CloseKind} */ _kind) => {};
   /** 開いている窓を後ろから順に並べ、いちばん手前だけを選べるようにする。並びは data/design.js の Z と、上の置いた順に合わせる @param {ViewState} view */
   const updateLayers = (view) => {
     /** under は、手前の窓が開いている間だけ隠れている窓か（閉じたら戻る） */
@@ -240,9 +238,9 @@ export function createRenderer(root, handlers) {
     menu,
     popup,
     holding: () => fx.holding(performance.now()),
-    dexBack: dex.back,
+    dexBack: dex.back, dexMove: dex.move,
     titleInput: screens.titleInput,
-    titleSettings: (element) => { settings = element; titleWindow.register("sound", element); },
+    titleSettings: (element, closeAs) => { settings = element; settingsCloseAs = closeAs; titleWindow.register("sound", element); },
     summaryMove: screens.summaryMove,
     flashTitle: status.flashTitle,
     flashOffer: () => offer.flash(motion.matches || quality !== "normal"),
@@ -273,10 +271,12 @@ export function createRenderer(root, handlers) {
       pad.element.style.display = view.showPad ? "flex" : "none";
       pause.update(view);
       titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
-      help.update(view.help, view.phone);
-      dex.update(view.dexOpen, view.dex);
+      const closeKind = view.started && view.pause === null ? "close" : "back"; // タイトルと、ひと休みの上に重ねた窓は、1 つ前へ帰る
+      help.update(view.help, view.phone, closeKind);
+      dex.update(view.dexOpen, view.dex, closeKind);
+      settingsCloseAs(closeKind);
       const front = currentChoice(state);
-      growth.update(state, front !== null || view.foot !== null);
+      growth.update(state, front !== null || view.foot !== null, view.started);
       offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       hunger.update(view.hungerGuide ?? null);

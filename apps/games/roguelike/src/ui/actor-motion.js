@@ -44,7 +44,7 @@ export function monsterAnimation(unit, facing = "s") {
 }
 
 /** 選んだ主人公と装備の全コマ。8 方向の組み立てと武器は heroImage を使う。
- * @param {import("./hero.js").Worn} equipment @param {Dir} facing @param {import("../data/hero-look.js").HeroLook} look
+ * @param {import("./hero.js").Worn} equipment @param {Dir} facing @param {import("../data/hero-look.js").HeroId} look
  * @returns {Animation} */
 export function heroAnimation(equipment, facing, look) {
   const key = `${look}/${facing}/${equipment.weapon ?? ""}`;

@@ -8,11 +8,11 @@ import { COLOR, FONT, RADIUS } from "@kit/styles";
  * - screen: タイトルと終了の画面 / popup: 持ち物のメニュー / confirm: 答えるまで先に進まない確認（習得・レベルアップ・中断）
  * - panel: 設定・図鑑・遊び方 / entry: 名前の入力と、記録・出発の画面 / titleWindow: タイトルの窓
  * - debug: 開発用の確認の表示（?audiodebug）。操作は受けない
- * - inner・titleBack: 上のどれかの中だけで比べる値（地図の中の戻るボタンなど、タイトルの窓の戻るボタン）
+ * - inner: 上のどれかの中だけで比べる値（地図の中の閉じるボタンなど）
  */
 export const Z = Object.freeze({
   board: "1", window: "1", screen: "2", popup: "2", confirm: "2", panel: "3", entry: "4", titleWindow: "6", debug: "99",
-  inner: "1", titleBack: "2",
+  inner: "1",
 });
 
 /**
@@ -23,16 +23,31 @@ export const FONT_FAMILY = `"Game Text", ${FONT.mono}`;
 
 /**
  * 立体のボタンの色（buttons.css）: 面、上と左の明るい縁、右と下の暗い縁、文字。line は外側の線。
- * off は使用不可（縁を付けない）、pressed は決定の「選択中」（へこんで見える）。note・warn は通常の面に重ねる、説明と悪い変化の文字（面の上で 4.5:1 以上）
+ * cancel は、やめる・戻る・閉じる（通常より地を暗く、縁を弱くする。文字は明るいまま）。off は使用不可（縁を付けない）、pressed は決定の「選択中」（へこんで見える）。note・warn は通常の面に重ねる、説明と悪い変化の文字（面の上で 4.5:1 以上）
  */
 export const BUTTON = Object.freeze({
   line: "#0b0d14", note: COLOR.text, warn: "#ff9d94",
   normal: Object.freeze({ face: "#343a50", light: "#555d7a", shade: "#20253a", text: COLOR.white }),
   decide: Object.freeze({ face: "#f2b63c", light: "#ffe08a", shade: "#a8691c", text: "#2a1705" }),
   danger: Object.freeze({ face: "#a83a3a", light: "#d96a60", shade: "#6b1f28", text: COLOR.white }),
+  cancel: Object.freeze({ face: "#252a3a", light: "#3d445c", shade: "#141723", text: COLOR.text }),
   pressed: Object.freeze({ face: "#1a1e2c", light: "#0b0d14", shade: "#555d7a", text: COLOR.accent }),
   off: Object.freeze({ face: "#1a1e2c", light: "#1a1e2c", shade: "#1a1e2c", text: COLOR.disabled }),
 });
+
+/**
+ * 窓の共通の見た目（GD 243 章。windows.css・ui/window.js）。枠の色は 3 種類だけ:
+ * - normal: ふつうの窓 / alert: 注意が必要な窓（ぬしの登場・空腹の案内・取り消せない操作の確認） / menu: 押した所のそばに出る小さなメニュー（敵・持ち物・自分・向き選び）
+ * face は地の色、dim は背後の暗さ（背後を押せない窓だけ。盤面を見ながら選ぶ窓では暗くしない）、shadow は影。pad と gap は内側の余白とすき間、small・medium・large は幅（px）
+ */
+export const WINDOW = Object.freeze({
+  normal: COLOR.accent, alert: COLOR.danger, menu: COLOR.muted,
+  face: COLOR.surface, dim: "rgba(10, 11, 15, 0.72)", shadow: "0 4px 16px rgba(0, 0, 0, 0.6)",
+  pad: 12, gap: 8, small: 400, medium: 560, large: 840,
+});
+
+/** 窓の右上のボタン（GD 243 章）: 見るだけの窓は close、1 つ前の画面に帰る窓は back */
+export const WINDOW_TEXT = Object.freeze({ close: "閉じる{（Esc）}", back: "戻る{（Esc）}" });
 
 /** 個体値の星の色: 付いた分と、空の分 */
 export const STAR = Object.freeze({ full: COLOR.accent, empty: "#4a5064" });
@@ -57,6 +72,7 @@ export const DESIGN_VARS = Object.freeze(Object.fromEntries([
   ...named("z", Z), ...named("text", TEXT_SIZE, "px"), ...named("space", SPACE, "px"),
   ...named("color", { text: COLOR.text, white: COLOR.white, background: COLOR.background, panel: COLOR.surface, border: COLOR.border, accent: COLOR.accent, danger: COLOR.danger, disabled: COLOR.disabled }),
   ...Object.entries(BUTTON).flatMap(([kind, value]) => (typeof value === "string" ? [[`--btn-${kind}`, value]] : named(`btn-${kind}`, value))),
+  ...Object.entries(WINDOW).map(([name, value]) => [`--win-${name}`, typeof value === "number" ? `${value}px` : value]),
   ["--color-scroll", COLOR.decor],
   ["--radius", `${RADIUS.small}px`],
   ["--focus-color", FOCUS_RING.color], ["--focus-width", `${FOCUS_RING.width}px`], ["--focus-offset", `${FOCUS_RING.offset}px`],
