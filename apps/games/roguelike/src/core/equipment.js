@@ -57,7 +57,16 @@ export function wearerName(state, who) {
  */
 export function canEquip(state, index, who) {
   const kind = state.inventory[index];
-  return kind !== undefined && itemById(kind).effect === "equip" && wearerOf(state, who) !== null && (who === "player" || allyCanWear(kind));
+  return kind !== undefined && wearable(state, kind, who);
+}
+
+/**
+ * who が装備品 kind を着けられるか（canEquip と handOverBlock の条件）。
+ * @param {GameState} state @param {string} kind @param {Wearer} who @param {(kind: string) => boolean} [canWear] 仲間が着けられるか
+ * @returns {boolean}
+ */
+function wearable(state, kind, who, canWear = allyCanWear) {
+  return itemById(kind).effect === "equip" && wearerOf(state, who) !== null && (who === "player" || canWear(kind));
 }
 
 /**
@@ -123,6 +132,43 @@ export function unequip(draft, who, slot) {
   pushLog(draft, MESSAGES.unequipped(wearerName(draft, who), name));
   clampHp(draft, who);
   return true;
+}
+
+/**
+ * from が slot に着けている装備を to に渡せない理由（渡せるなら null。GD 244 章）。
+ * @param {GameState} state
+ * @param {Wearer} from
+ * @param {EquipSlot} slot
+ * @param {Wearer} to
+ * @param {(kind: string) => boolean} [canWear] 仲間が着けられるか（省けば allyCanWear）
+ * @returns {"none" | "item" | "back" | null} none は渡す物か相手がない、item は相手が着けられない、back は入れ替わりに戻る装備を from が着けられない
+ */
+export function handOverBlock(state, from, slot, to, canWear = allyCanWear) {
+  const kind = wearerOf(state, from)?.equipment[slot];
+  const other = wearerOf(state, to);
+  if (!kind || !other || from === to) return "none";
+  if (!wearable(state, kind, to, canWear)) return "item";
+  const back = other.equipment[slot];
+  return back && !wearable(state, back, from, canWear) ? "back" : null;
+}
+
+/**
+ * from の slot の装備を to に渡す（handOverBlock が null のときだけ呼ぶ）。to が同じ枠に着けていた装備は from に付く。持ち物の欄は使わない。
+ * @param {GameState} draft
+ * @param {Wearer} from
+ * @param {EquipSlot} slot
+ * @param {Wearer} to
+ */
+export function handOver(draft, from, slot, to) {
+  const giver = /** @type {{ equipment: Equipment }} */ (wearerOf(draft, from));
+  const taker = /** @type {{ equipment: Equipment }} */ (wearerOf(draft, to));
+  const kind = /** @type {string} */ (giver.equipment[slot]);
+  const back = taker.equipment[slot];
+  taker.equipment[slot] = kind;
+  giver.equipment[slot] = back;
+  pushLog(draft, MESSAGES.handedOver(wearerName(draft, from), wearerName(draft, to), itemById(kind).name, back && itemById(back).name));
+  clampHp(draft, from);
+  clampHp(draft, to);
 }
 
 /**

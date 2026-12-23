@@ -116,11 +116,11 @@ function clamp(v, min, max) {
  * ツールチップを 1 つ作る。attach した要素の上でマウスを止めるか、指で longPressMs 押し続けると出す。
  * 長押しで出したときは、指を離したときのクリックを target に届けない（「使う」などが誤って動かない）。
  * 長押しの後は、次にどこかを触ると消える。
- * @param {{ longPressMs?: number, moveTolerance?: number, gap?: number, document?: Document }} [options]
- *   longPressMs: 長押しとみなす時間（既定 450）、moveTolerance: 長押し中に動いてよい距離 px（既定 10）、gap: 位置決めのすき間（既定 6）
+ * @param {{ longPressMs?: number, moveTolerance?: number, gap?: number, document?: Document, onHold?: () => void }} [options]
+ *   longPressMs: 長押しとみなす時間（既定 450）、moveTolerance: 長押し中に動いてよい距離 px（既定 10）、gap: 位置決めのすき間（既定 6）、onHold: 指の長押しで説明を出すたびに呼ぶ
  * @returns {Tooltip}
  */
-export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, document: doc = document } = {}) {
+export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, document: doc = document, onHold } = {}) {
   const element = doc.createElement("div");
   element.setAttribute("role", "tooltip");
   Object.assign(element.style, {
@@ -189,6 +189,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         swallowClick = true;
         show(tip.rect, tip.text, placer, keepWords, within);
         pinned = target;
+        onHold?.();
       }, longPressMs);
     });
     target.addEventListener("pointermove", (e) => {

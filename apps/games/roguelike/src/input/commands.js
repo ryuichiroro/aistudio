@@ -4,7 +4,7 @@ import { isAimed, isGiven, itemById } from "../data/items.js";
 import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
 import { skillConfirms } from "../core/skill-choice.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
-import { giveView } from "./give.js";
+import { giveView, handView } from "./give.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
@@ -71,6 +71,16 @@ export function createCommands(ctx) {
       case "unequip":
         ctx.dispatch({ type: "unequip", target: cmd.target, slot: cmd.slot });
         break;
+      case "askHand": // 着けている装備を渡す相手を選ぶ。やめるか渡すと、元のステータスに戻る（GD 244 章）
+        if (view.sheet) view.sheet = { ...view.sheet, hand: cmd.slot };
+        break;
+      case "handTo": {
+        if (!view.sheet?.hand) break;
+        const { target: from, hand: slot } = view.sheet;
+        view.sheet = { ...view.sheet, hand: undefined };
+        ctx.dispatch({ type: "handOver", from, slot, to: cmd.target });
+        break;
+      }
       case "allotPlan": // 仮の割り振り。反映するまで能力は変わらない（GD 172 章）
         if (view.levelAllot) view.levelAllot = cmd.plan;
         else if (view.sheet?.target === "player") view.sheet = { ...view.sheet, plan: cmd.plan };
@@ -94,7 +104,7 @@ export function createCommands(ctx) {
         else if (view.givePick) view.givePick = null;
         else if (view.equipPick !== null) view.equipPick = null;
         else if (view.compare) view.compare = null;
-        else if (view.sheet) view.sheet = view.sheet.confirming ? { ...view.sheet, confirming: null } : null;
+        else if (view.sheet) view.sheet = view.sheet.confirming || view.sheet.hand ? { ...view.sheet, confirming: null, hand: undefined } : null;
         break;
       case "askFuse": // 申し出の個体を素材にするか、開いている仲間を強くする（GD 176 章）
         if (ctx.state().offer) view.fuse = { base: null, material: "offer", plan: null };
@@ -195,6 +205,12 @@ export function createCommands(ctx) {
       if (view.equipPick !== null && !view.givePick) {
         const target = index === 0 ? "player" : ctx.state().allies[index - 1]?.id;
         if (target !== undefined) handleUi({ type: "equipTo", target });
+        else select("blocked");
+        return;
+      }
+      if (view.sheet?.hand && !view.givePick) {
+        const to = handView(ctx.state(), view.sheet.target, view.sheet.hand)?.options[index];
+        if (to && !to.disabled) handleUi({ type: "handTo", target: to.target });
         else select("blocked");
         return;
       }

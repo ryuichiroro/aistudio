@@ -17,8 +17,8 @@ import { stairsSealed } from "../core/units.js";
 /** @typedef {import("../ui/render.js").ViewState} View */
 
 /** 未表示で、今の状況に合う案内を一つ選ぶ。隠れた敵は知らせない。道しるべと階段は、通り過ぎたあとでも見つけていれば案内する。
- * @param {GameState} s @param {readonly SeenTip[]} seen @returns {Tip | null} */
-function nextTip(s, seen) {
+ * @param {GameState} s @param {readonly SeenTip[]} seen @param {boolean} phone 指で操作する端末か @returns {Tip | null} */
+function nextTip(s, seen, phone) {
   const guard = !seen.includes("guard") && s.allies.some((a) => a.warned) ? "guard" : null;
   const support = !seen.includes("support") && s.allies.length > 0 ? "support" : null;
   if (s.floor !== TIP_RULES.floor) return guard ?? support;
@@ -28,6 +28,7 @@ function nextTip(s, seen) {
   if (guard ?? support) return guard ?? support;
   if (!seen.includes("rest") && s.player.hp <= playerPower(s).hp * HP_DANGER_RATIO) return "rest";
   if (!seen.includes("move")) return "move";
+  if (phone && !seen.includes("hold")) return "hold";
   if (!seen.includes("stairs") && stairsSealed(s) && stairsFound(s)) return "stairs";
   if (!seen.includes("waypoint") && s.waypoints?.some(w => !w.lit && (sees(w) || s.seen[w.y * s.map.width + w.x] === 1))) return "waypoint";
   if (!seen.includes("ally") && s.allies.length) return "ally";
@@ -72,7 +73,7 @@ export function createTips(storage, now = () => performance.now()) {
       return (v.phone ? null : PC_TIPS[id]) ?? TIPS[id];
     };
     const showing = active && active.seed === s.seed && s.turn >= active.turn && (s.turn - active.turn < TIP_RULES.turns || now() - active.at < TIP_RULES.readMs) ? active : null;
-    const id = Object.keys(TIPS).every((k) => seen.includes(/** @type {Tip} */ (k))) ? null : nextTip(s, seen);
+    const id = Object.keys(TIPS).every((k) => seen.includes(/** @type {Tip} */ (k))) ? null : nextTip(s, seen, v.phone);
     if (showing && !(id && (TIP_URGENCY[id] ?? 0) > (TIP_URGENCY[showing.id] ?? 0))) return text(showing.id);
     if (!id) return null;
     start(s, id);
@@ -87,6 +88,8 @@ export function createTips(storage, now = () => performance.now()) {
   const warnStance = once("stance");
   let stoppedAt = -Infinity;
   return Object.assign(tip, {
+    /** 長押しで説明を開いた: もう知っているので、長押しの案内を出さない（GD 244 章） */
+    held() { if (!seen.includes("hold")) { seen.push("hold"); store.save(seen); } },
     /** 窓で 1 回だけ知らせることの、見たことの保存（GD 236 章） @param {typeof WINDOW_TIPS[number]} id */
     window: (id) => ({ seen: () => seen.includes(id), mark() { if (!seen.includes(id)) { seen.push(id); store.save(seen); } } }),
     bumped: once("bumpOff"),

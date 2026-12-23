@@ -72,7 +72,7 @@ export function soundCues(prev, next, action, speed) {
   if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
   if (action.type === "fuse" && fuseTotal(next) > fuseTotal(prev)) cue("levelUp"); // 合成（GD 176 章）
   if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
-  if ((action.type === "equip" || action.type === "wear" || action.type === "unequip") && gearKey(next) !== gearKey(prev)) cue("equip");
+  if ((action.type === "equip" || action.type === "wear" || action.type === "unequip" || action.type === "handOver") && gearKey(next) !== gearKey(prev)) cue("equip");
   const picked = choiceSound(prev, next, action);
   if (picked) cue(picked);
   if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use");

@@ -169,6 +169,8 @@ export const MESSAGES = Object.freeze({
   equipped: (who, item) => `${who}は${item}を装備した。`,
   /** @param {string} who @param {string} item */
   unequipped: (who, item) => `${who}は${item}を外した。`,
+  /** 装備を渡す（GD 244 章） @param {string} from @param {string} to @param {string} item @param {string | null} back 入れ替わりに戻った装備 */
+  handedOver: (from, to, item, back) => (back ? `${from}は${to}に${item}を渡し、${back}を受け取った。` : `${from}は${to}に${item}を渡した。`),
   /** @param {string} item */
   unequipFull: (item) => `持ち物がいっぱいで${item}を外せない。`,
   /** @param {string} item */

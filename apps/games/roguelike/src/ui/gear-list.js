@@ -1,4 +1,4 @@
-// ステータス画面の装備欄（GD 79 章）: 武器・防具・装飾の枠ごとに、絵・名前・レア度・効果と「外す」ボタン。自分と仲間で同じ部品。描画のみ。
+// ステータス画面の装備欄（GD 79 章）: 武器・防具・装飾の枠ごとに、絵・名前・レア度・効果と「外す」「渡す」のボタン。自分と仲間で同じ部品。描画のみ。
 import { createButton } from "./button.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { GEAR_LIST, RARITY_COLORS, RARITY_NAMES, TEXT, THEME } from "../data/view.js";
@@ -34,9 +34,10 @@ export function gearRows(equipment) {
  * @param {import("../core/equipment.js").Equipment} equipment
  * @param {(slot: EquipSlot) => void} onUnequip 「外す」を押した
  * @param {boolean} [across] 3 つを横に並べるか（名前と効果は、絵の下に幅いっぱいで出す。GD 235 章）
+ * @param {(slot: EquipSlot) => void} [onHand] 隣の「渡す」を押した（省くと出さない。GD 244 章）
  * @returns {HTMLElement}
  */
-export function createGearList(equipment, onUnequip, across = false) {
+export function createGearList(equipment, onUnequip, across = false, onHand) {
   const list = box(across ? { display: "grid", gridTemplateColumns: `repeat(${EQUIP_SLOTS.length}, minmax(0, 1fr))`, gap: "var(--space-xs)" } : { display: "flex", flexDirection: "column", gap: "var(--space-xs)" });
   const el = section(TEXT.sheetEquipTitle, list);
   if (!across) el.style.maxWidth = `${GEAR_LIST.maxWidth}px`;
@@ -53,13 +54,14 @@ export function createGearList(equipment, onUnequip, across = false) {
     body.append(head);
     if (r.detail) body.append(setPhrases(text("", { display: "block", fontSize: "var(--text-xs)", color: THEME.success }), r.detail));
     if (across && !r.kind) row.append(body);
-    else if (across) { label.style.flex = "1"; row.append(icon(r.kind), label, body); }
+    else if (across) { Object.assign(label.style, { flex: "1", whiteSpace: "nowrap" }); row.append(icon(r.kind), label, body); }
     else row.append(icon(r.kind), body);
     if (r.kind) {
       const off = createButton(TEXT.unequipButton, () => onUnequip(r.slot));
-      Object.assign(off.style, { flex: "none", minHeight: GEAR_LIST.unequipHeight });
+      const both = onHand ? [off, createButton(TEXT.handButton, () => onHand(r.slot))] : [off];
+      for (const b of both) Object.assign(b.style, { flex: "none", minWidth: GEAR_LIST.unequipHeight, minHeight: GEAR_LIST.unequipHeight, whiteSpace: "nowrap", ...(across ? { padding: "var(--space-xs) var(--space-md)" } : {}) }); // 横に 3 つ並ぶ狭い幅でも、枠の名前と 2 つのボタンを 1 行に収める
       buttons.push(off);
-      row.append(off);
+      row.append(...both);
       row.style.cursor = "pointer";
       row.addEventListener("click", () => { for (const b of buttons) emphasize(b, b === off); });
     }

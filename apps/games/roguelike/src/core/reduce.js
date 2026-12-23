@@ -11,7 +11,7 @@ import { setTactic } from "./tactics.js";
 import { playTurn } from "./turn.js";
 import { allyIndexAt, monsterIndexAt, stairsSealed } from "./units.js";
 import { answerOffer, canAnswer, farewell } from "./allies.js";
-import { canEquip, equip, unequip, wearerOf } from "./equipment.js";
+import { canEquip, equip, handOver, handOverBlock, unequip, wearerOf } from "./equipment.js";
 import { eatAlly } from "./eat.js"; import { canMerge, fuseAction, mergeWith } from "./fuse.js";
 import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
@@ -159,6 +159,8 @@ export function reduce(state, action) {
       if (!unit || !unit.equipment[action.slot]) return state;
       return instant(state, (draft) => { unequip(draft, action.target, action.slot); }); // いっぱいで外せなければログだけ
     }
+    case "handOver": // GD 244 章
+      return handOverBlock(state, action.from, action.slot, action.to) === null ? instant(state, (draft) => handOver(draft, action.from, action.slot, action.to)) : state;
     case "skillToggle": {
       const i = state.allies.findIndex((a) => a.id === action.id);
       return i < 0 ? state : instant(state, (draft) => { draft.allies[i].useSkills = !draft.allies[i].useSkills; });

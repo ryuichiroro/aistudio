@@ -24,7 +24,7 @@ import { setNumText } from "./num-text.js";
  * @param {FuseView} view
  * @param {(cmd: import("./overlay.js").UiCommand) => void} onUi
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明
- * @returns {{ title: string, body: HTMLElement[], confirm: string | null } | null} 開けなければ null。confirm は決めるボタンの文（まだ決められなければ null）
+ * @returns {{ title: string, body: HTMLElement[], confirm: string | null, caution: string } | null} 開けなければ null。caution は下のボタンのすぐ上に、送らずに出す文（なければ空）。confirm は決めるボタンの文（まだ決められなければ null）
  */
 export function fusePanel(state, view, onUi, tooltip) {
   const found = view.base === null ? null : baseOf(state, view.base);
@@ -35,7 +35,7 @@ export function fusePanel(state, view, onUi, tooltip) {
     if (!known) return null;
     const list = box({ display: "flex", flexDirection: "column", gap: "8px" });
     list.append(...fuseOptions(state, view).map((o, i) => choice(`{${i + 1}. }${o.label}`, false, () => onUi({ type: "fusePick", id: o.id }), o.disabled, "confirm")));
-    return { title: base ? FUSE_TEXT.pickMaterial(monsterName(known)) : FUSE_TEXT.pickBase(monsterName(known)), body: [small(FUSE_TEXT.pickNote), list], confirm: null };
+    return { title: base ? FUSE_TEXT.pickMaterial(monsterName(known)) : FUSE_TEXT.pickBase(monsterName(known)), body: [small(FUSE_TEXT.pickNote), list], confirm: null, caution: "" };
   }
   const plan = view.plan;
   const change = (/** @type {Partial<FusePlan>} */ part) => onUi({ type: "fusePlan", plan: { ...plan, ...part } });
@@ -65,7 +65,7 @@ export function fusePanel(state, view, onUi, tooltip) {
   }
   const welcome = view.base === "offer"; // 入れ替えで迎える（GD 177 章）
   body.push(small(welcome ? FUSE_TEXT.welcomeNote : FUSE_TEXT.turnNote));
-  return { title: FUSE_TEXT.title(monsterName(base), monsterName(material)), body, confirm: !ready ? null : welcome ? FUSE_TEXT.welcome(monsterName(base), monsterName(material)) : FUSE_TEXT.confirm(monsterName(material)) };
+  return { title: FUSE_TEXT.title(monsterName(base), monsterName(material)), body, caution: FUSE_TEXT.caution, confirm: !ready ? null : welcome ? FUSE_TEXT.welcome(monsterName(base), monsterName(material)) : FUSE_TEXT.confirm(monsterName(material)) };
 }
 
 /** 能力値の前と後 @param {import("../core/stats.js").Stats} before @param {import("../core/stats.js").Stats} after @returns {HTMLElement} */
