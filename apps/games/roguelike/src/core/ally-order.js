@@ -17,23 +17,20 @@ export function allyOrderStatus(done, count, state) {
   return count >= 2 ? "ready" : "alone";
 }
 
-/** 2 つの位置を入れ替える。位置が見つからないときや同じときはそのまま。
- * @template T @param {T[]} party @param {number} from @param {number} to @returns {T[]}
+/** 並べたい順の id どおりに並べ替える。過不足や重複があるときと、今と同じ並びのときはそのまま。
+ * @template T @param {T[]} party @param {readonly number[]} ids 全員の id @param {(member: T) => number} idOf @returns {T[]}
  */
-export function swapOrder(party, from, to) {
-  if (from < 0 || to < 0 || from === to) return party;
-  const next = [...party];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
+export function orderBy(party, ids, idOf) {
+  if (ids.length !== party.length || new Set(ids).size !== ids.length) return party;
+  const next = ids.flatMap((id) => party.find((member) => idOf(member) === id) ?? []);
+  return next.length !== party.length || next.every((member, i) => member === party[i]) ? party : next;
 }
 
-/** ターンを使わずに同行者2人の順番を入れ替える。冒険中は敵の視界と保留中の選択を確認する。
- * @param {GameState} state @param {readonly string[]} done @param {number} id @param {number} target @returns {GameState}
+/** ターンを使わずに、仲間を ids の順に並べ替える。冒険中は敵の視界と保留中の選択を確認する。
+ * @param {GameState} state @param {readonly string[]} done 達成済みの実績の id @param {readonly number[]} ids 並べたい順の、全員の id @returns {GameState}
  */
-export function reorderAllies(state, done, id, target) {
+export function reorderAllies(state, done, ids) {
   if (state.status !== "playing" || currentChoice(state) || allyOrderStatus(done, state.allies.length, state) !== "ready") return state;
-  const from = state.allies.findIndex((a) => a.id === id);
-  const to = state.allies.findIndex((a) => a.id === target);
-  const allies = swapOrder(state.allies, from, to);
+  const allies = orderBy(state.allies, ids, (a) => a.id);
   return allies === state.allies ? state : { ...state, allies, events: [] };
 }

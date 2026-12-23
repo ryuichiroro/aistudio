@@ -121,7 +121,7 @@ test("周りに当たる技は、範囲を見てから、もう一度選ぶか�
   const view = /** @type {any} */ ({ started: true, naming: null, help: null, levelUp: null, pause: null, aiming: null, skillAim: null, turning: false, foot: null, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null });
   /** @type {any[]} */
   const sent = [];
-  const ctx = /** @type {any} */ ({ state: () => s, view, dispatch: (/** @type {any} */ a) => sent.push(a), redraw() {}, select() {}, closeMenus() {}, clicks: { stop: () => false }, expeditions: { isOpen: () => false } });
+  const ctx = /** @type {any} */ ({ state: () => s, view, dispatch: (/** @type {any} */ a) => sent.push(a), redraw() {}, select() {}, closeMenus() {}, clicks: { stop: () => false }, order: { active: () => false }, expeditions: { isOpen: () => false } });
   ctx.commands = createCommands(ctx);
   const input = createInputRouter(ctx);
   input({ type: "skill", slot: 0 });

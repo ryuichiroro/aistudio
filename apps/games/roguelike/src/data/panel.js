@@ -31,6 +31,12 @@ export const PHONE_ALLY_TEXT = Object.freeze({
   hp: (hp, maxHp) => `HP${hp}/${maxHp}`,
 });
 
+/** 仲間の順番選びの番号（GD 248 章）: 枠の大きさ・文字・絵の角からのずれ（small は絵の小さいスマホの仲間欄）、枠の線、押したカードの金の枠に足す太さ、「順番」のボタンの幅 */
+export const ORDER_MARK = Object.freeze({ normal: Object.freeze({ size: "20px", fontSize: "16px", offset: "-5px" }), small: Object.freeze({ size: "18px", fontSize: "15px", offset: "-7px" }), line: "1px", frame: "1px", buttonWidth: "56px" });
+
+/** 出発前の「一緒に行く仲間」の小さいカード（GD 248 章） */
+export const DEPARTURE_PARTY = Object.freeze({ spriteScale: 2, gap: "6px", padding: "4px", fontSize: "12px", lineHeight: "1.25", tapHeight: "44px", tapPadding: "0 10px", buttonWidth: "4.5em", maxWidth: "600px" });
+
 export const PANEL_TEXT = Object.freeze({
   keyHintsSetting: "キーの表示",
   keyHints: Object.freeze({ never: "表示しない", always: "常に表示" }),

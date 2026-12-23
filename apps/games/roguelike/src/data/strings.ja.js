@@ -62,8 +62,8 @@ export function expeditionText(ivGain) {
     depart: "一緒に冒険に行く仲間を選ぶ",
     /** @param {number} slots */
     departHint: (slots) => `${returned}から${slots}体まで同行できます。連れて行く仲間は3枠のうち${slots}枠を使います。`,
-    /** @param {string} names @param {number} left */
-    departPicked: (names, left) => `同行する仲間 ${names}（あと${left}体）`,
+    /** 出発前に選んだ仲間のカードの見出し @param {number} left */
+    departParty: (left) => `一緒に行く仲間（あと${left}体）`,
     departReady: "この仲間で出発",
     departAlone: "ひとりで出発",
     pickAlly: "連れて行く",

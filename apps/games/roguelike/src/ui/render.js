@@ -85,7 +85,7 @@ export function createRenderer(root, handlers) {
   }, popup.itemMenu);
   const allies = createAllyPanel(handlers, openAlly, tooltip);
   const pad = createTouchPad(handlers.onInput);
-  const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element });
+  const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element, onTab: handlers.onTab });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
   board.element.append(boss.element, effects.element);

@@ -66,8 +66,12 @@ export const ALLY_ORDER_TEXT = Object.freeze({
   enemy: "敵が見えている間は順番を変更できない",
   alone: "仲間が2人以上いると順番を変更できる",
   label: "仲間の順番を変更",
-  /** 仲間欄に 1 つだけのボタンで選ぶ 2 体（GD 226・228 章） @param {number} a @param {string} nameA @param {number} b @param {string} nameB */
-  swapPair: (a, nameA, b, nameB) => `${a}番の${nameA} ⇄ ${b}番の${nameB}`,
+  cancel: "やめる",
+  cancelLabel: "順番を変えずにやめる",
+  /** 並べる間の案内（GD 248 章） @param {number} n */
+  guide: (n) => `${n}番目にする仲間を押す`,
+  /** 番号の付いたカードの読み上げ @param {number} n @param {string} name */
+  cardLabel: (n, name) => `${n}番目 ${name}`,
 });
 
 /** @type {readonly Readonly<Achievement>[]} */

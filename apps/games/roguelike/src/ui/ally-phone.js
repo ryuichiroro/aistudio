@@ -8,7 +8,7 @@ import { PHONE_ALLY as P, PHONE_ALLY_TEXT as T } from "../data/panel.js";
 import { RECRUIT } from "../data/rules.js";
 import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 import { HP_DANGER_RATIO, TEXT, THEME } from "../data/view.js";
-import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createOrderButton, createOrderFocus, markOrderCard, orderGuide } from "./ally-order.js";
 import { createButton } from "./button.js";
 import { numText } from "./num-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
@@ -21,68 +21,77 @@ import { allyPortrait } from "./monster-portrait.js";
  * スマホの仲間欄。カードの作戦のボタンのほかの所を押すと onSelect。解放後だけ、「全員」の横に「順番」を 1 つ出す。中身が変わったときだけ作り直す。
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
- * @param {(id: number, target: number) => void} onOrder 2 体を入れ替える
+ * @param {import("./ally-order.js").OrderHandlers} onOrder 順番を並べる間（GD 248 章）は、カードのどこを押しても onSelect ではなく press に渡す
  * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果の説明
- * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, order: import("../core/ally-order.js").AllyOrderStatus) => void }}
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, order: import("./ally-order.js").OrderView) => void }}
  */
 export function createPhoneAllies(onSelect, onTactic, onOrder, tooltip) {
   const element = document.createElement("div");
   const head = document.createElement("div");
   Object.assign(head.style, { display: "flex", flexWrap: "wrap", alignItems: "center", gap: P.gap, fontSize: P.fontSize });
-  const choices = document.createElement("div");
+  const hint = document.createElement("div");
+  Object.assign(hint.style, { flex: "1 1 0", minWidth: P.hintMin });
+  const reasonAt = document.createElement("div");
+  const focus = createOrderFocus(element);
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(${RECRUIT.maxAllies}, minmax(0, 1fr))`, gap: P.gap, marginTop: P.gap, outlineOffset: "-1px", fontSize: P.fontSize, lineHeight: P.lineHeight });
-  element.append(head, choices, list);
+  element.append(head, reasonAt, list);
   let shownHead = "", shownList = "";
   return {
     element,
     update(state, selected, order) {
       const { allies } = state;
-      const headKey = JSON.stringify([order, allies.map((a) => [a.id, monsterName(a)]), allies[0]?.tactic]);
+      const { picked } = order;
+      focus.keep();
+      hint.textContent = orderGuide(order) ?? T.hint;
+      hint.style.color = picked ? THEME.accent : THEME.muted;
+      hint.setAttribute("aria-live", picked ? "polite" : "off");
+      const headKey = JSON.stringify([order.status, picked !== null, allies[0]?.tactic]);
       if (headKey !== shownHead) {
         shownHead = headKey;
-        const focused = head.contains(document.activeElement) || choices.contains(document.activeElement) ? focusedAllyOrder() : undefined;
-        const hint = document.createElement("div");
-        Object.assign(hint.style, { flex: "1 1 0", minWidth: P.hintMin, color: THEME.muted });
-        hint.textContent = T.hint;
-        const all = allies.length > 0 ? [tapButton(TACTIC_TEXT.allButton(TACTIC_NAMES[allies[0].tactic].short), () => onTactic(null))] : [];
-        const party = createPartyOrder(order, allies.map((a) => ({ id: a.id, name: monsterName(a) })), onOrder);
-        const swap = party && allies.length > 0 ? party : null;
-        if (swap) { asTapTarget(swap.button); for (const b of swap.choices.querySelectorAll("button")) Object.assign(asTapTarget(b).style, { flex: "1 1 100%", minWidth: "0", textAlign: "left" }); }
+        const all = allies.length > 0 ? tapButton(TACTIC_TEXT.allButton(TACTIC_NAMES[allies[0].tactic].short), () => onTactic(null)) : null;
+        if (all && picked) all.style.visibility = "hidden";
+        const swap = allies.length > 0 ? createOrderButton(order, onOrder.toggle) : null;
+        if (swap) asTapTarget(swap.button);
         head.style.display = allies.length > 0 ? "flex" : "none";
-        head.replaceChildren(hint, ...(swap ? [swap.button] : []), ...all);
-        choices.replaceChildren(...(swap ? [swap.choices] : []));
-        restoreAllyOrderFocus(head, focused);
+        head.replaceChildren(hint, ...(swap ? [swap.button] : []), ...(all ? [all] : []));
+        reasonAt.replaceChildren(...(swap ? [swap.reason] : []));
       }
-      const rows = allies.map((a) => ({ a, maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
-      const listKey = JSON.stringify([selected, rows.map(({ a, maxHp, effects }) => [a.id, monsterName(a), a.level, a.hp, maxHp, a.species, a.shiny, a.fuse, a.tactic, a.warned, effects])]);
-      if (listKey === shownList) return;
-      shownList = listKey;
-      list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
-      if (rows.length === 0) {
-        const empty = document.createElement("div");
-        empty.style.gridColumn = "1 / -1";
-        empty.textContent = TEXT.alliesEmpty;
-        list.replaceChildren(empty);
-        return;
-      }
-      list.replaceChildren(...rows.map(({ a, maxHp, effects }) => card(a, maxHp, effects.map((e) => {
-        const chip = createEffectChip(e);
-        Object.assign(chip.style, { padding: P.chipPadding, fontSize: P.fontSize });
-        tooltip.attach(chip, () => effectTip(e));
-        return chip;
-      }), onSelect, onTactic)));
+      drawCards(state, selected, picked);
+      focus.restore(order);
     },
   };
+  /** @param {GameState} state @param {boolean} selected @param {readonly number[] | null} picked 並べる間に押した順 */
+  function drawCards(state, selected, picked) {
+    const { allies } = state;
+    const rows = allies.map((a) => ({ a, maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
+    const listKey = JSON.stringify([selected, picked, rows.map(({ a, maxHp, effects }) => [a.id, monsterName(a), a.level, a.hp, maxHp, a.species, a.shiny, a.fuse, a.tactic, a.warned, effects])]);
+    if (listKey === shownList) return;
+    shownList = listKey;
+    list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
+    if (rows.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.gridColumn = "1 / -1";
+      empty.textContent = TEXT.alliesEmpty;
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...rows.map(({ a, maxHp, effects }) => card(a, maxHp, effects.map((e) => {
+      const chip = createEffectChip(e);
+      Object.assign(chip.style, { padding: P.chipPadding, fontSize: P.fontSize });
+      tooltip.attach(chip, () => effectTip(e));
+      return chip;
+    }), picked, picked ? onOrder.press : onSelect, onTactic)));
+  }
 }
 
 /**
  * 仲間 1 体のカード。
- * @param {Ally} a @param {number} maxHp @param {HTMLElement[]} chips 一時的な効果の札
+ * @param {Ally} a @param {number} maxHp @param {HTMLElement[]} chips 一時的な効果の札 @param {readonly number[] | null} picked 順番を並べる間に押した順（並べていなければ null）
  * @param {(id: number) => void} onSelect @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, maxHp, chips, onSelect, onTactic) {
+function card(a, maxHp, chips, picked, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   el.dataset.choiceSound = "confirm";
@@ -102,7 +111,8 @@ function card(a, maxHp, chips, onSelect, onTactic) {
   if (isFusePeak(a)) name.style.color = BADGE_COLORS.peak;
   if (a.warned) name.append(text(ALLY_DANGER_TEXT.mark, { color: THEME.danger, fontWeight: "bold" }, "danger"));
   name.append(text(isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a)));
-  top.append(allyPortrait(a, P.spriteScale), name);
+  const portrait = allyPortrait(a, P.spriteScale);
+  top.append(portrait, name);
   const numbers = row({ justifyContent: "space-between", columnGap: P.gap }); // とても狭いとき（8 方向パッドを出したとき）だけ 2 行に折り返す
   numbers.append(numText(T.level(a.level)), numText(T.hp(a.hp, maxHp)));
   const bar = document.createElement("div");
@@ -120,6 +130,7 @@ function card(a, maxHp, chips, onSelect, onTactic) {
   const tactic = tapButton(TACTIC_NAMES[a.tactic].short, () => onTactic(a.id));
   tactic.setAttribute("aria-label", TACTIC_TEXT.cardTip(TACTIC_NAMES[a.tactic].name));
   Object.assign(tactic.style, { width: "100%", minWidth: "0" });
+  if (picked) { tactic.style.visibility = "hidden"; markOrderCard({ card: el, target: select, portrait }, { id: a.id, name: monsterName(a) }, picked, true); } // 隠した所を押すと、カードを押したことになる
   el.append(select, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;

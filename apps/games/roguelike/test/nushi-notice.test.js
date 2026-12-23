@@ -170,7 +170,7 @@ function setup(first) {
   });
   const closed = { isOpen: () => false, close() {} };
   const input = createInputRouter(/** @type {any} */ ({
-    state: () => state, view, select() {}, redraw, closeMenus() {}, clicks: { stop: () => false }, expeditions: closed, closeNushi: nushi.close, closeSign: nushi.closeSign, closeCheer: cheer.close,
+    state: () => state, view, select() {}, redraw, closeMenus() {}, clicks: { stop: () => false }, order: { active: () => false }, expeditions: closed, closeNushi: nushi.close, closeSign: nushi.closeSign, closeCheer: cheer.close,
     screen: { menu: closed, popup: closed, holding: () => false }, pause: { open() { view.pause = 0; }, input() { view.pause = null; redraw(); } }, dispatch,
     commands: { overlayOpen: () => false, learnInput: (/** @type {any} */ i) => dispatch(state.allyPick ? { type: "allyPick", index: i.index } : { type: "choose", index: i.index }) },
   }));

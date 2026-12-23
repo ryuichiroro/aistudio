@@ -5,7 +5,8 @@ import { CLASSES } from "../data/classes.js";
 import { dungeonById } from "../data/dungeons.js";
 import { inDungeon } from "./in-dungeon.js";
 import { intoDungeon } from "../core/new-game.js";
-import { allyOrderStatus, swapOrder } from "../core/ally-order.js";
+import { createOrderPick } from "./order-pick.js";
+import { allyOrderStatus, orderBy } from "../core/ally-order.js";
 import { withBossMate } from "../core/boss-recruit.js";
 import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockRegistration } from "../core/expeditions.js";
 
@@ -48,9 +49,16 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   /** @param {Panel | null} next */
   function show(next) {
     panel = next;
+    order.sync();
     notice = "";
     redraw();
   }
+
+  /** 出発前の仲間の順番選び（GD 248 章） */
+  const order = createOrderPick({
+    ids: () => party.map((p) => p.entry.id), redraw, select, commit: (ids) => flow.reorderDeparture(ids),
+    ready: () => panel?.kind === "departure" && allyOrderStatus(achieved(), party.length) === "ready",
+  });
 
   /** 今回のクリアで「連れて帰らずに戻る」を選んだか */
   let skipped = false;
@@ -79,6 +87,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   }
 
   const flow = {
+    order,
     view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
@@ -88,6 +97,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     /** @param {import("../data/keys.js").KeyAction} input */
     input(input) {
       if (input.type === "close") flow.close();
+      else if (input.type === "slot" && order.active()) order.pressAt(input.index);
       else if (input.type === "slot" && panel?.kind === "class") {
         const choice = CLASSES[input.index];
         if (choice) flow.depart(choice.id); else select("blocked");
@@ -123,7 +133,9 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       select("confirm");
       show({ kind: "titles", back: true });
     },
+    /** 1 つ前へ戻る。順番を並べる間は、並べるのをやめるだけ */
     close() {
+      if (order.cancel()) return;
       select("cancel");
       if (panel?.kind === "titles" && panel.back) { show({ kind: "achievements" }); return; }
       if (panel?.kind === "details") show({ kind: "stock" });
@@ -190,15 +202,16 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     pickDeparture(id) {
       const entry = data.stock.find((candidate) => candidate.id === id);
       if (panel?.kind !== "departure" || !entry) return;
+      if (order.active()) { order.stop(); redraw(); }
       if (party.some((p) => p.entry.id === id)) { party = party.filter((p) => p.entry.id !== id); select("cancel"); show(panel); }
       else if (party.length >= slots()) select("blocked");
       else if (classLocked()) { party = [...party, { entry, role: null }]; select("confirm"); show(panel); }
       else show({ kind: "class", id });
     },
-    /** 出発前に選んだ仲間2人の順番を入れ替える @param {number} id @param {number} target */
-    reorderDeparture(id, target) {
+    /** 出発前に選んだ仲間を、並べたい順の id どおりに並べ替える @param {readonly number[]} ids */
+    reorderDeparture(ids) {
       if (panel?.kind !== "departure" || allyOrderStatus(achieved(), party.length) !== "ready") return;
-      const next = swapOrder(party, party.findIndex((p) => p.entry.id === id), party.findIndex((p) => p.entry.id === target));
+      const next = orderBy(party, ids, (p) => p.entry.id);
       if (next === party) return;
       party = next;
       select("confirm");
@@ -207,6 +220,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     /** role があれば、選んでいる仲間のクラスを決めて仲間選びへ戻る。なければ、選んだ仲間と出発する @param {ClassId} [role] */
     depart(role) {
       if (!begin) return;
+      order.stop();
       const id = panel?.kind === "class" ? panel.id : undefined;
       const entry = data.stock.find((candidate) => candidate.id === id);
       if (role !== undefined && !entry) return;

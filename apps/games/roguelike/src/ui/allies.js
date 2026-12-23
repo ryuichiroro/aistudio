@@ -6,7 +6,7 @@ import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
-import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createOrderButton, createOrderFocus, markOrderCard, orderGuide } from "./ally-order.js";
 import { BADGE_COLORS, CARD_TEXT } from "../data/monster-card.js";
 import { isFusePeak } from "../core/fuse.js";
 import { ALLY_SKILLS, PANEL } from "../data/panel.js";
@@ -30,9 +30,10 @@ import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
  * @param {(id: number) => void} onSelect
  * @param {(id: number | null) => void} onTactic 作戦を切り替える（null は全員）
  * 解放後だけ、「全員」の横に「順番」を 1 つ出す（GD 228 章）。
- * @param {(id: number, target: number) => void} onOrder 2 体を入れ替える
+ * 順番を並べる間（GD 248 章）は、カードのどこを押しても onSelect ではなく onOrder.press に渡す。
+ * @param {import("./ally-order.js").OrderHandlers} onOrder
  * @param {import("@kit/tooltip").Tooltip} tooltip 一時的な効果とスキルの説明
- * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean, order: import("../core/ally-order.js").AllyOrderStatus) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean, order: import("./ally-order.js").OrderView) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
  */
 export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   const element = document.createElement("div");
@@ -43,11 +44,12 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   head.className = "tap"; // 「全員」のボタンの押せる範囲が、下のカードに重ならない高さ
   const all = smallButton("", () => onTactic(null));
   const orderAt = document.createElement("div");
-  const choices = document.createElement("div");
+  const reasonAt = document.createElement("div");
+  const focus = createOrderFocus(element);
   head.append(title, orderAt, all);
   const list = document.createElement("div");
   Object.assign(list.style, { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${PANEL.allyMinWidth}px), 1fr))`, gap: ALLY_CARD.gap, marginTop: "2px", outlineOffset: "-1px" });
-  element.append(head, choices, list);
+  element.append(head, reasonAt, list);
   let shown = "", shownOrder = "";
   /** 仲間の id → 危ない知らせかレベルアップの文と、消す時刻 @type {Map<number, { text: string, until: number, danger: boolean }>} */
   const news = new Map();
@@ -55,8 +57,8 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
   let last = null;
   let lastSelected = false;
   let lastTitled = true;
-  /** @type {import("../core/ally-order.js").AllyOrderStatus} */
-  let lastOrder = "locked";
+  /** @type {import("./ally-order.js").OrderView} */
+  let lastOrder = { status: "locked", picked: null, returned: false };
   const self = {
     element,
     /** @param {GameState} state @param {boolean} selected @param {boolean} titled @param {typeof lastOrder} order */
@@ -74,43 +76,50 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
       lastTitled = titled;
       lastOrder = order;
       for (const [id, n] of news) if (n.until <= now) news.delete(id);
-      setKeyText(title, TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies));
-      title.style.visibility = titled ? "visible" : "hidden";
+      const { picked } = order;
+      setKeyText(title, orderGuide(order) ?? TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies));
+      title.setAttribute("aria-live", picked ? "polite" : "off");
+      title.style.visibility = titled || picked ? "visible" : "hidden";
       all.title = plainText(TACTIC_TEXT.allTip, keysShown(element));
-      title.style.color = selected ? THEME.accent : THEME.muted;
+      title.style.color = selected || picked ? THEME.accent : THEME.muted;
+      all.style.visibility = picked ? "hidden" : "visible";
       all.style.display = state.allies.length > 0 ? "inline-block" : "none";
       if (state.allies.length > 0) all.textContent = TACTIC_TEXT.allButton(TACTIC_NAMES[state.allies[0].tactic].short);
-      const orderKey = JSON.stringify([order, state.allies.map((a) => [a.id, monsterName(a)])]);
+      focus.keep();
+      const orderKey = JSON.stringify([order.status, picked !== null, state.allies.length > 0]);
       if (orderKey !== shownOrder) {
         shownOrder = orderKey;
-        const focused = head.contains(document.activeElement) || choices.contains(document.activeElement) ? focusedAllyOrder() : undefined;
-        const party = state.allies.length > 0 ? createPartyOrder(order, state.allies.map((a) => ({ id: a.id, name: monsterName(a) })), onOrder) : null;
-        orderAt.replaceChildren(...(party ? [party.button] : []));
-        choices.replaceChildren(...(party ? [party.choices] : []));
-        restoreAllyOrderFocus(head, focused);
+        const swap = state.allies.length > 0 ? createOrderButton(order, onOrder.toggle) : null;
+        orderAt.replaceChildren(...(swap ? [swap.button] : []));
+        reasonAt.replaceChildren(...(swap ? [swap.reason] : []));
       }
-      const rows = state.allies.map((a) => ({ a, name: isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
-      const key = JSON.stringify([selected, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, r.a.warned, news.get(r.a.id)?.text, r.effects])]);
-      if (key === shown) return;
-      shown = key;
-      list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
-      if (rows.length === 0) {
-        const empty = document.createElement("div");
-        empty.textContent = TEXT.alliesEmpty;
-        list.replaceChildren(empty);
-        return;
-      }
-      list.replaceChildren(...rows.map(({ a, name, maxHp, effects }, i) => {
-        const chips = effects.map((e) => { // 一時的な効果の札（GD 62 章）
-          const chip = createEffectChip(e);
-          chip.style.padding = ALLY_CARD.chipPadding;
-          tooltip.attach(chip, () => effectTip(e));
-          return chip;
-        });
-        return card(a, `${selected ? `{${i + 1}. }` : ""}${a.warned ? ALLY_DANGER_TEXT.mark : ""}${name}`, maxHp, news.get(a.id) ?? null, chips, skillChips(a, tooltip), onSelect, onTactic);
-      }));
+      drawCards(state, selected, picked);
+      focus.restore(order);
     },
   };
+  /** @param {GameState} state @param {boolean} selected @param {readonly number[] | null} picked 並べる間に押した順 */
+  function drawCards(state, selected, picked) {
+    const rows = state.allies.map((a) => ({ a, name: isFusePeak(a) ? TEXT.titledName(CARD_TEXT.badges.peak, monsterName(a)) : monsterName(a), maxHp: allyPower(a).hp, effects: unitEffects(state, a) }));
+    const key = JSON.stringify([selected, picked, rows.map((r) => [r.a.id, r.name, r.a.level, r.a.hp, r.maxHp, r.a.species, r.a.shiny, r.a.tactic, r.a.skills, r.a.useSkills, r.a.warned, news.get(r.a.id)?.text, r.effects])]);
+    if (key === shown) return;
+    shown = key;
+    list.style.outline = selected ? `1px solid ${THEME.accent}` : "none";
+    if (rows.length === 0) {
+      const empty = document.createElement("div");
+      empty.textContent = TEXT.alliesEmpty;
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren(...rows.map(({ a, name, maxHp, effects }, i) => {
+      const chips = effects.map((e) => { // 一時的な効果の札（GD 62 章）
+        const chip = createEffectChip(e);
+        chip.style.padding = ALLY_CARD.chipPadding;
+        tooltip.attach(chip, () => effectTip(e));
+        return chip;
+      });
+      return card(a, `${selected ? `{${i + 1}. }` : ""}${a.warned ? ALLY_DANGER_TEXT.mark : ""}${name}`, maxHp, news.get(a.id) ?? null, chips, skillChips(a, tooltip), picked, picked ? onOrder.press : onSelect, onTactic);
+    }));
+  }
   return self;
 }
 
@@ -122,11 +131,12 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
  * @param {{ text: string, danger: boolean } | null} note 危ない知らせか、レベルアップの短い文
  * @param {HTMLElement[]} chips 一時的な効果の札
  * @param {HTMLElement} skills スキルの札の列
+ * @param {readonly number[] | null} picked 順番を並べる間に押した順（並べていなければ null）
  * @param {(id: number) => void} onSelect
  * @param {(id: number) => void} onTactic
  * @returns {HTMLElement}
  */
-function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
+function card(a, name, maxHp, note, chips, skills, picked, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
   el.dataset.choiceSound = "confirm";
@@ -167,7 +177,9 @@ function card(a, name, maxHp, note, chips, skills, onSelect, onTactic) {
   select.tabIndex = 0;
   select.className = "tap-card";
   Object.assign(select.style, { display: "flex", alignItems: "center", gap: "6px", flex: "1", minWidth: "0" });
-  select.append(allyPortrait(a, ALLY_CARD.spriteScale), body);
+  const portrait = allyPortrait(a, ALLY_CARD.spriteScale);
+  select.append(portrait, body);
+  if (picked) { tactic.style.visibility = "hidden"; markOrderCard({ card: el, target: select, portrait }, { id: a.id, name: monsterName(a) }, picked); } // 隠した所を押すと、カードを押したことになる
   el.append(select, tactic);
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(a.id); });
   return el;

@@ -70,7 +70,7 @@ test("再読み込み後も仲間の並び順と隊列の指揮者による解�
   flow.check(victory(fromAscii(["#######", "#@BMUK#", "#######"])));
   const run = fromAscii(["#######", "#@.MUK#", "#######"]);
   const [first, middle, last] = run.allies.map((a) => a.id);
-  const ordered = reorderAllies(run, flow.done(), first, last);
+  const ordered = reorderAllies(run, flow.done(), [last, middle, first]);
   createRunSave(true, storage).save(ordered, []);
 
   const { saved } = createRunSave(true, storage).load();

@@ -17,8 +17,9 @@ import { TEXT, THEME } from "../data/view.js";
 import { createAchievementView } from "./achievement-view.js";
 import { createAllyCompare } from "./ally-compare.js";
 import { createButton } from "./button.js";
-import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
+import { createOrderFocus } from "./ally-order.js";
 import { creditList } from "./credits.js";
+import { createDepartureParty } from "./departure-party.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { line, pickHead, pickRows } from "./learn.js";
 import { cardGrid, createMonsterCard } from "./monster-card.js";
@@ -42,15 +43,6 @@ export function departChoice(party, slots, id) {
 
 /** 画面ごとの窓の大きさ。書いていないものは中 @type {Readonly<Record<string, import("./window.js").WindowSize>>} */
 const SIZES = Object.freeze({ stock: "large", departure: "large", dungeon: "large", register: "large", replace: "large", class: "large", details: "large", farewell: "small" });
-
-/** 選んだ仲間の一覧と、その横の「順番」（解放前は一覧だけ。GD 228 章） @param {HTMLElement} names @param {ReturnType<typeof createPartyOrder>} order */
-function pickedRow(names, order) {
-  const row = document.createElement("div");
-  Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "center" });
-  row.append(names, ...(order ? [order.button, order.choices] : []));
-  if (order) for (const b of [order.button, ...order.choices.querySelectorAll("button")]) Object.assign(b.style, { minHeight: "44px", padding: "0 10px" });
-  return row;
-}
 
 /** カードのボタン。読み上げでは仲間の名前も伝える @param {string} label @param {import("../core/monster.js").Ally} ally @param {() => void} onClick @param {Parameters<typeof createButton>[2]} [options] */
 function cardButton(label, ally, onClick, options) {
@@ -99,6 +91,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       (event.key === "Enter" || event.key === " ")) event.stopPropagation();
   });
 
+  const orderFocus = createOrderFocus(dialog);
   const achievements = createAchievementView({ onToggle: onTogglePerk, onTitles: flow.openTitles, select });
 
   /** @param {string} title @param {HTMLElement[]} rows @param {HTMLElement[]} [actions] @param {boolean} [back] 右上に「戻る」を出すか（下にやめるボタンのある画面では出さない） */
@@ -162,9 +155,8 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         const selecting = panel.kind === "departure";
         const top = before === "departure" ? body.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま
         const pressed = document.activeElement?.closest("[data-card]")?.getAttribute("data-card");
-        const focusedOrder = selecting ? focusedAllyOrder() : undefined;
-        const members = party.map(({ entry }) => ({ id: entry.id, name: monsterName(fromStock(entry)) }));
-        const order = selecting && members.length > 0 ? createPartyOrder(allyOrderStatus(achieved, members.length), members, flow.reorderDeparture) : null;
+        const order = { status: allyOrderStatus(achieved, party.length), ...flow.order.view() };
+        orderFocus.keep();
         const cards = data.stock.map((entry) => {
           const choice = departChoice(party, slots, entry.id);
           const ally = fromStock(entry);
@@ -173,12 +165,12 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         });
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order)] : []), cards.length ? cardGrid(cards) : line(T.noStock, THEME.muted)],
+          ...(selecting && party.length ? [createDepartureParty(party.map(({ entry }) => ({ id: entry.id, ally: fromStock(entry) })), slots - party.length, order, flow.order)] : []), cards.length ? cardGrid(cards) : line(T.noStock, THEME.muted)],
         selecting ? [createButton(party.length ? T.departReady : T.departAlone, () => flow.depart(), { kind: party.length ? "decide" : "normal" })] : []);
         if (selecting) {
           body.scrollTop = top;
-          if (focusedOrder) restoreAllyOrderFocus(dialog, focusedOrder);
-          else if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
+          if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
+          orderFocus.restore(order);
         }
       } else if (panel.kind === "register") {
         const cards = withBossMate(state).allies.map((ally) => {
