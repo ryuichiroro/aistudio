@@ -26,7 +26,7 @@ export function pushLog(draft, text) {
 /** @typedef {"player" | number} UnitRef プレイヤーか、仲間・敵の id */
 /**
  * そのターンに起きた事実（演出の材料。ui が読む）。位置は起きたときのもの。
- * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string, critical?: boolean, allySupport?: true }
+ * @typedef {{ kind: "attack", from: Point, to: Point, attacker: UnitRef, target: UnitRef, hit: boolean, damage: number, skill?: string, critical?: boolean, allySupport?: true, critStreak?: number }
  *   | { kind: "defeat", at: Point, id: number, boss: boolean, species?: string, size?: number, partyClear?: boolean, soloClear?: true, guardFloor?: number }
  *   | { kind: "allyDown", at: Point, id: number, cause?: import("./ally-danger.js").DownCause } | { kind: "allyDanger", id: number } | { kind: "recruit", id: number, nushi: boolean }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
@@ -49,6 +49,7 @@ export function pushLog(draft, text) {
  * guard は from の者が to の者をかばった、counter は from の者が to の者へ反撃した、crash は突進して（突き飛ばされて）壁にぶつかった（GD 164 章。ダメージは attack・damage で続く）。
  * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
  * venom は毒で HP が減った（ターンの終わり。倒れるなら defeat などが続く。GD 121 章）。
+ * attack の critStreak は、主人公の会心がその 1 発で何発続いたか（会心のときだけ。GD 245 章）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所
  */
 

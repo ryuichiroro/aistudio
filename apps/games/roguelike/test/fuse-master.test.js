@@ -40,10 +40,10 @@ test("合成で ＋29 では未達成、＋30 で達成してログに一度だ�
   const flow = open();
   const low = fuse(party(FUSE_GOAL - 2));
   assert.equal(low.allies[0].fuse, FUSE_GOAL - 1);
-  assert.equal(flow.check(low), low);
-  assert.deepEqual(flow.done(), []);
+  assert.ok(!flow.check(low).log.includes(LOG));
+  assert.deepEqual(flow.done(), ["firstFuse"]);
   const top = flow.check(fuse(party(FUSE_GOAL - 1)));
-  assert.deepEqual([top.allies[0].fuse, top.log.at(-1), flow.done()], [FUSE_GOAL, LOG, ["fuseMaster"]]);
+  assert.deepEqual([top.allies[0].fuse, top.log.at(-1), flow.done()], [FUSE_GOAL, LOG, ["firstFuse", "fuseMaster"]]);
   assert.equal(flow.check(top), top);
 });
 
@@ -53,21 +53,21 @@ test("入れ替えで迎えた仲間が ＋30 になっても達成する", () =
   s.offer = { species: "karatoge", level: 5, ivs: { ...s.allies[0].ivs }, shiny: false, x: 5, y: 1, skills: [] };
   const flow = open();
   flow.check(reduce(s, { type: "recruit", accept: true, replace: s.allies[0].id }));
-  assert.deepEqual(flow.done(), ["firstRecruit", "fullParty", "fuseMaster"]);
+  assert.deepEqual(flow.done(), ["firstRecruit", "fullParty", "firstFuse", "fuseMaster"]);
 });
 
 test("達成したその場で保存し、仲間もろとも倒れてゲームオーバーになっても残る", () => {
   const storage = memory();
   const flow = open(storage);
   const state = flow.check(fuse(party(FUSE_GOAL - 1)));
-  assert.deepEqual(open(storage).done(), ["fuseMaster"], "冒険の途中でも保存されている");
+  assert.deepEqual(open(storage).done(), ["firstFuse", "fuseMaster"], "冒険の途中でも保存されている");
   hurtParty(state, state.allies[0], 9999);
   flow.check({ ...state, status: "dead" });
-  assert.deepEqual(open(storage).done(), ["fuseMaster"]);
+  assert.deepEqual(open(storage).done(), ["firstFuse", "fuseMaster"]);
 });
 
 test("途中セーブの仲間が ＋30 なら読み込み時に達成済み、＋29 なら未達成", () => {
-  for (const [value, done] of /** @type {const} */ ([[FUSE_GOAL - 1, []], [FUSE_GOAL, ["fuseMaster"]]])) {
+  for (const [value, done] of /** @type {const} */ ([[FUSE_GOAL - 1, ["firstFuse"]], [FUSE_GOAL, ["firstFuse", "fuseMaster"]]])) {
     const storage = memory();
     const flow = open(storage, recordsOf(emptyExpeditions(), [], emptyDex(), party(value)));
     assert.deepEqual(flow.done(), done);

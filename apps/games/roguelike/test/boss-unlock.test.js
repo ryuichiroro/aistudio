@@ -58,7 +58,7 @@ test("大ボスの撃破がないと第1弾10体は出ず、図鑑では未発�
 test("大ボスを1種類倒すと実績を保存して、2〜4階の通常出現に第1弾10体が加わる", () => {
   const { flow, store } = newFlow();
   const battle = defeat(emptyDex());
-  const state = flow.check(battle.state, bossesCleared(battle.dex));
+  const state = flow.check(battle.state, battle.dex);
   assert.equal(state.bossUnlock, 1);
   assert.ok(store.load().done.includes(wave));
   assert.ok(flow.earned().includes(wave));
@@ -80,7 +80,7 @@ test("大ボスを1種類倒すと実績を保存して、2〜4階の通常出�
 test("大ボスを1種類倒しただけでは第2弾は出ず、図鑑には未発見で10体が並ぶ", () => {
   const { flow } = newFlow();
   const battle = defeat(emptyDex());
-  const state = flow.check(battle.state, bossesCleared(battle.dex));
+  const state = flow.check(battle.state, battle.dex);
   assert.equal(state.bossUnlock, 1);
   for (const floor of [1, 2, 3, 4, 5]) assert.deepEqual(eligible(floor, state.bossUnlock, horrorIds), []);
   const listed = dexSections().flatMap((group) => group.species).filter((s) => horrorIds.includes(s.id));
@@ -94,10 +94,10 @@ test("大ボスを1種類倒しただけでは第2弾は出ず、図鑑には未
 test("異なる大ボスを2種類倒すと実績を保存し、第2弾10体が第1弾とともに2〜4階で出る", () => {
   const { flow, store } = newFlow();
   const first = defeat(emptyDex());
-  flow.check(first.state, bossesCleared(first.dex));
+  flow.check(first.state, first.dex);
   flow.begin(false);
   const second = defeat(first.dex, "nagihara2");
-  const state = flow.check(second.state, bossesCleared(second.dex));
+  const state = flow.check(second.state, second.dex);
   assert.equal(state.bossUnlock, 2);
   assert.ok(store.load().done.includes(horrorWave));
   assert.deepEqual(flow.earned(), [horrorWave]);
@@ -120,11 +120,11 @@ test("異なる大ボスを2種類倒すと実績を保存し、第2弾10体が�
 test("同じ大ボスを次の冒険で倒しても、別形態で倒しても撃破種類数と解放は増えない", () => {
   const { flow } = newFlow();
   const first = defeat(emptyDex());
-  flow.check(first.state, bossesCleared(first.dex));
+  flow.check(first.state, first.dex);
   flow.begin(false);
   const second = defeat(first.dex);
   assert.equal(bossesCleared(second.dex), 1);
-  assert.equal(flow.check(second.state, bossesCleared(second.dex)).bossUnlock, 1);
+  assert.equal(flow.check(second.state, second.dex).bossUnlock, 1);
   assert.deepEqual(flow.earned(), []);
   assert.ok(!flow.done().includes(horrorWave));
   assert.deepEqual(eligible(3, flow.equip(arena()).bossUnlock, horrorIds), []);
@@ -136,10 +136,10 @@ test("同じ大ボスを次の冒険で倒しても、別形態で倒しても�
 function twoBosses() {
   const { flow, store } = newFlow();
   const first = defeat(emptyDex());
-  flow.check(first.state, bossesCleared(first.dex));
+  flow.check(first.state, first.dex);
   flow.begin(false);
   const second = defeat(first.dex, "nagihara2");
-  const state = flow.check(second.state, bossesCleared(second.dex));
+  const state = flow.check(second.state, second.dex);
   return { flow, store, dex: second.dex, state };
 }
 
@@ -159,7 +159,7 @@ test("大ボスを3種類倒すと実績を保存し、第3弾10体が2〜4階�
   const { flow, store, dex } = twoBosses();
   flow.begin(false);
   const third = defeat(dex, "sumikui2");
-  const state = flow.check(third.state, bossesCleared(third.dex));
+  const state = flow.check(third.state, third.dex);
   assert.equal(state.bossUnlock, 3);
   assert.ok(store.load().done.includes(cuteWave));
   assert.deepEqual(flow.earned(), [cuteWave]);
@@ -184,7 +184,7 @@ test("大ボス2種類のうち同じ大ボスをもう一度倒しても第3弾
   flow.begin(false);
   const repeat = defeat(dex, "nagihara2");
   assert.equal(bossesCleared(repeat.dex), 2);
-  const state = flow.check(repeat.state, bossesCleared(repeat.dex));
+  const state = flow.check(repeat.state, repeat.dex);
   assert.equal(state.bossUnlock, 2);
   assert.deepEqual(flow.earned(), []);
   assert.ok(!flow.done().includes(cuteWave));
@@ -195,7 +195,7 @@ function threeBosses() {
   const { flow, store, dex } = twoBosses();
   flow.begin(false);
   const third = defeat(dex, "sumikui2");
-  return { flow, store, dex: third.dex, state: flow.check(third.state, bossesCleared(third.dex)) };
+  return { flow, store, dex: third.dex, state: flow.check(third.state, third.dex) };
 }
 
 test("大ボス3種類の撃破では、第4弾10体は未発見の図鑑に並ぶが出現しない", () => {
@@ -214,7 +214,7 @@ function fourBosses() {
   const { flow, store, dex } = threeBosses();
   flow.begin(false);
   const fourth = defeat(dex, "mergoa2");
-  return { flow, store, dex: fourth.dex, state: flow.check(fourth.state, bossesCleared(fourth.dex)) };
+  return { flow, store, dex: fourth.dex, state: flow.check(fourth.state, fourth.dex) };
 }
 
 test("大ボス4種類の撃破で実績が解放され、第4弾10体が2〜4階に出現する", () => {
@@ -243,7 +243,7 @@ test("3種類を倒したあとで同じ大ボスを2回目に倒しても、第
   flow.begin(false);
   const repeat = defeat(dex, "sumikui2");
   assert.equal(bossesCleared(repeat.dex), 3);
-  const state = flow.check(repeat.state, bossesCleared(repeat.dex));
+  const state = flow.check(repeat.state, repeat.dex);
   assert.equal(state.bossUnlock, 3);
   assert.deepEqual(flow.earned(), []);
   assert.ok(!store.load().done.includes(mysteriousWave));
@@ -266,7 +266,7 @@ test("大ボス5種類の撃破で実績が解放され、第5弾10体が2〜4�
   flow.begin(false);
   const fifth = defeat(dex, "mayuqueen");
   assert.equal(bossesCleared(fifth.dex), 5);
-  const state = flow.check(fifth.state, bossesCleared(fifth.dex));
+  const state = flow.check(fifth.state, fifth.dex);
   assert.equal(state.bossUnlock, 5);
   assert.ok(store.load().done.includes(legendWave));
   assert.deepEqual(flow.earned(), [legendWave]);
@@ -289,7 +289,7 @@ test("4種類を倒したあとで同じ大ボスを2回目に倒しても、第
   flow.begin(false);
   const repeat = defeat(dex, "mergoa2");
   assert.equal(bossesCleared(repeat.dex), 4);
-  const state = flow.check(repeat.state, bossesCleared(repeat.dex));
+  const state = flow.check(repeat.state, repeat.dex);
   assert.equal(state.bossUnlock, 4);
   assert.deepEqual(flow.earned(), []);
   assert.ok(!store.load().done.includes(legendWave));

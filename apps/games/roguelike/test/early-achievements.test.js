@@ -131,11 +131,11 @@ test("起動時は確実な旧記録だけを復元し、通知や今回の実�
   const store = createAchievementStore(storage);
   const records = recordsOf({ ...emptyExpeditions(), clears: [archived] }, [], dex, saved);
   const flow = createAchievements({ store, records, enabled: true, runIds, onEarned: () => assert.fail("読み込みで通知しない") });
-  assert.deepEqual(flow.done(), ["firstClear", ...ids.slice(0, 4)]);
+  assert.deepEqual(flow.done(), ["firstClear", ...ids.slice(0, 4), "lastFloor"]);
   assert.deepEqual(store.load().done, flow.done());
   assert.deepEqual(flow.earned(), []);
   assert.deepEqual(flow.equip(saved).log, saved.log);
-  assert.equal(flow.equip(saved).heroTitle, "小さな隊長");
+  assert.equal(flow.equip(saved).heroTitle, "深層の探索者");
   assert.equal(withPerks(saved, [...flow.done(), "heroMax"]).heroTitle, "極めし者");
 
   const uncertain = createAchievements({ store: createAchievementStore(memory()), enabled: true,

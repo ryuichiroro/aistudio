@@ -1,5 +1,7 @@
 // ぬしの知らせ（GD 225 章）: いま知らせることを state だけから決め、読み終えたら個体に印（told）を付ける。乱数とターンは進めない。文言は data/nushi-notice.js。
+import { cellsOf } from "./body.js";
 import { currentChoice } from "./choices.js";
+import { inRoom } from "./lords.js";
 import { heroSight } from "./vision.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -8,6 +10,16 @@ import { heroSight } from "./vision.js";
 
 /** 姿を隠していないぬしか（化けている・土の中・影は、正体を明かさない） @param {Monster} m @returns {boolean} */
 const isOpenNushi = (m) => m.nushi === true && !m.disguised && !m.under && !m.shade;
+
+/** 主人公と同じ部屋にいるぬしとぬし専用モンスター（姿を隠しているものも含む。曲と達成のバナーで使う） @param {GameState} state @returns {Monster[]} */
+export function nushiInRoom(state) {
+  const foes = state.monsters.filter((m) => m.nushi);
+  const here = foes.length > 0 ? state.map.rooms.filter((r) => inRoom(r, state.player)) : [];
+  return foes.filter((m) => here.some((r) => cellsOf(m).some((p) => inRoom(r, p))));
+}
+
+/** 達成のバナーを待たせるか: 姿を現しているぬしが同じ部屋にいる（GD 245 章。隠れているぬしで待つと、いることが分かってしまう） @param {GameState} state @returns {boolean} */
+export const nushiHere = (state) => nushiInRoom(state).some(isOpenNushi);
 
 /**
  * 次に知らせること。なければ null。見えているぬしの対面が先で、見えていないぬしの気配はそのあとにまとめる。

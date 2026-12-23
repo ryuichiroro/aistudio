@@ -12,7 +12,8 @@ import { speciesById } from "../data/monsters.js";
 import { bossInfo } from "../data/bosses.js";
 import { NUSHI_DUEL, NUSHI_SONG } from "../data/nushi.js";
 import { MIDBOSS_MUSIC, uniqueMidBoss } from "../data/midbosses.js";
-import { cellsOf } from "../core/body.js";
+import { inRoom as inside } from "../core/lords.js";
+import { nushiInRoom } from "../core/nushi-notice.js";
 import { floorSong, themeById } from "../data/themes/index.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -103,9 +104,6 @@ function choiceSound(prev, next, action) {
 /** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */
 const gearKey = (s) => JSON.stringify([s.player.equipment, ...s.allies.map((a) => a.equipment)]);
 
-/** マスが部屋の中か @param {import("../core/dungeon.js").Room} r @param {import("@kit/grid").Point} p */
-const inside = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
-
 /**
  * BGM を変えるか。タイトルでは専用曲、終了画面では止める。新しい冒険や階が変わったときはその階の景色の通常曲（GD 23 章。2 曲ある景色は階ごとに交互。同じ曲なら変えない）、
  * ボス部屋にいる間はそのボスの曲（GD 25・186 章。形態が変わって曲が変われば切り替える）。ぬしがその階にいる間は緊急の曲、同じ部屋にいる間は対決の曲で、いなくなったら景色の曲に戻す（GD 32・187 章）。中ボスと戦っている間は、ぬしがいても中ボスの曲（GD 55 章）。state は読むだけ（ゲームの乱数を使わない）。
@@ -136,11 +134,9 @@ export function chooseMusic(prev, next, started, current) {
  * @returns {string | null}
  */
 function nushiSong(state) {
-  const foes = state.monsters.filter((m) => m.nushi);
-  const here = state.map.rooms.filter((r) => inside(r, state.player));
-  const near = foes.filter((m) => here.some((r) => cellsOf(m).some((p) => inside(r, p))));
+  const near = nushiInRoom(state);
   if (near.length > 0) return near.some((m) => m.lair) ? NUSHI_DUEL.lord : NUSHI_DUEL.nushi;
-  return foes.length > 0 ? NUSHI_SONG : null;
+  return state.monsters.some((m) => m.nushi) ? NUSHI_SONG : null;
 }
 
 /**

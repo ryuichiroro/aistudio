@@ -7,6 +7,7 @@ import { PARTY_CLEAR_SIZE } from "../data/achievements.js";
 import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { allyMayHit } from "./combo.js";
+import { countCrit } from "./crit-streak.js";
 import { unitName } from "./unit-name.js";
 import { allyPower, boosted, leadRate, monsterPower, playerPower, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -54,7 +55,7 @@ export function playerAttack(draft, rng, index) {
   const result = { critical: false };
   const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, draft.player, target, roll.damage, undefined, result), draft.player) : 0;
   const dealt = realDamage(draft, target, damage); // 出す数字は、大ボスの守りを数えた実際のダメージ（GD 101 章）
-  pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt, ...result });
+  pushEvent(draft, { kind: "attack", ...contact(draft.player, target), attacker: "player", target: target.id, hit, damage: dealt, ...result, ...countCrit(draft, result.critical) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.playerMiss(name)); return; }
   pushLog(draft, MESSAGES.playerHit(name, dealt));
   partyHit(draft, rng, draft.player, target, damage);
