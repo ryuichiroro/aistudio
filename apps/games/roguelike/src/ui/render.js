@@ -291,6 +291,7 @@ export function createRenderer(root, handlers) {
       nameEntry.update(view);
       updateLayers(view);
       expeditions.settle();
+      nameEntry.settle();
     },
   };
 }

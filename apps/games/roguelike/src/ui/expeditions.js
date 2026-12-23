@@ -88,7 +88,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
   /** 選んでいる間だけある、ダンジョン選びか称号の一覧の部品 @type {{ key: (e: KeyboardEvent) => void } | null} */
   let pick = null;
-  /** 窓が画面に出てから、称号の一覧の行を選ぶ @type {(() => void) | null} */
+  /** 窓が画面に出てから、ダンジョンか称号の一覧の行を選ぶ @type {(() => void) | null} */
   let settle = null;
   element.addEventListener("keydown", (event) => {
     pick?.key(event);
@@ -118,7 +118,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
 
   return {
     element,
-    /** 描き直して窓を開いたあとに呼ぶ（タイトルの窓は update のあとに開くので、その前には選べない） */
+    /** 描き直して窓を開いたあとに呼ぶ（それまでは背後にあるものとして選べなくしてあり、フォーカスを置けない。ui/layers.js） */
     settle: () => settle?.(),
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved, perksOff, titles }) {
@@ -149,10 +149,11 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         dialog.scrollTop = top;
         if (pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-perk="${pressed}"]`))?.focus({ preventScroll: true });
       } else if (panel.kind === "dungeon") {
+        const picked = before === "dungeon" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.dungeon : undefined; // 描き直しても、選んでいたもののまま
         const choose = createDungeonPick(dungeons, flow.pickDungeon, select);
         pick = choose;
         show(DUNGEON_TEXT.pick, [choose.element], [back]);
-        choose.focus();
+        settle = () => choose.focus(picked);
       } else if (panel.kind === "titles") {
         const top = before === "titles" ? dialog.scrollTop : 0;
         const pressed = before === "titles" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.heroTitle : undefined; // 選んだあとも、押した行のまま

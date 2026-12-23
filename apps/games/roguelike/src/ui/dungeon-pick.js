@@ -23,7 +23,7 @@ export function nextChoice(code, at, count) {
  * @param {readonly Readonly<import("../data/dungeons.js").Dungeon>[]} dungeons
  * @param {(id: import("../data/dungeons.js").DungeonId) => void} onPick
  * @param {import("./selection-sound.js").Select} select
- * @returns {{ element: HTMLElement, focus: () => void, key: (e: KeyboardEvent) => void }} key は重ねた画面のどこで押しても効くように、外側の要素のキー入力から呼ぶ
+ * @returns {{ element: HTMLElement, focus: (id?: string) => void, key: (e: KeyboardEvent) => void }} focus の id はそのダンジョン（省くと先頭）。key は重ねた画面のどこで押しても効くように、外側の要素のキー入力から呼ぶ
  */
 export function createDungeonPick(dungeons, onPick, select) {
   const element = document.createElement("div");
@@ -43,7 +43,7 @@ export function createDungeonPick(dungeons, onPick, select) {
   element.append(...buttons);
   return {
     element,
-    focus: () => buttons[0]?.focus(),
+    focus: (id) => (buttons.find((b) => b.dataset.dungeon === id) ?? buttons[0])?.focus(),
     key(e) {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const next = nextChoice(e.code, buttons.findIndex((b) => b === document.activeElement), buttons.length);

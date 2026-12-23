@@ -12,7 +12,7 @@ import { setKeyText } from "./key-text.js";
 /**
  * 画面を作る。開いている間のキーは外へ伝えない（文字を打ってもゲームは動かない）。日本語の変換を決める Enter では始めない。
  * @param {{ onName: (name: string | null, look?: HeroLook) => void }} handlers null は戻る
- * @returns {{ element: HTMLElement, update: (view: { naming: "first" | "rename" | null, heroName: string | null, heroLook?: HeroLook, resumable: boolean }) => void }} heroName は開いたときに入れておく名前
+ * @returns {{ element: HTMLElement, settle: () => void, update: (view: { naming: "first" | "rename" | null, heroName: string | null, heroLook?: HeroLook, resumable: boolean }) => void }} heroName は開いたときに入れておく名前
  */
 export function createNameEntry(handlers) {
   const element = document.createElement("div");
@@ -86,11 +86,19 @@ export function createNameEntry(handlers) {
   });
 
   let open = false;
+  let settled = true;
   return {
     element,
+    /** 窓を開いたあとに呼ぶ: 入力欄を選ぶ（それまでは背後にあるものとして選べなくしてあり、フォーカスを置けない。ui/layers.js） */
+    settle() {
+      if (settled) return;
+      settled = true;
+      if (!matchMedia("(pointer: coarse)").matches) { input.focus(); input.select(); }
+    },
     update(view) {
       if ((view.naming !== null) === open) return;
       open = view.naming !== null;
+      settled = !open;
       element.style.display = open ? "flex" : "none";
       if (!open) return;
       const first = view.naming === "first";
@@ -101,7 +109,6 @@ export function createNameEntry(handlers) {
       input.value = view.heroName ?? "";
       element.scrollTop = 0;
       if (matchMedia("(pointer: coarse)").matches) choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
-      else { input.focus(); input.select(); }
     },
   };
 }
