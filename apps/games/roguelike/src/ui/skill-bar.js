@@ -8,6 +8,7 @@ import { BUTTON } from "../data/design.js";
 import { THEME, TOUCH, TEXT } from "../data/view.js";
 import { BOARD_TEXT, SKILL_HIT } from "../data/board-view.js";
 import { skillSign } from "../core/skill-choice.js";
+import { phrases } from "./phrase.js";
 import { createGlow } from "./glow.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -52,7 +53,7 @@ export function createSkillBar(onInput, tooltip) {
       height: `${TOUCH.toolbarHeight}px`, lineHeight: "1.1", userSelect: "none",
     });
     tips.push({ tip: TEXT.skillEmptyTip });
-    tooltip.attach(button, () => plainText(tips[slot].tip, keysShown(element)));
+    tooltip.attach(button, () => plainText(phrases(tips[slot].tip), keysShown(element)), { keepWords: true });
     element.append(button);
     return { button, keyLabel, name, hit, glow: createGlow(button) };
   });

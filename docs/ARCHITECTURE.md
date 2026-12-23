@@ -322,3 +322,4 @@
 - 2026-12-23 roguelike: SOLO1 の「仲間がいた」は、`recruits` で分からない分だけ途中セーブの任意項目 `hadAlly` に残し、版は上げない — ストックの同行は `recruits` に入らず、足すとハイスコアの点が変わるため（GD 233 章）
 - 2026-12-23 roguelike: DESIGN2B の書体は、使う文字だけの woff2 を同梱し、作る道具は依存に足さず手順だけ残す — 文言の漢字が抜けたら test/fonts.test.js が woff2 の中身を読んで知らせる
 - 2026-12-23 roguelike: DESIGN2B のボタンの立体は box-shadow でなく背景の色の帯で描く — box-shadow は「ねらい目」の光が JS から書き換えるので、同じ所に置くと立体が消える
+- 2026-12-23 roguelike: DESIGN4A の折り返しは、keep-all に任せず、折り返してよい所をすべて幅のない空白で示す — keep-all のとき句読点やかっこで折り返すかがブラウザで違う。文字だけなので @kit/tooltip の札にもそのまま渡せる

@@ -25,7 +25,11 @@ import { pointsLeft } from "../core/allot.js";
 import { currentUiScale, fitHeight, sheetStacked } from "./ui-scale.js";
 import { createTitleBadge } from "./title-badge.js";
 import { fusePanel } from "./fuse-panel.js";
-import { allyLines, lines, numLines, skillLines, stack } from "./sheet-lines.js";
+import { allyLines, lines, numLines, phraseLines, section, skillRows } from "./sheet-lines.js";
+import { createPassiveTable } from "./passive-table.js";
+import { cardModel } from "./card-model.js";
+import { effectLines } from "./effects.js";
+import { EFFECT_TEXT } from "../data/effects.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { giveView } from "../input/give.js";
 
@@ -120,8 +124,10 @@ export function createOverlay(onUi, tooltip) {
     return column;
   };
 
-  /** 外せる装備欄 @param {import("../core/equipment.js").Equipment} equipment @param {"player" | number} target */
-  const gearList = (equipment, target) => createGearList(equipment, (slot) => onUi({ type: "unequip", target, slot }));
+  /** 外せる装備欄 @param {import("../core/equipment.js").Equipment} equipment @param {"player" | number} target @param {boolean} [across] */
+  const gearList = (equipment, target, across) => createGearList(equipment, (slot) => onUi({ type: "unequip", target, slot }), across);
+  /** 一時的な効果の段（なければ見出しごと出さない） @param {string[]} rows */
+  const effectSection = (rows) => (rows.length > 0 ? [section(EFFECT_TEXT.title, phraseLines(rows))] : []);
 
   /** @type {GameState | null} */
   let lastState = null;
@@ -139,7 +145,7 @@ export function createOverlay(onUi, tooltip) {
     /** @param {GameState} state @param {OverlayView} view */
     update(state, view) {
       shown = view;
-      stacked = sheetStacked(document.documentElement.clientWidth / currentUiScale());
+      stacked = sheetStacked(document.documentElement.clientWidth / currentUiScale(), view.sheet?.target === "player");
       const key = JSON.stringify([view.sheet, view.compare, view.equipPick, view.givePick, view.fuse, view.heroLook, stacked]);
       if (state === lastState && key === lastView) return;
       const place = JSON.stringify([view.sheet && { ...view.sheet, plan: null }, view.compare, view.equipPick, view.givePick, view.fuse && { ...view.fuse, plan: null }]); // 仮の割り振りだけが変わったときは、スクロールの位置を保つ
@@ -194,11 +200,15 @@ export function createOverlay(onUi, tooltip) {
         if (stacked) Object.assign(stats.style, { flex: "1", minWidth: "0" });
         summary.append(portrait, stats);
         const allot = createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
-        const gear = gearList(state.player.equipment, "player");
+        const gear = gearList(state.player.equipment, "player", !stacked);
+        const passives = section(PLAY_TEXT.passiveTitle, createPassiveTable(sheet.passives, tooltip, stacked));
+        const effects = effectSection(sheet.effects);
+        const record = section(TEXT.sheetRecordTitle, numLines([sheet.record]));
         const points = pointsLeft(state.player) > 0;
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
-          ? columns([summary, lines(sheet.effects), ...(points ? [allot] : []), gear, skillLines(sheet.skills), ...(points ? [] : [allot]), numLines([sheet.record])])
-          : columns([summary, allot], [gear], [stack(skillLines(sheet.skills), lines(sheet.effects), numLines([sheet.record]))]);
+          ? columns([summary, ...effects, ...(points ? [allot] : []), gear, passives, ...(points ? [] : [allot]), record])
+          : columns([summary, allot], [gear, passives, ...effects, record]);
+        if (!stacked) Object.assign(body.style, { display: "grid", gridTemplateColumns: `${SHEET_FIT.heroLeft}px minmax(0, 1fr)` }); // 右を広く取る
         const name = document.createElement("span");
         name.textContent = sheet.title;
         Object.assign(name.style, { marginRight: "8px", color: THEME.strong });
@@ -219,7 +229,7 @@ export function createOverlay(onUi, tooltip) {
         const buttons = state.offer ? [] : [[TEXT.sheetFarewell, { type: "askFarewell" }], [TEXT.sheetEat, { type: "askEat" }]];
         if (!state.offer && state.allies.length > 1 && (ally.fuse ?? 0) < FUSE.max) buttons.unshift([FUSE_TEXT.sheetOpen, { type: "askFuse" }]);
         buttons.unshift([TEXT.skillToggle(ally.useSkills), { type: "toggleSkills" }]);
-        show("", [columns([card], [gearList(ally.equipment, ally.id), allyLines(allyNotes(state, ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
+        show("", [columns([card], [gearList(ally.equipment, ally.id), section(CARD_TEXT.skills, skillRows(cardModel(ally).skills)), ...effectSection(effectLines(state, ally)), allyLines(allyNotes(ally))])], [...buttons, [TEXT.sheetClose, { type: "back" }]], sheetWidth(SHEET_FIT.allyWidth), true);
       } else {
         element.style.display = "none";
       }

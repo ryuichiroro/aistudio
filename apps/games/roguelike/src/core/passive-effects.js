@@ -1,5 +1,6 @@
 // パッシブの効き目のうち戦いで効くもの（GD 47・158 章）: 勝ちどき、 状態異常の敵への与ダメージ・被ダメージ、回復攻撃、ぬし寄せ。量は data/passives.js（足し算で重なる）。
-import { PASSIVE_LIMITS } from "../data/passives.js";
+import { SYNERGY_RULES } from "../data/hero-synergy.js";
+import { PASSIVE_LIMITS, passiveById } from "../data/passives.js";
 import { passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { isAiling } from "./skills.js";
 import { pushEvent } from "./log.js";
@@ -27,7 +28,28 @@ export function ailHuntRate(state, attacker, target) {
  * @returns {number}
  */
 export function ailGuardRate(state, attacker, target) {
-  return target === state.player && isAiling(attacker) ? Math.max(PASSIVE_LIMITS.guardMin, 1 - passiveAmount(state.player, "ailGuard")) : 1;
+  return target === state.player && isAiling(attacker) ? guardRate(state.player) : 1;
+}
+
+/** 乱れを見切るで、状態異常の敵から受けるダメージに掛ける倍率（下限まで） @param {object} player @returns {number} */
+const guardRate = (player) => Math.max(PASSIVE_LIMITS.guardMin, 1 - passiveAmount(player, "ailGuard"));
+
+/**
+ * 主人公が今持っている分の、パッシブの効き目の合計（ステータスの表に出す量。GD 235 章）。下限と上限も入れた、実際に効く量。
+ * ailGuard は減る割合、nushiCall は倍率、rhythm は縮むターン数、ほかは passiveAmount と同じ。
+ * @param {{ passives?: string[] }} player
+ * @param {string} id
+ * @returns {number}
+ */
+export function passiveTotal(player, id) {
+  const { effect } = passiveById(id);
+  const amount = passiveAmount(player, effect);
+  switch (effect) {
+    case "ailGuard": return 1 - guardRate(player);
+    case "nushiCall": return nushiCallRate({ player });
+    case "rhythm": return amount > 0 ? SYNERGY_RULES.rhythmCut : 0;
+    default: return amount;
+  }
 }
 
 /**

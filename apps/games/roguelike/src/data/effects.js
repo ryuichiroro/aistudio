@@ -38,7 +38,6 @@ export const POISON_TEXT = Object.freeze({
 
 export const EFFECT_TEXT = Object.freeze({
   title: "一時的な効果",
-  none: "なし",
   /** 重なっているときの合わせた倍率 @param {number} total */
   total: (total) => `。重ねて合計 ${total} 倍`,
   /** マスの説明に出す短い文 @param {string} name @param {number | null} turns 残りターン（ターンで切れないものは null） */
@@ -46,7 +45,7 @@ export const EFFECT_TEXT = Object.freeze({
   /** 乗せたときの説明 @param {string} name @param {number | null} turns @param {string} tip */
   tip: (name, turns, tip) => `${name}${turns === null ? "" : `（残り ${turns} ターン）`}\n${tip}`,
   /** ステータス画面の 1 行 @param {string} name @param {number | null} turns @param {string} tip */
-  row: (name, turns, tip) => `　${name}${turns === null ? "" : `（残り ${turns} ターン）`}— ${tip}`,
+  row: (name, turns, tip) => `${name}${turns === null ? "" : `（残り ${turns} ターン）`} — ${tip}`,
 });
 
 /** 札のアイコンの拡大率 */

@@ -12,8 +12,8 @@ export const UNKNOWN_COLOR = COLOR.void;
 export const BOARD_VIEW = Object.freeze({ minCells: 11, scaledMinCells: 9, maxCellPx: 64 });
 /** 冒険中の画面の表示倍率（ui/ui-scale.js）: 最大 max 倍。倍率を掛けた中の広さは minWidth×minHeight（px）を下回らない。step は倍率の刻み */
 export const UI_SCALE = Object.freeze({ max: 1.5, minWidth: 960, minHeight: 560, step: 0.05 });
-/** ステータス画面の大きさ（GD 203 章）: 幅は自分が heroWidth（3 列）、仲間が allyWidth（2 列）（px）まで。列の最小の幅は columnMin で、入らない列は下に並ぶ。それでも高さが足りないときは、画面の倍率と掛けて minScale 倍になるまで縮める（1 倍の画面、つまりスマホでは縮めない）。widthRatio は画面の幅に対する窓の幅の最大、frame は 2 列のときの列の間と窓の余白・枠の合計（px）、stackedSprite は 1 列のときの仲間の絵の倍率 */
-export const SHEET_FIT = Object.freeze({ heroWidth: 1120, allyWidth: 820, columnMin: 340, minScale: 1, widthRatio: 0.94, frame: 46, stackedSprite: 6 });
+/** ステータス画面の大きさ（GD 203 章）: 幅は自分が heroWidth、仲間が allyWidth（どちらも 2 列）（px）まで。列の最小の幅は、仲間が columnMin、自分は左が heroLeft・右が heroRight（パッシブの表の 1 行が入る幅。GD 235 章）で、入らなければ 1 列に並べる。それでも高さが足りないときは、画面の倍率と掛けて minScale 倍になるまで縮める（1 倍の画面、つまりスマホでは縮めない）。widthRatio は画面の幅に対する窓の幅の最大、frame は 2 列のときの列の間と窓の余白・枠の合計（px）、stackedSprite は 1 列のときの仲間の絵の倍率 */
+export const SHEET_FIT = Object.freeze({ heroWidth: 1120, heroLeft: 300, heroRight: 560, allyWidth: 820, columnMin: 340, minScale: 1, widthRatio: 0.94, frame: 46, stackedSprite: 6 });
 
 /**
  * 画面の並べ方: 横幅が高さの wideRatio 倍以上なら盤面の右に情報パネル（幅 sideWidth px、ただし画面幅の sideMaxRatio まで）、
@@ -122,6 +122,8 @@ export const STATUS_DETAIL = Object.freeze({ meter: Object.freeze({ height: 9, m
 
 /** ステータス画面の装備欄（GD 79 章）: 絵の倍率と幅の最大（px） */
 export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560, unequipHeight: "calc(44 * var(--px, 1px))" });
+/** ステータス画面のパッシブの表（GD 235 章）: 列の幅（名前・短い効果・合計・四角の印・数）、狭い画面の 2 行の列の幅、四角の印の大きさ */
+export const PASSIVE_TABLE = Object.freeze({ columns: "7.2em minmax(0, 1fr) max-content 62px 2.2em", narrowColumns: "minmax(0, 1fr) max-content", pip: "10px" });
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
@@ -237,15 +239,15 @@ export const TEXT = Object.freeze({
   /** @param {string} key @param {string} name @param {string} desc @param {number} cd */
   skillButtonTip: (key, name, desc, cd) => `{[${key}] }${name}${cd > 0 ? `（あと ${cd} ターン）` : ""}\n${desc}`,
   skillEmptyTip: "まだスキルがない。レベルが上がると覚える",
+  sheetRecordTitle: "冒険の記録",
   /** @param {{ kills: number, recruits: number, turn: number }} s */
-  sheetRecord: (s) => `冒険の記録　倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
+  sheetRecord: (s) => `倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
   sheetClose: "閉じる{（Esc）}",
   sheetFarewell: "お別れ",
   sheetEat: "食べる",
   sheetSkillsTitle: "スキル",
-  sheetNoSkills: "　なし",
-  /** @param {string} name @param {string} desc @param {number} cd */
-  sheetSkill: (name, desc, cd) => `　${name}（${cd > 0 ? `あと ${cd} ターン` : "使える"}）— ${desc}`,
+  sheetNoSkills: "なし",
+  sheetSkillReady: "使える",
   /** @param {boolean} on */
   sheetUseSkills: (on) => `スキルを使う: ${on ? "使う" : "使わない"}`,
   /** @param {boolean} on */

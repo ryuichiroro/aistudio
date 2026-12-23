@@ -3,19 +3,19 @@ import { heroName } from "../core/hero-name.js";
 import { TEXT, IV_STARS } from "../data/view.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { LEVEL, SATIETY } from "../data/rules.js";
-import { skillById } from "../data/skills.js";
 import { equipBonus, playerPower } from "../core/effective.js";
 import { critChance, evadeChance, hitChance } from "../core/gear-effects.js";
 import { expForNext } from "../core/progress.js";
 import { countOf } from "../core/level-choice.js";
+import { passiveTotal } from "../core/passive-effects.js";
 import { passiveById } from "../data/passives.js";
-import { heroDesc } from "../data/hero-synergy.js";
 import { effectLines } from "./effects.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/monster.js").Ally} Ally */
-/** @typedef {{ title: string, heroTitle: string | null, lines: string[], skills: string[], effects: string[], record: string }} Sheet 見出し（名前）、名乗っている称号、能力値などの行、スキルとパッシブ、一時的な効果、冒険の記録 */
+/** @typedef {{ title: string, heroTitle: string | null, lines: string[], passives: PassiveRow[], effects: string[], record: string }} Sheet 見出し（名前）、名乗っている称号、能力値などの行、パッシブ、一時的な効果（なければ空）、冒険の記録 */
+/** @typedef {{ id: string, name: string, short: string, total: string, count: number, max: number, mark: string, tip: string }} PassiveRow パッシブの表の 1 行: 短い効果、今の合計（数字のないものは空）、重ねた数と上限、「3/5」か「最大」、説明の全文 */
 
 /**
  * 個体値の ★ 表示: floor(個体値 / 3) 個の ★ と残りの ☆（全部で 5 個）。
@@ -28,7 +28,7 @@ export function ivStars(iv) {
 }
 
 /**
- * 自分のステータス: レベル・EXP（次まで）・HP・満腹度・能力値と、スキル・パッシブ・一時的な効果・冒険の記録。
+ * 自分のステータス: レベル・EXP（次まで）・HP・満腹度・能力値と、パッシブ・一時的な効果・冒険の記録。技は画面のボタンの説明で見る（GD 235 章）。
  * @param {GameState} state
  * @returns {Sheet}
  */
@@ -44,41 +44,33 @@ export function playerSheet(state) {
       TEXT.sheetStats(stats, equipBonus(p.equipment)),
       TEXT.sheetLuck(critChance(state, p), hitChance(state, p), evadeChance(state, p)),
     ],
-    skills: [...skillLines(p, true), ...passiveLines(p.passives)],
+    passives: passiveRows(p.passives),
     effects: effectLines(state, p),
     record: TEXT.sheetRecord(state),
   };
 }
 
 /**
- * 仲間のステータス画面で、カードの下に足す行: EXP（次まで）・スキルを使うか・一時的な効果。
- * @param {GameState} state
+ * 仲間のステータス画面で、カードの下に足す行: EXP（次まで）・スキルを使うか。
  * @param {Ally} ally
  * @returns {string[]}
  */
-export function allyNotes(state, ally) {
-  return [CARD_TEXT.exp(ally.exp, expToNext(ally)), TEXT.sheetUseSkills(ally.useSkills), ...effectLines(state, ally)];
+export function allyNotes(ally) {
+  return [CARD_TEXT.exp(ally.exp, expToNext(ally)), TEXT.sheetUseSkills(ally.useSkills)];
 }
 
 /**
- * スキルの一覧（名前・残りのクールタイム・説明）。
- * @param {{ skills: import("../core/skills.js").SkillSlot[] }} unit
- * @param {boolean} [hero] 主人公か（相性の説明も足す。GD 165 章）
- * @returns {string[]}
+ * 主人公のパッシブの表の中身（身につけた順）。合計は実際に効く量（core の passiveTotal）から作る。
+ * @param {string[]} [passives]
+ * @returns {PassiveRow[]}
  */
-export function skillLines(unit, hero = false) {
-  const rows = unit.skills.map((s) => { const k = skillById(s.id); return TEXT.sheetSkill(k.name, hero ? heroDesc(k) : k.desc, s.cd); });
-  return [TEXT.sheetSkillsTitle, ...(rows.length > 0 ? rows : [TEXT.sheetNoSkills])];
-}
-
-/**
- * 主人公のパッシブの一覧（名前・重ねた数・1 つ分の効果）。
- * @param {readonly string[]} [passives]
- * @returns {string[]}
- */
-export function passiveLines(passives = []) {
-  const rows = [...new Set(passives)].map((id) => { const p = passiveById(id); return PLAY_TEXT.passiveRow(p.name, countOf(passives, id), p.max, p.desc); });
-  return [PLAY_TEXT.passiveTitle, ...(rows.length > 0 ? rows : [PLAY_TEXT.passiveNone])];
+export function passiveRows(passives = []) {
+  return [...new Set(passives)].map((id) => {
+    const p = passiveById(id);
+    const count = countOf(passives, id);
+    const total = p.total?.(passiveTotal({ passives }, id)) ?? "";
+    return { id, name: p.name, short: p.short, total, count, max: p.max, mark: PLAY_TEXT.passiveCount(count, p.max), tip: PLAY_TEXT.passiveTip(p.name, count, p.max, p.desc, total) };
+  });
 }
 
 /**

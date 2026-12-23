@@ -56,10 +56,10 @@ test("出発前の「順番」も 1 つだけで、解放前は出ない", () =>
   assert.deepEqual(calls, [[1, 2]]);
 });
 
-test("装備欄の行を押しても外れず「外す」が目立ち、「外す」で外れる", () => {
+for (const across of [false, true]) test(`装備欄の行を押しても外れず「外す」が目立ち、「外す」で外れる（${across ? "横" : "縦"}に並べる）`, () => {
   const calls = /** @type {string[]} */ ([]);
   const root = new El();
-  root.append(...[createGearList({ weapon: "greatsword", armor: null, accessory: "nushicore" }, (slot) => calls.push(slot))].flat().map(el));
+  root.append(...[createGearList({ weapon: "greatsword", armor: null, accessory: "nushicore" }, (slot) => calls.push(slot), across)].flat().map(el));
   const [weapon, accessory] = root.querySelectorAll();
   assert.match(weapon.style.minHeight, /^calc\(44 \* var\(--px/, "画面を縮めても 44px を保つ");
   /** @type {El} */ (accessory.parent).children[0].click();

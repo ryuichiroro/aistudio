@@ -3,7 +3,7 @@
 /** 押したことが親へ伝わる、最小の要素 */
 export class El {
   constructor() {
-    this.style = /** @type {Record<string, any>} */ ({ setProperty() {} });
+    this.style = /** @type {Record<string, any>} */ ({ setProperty() {}, removeProperty() {} });
     this.dataset = /** @type {Record<string, string>} */ ({});
     this.attributes = /** @type {Record<string, string>} */ ({});
     this.children = /** @type {El[]} */ ([]);

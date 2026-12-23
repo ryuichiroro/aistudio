@@ -19,7 +19,7 @@ const NUMBER = Object.freeze({ textAlign: "right", color: THEME.strong, fontWeig
  * @param {Ally} ally
  * @param {import("@kit/tooltip").Tooltip} tooltip スキルの説明（乗せる・長押し）
  * @param {{ rival?: Ally, big?: boolean, compact?: boolean, heading?: string, notes?: string[], gearApart?: boolean, under?: readonly string[], spriteScale?: number, action?: HTMLElement, selected?: boolean }} [options]
- *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、under は名前のすぐ下に出す行（おすすめのクラス。GD 232 章）、gearApart は装備をカードの外に出すか（ステータス画面の装備欄。GD 79 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
+ *   rival は比べる相手（高い・低いの印を付ける）、big は大きな絵、heading は上に出す見出し（あれば枠も目立たせる）、notes は下に足す行、under は名前のすぐ下に出す行（おすすめのクラス。GD 232 章）、gearApart はスキルと装備をカードの外に出すか（ステータス画面。GD 79・235 章。小さい文字も 12px 以上にする）、spriteScale は絵の倍率を変えるとき、action はボタン（big ならいちばん下、そうでなければ名前の行の右。狭ければ次の行）、compact は入れ替え画面の詰めた大きさ（GD 156 章）、selected は選んだ仲間（枠を光らせる）
  * @returns {HTMLElement}
  */
 export function createMonsterCard(ally, tooltip, { rival, big = false, compact = false, heading, notes = [], gearApart = false, under = [], spriteScale, action, selected = false } = {}) {
@@ -59,10 +59,12 @@ export function createMonsterCard(ally, tooltip, { rival, big = false, compact =
   const body = box({ display: "flex", flexWrap: "wrap", gap: "6px 16px" }); // 横に広いカードだけ、表の右にスキルと装備が並ぶ
   const tables = box({ display: "flex", flexWrap: "wrap", gap: "6px 1em", flex: `1 1 ${size.tablesMin}em`, minWidth: "0", fontSize: small("0.85em") });
   tables.append(ivTable(m.stats, !!rival), statTable(m.stats, !!rival));
-  const info = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
-  info.append(skillList(m.skills, tooltip));
-  if (!gearApart) info.append(equipmentList(m.equipment));
-  body.append(tables, info);
+  body.append(tables);
+  if (!gearApart) {
+    const info = box({ flex: `1 1 ${size.infoMin}em`, minWidth: "0", fontSize: "0.92em" });
+    info.append(skillList(m.skills, tooltip), equipmentList(m.equipment));
+    body.append(info);
+  }
   el.append(head, body);
   for (const n of notes) el.append(text(n, { fontSize: "0.92em" }));
   if (action && big) { action.style.marginTop = "auto"; el.append(action); }

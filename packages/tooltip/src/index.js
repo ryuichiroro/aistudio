@@ -50,10 +50,16 @@ function clamp(v, min, max) {
 }
 
 /**
+ * @typedef {object} AttachOptions
+ * @property {HTMLElement} [beside] 渡すと、上下ではなくその要素の横に出す（縦に並んだ一覧で、ほかの項目を隠さない）
+ * @property {boolean} [press] 押したとき（click）と、キーボードで選んだときにも出す（説明を見るだけの行向け）。指で出したものは、もう一度押すと消える。選択が移ると消える
+ * @property {boolean} [keepWords] 空白と、content に入れた幅のない空白（U+200B）だけで折り返す（1 語が幅より長いときを除く）
+ */
+
+/**
  * @typedef {object} Tooltip
  * @property {HTMLElement} element 浮かせて表示する要素（document.body に追加済み）
- * @property {(target: HTMLElement, content: () => string, options?: { beside?: HTMLElement }) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）。
- *   beside を渡すと、上下ではなくその要素の横に出す（縦に並んだ一覧で、ほかの項目を隠さない）
+ * @property {(target: HTMLElement, content: () => string, options?: AttachOptions) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）。
  * @property {(target: HTMLElement, at: (clientX: number, clientY: number) => AreaTip | null) => void} attachArea target の中の場所ごとに中身を変える（盤面のマスなど）。
  *   マウスは動くたびに at を呼び、中身か基準が変われば出し直す（null なら消す）。指では長押しした場所で呼ぶ
  * @property {() => void} hide 消す（中身が変わったときなどに呼ぶ）
@@ -79,8 +85,11 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   });
   doc.body.append(element);
 
-  /** @param {Rect} anchor @param {string} text @param {typeof placeTooltip} [placer] */
-  const show = (anchor, text, placer = placeTooltip) => {
+  /** @param {Rect} anchor @param {string} text @param {typeof placeTooltip} [placer] @param {boolean} [keepWords] */
+  const show = (anchor, text, placer = placeTooltip, keepWords = false) => {
+    element.style.wordBreak = keepWords ? "keep-all" : "";
+    element.style.overflowWrap = keepWords ? "break-word" : "";
+    follow = null;
     element.textContent = text;
     element.style.visibility = "hidden";
     element.style.display = "block";
@@ -92,20 +101,26 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
     element.style.top = `${p.top / zoom}px`;
     element.style.visibility = "visible";
   };
-  const hide = () => { element.style.display = "none"; };
-  /** 長押しで出した後、次に触ったら消す */
-  let pinned = false;
-  const onDocDown = () => { if (pinned) { pinned = false; hide(); } };
+  /** キーボードで選んで出した説明を、送ったあとの位置に出し直す（ほかの出し方なら null） @type {(() => void) | null} */
+  let follow = null;
+  const hide = () => { element.style.display = "none"; follow = null; };
+  const onScroll = () => { if (follow) follow(); else hide(); };
+  /** 指で出した要素。次に触ったら消す @type {HTMLElement | null} */
+  let pinned = null;
+  /** 今の指が触れたときに消した要素（同じ要素を押し直したら、出し直さない） @type {HTMLElement | null} */
+  let closed = null;
+  const onDocDown = () => { closed = pinned; if (pinned) { pinned = null; hide(); } };
   doc.addEventListener("pointerdown", onDocDown, true);
-  doc.addEventListener("scroll", hide, true);
+  doc.addEventListener("scroll", onScroll, true);
 
   /**
    * 指の長押しで出す（出したら次に触ると消える）。長押しで出したときは、離したときの click を target に届けない。
    * @param {HTMLElement} target
    * @param {(clientX: number, clientY: number) => AreaTip | null} at 押した場所の中身
    * @param {typeof placeTooltip} [placer] 位置の決め方
+   * @param {boolean} [keepWords]
    */
-  const holdToShow = (target, at, placer = placeTooltip) => {
+  const holdToShow = (target, at, placer = placeTooltip, keepWords = false) => {
     Object.assign(target.style, { userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
@@ -122,8 +137,8 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const tip = at(start.x, start.y);
         if (!tip) return;
         swallowClick = true;
-        show(tip.rect, tip.text, placer);
-        pinned = true;
+        show(tip.rect, tip.text, placer, keepWords);
+        pinned = target;
       }, longPressMs);
     });
     target.addEventListener("pointermove", (e) => {
@@ -143,7 +158,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   return {
     element,
     hide,
-    attach(target, content, { beside } = {}) {
+    attach(target, content, { beside, press = false, keepWords = false } = {}) {
       const placer = beside ? placeBeside : placeTooltip;
       const anchor = () => {
         const { left, top, width, height } = target.getBoundingClientRect();
@@ -151,9 +166,22 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const host = beside.getBoundingClientRect();
         return { left: host.left, top, width: host.width, height };
       };
-      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(anchor(), content(), placer); });
+      const open = () => show(anchor(), content(), placer, keepWords);
+      target.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") open(); });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
-      holdToShow(target, () => ({ text: content(), rect: anchor() }), placer);
+      holdToShow(target, () => ({ text: content(), rect: anchor() }), placer, keepWords);
+      if (!press) return;
+      target.addEventListener("click", () => {
+        const again = closed === target;
+        closed = null;
+        if (again) return;
+        open();
+        pinned = target;
+      });
+      const openByKey = () => { open(); follow = openByKey; }; // 選んだ要素が見える所まで送られても、消さずに付いていく
+      target.addEventListener("focus", () => { if (target.matches(":focus-visible")) openByKey(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pinned = null; });
     },
     attachArea(target, at) {
       let shown = "";
@@ -171,7 +199,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
     },
     dispose() {
       doc.removeEventListener("pointerdown", onDocDown, true);
-      doc.removeEventListener("scroll", hide, true);
+      doc.removeEventListener("scroll", onScroll, true);
       element.remove();
     },
   };

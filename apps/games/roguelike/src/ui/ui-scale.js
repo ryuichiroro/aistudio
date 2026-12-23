@@ -41,8 +41,8 @@ export function fitZoom(fits, scale) {
   return low / 100;
 }
 
-/** ステータス画面の列が、横に 2 つ並ばない幅か（スマホ）。 @param {number} width 表示領域の幅（倍率で割った px） @returns {boolean} */
-export const sheetStacked = (width) => width * SHEET_FIT.widthRatio < SHEET_FIT.columnMin * 2 + SHEET_FIT.frame;
+/** ステータス画面の列が、横に 2 つ並ばない幅か（スマホ）。 @param {number} width 表示領域の幅（倍率で割った px） @param {boolean} [hero] 自分のステータスか @returns {boolean} */
+export const sheetStacked = (width, hero = false) => width * SHEET_FIT.widthRatio < (hero ? SHEET_FIT.heroLeft + SHEET_FIT.heroRight : SHEET_FIT.columnMin * 2) + SHEET_FIT.frame;
 
 /** 重ねた画面を、中身が高さに収まるように縮める（on が false なら等倍に戻す）。大きさの上限は var(--vw)・var(--dvh) で決めておくこと。 @param {HTMLElement} element @param {boolean} on */
 export function fitHeight(element, on) {

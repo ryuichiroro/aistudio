@@ -62,14 +62,13 @@ export function effectTip(e) {
 }
 
 /**
- * ステータス画面の行（見出しと、効果ごとの説明）。
+ * ステータス画面の行（効果ごとの説明。なければ空で、見出しごと出さない）。
  * @param {GameState} state
  * @param {Unit} unit
  * @returns {string[]}
  */
 export function effectLines(state, unit) {
-  const rows = unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, describe(e)));
-  return rows.length > 0 ? [EFFECT_TEXT.title, ...rows] : [`${EFFECT_TEXT.title} ${EFFECT_TEXT.none}`];
+  return unitEffects(state, unit).map((e) => EFFECT_TEXT.row(EFFECTS[e.id].name, e.turns, describe(e)));
 }
 
 /**

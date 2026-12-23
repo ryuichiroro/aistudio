@@ -69,9 +69,11 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {number} n 今の数 @param {number} max */
   choiceRank: (n, max) => `ずっと効く　今 ${n} / 最大 ${max} 回`,
   passiveTitle: "パッシブ",
-  passiveNone: "　なし",
-  /** @param {string} name @param {number} n @param {number} max @param {string} desc */
-  passiveRow: (name, n, max, desc) => `　${name}（${n}/${max}）— ${desc}`,
+  passiveNone: "まだない。レベルアップと授けの石で身につく",
+  /** 重ねた数。上限なら言葉で @param {number} n @param {number} max */
+  passiveCount: (n, max) => (n >= max ? "最大" : `${n}/${max}`),
+  /** 行の全文（乗せる・押す・キーで選ぶ） @param {string} name @param {number} n @param {number} max @param {string} desc @param {string} total 数字のないものは空 */
+  passiveTip: (name, n, max, desc, total) => `${name}（${n}/${max}）\n${desc}${total && n > 1 ? `\n今の合計: ${total}` : ""}`,
   learnNew: "新しいスキル",
   learnCurrent: "今のスキル",
   /** @param {number} i @param {string} skill */

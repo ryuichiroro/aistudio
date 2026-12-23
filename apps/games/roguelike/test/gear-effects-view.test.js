@@ -101,7 +101,7 @@ test("持ち物から装備する相手は番号でも選べる", () => {
 test("一時的な効果: 良いもの・悪いものの順に、残りターンと説明つきで並ぶ", () => {
   const s = scene("bread");
   assert.deepEqual(unitEffects(s, s.player), []);
-  assert.deepEqual(effectLines(s, s.player), ["一時的な効果 なし"]);
+  assert.deepEqual(effectLines(s, s.player), [], "なければ見出しごと出さない");
   s.player.ail = { sleep: 2, poison: 4, bind: 0 };
   s.player.buff = { atk: 1, def: 1.5, turns: 6 };
   s.boost = { turns: 30, rate: 1.5 };
@@ -113,7 +113,7 @@ test("一時的な効果: 良いもの・悪いものの順に、残りターン
   const [boost, , charm] = unitEffects(s, s.player);
   assert.deepEqual([effectChip(boost), effectChip(charm)], ["奮い立ち 30", "なつき"]);
   assert.match(effectTip(boost), /残り 30 ターン）\n攻撃が 1.5 倍/);
-  assert.equal(effectLines(s, s.player).length, 6);
+  assert.equal(effectLines(s, s.player).length, 5);
 });
 
 test("マスの説明: 敵の効果は名前の次の行。隠れている敵には出さない", () => {
