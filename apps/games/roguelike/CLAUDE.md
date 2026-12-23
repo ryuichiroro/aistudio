@@ -36,6 +36,7 @@
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
 - `src/core/nushi-notice.js`・`data/nushi-notice.js`・`input/nushi-notice.js`・`ui/nushi-notice.js` … ぬしの登場の知らせ（GD 225 章。対面は窓、気配は操作を止めない札）。出たばかりの窓を連打で閉じない待ちは `input/open-guard.js`
+- `src/core/hunger.js`・`core/hunger-mind.js`・`data/hunger-mind.js`・`input/hunger.js`・`ui/hunger-guide.js`・`ui/hunger-mind.js` … 満腹度の案内の窓と、空腹の演出（GD 236 章）。演出は state を変えず、`view.mind` に置く。窓や演出を待たせる条件は `input/free-screen.js`
 - `src/input/level-pick.js`・`ui/level-choice.js` … レベルアップの窓（能力の変化・選択・能力ポイントを 1 枚で。GD 35.1・227 章）。選ぶものがないときの札は `ui/ally-growth.js`
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`

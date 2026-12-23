@@ -37,6 +37,7 @@ export async function bundleScripts(appDir) {
     format: "esm",
     platform: "browser",
     target: "esnext",
+    dropLabels: ["DEV"], // 開発時だけの行（src/start.js の DEV:）は公開しない
     charset: "utf8",
     sourcemap: true,
     metafile: true,

@@ -33,6 +33,7 @@ import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createNushiNotice, holdBehind } from "./input/nushi-notice.js";
 import { createNushiSign } from "./ui/nushi-notice.js";
+import { createHungerGuide, createHungerMind } from "./input/hunger.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
@@ -98,13 +99,14 @@ const screen = createRenderer(root, {
     else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
   onUse: (index, left, top) => clicks.item(index, left, top),
-  onUi: (cmd) => { if (!view.nushi) commands.handleUi(cmd); },
+  onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },
   onAnswer: (choice) => commands.offerPick.choose(choice),
   onOfferShown: () => commands.offerPick.update(),
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => commands.levelPick.choose(index),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
   onCloseNushi: () => closeNushi(),
+  onCloseHunger: (open) => closeHunger(open),
   onStay: () => dispatch({ type: "stay" }),
   onFootChoose: (i) => commands.chooseFoot(i),
   onPauseChoose: (i) => pause.choose(i),
@@ -148,7 +150,7 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.nushi && view.pause === null,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.nushi && !view.hungerGuide && view.pause === null,
 });
 /** 操作の設定を変えて保存する @param {Partial<import("./ui/control-settings.js").ControlSettings>} change */
 const changeSettings = (change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); };
@@ -161,12 +163,27 @@ const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.ho
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
+/** 満腹度の案内の窓と、空腹の演出（GD 236 章）。?debug では、見たことを保存しない */
+const windowOpen = () => commands.overlayOpen() || Boolean(view.nushi || view.hungerGuide || view.cheerFirst) || screen.menu.isOpen() || screen.popup.isOpen() || screen.holding();
+const hungerSeen = tip.window("hunger");
+let hungerShown = false;
+const hungerGuide = createHungerGuide({ state: () => state, view, busy: windowOpen, memory: start.debug ? { seen: () => hungerShown, mark: () => { hungerShown = true; } } : hungerSeen, onOpen: () => { clicks.stop(); } });
+const hungerMind = createHungerMind({ state: () => state, view, busy: windowOpen, play: (name, delay) => sound.play(name, delay) });
+/** @param {boolean} open 続けて持ち物を開くか */
+function closeHunger(open) {
+  const { food } = view.hungerGuide ?? {};
+  if (!hungerGuide.close()) return;
+  view.inventoryOpen = false;
+  redraw();
+  if (open && food) handleInput({ type: "inventory" });
+  else select("cancel");
+}
 const nushiSign = createNushiSign(closeSign);
 screen.board.querySelector("[data-bar=tip]")?.before(nushiSign.element);
 function closeNushi() { const closed = nushi.close(); if (closed) select("cancel"); return closed; }
 function closeSign() { const open = nushi.closeSign(); if (open && !view.nushiSign) select("cancel"); return open; }
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeCheer: () => cheer.close() });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeHunger, closeCheer: () => cheer.close() });
 /** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
 function wear(id) {
   if (!achievements.wear(id)) { select("blocked"); return false; }
@@ -183,6 +200,8 @@ function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
   nushi.update();
+  hungerGuide.update();
+  hungerMind.update();
   commands.levelPick.update();
   view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
   nushiSign.update(state, view.nushiSign ?? null);
@@ -265,7 +284,7 @@ function notice(text) {
   redraw();
 }
 ignoreHeldEscape(window);
-holdBehind(window, () => Boolean(view.nushi));
+holdBehind(window, () => Boolean(view.nushi || view.hungerGuide));
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideNudge(document, { front: () => commands.offerPick.front(), nudge: () => screen.flashOffer() });
 bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });

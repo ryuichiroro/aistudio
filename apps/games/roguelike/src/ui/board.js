@@ -11,7 +11,7 @@ import { boardRange, scrollOffset } from "./camera.js";
 import { boardCell } from "./layout.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
-import { inCells } from "../core/body.js";
+import { inCells, sizeOf } from "../core/body.js";
 import { partyView } from "../core/vision.js";
 import { stairsSealed } from "../core/units.js";
 import { TILE } from "../data/dungeon.js";
@@ -34,6 +34,7 @@ import { EPIC_GEAR } from "../data/epic-gear.js";
 import { wearsEpic } from "./epic.js";
 import { drawStars, itemSparkle, sparkleStars } from "./sparkle.js";
 import { cellHash } from "./scenery.js";
+import { drawMeat, drawMindMarks } from "./hunger-mind-draw.js";
 import { drawEntrances, drawGround } from "./ground.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -201,7 +202,8 @@ export function createBoard(onResize) {
       asker?.shadow();
       asker?.draw();
       for (const { a, epic, x, y, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
-        actor.draw();
+        if (fx?.mind?.kind === "meat" && fx.mind.id === a.id) drawMeat(ctx, x * cell, y * cell, sizeOf(a) * cell);
+        else actor.draw();
         aura.rank(a, actor.figure, false);
         if (epic) aura.epic(x, y, a.id, false, EPIC_GEAR.wornAura);
         aura.shiny(a);
@@ -217,6 +219,7 @@ export function createBoard(onResize) {
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
       if (foeHp) for (const m of state.monsters) if (inCells(visible, m, width)) drawFoeBar(ctx, state, m, fx?.offsets[String(m.id)] ?? { x: 0, y: 0 }, cell, scale);
+      if (fx?.mind) drawMindMarks(ctx, state, fx.mind, cell);
       if (preview) drawReach(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const p of ambientParticles(themeKey(state.theme, state.look), w, h, cell, timeMs, reduced)) {

@@ -31,6 +31,7 @@ export const SFX = Object.freeze({
   farewell: sfx([{ wave: "triangle", freq: 659, duration: 140, volume: 0.45 }, { wave: "triangle", freq: 494, at: 140, duration: 260, volume: 0.45 }]),
   epicHit: sfx([{ wave: "noise", freq: 2600, freqEnd: 180, duration: 260, volume: 0.5 }, { wave: "square", freq: 220, freqEnd: 55, duration: 240, volume: 0.3 }, { wave: "triangle", freq: 880, freqEnd: 440, at: 70, duration: 260, volume: 0.35 }]), // エピックの武器の一撃
   hunger: sfx([{ wave: "triangle", freq: 130, duration: 160, volume: 0.6 }, { wave: "triangle", freq: 98, at: 150, duration: 140, volume: 0.6 }, { wave: "triangle", freq: 123, at: 290, duration: 120, volume: 0.55 }, { wave: "triangle", freq: 82, at: 400, duration: 320, volume: 0.6 }]), // お腹が鳴る
+  heartbeat: sfx([{ wave: "triangle", freq: 62, freqEnd: 44, duration: 110, volume: 0.5 }, { wave: "triangle", freq: 54, freqEnd: 38, at: 210, duration: 150, volume: 0.36 }]), // 空腹の限界の心音（1 回分。GD 236 章）
   allyDown: sfx([ // 仲間が倒れた: 短調でゆっくり下り、最後は低く長く沈む
     { wave: "triangle", freq: 587, duration: 240, volume: 0.6 }, { wave: "triangle", freq: 523, at: 240, duration: 240, volume: 0.6 },
     { wave: "triangle", freq: 440, at: 480, duration: 300, volume: 0.6 }, { wave: "triangle", freq: 349, at: 780, duration: 300, volume: 0.6 },

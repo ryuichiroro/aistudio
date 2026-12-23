@@ -27,6 +27,9 @@ export const SETTING_TIPS = Object.freeze({
   unequip: "外すときは、ステータスの装備欄から。",
 });
 
+/** 窓で 1 回だけ知らせること（見たことを、上の案内と同じ所に覚える）。hunger は満腹度が 50% を切ったとき（GD 236 章。文は data/hunger-mind.js） */
+export const WINDOW_TIPS = Object.freeze(/** @type {const} */ (["hunger"]));
+
 /** 急ぐ案内の度合い（ないものは 0）。出ている案内より大きければ、待たずに切り替える @type {Readonly<Record<string, number>>} */
 export const TIP_URGENCY = Object.freeze({ bumpOff: 3, stance: 3, unequip: 2, attack: 2, corner: 2, guard: 2, support: 1 });
 

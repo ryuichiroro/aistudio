@@ -1,6 +1,7 @@
 // ログの表示（GD 37.3・228 章）: 直前の行動で増えた行をふつうの色、前の行を薄い色にし、続いた同じ文は 1 行にまとめる。state.log は変えない。描画のみ。
 import { logCount } from "../core/log.js";
 import { Z } from "../data/design.js";
+import { VOICE_COLOR } from "../data/hunger-mind.js";
 import { LOG_ALERTS, LOG_TEXT } from "../data/log-view.js";
 import { PANEL } from "../data/panel.js";
 import { adventureLogText } from "../data/strings.ja.js";
@@ -8,7 +9,7 @@ import { THEME } from "../data/view.js";
 import { currentUiScale } from "./ui-scale.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** 画面の 1 行。count は続いた数、fresh は直前の行動で増えた行を含むか、rank は残す知らせの強さ（0 はふつうの行） @typedef {{ text: string, count: number, fresh: boolean, rank: number }} LogRow */
+/** 画面の 1 行。count は続いた数、fresh は直前の行動で増えた行を含むか、rank は残す知らせの強さ（0 はふつうの行、-1 は心の声） @typedef {{ text: string, count: number, fresh: boolean, rank: number, voice?: true }} LogRow */
 
 /**
  * 直前の行動で増えた行の数。古い行が捨てられていても、足した数（logCount）で数えるのでずれない。
@@ -29,17 +30,22 @@ export function freshCount(last, next, shown) {
  * 画面の行にする（古い順）。続いた同じ文は 1 行にまとめ、最後のものが新しければ新しい行として扱う。
  * @param {readonly string[]} log
  * @param {number} fresh 終わりから数えて、新しい行の数
+ * @param {readonly import("../input/hunger.js").Voice[]} [voices] 間に挟む心の声（GD 236 章。ログそのものには残さない）
+ * @param {{ dropped: number, turn: number }} [now] 捨てた古い行の数と、今のターン
  * @returns {LogRow[]}
  */
-export function logRows(log, fresh) {
+export function logRows(log, fresh, voices = [], now = { dropped: 0, turn: 0 }) {
   /** @type {LogRow[]} */
   const rows = [];
+  const speak = (/** @type {number} */ line) => { for (const v of voices) if (v.at === line) rows.push({ text: v.text, count: 1, fresh: v.turn === now.turn, rank: -1, voice: true }); };
+  speak(now.dropped);
   log.forEach((line, i) => {
     const text = adventureLogText(line);
     const isNew = i >= log.length - fresh;
     const last = rows.at(-1);
-    if (last?.text === text) { last.count += 1; last.fresh = isNew; return; }
-    rows.push({ text, count: 1, fresh: isNew, rank: LOG_ALERTS.find((a) => a.match.test(text))?.rank ?? 0 });
+    if (last?.text === text) { last.count += 1; last.fresh = isNew; }
+    else rows.push({ text, count: 1, fresh: isNew, rank: LOG_ALERTS.find((a) => a.match.test(text))?.rank ?? 0 });
+    speak(now.dropped + i + 1);
   });
   return rows;
 }
@@ -61,7 +67,7 @@ export function latestRows(rows, max) {
  * ログの欄と、盤面に重ねる最新のログを描く。
  * @param {HTMLElement} log 全部のログの欄（中でスクロールする）
  * @param {HTMLElement} latest 最新のログ
- * @returns {{ update: (state: GameState) => void, toEnd: () => void }} toEnd はいちばん下へ送る（大きさやタブが変わったとき）
+ * @returns {{ update: (state: GameState, voices?: readonly import("../input/hunger.js").Voice[]) => void, toEnd: () => void }} toEnd はいちばん下へ送る（大きさやタブが変わったとき）
  */
 export function createLogView(log, latest) {
   /** @type {GameState | null} */
@@ -99,18 +105,18 @@ export function createLogView(log, latest) {
 
   return {
     toEnd,
-    update(state) {
+    update(state, voices = []) {
       if (state === last) return;
       fresh = freshCount(last, state, fresh);
       last = state;
-      const key = JSON.stringify([fresh, state.log]);
+      const key = JSON.stringify([fresh, state.log, voices, voices.at(-1)?.turn === state.turn]);
       if (key === shown) return;
       shown = key;
-      const rows = logRows(state.log, fresh);
+      const rows = logRows(state.log, fresh, voices, { dropped: logCount(state) - state.log.length, turn: state.turn });
       lines = rows.map((row) => {
         const el = document.createElement("div");
         el.dataset.fresh = String(row.fresh);
-        el.style.color = row.fresh ? THEME.text : THEME.muted;
+        Object.assign(el.style, rowLook(row));
         el.textContent = row.count > 1 ? `${row.text} ${LOG_TEXT.times(row.count)}` : row.text;
         return { row, el };
       });
@@ -120,13 +126,16 @@ export function createLogView(log, latest) {
       latest.replaceChildren(...view.rows.map((row, i) => {
         const el = document.createElement("div");
         el.dataset.fresh = String(row.fresh);
-        Object.assign(el.style, { display: "flex", color: row.fresh ? THEME.text : THEME.muted });
+        Object.assign(el.style, { display: "flex", ...rowLook(row) });
         el.append(...cut(row), ...(view.more > 0 && i === view.rows.length - 1 ? [side(LOG_TEXT.more(view.more))] : []));
         return el;
       }));
     },
   };
 }
+
+/** 行の色。心の声は、前の行になっても色を変えずに薄くする @param {LogRow} row */
+const rowLook = (row) => (row.voice ? { color: VOICE_COLOR, opacity: row.fresh ? "1" : "0.6" } : { color: row.fresh ? THEME.text : THEME.muted });
 
 /** 1 行に収める文（長ければ省く）と、省かずに残す「×3」 @param {LogRow} row @returns {HTMLElement[]} */
 function cut(row) {
