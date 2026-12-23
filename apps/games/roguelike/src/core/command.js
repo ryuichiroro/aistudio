@@ -3,6 +3,7 @@ import { DIRECTIONS, delta, step, toIndex, inBounds } from "@kit/grid";
 import { canReach, cellsOf, contact, covers, inCells } from "./body.js";
 import { canStep } from "./map.js";
 import { aimable } from "./midboss-guard.js";
+import { braced } from "./foe-guard.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
 import { monsterName } from "./monster.js";
@@ -60,9 +61,25 @@ export function cornerFoe(state, dir) {
  * @returns {boolean}
  */
 export function bumpsFoe(state, dir) {
+  return bumpTarget(state, dir) !== null;
+}
+
+/** dir へ動くとぶつかる、見えている敵 @param {GameState} state @param {Dir} dir @returns {Monster | null} */
+function bumpTarget(state, dir) {
   const to = step(state.player, dir);
   const m = canStep(state.map, state.player, to) ? visibleMonsterAt(state, to) : null;
-  return m !== null && aimable(m);
+  return m !== null && aimable(m) ? m : null;
+}
+
+/**
+ * dir へ動くと、反撃の構えをとっている見えている敵にぶつかって、はね返されるか（GD 228 章）。主人公が眠っていて動けないときは false。
+ * @param {GameState} state
+ * @param {Dir} dir
+ * @returns {boolean}
+ */
+export function bumpsBraced(state, dir) {
+  const m = state.player.ail.sleep > 0 ? null : bumpTarget(state, dir);
+  return m !== null && braced(state, m);
 }
 
 /**

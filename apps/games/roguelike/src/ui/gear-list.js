@@ -28,7 +28,7 @@ export function gearRows(equipment) {
 }
 
 /**
- * 装備欄を作る。
+ * 装備欄を作る。行のどこを押しても、その行の「外す」が目立つ（押しただけでは外さない。GD 228 章）。
  * @param {import("../core/equipment.js").Equipment} equipment
  * @param {(slot: EquipSlot) => void} onUnequip 「外す」を押した
  * @returns {HTMLElement}
@@ -37,6 +37,8 @@ export function createGearList(equipment, onUnequip) {
   const el = box({ display: "flex", flexDirection: "column", gap: "4px", maxWidth: `${GEAR_LIST.maxWidth}px` });
   el.dataset.gear = "list";
   el.append(text(TEXT.sheetEquipTitle, { color: THEME.muted }));
+  /** @type {HTMLButtonElement[]} */
+  const buttons = [];
   for (const r of gearRows(equipment)) {
     const row = box({ display: "flex", alignItems: "center", gap: "8px", padding: "4px 8px", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px` });
     const body = box({ flex: "1", minWidth: "0" });
@@ -47,8 +49,11 @@ export function createGearList(equipment, onUnequip) {
     row.append(icon(r.kind), body);
     if (r.kind) {
       const off = createButton(TEXT.unequipButton, () => onUnequip(r.slot));
-      off.style.flex = "none";
+      Object.assign(off.style, { flex: "none", minHeight: GEAR_LIST.unequipHeight });
+      buttons.push(off);
       row.append(off);
+      row.style.cursor = "pointer";
+      row.addEventListener("click", () => { for (const b of buttons) emphasize(b, b === off); });
     }
     el.append(row);
   }
@@ -66,6 +71,12 @@ function icon(kind) {
   return withSparkle(canvas, itemSparkle(itemById(kind).rarity));
 }
 
+
+/** 「外す」を目立たせるか、元に戻す @param {HTMLButtonElement} b @param {boolean} on */
+function emphasize(b, on) {
+  b.dataset.emphasis = String(on);
+  b.className = `btn btn-${on ? "decide" : "normal"}`;
+}
 
 /** @param {Partial<CSSStyleDeclaration>} style @returns {HTMLElement} */
 function box(style) {

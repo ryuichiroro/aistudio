@@ -14,7 +14,8 @@ import { styleOf } from "./foe-guard.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep, tileAt } from "./map.js";
 import { aimable } from "./midboss-guard.js";
-import { isStrongFoe, monsterName, monsterStats } from "./monster.js";
+import { isStrongFoe, monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isOccupied } from "./units.js";
 import { canSee } from "./vision.js";
 
@@ -82,7 +83,7 @@ function aimedTurn(draft, m, rule, text, body, act) {
     const cells = DIRECTIONS.map((dir) => ray(draft, m, dir, rule.range, body)).find((line) => line.some((c) => same(c, f)));
     if (!cells || !canDodge(draft, cells)) continue;
     m.omen = { cells, path: [{ x: m.x, y: m.y }], turn: draft.turn }; // path は予告したときにいたマス
-    pushLog(draft, text(monsterName(m)));
+    pushLog(draft, text(unitName(draft, m)));
     pushEvent(draft, { kind: "omen", cells });
     return true;
   }
@@ -129,7 +130,7 @@ function dash(draft, rng, m, cells) {
   }
   if (canStep(draft.map, m, { x: m.x + v.x, y: m.y + v.y })) return;
   m.sleep = FOE_STYLES.dash.stun;
-  pushLog(draft, STYLE_TEXT.crash(monsterName(m)));
+  pushLog(draft, STYLE_TEXT.crash(unitName(draft, m)));
   pushEvent(draft, { kind: "crash", at: { x: m.x, y: m.y } });
 }
 
@@ -143,7 +144,7 @@ function dash(draft, rng, m, cells) {
 function snipe(draft, rng, m, cells) {
   const hit = cells.find((c) => [draft.player, ...draft.allies].some((f) => same(f, c)));
   if (hit) { strikeCells(draft, rng, m, [hit], FOE_STYLES.snipe.power); return; }
-  pushLog(draft, STYLE_TEXT.missed(monsterName(m)));
+  pushLog(draft, STYLE_TEXT.missed(unitName(draft, m)));
   pushEvent(draft, { kind: "blast", cells: cells.slice(-1) });
 }
 
@@ -163,7 +164,7 @@ function bombTurn(draft, rng, m) {
     if (m.hp > monsterStats(m).hp * rule.at) return false;
     m.fuse = rule.turns;
     m.omen = { cells: burstCells(draft, m), turn: draft.turn };
-    pushLog(draft, STYLE_TEXT.light(monsterName(m)));
+    pushLog(draft, STYLE_TEXT.light(unitName(draft, m)));
     pushEvent(draft, { kind: "omen", cells: m.omen.cells });
     return true;
   }
@@ -183,13 +184,13 @@ function bombTurn(draft, rng, m) {
  */
 function burst(draft, rng, m, cells) {
   const { power } = FOE_STYLES.bomb;
-  pushLog(draft, STYLE_TEXT.burst(monsterName(m)));
+  pushLog(draft, STYLE_TEXT.burst(unitName(draft, m)));
   strikeCells(draft, rng, m, cells, power);
   for (const o of draft.monsters.filter((x) => x !== m && aimable(x) && cells.some((c) => covers(x, c)))) {
     if (draft.status !== "playing") break;
     const damage = rollDamage(rng, monsterPower(m).atk * power, monsterPower(o).def);
     const dealt = realDamage(draft, o, damage);
-    pushLog(draft, STYLE_TEXT.caught(monsterName(o), dealt));
+    pushLog(draft, STYLE_TEXT.caught(unitName(draft, o), dealt));
     pushEvent(draft, { kind: "damage", at: centerOf(o), target: o.id, amount: dealt });
     damageEnemy(draft, rng, o, damage, draft.player);
   }
@@ -208,7 +209,7 @@ function stanceTurn(draft, m) {
   if (m.stance) return true;
   if ((m.charge ?? 0) > 0 || ![draft.player, ...draft.allies].some((f) => distance(m, f) <= rule.range && canSee(draft.map, m, f))) return false;
   m.stance = rule.turns + 1; // このターンの終わりに 1 減る
-  pushLog(draft, STYLE_TEXT.stance(monsterName(m)));
+  pushLog(draft, STYLE_TEXT.stance(unitName(draft, m), rule.turns));
   return true;
 }
 
@@ -260,6 +261,6 @@ export function stickFoe(draft, m) {
   const [mark] = draft.marks.splice(i, 1);
   const web = mark.kind === "web";
   m.ail.bind = Math.max(m.ail.bind, web ? FORMATION_WEB.bind : FOE_STYLES.slime.bind);
-  pushLog(draft, web ? MIDBOSS_TEXT.webbed(monsterName(m)) : STYLE_TEXT.slimed(monsterName(m)));
+  pushLog(draft, web ? MIDBOSS_TEXT.webbed(unitName(draft, m)) : STYLE_TEXT.slimed(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
 }

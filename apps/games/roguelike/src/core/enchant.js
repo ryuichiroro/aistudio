@@ -9,7 +9,7 @@ import { hitChance } from "./gear-effects.js";
 import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -47,7 +47,7 @@ export function enchantedFoeTurn(draft, rng, m, moves) {
   if (!canReach(draft.map, m, target)) { moves.stepToward(draft, m, target); return true; }
   const { hit, damage } = rollAttack(rng, unitPower(draft, m).atk, unitPower(draft, target).def, hitChance(draft, m));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: target.id, hit, damage });
-  pushLog(draft, hit ? MESSAGES.enchantHit(monsterName(m), monsterName(target), damage) : MESSAGES.allyMiss(monsterName(m), monsterName(target)));
+  pushLog(draft, hit ? MESSAGES.enchantHit(unitName(draft, m), unitName(draft, target), damage) : MESSAGES.allyMiss(unitName(draft, m), unitName(draft, target)));
   if (hit) damageEnemy(draft, rng, target, damage, draft.player);
   return true;
 }
@@ -78,7 +78,7 @@ export function enchantedAllyTurn(draft, rng, a, moves) {
  * @param {Player | Ally} to
  */
 function strikeFriend(draft, rng, from, to) {
-  const name = (/** @type {Player | Ally} */ u) => (u === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (u)));
+  const name = (/** @type {Player | Ally} */ u) => (u === draft.player ? heroName(draft) : unitName(draft, /** @type {Ally} */ (u)));
   const ref = (/** @type {Player | Ally} */ u) => (u === draft.player ? "player" : /** @type {Ally} */ (u).id);
   const roll = rollAttack(rng, unitPower(draft, from).atk, unitPower(draft, to).def, hitChance(draft, from));
   const damage = roll.hit ? Math.min(to.hp - 1, Math.max(1, Math.floor(roll.damage * SKILL_RULES.enchantRate))) : 0;

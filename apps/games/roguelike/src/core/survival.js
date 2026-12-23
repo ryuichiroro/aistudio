@@ -7,7 +7,7 @@ import { itemById } from "../data/items.js";
 import { ROOT_REST_INTERVAL } from "../data/talents.js";
 import { canReach } from "./body.js";
 import { pushEvent, pushLog } from "./log.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { reviveHero } from "./revive.js";
 import { formationHeal } from "./formation-talents.js";
 import { talentAmount } from "./talents.js";
@@ -77,7 +77,7 @@ function warnHunger(draft) {
   if (satiety === empty) { pushLog(draft, MESSAGES.starving); pushEvent(draft, { kind: "hunger", level: "starving" }); }
   if (satiety !== famished) return;
   const food = draft.inventory.map(itemById).find((item) => item.effect === "food");
-  const ally = draft.allies[0] ? monsterName(draft.allies[0]) : null;
+  const ally = draft.allies[0] ? unitName(draft, draft.allies[0]) : null;
   pushLog(draft, MESSAGES.famished(food?.name ?? null, ally));
   if (ally) pushLog(draft, MESSAGES.famishedAlly(ally));
   pushEvent(draft, { kind: "hunger", level: "famished" });

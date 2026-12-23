@@ -141,7 +141,6 @@ export function createInputRouter(ctx) {
         return;
       case "tactic": commands.cycleTactic(input.id); return;
       case "allyOrder": {
-        if (input.target === undefined) return;
         const next = reorderAllies(state, ctx.achieved(), input.id, input.target);
         if (next === state) { select("blocked"); return; }
         ctx.setState(next);

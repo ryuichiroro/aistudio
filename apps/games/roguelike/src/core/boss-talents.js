@@ -4,7 +4,7 @@ import { distance } from "./body.js";
 import { unitPower } from "./effective.js";
 import { formationGuardRate } from "./formation-talents.js";
 import { pushEvent, pushLog } from "./log.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { talentRate } from "./talents.js";
 import { canSee } from "./vision.js";
 
@@ -39,7 +39,7 @@ export function feastOnKill(draft, killer) {
   const amount = Math.min(max - ally.hp, Math.floor(max * rate));
   if (amount <= 0) return;
   ally.hp += amount;
-  pushLog(draft, TALENT_TEXT.feast(monsterName(ally), amount));
+  pushLog(draft, TALENT_TEXT.feast(unitName(draft, ally), amount));
   pushEvent(draft, { kind: "heal", unit: ally.id, amount });
 }
 

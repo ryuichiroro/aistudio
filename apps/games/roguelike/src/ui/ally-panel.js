@@ -11,7 +11,7 @@ import { createPhoneAllies } from "./ally-phone.js";
  */
 export function createAllyPanel(handlers, openAlly, tooltip) {
   const onTactic = (/** @type {number | null} */ id) => handlers.onInput({ type: "tactic", id });
-  const onOrder = (/** @type {number} */ id, /** @type {number | undefined} */ target) => handlers.onInput({ type: "allyOrder", id, target });
+  const onOrder = (/** @type {number} */ id, /** @type {number} */ target) => handlers.onInput({ type: "allyOrder", id, target });
   const cards = createAllyCards(openAlly, onTactic, onOrder, tooltip);
   const phone = createPhoneAllies(openAlly, onTactic, onOrder, tooltip);
   const element = document.createElement("div");

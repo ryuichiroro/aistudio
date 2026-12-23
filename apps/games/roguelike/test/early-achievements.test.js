@@ -173,7 +173,7 @@ test("先に実績を達成済みでも同じシードと操作なら戦闘、�
     return actions.map((action) => {
       const next = reduce(state, action);
       if (next !== state) state = flow.check(next);
-      const { heroTitle: _, log: __, ...mechanics } = state;
+      const { heroTitle: _, log: __, logged: ___, ...mechanics } = state;
       return mechanics;
     });
   }

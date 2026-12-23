@@ -138,6 +138,10 @@ export const MESSAGES = Object.freeze({
   ateWell: (hp, satiety) => `力がみなぎる。HP が ${hp}、満腹度が ${satiety} 回復した。`,
   /** @param {string} name */
   allyWarp: (name) => `${name}が追いついてきた。`,
+  /** 同じ名前の敵と仲間がいるときの呼び分け（GD 228 章） @param {string} name */
+  foeName: (name) => `敵の${name}`,
+  /** @param {string} name */
+  allyName: (name) => `仲間の${name}`,
   /** 名前を決めていない主人公の呼び名（GD 58 章） */
   you: "あなた",
   /** @param {readonly string[]} names 宝箱から出たアイテム（GD 108 章） */

@@ -11,7 +11,7 @@ import { rollDamage } from "./combat.js";
 import { allyPower, monsterPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep, isWalkable, tileAt } from "./map.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isOccupied } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -79,7 +79,7 @@ export function strikeCells(draft, rng, m, cells, power, allyRate = 1) {
     const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
     const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? 1 : allyRate)));
     pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
-    pushLog(draft, isPlayer ? MESSAGES.enemyHit(monsterName(m), damage) : MESSAGES.enemyHitAlly(monsterName(m), monsterName(/** @type {Ally} */ (u)), damage));
+    pushLog(draft, isPlayer ? MESSAGES.enemyHit(unitName(draft, m), damage) : MESSAGES.enemyHitAlly(unitName(draft, m), unitName(draft, /** @type {Ally} */ (u)), damage));
     hurtParty(draft, u, damage, blame(m, "omen"));
   }
 }

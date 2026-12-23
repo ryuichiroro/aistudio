@@ -10,6 +10,8 @@ import { bearing, distance } from "../core/body.js";
 import { attackDir, examine } from "../core/command.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { monsterName } from "../core/monster.js";
+import { braced } from "../core/foe-guard.js";
+import { STYLE_TEXT } from "../data/newcomers2.js";
 import { heroOpening } from "../core/hero-synergy.js";
 import { heroDesc } from "../data/hero-synergy.js";
 import { createGlow } from "./glow.js";
@@ -84,9 +86,13 @@ export function createMonsterMenu(handlers, tooltip) {
     look.dataset.choiceSound = "cursor";
     const info = document.createElement("div");
     Object.assign(info.style, { whiteSpace: "pre", color: THEME.accent });
+    if (braced(state, m)) { // 反撃の構え: 残りのターンと対処を出し、はね返される攻撃は色を変える。選ぶことはできる（GD 228 章）
+      Object.assign(info, { textContent: STYLE_TEXT.stanceMenu(m.stance ?? 0) }).style.whiteSpace = "pre-wrap";
+      if (!far) { attack.textContent = STYLE_TEXT.stanceAttack; attack.dataset.warn = "stance"; Object.assign(attack.style, { color: THEME.danger, borderColor: THEME.danger, borderStyle: "dashed" }); }
+    }
     if (corner) Object.assign(info, { textContent: BOARD_TEXT.cornerFoe }).style.whiteSpace = "pre-wrap";
     look.addEventListener("click", () => { info.textContent = TEXT.examine(examine(m)).join("\n"); place(); });
-    element.replaceChildren(title, attack, skill, look, info);
+    element.replaceChildren(title, ...(braced(state, m) ? [info, attack, skill, look] : [attack, skill, look, info]));
     place();
   };
 

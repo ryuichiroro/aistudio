@@ -8,7 +8,8 @@ import { unitPower } from "./effective.js";
 import { heroName } from "./hero-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
-import { isStrongFoe, monsterName } from "./monster.js";
+import { isStrongFoe } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { venomsOf } from "./skills.js";
 import { canSee, sightLimit } from "./vision.js";
 
@@ -61,7 +62,7 @@ export function tickPoison(draft, rng) {
     } else unit.hp -= loss;
     if (foe && !(aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) continue;
     pushEvent(draft, { kind: "venom", at: centerOf(unit), unit: "species" in unit ? unit.id : "player", amount: loss });
-    lines.push(POISON_TEXT.part("species" in unit ? monsterName(unit) : heroName(draft), loss, dies ? null : unit.ail.poison, venoms.length));
+    lines.push(POISON_TEXT.part("species" in unit ? unitName(draft, unit) : heroName(draft), loss, dies ? null : unit.ail.poison, venoms.length));
   }
   if (lines.length > 0) pushLog(draft, POISON_TEXT.log(lines));
   for (const { unit, loss } of dying) {

@@ -3,7 +3,8 @@
 import { MIDBOSS } from "../data/rules.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
 import { centerOf, distance, sizeOf } from "./body.js";
-import { monsterName, monsterStats } from "./monster.js";
+import { monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { isOccupied } from "./units.js";
@@ -124,7 +125,7 @@ function spinWebs(draft, rng, m, u, foes) {
   const n = Math.min(u.count ?? 0, room, cells.length);
   if (n <= 0) return false;
   addMarks(draft, rng.shuffle(cells).slice(0, n).map((p) => ({ kind: /** @type {const} */ ("web"), x: p.x, y: p.y, t: 0 })));
-  pushLog(draft, MIDBOSS_TEXT.web(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.web(unitName(draft, m)));
   return true;
 }
 
@@ -138,7 +139,7 @@ function turnMirror(draft, m, target) {
   const dir = target && dirToward(m, target);
   if (!dir || dir === m.facing) return;
   m.facing = dir;
-  pushLog(draft, MIDBOSS_TEXT.turn(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.turn(unitName(draft, m)));
 }
 
 /**
@@ -160,14 +161,14 @@ function gluttonTurn(draft, m, u) {
     draft.items.splice(food, 1);
     m.scale *= u.grow ?? 1;
     m.hp = Math.min(monsterStats(m).hp, m.hp + Math.floor(monsterStats(m).hp * (u.heal ?? 0)));
-    pushLog(draft, MIDBOSS_TEXT.eat(monsterName(m)));
+    pushLog(draft, MIDBOSS_TEXT.eat(unitName(draft, m)));
     return true;
   }
   const prey = !m.swallowed && !(m.charge && m.charge > 0) ? draft.allies.find((a) => distance(a, m) === 1) : undefined;
   if (!prey) return false;
   draft.allies.splice(draft.allies.indexOf(prey), 1);
   m.swallowed = { ally: prey, turns: u.turns ?? 1 };
-  pushLog(draft, MIDBOSS_TEXT.swallow(monsterName(m), monsterName(prey)));
+  pushLog(draft, MIDBOSS_TEXT.swallow(unitName(draft, m), unitName(draft, prey)));
   pushEvent(draft, { kind: "effect", at: { x: prey.x, y: prey.y }, effect: "warp" });
   return true;
 }
@@ -189,7 +190,7 @@ function bloomTurn(draft, rng, m, u) {
     if (cells.length === 0) return false;
     addMarks(draft, rng.shuffle(cells).slice(0, u.count ?? 1).map((p) => ({ kind: /** @type {const} */ ("bud"), x: p.x, y: p.y, t: u.turns ?? 1 })));
     m.charge = u.turns ?? 1;
-    pushLog(draft, MIDBOSS_TEXT.sprout(monsterName(m)));
+    pushLog(draft, MIDBOSS_TEXT.sprout(unitName(draft, m)));
     return true;
   }
   for (const b of buds) {
@@ -197,7 +198,7 @@ function bloomTurn(draft, rng, m, u) {
     if (b.t > 0) continue;
     b.t = u.turns ?? 1;
     m.hp = Math.min(monsterStats(m).hp, m.hp + Math.floor(monsterStats(m).hp * (u.heal ?? 0)));
-    pushLog(draft, MIDBOSS_TEXT.bloom(monsterName(m)));
+    pushLog(draft, MIDBOSS_TEXT.bloom(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: { x: b.x, y: b.y }, effect: "boost" });
   }
   return false;
@@ -220,20 +221,20 @@ function chargeTurn(draft, rng, m, u, foes) {
     if (!foes.some((f) => distance(f, m) <= radius + 1)) return false;
     m.charge = 1;
     m.taken = 0;
-    pushLog(draft, MIDBOSS_TEXT.chargeStart(monsterName(m)));
+    pushLog(draft, MIDBOSS_TEXT.chargeStart(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "boost" });
     return true;
   }
   if (m.charge < (u.turns ?? 1)) {
     m.charge += 1;
-    pushLog(draft, MIDBOSS_TEXT.charging(monsterName(m), (u.turns ?? 1) - m.charge + 1));
+    pushLog(draft, MIDBOSS_TEXT.charging(unitName(draft, m), (u.turns ?? 1) - m.charge + 1));
     return true;
   }
   /** @type {Point[]} */
   const cells = [];
   const far = radius + sizeOf(m) - 1;
   for (let y = m.y - radius; y <= m.y + far; y++) for (let x = m.x - radius; x <= m.x + far; x++) if (isWalkable(draft.map, { x, y })) cells.push({ x, y });
-  pushLog(draft, MIDBOSS_TEXT.release(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.release(unitName(draft, m)));
   pushEvent(draft, { kind: "blast", cells });
   for (const f of foes.filter((f) => distance(f, m) <= radius)) if (draft.status === "playing") powerAttack(draft, rng, m, f, u.power ?? 1);
   m.charge = -(u.stun ?? 0) - 1;
@@ -250,7 +251,7 @@ function chargeTurn(draft, rng, m, u, foes) {
 function recallShade(draft, m) {
   if (!spawnShade(draft, m)) return false;
   const shade = draft.monsters[draft.monsters.length - 1];
-  pushLog(draft, MIDBOSS_TEXT.recall(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.recall(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(shade), effect: "warp" });
   return true;
 }
@@ -266,7 +267,7 @@ function pullStrings(draft, m, u) {
   const ally = draft.allies.filter((a) => !a.puppet && distance(a, m) <= (u.range ?? 1)).sort((a, b) => distance(a, m) - distance(b, m))[0];
   if (!ally) return false;
   ally.puppet = (u.turns ?? 1) + 1; // かけたターンの仲間の番から数える
-  pushLog(draft, MIDBOSS_TEXT.puppet(monsterName(m), monsterName(ally)));
+  pushLog(draft, MIDBOSS_TEXT.puppet(unitName(draft, m), unitName(draft, ally)));
   pushEvent(draft, { kind: "effect", at: { x: ally.x, y: ally.y }, effect: "bind" });
   return true;
 }
@@ -284,7 +285,7 @@ export function puppetTurn(draft, rng, a, stepToward) {
   a.puppet -= 1;
   if (a.puppet <= 0) {
     delete a.puppet;
-    pushLog(draft, MIDBOSS_TEXT.freed(monsterName(a)));
+    pushLog(draft, MIDBOSS_TEXT.freed(unitName(draft, a)));
     return true;
   }
   const player = draft.player;
@@ -292,7 +293,7 @@ export function puppetTurn(draft, rng, a, stepToward) {
   const roll = rollAttack(rng, allyPower(a).atk, playerPower(draft).def);
   pushEvent(draft, { kind: "attack", from: { x: a.x, y: a.y }, to: { x: player.x, y: player.y }, attacker: a.id, target: "player", hit: roll.hit, damage: roll.hit ? roll.damage : 0 });
   if (!roll.hit) return true;
-  pushLog(draft, MIDBOSS_TEXT.puppetHit(monsterName(a), roll.damage));
+  pushLog(draft, MIDBOSS_TEXT.puppetHit(unitName(draft, a), roll.damage));
   hurtParty(draft, player, roll.damage);
   return true;
 }

@@ -3,7 +3,8 @@ import { MIDBOSS } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { UNIQUE_MIDBOSSES, uniqueMidBoss } from "../data/midbosses.js";
 import { centerOf, distance, sizeOf } from "./body.js";
-import { createMonster, enemyHpRate, floorScale, foePower, monsterName, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
+import { createMonster, enemyHpRate, floorScale, foePower, monsterStats, rollLevel, speciesForFloor } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { fitBeside } from "./midboss-guard.js";
 import { canStand } from "./units.js";
 import { noAilments } from "./skills.js";
@@ -38,7 +39,7 @@ export function pickMidBoss(rng, floor, forced, theme) {
  */
 export function midBossLine(draft, m) {
   const u = uniqueMidBoss(m.species);
-  if (u) pushLog(draft, MESSAGES.midbossLine(monsterName(m), u.line));
+  if (u) pushLog(draft, MESSAGES.midbossLine(unitName(draft, m), u.line));
 }
 
 /**
@@ -64,7 +65,7 @@ export function uniqueTurn(draft, rng, m) {
     m.hp = monsterStats(m).hp;
     draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, goal: null, skills: m.skills.map((s) => ({ ...s })), ail: noAilments(), buff: null, home: { ...m.home } });
     draft.nextId += 1;
-    pushLog(draft, MESSAGES.midbossSplit(monsterName(m)));
+    pushLog(draft, MESSAGES.midbossSplit(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf({ ...cell, size: m.size }), effect: "warp" });
     return true;
   }
@@ -77,7 +78,7 @@ export function uniqueTurn(draft, rng, m) {
     const minion = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor, draft.theme, 0, draft.bossUnlock)), level: rollLevel(rng, draft.floor), x: cell.x, y: cell.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor, draft.dungeon) });
     draft.monsters.push({ ...minion, by: m.id });
     draft.nextId += 1;
-    pushLog(draft, MESSAGES.midbossSummon(monsterName(m)));
+    pushLog(draft, MESSAGES.midbossSummon(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: { x: cell.x, y: cell.y }, effect: "warp" });
     return true;
   }
@@ -100,7 +101,7 @@ export function uniqueTurn(draft, rng, m) {
   m.x = best.p.x;
   m.y = best.p.y;
   m.charge = u.cooldown ?? 0;
-  pushLog(draft, MESSAGES.midbossBlink(monsterName(m)));
+  pushLog(draft, MESSAGES.midbossBlink(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
   return true;
 }

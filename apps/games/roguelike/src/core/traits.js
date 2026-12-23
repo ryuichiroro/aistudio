@@ -8,7 +8,8 @@ import { canStepBody, centerOf, distance } from "./body.js";
 import { canSee } from "./vision.js";
 import { isBlocked } from "./units.js";
 import { inLine } from "./skill-ai.js";
-import { monsterName, monsterStats } from "./monster.js";
+import { monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -37,7 +38,7 @@ export function dormantTurn(draft, m) {
   const near = seenFoes(draft, m).some((f) => distance(m, f) <= BEHAVIOR.wakeRange);
   if (near || m.hp < monsterStats(m).hp) {
     m.dormant = false;
-    pushLog(draft, MESSAGES.wake(monsterName(m)));
+    pushLog(draft, MESSAGES.wake(unitName(draft, m)));
     pushEvent(draft, { kind: "notice", at: centerOf(m), id: m.id });
   }
   return true;
@@ -82,7 +83,7 @@ export function fleeTurn(draft, m) {
     if (g > bestGap) { best = q; bestGap = g; }
   }
   if (!best) return false;
-  if (!m.fled) { m.fled = true; pushLog(draft, MESSAGES.flee(monsterName(m))); }
+  if (!m.fled) { m.fled = true; pushLog(draft, MESSAGES.flee(unitName(draft, m))); }
   m.x = best.x;
   m.y = best.y;
   return true;

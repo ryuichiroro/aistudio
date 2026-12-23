@@ -5,7 +5,7 @@ import { freeCellNear } from "./allies.js";
 import { distance } from "./body.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { bringBack, lostAllies } from "./revive.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -50,7 +50,7 @@ export function rest(draft, ally) {
   if (ally !== undefined) {
     const old = lostAllies(draft).find((a) => a.id === ally);
     const back = old && bringBack(draft, old, WAYPOINTS.reviveHp);
-    if (back) pushLog(draft, MESSAGES.restRevived(monsterName(back)));
+    if (back) pushLog(draft, MESSAGES.restRevived(unitName(draft, back)));
     return;
   }
   pushLog(draft, MESSAGES.restHealed);

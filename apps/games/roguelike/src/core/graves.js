@@ -8,6 +8,7 @@ import { causeText } from "./ally-danger.js";
 import { returnEquipment } from "./equipment.js";
 import { canMove, tileAt } from "./map.js";
 import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -24,7 +25,9 @@ import { pushEvent, pushLog } from "./log.js";
 export function buryAlly(draft, ally, cause) {
   const fell = { x: ally.x, y: ally.y };
   const name = monsterName(ally);
-  pushLog(draft, MESSAGES.allyDown(name, cause ? causeText(cause) : null));
+  const by = draft.monsters.find((m) => m.id === cause?.by);
+  const known = cause && by ? { ...cause, name: unitName({ ...draft, allies: [...draft.allies, ally] }, by) } : cause; // 倒れた仲間と同じ名前の敵なら「敵の」を付ける
+  pushLog(draft, MESSAGES.allyDown(unitName(draft, ally), known ? causeText(known) : null));
   pushEvent(draft, { kind: "allyDown", at: fell, id: ally.id, ...(cause ? { cause } : {}) });
   const clear = tileAt(draft.map, fell) === TILE.floor && !graveAt(draft, fell);
   const at = clear ? fell : (nearestFree(draft, fell) ?? fell);

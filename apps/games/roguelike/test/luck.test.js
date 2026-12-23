@@ -140,10 +140,10 @@ test("実際の攻撃: ぬしの会心、敵がかわす、ふつうの敵は会
     }
     return logs;
   };
-  assert.ok(run(true).some((l) => l.startsWith("モコリの会心")));
+  assert.ok(run(true).some((l) => /^(敵の)?モコリの会心/.test(l)));
   const plain = run(false);
-  assert.ok(!plain.some((l) => l.startsWith("モコリの会心")));
-  assert.ok(plain.some((l) => l.startsWith("モコリはひらり")));
+  assert.ok(!plain.some((l) => /^(敵の)?モコリの会心/.test(l)));
+  assert.ok(plain.some((l) => /^(敵の)?モコリはひらり/.test(l)));
   assert.ok(plain.some((l) => l.startsWith("あなたの会心")) && plain.some((l) => l.startsWith("あなたはひらり")));
 });
 

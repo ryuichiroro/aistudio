@@ -13,7 +13,8 @@ import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
 import { passiveAmount, specialAmount, unitPower } from "./effective.js";
-import { isStrongFoe, monsterName, monsterStats } from "./monster.js";
+import { isStrongFoe, monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
 import { addAilment } from "./skills.js";
 import { formationAttackRate } from "./formation-talents.js";
@@ -73,7 +74,7 @@ export function inflict(draft, rng, equipment, special, target) {
   const ail = special === "sleepHit" ? "sleep" : "bind";
   target.ail[ail] = Math.max(target.ail[ail], (isStrongFoe(target) ? item.strongTurns : undefined) ?? item.turns ?? 1);
   pushEvent(draft, { kind: "effect", at: centerOf(target), effect: ail });
-  pushLog(draft, MESSAGES.skillAil(monsterName(target), MESSAGES.ailText[ail]));
+  pushLog(draft, MESSAGES.skillAil(unitName(draft, target), MESSAGES.ailText[ail]));
 }
 
 /**
@@ -277,5 +278,5 @@ export function partyDamage(draft, rng, unit, target, base, skill, result) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
   const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * toughRate(target, skill)
     * formationAttackRate(draft, unit, target, skill);
-  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? monsterName(unit) : heroName(draft), result);
+  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? unitName(draft, unit) : heroName(draft), result);
 }

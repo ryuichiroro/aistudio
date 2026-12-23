@@ -4,7 +4,7 @@ import { EAT_ALLY, SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { returnEquipment } from "./equipment.js";
 import { playerPower } from "./effective.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { reviveHero } from "./revive.js";
 import { pushEvent, pushLog } from "./log.js";
 
@@ -21,7 +21,7 @@ export function eatAlly(draft, rng, id) {
   const index = draft.allies.findIndex((a) => a.id === id);
   if (index < 0) return;
   const [ally] = draft.allies.splice(index, 1);
-  pushLog(draft, MESSAGES.ateAlly(heroName(draft), monsterName(ally)));
+  pushLog(draft, MESSAGES.ateAlly(heroName(draft), unitName(draft, ally)));
   pushEvent(draft, { kind: "effect", at: { x: ally.x, y: ally.y }, effect: "warp" });
   returnEquipment(draft, ally);
   const p = draft.player;

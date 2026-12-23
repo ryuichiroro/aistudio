@@ -4,7 +4,8 @@ import { heroName } from "./hero-name.js";
 import { DIRECTIONS, delta } from "@kit/grid";
 import { around, bearing, centerOf, distance, sizeOf } from "./body.js";
 import { rollDamage } from "./combat.js";
-import { monsterName, monsterStats } from "./monster.js";
+import { monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { canStand, enlarge } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
@@ -67,15 +68,15 @@ export function isFrontal(m, from) {
  */
 export function parryAttack(draft, rng, target, attacker, atk, def) {
   if (target.under) {
-    pushLog(draft, MIDBOSS_TEXT.untouchable(monsterName(target)));
+    pushLog(draft, MIDBOSS_TEXT.untouchable(unitName(draft, target)));
     return 0;
   }
   const countered = stanceBack(draft, rng, target, attacker, def);
   if (countered !== null) return countered;
   if (target.disguised || !isFrontal(target, attacker)) return null;
   const damage = rollDamage(rng, atk, def);
-  const who = attacker === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (attacker));
-  pushLog(draft, MIDBOSS_TEXT.reflect(monsterName(target), who, damage));
+  const who = attacker === draft.player ? heroName(draft) : unitName(draft, /** @type {Ally} */ (attacker));
+  pushLog(draft, MIDBOSS_TEXT.reflect(unitName(draft, target), who, damage));
   pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "boost" });
   return damage;
 }
@@ -91,7 +92,7 @@ export function parryAttack(draft, rng, target, attacker, atk, def) {
  */
 export function absorbHit(draft, target, damage) {
   if (target.shade) { // 影は散って、しばらくすると本体の隣に戻る（midboss-styles.js）
-    pushLog(draft, MIDBOSS_TEXT.hollow(monsterName(target)));
+    pushLog(draft, MIDBOSS_TEXT.hollow(unitName(draft, target)));
     draft.monsters.splice(draft.monsters.indexOf(target), 1);
     pushEvent(draft, { kind: "effect", at: centerOf(target), effect: "warp" });
     return 0;
@@ -106,7 +107,7 @@ export function absorbHit(draft, target, damage) {
       target.charge = 0;
       target.taken = 0;
       target.sleep = u.stun ?? 0;
-      pushLog(draft, MIDBOSS_TEXT.flinch(monsterName(target)));
+      pushLog(draft, MIDBOSS_TEXT.flinch(unitName(draft, target)));
     }
   }
   if (u.style === "puppet") freePuppets(draft);
@@ -122,7 +123,7 @@ export function reveal(draft, m) {
   delete m.disguised;
   const { x, y } = draft.player;
   enlarge(draft, m, true); // 化けている間は 1 マス、正体を現すと 4 マス。囲まれていたら押しのける
-  pushLog(draft, MIDBOSS_TEXT.reveal(monsterName(m)));
+  pushLog(draft, MIDBOSS_TEXT.reveal(unitName(draft, m)));
   if (draft.player.x !== x || draft.player.y !== y) pushLog(draft, MIDBOSS_TEXT.shoved(heroName(draft)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
 }
@@ -159,7 +160,7 @@ export function spitOut(draft, m) {
   const back = { ...ally, x: cell.x, y: cell.y, goal: null };
   draft.allies.push(back);
   rejoinClass(draft, back);
-  pushLog(draft, MIDBOSS_TEXT.spit(monsterName(ally)));
+  pushLog(draft, MIDBOSS_TEXT.spit(unitName(draft, ally)));
   pushEvent(draft, { kind: "effect", at: cell, effect: "warp", partySize: draft.allies.length });
 }
 
@@ -171,7 +172,7 @@ export function freePuppets(draft) {
   for (const a of draft.allies) {
     if (!a.puppet) continue;
     delete a.puppet;
-    pushLog(draft, MIDBOSS_TEXT.freed(monsterName(a)));
+    pushLog(draft, MIDBOSS_TEXT.freed(unitName(draft, a)));
   }
 }
 
@@ -186,7 +187,7 @@ export function stepOnMarks(draft) {
     if (i < 0) continue;
     const mark = draft.marks[i];
     draft.marks.splice(i, 1);
-    const who = u === draft.player ? heroName(draft) : monsterName(/** @type {Ally} */ (u));
+    const who = u === draft.player ? heroName(draft) : unitName(draft, /** @type {Ally} */ (u));
     if (mark.kind === "web" || mark.kind === "slime") {
       u.ail.bind = Math.max(u.ail.bind, 2); // このターンの終わりに 1 減るので、次のターンだけ動けない
       pushLog(draft, mark.kind === "web" ? MIDBOSS_TEXT.webbed(who) : STYLE_TEXT.slimed(who));

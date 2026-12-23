@@ -115,7 +115,7 @@ const clockText = (s) => [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.flo
 export const STATUS_DETAIL = Object.freeze({ meter: Object.freeze({ height: 9, minWidth: 34, maxWidth: 130 }), satietyColor: COLOR.hot, expColor: COLOR.accent, timeColor: COLOR.cold, timeGap: "0.5em", clockScale: 1, sizes: Object.freeze(["1em", "0.92em", "0.84em"]) });
 
 /** ステータス画面の装備欄（GD 79 章）: 絵の倍率と幅の最大（px） */
-export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560 });
+export const GEAR_LIST = Object.freeze({ iconScale: 2, maxWidth: 560, unequipHeight: "calc(44 * var(--px, 1px))" });
 
 /** 画面の文言 */
 export const TEXT = Object.freeze({
@@ -160,6 +160,7 @@ export const TEXT = Object.freeze({
   menuApproach: "近づく",
   itemUse: "使う",
   itemEquip: "装備する（相手を選ぶ）",
+  itemEquipped: "装備を見る・外す",
   itemThrow: "投げる（向きを選ぶ）",
   itemDrop: "置く",
   /** @param {number} level */

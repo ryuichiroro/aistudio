@@ -1,7 +1,7 @@
-// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。guard（仲間の守り方。GD 216 章）と support（援護の並び方。GD 223 章）だけは、どの階でも出す。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。
+// 1 階の操作ヒント（GD 29・214 章）。同じブラウザで各項目を一度だけ案内する。guard（仲間の守り方。GD 216 章）と support（援護の並び方。GD 223 章）だけは、どの階でも出す。turns ターンと readMs ミリ秒の両方が過ぎるまで出す（自動移動は 1 歩が速く、ターンだけでは読む前に消える）。holdMs ミリ秒より短い間隔でくり返された移動は、同じ 1 回の押しっぱなしとみなす。
 import { SAVE_KEYS } from "./save-keys.js";
 export const TIP_RULES = Object.freeze({
-  key: SAVE_KEYS.tips, version: 1, floor: 1, turns: 3, readMs: 6000,
+  key: SAVE_KEYS.tips, version: 1, floor: 1, turns: 3, readMs: 6000, holdMs: 400,
   setting: "1階の操作ヒント", label: "ヒント",
 });
 
@@ -20,11 +20,15 @@ export const ITEM_AUTO_TIP = "床のアイテムは、乗ると自動で拾う�
 /** スマホの move の後ろに足す文（GD 227 章）。8 方向のボタンをもう出していれば足さない */
 export const MOVE_PAD_TIP = "設定で 8 方向のボタンも出せる。";
 
-/** 設定で変えられることの案内（GD 227 章）。困った場面で、どの階でも 1 回だけ出す。bumpOff は「ぶつかると攻撃」が OFF で敵の方へ動いたとき */
-export const SETTING_TIPS = Object.freeze({ bumpOff: "移動では攻撃しない設定。設定の「ぶつかると攻撃」で変えられる" });
+/** 設定で変えられることの案内（GD 227 章）。困った場面で、どの階でも 1 回だけ出す。bumpOff は「ぶつかると攻撃」が OFF で敵の方へ動いたとき。stance は反撃の構えの敵へ初めてぶつかろうとしたとき、unequip は初めて装備したとき（GD 228 章） */
+export const SETTING_TIPS = Object.freeze({
+  bumpOff: "移動では攻撃しない設定。設定の「ぶつかると攻撃」で変えられる",
+  stance: "敵が構えている。隣から打つとはね返される。構えが解けるまで待つか、離れて攻撃しよう。もう一度動くと、そのまま攻撃する。",
+  unequip: "外すときは、ステータスの装備欄から。",
+});
 
 /** 急ぐ案内の度合い（ないものは 0）。出ている案内より大きければ、待たずに切り替える @type {Readonly<Record<string, number>>} */
-export const TIP_URGENCY = Object.freeze({ bumpOff: 3, attack: 2, corner: 2, guard: 2, support: 1 });
+export const TIP_URGENCY = Object.freeze({ bumpOff: 3, stance: 3, unequip: 2, attack: 2, corner: 2, guard: 2, support: 1 });
 
 /** 案内の文。PC_TIPS にあるものは、指で操作する端末だけに出す */
 export const TIPS = Object.freeze({

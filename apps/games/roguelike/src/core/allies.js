@@ -11,6 +11,7 @@ import { distance } from "./body.js";
 import { isWalkable } from "./map.js";
 import { canSee } from "./vision.js";
 import { monsterName, monsterStats } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isOccupied } from "./units.js";
 import { pushEvent, pushLog } from "./log.js";
 import { emptyEquipment, inheritEquipment, returnEquipment } from "./equipment.js";
@@ -190,7 +191,7 @@ export function farewell(draft, id) {
   if (index < 0) return;
   const [ally] = draft.allies.splice(index, 1);
   returnEquipment(draft, ally);
-  pushLog(draft, MESSAGES.farewell(monsterName(ally)));
+  pushLog(draft, MESSAGES.farewell(unitName(draft, ally)));
 }
 
 /**
@@ -208,7 +209,7 @@ export function warpStrayAllies(draft) {
     const pos = draft.trail.find((p) => isWalkable(draft.map, p) && !isOccupied(draft, p)) ?? freeCellNear(draft, player);
     if (!pos) continue;
     Object.assign(a, { x: pos.x, y: pos.y, goal: null, hidden: 0 });
-    pushLog(draft, MESSAGES.allyWarp(monsterName(a)));
+    pushLog(draft, MESSAGES.allyWarp(unitName(draft, a)));
   }
 }
 

@@ -12,7 +12,7 @@ import { isWalkable, tileAt } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
 import { wearerOf } from "./equipment.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
 import { talentAmount } from "./talents.js";
 import { monsterIndexAt } from "./units.js";
@@ -159,7 +159,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       const max = unitPower(draft, unit).hp;
       unit.hp = item.effect === "heal" ? Math.min(max, before + dose) : max;
       const amount = unit.hp - before;
-      if (ally) pushLog(draft, MESSAGES.healedAlly(item.name, monsterName(ally), amount));
+      if (ally) pushLog(draft, MESSAGES.healedAlly(item.name, unitName(draft, ally), amount));
       else pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, amount) : MESSAGES.healedFull(item.name));
       pushEvent(draft, { kind: "heal", unit: target, amount });
       break;

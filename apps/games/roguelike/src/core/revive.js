@@ -7,7 +7,7 @@ import { allyFromOffer, freeCellNear, recruitLevel } from "./allies.js";
 import { askClass } from "./class-lock.js";
 import { expForNext } from "./progress.js";
 import { allyPower, playerPower } from "./effective.js";
-import { monsterName } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { takeOne } from "./bag.js";
 import { pushEvent, pushLog } from "./log.js";
 import { graveRevivalRate } from "./legend-talents.js";
@@ -104,5 +104,5 @@ export function bringBack(draft, old, rate) {
  */
 export function callBack(draft, item) {
   const ally = draft.fallen && bringBack(draft, draft.fallen, item.amount);
-  if (ally) pushLog(draft, MESSAGES.calledBack(item.name, monsterName(ally)));
+  if (ally) pushLog(draft, MESSAGES.calledBack(item.name, unitName(draft, ally)));
 }

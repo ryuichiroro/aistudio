@@ -4,7 +4,7 @@ import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, S
 import { HP_DANGER_RATIO } from "../data/view.js";
 import { heroSight } from "../core/vision.js";
 import { canReach } from "../core/body.js";
-import { cornerFoe } from "../core/command.js";
+import { bumpsBraced, cornerFoe } from "../core/command.js";
 import { playerPower } from "../core/effective.js";
 import { aimable } from "../core/midboss-guard.js";
 import { currentChoice } from "../core/choices.js";
@@ -37,7 +37,8 @@ function nextTip(s, seen) {
 }
 
 /** 1 階のヒントの表示期間と既読を管理する。画面の開閉だけでは次の案内に進まない。
- * 返す関数の bumped は、「ぶつかると攻撃」が OFF で敵の方へ動こうとしたときに呼ぶ。初めてなら案内を出す（描き直しが要れば true）。
+ * 返す関数の bumped は「ぶつかると攻撃」が OFF で敵の方へ動こうとしたとき、equipped は装備したときに呼ぶ。初めてなら案内を出す（描き直しが要れば true）。
+ * stops は、構えている敵へ初めてぶつかろうとしたら案内を出して true（その攻撃は始めない。GD 228 章）。
  * @param {Pick<Storage, "getItem" | "setItem">} [storage] @param {() => number} [now] ミリ秒の時計 */
 export function createTips(storage, now = () => performance.now()) {
   const store = createStore({
@@ -63,7 +64,7 @@ export function createTips(storage, now = () => performance.now()) {
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
     const text = (/** @type {SeenTip} */ id) => {
-      if (id === "bumpOff") return SETTING_TIPS[id];
+      if (id === "bumpOff" || id === "stance" || id === "unequip") return SETTING_TIPS[id];
       if (id === "move" && v.phone && !v.showPad) return TIPS.move + MOVE_PAD_TIP;
       if (id === "attack" && bump) return ATTACK_BUMP_TIP[v.phone ? "touch" : "pc"];
       if (id === "move" && bump && !v.phone) return MOVE_BUMP_TIP;
@@ -77,11 +78,22 @@ export function createTips(storage, now = () => performance.now()) {
     start(s, id);
     return text(id);
   };
+  /** まだ見ていなければ出す @param {SeenTip} id */
+  const once = (id) => (/** @type {GameState} */ s, /** @type {boolean} ヒントを出す設定か */ enabled) => {
+    if (!enabled || seen.includes(id)) return false;
+    start(s, id);
+    return true;
+  };
+  const warnStance = once("stance");
+  let stoppedAt = -Infinity;
   return Object.assign(tip, {
-    /** @param {GameState} s @param {boolean} enabled ヒントを出す設定か */
-    bumped(s, enabled) {
-      if (!enabled || seen.includes("bumpOff")) return false;
-      start(s, "bumpOff");
+    bumped: once("bumpOff"),
+    equipped: once("unequip"),
+    /** @param {GameState} s @param {import("../core/reduce.js").Action} action @param {boolean} enabled ヒントを出す設定か */
+    stops(s, action, enabled) {
+      if (action.type !== "move" || action.bump === false || s.status !== "playing" || currentChoice(s) || !bumpsBraced(s, action.dir)) return false;
+      if (!warnStance(s, enabled) && !(enabled && now() - stoppedAt < TIP_RULES.holdMs)) return false; // 押しっぱなしの続きでは攻撃しない
+      stoppedAt = now();
       return true;
     },
   });

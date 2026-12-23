@@ -174,6 +174,7 @@ export function createClicks(ctx) {
       const main = item.effect === "equip" ? TEXT.itemEquip : isAimed(item) ? TEXT.itemThrow : TEXT.itemUse;
       ctx.screen.popup.open(withCount(item.name, countAt(state, index)), [
         { label: main, onClick: () => ctx.chooseItem(index) },
+        ...(item.effect === "equip" ? [{ label: TEXT.itemEquipped, onClick: () => ctx.input({ type: "status" }) }] : []), // 外し方を探す人のために、自分の装備欄を開く（GD 228 章）
         { label: TEXT.itemDrop, onClick: () => ctx.dispatch({ type: "drop", index }), disabled: !canDrop(state, index) },
       ], left, top);
     },

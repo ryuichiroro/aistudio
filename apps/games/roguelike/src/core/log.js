@@ -2,12 +2,22 @@
 import { LOG_LIMIT } from "../data/rules.js";
 
 /**
+ * これまでにログへ足した行の数（捨てた古い行も数える）。数え始める前の途中セーブでは、残っている行の数。
+ * @param {{ log: string[], logged?: number }} state
+ * @returns {number}
+ */
+export function logCount(state) {
+  return state.logged ?? state.log.length;
+}
+
+/**
  * ログに 1 行足す（古い行は LOG_LIMIT を超えた分だけ捨てる）。state.quiet なら何もしない（画面のない自動プレイ）。
- * @param {{ log: string[], quiet?: boolean }} draft
+ * @param {{ log: string[], logged?: number, quiet?: boolean }} draft
  * @param {string} text
  */
 export function pushLog(draft, text) {
   if (draft.quiet) return;
+  draft.logged = logCount(draft) + 1;
   draft.log.push(text);
   if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
 }

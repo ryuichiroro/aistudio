@@ -2,7 +2,8 @@
 import { DIRECTIONS, step } from "@kit/grid";
 import { BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { around, cellsOf, centerOf, covers, distance } from "./body.js";
-import { createMonster, enemyHpRate, floorScale, foePower, monsterName, rollLevel, speciesForFloor } from "./monster.js";
+import { createMonster, enemyHpRate, floorScale, foePower, rollLevel, speciesForFloor } from "./monster.js";
+import { unitName } from "./unit-name.js";
 import { isWalkable, tileAt } from "./map.js";
 import { TILE } from "../data/dungeon.js";
 import { canStand, isOccupied } from "./units.js";
@@ -66,7 +67,7 @@ export function armorTurn(draft, rng, m, info) {
     const party = [draft.player, ...draft.allies];
     const hit = new Set();
     m.omen = undefined;
-    pushLog(draft, BOSS_TEXT.dash(monsterName(m)));
+    pushLog(draft, BOSS_TEXT.dash(unitName(draft, m)));
     if (rocks.length > 0) { // 岩は突進と同時に落ちる。当たっても突進は止まらない（連続の数えもそのまま）
       pushLog(draft, BOSS_TEXT.rockfall);
       strikeCells(draft, rng, m, rocks, info.rockPower ?? 1, info.allyRate);
@@ -87,14 +88,14 @@ export function armorTurn(draft, rng, m, info) {
       else if (on.length === 0) blocked = true;
     }
     m.dashes = (m.dashes ?? 0) + 1;
-    if (m.dashes < (info.combo ?? 1) && aimDash(draft, rng, m, info)) { pushLog(draft, BOSS_TEXT.dashAgain(monsterName(m), m.dashes + 1, info.combo ?? 1)); return true; } // 壁を蹴って、すぐ次を構える
+    if (m.dashes < (info.combo ?? 1) && aimDash(draft, rng, m, info)) { pushLog(draft, BOSS_TEXT.dashAgain(unitName(draft, m), m.dashes + 1, info.combo ?? 1)); return true; } // 壁を蹴って、すぐ次を構える
     delete m.dashes;
     m.sleep = info.stun ?? 0;
-    pushLog(draft, BOSS_TEXT.crash(monsterName(m)));
+    pushLog(draft, BOSS_TEXT.crash(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "bind" });
     if ((m.armor ?? 0) > 0) {
       m.armor = (m.armor ?? 0) - 1;
-      pushLog(draft, BOSS_TEXT.peel(monsterName(m), m.armor));
+      pushLog(draft, BOSS_TEXT.peel(unitName(draft, m), m.armor));
     }
     unlockGate(draft, m);
     return true;
@@ -102,7 +103,7 @@ export function armorTurn(draft, rng, m, info) {
   m.charge = (m.charge ?? 0) + 1;
   if (m.charge < ((m.locked ? info.lockedEvery : undefined) ?? info.every ?? 1)) return false;
   if (!aimDash(draft, rng, m, info)) return false;
-  pushLog(draft, BOSS_TEXT.dashOmen(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.dashOmen(unitName(draft, m)));
   return true;
 }
 
@@ -178,7 +179,7 @@ export function broodTurn(draft, rng, m, info) {
     const young = createMonster(rng, { id: draft.nextId, species: rng.pick(speciesForFloor(draft.floor)), level: rollLevel(rng, draft.floor), x: egg.x, y: egg.y, scale: floorScale(draft.floor), hpRate: enemyHpRate(draft.floor), power: foePower(draft.floor, draft.dungeon) });
     draft.monsters.push({ ...young, by: m.id });
     draft.nextId += 1;
-    pushLog(draft, BOSS_TEXT.hatch(monsterName(young)));
+    pushLog(draft, BOSS_TEXT.hatch(unitName(draft, young)));
     pushEvent(draft, { kind: "effect", at: { x: egg.x, y: egg.y }, effect: "warp" });
   }
   if (info.blink && (m.charge = (m.charge ?? 0) + 1) % info.blink === 0) {
@@ -188,7 +189,7 @@ export function broodTurn(draft, rng, m, info) {
       pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "warp" });
       m.x = to.x;
       m.y = to.y;
-      pushLog(draft, BOSS_TEXT.flutter(monsterName(m)));
+      pushLog(draft, BOSS_TEXT.flutter(unitName(draft, m)));
       return true;
     }
   }
@@ -199,7 +200,7 @@ export function broodTurn(draft, rng, m, info) {
   m.gust = 0;
   const at = rng.pick(cells);
   draft.marks = [...(draft.marks ?? []), { kind: "egg", x: at.x, y: at.y, t: info.hatch ?? 1 }];
-  pushLog(draft, BOSS_TEXT.egg(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.egg(unitName(draft, m)));
   return true;
 }
 
@@ -241,7 +242,7 @@ export function darkTurn(draft, m, info) {
   if (lit.length === 0) return false;
   const target = lit.reduce((a, c) => (distance(c, m) < distance(a, m) ? c : a));
   draft.candles = draft.candles.map((c) => (c === target ? { ...c, lit: false } : c));
-  pushLog(draft, BOSS_TEXT.snuffOne(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.snuffOne(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: { x: target.x, y: target.y }, effect: "warp" });
   return true;
 }
@@ -256,7 +257,7 @@ export function flinchBoss(draft, m) {
   if (m.exposed !== undefined) return;
   m.sleep = info.flinch ?? 0;
   m.exposed = draft.turn + (info.flinch ?? 0) + 1;
-  pushLog(draft, BOSS_TEXT.flinch(monsterName(m)));
+  pushLog(draft, BOSS_TEXT.flinch(unitName(draft, m)));
   pushEvent(draft, { kind: "effect", at: centerOf(m), effect: "sleep" });
   unlockGate(draft, m);
 }
