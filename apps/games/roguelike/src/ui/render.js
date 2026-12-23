@@ -114,7 +114,7 @@ export function createRenderer(root, handlers) {
   const hunger = createHungerGuideDialog(handlers.onCloseHunger);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
-  const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi });
+  const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi }, tooltip);
   const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm });
   const foot = createFootDialog({ onChoose: handlers.onFootChoose });
   const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });

@@ -4,6 +4,7 @@ import { pointsLeft } from "../core/allot.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLOCK_ICON } from "../data/sprites/index.js";
 import { makePixelated } from "./sprite-cache.js";
+import { POINTS_GLOW } from "../data/board-view.js";
 import { STATUS_DETAIL, THEME, TEXT, HERO_BAR, HP_DANGER_RATIO, LAYOUT, SATIETY_DANGER } from "../data/view.js";
 import { PANEL } from "../data/panel.js";
 import { LEVEL, SATIETY } from "../data/rules.js";
@@ -11,6 +12,7 @@ import { playerPower } from "../core/effective.js";
 import { expForNext } from "../core/progress.js";
 import { heroName } from "../core/hero-name.js";
 import { setNumText } from "./num-text.js";
+import { createGlow } from "./glow.js";
 import { createTitleBadge, flashTitleBadge } from "./title-badge.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -89,6 +91,7 @@ export function createStatusBar(onOpen, playTime) {
   points.dataset.status = "points";
   points.title = ALLOT_TEXT.badgeTip;
   Object.assign(points.style, { color: THEME.accent, fontWeight: "bold", flex: "none" });
+  const glowPoints = createGlow(points, POINTS_GLOW.badge); // 残っている間は光る（GD 241 章）
   const hp = document.createElement("span");
   hp.style.flex = "none";
   const { bar, fill } = createBar("hp", HERO_BAR);
@@ -137,6 +140,7 @@ export function createStatusBar(onOpen, playTime) {
       const left = pointsLeft(p);
       points.textContent = left > 0 ? ALLOT_TEXT.badge(left) : "";
       points.style.display = left > 0 ? "" : "none";
+      glowPoints(left > 0);
       setNumText(hp, TEXT.allyCardHp(p.hp, maxHp), danger ? THEME.danger : THEME.strong);
       fill.style.width = `${percent}%`;
       fill.style.background = danger ? THEME.danger : THEME.success;

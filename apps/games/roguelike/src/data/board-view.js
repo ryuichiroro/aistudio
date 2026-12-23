@@ -87,8 +87,16 @@ export const FORM_AURA = Object.freeze({
 /** 力をためている中ボスのオーラ: 黄色く、速く明滅する */
 export const CHARGE_AURA = Object.freeze({ ...MIGHTY_AURA, color: COLOR.accent, moteColor: COLOR.accent, glow: Object.freeze({ ...MIGHTY_AURA.glow, periodMs: 380 }) });
 
-/** ねらい目のスキルの欄の光（GD 154 章）: 色、1 往復の時間、いちばん弱いときと強いときの影（CSS の box-shadow の大きさ）。「動きを減らす」なら強い光のまま動かさない */
-export const SKILL_GLOW = Object.freeze({ color: COLOR.accent, periodMs: 900, low: "0 0 2px 0", high: "0 0 9px 2px" });
+/** ゆっくりくり返す光（ui/glow.js）: 1 往復の時間と、いちばん弱いとき・強いときの見た目（CSS）。大きさや位置の変わるものは入れない。「動きを減らす」なら強い光のまま動かさない @typedef {{ periodMs: number, low: Readonly<Record<string, string>>, high: Readonly<Record<string, string>> }} Glow */
+
+/** ねらい目のスキルの欄の光（GD 154 章） @type {Readonly<Glow>} */
+export const SKILL_GLOW = Object.freeze({ periodMs: 900, low: Object.freeze({ boxShadow: `0 0 2px 0 ${COLOR.accent}` }), high: Object.freeze({ boxShadow: `0 0 9px 2px ${COLOR.accent}` }) });
+
+/** 残っている能力ポイントの光（GD 241 章）: badge は状態の欄の Lv の横の「＋1」（文字が明るくなり、まわりがにじむ）、button はレベルアップの画面のボタン */
+export const POINTS_GLOW = Object.freeze({
+  badge: Object.freeze(/** @type {Glow} */ ({ periodMs: 2000, low: { color: COLOR.accent, textShadow: `0 0 0 transparent` }, high: { color: COLOR.white, textShadow: `0 0 7px ${COLOR.accent}` } })),
+  button: Object.freeze(/** @type {Glow} */ ({ periodMs: 2000, low: { boxShadow: `0 0 1px 0 ${COLOR.accent}` }, high: { boxShadow: `0 0 10px 2px ${COLOR.accent}` } })),
+});
 
 /** 今、敵に当たるスキルの欄の印（GD 154 章）。光って動く「ねらい目」と取り違えないよう、色を変えて動かさない。px は記号の大きさ */
 export const SKILL_HIT = Object.freeze({ mark: "◎", color: COLOR.cold, px: 11 });

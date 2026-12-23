@@ -1,4 +1,4 @@
-// スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ、忘れるもの（か覚えない）を選ぶ。描画のみ。
+// スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ（主人公はレベルアップと同じ 2 行の選択肢。GD 241 章）、忘れるもの（か覚えない）を選ぶ。描画のみ。
 import { createButton, setLine } from "./button.js";
 import { BUTTON, Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
@@ -8,6 +8,7 @@ import { heroName } from "../core/hero-name.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
+import { createPickCard, fitPairs, moreHint, PICK_HEIGHT, pickModel } from "./pick-card.js";
 import { skillFacts } from "./play-text.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
@@ -23,7 +24,7 @@ import { createStatChanges } from "./stat-changes.js";
 /**
  * 画面を作る。state.skillOffer のときだけ出す（hidden なら出さない）。
  * @param {{ onLearn: (forget: number | null) => void }} handlers forget は忘れる番目、null は覚えない
- * @param {import("@kit/tooltip").Tooltip} [tooltip] 仲間のカードのスキルの説明（クラスを選ぶ画面。GD 157 章）
+ * @param {import("@kit/tooltip").Tooltip} [tooltip] 仲間のカードのスキルの説明（クラスを選ぶ画面。GD 157 章）と、主人公のスキルの詳しい説明
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createLearnDialog(handlers, tooltip) {
@@ -58,8 +59,11 @@ export function createLearnDialog(handlers, tooltip) {
       const name = hero ? heroName(state) : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
       const grid = document.createElement("div");
       Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "6px" });
+      const heroCard = (/** @type {string} */ id, /** @type {number | null} */ index) =>
+        createPickCard(pickModel(state.player, { kind: "skill", id }), { index, onPick: index === null ? undefined : () => handlers.onLearn(index), tooltip, beside: element });
       grid.append(...unit.skills.map((s, i) => {
-        const b = card(T.learnForget(i, skillById(s.id).name), skillFacts(s.id, hero).lines, "button");
+        if (hero) return heroCard(s.id, i);
+        const b = card(T.learnForget(i, skillById(s.id).name), skillFacts(s.id, false).lines, "button");
         b.addEventListener("click", () => handlers.onLearn(i));
         return b;
       }));
@@ -67,12 +71,15 @@ export function createLearnDialog(handlers, tooltip) {
       skip.dataset.choiceSound = "cancel";
       skip.style.textAlign = "center";
       skip.addEventListener("click", () => handlers.onLearn(null));
-      const fresh = card(skillById(offer.skill).name, skillFacts(offer.skill, hero).lines, "div");
+      if (hero) skip.style.minHeight = PICK_HEIGHT;
+      const fresh = hero ? heroCard(offer.skill, null) : card(skillById(offer.skill).name, skillFacts(offer.skill, false).lines, "div");
       fresh.style.borderColor = THEME.accent;
+      tooltip?.hide(); // 説明を出していた選択肢が消えるため
       element.replaceChildren(
         line(T.learnTitle(name, skillById(offer.skill).name), THEME.accent), line(T.learnNew, THEME.muted), fresh,
-        line(`${T.learnCurrent} — ${T.learnHint}`, THEME.muted), grid, skip,
+        line(`${T.learnCurrent} — ${T.learnHint}${hero ? `　${moreHint()}` : ""}`, THEME.muted), grid, skip,
       );
+      if (hero) fitPairs(element);
       element.scrollTop = 0;
     },
   };

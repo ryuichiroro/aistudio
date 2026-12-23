@@ -67,10 +67,6 @@ export const PLAY_TEXT = Object.freeze({
   levelHint: (left, full) => `身につけるものを 1 つ選ぶ{（番号キー）}${left > 0 ? `　このあと ${left} 回` : ""}${full ? "　スキルなら忘れるものも選ぶ" : ""}`,
   /** @param {number} left 続けて選ぶ残りの回数 @param {boolean} full スキルの枠が埋まっているか */
   choiceHint: (left, full) => `選ぶまでターンは進まない{（番号キー）}${left > 0 ? `　このあと ${left} 回` : ""}${full ? "　スキルを選ぶと、忘れるものを選ぶ" : ""}`,
-  /** @param {number} i @param {string} name */
-  choiceSkill: (i, name) => `{${i + 1}. }スキル「${name}」`,
-  /** @param {number} i @param {string} name */
-  choicePassive: (i, name) => `{${i + 1}. }パッシブ「${name}」`,
   /** @param {number} n 今の数 @param {number} max */
   choiceRank: (n, max) => `ずっと効く　今 ${n} / 最大 ${max} 回`,
   passiveTitle: "パッシブ",

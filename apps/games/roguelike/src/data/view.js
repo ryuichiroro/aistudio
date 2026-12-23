@@ -25,7 +25,7 @@ export const LAYOUT = Object.freeze({ wideRatio: 1.1, sideWidth: 320, sideMaxRat
 /** 画面全体の色 */
 export const THEME = Object.freeze({
   background: COLOR.background, text: COLOR.text, muted: COLOR.muted, disabled: COLOR.disabled, danger: COLOR.danger, accent: COLOR.accent, success: COLOR.success, overlay: COLOR.overlay,
-  rare: COLOR.rare,
+  rare: COLOR.rare, cold: COLOR.cold,
   /** 名前と大事な数字 */
   strong: COLOR.white,
   panel: COLOR.surface, border: COLOR.border, font: FONT_FAMILY, radius: RADIUS.small, buttonRadius: RADIUS.large,
