@@ -34,7 +34,8 @@ export class El {
   focus() { g.document.activeElement = this; }
   closest() { return null; }
   getBoundingClientRect() { return { top: 0, bottom: 0 }; }
-  getContext() { return { fillRect() {}, drawImage() {} }; }
+  /** 何を描いても受け流す */
+  getContext() { return new Proxy(/** @type {Record<string, any>} */ ({}), { get: (own, name) => own[/** @type {string} */ (name)] ?? (() => ({ data: [] })), set: (own, name, value) => { own[/** @type {string} */ (name)] = value; return true; } }); }
   click() {
     let stopped = false;
     const event = { stopPropagation: () => { stopped = true; } };

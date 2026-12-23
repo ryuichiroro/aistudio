@@ -18,6 +18,7 @@ export function applyUiScale(root, inRun) {
   const { clientWidth, clientHeight } = document.documentElement;
   current = inRun ? uiScale(clientWidth, clientHeight) : 1;
   root.style.setProperty("zoom", String(current));
+  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（help.css）
   root.style.setProperty("--vw", `calc(1vw / ${current})`);
   root.style.setProperty("--dvh", `calc(1dvh / ${current})`);
 }

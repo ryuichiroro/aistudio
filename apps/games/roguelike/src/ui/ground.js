@@ -48,40 +48,48 @@ export function drawGround(ctx, state, x, y, cell, scale) {
 }
 
 /**
- * 枠を出す入口の両側の壁ぎわに細い線を、まだ先がある入口には進む向きの矢印を描く。線は床に引いた印に見えるよう、部屋の側で外へ折る。
+ * 枠を出す入口の両側の壁ぎわに細い線を、まだ先がある入口には進む向きの矢印を描く。
  * @param {CanvasRenderingContext2D} ctx
  * @param {GameState} state
  * @param {number} cell @param {number} scale drawGround と同じ
  */
 export function drawEntrances(ctx, state, cell, scale) {
+  for (const entrance of foundEntrances(state)) drawEntrance(ctx, entrance, cell, scale);
+}
+
+/**
+ * 入口 1 つの印。線は床に引いた印に見えるよう、部屋の側で外へ折る。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Pick<ReturnType<typeof foundEntrances>[number], "at" | "out" | "open" | "toward" | "framed">} entrance
+ * @param {number} cell @param {number} scale drawGround と同じ
+ */
+export function drawEntrance(ctx, { at, out, open, toward, framed }, cell, scale) {
   const { line, foot, arrow, rim, arrowSize } = ENTRANCE_MARK;
-  for (const { at, out, open, toward, framed } of foundEntrances(state)) {
-    if (framed) {
-      ctx.fillStyle = arrow;
-      const w = line * scale, f = foot * scale;
-      const [x, y] = [at.x * cell, at.y * cell];
-      for (const side of [-1, 1]) {
-        if (out.x === 0) {
-          ctx.fillRect(side < 0 ? x - w : x + cell, y, w, cell);
-          ctx.fillRect(side < 0 ? x - f : x + cell, out.y < 0 ? y + cell - w : y, f, w);
-        } else {
-          ctx.fillRect(x, side < 0 ? y - w : y + cell, cell, w);
-          ctx.fillRect(out.x < 0 ? x + cell - w : x, side < 0 ? y - f : y + cell, w, f);
-        }
+  if (framed) {
+    ctx.fillStyle = arrow;
+    const w = line * scale, f = foot * scale;
+    const [x, y] = [at.x * cell, at.y * cell];
+    for (const side of [-1, 1]) {
+      if (out.x === 0) {
+        ctx.fillRect(side < 0 ? x - w : x + cell, y, w, cell);
+        ctx.fillRect(side < 0 ? x - f : x + cell, out.y < 0 ? y + cell - w : y, f, w);
+      } else {
+        ctx.fillRect(x, side < 0 ? y - w : y + cell, cell, w);
+        ctx.fillRect(out.x < 0 ? x + cell - w : x, side < 0 ? y - f : y + cell, w, f);
       }
     }
-    if (!open) continue;
-    const [cx, cy] = [(at.x + 0.5) * cell, (at.y + 0.5) * cell];
-    const r = (arrowSize * scale) / 2;
-    ctx.beginPath(); // 先が toward を向く三角
-    ctx.moveTo(cx + toward.x * r, cy + toward.y * r);
-    ctx.lineTo(cx - toward.x * r + toward.y * r, cy - toward.y * r + toward.x * r);
-    ctx.lineTo(cx - toward.x * r - toward.y * r, cy - toward.y * r - toward.x * r);
-    ctx.closePath();
-    ctx.lineWidth = scale * 2;
-    ctx.strokeStyle = rim;
-    ctx.stroke();
-    ctx.fillStyle = arrow;
-    ctx.fill();
   }
+  if (!open) return;
+  const [cx, cy] = [(at.x + 0.5) * cell, (at.y + 0.5) * cell];
+  const r = (arrowSize * scale) / 2;
+  ctx.beginPath(); // 先が toward を向く三角
+  ctx.moveTo(cx + toward.x * r, cy + toward.y * r);
+  ctx.lineTo(cx - toward.x * r + toward.y * r, cy - toward.y * r + toward.x * r);
+  ctx.lineTo(cx - toward.x * r - toward.y * r, cy - toward.y * r - toward.x * r);
+  ctx.closePath();
+  ctx.lineWidth = scale * 2;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+  ctx.fillStyle = arrow;
+  ctx.fill();
 }

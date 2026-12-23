@@ -74,6 +74,7 @@ export function createTitleWindow(onBack, doc = document) {
         if (!shown) lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
         shown = key;
         if (next.backdrop) delete next.node.dataset.backdrop;
+        frame.dataset.pane = key; // 画面ごとの窓の大きさ（help.css）
         back.after(next.node);
         // 実績などの画面は内側の枠にダイアログのラベルを持っている。
         frame.setAttribute("role", key === "expeditions" ? "presentation" : "dialog");

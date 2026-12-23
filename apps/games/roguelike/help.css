@@ -1,0 +1,111 @@
+/* 遊び方の画面（GD 230 章。作るのは src/ui/help.js・help-body.js）。タイトルの窓の中でも冒険中でも同じ大きさになるよう、
+   長さは画面上の px（--px。ui/ui-scale.js）と、それで決めた文字の大きさ（em）で書く。色は help.js が THEME から渡す。 */
+.help, .title-window[data-pane="help"] {
+  --help-width: min(calc(96 * var(--vw, 1vw)), calc(1600 * var(--px, 1px)));
+  --help-height: min(calc(96 * var(--dvh, 1dvh)), calc(1030 * var(--px, 1px)));
+  --help-pad: 0.75em;
+  font-size: clamp(calc(14 * var(--px, 1px)), calc(11.5 * var(--px, 1px) + 0.34 * var(--vw, 1vw)), calc(18 * var(--px, 1px)));
+  line-height: 1.45;
+}
+
+.help {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0.45em;
+  width: var(--help-width);
+  height: var(--help-height);
+  padding: var(--help-pad);
+  color: var(--help-text);
+  background: var(--help-panel);
+  border: 1px solid var(--help-accent);
+  border-radius: calc(6 * var(--px, 1px));
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* タイトルの窓: 窓のほうを同じ大きさにする（title.css の値を置き換える） */
+.title-window[data-pane="help"] { --title-window-padding: var(--help-pad); width: var(--help-width); height: var(--help-height); border: 1px solid var(--title-window-border); border-radius: 6px; }
+.title-window[data-pane="help"] > .help { font-size: 1em !important; overflow: hidden !important; }
+.title-window[data-pane="help"] > .title-window-back { right: var(--help-pad); min-height: calc(44 * var(--px, 1px)) !important; font-size: 1em !important; }
+
+.help > .help-head.help-head.help-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; column-gap: 1em; box-sizing: border-box; min-height: calc(44 * var(--px, 1px)) !important; font-size: 1em !important; font-weight: normal !important; }
+.help-title { color: var(--help-accent); font-size: 1.3em; font-weight: bold; }
+.help-again { color: var(--help-muted); font-size: 0.88em; }
+
+.help .help-button {
+  box-sizing: border-box;
+  min-height: calc(44 * var(--px, 1px)) !important;
+  padding: 0 0.9em;
+  color: var(--help-text);
+  background: transparent;
+  border: 1px solid var(--help-border);
+  border-radius: calc(6 * var(--px, 1px));
+  font: inherit;
+  font-size: 1em !important;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.help .help-button[data-current="true"] { color: var(--help-accent); border-color: var(--help-accent); box-shadow: inset 0 -0.28em 0 var(--help-accent); font-weight: bold; }
+.help .help-button[aria-disabled="true"] { color: var(--help-muted); cursor: default; }
+
+.help-tabs { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(4.25em, 1fr)); gap: 0.35em; max-width: 56em; }
+.help .help-tabs .help-button { padding: 0; }
+.help-foot { display: flex; flex: none; gap: 0.4em; }
+
+.help-body { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.4em; container-type: inline-size; scrollbar-color: var(--help-border) var(--help-panel); }
+/* 続きの案内: 出していない間も高さを空けておき、中身を動かさない */
+.help-more { flex: none; color: var(--help-accent); border-top: 1px solid var(--help-accent); font-size: 0.85em; text-align: center; visibility: hidden; }
+.help-more[data-on="true"] { visibility: visible; }
+
+.help-name { margin: 0 0 0.2em; padding-left: 0.45em; color: var(--help-name); border-left: 0.25em solid var(--help-name); font-size: 1.12em; font-weight: bold; line-height: 1.3; }
+.help-note { font-size: 0.88em; opacity: 0.85; }
+
+.help-items { display: grid; gap: 0.85em 2em; }
+.help-lines { margin: 0; padding-left: 1.2em; }
+.help-lines li { margin: 0.1em 0; }
+.help-lines li::marker { color: var(--help-muted); }
+.help-marked { display: flex; flex-wrap: wrap; align-items: center; margin-left: -1.2em !important; }
+.help-term { display: inline-flex; align-items: center; gap: 0.45em; margin-right: 0.7em; }
+.help-term b { color: var(--help-accent); }
+.help-mark { display: inline-block; flex: none; box-sizing: border-box; vertical-align: middle; }
+canvas.help-mark { width: auto; }
+span.help-mark { margin: 0.12em 0.15em 0.12em 0.45em; } /* 技のボタン: 光が隣や枠に重ならない分を空ける */
+
+.help-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; margin-bottom: 0.6em; }
+.help-devices { display: flex; flex: none; gap: 0.35em; }
+.help .help-devices .help-button { min-width: 5em; }
+.help-lead { flex: 1 1 16em; padding: 0.3em 0.7em; border: 1px solid var(--help-accent); border-radius: calc(6 * var(--px, 1px)); }
+.help-lead .help-note { display: inline-block; margin-right: 1em; }
+.help-lead-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.8em; }
+.help-lead-name { color: var(--help-accent); }
+
+.help-group { margin-bottom: 0.9em; }
+.help-op { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); align-items: baseline; column-gap: 0.7em; padding: 0.14em 0; border-bottom: 1px solid var(--help-border); }
+.help-op > .help-note { grid-column: 1 / -1; padding-left: 0.6em; line-height: 1.35; }
+.help-ways { display: flex; flex-wrap: wrap; gap: 0.2em 0.6em; }
+.help-way, .help-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25em; }
+.help-key { box-sizing: border-box; min-width: 1.7em; padding: 0 0.35em; border: 1px solid var(--help-muted); border-bottom-width: 0.18em; border-radius: 0.3em; font: inherit; font-size: 0.9em; line-height: 1.4; text-align: center; white-space: nowrap; }
+.help-or, .help-then { font-size: 0.8em; white-space: nowrap; }
+.help-or { color: var(--help-muted); }
+.help-then { color: var(--help-accent); }
+
+/* スマホ: 画面いっぱいに使う */
+@media (max-width: 600px) {
+  .help, .title-window[data-pane="help"] { --help-width: calc(98 * var(--vw, 1vw)); --help-height: calc(99 * var(--dvh, 1dvh)); --help-pad: 0.6em; }
+  .help-items { row-gap: 0.7em; }
+}
+
+@container (min-width: 30em) {
+  .help-op { grid-template-columns: 8.4em minmax(0, 1fr); }
+}
+@container (min-width: 54em) {
+  .help-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .help-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 2em; }
+  .help-group:first-child { grid-row: 1 / -1; }
+  .help-group { margin-bottom: 0.5em; }
+}

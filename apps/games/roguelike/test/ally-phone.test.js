@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { ALLY_ORDER_ID, ALLY_ORDER_TEXT } from "../src/data/achievements.js";
-import { GUIDE_PAGES } from "../src/data/guide.js";
+import { GUIDE_PAGES, guideText } from "../src/data/guide.js";
 import { PHONE_ALLY } from "../src/data/panel.js";
 import { achievementRows } from "../src/ui/achievements.js";
 import { createPhoneAllies } from "../src/ui/ally-phone.js";
@@ -92,5 +92,5 @@ test("順番の解放条件は、実績画面と遊び方で読める", () => {
   const row = achievementRows([]).find((r) => r.id === ALLY_ORDER_ID);
   assert.ok(row && !row.done);
   assert.match(row.unlocks ?? "", /仲間の順番/);
-  assert.ok(GUIDE_PAGES.flatMap((p) => p.items).some(([, text]) => text.includes(row.name) && text.includes(row.condition)));
+  assert.ok(GUIDE_PAGES.flatMap((p) => p.items).map(guideText).some((text) => text.includes(row.name) && text.includes(row.condition)));
 });

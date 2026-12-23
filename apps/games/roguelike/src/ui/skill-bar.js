@@ -11,6 +11,16 @@ import { createGlow } from "./glow.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
 
+/** 今、敵に当たる印（ボタンの右上の ◎）。親は position: relative にする @returns {HTMLElement} */
+export function createHitMark() {
+  const hit = document.createElement("span");
+  hit.textContent = SKILL_HIT.mark;
+  hit.dataset.hit = "";
+  hit.setAttribute("aria-hidden", "true");
+  Object.assign(hit.style, { position: "absolute", top: "-5px", right: "-3px", fontSize: `${SKILL_HIT.px}px`, lineHeight: "1", color: SKILL_HIT.color, background: THEME.panel, borderRadius: "50%", pointerEvents: "none" });
+  return hit;
+}
+
 /**
  * スキルのボタンの列を作る。
  * @param {(input: KeyAction) => void} onInput
@@ -34,11 +44,7 @@ export function createSkillBar(onInput, tooltip) {
     Object.assign(keyLabel.style, { fontSize: "0.62em", lineHeight: "1", whiteSpace: "nowrap", color: THEME.muted });
     const name = document.createElement("span");
     Object.assign(name.style, { fontSize: "0.68em", lineHeight: "1.15", textAlign: "center", maxWidth: "100%" });
-    const hit = document.createElement("span");
-    hit.textContent = SKILL_HIT.mark;
-    hit.dataset.hit = "";
-    hit.setAttribute("aria-hidden", "true");
-    Object.assign(hit.style, { position: "absolute", top: "-5px", right: "-3px", fontSize: `${SKILL_HIT.px}px`, lineHeight: "1", color: SKILL_HIT.color, background: THEME.panel, borderRadius: "50%", pointerEvents: "none" });
+    const hit = createHitMark();
     button.append(keyLabel, name, hit);
     Object.assign(button.style, {
       position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",

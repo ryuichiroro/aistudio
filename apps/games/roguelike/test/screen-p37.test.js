@@ -12,7 +12,7 @@ import { createInventory } from "../src/ui/inventory.js";
 import { createGame } from "../src/core/reduce.js";
 import { BOARD_VIEW, CONTROL_SETTINGS, TEXT, TOUCH } from "../src/data/view.js";
 import { PLAY_TEXT } from "../src/data/play-text.js";
-import { GUIDE_PAGES, GUIDE_TEXT } from "../src/data/guide.js";
+import { GUIDE_PAGES, GUIDE_TEXT, guideText } from "../src/data/guide.js";
 import { KEY_HINTS, PANEL } from "../src/data/panel.js";
 import { KEY_BINDINGS } from "../src/data/keys.js";
 import { INVENTORY_MAX } from "../src/data/rules.js";
@@ -35,7 +35,7 @@ test("キーの表示の文言: 隠すとキーの部分だけが消え、印は
   assert.deepEqual(both(TEXT.inventoryTitle(3, 12)), ["持ち物 3/12（I）", "持ち物 3/12"]);
   assert.deepEqual(both(TEXT.alliesTitle(1, 3)), ["仲間 1/3（P）", "仲間 1/3"]);
   assert.deepEqual(both(TEXT.stairsGo), ["進む（Enter）", "進む"]);
-  for (const [, text] of GUIDE_PAGES.flatMap((p) => p.items)) assert.doesNotMatch(plainText(text, false), /[{}]|（[A-Z]）|スペース/);
+  for (const i of GUIDE_PAGES.flatMap((p) => p.items)) assert.doesNotMatch(plainText(guideText(i), false), /[{}]|（[A-Z]）|スペース/);
   for (const table of [TEXT, PLAY_TEXT, GUIDE_TEXT]) for (const [name, text] of Object.entries(table)) {
     if (typeof text !== "string" || name === "askHint") continue; // askHint は footTitle が印の中に入れる（下で確かめる）
     assert.doesNotMatch(plainText(text, true), /[{}]/, name);

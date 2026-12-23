@@ -91,9 +91,9 @@ export function expeditionText(ivGain) {
 
 /** 仲間の持ち帰りに関する遊び方と実績の文言。 */
 export const RETURNED_ALLY_TEXT = Object.freeze({
-  guideBoss: "赤いオーラで 4 マスの大きさの敵は、中ボス・ボス・ぬし。通路までは追ってこない。中ボスとぬしは、倒すと仲間になることがある。大ボスも、まれに連れて帰る仲間の候補になる",
+  guideBoss: Object.freeze(["赤いオーラで 4 マスの大きさの敵は、中ボス・ボス・ぬし", "通路までは追ってこない", "中ボスとぬしは、倒すと仲間になることがある", "大ボスも、まれに連れて帰る仲間の候補になる"]),
   guideTitle: "仲間を連れて帰る",
-  guideReturned: "クリアしたら仲間を1体連れて帰れる。タイトルの「仲間」で確認でき、次の冒険に連れて行ける",
+  guideReturned: Object.freeze(["クリアしたら仲間を1体連れて帰れる", "タイトルの「仲間」で確認でき、次の冒険に連れて行ける"]),
   bossNote: "連れて帰る仲間の候補に加わる。同行できるのは次の冒険から",
   /** @param {string} name */
   bossAccept: (name) => `${name}を、連れて帰る仲間の候補に加えた。`,
