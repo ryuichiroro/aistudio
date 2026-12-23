@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: ACHUI2 → DESIGN2C → HERO3B → HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。続きは HERO3B と HERO3C も含めてブランチ `design` で進める）
+**実行順: DESIGN2C → HERO3B → HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。ACHUI2 からは公開前。続きは HERO3B と HERO3C も含めてブランチ `design` で進める）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
@@ -214,3 +214,4 @@
 - [x] ACHUI1 実績画面を「左に効果、右に一覧」に作り直す — 2026-12-23
 - [x] PUB1 新しいデザインの公開 — 2026-12-23
 - [x] HERO3A 主人公の絵のリメイク（原本の保存と、銀髪の剣士） — 2026-12-23
+- [x] ACHUI2 未達成のごほうびをすべて隠し、「神」の印を画面になじませる — 2026-12-23

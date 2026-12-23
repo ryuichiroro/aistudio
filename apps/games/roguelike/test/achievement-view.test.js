@@ -50,22 +50,19 @@ test("0 件と全部達成のときは、空の見出しを出さない。効果
   assert.ok(textOf(screen(["firstRecruit"]).root).includes("見習いテイマー"), "称号だけのとき");
 });
 
-test("まだのもののごほうびは、行にも開いた全文にも出ない。openReward の実績だけ出る", () => {
+test("まだのもののごほうびは、行にも開いた全文にも出ない", () => {
   const all = new Map(achievementGroups(ALL)[0].rows.map((r) => [r.id, r]));
-  for (const row of achievementGroups([])[0].rows) {
+  const locked = achievementGroups([])[0].rows;
+  assert.deepEqual(locked.map((r) => r.id), ALL);
+  assert.equal(ALL.length, 21);
+  for (const row of locked) {
     const a = ACHIEVEMENTS.find((x) => x.id === row.id), got = all.get(row.id);
     assert.ok(a && got?.gifts?.length && got.full.reward, row.id);
     const item = screen([]).find((el) => el.dataset.achievement === "locked" && el.all().some((e) => e.dataset.row === row.id))[0];
-    if (a.openReward) {
-      assert.deepEqual([row.gifts, row.full.reward], [got.gifts, got.full.reward]);
-      assert.ok(textOf(item).includes(got.gifts[0].text));
-      continue;
-    }
     assert.deepEqual([row.gifts, row.full], [null, { condition: T.condition(a.condition) }], row.id);
     assert.ok(textOf(item).includes(T.hidden));
     for (const secret of [...got.gifts.map((g) => g.text), got.full.reward, a.note]) assert.ok(!textOf(item).includes(secret), `${row.id}: ${secret}`);
   }
-  assert.deepEqual(ACHIEVEMENTS.filter((a) => a.openReward).map((a) => a.id), ["partyLeader"]);
 });
 
 test("達成済みの行を開くと、説明・条件・ごほうびの全文（ダンジョンの説明も）が読める。もう一度押すと閉じる", () => {

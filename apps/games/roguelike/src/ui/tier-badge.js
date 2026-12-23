@@ -8,8 +8,12 @@ export function tierBadge(tier) {
   badge.dataset.tier = tier;
   badge.textContent = ACHIEVEMENT_TEXT.tiers[tier];
   Object.assign(badge.style, {
-    display: "inline-block", boxSizing: "border-box", marginLeft: B.gap, padding: B.padding, verticalAlign: "middle",
-    color: B.color, background: B.background, borderRadius: B.radius, fontSize: B.fontSize, fontWeight: "bold", lineHeight: B.lineHeight, whiteSpace: "nowrap",
+    padding: B.padding, color: B.color, background: B.background, border: B.border, borderRadius: B.radius,
+    fontSize: B.fontSize, fontWeight: "bold", lineHeight: B.lineHeight, whiteSpace: "nowrap",
   });
-  return [badge];
+  // 名前の行と同じ高さの入れ物の中央に置く。名前の文字の大きさが違っても中心がそろい、行の高さは変わらない
+  const holder = document.createElement("span");
+  Object.assign(holder.style, { display: "inline-flex", alignItems: "center", height: "1lh", marginLeft: B.gap, verticalAlign: "top" });
+  holder.append(badge);
+  return [holder];
 }

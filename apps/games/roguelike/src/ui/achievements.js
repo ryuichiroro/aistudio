@@ -75,8 +75,8 @@ export function passiveRows(done, off = []) {
 const tierOf = ({ tier }) => (tier ? { tier } : {});
 
 /**
- * 1 件の表示内容。まだのものに解放内容は入れない（先に明かさない。openReward の実績だけは入れる）。
- * @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: true, note: string, unlocks: string | null } | { id: string, name: string, tier?: Achievement["tier"], done: false, condition: string, unlocks?: string | null }} AchievementRow
+ * 1 件の表示内容。まだのものに解放内容は入れない（先に明かさない）。
+ * @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: true, note: string, unlocks: string | null } | { id: string, name: string, tier?: Achievement["tier"], done: false, condition: string }} AchievementRow
  */
 
 /**
@@ -88,7 +88,7 @@ const tierOf = ({ tier }) => (tier ? { tier } : {});
 export function achievementRows(done, list = ACHIEVEMENTS) {
   return list.map((a) => done.includes(a.id)
     ? { id: a.id, name: a.name, ...tierOf(a), done: true, note: a.note, unlocks: labeled(a) }
-    : { id: a.id, name: a.name, ...tierOf(a), done: false, condition: a.condition, ...(a.openReward ? { unlocks: labeled(a) } : {}) });
+    : { id: a.id, name: a.name, ...tierOf(a), done: false, condition: a.condition });
 }
 
 /** 一覧の 1 件。gifts はごほうびの名前（明かさないなら null）、full は開いたときの全文（上から） @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: boolean, brief: string, gifts: Gift[] | null, full: { note?: string, condition: string, reward?: string } }} ListRow */
@@ -101,8 +101,8 @@ export function achievementRows(done, list = ACHIEVEMENTS) {
 export function achievementGroups(done) {
   const rows = achievementRows(done).map((row, i) => {
     const a = ACHIEVEMENTS[i];
-    return { id: a.id, name: a.name, ...tierOf(a), done: row.done, brief: a.brief, gifts: row.done || a.openReward ? giftsOf(a) : null,
-      full: { ...(row.done ? { note: row.note } : {}), condition: T.condition(a.condition), ...(row.unlocks ? { reward: row.unlocks } : {}) } };
+    return { id: a.id, name: a.name, ...tierOf(a), done: row.done, brief: a.brief, gifts: row.done ? giftsOf(a) : null,
+      full: { ...(row.done ? { note: row.note } : {}), condition: T.condition(a.condition), ...(row.done && row.unlocks ? { reward: row.unlocks } : {}) } };
   });
   const left = rows.filter((r) => !r.done), got = rows.filter((r) => r.done);
   return [{ done: false, title: T.left(left.length), rows: left }, { done: true, title: T.doneTitle, rows: got }].filter((g) => g.rows.length > 0);

@@ -24,7 +24,6 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {Readonly<{ name: string, brief: string }>} [passive] ON / OFF できる効果の名前と短い説明（GD 239 章）。数字は上の項目（allyRate など）から作る
  * @property {string} [featureName] 解放する機能の短い名前（feature のとき）
  * @property {string} [allyTitle] 仲間に付く称号
- * @property {true} [openReward] まだのときも実績画面に解放内容を出す（ほかに解放の条件を知る所がない機能）
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る。称号があれば、そのあとに足す）
  * @property {string} log 達成したときのログ
  */
@@ -128,7 +127,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: RETURNED_ALLY_TEXT.allyMaxLog(RAISED_START),
   }),
   Object.freeze({
-    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, brief: `仲間${PARTY_CLEAR_SIZE}人が全員生存でクリア`, when: "partyClear", feature: true, featureName: "仲間の順番変更", openReward: true,
+    id: ALLY_ORDER_ID, name: ALLY_ORDER_NAME, note: "3人の仲間を、誰一人欠けさせずに連れ帰った証。", condition: `仲間${PARTY_CLEAR_SIZE}人全員が生存した状態でダンジョンをクリアする`, brief: `仲間${PARTY_CLEAR_SIZE}人が全員生存でクリア`, when: "partyClear", feature: true, featureName: "仲間の順番変更",
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({
@@ -223,8 +222,11 @@ export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slid
 /** 一覧の行に出すごほうびの、種類ごとの文字の色（GD 239 章） */
 export const GIFT_COLORS = Object.freeze({ title: COLOR.cold, passive: COLOR.success, dungeon: COLOR.rare, feature: COLOR.accent, monster: COLOR.hot });
 
-/** 段階の印（ui/tier-badge.js）: 金色の地に濃い文字。大きさは隣の名前に合わせる */
-export const TIER_BADGE = Object.freeze({ color: COLOR.background, background: COLOR.accent, fontSize: "0.85em", padding: "0 4px", gap: "4px", radius: "4px", lineHeight: "1.4" });
+/** 段階の印（ui/tier-badge.js）: 薄い金の地と細い金の枠に、名前より小さい金色の文字。gap は名前との間 */
+export const TIER_BADGE = Object.freeze({
+  color: COLOR.accent, background: `color-mix(in srgb, ${COLOR.accent} 13%, transparent)`, border: `1px solid color-mix(in srgb, ${COLOR.accent} 50%, transparent)`,
+  fontSize: "12px", padding: "0 4px", gap: "8px", radius: "3px", lineHeight: "16px",
+});
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
 export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });
