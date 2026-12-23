@@ -1,12 +1,13 @@
 import { SAVE_KEYS } from "./save-keys.js";
 import { SWORDSMAN, SWORDSMAN_SHIFT, swordsmanFrame } from "./sprites/hero-swordsman.js";
+import { TAMER, TAMER_GRIP, TAMER_SHIFT, tamerFrame } from "./sprites/hero-tamer.js";
 import { TRAVELER, TRAVELER_SHIFT, travelerFrame } from "./sprites/hero-traveler.js";
 
 /**
  * 絵のある主人公の一覧。1 人足すときは、絵のファイルを作ってここに 1 件書く。選べるようにするのは HERO_CHOICES。
  * sprite は正面絵、shift は枠の中央へ寄せる量（右へのドット数）、frame は 1 コマの絵を作る関数。
  * foldRow は、正面の待機で体が 1 ドット沈むときに隠れる行（足元との境目）。
- * weapon は正面絵で武器を持つ位置と、武器を持つときに消す手持ち品（firstRow 行目から、cutFrom の列より右）。
+ * weapon は正面絵で武器を持つ位置と、武器を持つときに消す手持ち品（firstRow 行目から、cutFrom の列より右）。grip は武器の下に重ねる握った手（なければ元絵の手のまま）。
  */
 export const HERO_ARTS = /** @type {const} */ ([
   {
@@ -16,6 +17,10 @@ export const HERO_ARTS = /** @type {const} */ ([
   {
     id: "B", name: "若葉の旅人", detail: "高く結んだ髪と葉のリボン", sprite: TRAVELER, shift: TRAVELER_SHIFT, foldRow: 25, frame: travelerFrame,
     weapon: { hand: { x: 22, y: 22, pose: "down" }, firstRow: 0, cutFrom: [] },
+  },
+  {
+    id: "C", name: "緋色の魔物使い", detail: "梟の頭巾と羽の重なる緋色の外套", sprite: TAMER, shift: TAMER_SHIFT, foldRow: 25, frame: tamerFrame,
+    weapon: { hand: { x: 22, y: 22, pose: "down" }, firstRow: 0, cutFrom: [], grip: TAMER_GRIP },
   },
 ]);
 /** @typedef {typeof HERO_ARTS[number]["id"]} HeroId 絵のある主人公 */

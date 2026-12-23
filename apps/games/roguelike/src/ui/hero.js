@@ -87,7 +87,9 @@ export function heroPortrait(equipment, look = HERO_LOOK.default) {
     const cut = /** @type {readonly number[]} */ (cutFrom)[y - firstRow];
     return cut === undefined ? row : row.slice(0, cut).padEnd(row.length, ".");
   });
-  return composeLayers([{ rows, palette: choice.sprite.palette }, gearLayer(weapon, hand)]);
+  const { palette } = choice.sprite;
+  const grip = "grip" in choice.weapon ? [{ ...choice.weapon.grip, palette }] : [];
+  return composeLayers([{ rows, palette }, ...grip, gearLayer(weapon, hand)]);
 }
 
 /** 武器の色記号を主人公と衝突しない範囲へ移し、表示する絵の基準ドット幅で重ねる。

@@ -15,7 +15,8 @@ const bare = { weapon: null, armor: null, accessory: null };
 const FRAMES = /** @type {const} */ ([["idle", 0], ["idle", 1], ["walk", 0], ["walk", 1], ["attack", 0]]);
 const sha = (/** @type {string} */ text) => createHash("sha256").update(text).digest("hex");
 /** 描き直した主人公と、その原本。描き直したら足す */
-const REMADE = /** @type {const} */ ([["A", SWORDSMAN], ["B", TRAVELER]]);
+const REMADE = /** @type {const} */ ([["A", SWORDSMAN], ["B", TRAVELER], ["C", TAMER]]);
+const WEAPONS = ITEMS.filter((it) => it.slot === "weapon").map((it) => it.id);
 
 test("原本 3 人の絵は、受け取ったときから 1 文字も変わっていない", () => {
   const hash = (/** @type {{ palette: object, rows: readonly string[] }} */ { palette, rows }) => sha(JSON.stringify({ palette, rows }));
@@ -39,7 +40,7 @@ test("描き直した主人公は、どのコマでも髪や服が枠の端に�
   for (const [id, original] of REMADE) for (const dir of DIRECTIONS) for (const [pose, index] of FRAMES) {
     const { rows } = heroImage(bare, dir, pose, index, id);
     const where = `${id} ${dir} ${pose}${index}`;
-    // 正面の待機だけは原本のまま（旅人は原本のリボンが 0 行目にある）
+    // 正面の待機だけは原本のまま（旅人のリボンと魔物使いの耳は、原本でも 0 行目にある）
     const asOriginal = dir === "s" && pose === "idle" && index === 0 && /[^.]/.test(original.rows[0]);
     if (!asOriginal) assert.match(rows[0], /^\.+$/, where + " の上");
     assert.match(rows[31], /^\.+$/, where + " の下");
@@ -56,18 +57,35 @@ test("描き直した主人公は、手の位置が手の色の上にあり、�
   }
 });
 
-test("旅人を描き直しても、剣士は全武器・全方向・全コマが変更前と同じ", () => {
-  const hash = createHash("sha256");
-  for (const weapon of [null, ...ITEMS.filter((it) => it.slot === "weapon").map((it) => it.id)]) {
-    const worn = { ...bare, weapon };
-    hash.update(JSON.stringify(heroPortrait(worn, "A")));
-    for (const dir of /** @type {const} */ (["n", "ne", "e", "se", "s", "sw", "w", "nw"])) for (const [pose, index] of FRAMES) {
-      const { rows, palette, anchors } = heroImage(worn, dir, pose, index, "A");
-      hash.update(JSON.stringify([rows, palette, anchors]));
+test("魔物使いを足しても、剣士と旅人は全武器・全方向・全コマが変更前と同じ", () => {
+  // 武器の絵や種類を変えたときもここが変わる。主人公の体が変わっていないと確かめてから書き直す
+  for (const [id, expected] of /** @type {const} */ ([
+    ["A", "74771952ff4e354ef2288addf408e8c9a7f643162d609629706d21dee79b57c7"],
+    ["B", "c5cac8fd4024ccba4de1c3fd24f07cb208a6ee3997eacd7e3ebd5a2e9d56d4a1"],
+  ])) {
+    const hash = createHash("sha256");
+    for (const weapon of [null, ...WEAPONS]) {
+      const worn = { ...bare, weapon };
+      hash.update(JSON.stringify(heroPortrait(worn, id)));
+      for (const dir of /** @type {const} */ (["n", "ne", "e", "se", "s", "sw", "w", "nw"])) for (const [pose, index] of FRAMES) {
+        const { rows, palette, anchors } = heroImage(worn, dir, pose, index, id);
+        hash.update(JSON.stringify([rows, palette, anchors]));
+      }
+    }
+    assert.equal(hash.digest("hex"), expected, id);
+  }
+});
+
+test("魔物使いは、後ろ向きに頭巾の目を描かず、武器を持っても手の肌が武器のまわりに見える", () => {
+  for (const dir of DIRECTIONS) for (const [pose, index] of FRAMES) {
+    const where = `${dir} ${pose}${index}`;
+    if (dir.includes("n")) assert.doesNotMatch(heroImage(bare, dir, pose, index, "C").rows.join(""), /e/, where);
+    for (const weapon of WEAPONS) {
+      const { rows, anchors: { hand } } = heroImage({ ...bare, weapon }, dir, pose, index, "C");
+      const around = rows.slice(hand.y - 3, hand.y + 4).map((row) => row.slice(hand.x - 4, hand.x + 5)).join("");
+      assert.ok((around.match(/[ft]/g) ?? []).length >= 2, `${where} ${weapon}`);
     }
   }
-  // 武器の絵や種類を変えたときもここが変わる。剣士の体が変わっていないと確かめてから書き直す
-  assert.equal(hash.digest("hex"), "74771952ff4e354ef2288addf408e8c9a7f643162d609629706d21dee79b57c7");
 });
 
 test("遊ぶ人が選べるのは A と B だけで、src は保管庫を読み込まない", () => {

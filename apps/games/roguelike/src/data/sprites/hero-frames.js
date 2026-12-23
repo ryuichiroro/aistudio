@@ -11,7 +11,8 @@
 /**
  * 1 つの向きの部品。layers は奥から手前の順。grounded は体が沈んでも動かない部品（足など）。
  * sink はコマごとに体を下げる量、lean は攻撃のときに体を右へ出す量。hands は動かす前の手の位置。
- * @typedef {{ layers: readonly (PartSet & { grounded?: boolean })[], sink: Partial<Record<FrameKey, number>>, lean?: number, hands: { rest: Hand, attack0: Hand } }} ViewParts
+ * grip は武器を持つときだけ、いちばん手前（武器のすぐ下）に重ねる手。
+ * @typedef {{ layers: readonly (PartSet & { grounded?: boolean })[], sink: Partial<Record<FrameKey, number>>, lean?: number, hands: { rest: Hand, attack0: Hand }, grip?: PartSet }} ViewParts
  */
 
 export const HERO_SIZE = 32;
@@ -28,13 +29,13 @@ export const cutPart = (rows, { x, y, right, bottom }, shift = 0) => part(x + sh
  * @param {import("@kit/pixel").Palette} palette @param {Readonly<Record<View, ViewParts>>} views @returns {HeroFrames}
  */
 export function heroFrames(palette, views) {
-  return (view, pose, index) => {
+  return (view, pose, index, armed) => {
     const key = /** @type {FrameKey} */ (pose + index);
-    const { layers, sink, lean = 0, hands } = views[view];
+    const { layers, sink, lean = 0, hands, grip } = views[view];
     const dx = pose === "attack" ? lean : 0;
     const dy = sink[key] ?? 0;
     const grid = Array.from({ length: HERO_SIZE }, () => Array(HERO_SIZE).fill("."));
-    for (const layer of layers) {
+    for (const layer of armed && grip ? [...layers, { ...grip, grounded: false }] : layers) {
       const { x, y, rows } = layer[key] ?? layer.rest;
       rows.forEach((row, ry) => [...row].forEach((dot, rx) => {
         if (dot === ".") return;
