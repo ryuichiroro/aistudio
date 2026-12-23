@@ -14,6 +14,12 @@ import { createGlow } from "./glow.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
 
+/** スキルのボタンに出す名前。語の切れ目のない長い名前（甲羅がため）は、真ん中で折り返せるようにする @param {string} name @returns {string} */
+export function skillLabel(name) {
+  const text = phrases(name), half = Math.floor(name.length / 2);
+  return text === name && name.length >= SKILL_NAME.chars ? phrases(name.slice(0, half)) + "\u200b" + name.slice(half) : text;
+}
+
 /** 今、敵に当たる印（ボタンの右上の ◎）。親は position: relative にする @returns {HTMLElement} */
 export function createHitMark() {
   const hit = document.createElement("span");
@@ -43,14 +49,14 @@ export function createSkillBar(onInput, tooltip) {
     const button = createButton("", () => onInput({ type: "skill", slot }), { layout: "tool" });
     button.dataset.skill = String(slot);
     const keyLabel = document.createElement("span");
-    Object.assign(keyLabel.style, { fontSize: "max(0.62em, var(--read-min, 0px))", lineHeight: "1", whiteSpace: "nowrap", color: BUTTON.note });
+    Object.assign(keyLabel.style, { fontSize: "max(0.62em, var(--read-min, 0px), var(--small-text, 0px))", lineHeight: "1", whiteSpace: "nowrap", color: BUTTON.note });
     const name = document.createElement("span");
     Object.assign(name.style, { fontSize: `${SKILL_NAME.em}em`, lineHeight: "1.15", textAlign: "center", maxWidth: "100%" });
     const hit = createHitMark();
     button.append(keyLabel, name, hit);
     Object.assign(button.style, {
       position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0",
-      height: `${TOUCH.toolbarHeight}px`, padding: "0 var(--skill-pad, 1px)", lineHeight: "1.1", userSelect: "none",
+      height: `var(--skill-height, ${TOUCH.toolbarHeight}px)`, padding: "0 var(--skill-pad, 1px)", lineHeight: "1.1", userSelect: "none",
     });
     tips.push({ tip: TEXT.skillEmptyTip });
     tooltip.attach(button, () => plainText(phrases(tips[slot].tip), keysShown(element)), { keepWords: true });
@@ -73,8 +79,10 @@ export function createSkillBar(onInput, tooltip) {
         const skill = s && skillById(s.id);
         const ready = s !== undefined && s.cd === 0;
         setDisabled(button, !ready);
-        setPhrases(name, skill ? skill.name : "");
-        name.style.fontSize = skill?.name.length === SKILL_NAME.chars ? `max(var(--read-min, 0px), min(${SKILL_NAME.em}em, var(--skill-char, ${SKILL_NAME.em}em)))` : `${SKILL_NAME.em}em`;
+        setPhrases(name, "").textContent = skill ? skillLabel(skill.name) : "";
+        name.style.wordBreak = "var(--skill-break, keep-all)"; // 4 文字が入らない横向きのスマホだけ、語の途中でも折る
+        const size = skill?.name.length === SKILL_NAME.chars ? `max(var(--read-min, 0px), min(${SKILL_NAME.em}em, var(--skill-char, ${SKILL_NAME.em}em)))` : `${SKILL_NAME.em}em`;
+        name.style.fontSize = `max(var(--small-text, 0px), ${size})`;
         setKeyText(keyLabel, !s ? "" : s.cd > 0 ? `{${SKILL_KEY_LABELS[slot]} }${TEXT.skillCooldown(s.cd)}` : `{${SKILL_KEY_LABELS[slot]}}`);
         keyLabel.style.color = s && s.cd > 0 ? THEME.danger : BUTTON.note;
         const sign = signs[slot] ?? null;

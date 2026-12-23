@@ -1,7 +1,10 @@
 // 画面の並べ方（GD 37.3）: 横長なら盤面の右に、縦長なら盤面の下に情報パネル。表示領域いっぱいに広げ、ページはスクロールさせない。
 // 盤面とパネルの大きさは表示領域の大きさだけから px で決める（中身の量では変わらない）。
 import { FOCUS_ROOM } from "../data/design.js";
-import { BOARD_VIEW, THEME, LAYOUT, SKILL_NAME, TOUCH } from "../data/view.js";
+import { OBJECTIVE_VIEW } from "../data/first-steps.js";
+import { TOOLBAR } from "../data/keys.js";
+import { MAP_VIEW } from "../data/map-view.js";
+import { BOARD_VIEW, THEME, LAYOUT, PHONE, SKILL_NAME, TOUCH } from "../data/view.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { SPRITE_SIZE } from "../data/sprites/index.js";
 import { PANEL } from "../data/panel.js";
@@ -18,8 +21,8 @@ import { uiScale } from "./ui-scale.js";
  */
 /** @typedef {{ width: number, height: number }} Size */
 /**
- * 並べ方。tabs は持ち物・仲間・ログをタブで切り替えるか。大きさは CSS px
- * @typedef {{ wide: boolean, tabs: boolean, statusHeight: number, board: Size, side: Size }} LayoutPlan
+ * 並べ方。tabs は持ち物・仲間・ログをタブで切り替えるか（スマホ）。skillHeight はスキルのボタンの高さ、panel は情報パネルの中のタブと中身の高さ。大きさは CSS px
+ * @typedef {{ wide: boolean, tabs: boolean, statusHeight: number, skillHeight: number, panel: number, board: Size, side: Size }} LayoutPlan
  */
 
 /**
@@ -37,12 +40,14 @@ export function layoutPlan(width, height) {
   const boardWidth = wide ? Math.max(1, w - gap - sideWidth) : w;
   const statusHeight = PANEL.heroLine + PANEL.statusLine;
   if (wide) {
-    return { wide, tabs: height < PANEL.tabsBelow, statusHeight, board: { width: boardWidth, height: Math.max(1, h - statusHeight) }, side: { width: sideWidth, height: h } };
+    const tabs = height < PANEL.tabsBelow, skillHeight = tabs ? PHONE.skillHeight : TOUCH.toolbarHeight;
+    return { wide, tabs, statusHeight, skillHeight, panel: h - TOUCH.toolbarHeight - skillHeight - gap * 2, board: { width: boardWidth, height: Math.max(1, h - statusHeight) }, side: { width: sideWidth, height: h } };
   }
   const buttons = (TOUCH.toolbarHeight + gap) * 2;
   const rest = Math.max(2, h - statusHeight - gap - buttons);
   const panel = Math.min(Math.floor(rest / 2), Math.max(PANEL.panelMin, Math.min(PANEL.panelMax, rest - boardWidth)));
-  return { wide, tabs: true, statusHeight, board: { width: boardWidth, height: rest - panel }, side: { width: w, height: buttons + panel } };
+  // スキルの列を高くした分は情報欄から取り、盤面は変えない（GD 246 章）
+  return { wide, tabs: true, statusHeight, skillHeight: PHONE.skillHeight, panel: panel - (PHONE.skillHeight - TOUCH.toolbarHeight), board: { width: boardWidth, height: rest - panel }, side: { width: w, height: buttons + panel } };
 }
 
 /**
@@ -86,6 +91,17 @@ export function initLayout(p) {
   for (const part of [p.main, p.status, p.side]) part.style.setProperty("overflow-clip-margin", FOCUS_ROOM); // 端のボタンの選択枠と、指で押せる範囲を切らない
 }
 
+/** 8 方向パッドのボタンの大きさ。情報欄に 3 段が入る大きさまで縮める @param {LayoutPlan} plan @returns {number} */
+export const padButton = (plan) => Math.max(PHONE.padButton, Math.min(TOUCH.buttonSize, Math.floor((plan.panel - TOUCH.gap * 2) / 3)));
+
+/** CSS の変数を付ける・外す @param {HTMLElement} el @param {boolean} on @param {Record<string, string>} vars */
+function setVars(el, on, vars) {
+  for (const [name, value] of Object.entries(vars)) {
+    if (on) el.style.setProperty(name, value);
+    else el.style.removeProperty(name);
+  }
+}
+
 /**
  * 並べ方を style に反映する。
  * @param {LayoutParts} p
@@ -95,12 +111,16 @@ export function applyLayout(p, plan) {
   p.root.dataset.layout = plan.wide ? "wide" : "tall";
   p.root.style.flexDirection = plan.wide ? "row" : "column";
   p.main.style.width = `${plan.board.width}px`;
-  // スキルのボタンの文字（GD 238 章）: 広い画面では画面上の 12px を下回らせず、5 文字の名前が 1 行に入る大きさにする。スマホは今のまま
+  // スキルのボタンの文字（GD 238 章）: 広い画面では画面上の 12px を下回らせず、5 文字の名前が 1 行に入る大きさにする
   const button = (plan.side.width - TOUCH.gap * (HERO_SKILLS.max - 1)) / HERO_SKILLS.max;
-  for (const [name, value] of Object.entries({ "--read-min": "calc(12 * var(--px, 1px))", "--skill-char": `${(button - SKILL_NAME.frame) / SKILL_NAME.chars}px`, "--skill-pad": "0px" })) {
-    if (plan.tabs) p.side.style.removeProperty(name);
-    else p.side.style.setProperty(name, value);
-  }
+  setVars(p.side, !plan.tabs, { "--read-min": "calc(12 * var(--px, 1px))", "--skill-char": `${(button - SKILL_NAME.frame) / SKILL_NAME.chars}px` });
+  p.side.style.setProperty("--skill-pad", "0px");
+  // スマホ（GD 246 章）: 小さいボタンの文字も 12px 以上。盤面の上の札は、大きくした地図に重ねない
+  const tool = (plan.side.width - TOUCH.gap * (TOOLBAR.length - 1)) / TOOLBAR.length - PHONE.edge;
+  setVars(p.side, plan.tabs, { "--small-text": `calc(${PHONE.text} * var(--px, 1px))`, "--skill-height": `${plan.skillHeight}px`, "--pad-button": `${padButton(plan)}px` });
+  setVars(p.side, plan.tabs && button - PHONE.edge < PHONE.text * (SKILL_NAME.chars - 1), { "--skill-break": "break-all" });
+  setVars(p.side, plan.tabs && tool < PHONE.toolMin, { "--tool-basis": "auto" });
+  setVars(p.board, plan.tabs, { "--mini-top": `${MAP_VIEW.phoneTop}px`, "--objective-width": OBJECTIVE_VIEW.phoneWidth, "--effects-width": OBJECTIVE_VIEW.phoneEffects });
   p.status.style.height = `${plan.statusHeight}px`;
   Object.assign(p.board.style, { width: `${plan.board.width}px`, height: `${plan.board.height}px` });
   Object.assign(p.side.style, { width: `${plan.side.width}px`, height: `${plan.side.height}px` });

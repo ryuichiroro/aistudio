@@ -20,8 +20,8 @@ export const logLines = (room, items, allies) => Math.max(LOG_LINES, Math.floor(
 
 /**
  * @param {{ items: HTMLElement, allies: HTMLElement, pad: HTMLElement }} parts items は持ち物欄、allies は仲間のカード、pad は 8 方向パッド
- * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void, fit: (state: GameState) => void }}
- *   fit は、持ち物と仲間の欄を描いたあとに呼び、余った高さをログに回す。latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）
+ * @returns {{ element: HTMLElement, latest: HTMLElement, setTabs: (on: boolean) => void, update: (state: GameState, selected: { items: boolean, allies: boolean, pad?: boolean }, voices?: readonly import("../input/hunger.js").Voice[]) => void, fit: (state: GameState) => void }}
+ *   fit は、持ち物と仲間の欄を描いたあとに呼び、余った高さをログに回す。latest は盤面に重ねる最新のログ。setTabs はタブで切り替えるか。selected は I・P で選んでいるか（選んだときにそのタブへ移る）。pad は 8 方向パッドを出すか
  */
 export function createPanel(parts) {
   const element = document.createElement("div");
@@ -79,6 +79,13 @@ export function createPanel(parts) {
     logView.toEnd();
   };
   arrange();
+  /** パッドを出すと欄が狭くなるので、タブの幅を文字の長さで分け、入らなければ 2 段にする（GD 246 章） @param {boolean} on */
+  const showPad = (on) => {
+    parts.pad.style.display = on ? "flex" : "none";
+    const tight = on && tabs;
+    Object.assign(tabRow.style, { flexWrap: tight ? "wrap" : "nowrap", rowGap: tight ? "8px" : "4px" });
+    for (const { b } of buttons) Object.assign(b.style, { flex: tight ? "1 1 auto" : "1 1 0", minWidth: tight ? "44px" : "", fontSize: tight ? "var(--small-text, 0.9em)" : "0.9em" });
+  };
 
   return {
     element,
@@ -92,6 +99,7 @@ export function createPanel(parts) {
       const opened = selected.items && !was.items ? "items" : selected.allies && !was.allies ? "allies" : null;
       was = { ...selected };
       if (opened) { active = opened; arrange(); }
+      showPad(selected.pad === true);
       setKeyText(buttons[0].b, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       setKeyText(buttons[1].b, `${TEXT.alliesTitle(state.allies.length, RECRUIT.maxAllies)}${state.allies.some((a) => a.warned) ? ALLY_DANGER_TEXT.mark : ""}`);
       buttons[2].b.textContent = PANEL_TEXT.logTitle;

@@ -99,7 +99,7 @@ export function createEffectChip(e) {
  */
 export function createEffectBar() {
   const element = document.createElement("div");
-  Object.assign(element.style, { position: "absolute", left: "4px", top: belowBossBar(OBJECTIVE_VIEW.effectsTop), maxWidth: "60%", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
+  Object.assign(element.style, { position: "absolute", left: "4px", top: belowBossBar(OBJECTIVE_VIEW.effectsTop), maxWidth: "var(--effects-width, 60%)", display: "flex", flexWrap: "wrap", gap: "3px", pointerEvents: "none" });
   element.dataset.bar = "effects";
   /** @type {{ el: HTMLElement, tip: string }[]} */
   let chips = [];

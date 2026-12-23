@@ -72,7 +72,7 @@ export function createRenderer(root, handlers) {
   const main = document.createElement("div");
   const status = createStatusBar(() => handlers.onUi({ type: "openSheet", target: "player" }), handlers.playTime);
   const openAlly = (/** @type {number} */ id) => handlers.onUi({ type: "openSheet", target: id });
-  const board = createBoard(() => { redrawBoard(); foot.place(); stairs.place(); });
+  const board = createBoard(() => { redrawBoard(); for (const d of [foot, stairs, offer, nushi, hunger]) d.place(); notes.place(); });
   const mind = createMindView(board.element); // 空腹の演出（GD 236 章）
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
@@ -90,7 +90,7 @@ export function createRenderer(root, handlers) {
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
   board.element.append(boss.element, effects.element);
   const growth = createAllyGrowth(root, board.element); // レベルアップの札（GD 81・240 章）
-  const notes = createNotes(board.element, panel.latest); // 目的・ヒント・動けない理由（GD 214 章）
+  const notes = createNotes(board, panel.latest); // 目的・ヒント・動けない理由（GD 214 章）
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onSelect: handlers.onSelect,
@@ -107,11 +107,12 @@ export function createRenderer(root, handlers) {
   });
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
-  const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
-  const overlay = createOverlay(handlers.onUi, tooltip);
-  const nushi = createNushiDialog(handlers.onCloseNushi);
-  const hunger = createHungerGuideDialog(handlers.onCloseHunger);
   const space = () => (last ? windowSpace(root, board, last) : null);
+  const phoneSpace = () => (tabs ? space() : null); // PC の申し出・ぬし・空腹の窓は、真ん中の上寄りのまま（GD 246 章）
+  const offer = createOfferDialog({ onAnswer: handlers.onAnswer }, phoneSpace);
+  const overlay = createOverlay(handlers.onUi, tooltip);
+  const nushi = createNushiDialog(handlers.onCloseNushi, phoneSpace);
+  const hunger = createHungerGuideDialog(handlers.onCloseHunger, phoneSpace);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay, space });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi }, tooltip);
@@ -223,7 +224,7 @@ export function createRenderer(root, handlers) {
   requestAnimationFrame(tick);
   /** @param {GameState} state @param {ViewState} view */
   const updateLists = (state, view) => {
-    panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen }, view.mind?.voices);
+    panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen, pad: view.showPad }, view.mind?.voices);
     inventory.update(state, view.inventoryOpen, !tabs);
     allies.update(state, view, tabs);
     panel.fit(state);
@@ -268,7 +269,6 @@ export function createRenderer(root, handlers) {
       if (!menu.isOpen()) board.setPreview(view.skillAim !== null && state.status === "playing" ? skillReach(state, view.skillAim) : null); // 使う前に、当たる敵と当たらない敵を見せる（GD 223 章）
       redrawBoard();
       updateLists(state, view);
-      pad.element.style.display = view.showPad ? "flex" : "none";
       pause.update(view);
       titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
       const closeKind = view.started && view.pause === null ? "close" : "back"; // タイトルと、ひと休みの上に重ねた窓は、1 つ前へ帰る

@@ -1,7 +1,7 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
 import { createButton, setLine } from "./button.js";
 import { WINDOW, WINDOW_TEXT, Z } from "../data/design.js";
-import { belowBossBar } from "../data/board-view.js";
+import { BOSS_BAR_INSET } from "../data/board-view.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
@@ -79,6 +79,16 @@ export function wideCellPx(room, map, ratio, zoomed) {
 }
 
 /**
+ * ミニマップの 1 マスの大きさ（CSS px）。広い画面は CSS px の整数。スマホは盤面の幅の 40% までで、端末の px の整数にする（GD 246 章）。
+ * @param {number} boardWidth 盤面の幅（CSS px） @param {number} columns 地図の横のマス数 @param {number} ratio CSS px あたりのデバイスピクセル @param {boolean} phone
+ * @returns {number}
+ */
+export function miniCellPx(boardWidth, columns, ratio, phone) {
+  const wide = Math.max(1, Math.min(MAP_VIEW.miniCellPx, Math.floor((boardWidth * MAP_VIEW.miniWidthRatio) / columns)));
+  return phone ? Math.max(Math.ceil(wide * ratio), Math.floor((boardWidth * ratio * MAP_VIEW.phoneWidthRatio) / columns)) / ratio : wide;
+}
+
+/**
  * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
  * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した
@@ -88,7 +98,7 @@ export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
   const mini = document.createElement("canvas");
   Object.assign(mini.style, {
-    position: "absolute", right: "4px", top: belowBossBar(4), cursor: "pointer", imageRendering: "pixelated", outline,
+    position: "absolute", right: "4px", top: `calc(var(--mini-top, 4px) + var(${BOSS_BAR_INSET}, 0px))`, cursor: "pointer", imageRendering: "pixelated", outline,
     background: MAP_VIEW.colors.background, opacity: String(MAP_VIEW.miniOpacity), borderRadius: `${THEME.radius}px`,
   });
   const fullBox = document.createElement("div");
@@ -205,7 +215,7 @@ export function createMapViews(board, handlers) {
       compact = narrow;
       const ratio = pixelRatio();
       const { width, height } = state.map;
-      const miniCss = Math.max(1, Math.min(MAP_VIEW.miniCellPx, Math.floor((board.clientWidth * MAP_VIEW.miniWidthRatio) / width)));
+      const miniCss = miniCellPx(board.clientWidth, width, ratio, narrow);
       drawMap(mini, state, Math.max(1, Math.round(miniCss * ratio)), false);
       mini.style.width = `${width * miniCss}px`;
       mini.style.height = `${height * miniCss}px`;

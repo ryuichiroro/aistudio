@@ -7,6 +7,7 @@ import { NUSHI_NOTICE as N, NUSHI_NOTICE_TEXT as T } from "../data/nushi-notice.
 import { THEME } from "../data/view.js";
 import { createButton } from "./button.js";
 import { monsterPortrait } from "./monster-portrait.js";
+import { createSpot } from "./menu-place.js";
 import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -67,9 +68,10 @@ export function createNushiSign(onClose) {
 /**
  * 対面の窓を作る。
  * @param {() => void} onClose
- * @returns {{ element: HTMLElement, update: (state: GameState, notice: NushiNotice | null, still: boolean) => void }} still は動かさない（動きを減らす設定）
+ * @param {() => import("./menu-place.js").WindowSpace | null} [space] スマホで、置いてよい範囲と隠さない所（GD 246 章）。null なら真ん中の上寄り
+ * @returns {{ element: HTMLElement, place: () => void, update: (state: GameState, notice: NushiNotice | null, still: boolean) => void }} still は動かさない（動きを減らす設定）
  */
-export function createNushiDialog(onClose) {
+export function createNushiDialog(onClose, space = () => null) {
   const win = createWindow("nushi", { fit: true, line: "alert", dim: true, zIndex: Z.window, onClose: () => {}, closeSound: "none" }); // 「閉じる」も、下の click で受ける
   const { element } = win;
   element.className += " win-high";
@@ -81,14 +83,17 @@ export function createNushiDialog(onClose) {
   Object.assign(body.style, { display: "flex", alignItems: "center", gap: "12px" });
   win.body.append(body);
   let shown = "";
+  const spot = createSpot(element, space);
+  const place = () => spot(shown || null);
   return {
     element,
+    place,
     update(state, notice, still) {
       const key = notice ? `${notice.kind}:${notice.ids}` : "";
       if (key === shown) return;
       shown = key;
       win.show(notice !== null);
-      if (!notice) return;
+      if (!notice) { place(); return; }
       const view = noticeView(state, notice);
       element.setAttribute("aria-label", [view.title, ...view.lines].join(" "));
       win.heading(view.title);
@@ -102,6 +107,7 @@ export function createNushiDialog(onClose) {
       }));
       const { monster: m } = view;
       body.replaceChildren(...(m ? [monsterPortrait(m, N.scale, { sparkle: m.shiny, glow: `drop-shadow(0 0 6px ${MIGHTY_AURA.color})` })] : []), text);
+      place();
       if (still) return;
       const glow = (/** @type {number} */ px) => `0 0 ${px}px ${N.border}, 0 0 0 100vmax ${WINDOW.dim}`; // 出るときだけ赤く光る
       element.animate([{ boxShadow: glow(0), opacity: 0 }, { boxShadow: glow(N.glow * 2), opacity: 1 }, { boxShadow: glow(0) }], { duration: N.openMs, easing: "ease-out" });

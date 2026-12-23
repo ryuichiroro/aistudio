@@ -52,7 +52,10 @@ export const GEAR_MARK = Object.freeze({
 /** タッチ操作: 歩けない所を押したとき、近くの歩けるマスを探す距離（マス）、画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ reach: 0.5, buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
 
-/** スキルのボタンの名前: em ふつうの大きさ、chars 1 行に収める文字数（長い名前は語の切れ目で 2 行）、frame ボタンの左右の縁の合計（px） */
+/** スマホの冒険中の配置（GD 246 章）: text 小さいボタンの文字の最小（画面上の px）、skillHeight スキルのボタンの高さ（増えた分は情報欄から取る）、padButton 低い画面でパッドのボタンを縮める下限、toolMin 下のボタンの内側の幅がこれ未満なら文字の長さで幅を分ける、edge ボタンの左右の線の合計（px） */
+export const PHONE = Object.freeze({ text: 12, skillHeight: 52, padButton: 44, toolMin: 62, edge: 2 });
+
+/** スキルのボタンの名前: em ふつうの大きさ、chars 1 行に収める文字数（長い名前は語の切れ目で 2 行。切れ目がなければ真ん中）、frame ボタンの左右の縁の合計（px） */
 export const SKILL_NAME = Object.freeze({ em: 0.68, chars: 5, frame: 6 });
 
 /** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
