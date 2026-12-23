@@ -14,7 +14,7 @@ import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { TEXT, THEME } from "../data/view.js";
-import { achievementList } from "./achievements.js";
+import { createAchievementView } from "./achievement-view.js";
 import { createAllyCompare } from "./ally-compare.js";
 import { createButton } from "./button.js";
 import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
@@ -86,9 +86,9 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
   element.addEventListener("click", (event) => event.stopPropagation());
   element.tabIndex = -1; // 余白を押しても、キー入力をこの画面で受け取る
-  /** 選んでいる間だけある、ダンジョン選びか称号の一覧の部品 @type {{ key: (e: KeyboardEvent) => void } | null} */
+  /** 移動キーで選ぶ部品（ダンジョン選び・称号の一覧・実績） @type {{ key: (e: KeyboardEvent) => void } | null} */
   let pick = null;
-  /** 窓が画面に出てから、ダンジョンか称号の一覧の行を選ぶ @type {(() => void) | null} */
+  /** 窓が画面に出てから、ダンジョンか称号の一覧の行を選ぶ・実績の見ていた位置へ戻す @type {(() => void) | null} */
   let settle = null;
   element.addEventListener("keydown", (event) => {
     pick?.key(event);
@@ -96,6 +96,8 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     if ((kind === "departure" || kind === "class") && event.target instanceof HTMLButtonElement &&
       (event.key === "Enter" || event.key === " ")) event.stopPropagation();
   });
+
+  const achievements = createAchievementView({ onToggle: onTogglePerk, onTitles: flow.openTitles, select });
 
   /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions @param {HTMLElement} [corner] 見出しの右に置くボタン */
   function show(title, body, actions, corner) {
@@ -112,7 +114,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     const alert = line(notice, THEME.danger);
     alert.setAttribute("role", "status");
     controls.append(...actions);
-    dialog.replaceChildren(top, ...body, ...(notice ? [alert] : []), controls);
+    dialog.replaceChildren(top, ...body, ...(notice ? [alert] : []), ...(actions.length ? [controls] : []));
     dialog.scrollTop = 0;
   }
 
@@ -143,11 +145,13 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       } else if (panel.kind === "credits") {
         show(CREDITS_TEXT.title, creditList(), [back]);
       } else if (panel.kind === "achievements") {
-        const top = before === "achievements" ? dialog.scrollTop : 0; // 切り替えたときは、見ていた位置と押したボタンのまま
-        const pressed = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.perk : undefined;
-        show(ACHIEVEMENT_TEXT.title, achievementList(achieved, perksOff, onTogglePerk, titles, flow.openTitles), [back], closeButton());
-        dialog.scrollTop = top;
-        if (pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-perk="${pressed}"]`))?.focus({ preventScroll: true });
+        if (before !== "achievements" && before !== "titles") achievements.reset(); // 称号の一覧から戻ったときは、見ていた所のまま
+        achievements.update({ done: achieved, off: perksOff, titles });
+        if (before !== "achievements") {
+          show(ACHIEVEMENT_TEXT.title, [achievements.element], [], closeButton());
+          settle = achievements.settle;
+        }
+        pick = achievements;
       } else if (panel.kind === "dungeon") {
         const picked = before === "dungeon" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.dungeon : undefined; // 描き直しても、選んでいたもののまま
         const choose = createDungeonPick(dungeons, flow.pickDungeon, select);

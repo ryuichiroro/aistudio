@@ -40,6 +40,7 @@
 - `src/input/level-pick.js`・`ui/level-choice.js` … レベルアップの窓（能力の変化・選択・能力ポイントを 1 枚で。GD 35.1・227 章）。選ぶものがないときの札は `ui/ally-growth.js`
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
+- `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も書く
 - `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る

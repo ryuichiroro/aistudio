@@ -12,7 +12,8 @@ import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT } from "../src/data/a
 import { DUNGEONS } from "../src/data/dungeons.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createRunSave } from "../src/input/run-save.js";
-import { achievementList, achievementRows, cheerRow, runAchievementCards, runAchievementSummary } from "../src/ui/achievements.js";
+import { achievementRows, cheerRow, runAchievementCards, runAchievementSummary } from "../src/ui/achievements.js";
+import { createAchievementView } from "../src/ui/achievement-view.js";
 import { El, installDom, removeDom } from "./fake-dom.js";
 import { fromAscii, settle } from "./helpers.js";
 
@@ -163,7 +164,12 @@ test("「神」の印はこの 1 件だけに、未達成・達成済み・バ�
   const rows = runAchievementSummary(ids) ?? [];
   assert.deepEqual(rows.filter((r) => r.tier).map((r) => r.name), ["孤高のパレード"]);
   const titles = { owned: [], worn: null, missing: 0 };
-  for (const cards of [achievementList([], [], () => {}, titles, () => {}), achievementList(ids, [], () => {}, titles, () => {}), runAchievementCards(rows, null, () => {})]) {
+  const list = (/** @type {string[]} */ done) => {
+    const view = createAchievementView({ onToggle() {}, onTitles() {}, select() {} });
+    view.update({ done, off: [], titles });
+    return [view.element];
+  };
+  for (const cards of [list([]), list(ids), runAchievementCards(rows, null, () => {})]) {
     const badges = cards.flatMap((c) => /** @type {El} */ (/** @type {unknown} */ (c)).all()).filter((e) => e.dataset.tier !== undefined);
     assert.deepEqual(badges.map((e) => e.textContent), [ACHIEVEMENT_TEXT.tiers.god]);
   }

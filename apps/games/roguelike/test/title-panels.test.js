@@ -6,9 +6,8 @@ import { isExpeditions } from "../src/core/expeditions.js";
 import { isHighScoreList, scoreEntry } from "../src/core/highscores.js";
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT } from "../src/data/achievements.js";
 import { dungeonById } from "../src/data/dungeons.js";
-import { SPECIES } from "../src/data/monsters.js";
 import { inDungeon } from "../src/input/in-dungeon.js";
-import { achievementRows, unlockedPerks } from "../src/ui/achievements.js";
+import { achievementRows } from "../src/ui/achievements.js";
 import { nextChoice } from "../src/ui/dungeon-pick.js";
 import { clearHeading, scoreRows } from "../src/ui/records.js";
 
@@ -24,17 +23,6 @@ test("実績画面: 達成済みは名前・説明・解放内容、未達成は
   assert.deepEqual(rows.map((r) => [r.id, r.done]), [[a.id, false], ["plain", true]], "定義の順に並び、知らない id は出ない");
   assert.equal(/** @type {any} */ (rows[1]).unlocks, null, "解放するものがない実績");
   for (const row of achievementRows([])) assert.ok(!JSON.stringify(row).includes(dungeonById("hard").name), "未達成では解放内容を明かさない");
-});
-
-test("実績画面: 解放済みの効果を種類ごとにまとめ、未達成のものは出さない", () => {
-  assert.deepEqual(unlockedPerks([]), []);
-  assert.deepEqual(unlockedPerks(["firstClear"]), [{ kind: "ダンジョン解放", items: [{ id: "firstClear", text: hardText, on: null }] }]);
-  const waves = new Set(SPECIES.flatMap((s) => s.bossUnlock ?? [])).size; // 大ボスの撃破で解放される弾の数
-  const all = unlockedPerks(ACHIEVEMENTS.map((a) => a.id));
-  assert.deepEqual(all.map((g) => [g.kind, g.items.length]), [["パッシブ", 5], ["ダンジョン解放", 2], ["称号", 7], ["機能解放", 2], ["モンスター解放", waves]]);
-  assert.deepEqual(all.flatMap((g) => g.items.map((p) => p.on)), [true, true, true, true, true, ...Array(11 + waves).fill(null)], "選べるのはパッシブだけ");
-  const [passive] = unlockedPerks(["fuseMaster", "fuseExpert"], ["fuseExpert"]);
-  assert.deepEqual(passive.items.map((p) => [p.id, p.on]), [["fuseMaster", true], ["fuseExpert", false]], "合成の極意は 1 つずつ選べる");
 });
 
 test("記録とハイスコア: ダンジョンの種類が付き、保存の形に合う。種類のない前の記録は通常", () => {

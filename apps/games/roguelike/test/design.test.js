@@ -48,7 +48,7 @@ test("重なり順の前後関係は、名前を付ける前と同じ", () => {
 });
 
 test("CSS が使う共通の変数は、すべて定義されている", () => {
-  const css = ["../../title.css", "../../help.css", "../../base.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
+  const css = ["../../title.css", "../../help.css", "../../achievements.css", "../../base.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
   for (const [, name] of css.matchAll(/var\((--(?:z|text|space|color|focus)-\w+)/g)) assert.ok(name in DESIGN_VARS, name);
 });
 

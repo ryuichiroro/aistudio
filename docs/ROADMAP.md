@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A まで完了。ブランチ `design` で進め、main には統合しない）
+**実行順: DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了。ブランチ `design` で進め、main には統合しない）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
@@ -180,3 +180,4 @@
 - [x] HUNGER1 空腹の初回案内と、仲間がおいしそうに見えてくる演出を足す — 2026-12-23
 - [x] DESIGN4B 仲間カードのボタンと段をそろえる — 2026-12-23
 - [x] DESIGN5A PC の冒険中の見やすさ — 2026-12-23
+- [x] ACHUI1 実績画面を「左に効果、右に一覧」に作り直す — 2026-12-23
