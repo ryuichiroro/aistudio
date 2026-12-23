@@ -2,12 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DIRECTIONS } from "@kit/grid";
 import { checkSprite, flipX, spriteSize } from "@kit/pixel";
-import { HERO_CHOICES } from "../src/data/hero-look.js";
+import { HERO_ARTS, HERO_CHOICES, heroArt } from "../src/data/hero-look.js";
 import { ITEMS } from "../src/data/items.js";
 import { EPIC_GEAR } from "../src/data/epic-gear.js";
 import { HERO_FACING } from "../src/data/sprites/index.js";
 import { HELD_GEAR } from "../src/data/sprites/held-gear.js";
-import { HERO_SHIFT, heroFrameArt } from "../src/data/sprites/hero-frames.js";
 import { gearLayer, heroImage, heroPortrait } from "../src/ui/hero.js";
 import { createBoard } from "../src/ui/board.js";
 import { createHeroLookStore, createTitle } from "../src/input/title.js";
@@ -16,8 +15,8 @@ import { fromAscii } from "./helpers.js";
 
 const bare = { weapon: null, armor: null, accessory: null };
 const frames = /** @type {const} */ ([["idle",0],["idle",1],["walk",0],["walk",1],["attack",0]]);
-test("A・Bの32×32の主人公を8方向で読み込める", () => {
-  for (const { id } of HERO_CHOICES) {
+test("絵のある主人公は、8 方向の全コマが 32×32 で、パレットにない記号がなく、8 方向の絵がすべて違う", () => {
+  for (const { id } of HERO_ARTS) {
     const directions = new Set();
     for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
       const art = heroImage(bare, dir, pose, index, id);
@@ -30,7 +29,7 @@ test("A・Bの32×32の主人公を8方向で読み込める", () => {
 });
 
 test("正面の待機は元の絵そのままで、2 コマ目も横にずれない", () => {
-  for (const { id, sprite } of HERO_CHOICES) {
+  for (const { id, sprite } of HERO_ARTS) {
     const [first, second] = [0, 1].map(i => heroImage(bare, "s", "idle", i, id).rows);
     assert.deepEqual(first.map(row => row.replace(/^\.+|\.+$/g, "")), sprite.rows.map(row => row.replace(/^\.+|\.+$/g, "")), id);
     assert.deepEqual(second.slice(1, 25), first.slice(0, 24), id);
@@ -39,17 +38,17 @@ test("正面の待機は元の絵そのままで、2 コマ目も横にずれな
 });
 
 test("全武器の色と取り付け位置は、32×32 の8方向・全ポーズで維持される", () => {
-  for (const { id, weapon } of HERO_CHOICES) for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
+  for (const { id, weapon } of HERO_ARTS) for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
     const { view, flip } = HERO_FACING[dir];
     const front = view === "down" && pose === "idle"; // 正面の待機だけは選択画面の絵から作る
-    const hand = front ? weapon.hand : heroFrameArt(id, view, pose, index, true).anchors.hand;
+    const hand = front ? weapon.hand : heroArt(id).frame(view, pose, index, true).anchors.hand;
     for (const item of ITEMS.filter(i => i.slot === "weapon")) {
       const layer = gearLayer(HELD_GEAR[item.id], hand);
       const img = heroImage({ ...bare, weapon: item.id }, dir, pose, index, id);
       const rows = flip ? flipX(img.rows) : img.rows;
       layer.rows.forEach((row, dy) => [...row].forEach((k, dx) => {
         if (layer.palette[k] === null) return;
-        const x = layer.x + dx + (front ? HERO_SHIFT[id] : 0);
+        const x = layer.x + dx + (front ? heroArt(id).shift : 0);
         let y = layer.y + dy;
         if (x < 0 || x >= 32 || y < 0 || y >= 32) return; // 大きな武器の先は枠の端で切れる
         if (front && index === 1) { // 体が 1 ドット沈むコマ。24 行目は足元との境目で消える
@@ -67,7 +66,7 @@ test("全武器に 32×32 用の手持ちの絵があり、正面の待機と歩
     const held = HELD_GEAR[item.id];
     assert.ok(held, item.id);
     for (const [name, p] of Object.entries(held.poses)) assert.deepEqual(checkSprite(p.rows, held.palette), [], item.id + "." + name);
-    for (const { id } of HERO_CHOICES) {
+    for (const { id } of HERO_ARTS) {
       const hands = /** @type {const} */ (["idle", "walk"]).map(pose => heroImage({ ...bare, weapon: item.id }, "s", pose, 0, id).anchors.hand);
       assert.equal(hands[0].x, hands[1].x, id + " " + item.id);
       assert.ok(Math.abs(hands[0].y - hands[1].y) <= 1, id + " " + item.id);
@@ -77,7 +76,7 @@ test("全武器に 32×32 用の手持ちの絵があり、正面の待機と歩
 
 test("武器以外の装備を付け替えても、盤面とステータスの主人公の絵が変わらない", () => {
   const nonWeapons = ITEMS.filter(it => it.slot && it.slot !== "weapon");
-  for (const { id, sprite } of HERO_CHOICES) {
+  for (const { id, sprite } of HERO_ARTS) {
     const armed = { ...bare, weapon: "dagger" };
     assert.equal(heroPortrait(bare, id), sprite);
     assert.notDeepEqual(heroPortrait(armed, id).rows, sprite.rows);
@@ -152,6 +151,10 @@ test("旧セーブを維持し、見た目は決定したときだけ保存す�
   title.rename();
   title.name(null,"A");
   assert.equal(looks.load(),"B");
-  storage.set([...storage.keys()][0], "broken");
+  const [key] = storage.keys();
+  storage.set(key, storage.get(key).replace('"B"', '"C"'));
+  assert.match(storage.get(key), /"C"/);
+  assert.equal(looks.load(), null, "選べない見た目は受け付けない");
+  storage.set(key, "broken");
   assert.equal(looks.load(),null);
 });

@@ -1,9 +1,8 @@
-import { HERO_SHIFT, heroFrameArt } from "../data/sprites/hero-frames.js";
 // 主人公の絵を選んで組み立てる（8 方向、待機・歩き・攻撃のコマ、武器の重ね絵）。DOM を使わない。
 import { composeLayers, attachLayer, flipX } from "@kit/pixel";
 import { PLAYER, WORN_GEAR, HERO_TIMING, HERO_FACING, IDLE_FRAME_MS } from "../data/sprites/index.js";
 import { HELD_GEAR } from "../data/sprites/held-gear.js";
-import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
+import { HERO_LOOK, heroArt } from "../data/hero-look.js";
 import { ACTOR_SHADOW, defaultAnchors, flipAnchors } from "../data/actor-animation.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -24,7 +23,7 @@ const cache = new Map();
  * @param {Dir} facing 8 方向
  * @param {HeroPose} pose
  * @param {number} index そのポーズの何コマ目か（0 から）
- * @param {import("../data/hero-look.js").HeroLook} [look] 未指定はスプライト一覧用の P15 版
+ * @param {import("../data/hero-look.js").HeroId} [look] 未指定はスプライト一覧用の P15 版
  * @returns {HeroImage}
  */
 export function heroImage(equipment, facing, pose, index, look) {
@@ -33,15 +32,15 @@ export function heroImage(equipment, facing, pose, index, look) {
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
   if (look && view === "down" && pose === "idle") {
-    const front = frontIdle(heroPortrait(equipment, look), HERO_SHIFT[look], index);
-    const hand = (HERO_CHOICES.find(c => c.id === look) ?? HERO_CHOICES[0]).weapon.hand;
-    const image = { ...front, anchors: heroAnchors(front.rows, { x: hand.x + HERO_SHIFT[look], y: hand.y + index }) };
+    const { shift, weapon: { hand } } = heroArt(look);
+    const front = frontIdle(heroPortrait(equipment, look), shift, index);
+    const image = { ...front, anchors: heroAnchors(front.rows, { x: hand.x + shift, y: hand.y + index }) };
     cache.set(key, image);
     return image;
   }
   const art = PLAYER.views[view];
   const weapon = WORN_GEAR[equipment.weapon ?? ""];
-  const chosen = look && heroFrameArt(look, view, pose, index, !!weapon);
+  const chosen = look && heroArt(look).frame(view, pose, index, !!weapon);
   /** @type {import("@kit/pixel").Layer[]} */
   const layers = [chosen || { rows: art.poses[pose][index], palette: PLAYER.palette }];
   const hand = chosen ? chosen.anchors.hand : art.anchors[pose][index].hand;
@@ -76,15 +75,15 @@ function frontIdle({ rows, palette }, shift, index) {
 /**
  * ステータスに表示する元の正面絵。武器を持つときだけ、手持ち品を武器に置き換える。
  * @param {Worn} equipment
- * @param {import("../data/hero-look.js").HeroLook} [look]
+ * @param {import("../data/hero-look.js").HeroId} [look]
  */
 export function heroPortrait(equipment, look = HERO_LOOK.default) {
-  const choice = HERO_CHOICES.find(c => c.id === look) ?? HERO_CHOICES[0];
+  const choice = heroArt(look);
   const weapon = HELD_GEAR[equipment.weapon ?? ""];
   if (!weapon) return choice.sprite;
   const { hand, firstRow, cutFrom } = choice.weapon;
   const rows = choice.sprite.rows.map((row, y) => {
-    const cut = cutFrom[y - firstRow];
+    const cut = /** @type {readonly number[]} */ (cutFrom)[y - firstRow];
     return cut === undefined ? row : row.slice(0, cut).padEnd(row.length, ".");
   });
   return composeLayers([{ rows, palette: choice.sprite.palette }, gearLayer(weapon, hand)]);

@@ -7,8 +7,10 @@
 
 | 素材 | 作り方 | 根拠 | 状態 |
 |---|---|---|---|
-| 主人公 2 人の 32×32 の元絵（`src/data/sprites/designs.js` の SILVER・AMBER） | 2026-12-18 の G11 で、比較画面（sprites.html#design）と一緒に追加。開発に使った AI が描いた。Codex と Claude Code のどちらが描いたかは分からない | 制作者の確認。`7ed9f2e`（追加） | 確認済み |
-| 主人公 2 人の横顔・背面・歩きなど（`src/data/sprites/hero-frames.js`） | 上の元絵の色と形に、横顔と背面の専用の絵を重ねて作る。開発に使った AI が描いた。どちらが描いたかは分からない | 制作者の確認。`cdafe5c`（追加）・`99b168f`・`657c64b`・`b760987` | 確認済み |
+| 主人公 3 人の描き直しの原本（`art-archive/hero-remake/`） | 2026-12-23 の HERO3A で、制作者りゅうが依頼文に添えたドット絵（色記号の文字）をそのまま保存した。もとの作り方は記録がない | HERO3A のコミット | 不明 |
+| 銀髪の剣士の 32×32（`src/data/sprites/hero-swordsman.js`） | 正面は上の原本と同じ絵。横・斜め・後ろ・歩き・攻撃は、原本の色と高さに合わせて Claude Code が描いた | HERO3A のコミット | 正面は不明、ほかは確認済み |
+| 主人公 2 人の以前の 32×32 の元絵（剣士は `art-archive/hero-32x32/swordsman.js` の SILVER、旅人は `src/data/sprites/hero-traveler.js` の AMBER） | 2026-12-18 の G11 で、比較画面（sprites.html#design）と一緒に追加。開発に使った AI が描いた。Codex と Claude Code のどちらが描いたかは分からない | 制作者の確認。`7ed9f2e`（追加） | 確認済み |
+| 主人公 2 人の以前の横顔・背面・歩きなど（`art-archive/hero-32x32/hero-frames.js`、旅人は `src/data/sprites/hero-traveler.js`） | 上の元絵の色と形に、横顔と背面の専用の絵を重ねて作る。開発に使った AI が描いた。どちらが描いたかは分からない | 制作者の確認。`cdafe5c`（追加）・`99b168f`・`657c64b`・`b760987` | 確認済み |
 | そのほかのドット絵（モンスター・景色・道具など）と合成音 | 元になる画像は渡していない。絵は開発に使った AI が描いた。音は音声ファイルを使わず、コードで合成する。全コミット文を「提供」「画像をもとに」「参考画像」で検索し（2026-12-22）、当たったのはヴィンナギ試遊版の `38e0ddc` だけ | 制作者の確認とコミット文の検索 | 確認済み |
 | フォント M PLUS Rounded 1c・DotGothic16（ロゴ） | 公開フォントから、ロゴに使う文字だけを抜き出した。SIL OFL 1.1 | `bb401dd`（表記を追加） | 確認済み |
 | フォント M PLUS Rounded 1c の Medium と Bold（画面の文字。`fonts/game-text-*.woff2`） | Google Fonts の公式 GitHub（google/fonts `bc0a790` の `ofl/mplusrounded1c`、Version 1.060）から、使う文字だけを抜き出した。SIL OFL 1.1 | DESIGN2B のコミット。手順は下 | 確認済み |

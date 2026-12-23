@@ -1,132 +1,49 @@
-// 主人公の32ドット版。正面の髪・服と共通の色記号を使い、横顔と背面は専用の絵を重ねる。
-import { HERO_CHOICES } from "../hero-look.js";
+// 主人公の部品の絵を重ねて、全方向・全コマの 32×32 を作る。誰の絵かは知らない（絵は hero-swordsman.js など 1 人 1 ファイル）。
 
 /** @typedef {import("./index.js").HeroView} View */
 /** @typedef {import("./index.js").HeroPose} Pose */
-/** @typedef {import("../hero-look.js").HeroLook} HeroLook */
+/** @typedef {"idle0" | "idle1" | "walk0" | "walk1" | "attack0"} FrameKey ポーズ＋コマ番号 */
+/** @typedef {{ x: number, y: number, rows: readonly string[] }} Part 枠の左上から x・y の位置に置く部品の絵 */
+/** @typedef {{ rest: Part } & Partial<Record<FrameKey, Part>>} PartSet コマごとの絵。書いていないコマは rest を使う */
+/** @typedef {{ x: number, y: number, pose: string }} Hand 武器を付ける位置と、武器の向き */
+/** @typedef {{ rows: readonly string[], palette: import("@kit/pixel").Palette, anchors: { hand: Hand } }} HeroFrame */
+/** @typedef {(view: View, pose: Pose, index: number, armed: boolean) => HeroFrame} HeroFrames 1 コマの絵（右向き）と手の位置。armed は武器を持つか */
+/**
+ * 1 つの向きの部品。layers は奥から手前の順。grounded は体が沈んでも動かない部品（足など）。
+ * sink はコマごとに体を下げる量、lean は攻撃のときに体を右へ出す量。hands は動かす前の手の位置。
+ * @typedef {{ layers: readonly (PartSet & { grounded?: boolean })[], sink: Partial<Record<FrameKey, number>>, lean?: number, hands: { rest: Hand, attack0: Hand } }} ViewParts
+ */
 
-/** 元絵を 32×32 の枠の中央へ寄せる量（右へのドット数）。全コマで揃える @type {Readonly<Record<HeroLook, number>>} */
-export const HERO_SHIFT = Object.freeze({ A: 1, B: 3 });
+export const HERO_SIZE = 32;
 
-const faces = {
-  downSide: [
-    "kshddhdhhdhddsdsk", "ksddsdhdsdhdtddsk", "kbsddsdstsdstffsk",
-    "kkbsdtkkkffftkkk", "kkbstfkwhfffthwk", "kkbtftkwkfffkwk",
-    ".kbsttfffffftfk", "..kkbkkttffftk",
-  ],
-  side: [
-    "kshddhdhhdhddsdsk", "kdddsddhssdhddssk", "kbsddsdsttssdtfsk",
-    "kbsbdsstfftstkkk", "kbsbbssktftfkhwk", ".kbbssbktfffkwkfk",
-    "..kbbbsktfffftk", "...kkbbkttftk",
-  ],
-  upSide: [
-    "kshddhdhhdddsdsk", "kddhddshdddsddsdk", "ksdhddsdhddssddsk",
-    "kbssddssddsbsddsk", "kbsbsdsbssbsbssktk", ".kbbbssdbbbsbskftk",
-    "..kbbbsbbbsbbkttk", "...kkkkbbbbbkkk",
-  ],
-  up: [
-    "ksdhdddshhdddhssk", "kddhsddhhddshddsk", "ksddssddhddssddsk",
-    "kbssdsdsbdsdsdssk", "kbsbsdsbsbsbsssbk", ".kbbssdbsbdsbbbk",
-    "..kbbbsbbbsbbbk", "...kkbbbbbbbkk",
-  ],
-};
-const cape = [
-  "kkgrrrrRrgkk", "kcggRRRggcck", "kCchccgcchCk", "kCccCgcCcccCk",
-  "kcCcCccCccCck", "kcCcCccCcccCk", "kCcCcccCcccCck", "kcCccCcccCccCk",
-  "kccCccCccCcCck", "kCgggCgggCgggk", ".kkkCkkkCkkkk",
-];
-const profile = [
-  "...kgrrrrgkk", "..kcggRRRggk", ".kCcchcccsck", ".kcCccCckpsk",
-  "kccCcgCckpsk", "kCcCccCckffk", "kCccCcCckttk", "kcCcCckppkk",
-  "kCcCckpppk", "kcCckpppk", "kkk.kppk",
-];
+/** 部品を置く位置と絵 @param {number} x @param {number} y @param {readonly string[]} rows @returns {Part} */
+export const part = (x, y, rows) => Object.freeze({ x, y, rows });
 
-/** 32×32 の基礎絵と取り付け位置を作る。右向きの反転は全レイヤー合成後。
- * @param {HeroLook} look @param {View} view @param {Pose} pose @param {number} index
- * @param {boolean} armed */
-export function heroFrameArt(look, view, pose, index, armed) {
-  const silver = look === "A";
-  const sprite = HERO_CHOICES[silver ? 0 : 1].sprite;
-  const back = view === "up" || view === "upSide";
-  const side = view === "side";
-  const straight = view === "up" || view === "down";
-  // 横・斜めは頭を胴の中心に寄せ、足を肩の下に置く。
-  const headOffset = side ? -2 : straight ? 0 : -1;
-  const bodyOffset = side ? 1 : 0;
-  const feetOffset = straight ? 0 : 1;
-  const attack = pose === "attack";
-  const walk = pose === "walk";
-  const bob = attack ? 1 : index;
-  const lean = attack && !straight ? 2 : 0;
-  const grid = Array.from({ length: 32 }, () => Array(32).fill("."));
-  /** @param {number} x @param {number} y @param {string} row */
-  const put = (x, y, row) => {
-    if (y < 0 || y >= grid.length) return;
-    for (const [i,c] of [...row].entries()) if (c !== "." && x+i >= 0 && x+i < 32) grid[y][x+i] = c;
-  };
-  const shift = HERO_SHIFT[look];
-  // 靴は歩くと交互に上げ、攻撃時には足を開く。
-  for (const foot of [-1,1]) {
-    const stride = walk ? (index ? 1 : -1) : 0;
-    const dx = attack ? foot : walk ? foot * (side ? stride : -1) : 0;
-    const dy = stride === foot ? -2 : 0;
-    const x = silver ? 14 : 13;
-    for (let y = 25; y < 31; y++) {
-      const start = foot < 0 ? x - 7 : x;
-      put(start + shift + feetOffset + dx, y + dy, sprite.rows[y].slice(start,start + 7));
+/** 絵の一部を切り出して部品にする。右端と下端は含まない。
+ * @param {readonly string[]} rows @param {{ x: number, y: number, right: number, bottom: number }} area @param {number} [shift] 右へ寄せる量 */
+export const cutPart = (rows, { x, y, right, bottom }, shift = 0) => part(x + shift, y, rows.slice(y, bottom).map(row => row.slice(x, right)));
+
+/**
+ * 向きごとの部品から、コマを作る関数を作る。枠からはみ出す部品があれば Error（髪や服が切れるのを防ぐ）。
+ * @param {import("@kit/pixel").Palette} palette @param {Readonly<Record<View, ViewParts>>} views @returns {HeroFrames}
+ */
+export function heroFrames(palette, views) {
+  return (view, pose, index) => {
+    const key = /** @type {FrameKey} */ (pose + index);
+    const { layers, sink, lean = 0, hands } = views[view];
+    const dx = pose === "attack" ? lean : 0;
+    const dy = sink[key] ?? 0;
+    const grid = Array.from({ length: HERO_SIZE }, () => Array(HERO_SIZE).fill("."));
+    for (const layer of layers) {
+      const { x, y, rows } = layer[key] ?? layer.rest;
+      rows.forEach((row, ry) => [...row].forEach((dot, rx) => {
+        if (dot === ".") return;
+        const gx = x + rx + (layer.grounded ? 0 : dx), gy = y + ry + (layer.grounded ? 0 : dy);
+        if (grid[gy]?.[gx] === undefined) throw new RangeError(`${view} ${key}: (${gx}, ${gy}) が枠の外`);
+        grid[gy][gx] = dot;
+      }));
     }
-  }
-  const flutter = walk || attack ? -2 : -index;
-  for (let y = 16; y < 26; y++) {
-    const row = sprite.rows[y];
-    const end = armed || attack || !straight ? (silver ? 22 : 20) : 32;
-    put(shift + (y < 20 ? lean : 0), y + (y < 24 ? bob : 0), row.slice(0,end));
-    if (flutter && y < 24) put(shift + flutter, y + bob, row.slice(0,8));
-  }
-  if (back || side) {
-    const art = back ? cape : profile;
-    for (const [i,row] of art.entries()) put((side ? 7 : 9) + bodyOffset + lean + (i > 5 ? flutter : 0),16+i+bob,row);
-  }
-  if (!straight && !back) put(13 + lean, 16 + bob, "krrttRk");
-  // 顔の輪郭と後ろ髪。上半分には選択した髪型をそのまま使う。
-  for (let y = 0; y < 16; y++) {
-    const row = sprite.rows[y];
-    const cut = view === "down" || y < 8 ? 32 : silver ? 8 : 6;
-    put(shift + lean + (side ? 1 : 0) + headOffset, y+bob, row.slice(0,cut));
-  }
-  if (view !== "down") {
-    for (const [i,row] of faces[view].entries()) put((side ? 10 : 8) + lean + headOffset,8+i+bob,row);
-  }
-  if (back && silver) {
-    for (const [i,row] of ["kgggk","ksssdk","kdhhdk","ksdhhsk","kbsdhdk",".ksdhk","..ksk"].entries()) {
-      put((straight ? 12 : 9) + headOffset + (i > 3 ? flutter : 0),13+i+bob,row);
-    }
-  }
-  const handX = attack ? 25 : side ? 20 : back ? 22 : silver ? 21 : straight ? 22 : 19;
-  const handY = attack ? 14 : 21 + bob;
-  if (attack) {
-    for (const [i,row] of ["...kffk","..kfttk",".ksskk","kccsk","kCck","kkk"].entries()) put(21,13+i,row);
-  } else if (!straight || back) {
-    put(handX-1,handY-1,"kskk");
-    put(handX-1,handY,"kffk");
-    put(handX-1,handY+1,"kttk");
-    put(handX-1,handY+2,".kk");
-  }
-  if (!armed && (attack || !straight || back)) {
-    const blade = silver ? "h" : "g";
-    if (attack) {
-      for (let i=0;i<8;i++) put(handX,handY-9+i,i ? "k"+blade+"sk" : ".kk");
-      put(handX-1,handY-1,"kggggk");
-    } else {
-      for (let i=0;i<6;i++) put(handX+i,handY-i,"k"+blade+"k");
-      put(handX,handY,"gg");
-    }
-  }
-  return {
-    rows: grid.map(row => row.join("")), palette: sprite.palette,
-    anchors: {
-      hand: { x: handX, y: handY, pose: attack ? straight ? "overhead" : "raise" : straight ? "down" : "default" },
-      body: { x: (straight ? 10 : 11) + bodyOffset + lean, y: 18 + bob, pose: back ? "back" : straight ? "front" : "default" },
-    },
+    const hand = pose === "attack" ? hands.attack0 : hands.rest;
+    return { rows: grid.map(row => row.join("")), palette, anchors: { hand: { ...hand, x: hand.x + dx, y: hand.y + dy } } };
   };
 }

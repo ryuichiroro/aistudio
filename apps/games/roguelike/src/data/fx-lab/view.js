@@ -1,7 +1,7 @@
 // 開発画面の文言と静的な配置。ユーザー入力は HTML に埋め込まない。
 import { COLOR } from "@kit/styles";
 import { AURA_SAMPLES, DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
-import { HERO_CHOICES } from "../hero-look.js";
+import { HERO_ARTS } from "../hero-look.js";
 
 export const TEXT = {
   all: "すべての種類", base: "元の色", custom: "指定色", none: "一致する技がありません",
@@ -27,11 +27,14 @@ function numeric(id) {
   const [min,max] = LIMITS[id];
   return `<input type="number" min="${min}" max="${max}" id="${id}" step="1">`;
 }
-const heroSamples = HERO_CHOICES.map(({ id, name }) =>
+const heroSamples = HERO_ARTS.map(({ id, name }) =>
   `<figure><canvas aria-label="${name}の元絵"></canvas><figcaption>${id} ${name}<br>元絵 32×32</figcaption></figure>
 <figure><canvas aria-label="${name}の輪郭付きの絵"></canvas><figcaption>${id} ${name}<br>輪郭付き 32×32</figcaption></figure>`).join("");
 const heroDirections = Object.entries(DIRS).map(([dir, label]) =>
   `<option value="${dir}"${dir === "s" ? " selected" : ""}>${label}</option>`).join("");
+const frameNames = ["元絵", "待機 1", "待機 2", "歩き 1", "歩き 2", "攻撃"];
+const heroFrameRows = Object.entries(DIRS).map(([dir, label]) =>
+  `<tr data-dir="${dir}"><th scope="row">${label}</th>${frameNames.map((name) => `<td><canvas aria-label="${label} ${name}"></canvas></td>`).join("")}</tr>`).join("");
 const auraSamples = AURA_SAMPLES.map(({ name }) =>
   `<figure><canvas aria-label="${name}のオーラ"></canvas><div data-card></div><figcaption>${name}</figcaption></figure>`).join("");
 export const VIEW = `
@@ -77,6 +80,9 @@ export const VIEW = `
 <div class="hero-comparison-grid">
 ${heroSamples}
 </div></details>
+<details class="hero-comparison hero-frames" id="hero-frames">
+<summary>主人公の全方向・全コマ（左の「主人公」「主人公の武器」で切り替え）</summary>
+<table><thead><tr><td></td>${frameNames.map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead><tbody>${heroFrameRows}</tbody></table></details>
 <details class="hero-comparison aura-comparison" id="aura-comparison">
 <summary>オーラ比較（上は盤面、下はカード。「戦闘演出」で切り替え）</summary>
 <div class="hero-comparison-grid">

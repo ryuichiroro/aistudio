@@ -9,7 +9,7 @@ import { makePixelated } from "../ui/sprite-cache.js";
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
 /** @typedef {import("./scene.js").Actor} Actor */
 /** @typedef {{ x: number, y: number, width: number, height: number }} StageView */
-/** @typedef {{ look: import("../data/hero-look.js").HeroLook, weapon: string | null, shiny: boolean }} Appearance */
+/** @typedef {{ look: import("../data/hero-look.js").HeroId, weapon: string | null, shiny: boolean }} Appearance */
 
 const { cell, width, height } = STAGE;
 /** @type {StageView} */

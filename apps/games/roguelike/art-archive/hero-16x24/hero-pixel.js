@@ -1,7 +1,6 @@
 // 選択画面の 32×32 の絵と、その 8 方向のポーズを盤面のドットに縮める。
 import { swapPalette } from "@kit/pixel";
-import { HERO_CHOICES } from "../../src/data/hero-look.js";
-import { heroFrameArt } from "../../src/data/sprites/hero-frames.js";
+import { OLD_SPRITES, heroFrameArt } from "../hero-32x32/hero-frames.js";
 import { HERO_HEADS, SILVER_HAIR_TAIL } from "./hero-heads.js";
 
 export const HERO_BOARD_SIZE = Object.freeze({ width: 16, height: 24 });
@@ -20,16 +19,16 @@ const BANDS = [
 ];
 const OUTLINE = "k";
 const OUTLINE_COLOR = "#0d0d14";
-const EYE_HIGHLIGHT = HERO_CHOICES[0].sprite.palette.h;
+const EYE_HIGHLIGHT = OLD_SPRITES.A.palette.h;
 const BOARD_PALETTES = Object.freeze({
-  A: swapPalette(HERO_CHOICES[0].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#35447c", R: "#983247", p: "#46405e", W: EYE_HIGHLIGHT }),
-  B: swapPalette(HERO_CHOICES[1].sprite.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#25556b", R: "#329797", p: "#57435a", W: EYE_HIGHLIGHT }),
+  A: swapPalette(OLD_SPRITES.A.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#35447c", R: "#983247", p: "#46405e", W: EYE_HIGHLIGHT }),
+  B: swapPalette(OLD_SPRITES.B.palette, { [OUTLINE]: OUTLINE_COLOR, C: "#25556b", R: "#329797", p: "#57435a", W: EYE_HIGHLIGHT }),
 });
 const AMBER_ITEM_X = 20;
 const AMBER_ITEM_Y = 20;
 const AMBER_ITEM_WIDTH = 4;
 const AMBER_ITEM_HEIGHT = 6;
-const AMBER_ITEM = HERO_CHOICES[1].sprite.rows
+const AMBER_ITEM = OLD_SPRITES.B.rows
   .slice(AMBER_ITEM_Y, AMBER_ITEM_Y + AMBER_ITEM_HEIGHT)
   .map(row => row.slice(AMBER_ITEM_X, AMBER_ITEM_X + AMBER_ITEM_WIDTH));
 
@@ -111,7 +110,7 @@ function withAmberItem(rows, hand) {
 export function heroPixelArt(look, view, pose, index, armed) {
   const front = view === "down";
   const amber = look === "B";
-  const sprite = HERO_CHOICES[amber ? 1 : 0].sprite;
+  const sprite = OLD_SPRITES[amber ? "B" : "A"];
   const motion = pose === "walk" ? pose : "idle";
   const customItem = !armed && amber && !front;
   const frame = heroFrameArt(look, view, motion, index, armed || customItem);
