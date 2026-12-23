@@ -82,7 +82,7 @@ export function footNeedsAttention(state) {
 export function asksFoot(prev, next, action, itemStep = "ask") {
   if (itemStep === "leave" || (itemStep === "auto" && (!footNeedsAttention(next) || isOwnFoot(next)))) return false;
   const used = action.type === "skill" ? prev.player.skills[action.slot] : undefined;
-  const steps = action.type === "move" || (used && skillById(used.id).stepIn); // 踏み込む技も、歩いて乗ったのと同じ（GD 249 章）
+  const steps = action.type === "move" || (used && (skillById(used.id).stepIn || skillById(used.id).kind === "swap")); // 踏み込む技と入れ替わる技も、歩いて乗ったのと同じ（GD 249 章）
   return Boolean(steps) && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
 }
 

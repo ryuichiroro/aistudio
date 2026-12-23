@@ -1,5 +1,7 @@
 // 途中セーブ（GD 12.1）: 古い版を今の形に直し、保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { DUNGEONS } from "../data/dungeons.js";
+import { heroKit } from "../data/heroes.js";
+import { HERO_SKILLS } from "../data/skills.js";
 import { HERO_ARTS } from "../data/hero-look.js";
 import { cleanHeroName } from "./hero-name.js";
 import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
@@ -127,7 +129,7 @@ function isPlayer({ player: p }) {
 
 /** モンスター・仲間・倒れた仲間 @param {Raw} v @returns {boolean} */
 const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m) && optional(m.told, isTold))
-  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int))
+  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int) && optional(a.galeUp, (n) => typeof n === "number") && optional(a.galeTurn, int))
   && optional(v.fallen, objOrNull)
   && optional(v.lost, (lost) => list(lost, (a) => int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills)));
 
@@ -165,7 +167,16 @@ export function isSavedGame(v) {
  */
 const SAVE_STEPS = Object.freeze({
   16: (state) => state, // 17 で主人公の id（hero）が増えた。前の冒険には足さず、特性・専用技・弱点のない性能のまま続ける（GD 249 章）
+  17: withHeroSkill, // 18 で旅人の戦い方が増えた。17 で始めた旅人は、専用技をまだ持っていない（GD 249.3）
 });
+
+/** 主人公の専用技を持っていなければ、空いている枠に足す（埋まっていれば足さない） @param {Raw} state @returns {Raw} */
+function withHeroSkill(state) {
+  const kit = heroKit(/** @type {import("../data/heroes.js").HeroId | undefined} */ (state.hero));
+  const { player } = state;
+  if (!kit || !obj(player) || !Array.isArray(player.skills) || player.skills.length >= HERO_SKILLS.max || player.skills.some((s) => s?.id === kit.skill.id)) return state;
+  return { ...state, player: { ...player, skills: [...player.skills, { id: kit.skill.id, cd: 0 }] } };
+}
 
 /**
  * 古い版の途中セーブを 1 版ずつ今の形に直す（@kit/storage の migrate に渡す）。直し方がなければ null（続きなし）。

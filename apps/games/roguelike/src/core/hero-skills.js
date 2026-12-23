@@ -1,7 +1,8 @@
-// 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt・dash）。ほかの種類の効果は skill-ai.js の useSkill と共通。
+// 主人公のスキルを使う（GD 21.1）: 相手の決め方と、主人公専用の効果（partyHeal・summon・daunt・dash・swap）。ほかの種類の効果は skill-ai.js の useSkill と共通。
 import { heroName } from "./hero-name.js";
 import { isDir, step } from "@kit/grid";
 import { HERO_SKILLS, skillById } from "../data/skills.js";
+import { HERO_KIT_TEXT } from "../data/heroes.js";
 import { MESSAGES } from "../data/messages.js";
 import { FLOORS } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
@@ -11,6 +12,7 @@ import { isOccupied } from "./units.js";
 import { addAilment, noAilments } from "./skills.js";
 import { noticeFoot } from "./items.js";
 import { enterCell, stepInPath } from "./step-in.js";
+import { swapSkill } from "./hero-swap.js";
 import { heroSight } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -28,27 +30,35 @@ import { isStrongFoe } from "./monster.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * スキルを使うときに向きを選ぶか（strike・ranged・status・dash）。
+ * スキルを使うときに向きを選ぶか（strike・ranged・status・dash と、仲間がいないときの swap）。
  * @param {string} id スキルの id
+ * @param {Pick<GameState, "allies">} state
  * @returns {boolean}
  */
-export function skillNeedsDir(id) {
-  return HERO_SKILLS.aimed.includes(skillById(id).kind);
+export function skillNeedsDir(id, state) {
+  const { kind } = skillById(id);
+  return HERO_SKILLS.aimed.includes(kind) || (kind === "swap" && state.allies.length === 0);
 }
 
 /**
- * スキルを使う相手（自分か仲間 1 体）を選べるか（heal。GD 45 章）。
+ * スキルを使う相手（自分か仲間 1 体）を選べるか（heal。GD 45 章。swap は仲間だけ）。
  * @param {string} id スキルの id
  * @returns {boolean}
  */
 export function skillPicksFriend(id) {
-  return skillById(id).kind === "heal";
+  return ["heal", "swap"].includes(skillById(id).kind);
+}
+
+/** 届く相手がいないときにログへ出す理由 @param {GameState} state @param {Readonly<import("../data/skills.js").Skill>} skill @returns {string} */
+export function noTargetText(state, skill) {
+  return skill.kind === "swap" && state.allies.length > 0 ? HERO_KIT_TEXT.swapFar(skill.name, skill.range ?? 1) : MESSAGES.skillNoTarget(skill.name);
 }
 
 /**
  * 主人公の slot 番目のスキルの相手。使えない（スキルがない・クールタイム中・向きが要るのに無い）なら null、届く相手がいなければ空の配列。
  * strike は dir の隣の敵（踏み込む技 stepIn は、詰めれば届く最初の敵）、ranged・status は dir へまっすぐ range マスまでの最初の敵（味方は越える。壁で止まる）、area・daunt は range 以内の見えている敵すべて、
- * heal は friend（主人公か、range 以内の仲間の id）、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間。
+ * heal は friend（主人公か、range 以内の仲間の id）、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間、
+ * swap は friend（range 以内の仲間の id。壁や駒は問わない）。仲間が 1 体もいなければ、dir へ alone マスまで移れるときの自分。
  * @param {GameState} state
  * @param {number} slot
  * @param {Dir} [dir]
@@ -60,7 +70,7 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
   if (!s || s.cd > 0) return null;
   const skill = skillById(s.id);
   const p = state.player;
-  if (skillNeedsDir(s.id) && !isDir(dir)) return null;
+  if (skillNeedsDir(s.id, state) && !isDir(dir)) return null;
   const range = skill.range ?? 1;
   const seen = state.monsters.filter(heroSight(state));
   switch (skill.kind) {
@@ -89,6 +99,9 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
     }
     case "dash":
       return dashCell(state, range, /** @type {Dir} */ (dir)) ? [p] : [];
+    case "swap":
+      if (state.allies.length === 0) return dashCell(state, skill.alone ?? 1, /** @type {Dir} */ (dir)) ? [p] : [];
+      return state.allies.filter((a) => a.id === friend && distance(p, a) <= range);
     case "area":
     case "daunt":
       return seen.filter((m) => distance(p, m) <= range && (range > 1 || canReach(state.map, p, m)));
@@ -130,7 +143,7 @@ export function dashCell(state, range, dir) {
  * @param {number} slot
  * @param {Dir} [dir]
  * @param {"player" | number} [friend]
- * @param {boolean} [pickup] 踏み込んだマスのアイテムを拾うか（move の pickup と同じ）
+ * @param {boolean} [pickup] 踏み込んだ・入れ替わったマスのアイテムを拾うか（move の pickup と同じ）
  */
 export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
   const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir, friend));
@@ -139,7 +152,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
   const landing = skill.stepIn ? stepInPath(draft, skill.stepIn, /** @type {Dir} */ (dir)).to : null;
   if (landing) enterCell(draft, landing, pickup); // 先に詰めるので、このあとは隣を打つ技と同じ（GD 249 章）
   const plan = beforeSkill(draft, skill, targets); // 相性（GD 165 章）
-  if (!["partyHeal", "summon", "daunt", "dash"].includes(skill.kind)) {
+  if (!["partyHeal", "summon", "daunt", "dash", "swap"].includes(skill.kind)) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
     afterSkill(draft, skill, targets, plan);
     return;
@@ -166,6 +179,8 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
     pushEvent(draft, { kind: "effect", at: to, effect: "warp" });
     noticeFoot(draft);
     draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
+  } else if (skill.kind === "swap") {
+    swapSkill(draft, draft.allies.find((a) => a === targets[0]), draft.allies.length > 0 ? null : dashCell(draft, skill.alone ?? 1, /** @type {Dir} */ (dir)), pickup);
   } else if (skill.kind === "summon") {
     for (const a of /** @type {Ally[]} */ (targets)) {
       const to = freeCellNear(draft, p);

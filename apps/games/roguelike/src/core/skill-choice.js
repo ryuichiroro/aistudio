@@ -20,6 +20,9 @@ import { directionsToward } from "./command.js";
  * @typedef {{ slot: number, id: string, ready: boolean, reason: "range" | "cooldown" | "noTarget" | null, cd: number, dir: Dir | undefined }} SkillChoice
  */
 
+/** 位置を替える専用技が届く仲間 @param {GameState} state @param {number} slot */
+const swapFriends = (state, slot) => state.allies.filter((a) => (heroSkillTargets(state, slot, undefined, a.id) ?? []).length > 0);
+
 /**
  * 主人公の全部のスキルを、モンスター id に対して使えるか調べる。向きの要るもの（strike・ranged・status）は、その敵へまっすぐの向きで
  * 当たるとき、area・daunt はその敵が効果に入るときに使える。敵を相手にしないもの（回復・能力アップ・呼び寄せ）は相手がいれば使える。
@@ -33,11 +36,11 @@ export function skillChoices(state, monsterId) {
     const base = { slot, id: s.id, cd: s.cd, dir: /** @type {Dir | undefined} */ (undefined) };
     if (s.cd > 0) return { ...base, ready: false, reason: "cooldown" };
     const kind = skillById(s.id).kind;
-    if (skillNeedsDir(s.id)) {
+    if (skillNeedsDir(s.id, state)) {
       const dir = (m ? directionsToward(state.player, m) : []).find((d) => (heroSkillTargets(state, slot, d) ?? []).includes(/** @type {any} */ (m)));
       return dir ? { ...base, ready: true, reason: null, dir } : { ...base, ready: false, reason: "range" };
     }
-    const targets = heroSkillTargets(state, slot) ?? [];
+    const targets = kind === "swap" ? swapFriends(state, slot) : heroSkillTargets(state, slot) ?? [];
     if (kind === "area" || kind === "daunt") {
       return m && targets.includes(m) ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "range" };
     }
@@ -55,7 +58,7 @@ export function skillOpening(state, slot) {
   const s = state.player.skills[slot];
   const skill = s && skillById(s.id);
   if (!s || s.cd > 0) return null;
-  for (const dir of skillNeedsDir(s.id) ? DIRECTIONS : [undefined]) {
+  for (const dir of skillNeedsDir(s.id, state) ? DIRECTIONS : [undefined]) {
     for (const t of heroSkillTargets(state, slot, dir) ?? []) {
       const m = state.monsters.find((x) => x === t);
       const opening = m && heroOpening(state, m, skill);
@@ -104,7 +107,7 @@ export function skillReach(state, slot, dir) {
   const s = state.player.skills[slot];
   if (!s) return { cells: [], hits: [], misses: [] };
   const ready = { ...state, player: { ...state.player, skills: state.player.skills.map((k) => ({ ...k, cd: 0 })) } };
-  const dirs = !skillNeedsDir(s.id) ? [undefined] : dir ? [dir] : DIRECTIONS;
+  const dirs = !skillNeedsDir(s.id, state) ? [undefined] : dir ? [dir] : DIRECTIONS;
   /** @type {Map<string, Point>} */
   const cells = new Map();
   for (const d of dirs) for (const c of skillArea(ready, slot, d)) cells.set(`${c.x},${c.y}`, c);
@@ -130,7 +133,7 @@ export function skillSign(state, slot) {
 
 /**
  * スキルの効果が届くマス（盤面にうっすら出す範囲）。ranged・status は dir へまっすぐ range マスまで（壁と最初の敵で止まる）、
- * strike は dir の隣（踏み込む技は、詰めて届くマス）、area・daunt・buff は range 以内で見えている床（範囲 1 は角を越えられるマスだけ）、heal は自分、partyHeal は自分と仲間、summon は呼ぶ仲間。
+ * strike は dir の隣（踏み込む技は、詰めて届くマス）、area・daunt・buff は range 以内で見えている床（範囲 1 は角を越えられるマスだけ）、heal は自分、partyHeal は自分と仲間、summon は呼ぶ仲間、swap は届く仲間（仲間がいなければ移る先）。
  * 向きが要るのに dir がなければ空。
  * @param {GameState} state
  * @param {number} slot
@@ -143,7 +146,7 @@ export function skillArea(state, slot, dir) {
   const skill = skillById(s.id);
   const p = state.player;
   const range = skill.range ?? 1;
-  if (skillNeedsDir(s.id) && !isDir(dir)) return [];
+  if (skillNeedsDir(s.id, state) && !isDir(dir)) return [];
   const sees = heroSight(state);
   const at = (/** @type {Point} */ c) => ({ x: c.x, y: c.y });
   switch (skill.kind) {
@@ -182,6 +185,10 @@ export function skillArea(state, slot, dir) {
     case "dash": {
       const to = dashCell(state, range, /** @type {Dir} */ (dir));
       return to ? [to] : [];
+    }
+    case "swap": {
+      const to = state.allies.length > 0 ? null : dashCell(state, skill.alone ?? 1, /** @type {Dir} */ (dir));
+      return to ? [to] : swapFriends(state, slot).map(at);
     }
     case "heal":
       return [at(p)];

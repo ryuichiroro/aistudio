@@ -17,11 +17,11 @@ import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
 import { answerLearn, canForget } from "./skills.js";
-import { enterCell } from "./step-in.js";
+import { enterCell } from "./step-in.js"; import { swapPlaces } from "./hero-swap.js";
 import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
-import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
+import { heroSkillTargets, noTargetText, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, dropItem } from "./drop.js";
 import { canPickUp, canUse, isQuick, pickUp, useItem } from "./items.js";
@@ -109,8 +109,8 @@ export function reduce(state, action) {
       if (index >= 0) return playTurn(state, (draft, rng) => heroStrike(draft, rng, index));
       if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(heroName(draft))));
       return playTurn(state, (draft) => {
-        if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
-        enterCell(draft, to, action.pickup);
+        if (allyIndex >= 0) swapPlaces(draft, draft.allies[allyIndex], { pickup: action.pickup });
+        else enterCell(draft, to, action.pickup);
       });
     }
     case "attack": {
@@ -128,7 +128,7 @@ export function reduce(state, action) {
       if (!targets) return state;
       if (targets.length === 0) {
         const draft = copyState(state);
-        pushLog(draft, MESSAGES.skillNoTarget(skillById(state.player.skills[action.slot].id).name));
+        pushLog(draft, noTargetText(state, skillById(state.player.skills[action.slot].id)));
         return draft;
       }
       return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target, action.pickup));

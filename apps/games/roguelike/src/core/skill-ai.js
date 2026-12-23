@@ -15,6 +15,8 @@ import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
 import { byTaunt } from "./ally-class.js";
 import { rankThreats } from "./tank.js";
+import { attacks } from "./hero-synergy.js";
+import { spendGale } from "./hero-swap.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -252,6 +254,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
     }
   }
+  if (attacks(skill)) spendGale(user); // 全部の当たりに掛けてから使い切る（GD 249.3）
 }
 
 /** 防御の上がるスキルか @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */

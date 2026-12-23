@@ -83,6 +83,7 @@ export function updateRetreat(draft, start, foes) {
   const strikes = draft.events.some((e) => e.kind === "attack" && e.attacker === "player");
   const gap = before !== null && after !== null ? after - before : null;
   if (strikes || (gap !== null && gap < 0)) { draft.retreat.streak = draft.retreat.turns = 0; return; }
+  if (draft.events.some((e) => e.kind === "swap" && e.unit !== undefined)) return; // 特性のある主人公の入れ替わりは、撤退の歩数に数えない（GD 249.3）
   const away = moved && gap !== null && (gap > 0 || draft.retreat.turns > 0);
   draft.retreat.streak = away ? draft.retreat.streak + 1 : 0;
   if (draft.retreat.streak < ALLY_TACTICS.retreatSteps) return;

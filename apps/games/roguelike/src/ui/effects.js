@@ -33,6 +33,7 @@ export function unitEffects(state, unit) {
     const parts = buffParts(unit.buff).filter((p) => p[key] !== 1);
     for (const p of parts) add(p[key] > 1 ? up : down, p.turns, p[key], parts.length > 1 ? unit.buff?.[key] : undefined);
   }
+  if ("galeUp" in unit && unit.galeUp) add("gale", null, unit.galeUp);
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
   if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit), venomsOf(unit.ail).length);

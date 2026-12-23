@@ -7,7 +7,7 @@ import { skillById } from "../data/skills.js";
 import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
-import { slashEffect } from "./fx-slash.js";
+import { slashEffect } from "./fx-slash.js"; import { windEffects } from "./fx-wind.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
@@ -46,7 +46,7 @@ export function createFx(options) {
       const times = eventTimes(next.events);
       let lastCritical = -Infinity;
       next.events.forEach((e, i) => {
-        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash"].includes(e.kind)) return;
+        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash","swap"].includes(e.kind)) return;
         if (e.kind === "attack" || e.kind === "throw" || e.kind === "guard" || e.kind === "counter") {
           if (!visible(e.from) || !visible(e.to)) return;
         } else if (e.kind !== "danger" && "at" in e && !visible(e.at)) return;
@@ -235,6 +235,9 @@ export function createFx(options) {
             break;
           case "guard": case "counter": // かばった・反撃した者の頭上に出す（GD 164 章）
             add({ kind: "popup", at: e.from, text: FX_TEXT[e.kind], color: FX_COLORS.skill }, FX.notice.duration);
+            break;
+          case "swap": // 入れ替わった 2 つのマスの風（GD 249.3）
+            for (const w of windEffects(e, next.hero, light)) if (visible(w.at)) add(w, w.wind.duration);
             break;
           case "crash": // 壁にぶつかった
             add({ kind: "popup", at: e.at, text: FX_TEXT.crash, color: FX_COLORS.notice }, FX.notice.duration);

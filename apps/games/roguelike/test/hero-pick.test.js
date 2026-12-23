@@ -84,7 +84,7 @@ test("戻ると前の画面へ。やめても、保存した続きと、その�
   assert.deepEqual([one.kind(), one.calls], [undefined, []]);
 });
 
-test("画面: 移動キーで選び替え、フォーカスは決定のまま。戦い方の行は剣士だけで、押すと全文が開く", () => {
+test("画面: 移動キーで選び替え、フォーカスは決定のまま。戦い方の行は 3 つで、押すと全文が開く", () => {
   const g = open();
   const panel = createExpeditionPanel(g.flow, /** @type {any} */ ({ attach() {} }), () => {}, () => {}, () => {});
   const root = /** @type {any} */ (panel.element);
@@ -107,8 +107,8 @@ test("画面: 移動キーで選び替え、フォーカスは決定のまま。
   const buttons = root.all().filter((/** @type {unknown} */ el) => el instanceof ButtonEl);
   assert.equal(buttons.filter((/** @type {any} */ b) => b.dataset.hero).length, HERO_CHOICES.length);
   const rows = buttons.filter((/** @type {any} */ b) => b.dataset.heroKit);
-  assert.deepEqual(rows.map((/** @type {any} */ b) => b.dataset.heroKit), ["特性", "専用技", "弱点"]);
-  for (const text of [HERO_KITS.A.trait.brief, HERO_KITS.A.brief, HERO_KITS.A.weak.brief]) assert.ok([...text].length <= 24, text);
+  assert.deepEqual(rows.map((/** @type {any} */ b) => b.dataset.heroKit), Object.values(HERO_KITS).flatMap(() => ["特性", "専用技", "弱点"]));
+  for (const text of Object.values(HERO_KITS).flatMap((k) => [k.trait.brief, k.brief, k.weak.brief])) assert.ok([...text].length <= 24, text);
   rows[0].click();
   assert.equal(rows[0].getAttribute("aria-expanded"), "true");
   ok.click();

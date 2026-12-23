@@ -30,11 +30,12 @@ export function heroKitRate(state, unit, foe, skill, result) {
   const kit = unit === state.player ? heroKit(state.hero) : null;
   if (!kit) return 1;
   const { assist } = kit.trait;
-  const { farSkill } = kit.weak;
+  const { farSkill, attack } = kit.weak;
+  const company = state.allies.some((a) => a.hp > 0); // 弱点は、仲間がいる間だけ
   const backers = assist ? Math.min(assist.max, backersOf(state, foe)) : 0;
   if (result && backers > 0) result.backers = backers;
-  const far = farSkill && skill && !skill.stepIn && state.allies.some((a) => a.hp > 0) && distance(state.player, foe) >= farSkill.from;
-  return (1 + (assist?.rate ?? 0) * backers) * (far ? farSkill.rate : 1);
+  const far = farSkill && skill && !skill.stepIn && company && distance(state.player, foe) >= farSkill.from;
+  return (1 + (assist?.rate ?? 0) * backers) * (far ? farSkill.rate : 1) * (attack && company ? attack.rate : 1);
 }
 
 /**

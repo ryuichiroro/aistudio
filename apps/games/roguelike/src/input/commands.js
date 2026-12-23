@@ -180,7 +180,7 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "use", index });
     },
     /**
-     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、周りの敵に当たるものは範囲の確かめ（GD 223 章）、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
+     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、周りの敵に当たるものは範囲の確かめ（GD 223 章）、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う（だれにも届かなければ、core が理由をログに出す）。クールタイム中・空きの枠は何もしない。
      * @param {number} slot
      * @param {boolean} [seen] 範囲をもう見たか（敵のメニューから選んだとき。確かめずに使う）
      */
@@ -188,13 +188,13 @@ export function createCommands(ctx) {
       const s = ctx.state().player.skills[slot];
       if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
       select("confirm");
-      if (skillNeedsDir(s.id) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
-      if (skillPicksFriend(s.id) && ctx.state().allies.length > 0) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
+      if (skillNeedsDir(s.id, ctx.state()) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
+      if (skillPicksFriend(s.id) && ctx.state().allies.length > 0 && giveView(ctx.state(), { type: "skill", slot })?.options.some((o) => !o.disabled)) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
       ctx.dispatch({ type: "skill", slot });
     },
     /**
      * 使う相手・装備する相手を番号で選ぶ（相手選びの画面が開いているときだけ）。届かない仲間は選べない。
-     * @param {number} index 0 は自分、1 からは仲間の並び順
+     * @param {number} index 画面の並び順（0 は自分、1 からは仲間。場所を入れ替える技では 0 から仲間）
      */
     chooseGive(index) {
       if (view.fuse) {

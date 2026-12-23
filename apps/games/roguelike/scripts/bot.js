@@ -11,7 +11,7 @@ import { canStep } from "../src/core/map.js";
 import { stepInPath } from "../src/core/step-in.js";
 import { isOccupied, stairsSealed } from "../src/core/units.js";
 import { galeShelter } from "../src/core/pillars.js";
-import { playerPower } from "../src/core/effective.js";
+import { allyPower, playerPower } from "../src/core/effective.js";
 import { canAdd } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
@@ -160,7 +160,23 @@ function heroSkill(s, style) {
     const targets = heroSkillTargets(s, slot, dir);
     if (targets && targets.length > 0) return { type: "skill", slot, dir };
   }
-  return foe ? null : stepInSkill(s);
+  return foe ? null : stepInSkill(s) ?? rescueSwap(s, style);
+}
+
+/**
+ * 隣に敵がいないとき、敵の隣で HP が少ない仲間と入れ替わる（専用技。GD 249.3）。届く仲間がいなければ null。
+ * @param {GameState} s
+ * @param {Style} style
+ * @returns {Action | null}
+ */
+function rescueSwap(s, style) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).kind === "swap");
+  if (slot < 0 || s.player.hp < playerPower(s).hp * style.healAt) return null;
+  const inOmen = (/** @type {{ x: number, y: number }} */ q) => s.monsters.some((m) => m.omen?.cells.some((c) => c.x === q.x && c.y === q.y));
+  const weak = s.allies.filter((a) => a.hp < allyPower(a).hp * style.healAt && !inOmen(a) && s.monsters.some((m) => canReach(s.map, m, a)))
+    .sort((a, b) => a.hp / allyPower(a).hp - b.hp / allyPower(b).hp);
+  const ally = weak.find((a) => (heroSkillTargets(s, slot, undefined, a.id) ?? []).length > 0);
+  return ally ? { type: "skill", slot, target: ally.id } : null;
 }
 
 /**

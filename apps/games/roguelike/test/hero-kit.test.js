@@ -40,7 +40,6 @@ test("斬り込み: 届く仲間 1 体ごとに +10%、3 体まで。主人公�
   const s = swordsman(rows[1], room);
   assert.equal(heroKitRate(s, s.allies[0], s.monsters[0]), 1);
   assert.equal(rate({ ...s, hero: undefined }), 1);
-  assert.equal(rate({ ...s, hero: "B" }), 1);
 });
 
 test("斬り込みは、一直線の援護と部屋の外の曲がった列を数え、壁の角越しは数えない", () => {
@@ -137,7 +136,7 @@ test("踏み込み斬りは隣を打つ技: 反撃の構えには返される", 
   assert.equal(next.events.some((e) => e.kind === "attack" && e.attacker === "player"), false);
 });
 
-test("専用技は最初から 1 枠にあり、忘れられず、候補にも出ない。旅人は今までどおり", () => {
+test("専用技は最初から 1 枠にあり、忘れられず、候補にも出ない", () => {
   for (const kit of Object.values(HERO_KITS)) {
     assert.equal(HERO_SKILLS.learn.some((s) => s.id === kit.skill.id), false);
     assert.ok(kit.first.every((id) => FIRST_SKILL.roles.some((r) => r.skills.includes(id))));
@@ -151,10 +150,6 @@ test("専用技は最初から 1 枠にあり、忘れられず、候補にも�
   assert.deepEqual([forgetAt(full, 0), forgetAt(full, 5)], [1, null]);
   const next = reduce(full, { type: "learn", forget: 1 });
   assert.deepEqual(next.player.skills.map((k) => k.id), [STEP, "windblade", "whirl", "shove", "glare", "shell"]);
-  assert.equal(heroKit("B"), null);
-  const { hero, ...traveler } = createGame(3, { hero: "B" });
-  assert.equal(hero, "B");
-  assert.deepEqual(traveler, createGame(3), "旅人の性能と最初の技の候補は変更前と同じ");
 });
 
 test("最初の技: 剣士には合う技が必ず 1 つ入り、残りは使い方が違う", () => {
@@ -165,7 +160,6 @@ test("最初の技: 剣士には合う技が必ず 1 つ入り、残りは使い
     assert.equal(new Set(roles).size, FIRST_SKILL.choices);
     assert.equal(ids.filter((id) => heroKit("A")?.first.includes(id)).length, 1, `シード ${seed}`);
     ids.forEach((id) => seen.add(id));
-    assert.deepEqual(firstSkillChoice(seed, "B"), firstSkillChoice(seed));
   }
   assert.equal(seen.size, FIRST_SKILL.roles.flatMap((r) => r.skills).length, "どの技も出る");
 });
@@ -181,14 +175,14 @@ test("主人公はダンジョン選び・行動・やり直し・再開で変�
   const s = createGame(8, { hero: "A" });
   assert.equal(intoDungeon(s, "hard").hero, "A");
   assert.equal(intoDungeon(s, "normal"), s);
-  assert.deepEqual([intoDungeon(s, "normal", "B").hero, intoDungeon(s, "normal", "B").player.skills], ["B", []]);
+  assert.deepEqual([intoDungeon(s, "normal", "B").hero, intoDungeon(s, "normal", "B").player.skills], ["B", [{ id: "tailwind", cd: 0 }]]);
   const walked = reduce(reduce(s, { type: "choose", index: 0 }), { type: "wait" });
   assert.equal(walked.hero, "A");
   assert.equal(retry({ ...walked, status: "dead", checkpoint: { ...walked, checkpoint: null } }).hero, "A");
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(walked))));
   assert.equal(isSavedGame({ ...walked, hero: "Z" }), false);
   const old = JSON.parse(JSON.stringify(createGame(8)));
-  assert.equal(SAVE.version, 17);
+  assert.equal(SAVE.version, 18);
   const kept = migrateSavedGame(old, 16);
   assert.deepEqual(kept, old);
   assert.ok(isSavedGame(kept));

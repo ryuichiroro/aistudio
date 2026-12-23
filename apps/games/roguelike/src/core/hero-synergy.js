@@ -25,7 +25,7 @@ import { addAilment, isAiling } from "./skills.js";
 /** @typedef {{ id: string, turn: number, fervor?: boolean, surge?: number }} Flow 最後に使った技とそのターン、fervor 回復の技のあとで次の攻撃の技が強い、surge 使っている最中の技に掛かる倍率（使い終わると消す） */
 
 /** ダメージを与える技か @param {Skill} skill */
-const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.kind);
+export const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.kind);
 /** 防御が上がっているか @param {Player} p */
 const guarded = (p) => buffParts(p.buff).some((b) => b.def > 1);
 /** 敵の状態異常の種類の数 @param {Monster} m */

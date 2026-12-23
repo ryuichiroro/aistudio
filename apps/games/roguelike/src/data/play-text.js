@@ -26,6 +26,7 @@ const RANGES = Object.freeze({
   partyHeal: () => "自分と仲間全員",
   summon: (n) => `${n} マスより離れた仲間`,
   dash: (n) => `まっすぐ ${n} マスまで跳ぶ`,
+  swap: (n) => `${n} マス以内の仲間 1 体`,
   daunt: (n) => `${n} マス以内の敵すべて`,
 });
 

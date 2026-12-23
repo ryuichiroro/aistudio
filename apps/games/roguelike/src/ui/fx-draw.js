@@ -4,6 +4,7 @@ import { particles, glowState, popupState } from "@kit/fx";
 import { COMBAT, CRITICAL_FX, FX, FX_COLORS } from "../data/fx.js";
 import { drawSkillEffect } from "./fx-skill-draw.js";
 import { drawSlash } from "./fx-slash.js";
+import { drawWind } from "./fx-wind.js";
 import { THEME } from "../data/view.js";
 
 /** @typedef {import("./fx.js").Overlay} Overlay */
@@ -30,6 +31,10 @@ export function drawOverlays(ctx, overlays, cell, scale) {
       case "slash":
         ctx.translate(cx, cy);
         drawSlash(ctx, e, t, cell, scale?.glow);
+        break;
+      case "wind":
+        ctx.translate(cx, cy);
+        total += drawWind(ctx, e, t, cell, scale?.count);
         break;
       case "critical":
         ctx.translate(Math.round(cx), Math.round(cy));
