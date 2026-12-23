@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { titleMenuLayout } from "../src/ui/title-screen.js";
+import { titleMenuLayout } from "../src/ui/title-menu.js";
 import { createTitleWindow, titleWindowPane } from "../src/ui/title-window.js";
 
 /** パネルの移動と属性だけを扱うテスト用の DOM。実際の寸法はブラウザで確認する。 */
@@ -76,13 +76,16 @@ test("タイトルから開く8画面は、すべてタイトルの幕の中に 
 
 test("低い画面でもメニューの全行が画面に収まるよう縮む", () => {
   for (const compact of [false, true]) {
-    const rows = compact ? 5 : 8;
-    const large = titleMenuLayout(900, compact);
-    for (const height of [320, 390, 480, 600]) {
-      const fit = titleMenuLayout(height, compact);
-      assert.ok(fit.row > 0 && fit.font < large.font);
-      assert.equal(fit.height, fit.primary + fit.row * (rows - 1) + fit.gap * (rows - 1) + fit.padding * 2 + 2);
-      assert.ok(fit.height <= Math.floor(height * (compact ? 0.52 : 0.71)));
+    for (const count of [4, 5]) {
+      const rows = compact ? 3 : count;
+      const large = titleMenuLayout(900, compact, count);
+      assert.ok(large.row >= 44);
+      for (const height of [320, 390, 480, 600]) {
+        const fit = titleMenuLayout(height, compact, count);
+        assert.ok(fit.row > 0 && fit.font <= large.font);
+        assert.equal(fit.height, fit.primary + fit.row * (rows - 1) + fit.gap * (rows - 1) + fit.padding * 2 + 2);
+        assert.ok(fit.height <= Math.floor(height * (compact ? 0.52 : 0.71)));
+      }
     }
   }
 });

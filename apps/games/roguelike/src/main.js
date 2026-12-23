@@ -128,6 +128,8 @@ const screen = createRenderer(root, {
   onTogglePerk: (id) => { if (!achievements.toggle(id)) select("blocked"); else if (!view.started) state = achievements.equip(state); redraw(); },
   titles: achievements.titles,
   onWear: wear,
+  onTitleMenu: (ask) => { view.titleMenu = ask; redraw(); },
+  onStartOver: () => title.startOver(),
   onNewGame: () => title.restart(),
   onContinue: () => { if (!view.started && view.resumable) title.confirm(); },
   onName: (name, look) => title.name(name, look),

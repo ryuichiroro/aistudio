@@ -33,7 +33,7 @@ export function createChangelog() {
   more.type = "button";
   more.className = "tap";
   more.dataset.choiceSound = "cursor";
-  Object.assign(more.style, { flex: "none", alignSelf: "center", font: "inherit", color: THEME.accent, background: "transparent", border: "none", minHeight: "36px", padding: "0 16px", cursor: "pointer", textDecoration: "underline" });
+  Object.assign(more.style, { flex: "none", alignSelf: "center", font: "inherit", color: THEME.accent, background: "transparent", border: "none", padding: "0 16px", cursor: "pointer", textDecoration: "underline" });
   let open = false;
   const update = () => {
     list.replaceChildren(...changelogDays(open ? CHANGELOG : CHANGELOG.slice(0, CHANGELOG_VIEW.latest)).flatMap(({ day, rows }) => [line(day, THEME.muted), ...rows.map(entry)]));

@@ -40,5 +40,11 @@ export function setLine(button, color) {
   else button.style.setProperty("--btn-line", color);
 }
 
+/** 通常と決定を切り替える（金の塗りを、画面の中の 1 つに移すとき） @param {HTMLElement} button @param {"normal" | "decide"} kind */
+export function setKind(button, kind) {
+  button.classList.toggle("btn-decide", kind === "decide");
+  button.classList.toggle("btn-normal", kind === "normal");
+}
+
 /** 選んでいるものとして、枠と文字を強調する @param {HTMLElement} button @param {boolean} on */
 export function setCurrent(button, on) { button.dataset.current = String(on); }

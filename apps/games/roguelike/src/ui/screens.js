@@ -9,7 +9,10 @@ import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { runAchievementCards } from "./achievements.js";
 import { nextChoice } from "./dungeon-pick.js";
 import { clearSummary, scoreRows } from "./records.js";
+import { createTitleAsks } from "./title-asks.js";
 import { createTitleScreen } from "./title-screen.js";
+import { titleWindowPane } from "./title-window.js";
+import { TITLE_TEXT } from "../data/strings.ja.js";
 
 /** 実績まとめの幅 */
 const SUMMARY_WIDTH = "min(94%, 560px)";
@@ -21,11 +24,12 @@ const SUMMARY_WIDTH = "min(94%, 560px)";
 
 /**
  * タイトルと冒険終了の重ねる画面を作る。終了画面は保存地点へのやり直しを選ぶ間を除き、背景を押しても先に進む。
- * @param {import("./title-screen.js").TitleHandlers & { onConfirm: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
+ * @param {import("./title-screen.js").TitleHandlers & import("./title-asks.js").AskHandlers & { onConfirm: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
  */
 export function createScreens(handlers) {
   const element = document.createElement("div");
   const titleScreen = createTitleScreen(handlers);
+  const asks = createTitleAsks(handlers);
   Object.assign(element.style, {
     position: "absolute", inset: "0", background: THEME.overlay, display: "none", zIndex: Z.screen, cursor: "pointer",
     flexDirection: "column", alignItems: "center", justifyContent: "safe center", overflowY: "auto", gap: "0.4em", textAlign: "center", padding: "0 0.5em",
@@ -75,7 +79,11 @@ export function createScreens(handlers) {
 
   return {
     element,
-    titleInput: titleScreen.input,
+    /** タイトルに重ねる窓（置き場所は ui/title-window.js） */
+    askElements: asks.elements,
+    settle: asks.settle,
+    /** @param {import("../data/keys.js").KeyAction} input */
+    titleInput: (input) => asks.input(input) || titleScreen.input(input),
     drawTitle: titleScreen.draw,
     /** 「今回獲得した実績」のボタン（名乗る・トップへ戻る）の間を、上下左右の入力で移る @param {import("@kit/grid").Dir} dir @returns {boolean} 移ったか */
     summaryMove(dir) {
@@ -85,7 +93,7 @@ export function createScreens(handlers) {
       buttons[next].focus();
       return true;
     },
-    /** @param {GameState} state @param {ScreenView & import("./title-screen.js").TitleView} view
+    /** @param {GameState} state @param {ScreenView & import("./title-screen.js").TitleView & Parameters<typeof titleWindowPane>[0]} view
      * @param {boolean} hold 終了画面を出さずに最後の演出を見せる @param {ExpeditionView} progress */
     update(state, view, hold, progress) {
       const ended = state.status !== "playing";
@@ -93,6 +101,8 @@ export function createScreens(handlers) {
       element.style.display = !shown ? "none" : view.started ? "flex" : "block";
       element.dataset.screen = !shown ? "" : view.started ? state.status : "title";
       asking = shown && view.retry;
+      const ask = view.started ? null : view.titleMenu ?? null;
+      asks.update(ask, titleWindowPane(view, progress.panel !== null) === ask, TITLE_TEXT.saveDetails({ ...state, level: state.player.level }));
       element.dataset.choiceSound = !view.started || asking ? "none" : "confirm";
       if (!view.started) {
         if (titleScreen.element.parentNode !== element) element.replaceChildren(titleScreen.element);

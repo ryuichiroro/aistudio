@@ -26,7 +26,7 @@ const fake = (/** @type {unknown} */ el) => /** @type {El} */ (/** @type {any} *
 /** 共通の枠を使う窓。足したらここにも書く */
 const FRAMED = [
   "aim.js", "dex.js", "expeditions.js", "foot.js", "help.js", "hunger-guide.js", "learn.js", "level-choice.js", "menu.js",
-  "name-entry.js", "nushi-notice.js", "offer.js", "overlay.js", "pause.js", "popup.js", "sound-panel.js", "stairs.js",
+  "name-entry.js", "nushi-notice.js", "offer.js", "overlay.js", "pause.js", "popup.js", "sound-panel.js", "stairs.js", "title-asks.js",
 ];
 
 test("窓はすべて共通の枠から作り、名前も枠が付ける", () => {

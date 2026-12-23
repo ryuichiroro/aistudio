@@ -5,6 +5,8 @@ import { TITLE_DIRECTIONS, TITLE_WALK as T } from "../data/title.js";
 /** @typedef {typeof TITLE_DIRECTIONS[number]} TitleDirection */
 /** @typedef {{ width: number, height: number }} TitleViewport */
 /** @typedef {{ a: Point, b: Point }} Segment */
+/** @typedef {{ left: number, top: number, right: number, bottom: number }} Box */
+/** @typedef {ReturnType<typeof makeRoute> & { rest?: number }} TitleRoute */
 
 /** @param {Point[]} points @returns {Segment[]} */
 const segmentsOf = points => points.slice(1).map((b, i) => ({ a: points[i], b }));
@@ -108,12 +110,46 @@ export function chooseTitleRoute(candidates, seed, cell, { previous, others = []
 }
 
 /** 隊列の各駒を、先頭からの歩行距離で別々に道へ置く。
- * @param {ReturnType<typeof makeRoute>} route @param {number} progress @param {number} index @param {boolean} [moving] */
+ * @param {TitleRoute} route rest があれば、止まっているときはその距離に置く @param {number} progress @param {number} index @param {boolean} [moving] */
 export function titlePosition(route, progress, index, moving = true) {
   const last = route.segments[route.segments.length - 1];
-  const lead = moving ? progress * route.travel : (route.segments[0].end + last.begin + route.spacing * T.followers) / 2;
+  const lead = moving ? progress * route.travel : route.rest ?? (route.segments[0].end + last.begin + route.spacing * T.followers) / 2;
   const distance = lead - index * route.spacing;
   const step = route.segments.find(segment => distance <= segment.end) ?? last;
   const across = distance - step.begin;
   return { x: step.a.x + step.dx * across, y: step.a.y + step.dy * across, facing: step.facing };
+}
+
+/** 隊列の全員が画面の中にいて、文字とメニューのどれにも重ならないか
+ * @param {TitleRoute} route @param {number} progress @param {TitleViewport} viewport @param {number} cell @param {readonly Box[]} blocked @param {boolean} [moving] */
+export function titlePartyClear(route, progress, viewport, cell, blocked, moving = true) {
+  const side = cell * (0.5 + T.openingMargin), above = cell * (1 + T.openingMargin), below = cell * T.openingMargin;
+  return Array.from({ length: T.followers + 1 }, (_, i) => titlePosition(route, progress, i, moving)).every(({ x, y }) =>
+    x >= side && x <= viewport.width - side && y >= above && y <= viewport.height - below &&
+    blocked.every((b) => x + side <= b.left || x - side >= b.right || y + below <= b.top || y - above >= b.bottom));
+}
+
+/** 開いた瞬間から見えている隊列の道と、そのときの進み具合を選ぶ。抽選した道と、床の行ごとに横切る道のうち、隠れずに長く歩ける所があるものから選ぶ。なければ null。
+ * @param {TitleViewport} viewport @param {number} cell @param {number} seed @param {readonly Box[]} blocked 文字とメニューの場所
+ * @returns {{ route: TitleRoute, progress: number } | null} */
+export function openingTitleRoute(viewport, cell, seed, blocked) {
+  /** @type {TitleRoute[]} */
+  const routes = titleRouteCandidates(viewport, cell, seed);
+  const step = cell / 2;
+  for (let y = cell * T.pathTop; y <= viewport.height - cell * T.pathBottom; y += step) {
+    const across = [{ x: 0, y }, { x: viewport.width, y }];
+    routes.push(makeRoute("e", across, viewport, cell), makeRoute("w", across.toReversed(), viewport, cell));
+  }
+  const open = routes.flatMap((route) => {
+    let best = 0, from = 0, run = 0;
+    for (let lead = 0; lead <= route.travel; lead += step) {
+      run = titlePartyClear(route, lead / route.travel, viewport, cell, blocked) ? run + 1 : 0;
+      if (run > best) { best = run; from = lead - (run - 1) * step; }
+    }
+    return best > 0 ? [{ route: { ...route, rest: from }, progress: from / route.travel, span: best * step }] : [];
+  });
+  if (open.length === 0) return null;
+  const enough = Math.min(cell * T.openingSpan, Math.max(...open.map(({ span }) => span)));
+  const { route, progress } = createRng(seed).pick(open.filter(({ span }) => span >= enough));
+  return { route, progress };
 }

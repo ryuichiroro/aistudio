@@ -3,8 +3,8 @@
  * 画面だけの状態（state には入れない）。fxSpeed は次の演出の早送りの倍率（押しっぱなしなら 1 より大きい）
  * tip は 1 階のヒント、notice は動けない・止まった理由（あればヒントより先に出す。GD 214 章）
  * aiming は投げる向きを選んでいる持ち物の位置、skillAim は向きを選んでいる主人公のスキルの枠（選んでいなければ null）、turning は向きだけ変えるところか（GD 35.4）、levelUp はレベルアップの選択の上に出す能力の変化（GD 35.1。なければ null）、levelAllot はその窓で能力ポイントを振る欄を開いているときの仮の割り振り、cheerFirst はクラスの選択を達成のバナーのあとまで待たせているか（GD 220 章）、nushi は出しているぬしの対面の窓、nushiSign は操作を止めない気配の札（GD 225 章）、hungerGuide は満腹度の案内の窓、mind は空腹の演出の様子（GD 236 章）
- * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、pause は冒険中のメニューで選んでいる番目（閉じていれば null。GD 198 章）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
- * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { tip: string | null, notice?: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, cheerFirst?: boolean, nushi?: import("../core/nushi-notice.js").NushiNotice | null, nushiSign?: import("../core/nushi-notice.js").NushiNotice | null, hungerGuide?: import("../input/hunger.js").HungerGuide | null, mind?: import("../input/hunger.js").MindView | null, levelUp: import("./play-text.js").LevelUpView | null, levelAllot?: import("../core/allot.js").Allot | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, pause: number | null, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
+ * inventoryOpen・alliesOpen は I・P で選んだ状態（強調する）、pause は冒険中のメニューで選んでいる番目（閉じていれば null。GD 198 章）、titleMenu はタイトルに開いている窓（hub は「仲間と記録」、restart は続きが消えることの確認。GD 247 章）、help は開いている遊び方の章（閉じていれば null。GD 49 章）、dexOpen は図鑑（dex はその記録。GD 31 章）、showPad は 8 方向パッドを出すか、foeHp は敵の HP バーを出すか（GD 92 章）、keys はキーの表示を出すか、phone はスマホか（GD 37.1）、naming は名前の画面（first 初めての冒険の前 / rename 設定から。閉じていれば null）、heroName は決めた名前（まだなら null、空は「あなた」。GD 58 章）
+ * @typedef {import("./screens.js").ScreenView & import("./overlay.js").OverlayView & { titleMenu?: import("./title-asks.js").TitleAsk | null, tip: string | null, notice?: string | null, inventoryOpen: boolean, alliesOpen: boolean, fxSpeed: number, aiming: number | null, skillAim: number | null, turning: boolean, cheerFirst?: boolean, nushi?: import("../core/nushi-notice.js").NushiNotice | null, nushiSign?: import("../core/nushi-notice.js").NushiNotice | null, hungerGuide?: import("../input/hunger.js").HungerGuide | null, mind?: import("../input/hunger.js").MindView | null, levelUp: import("./play-text.js").LevelUpView | null, levelAllot?: import("../core/allot.js").Allot | null, foot: import("../input/foot.js").FootView | null, mapOpen: boolean, soundOpen: boolean, pause: number | null, help: number | null, dexOpen: boolean, dex: import("../core/dex.js").Dex, showPad: boolean, quality?: keyof typeof import("../data/fx.js").QUALITY, foeHp: boolean, keys: boolean, phone: boolean, naming: "first" | "rename" | null, heroName: string | null, heroLook?: import("../data/hero-look.js").HeroLook, facing: import("@kit/grid").Dir }} ViewState
  */
 /**
  * @typedef {object} Handlers
@@ -15,7 +15,7 @@
  * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
  * @property {(index: number, left: number, top: number, from: import("./popup.js").PopupPlace) => void} onUse 持ち物をクリックした（root 内の位置と、メニューを出す所）
  * @property {(page: number | null) => void} onGuide 遊び方の章を開いた（null は閉じた。GD 49 章）
- * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
+ * @property {() => void} onOpenDex タイトルの「仲間と記録」で図鑑を開いた
  * @property {() => void} onCloseDex 図鑑を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間のカードのクリックで開く）
  * @property {(choice: import("../input/offer-pick.js").OfferChoice) => void} onAnswer 仲間の申し出のボタンを押した
@@ -32,7 +32,9 @@
  * @property {() => void} onCancelAim 投げる向きの選択をやめる
  * @property {() => void} onCloseMap 全体マップの「閉じる」か地図の外を押した
  * @property {(index: number) => void} onWarp 全体マップで道しるべを選んだ（GD 53 章）
- * @property {() => void} onNewGame タイトルで「はじめる」を選んだ
+ * @property {(ask: import("./title-asks.js").TitleAsk | null) => void} onTitleMenu タイトルの窓を開いた・閉じた（null）
+ * @property {() => void} onStartOver 続きが消えることの確認で「はじめから」を選んだ
+ * @property {() => void} onNewGame タイトルで「はじめる」か「はじめから」を選んだ
  * @property {() => void} onContinue タイトルで「続きから」を選んだ
  * @property {(name: string | null, look?: import("../data/hero-look.js").HeroLook) => void} onName 名前を決めた（null は戻る。GD 58 章）
  * @property {(input: import("../data/keys.js").KeyAction) => void} onInput パッド・ボタンの列・盤面のスワイプ（キー入力と同じ扱い）

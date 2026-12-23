@@ -1,15 +1,17 @@
 import { DEX_TEXT } from "../data/dex.js";
 import { GUIDE_TEXT } from "../data/guide.js";
 import { NAME_TEXT } from "../data/hero-name.js";
+import { TITLE_TEXT } from "../data/strings.ja.js";
 import { TEXT } from "../data/view.js";
 
 const labels = {
   name: NAME_TEXT.title, sound: TEXT.settingsTitle, help: GUIDE_TEXT.title, dex: DEX_TEXT.title, expeditions: "",
+  hub: TITLE_TEXT.companions, restart: TITLE_TEXT.startOver,
 };
 /** @typedef {keyof typeof labels} TitlePane */
 
-/** タイトルでいちばん手前にある画面を選ぶ。記録・ストック・実績は同じ表示部品を使う。
- * @param {Pick<import("./render.js").ViewState, "started" | "naming" | "soundOpen" | "help" | "dexOpen">} view
+/** タイトルでいちばん手前にある画面を選ぶ。記録・ストック・実績は同じ表示部品を使う。「仲間と記録」から開いた画面は、その上に重なる。
+ * @param {Pick<import("./render.js").ViewState, "started" | "naming" | "soundOpen" | "help" | "dexOpen" | "titleMenu">} view
  * @param {boolean} expeditions
  * @returns {TitlePane | null} */
 export function titleWindowPane(view, expeditions) {
@@ -18,7 +20,7 @@ export function titleWindowPane(view, expeditions) {
   if (view.naming) return "name";
   if (view.help !== null) return "help";
   if (view.soundOpen) return "sound";
-  return view.dexOpen ? "dex" : null;
+  return view.dexOpen ? "dex" : view.titleMenu ?? null;
 }
 
 /** 冒険中と同じ窓を、タイトルでは幕の中央に載せ、閉じたら元の場所へ戻す（大きさは title.css）。枠と「戻る」は、それぞれの窓のもの（ui/window.js）。フォーカスは ui/layers.js が frame に置く。
