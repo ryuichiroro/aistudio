@@ -17,6 +17,7 @@ export function createPopupMenu(tooltip) {
   Object.assign(element.style, {
     position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: Z.popup,
     background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, width: `${MENU_WIDTH}px`, boxSizing: "border-box",
+    wordBreak: "keep-all", overflowWrap: "anywhere", // 折り返すなら括弧の前で
   });
   element.dataset.menu = "popup";
   element.addEventListener("click", (e) => e.stopPropagation());

@@ -139,7 +139,6 @@ export const TEXT = Object.freeze({
   onOff: (on) => (on ? "ON" : "OFF"),
   menuWait: "足踏み",
   menuFoot: "足元",
-  menuTurn: "向きを変える",
   /** @param {string} item */
   footTitle: (item) => `足元: ${item}{\n（番号キー / ↑↓ と Enter / Esc で閉じる）}`,
   /** @param {string} item */
@@ -163,6 +162,9 @@ export const TEXT = Object.freeze({
   itemEquipped: "装備を見る・外す",
   itemThrow: "投げる（向きを選ぶ）",
   itemDrop: "置く",
+  itemDropOne: "1つ置く",
+  /** @param {number} n */
+  itemDropAll: (n) => `まとめて置く（${n}個）`,
   /** @param {number} level */
   allyCardLevel: (level) => `Lv ${level}`,
   /** 称号つきの名前（GD 194 章） @param {string} title @param {string} name */

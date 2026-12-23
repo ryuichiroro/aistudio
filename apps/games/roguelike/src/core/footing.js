@@ -1,4 +1,4 @@
-// 足元のアイテムの交換（GD 26.3）: 手放すもの（持ち物か、主人公が装備しているもの）を足元に置き、足元のアイテムを持ち物に入れる。draft を書き換える。
+// 足元のアイテムの交換（GD 26.3）: 手放すもの（持ち物か、主人公が装備しているもの）を足元に置き、足元のアイテムを持ち物に入れる。手放したものには、乗っただけでは拾わない印（own。GD 229 章）を付ける。draft を書き換える。
 import { INVENTORY_MAX } from "../data/rules.js";
 import { itemById, withCount } from "../data/items.js";
 import { MESSAGES } from "../data/messages.js";
@@ -49,7 +49,7 @@ export function swapItem(draft, give) {
     else p.equipment[give.slot] = take;
     clampHp(draft, "player");
   }
-  draft.items[at] = { kind: given, x: p.x, y: p.y, ...(count > 1 ? { n: count } : {}) };
+  draft.items[at] = { kind: given, x: p.x, y: p.y, ...(count > 1 ? { n: count } : {}), own: true };
   pushLog(draft, MESSAGES.swapped(withCount(itemById(given).name, count), withCount(itemById(take).name, taken)));
 }
 
@@ -83,7 +83,7 @@ export function wearItem(draft, who = "player") {
   const old = equipment[slot];
   equipment[slot] = item.id;
   if (old) { // いっぱいなので、外した品が足元に残る
-    draft.items[at] = { kind: old, x: p.x, y: p.y };
+    draft.items[at] = { kind: old, x: p.x, y: p.y, own: true };
     pushLog(draft, MESSAGES.swapped(itemById(old).name, item.name));
   } else draft.items.splice(at, 1);
   clampHp(draft, who);

@@ -54,6 +54,8 @@ export const MESSAGES = Object.freeze({
   pickUp: (name) => `${name}を拾った。`,
   /** @param {string} name */
   dropItem: (name) => `${name}を足元に置いた。`,
+  /** 足元に置けず、ずらした分（GD 229 章） @param {string} name */
+  dropNear: (name) => `${name}を近くに置いた。`,
   /** @param {string} name */
   bagFull: (name) => `足元に${name}がある。持ち物がいっぱい。`,
   /** @param {string} name */

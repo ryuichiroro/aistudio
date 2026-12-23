@@ -5,7 +5,7 @@ import { itemById, withCount } from "../data/items.js";
 import { TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { countAt } from "../core/bag.js";
-import { canPickUp, itemAt } from "../core/items.js";
+import { canPickUp, isOwnFoot, itemAt } from "../core/items.js";
 import { monsterName } from "../core/monster.js";
 import { rankOf } from "../core/stats.js";
 import { canRest, needsRest, restAllowed } from "../core/rest.js";
@@ -71,7 +71,7 @@ export function footNeedsAttention(state) {
 }
 
 /**
- * 1 手のあとに、乗ったアイテムの確認を出すか（GD 35.5）: 移動で別のマスに移り、そこにアイテムがあるとき。「自動で拾う」なら、持ち物がいっぱいで拾えなかったときだけ（GD 219 章）。
+ * 1 手のあとに、乗ったアイテムの確認を出すか（GD 35.5）: 移動で別のマスに移り、そこにアイテムがあるとき。「自動で拾う」なら、持ち物がいっぱいで拾えなかったときだけ（GD 219 章。自分で置いたものでは出さない。GD 229 章）。
  * @param {GameState} prev
  * @param {GameState} next
  * @param {Action} action
@@ -79,7 +79,7 @@ export function footNeedsAttention(state) {
  * @returns {boolean}
  */
 export function asksFoot(prev, next, action, itemStep = "ask") {
-  if (itemStep === "leave" || (itemStep === "auto" && !footNeedsAttention(next))) return false;
+  if (itemStep === "leave" || (itemStep === "auto" && (!footNeedsAttention(next) || isOwnFoot(next)))) return false;
   return action.type === "move" && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
 }
 

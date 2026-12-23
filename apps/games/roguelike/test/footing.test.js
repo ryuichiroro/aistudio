@@ -52,7 +52,7 @@ test("交換（持ち物）: 選んだものが足元に置かれ、足元のア
   const after = reduce(s, { type: "swap", give: { index: 3 } });
   assert.equal(after.inventory[3], "bread");
   assert.equal(after.inventory.length, INVENTORY_MAX);
-  assert.deepEqual(after.items, [{ kind: "pebble", x: 1, y: 1 }]);
+  assert.deepEqual(after.items, [{ kind: "pebble", x: 1, y: 1, own: true }]);
   assert.equal(after.turn, 1);
   assert.match(after.log.join("\n"), /つぶて石を置いて、保存パンを拾った/);
 });
@@ -63,7 +63,7 @@ test("交換（装備中）: 外したものが足元に置かれ、空きがあ
   const after = reduce(s, { type: "swap", give: { slot: "weapon" } });
   assert.equal(after.player.equipment.weapon, null);
   assert.deepEqual(after.inventory, ["herb", "bread"]);
-  assert.deepEqual(after.items, [{ kind: "club", x: 1, y: 1 }]);
+  assert.deepEqual(after.items, [{ kind: "club", x: 1, y: 1, own: true }]);
   assert.equal(after.turn, 1);
 });
 
@@ -72,7 +72,7 @@ test("交換（装備中・いっぱい）: 足元が同じ枠の装備品なら
   same.player.equipment.weapon = "club";
   const after = reduce(same, { type: "swap", give: { slot: "weapon" } });
   assert.equal(after.player.equipment.weapon, "dagger");
-  assert.deepEqual(after.items, [{ kind: "club", x: 1, y: 1 }]);
+  assert.deepEqual(after.items, [{ kind: "club", x: 1, y: 1, own: true }]);
   assert.equal(after.inventory.length, INVENTORY_MAX);
   const other = setup("bread", full(), true);
   other.player.equipment.weapon = "club";

@@ -1,14 +1,13 @@
-// アイテム（GD 9 章）: 拾う・使う。置くのは item-place.js。効果の種類ごとの処理はここ、種類と値は data/items.js。
+// アイテム（GD 9 章）: 拾う・使う。持ち物を置くのは drop.js、階に置くのは item-place.js。効果の種類ごとの処理はここ、種類と値は data/items.js。
 import { addAilment } from "./skills.js";
 import { addBoost } from "./buffs.js";
-import { addItem, canAdd, stacks, takeOne } from "./bag.js";
+import { addItem, canAdd, takeOne } from "./bag.js";
 import { inBounds, isDir, toIndex } from "@kit/grid";
 import { isAimed, isGiven, itemById, withCount } from "../data/items.js";
-import { SATIETY, STACK_MAX } from "../data/rules.js";
+import { SATIETY } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
-import { TILE } from "../data/dungeon.js";
 import { canReach, centerOf } from "./body.js";
-import { isWalkable, tileAt } from "./map.js";
+import { isWalkable } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
 import { wearerOf } from "./equipment.js";
@@ -21,7 +20,7 @@ import { monsterIndexAt } from "./units.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("@kit/grid").Dir} Dir */
-/** @typedef {{ kind: string, x: number, y: number, n?: number }} FloorItem 床に落ちているアイテム（kind はアイテム id、n は重なっている個数。省略は 1） */
+/** @typedef {{ kind: string, x: number, y: number, n?: number, own?: boolean }} FloorItem 床に落ちているアイテム（kind はアイテム id、n は重なっている個数。省略は 1。own は自分で置いた・手放した印で、乗っただけでは拾わない。GD 229 章） */
 
 /**
  * 足元にアイテムがあれば、拾わずにログで知らせる（自動で拾う設定が OFF のとき。GD 26.1）。
@@ -41,12 +40,23 @@ export function pickUp(draft) {
   if (index >= 0) takeFloorStack(draft, index);
 }
 
-/** 移動時は足元を優先し、空なら先頭の拾い手がいるときに隣の床から拾う。 @param {GameState} draft */
+/** 足元のアイテムが、自分で置いた・手放した印つきか @param {GameState} state @returns {boolean} */
+export function isOwnFoot(state) {
+  return state.items.some((it) => it.own === true && it.x === state.player.x && it.y === state.player.y);
+}
+
+/** 移動やワープで乗ったアイテムを拾う。印つきなら拾わず、足元にあることだけ知らせる。 @param {GameState} draft */
+function stepOnItem(draft) {
+  if (isOwnFoot(draft)) noticeFoot(draft);
+  else pickUp(draft);
+}
+
+/** 移動時は足元を優先し、空なら先頭の拾い手がいるときに隣の床から拾う（印つきは拾わない）。 @param {GameState} draft */
 export function pickUpOnMove(draft) {
-  if (itemAt(draft, draft.player)) return pickUp(draft);
+  if (itemAt(draft, draft.player)) return stepOnItem(draft);
   const lead = draft.allies[0];
   if (!lead || lead.hp <= 0 || !talentAmount(lead, "formationGather") || !canReach(draft.map, lead, draft.player)) return;
-  const index = draft.items.findIndex((it) => canAdd(draft, it.kind) && canReach(draft.map, draft.player, it)
+  const index = draft.items.findIndex((it) => !it.own && canAdd(draft, it.kind) && canReach(draft.map, draft.player, it)
     && monsterIndexAt(draft, it) < 0);
   if (index >= 0) takeFloorStack(draft, index);
 }
@@ -72,32 +82,6 @@ function takeFloorStack(draft, index) {
 export function canPickUp(state) {
   const kind = itemAt(state, state.player);
   return kind !== null && canAdd(state, kind);
-}
-
-/**
- * 持ち物の index 番目を足元に置けるか（階段ではなく、足元に何もないか、まだ重ねられる同じアイテムがある）。
- * @param {GameState} state
- * @param {number} index
- * @returns {boolean}
- */
-export function canDrop(state, index) {
-  const kind = state.inventory[index];
-  const foot = state.items.find((it) => it.x === state.player.x && it.y === state.player.y);
-  const fits = !foot || (foot.kind === kind && stacks(kind) && (foot.n ?? 1) < STACK_MAX);
-  return kind !== undefined && fits && tileAt(state.map, state.player) !== TILE.stairs;
-}
-
-/**
- * 持ち物の index 番目を 1 つ足元に置く（canDrop が true のときだけ呼ぶ）。
- * @param {GameState} draft
- * @param {number} index
- */
-export function dropItem(draft, index) {
-  const kind = takeOne(draft, index);
-  const foot = draft.items.find((it) => it.x === draft.player.x && it.y === draft.player.y);
-  if (foot) foot.n = (foot.n ?? 1) + 1;
-  else draft.items.push({ kind, x: draft.player.x, y: draft.player.y });
-  pushLog(draft, MESSAGES.dropItem(itemById(kind).name));
 }
 
 /**
@@ -225,7 +209,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       p.x = to.x;
       p.y = to.y;
       pushEvent(draft, { kind: "effect", at: { x: p.x, y: p.y }, effect: "warp" });
-      pickUp(draft);
+      stepOnItem(draft);
       break;
     }
     case "lure": // ぬしの出現率（GD 32 章）
