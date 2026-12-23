@@ -1,6 +1,5 @@
 // 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び・足元の画面）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
-import { RECRUIT } from "../data/rules.js";
 import { isAimed, isGiven, itemById } from "../data/items.js";
 import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
 import { skillConfirms } from "../core/skill-choice.js";
@@ -11,6 +10,7 @@ import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
 import { fuseOptions } from "./fuse.js";
 import { createLevelPick } from "./level-pick.js";
+import { createOfferPick } from "./offer-pick.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -26,7 +26,9 @@ import { createLevelPick } from "./level-pick.js";
  * @property {() => void} closeMenus 盤面のメニューを閉じる
  * @property {import("../ui/selection-sound.js").Select} [select] 選択操作の結果を描画側へ伝える
  * @property {() => void} [autoPickup] 設定「アイテムに乗ったとき」を「自動で拾う」に変える
- * @property {ReturnType<typeof import("./open-guard.js").createOpenGuard>} [guard] レベルアップの選択が出た直後の待ち
+ * @property {ReturnType<typeof import("./open-guard.js").createOpenGuard>} [guard] レベルアップの選択と申し出が出た直後の待ち
+ * @property {() => boolean} [holding] 倒した演出の間か
+ * @property {() => void} [flashOffer] 申し出の枠を短く光らせる
  */
 
 /**
@@ -146,22 +148,12 @@ export function createCommands(ctx) {
   }
 
   const levelPick = createLevelPick({ ...ctx, select, handleUi });
+  const offerPick = createOfferPick({ ...ctx, select, handleUi, overlayOpen });
   const api = {
     handleUi,
     levelPick,
+    offerPick,
     overlayOpen,
-    /**
-     * 仲間の申し出に答える。満員で加えるなら、まず入れ替えの比較画面を開く。
-     * @param {boolean} accept
-     */
-    answer(accept) {
-      if (accept && !ctx.state().bossOffer && ctx.state().allies.length >= RECRUIT.maxAllies) { select("confirm"); view.compare = { open: true }; ctx.redraw(); return; }
-      ctx.dispatch({ type: "recruit", accept });
-    },
-    /** 申し出に決定・閉じるのキーで答える（ほかのキーは何もしない） @param {KeyAction} input */
-    answerInput(input) {
-      if (input.type === "confirm" || input.type === "close") api.answer(input.type === "confirm");
-    },
     /**
      * 持ち物の index 番目（FOOT_INDEX なら足元）を選んだ: 装備品なら相手選び、投げるものなら向きの選択、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。
      * @param {number} index

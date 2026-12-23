@@ -84,7 +84,7 @@ export const CONTROLS = Object.freeze({
         { name: "図鑑", ways: [[key("KeyB")]] },
         { name: "設定", ways: [[key("KeyO")]], note: NOTES.settings },
         { name: "遊び方", ways: [[key("KeyH")], [key("Slash")]] },
-        { name: "決める・閉じる", ways: [[key("Enter")], [key("Escape")]], note: "確認の画面では Enter が決める、Esc がやめる" },
+        { name: "決める・閉じる", ways: [[key("Enter")], [key("Escape")]], note: "確認の画面では Enter が決める、Esc がやめる。仲間の申し出は Esc では閉じず、番号キーかボタンで選ぶ" },
         { name: "メニュー", ways: [[key("Escape")]], note: "何も開いていないとき" },
       ] },
     ],

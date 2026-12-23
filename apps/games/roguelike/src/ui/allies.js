@@ -1,5 +1,4 @@
-// 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）、加わりたがっているときの確認。描画のみ。
-import { BOSS_RECRUIT_TEXT } from "../data/boss-recruit.js";
+// 仲間の表示（GD 10・11・17・37 章）: 仲間のカード（選ぶとステータス画面）。描画のみ。加わりたがっているときの窓は offer.js。
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
@@ -12,15 +11,11 @@ import { keysShown, plainText, setKeyText } from "./key-text.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
-import { allyBoost } from "../core/allies.js";
 import { allyPower } from "../core/effective.js";
 import { allyPortrait } from "./monster-portrait.js";
 import { RECRUIT } from "../data/rules.js";
 import { monsterName } from "../core/monster.js";
-import { rankOf } from "../core/stats.js";
-import { skillById } from "../data/skills.js";
 import { slotSkill } from "../core/skills.js";
-import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { TACTIC_NAMES, TACTIC_TEXT } from "../data/tactic-text.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -217,52 +212,6 @@ function smallButton(label, onClick) {
   Object.assign(b.style, { fontSize: "0.8em", padding: "1px 6px", borderRadius: `${THEME.radius}px` });
   b.addEventListener("click", (e) => e.stopPropagation());
   return b;
-}
-
-/**
- * 仲間に加わりたがっているときの確認（盤面の上に重ねる）。倒した大ボスの申し出（GD 184 章）にも使う。満員なら「入れ替える」/「断る」。hidden なら出さない（比較画面を開いているとき）。
- * @param {{ onAnswer: (accept: boolean) => void, onFuse: () => void }} handlers onFuse は合成の画面を開く（GD 176 章）
- * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
- */
-export function createOfferDialog(handlers) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: "1",
-    boxSizing: "border-box", width: "max-content", maxWidth: "calc(92 * var(--vw, 1vw))", flexDirection: "column", gap: "6px", padding: "10px 14px", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "offer";
-  const title = document.createElement("div");
-  title.style.color = THEME.accent;
-  const info = document.createElement("div");
-  const note = document.createElement("div");
-  note.style.color = THEME.muted;
-  const buttons = document.createElement("div");
-  Object.assign(buttons.style, { display: "flex", gap: "8px" });
-  const accept = button(TEXT.offerAccept, () => handlers.onAnswer(true));
-  const decline = button(TEXT.offerDecline, () => handlers.onAnswer(false));
-  decline.dataset.choiceSound = "cancel";
-  const fuse = button(FUSE_TEXT.open, () => handlers.onFuse());
-  buttons.append(accept, fuse, decline);
-  element.append(title, info, note, buttons);
-  element.addEventListener("click", (e) => e.stopPropagation());
-  return {
-    element,
-    update(state, hidden) {
-      const boss = hidden ? null : state.bossOffer;
-      const offer = boss ?? (state.status === "playing" && !hidden ? state.offer : null);
-      element.style.display = offer ? "flex" : "none";
-      if (!offer) return;
-      const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null, ail: { sleep: 0, poison: 0, bind: 0 }, buff: null };
-      title.textContent = (boss ? BOSS_RECRUIT_TEXT.offer : TEXT.offerTitle)(monsterName(m));
-      const full = !boss && state.allies.length >= RECRUIT.maxAllies;
-      setKeyText(accept, full ? TEXT.offerReplace : TEXT.offerAccept);
-      fuse.style.display = !boss && state.allies.some((a) => (a.fuse ?? 0) < FUSE.max) ? "" : "none";
-      const boost = allyBoost(offer);
-      note.textContent = [...(boss ? [BOSS_RECRUIT_TEXT.note] : []), ...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(full ? [TEXT.offerFullNote] : [])].join("　");
-      const skills = m.skills.map((s) => skillById(s.id).name);
-      info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
-    },
-  };
 }
 
 /**

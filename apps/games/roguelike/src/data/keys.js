@@ -19,7 +19,7 @@
  *   | { type: "slot", index: number }
  *   | { type: "skill", slot: number }
  *   | { type: "close" }} KeyAction
- * attack は向いている方の隣を攻撃、turn は向きだけ変える選択に入る（GD 35.4）。skill は主人公の slot 番目のスキル（向きが要るものは向きの選択に入る）。confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出があれば「断る」。inventory・allies・status（自分のステータス画面）・slot は画面の操作
+ * attack は向いている方の隣を攻撃、turn は向きだけ変える選択に入る（GD 35.4）。skill は主人公の slot 番目のスキル（向きが要るものは向きの選択に入る）。confirm は main.js が「仲間に加える」「階段を降りる」「最初から（シード付き）」のどれかに変える。close は仲間の申し出では閉じない（GD 231 章）。inventory・allies・status（自分のステータス画面）・slot は画面の操作
  */
 
 /** @type {Readonly<Record<string, KeyAction>>} */

@@ -51,7 +51,7 @@ export function createInputRouter(ctx) {
     lastInput = { key, at: now };
     if (expeditions.isOpen()) { expeditions.input(input); return; }
     if (view.naming) { if (input.type === "close") { select("cancel"); title.name(null); } return; }
-    if (view.started && state.bossOffer) { if (!screen.holding()) commands.answerInput(input); return; }
+    if (view.started && state.bossOffer) { commands.offerPick.input(input); return; }
     const ended = view.started && state.status !== "playing";
     if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
       !view.soundOpen && !view.dexOpen && view.help === null) {
@@ -122,7 +122,7 @@ export function createInputRouter(ctx) {
       else if (input.type === "confirm" && view.sheet?.confirming) commands.handleUi({ type: "confirmSheet" });
       return;
     }
-    if (state.offer && input.type !== "close" && input.type !== "confirm") return;
+    if (state.offer) { commands.offerPick.input(input); return; } // 選ぶまで閉じない（GD 231 章）
     switch (input.type) {
       case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
       case "map": select("confirm"); closeMenus(); view.mapOpen = true; redraw(); return;
@@ -155,7 +155,6 @@ export function createInputRouter(ctx) {
       case "foot": closeMenus(); commands.openFoot(); return;
       case "skill": closeMenus(); commands.chooseSkill(input.slot); return;
       case "close":
-        if (state.offer) { dispatch({ type: "recruit", accept: false }); return; }
         if (state.stairsPrompt) { dispatch({ type: "stay" }); return; }
         if (view.inventoryOpen || view.alliesOpen || screen.menu.isOpen() || screen.popup.isOpen()) select("cancel");
         else if (!walked && state.status === "playing") { if (!ctx.closeCheer() && !ctx.closeSign()) pause.open(); return; } // 達成のバナー、ぬしの気配の札の順に閉じ、どちらもなければメニュー（歩いていたら止まるだけ）
@@ -164,8 +163,7 @@ export function createInputRouter(ctx) {
         redraw();
         return;
       case "confirm":
-        if (state.offer) commands.answer(true);
-        else dispatch({ type: "descend" });
+        dispatch({ type: "descend" });
         return;
       default:
         closeMenus();

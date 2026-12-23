@@ -52,6 +52,9 @@ export const TOUCH = Object.freeze({ reach: 0.5, buttonSize: 48, gap: 4, swipeCl
 /** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
 export const OPEN_GUARD_MS = 300;
 
+/** 仲間の申し出で Esc か枠の外を押したときの、枠の光り方（長さはミリ秒、広がりは px）。still は動きを減らす設定のときの枠の色と長さ（GD 231 章） */
+export const OFFER_FLASH = Object.freeze({ ms: 360, blur: 14, spread: 3, color: COLOR.white, stillMs: 500, stillColor: COLOR.cold });
+
 /** 自動移動: 1 歩ごとの間隔（ms）。演出が見える長さ */
 export const AUTO_WALK = Object.freeze({ stepMs: 150 });
 
@@ -198,7 +201,7 @@ export const TEXT = Object.freeze({
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
   offerAccept: "加える{（Enter）}",
-  offerDecline: "断る{（Esc）}", offerReplace: "入れ替える{（Enter）}",
+  offerDecline: "断る", offerReplace: "入れ替える{（Enter）}",
   offerBoost: (/** @type {number} */ hp, /** @type {number} */ power) => `特別な個体: HP ${hp.toFixed(2)} 倍、攻撃と防御 ${power.toFixed(2)} 倍`,
   offerFullNote: "仲間はいっぱいだ。入れ替えると、素材にした子の力を受け継ぐ",
   /** @param {number} level @param {number} exp @param {number | null} toNext 最大 Lv なら null */
