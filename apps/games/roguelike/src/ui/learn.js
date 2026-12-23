@@ -9,7 +9,8 @@ import { setKeyText } from "./key-text.js";
 import { skillFacts } from "./play-text.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
-import { recommendedClass } from "../core/ally-class.js";
+import { ADVICE_TEXT } from "../data/class-advice.js";
+import { classAdvice } from "../core/class-advice.js";
 import { unlockStep } from "../core/class-lock.js";
 import { allyPower } from "../core/effective.js";
 import { createMonsterCard } from "./monster-card.js";
@@ -114,7 +115,7 @@ function classCard(i, c, ally) {
 }
 
 /**
- * カードを「おすすめ」にする（GD 181 章）: 枠を強調色にし、右上に札を少しはみ出して付ける。点滅は index.html の .recommend-badge。
+ * カードを「おすすめ」にする（GD 181・232 章）: 枠を強調色にし、右上に札を少しはみ出して付ける。点滅は index.html の .recommend-badge。
  * @param {HTMLElement} el
  */
 function recommend(el) {
@@ -148,16 +149,17 @@ export function pickRows(state, pick, onPick, tooltip) {
     ? CLASSES.map((c, i) => classCard(i, c, ally)) // 今の Lv までの伸びにも効く（GD 157 章）
     : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
   options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
-  const best = pick.kind === "class" && ally ? recommendedClass(ally.species, CLASSES.map((c) => c.id)) : null;
-  if (best) {
+  const advice = pick.kind === "class" && ally ? classAdvice(ally) : null;
+  if (advice?.classes.length) {
     grid.style.rowGap = "12px"; // はみ出した札が上のカードに重ならないように
-    recommend(options[CLASSES.findIndex((c) => c.id === best)]);
+    for (const id of advice.classes) recommend(options[CLASSES.findIndex((c) => c.id === id)]);
   }
   grid.append(...options);
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
   const about = pick.kind === "class" ? [line(CLASS_TEXT.about, THEME.muted)] : [];
+  const why = advice ? [line(ADVICE_TEXT.line(advice.balanced, ADVICE_TEXT.reasons(advice.reasons)), THEME.accent)] : []; // カードのすぐ上（GD 232 章）
   const step = unlockStep(state);
-  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...about, ...now, line(CLASS_TEXT.hint, THEME.muted), grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), grid];
+  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...about, ...now, line(CLASS_TEXT.hint, THEME.muted), ...why, grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), ...why, grid];
   if (pick.kind === "skill") {
     const skip = card(CLASS_TEXT.skip, [], "button");
     skip.dataset.choiceSound = "cancel";

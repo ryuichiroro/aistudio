@@ -1,13 +1,13 @@
 // ストック同行の計測条件。通常の出現表と実際の出発処理を使う。
 import { departSlots, stockLevel, withPerks } from "../src/core/achievements.js";
-import { recommendedClass } from "../src/core/ally-class.js";
+import { classAdvice } from "../src/core/class-advice.js";
 import { allyPower } from "../src/core/effective.js";
 import { startWithStock } from "../src/core/expeditions.js";
 import { speciesForFloor } from "../src/core/monster.js";
 import { createGame } from "../src/core/new-game.js";
 import { STAT_KEYS } from "../src/data/rules.js";
 import { ACHIEVEMENTS } from "../src/data/achievements.js";
-import { CLASSES, classById } from "../src/data/classes.js";
+import { classById } from "../src/data/classes.js";
 import { lineageById } from "../src/data/lineages.js";
 import { speciesById } from "../src/data/monsters.js";
 import { skillById } from "../src/data/skills.js";
@@ -34,8 +34,8 @@ export function measurementStart(seed, dungeon, species) {
   const unlocked = withPerks(state, done);
   if (!species) return unlocked;
   if (!LATE_SPECIES.includes(species)) throw new Error(`同行の対象外: ${species}`);
-  const role = recommendedClass(species, CLASSES.map((c) => c.id)) ?? CLASSES[0].id;
   const ivs = /** @type {import("../src/core/stats.js").Stats} */ (Object.fromEntries(STAT_KEYS.map((stat) => [stat, 8])));
+  const role = classAdvice({ species, ivs, skills: [] }).best;
   const id = LATE_SPECIES.indexOf(species) + 1;
   const departure = startWithStock(unlocked, { id, species, ivs, shiny: false, name: "" }, role, departSlots(done), stockLevel(done));
   if (departure === unlocked) throw new Error(`同行枠に入れなかった: ${dungeon} / ${seed} / ${species}`);

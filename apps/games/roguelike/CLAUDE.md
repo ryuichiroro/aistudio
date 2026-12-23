@@ -29,6 +29,7 @@
 - `src/ui/log-view.js`・`data/log-view.js`・`core/unit-name.js` … ログの見せ方と、ログに出す名前（GD 228 章）。`pushLog` の文には monsterName でなく unitName を使う
 - `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは render.js の updateLists が決める
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
+- `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）

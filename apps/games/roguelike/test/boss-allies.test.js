@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS, BOSS_ALLY_SPECIES, bossAllyId } from "../src/data/boss-allies.js";
 import { BOSSES, BOSS_CHOICES, bossInfo, formsOf } from "../src/data/bosses.js";
-import { RECOMMENDED_CLASS } from "../src/data/classes.js";
 import { lineageById } from "../src/data/lineages.js";
 import { SPECIES, speciesById } from "../src/data/monsters.js";
 import { STAT_KEYS } from "../src/data/rules.js";
@@ -31,7 +30,6 @@ test("すべての大ボスの全形態に仲間用データがあり、必須�
     for (const k of STAT_KEYS) assert.ok(Number.isInteger(s.base[k]) && s.base[k] > 0 && s.growth[k] > 0, `${s.id} ${k}`);
     const { learn } = LEARNSETS[s.id];
     assert.ok(learn.length > 0 && learn.every((l) => skillById(l.id) && l.level >= 1), s.id);
-    assert.ok(RECOMMENDED_CLASS[s.id], s.id);
     assert.equal(MONSTER_SPRITES[s.id], MONSTER_SPRITES[form]);
   }
 });
