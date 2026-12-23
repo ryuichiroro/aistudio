@@ -50,8 +50,7 @@
 | 隊列の特性 | 並びで効く種族の特性 | 205・206・207・208・209 章 | `core/formation-talents.js` `core/legend-talents.js` |
 | **仲間と捕獲** | | | |
 | 加入の確率 | 種族の仲間率＋主人公の Lv×0.5% ほか、上限 75%。クラスのロック中は、ふつうの敵なら必ず。同行 3 体 | 10・40.2・51・220 章 | `data/rules.js` `core/allies.js` |
-| 加入時の Lv とクラス | 主人公の Lv − 1。タンク・アタッカー・サポートから選ぶ。初めての人は仲間が 3 体そろうまでロック | 52・157・220 章 | `data/classes.js` `core/ally-class.js` `core/class-lock.js` |
-| おすすめのクラス | 個体値・技・特性の点で決める。1 つ・2 つ・バランス型。理由も出す | 181・232 章 | `data/class-advice.js` `core/class-advice.js` |
+| 加入時の Lv とクラス | 主人公の Lv − 1。タンク・アタッカー・サポートから選ぶ。初めての人は仲間が 3 体そろうまでロック。おすすめは個体値・技・特性の点で決める | 52・157・181・220・232 章 | `data/classes.js` `core/ally-class.js` `core/class-lock.js` `core/class-advice.js` |
 | 申し出と満員のとき | 選ぶまで閉じない（Esc と枠の外では枠が光るだけ）。番号キーかボタンで選ぶ。満員なら 1 体を素材に合成して迎える | 177・231 章 | `input/offer-pick.js` `ui/offer.js` `core/fuse.js` |
 | 大ボスの勧誘 | 25%、1 回の冒険に 1 回。隊には入らず持ち帰り候補 | 184・182・183 章 | `data/boss-recruit.js` `data/boss-allies.js` |
 | 個体値とランク | 5 能力 0〜15。SS 75・S 62・A 51・B 38・C 24 | 54・178 章 | `core/stats.js` `data/rules.js` |
