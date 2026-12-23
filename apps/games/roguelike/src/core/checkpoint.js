@@ -2,6 +2,7 @@
 import { MESSAGES } from "../data/messages.js";
 import { lostAllies, reviveAlly } from "./revive.js";
 import { copyState } from "./copy.js";
+import { keepCompany } from "./company.js";
 import { distance } from "./body.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -50,6 +51,7 @@ export function retry(state) {
     if (fallen.some((old) => old.id === a.id)) reviveAlly(draft, a, 1);
     else a.hp = allyPower(a).hp;
   }
+  keepCompany(draft, state); // 戻す前に仲間がいたことは巻き戻さない（GD 233 章）
   draft.checkpoint = null;
   draft.rngState = state.rngState;
   if (state.adventureId) draft.adventureId = state.adventureId;

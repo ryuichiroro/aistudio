@@ -8,6 +8,7 @@ import { createCheerControl } from "./achievement-queue.js";
 import { cheerRow } from "./achievements.js";
 import { overlayButton } from "./ally-compare.js";
 import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
+import { tierBadge } from "./tier-badge.js";
 
 /** 開いている間はバナーを出さない窓（data-dialog の窓・盤面のメニュー・全体マップ） */
 const WINDOWS = "[data-dialog], [data-menu], [data-map=full]";
@@ -106,14 +107,16 @@ function closeButton(close) {
 }
 
 /** @param {import("./achievements.js").RunAchievementRow} row @param {HTMLElement} rest 残りの数 @param {() => void} close @param {() => void} onWear 称号を名乗る @returns {HTMLElement} */
-function cheerCard({ name, reward, title }, rest, close, onWear) {
+function cheerCard({ name, tier, reward, title }, rest, close, onWear) {
   const body = document.createElement("div");
   Object.assign(body.style, { minWidth: "0", flex: "1 1 auto" }); // 狭い画面では文を折り返し、ボタンは縮めない
   const got = line(T.reward(T.kinds.title, ""), THEME.success, C.labelPx);
   if (title) got.append(createTitleBadge(title.title));
   const head = line(T.cheer, THEME.accent, C.labelPx);
   head.append(rest);
-  body.append(head, line(name, THEME.text, C.namePx), ...(reward ? [line(reward, THEME.success, C.labelPx)] : []), ...(title ? [got] : []));
+  const heading = line(name, THEME.text, C.namePx);
+  heading.append(...tierBadge(tier));
+  body.append(head, heading, ...(reward ? [line(reward, THEME.success, C.labelPx)] : []), ...(title ? [got] : []));
   const card = cheerFrame([line(T.cheerIcon, THEME.accent, C.iconPx), body, ...(title ? [createWearButton(title.title, onWear)] : []), closeButton(close)], close);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     card.animate([{ opacity: 0, transform: `translateY(-${C.slidePx}px)` }, { opacity: 1, transform: "none" }], { duration: C.slideMs, easing: "ease-out" });

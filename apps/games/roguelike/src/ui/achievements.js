@@ -8,10 +8,11 @@ import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { overlayButton } from "./ally-compare.js";
 import { line } from "./learn.js";
 import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
+import { tierBadge } from "./tier-badge.js";
 
 /** @typedef {Readonly<import("../data/achievements.js").Achievement>} Achievement */
 /** @typedef {import("../core/hero-title.js").HeroTitle} HeroTitle */
-/** title はもらった称号（なければ項目もない） @typedef {{ name: string, reward: string | null, title?: HeroTitle }} RunAchievementRow */
+/** tier は段階、title はもらった称号（どちらも、なければ項目もない） @typedef {{ name: string, tier?: Achievement["tier"], reward: string | null, title?: HeroTitle }} RunAchievementRow */
 /** @typedef {ReturnType<ReturnType<typeof import("../input/achievements.js").createAchievements>["titles"]>} Titles */
 
 /** 達成時に出す解放内容 @param {Achievement} a @returns {string | null} */
@@ -55,9 +56,12 @@ export function unlockedPerks(done, off = []) {
   })).filter((g) => g.items.length > 0);
 }
 
+/** 段階があるときだけ入れる項目 @param {Achievement} a @returns {{ tier?: Achievement["tier"] }} */
+const tierOf = ({ tier }) => (tier ? { tier } : {});
+
 /**
  * 1 件の表示内容。まだのものに解放内容は入れない（先に明かさない。openReward の実績だけは入れる）。
- * @typedef {{ id: string, name: string, done: true, note: string, unlocks: string | null } | { id: string, name: string, done: false, condition: string, unlocks?: string | null }} AchievementRow
+ * @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: true, note: string, unlocks: string | null } | { id: string, name: string, tier?: Achievement["tier"], done: false, condition: string, unlocks?: string | null }} AchievementRow
  */
 
 /**
@@ -68,8 +72,8 @@ export function unlockedPerks(done, off = []) {
  */
 export function achievementRows(done, list = ACHIEVEMENTS) {
   return list.map((a) => done.includes(a.id)
-    ? { id: a.id, name: a.name, done: true, note: a.note, unlocks: labeled(a) }
-    : { id: a.id, name: a.name, done: false, condition: a.condition, ...(a.openReward ? { unlocks: labeled(a) } : {}) });
+    ? { id: a.id, name: a.name, ...tierOf(a), done: true, note: a.note, unlocks: labeled(a) }
+    : { id: a.id, name: a.name, ...tierOf(a), done: false, condition: a.condition, ...(a.openReward ? { unlocks: labeled(a) } : {}) });
 }
 
 /**
@@ -80,8 +84,8 @@ export function cheerRow(id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id);
   if (!a) return null;
   const title = titleOf(id);
-  if (title) return { name: a.name, reward: a.reward ? T.reward(T.kinds[kindOf(a)], a.reward) : null, title };
-  return { name: a.name, reward: a.unlocks ? T.reward(T.kinds.dungeon, T.cheerDungeon(dungeonById(a.unlocks).name)) : labeled(a) };
+  if (title) return { name: a.name, ...tierOf(a), reward: a.reward ? T.reward(T.kinds[kindOf(a)], a.reward) : null, title };
+  return { name: a.name, ...tierOf(a), reward: a.unlocks ? T.reward(T.kinds.dungeon, T.cheerDungeon(dungeonById(a.unlocks).name)) : labeled(a) };
 }
 
 /**
@@ -92,18 +96,19 @@ export function cheerRow(id) {
 export function runAchievementSummary(ids) {
   const rows = ACHIEVEMENTS.filter((a) => ids.includes(a.id)).map((a) => {
     const title = titleOf(a.id);
-    return { name: a.name, reward: labeled(a), ...(title ? { title } : {}) };
+    return { name: a.name, ...tierOf(a), reward: labeled(a), ...(title ? { title } : {}) };
   });
   return rows.length ? rows : null;
 }
 
-/** @param {string} name @param {boolean} done @param {HTMLElement[]} details @returns {HTMLElement} */
-function achievementCard(name, done, details) {
+/** @param {{ name: string, tier?: Achievement["tier"] }} row @param {boolean} done @param {HTMLElement[]} details @returns {HTMLElement} */
+function achievementCard({ name, tier }, done, details) {
   const card = document.createElement("div");
   card.dataset.achievement = done ? "done" : "locked";
   Object.assign(card.style, { marginTop: "8px", padding: "8px 10px", border: `1px solid ${done ? THEME.accent : THEME.border}`, borderRadius: `${THEME.radius}px`, overflowWrap: "anywhere" });
   const heading = line(done ? T.achieved(name) : name, done ? THEME.accent : THEME.muted);
   heading.style.fontWeight = "bold";
+  heading.append(...tierBadge(tier));
   card.append(heading, ...details);
   return card;
 }
@@ -118,7 +123,7 @@ function wearRow(title, worn, onWear) {
 
 /** 今回の実績のカード @param {readonly RunAchievementRow[]} rows @param {HeroTitle | null} worn 名乗っている称号 @param {(id: string) => void} onWear @returns {HTMLElement[]} */
 export function runAchievementCards(rows, worn, onWear) {
-  return rows.map(({ name, reward, title }) => achievementCard(name, true, [...(reward ? [line(reward, THEME.success)] : []), ...(title ? [wearRow(title, title.id === worn?.id, onWear)] : [])]));
+  return rows.map(({ reward, title, ...row }) => achievementCard(row, true, [...(reward ? [line(reward, THEME.success)] : []), ...(title ? [wearRow(title, title.id === worn?.id, onWear)] : [])]));
 }
 
 /** 効果 1 件の行。選べるものには ON / OFF のボタンを付ける @param {{ id: string, text: string, on: boolean | null }} perk @param {(id: string) => void} onToggle @returns {HTMLElement} */
@@ -166,7 +171,7 @@ function titleEntry({ owned, worn }, onTitles) {
 /** 実績画面の中身 @param {readonly string[]} done 達成済みの id @param {readonly string[]} off 効果を OFF にした id @param {(id: string) => void} onToggle 効果の ON / OFF を押した @param {Titles} titles @param {() => void} onTitles 称号の一覧を開く @returns {HTMLElement[]} */
 export function achievementList(done, off, onToggle, titles, onTitles) {
   const rows = achievementRows(done);
-  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...titleEntry(titles, onTitles), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r.name, r.done, r.done
+  return [line(T.count(rows.filter((r) => r.done).length, rows.length), THEME.accent), ...titleEntry(titles, onTitles), ...perkBox(done, off, onToggle), ...rows.map((r) => achievementCard(r, r.done, r.done
     ? [line(r.note, THEME.text), ...(r.unlocks ? [line(r.unlocks, THEME.success)] : [])]
     : [line(T.condition(r.condition), THEME.muted), ...(r.unlocks ? [line(r.unlocks, THEME.muted)] : [])]))];
 }

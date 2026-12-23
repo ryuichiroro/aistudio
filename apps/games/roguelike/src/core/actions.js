@@ -27,6 +27,7 @@ import { leech, riseAgain, talentAmount } from "./talents.js";
 import { TALENT_TEXT } from "../data/talents.js";
 import { shareHit, strikeBack } from "./foe-guard.js";
 import { plagueSpread } from "./hero-synergy.js";
+import { hadAlly } from "./company.js";
 import { lostAllies, reviveHero } from "./revive.js";
 import { afterStrike, defFactor, guardRate, inflict, partyDamage, endures, hitChance, rollCritical, rollEvade, thornsDamage } from "./gear-effects.js";
 
@@ -247,7 +248,7 @@ export function damageEnemy(draft, rng, target, damage, killer, direct = false) 
   const boss = species.boss === true;
   const partyClear = boss && draft.allies.length === PARTY_CLEAR_SIZE && draft.allies.every((a) => a.hp >= 1);
   const guardFloor = target.home && !draft.monsters.some((m) => m.home) ? draft.floor : undefined;
-  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss, ...(boss ? { species: target.species, size: target.size ?? 1, partyClear } : {}), ...(guardFloor === undefined ? {} : { guardFloor }) });
+  pushEvent(draft, { kind: "defeat", at: centerOf(target), id: target.id, boss, ...(boss ? { species: target.species, size: target.size ?? 1, partyClear, ...(hadAlly(draft) ? {} : { soloClear: true }) } : {}), ...(guardFloor === undefined ? {} : { guardFloor }) });
   if (species.boss) {
     draft.status = "cleared";
     pushLog(draft, MESSAGES.cleared(name));

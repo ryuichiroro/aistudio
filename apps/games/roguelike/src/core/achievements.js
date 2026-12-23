@@ -32,6 +32,7 @@ const CONDITIONS = Object.freeze({
   heroMax: (_, records) => records.heroMax,
   allyMax: (_, records) => records.allyMax,
   partyClear: (events) => events.some((e) => e.kind === "defeat" && e.boss && e.partyClear === true),
+  soloClear: (events) => events.some((e) => e.kind === "defeat" && e.boss && e.soloClear === true),
   bossKinds: (_, records, goal) => (records.bossKinds ?? 0) >= goal,
 });
 
