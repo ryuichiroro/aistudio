@@ -123,14 +123,14 @@ test("自分のメニューのスキル: 一覧から選ぶとスキルのボタ
   assert.equal(items.find((i) => i.label === "スキル")?.disabled, true);
 });
 
-test("足元を拾う・置く: どちらもターンを使う。足元に物があるときは置けず、いっぱいなら拾えない", () => {
+test("足元を拾う・置く: どちらもターンを使う。足元に物があるときは近くに置き、いっぱいなら拾えない", () => {
   const s = hall("#@......#");
   s.inventory = ["herb", "bread"];
   const dropped = reduce(s, { type: "drop", index: 1 });
   assert.deepEqual(dropped.inventory, ["herb"]);
-  assert.deepEqual(dropped.items, [{ kind: "bread", x: 1, y: 1 }]);
+  assert.deepEqual(dropped.items, [{ kind: "bread", x: 1, y: 1, own: true }]);
   assert.equal(dropped.turn, 1);
-  assert.equal(reduce(dropped, { type: "drop", index: 0 }), dropped, "足元に物があれば置けない");
+  assert.deepEqual(reduce(dropped, { type: "drop", index: 0 }).items, [...dropped.items, { kind: "herb", x: 2, y: 1, own: true }], "足元に物があれば近くに置く");
   const picked = reduce(dropped, { type: "pickup" });
   assert.deepEqual(picked.inventory, ["herb", "bread"]);
   assert.equal(picked.turn, 2);

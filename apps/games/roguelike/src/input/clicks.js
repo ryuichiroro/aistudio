@@ -3,7 +3,7 @@ import { heroName } from "../core/hero-name.js";
 import { DIRECTIONS, chebyshev, delta } from "@kit/grid";
 import { visibleMonsterAt } from "../core/command.js";
 import { countAt } from "../core/bag.js";
-import { canDrop } from "../core/items.js";
+import { canDrop } from "../core/drop.js";
 import { hasFoot } from "./foot.js";
 import { touchCell } from "./touch-cell.js";
 import { canReach } from "../core/body.js";
@@ -84,7 +84,6 @@ export function createClicks(ctx) {
       { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
       { label: BOARD_TEXT.menuSkill, onClick: () => openSkills(left, top), disabled: state.player.skills.length === 0 },
       { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFoot(state) },
-      { label: TEXT.menuTurn, onClick: () => ctx.input({ type: "turn" }) },
       { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
     ], left, top);
   };
@@ -160,7 +159,7 @@ export function createClicks(ctx) {
       if (m && ctx.canAct()) start({ goal: { x: m.x, y: m.y }, target: id });
     },
     /**
-     * 持ち物をクリックした: 使う / 装備する / 投げる / 置く のメニュー。
+     * 持ち物をクリックした: 使う / 装備する / 投げる / 置く のメニュー（2 個以上なら、1 つ置くかまとめて置くか）。
      * @param {number} index @param {number} left @param {number} top
      */
     item(index, left, top) {
@@ -172,10 +171,12 @@ export function createClicks(ctx) {
       if (!ctx.canAct() || kind === undefined) return;
       const item = itemById(kind);
       const main = item.effect === "equip" ? TEXT.itemEquip : isAimed(item) ? TEXT.itemThrow : TEXT.itemUse;
-      ctx.screen.popup.open(withCount(item.name, countAt(state, index)), [
+      const held = countAt(state, index);
+      const drop = (/** @type {string} */ label, /** @type {number} */ count) => ({ label, onClick: () => ctx.dispatch({ type: "drop", index, count }), disabled: !canDrop(state, index, count) });
+      ctx.screen.popup.open(withCount(item.name, held), [
         { label: main, onClick: () => ctx.chooseItem(index) },
         ...(item.effect === "equip" ? [{ label: TEXT.itemEquipped, onClick: () => ctx.input({ type: "status" }) }] : []), // 外し方を探す人のために、自分の装備欄を開く（GD 228 章）
-        { label: TEXT.itemDrop, onClick: () => ctx.dispatch({ type: "drop", index }), disabled: !canDrop(state, index) },
+        ...(held > 1 ? [drop(TEXT.itemDropOne, 1), drop(TEXT.itemDropAll(held), held)] : [drop(TEXT.itemDrop, 1)]), // GD 229 章
       ], left, top);
     },
   };

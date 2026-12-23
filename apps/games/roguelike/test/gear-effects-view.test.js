@@ -33,7 +33,7 @@ test("拾うときに仲間へ装備: ターンを使わず、外した品は持
   assert.deepEqual([after.allies[0].equipment.weapon, after.player.equipment.weapon, after.inventory, after.items, after.turn], ["dagger", "greatsword", ["herb", "club"], [], s.turn]);
   const packed = { ...s, inventory: full() };
   const swapped = reduce(packed, { type: "wear", target: id });
-  assert.deepEqual([swapped.allies[0].equipment.weapon, swapped.inventory, swapped.items], ["dagger", full(), [{ kind: "club", x: 2, y: 1 }]]);
+  assert.deepEqual([swapped.allies[0].equipment.weapon, swapped.inventory, swapped.items], ["dagger", full(), [{ kind: "club", x: 2, y: 1, own: true }]]);
   assert.equal(reduce(s, { type: "wear", target: 999 }), s, "いない仲間");
 });
 

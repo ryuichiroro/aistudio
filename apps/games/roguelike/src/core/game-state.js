@@ -89,7 +89,7 @@
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir, target?: "player" | number }
- *   | { type: "pickup", free?: boolean } | { type: "drop", index: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear", target?: "player" | number }
+ *   | { type: "pickup", free?: boolean } | { type: "drop", index: number, count?: number } | { type: "swap", give: import("./footing.js").SwapGive } | { type: "wear", target?: "player" | number }
  *   | { type: "equip", index: number, target: "player" | number }
  *   | { type: "unequip", target: "player" | number, slot: import("./equipment.js").EquipSlot }
  *   | { type: "attack", id: number } | { type: "attack", dir: Dir }

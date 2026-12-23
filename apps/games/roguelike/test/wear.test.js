@@ -29,7 +29,7 @@ test("装備する: ターンを使わずに着け、外した品は持ち物に
 
 test("装備する: 持ち物がいっぱいなら外した品は足元に。枠が空いていればそのまま着ける", () => {
   const swapped = reduce(on("dagger", full(), "club"), { type: "wear" });
-  assert.deepEqual([swapped.player.equipment.weapon, swapped.inventory, swapped.items], ["dagger", full(), [{ kind: "club", x: 1, y: 1 }]]);
+  assert.deepEqual([swapped.player.equipment.weapon, swapped.inventory, swapped.items], ["dagger", full(), [{ kind: "club", x: 1, y: 1, own: true }]]);
   const empty = reduce(on("dagger", full()), { type: "wear" });
   assert.deepEqual([empty.player.equipment.weapon, empty.inventory, empty.items], ["dagger", full(), []]);
 });

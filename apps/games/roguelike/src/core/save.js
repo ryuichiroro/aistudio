@@ -104,7 +104,7 @@ const isFloor = (v) => typeof v.theme === "string" && optional(v.look, int) && o
   && objOrNull(v.midRoom) && objOrNull(v.bossRoom) && typeof v.omen === "boolean" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
 
 /** 床に置かれたもの @param {Raw} v @returns {boolean} */
-const isPlaced = (v) => Array.isArray(v.items)
+const isPlaced = (v) => list(v.items, (it) => optional(it.own, (own) => typeof own === "boolean"))
   && list(v.candles, (c) => at(c) && typeof c.lit === "boolean")
   && list(v.trail, at)
   && optional(v.marks, (m) => list(m, (k) => at(k) && int(k.t) && typeof k.kind === "string"))

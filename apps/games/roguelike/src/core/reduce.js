@@ -22,7 +22,8 @@ import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
-import { canDrop, canPickUp, canUse, dropItem, isQuick, noticeFoot, pickUp, pickUpOnMove, useItem } from "./items.js";
+import { canDrop, dropItem } from "./drop.js";
+import { canPickUp, canUse, isQuick, noticeFoot, pickUp, pickUpOnMove, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
 import { attackDir, cornerFoe } from "./command.js";
@@ -150,7 +151,7 @@ export function reduce(state, action) {
     case "wear":
       return canWear(state, action.target) ? instant(state, (draft) => wearItem(draft, action.target)) : state;
     case "drop":
-      return canDrop(state, action.index) ? playTurn(state, (draft) => dropItem(draft, action.index)) : state;
+      return canDrop(state, action.index, action.count) ? playTurn(state, (draft) => dropItem(draft, action.index, action.count)) : state;
     case "equip":
       return canEquip(state, action.index, action.target) ? instant(state, (draft) => equip(draft, action.index, action.target)) : state;
     case "unequip": {

@@ -1,12 +1,12 @@
 // 仲間の墓（GD 43 章）: 倒れた場所に墓を立て、着けていた装備を墓のまわりに落とす。draft を書き換える。
-import { DIRECTIONS, step } from "@kit/grid";
 import { EQUIP_SLOTS } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
 import { MESSAGES } from "../data/messages.js";
 import { itemById } from "../data/items.js";
 import { causeText } from "./ally-danger.js";
 import { returnEquipment } from "./equipment.js";
-import { canMove, tileAt } from "./map.js";
+import { tileAt } from "./map.js";
+import { cellsByWalk } from "./nearby.js";
 import { monsterName } from "./monster.js";
 import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -60,19 +60,9 @@ export function graveAt(state, p) {
  * @returns {Point | null}
  */
 export function nearestFree(state, origin) {
-  const seen = new Set([`${origin.x},${origin.y}`]);
-  /** @type {Point[]} */
-  const queue = [origin];
-  for (const from of queue) {
-    for (const dir of DIRECTIONS) {
-      const p = step(from, dir);
-      const key = `${p.x},${p.y}`;
-      if (seen.has(key) || !canMove(state.map, from, dir)) continue;
-      seen.add(key);
-      queue.push(p);
-      const taken = graveAt(state, p) || state.items.some((it) => it.x === p.x && it.y === p.y) || (state.player.x === p.x && state.player.y === p.y);
-      if (!taken && tileAt(state.map, p) === TILE.floor) return p;
-    }
+  for (const p of cellsByWalk(state.map, origin)) {
+    const taken = graveAt(state, p) || state.items.some((it) => it.x === p.x && it.y === p.y) || (state.player.x === p.x && state.player.y === p.y);
+    if (!taken && tileAt(state.map, p) === TILE.floor) return p;
   }
   return null;
 }
