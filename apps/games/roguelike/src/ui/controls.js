@@ -26,13 +26,14 @@ export function createToolbar(onInput) {
     button.dataset.tool = b.input.type;
     const icon = document.createElement("span");
     icon.textContent = b.icon;
+    icon.style.fontSize = "0.9em"; // 絵文字は文字の高さいっぱいにあるので、縁との間を 4px 以上あける
     const label = document.createElement("span");
     label.textContent = b.label;
     Object.assign(label.style, { fontSize: "0.68em", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" });
     button.append(icon, label);
     Object.assign(button.style, {
       display: "flex", flex: "1 1 0", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
-      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1.1", userSelect: "none",
+      height: `${TOUCH.toolbarHeight}px`, lineHeight: "1", userSelect: "none",
     });
     if (b.footOnly) footButtons.push(button);
     element.append(button);

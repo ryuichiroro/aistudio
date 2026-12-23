@@ -7,11 +7,9 @@ import { THEME } from "../data/view.js";
 import { createCheerControl } from "./achievement-queue.js";
 import { cheerRow } from "./achievements.js";
 import { createButton } from "./button.js";
+import { windowOpen } from "./open-windows.js";
 import { createTitleBadge, createWearButton, ownKeys } from "./title-badge.js";
 import { tierBadge } from "./tier-badge.js";
-
-/** 開いている間はバナーを出さない窓（data-dialog の窓・盤面のメニュー・全体マップ） */
-const WINDOWS = "[data-dialog], [data-menu], [data-map=full]";
 
 /**
  * バナーの係を作る。
@@ -40,8 +38,7 @@ export function createAchievementCheer(root, board, { busy, first, held, onDone,
   let timer;
   let at = 0;
 
-  const windowOpen = () => [...root.querySelectorAll(WINDOWS)].some((w) => w.getClientRects().length > 0);
-  const blocked = () => (first() ? held() : busy() || windowOpen());
+  const blocked = () => (first() ? held() : busy() || windowOpen(root));
   const control = createCheerControl({
     blocked, ended, wear, onDone, wornMs: C.wornMs,
     show(id) {

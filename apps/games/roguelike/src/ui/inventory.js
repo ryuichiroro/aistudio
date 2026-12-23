@@ -16,10 +16,11 @@ import { itemSparkle, withSparkle } from "./sparkle.js";
 /**
  * 持ち物欄を作る。中身が変わったときだけ作り直す（作り直すときは出ている説明を消す）。
  * @param {Tooltip} tooltip
- * @param {(index: number, clientX: number, clientY: number) => void} onUse マスをクリックした（クリックした画面上の位置）
+ * @param {(index: number, clientX: number, clientY: number, slot: HTMLElement) => void} onUse マスをクリックした（クリックした画面上の位置と、そのマス）
+ * @param {() => HTMLElement | null} menu 開いている持ち物のメニュー。広い画面では、説明をその左に出して重ねない（GD 240 章）
  * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）。見出しを出す広い画面では、説明を欄の左（盤面の端）に出して一覧を隠さない
  */
-export function createInventory(tooltip, onUse) {
+export function createInventory(tooltip, onUse, menu) {
   const element = document.createElement("div");
   const title = document.createElement("div");
   Object.assign(title.style, { color: THEME.muted, position: "sticky", top: "0", background: THEME.background, boxShadow: `0 -${FOCUS_ROOM} ${THEME.background}` }); // 影は、送った中身が見出しの上のすき間に出ないように
@@ -29,7 +30,7 @@ export function createInventory(tooltip, onUse) {
   });
   element.append(title, grid);
   let shown = "-", wide = false;
-  const leftOf = () => (wide ? element : null);
+  const leftOf = () => (wide ? menu() ?? element : null);
 
   return {
     element,
@@ -60,7 +61,7 @@ export function createInventory(tooltip, onUse) {
  * @param {number} index
  * @param {number} count
  * @param {Tooltip} tooltip
- * @param {(index: number, clientX: number, clientY: number) => void} onUse
+ * @param {(index: number, clientX: number, clientY: number, slot: HTMLElement) => void} onUse
  * @param {() => HTMLElement | null} leftOf 説明を左に出して隠さない要素
  * @returns {HTMLElement}
  */
@@ -92,9 +93,9 @@ function slot(kind, index, count, tooltip, onUse, leftOf) {
   }
   el.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (e.detail) { el.blur(); onUse(index, e.clientX, e.clientY); return; } // マウスで押したマスを選んだままにすると、次の Enter や Space でまた開く（GD 213 章）
+    if (e.detail) { el.blur(); onUse(index, e.clientX, e.clientY, el); return; } // マウスで押したマスを選んだままにすると、次の Enter や Space でまた開く（GD 213 章）
     const at = el.getBoundingClientRect();
-    onUse(index, at.left + at.width / 2, at.bottom);
+    onUse(index, at.left + at.width / 2, at.bottom, el);
   });
   tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description), { leftOf });
   return el;

@@ -1,28 +1,33 @@
 /* ボタンの共通の見た目（GD 212 章。作るのは src/ui/button.js）。色・文字・余白は data/design.js。
    --px は画面上の 1px（ui/ui-scale.js。表示倍率で割ってある）。高さは倍率が掛かったあとの px で決める。
-   立体は画像を使わず、背景の色の帯 5 枚（下・右・上・左の縁と、面）で描く（GD 234 章）。外側の線 2px は、border の 1px と、その内側に残る地色の 1px。
+   立体は画像を使わず、背景の色の帯 5 枚（下・右・上・左の縁と、面）で描く（GD 234 章）。外側の線は --line、縁は --edge と --bottom。太さは表示倍率を掛けたあとの px。
+   線と縁の分を上下の透明な border で空けるので、文字はどのボタンでも、帯を除いた面の真ん中に来る（GD 240 章）。置いた側が padding や高さを変えても同じ。
    box-shadow は、ねらい目の光（ui/glow.js）のために空けておく。線の色は ui/button.js の setLine で変える。 */
 .btn {
   --face: var(--btn-normal-face);
   --light: var(--btn-normal-light);
   --shade: var(--btn-normal-shade);
-  --edge: 3px;
-  --edge-bottom: 5px;
+  --line: calc(2 * var(--px, 1px));
+  --edge: calc(3 * var(--px, 1px));
+  --bottom: calc(4 * var(--px, 1px));
+  --edge-bottom: var(--bottom);
+  --floor: var(--shade);
   box-sizing: border-box;
   min-width: calc(36 * var(--px, 1px));
   min-height: calc(36 * var(--px, 1px));
-  padding: calc(3 * var(--px, 1px)) var(--space-lg);
+  padding: calc(2 * var(--px, 1px)) var(--space-lg);
   color: var(--btn-normal-text);
   background:
-    linear-gradient(var(--shade) 0 0) center bottom 1px / calc(100% - 2px) var(--edge-bottom),
-    linear-gradient(var(--shade) 0 0) right 1px center / var(--edge) calc(100% - 2px),
-    linear-gradient(var(--light) 0 0) center top 1px / calc(100% - 2px) var(--edge),
-    linear-gradient(var(--light) 0 0) left 1px center / var(--edge) calc(100% - 2px),
-    linear-gradient(var(--face) 0 0) center / calc(100% - 2px) calc(100% - 2px)
+    linear-gradient(var(--floor) 0 0) center bottom var(--line) / calc(100% - 2 * var(--line)) var(--edge-bottom),
+    linear-gradient(var(--shade) 0 0) right var(--line) center / var(--edge) calc(100% - 2 * var(--line)),
+    linear-gradient(var(--light) 0 0) center top var(--line) / calc(100% - 2 * var(--line)) var(--edge),
+    linear-gradient(var(--light) 0 0) left var(--line) center / var(--edge) calc(100% - 2 * var(--line)),
+    linear-gradient(var(--face) 0 0) center / calc(100% - 2 * var(--line)) calc(100% - 2 * var(--line))
     var(--btn-line);
   background-repeat: no-repeat;
-  background-origin: padding-box;
-  border: 1px solid var(--btn-line);
+  background-origin: border-box;
+  border: solid transparent;
+  border-width: calc(var(--line) + var(--edge)) 1px calc(var(--line) + var(--bottom));
   border-radius: 0;
   font: inherit;
   font-size: var(--text-md);
@@ -39,11 +44,11 @@
 .btn-decide { --face: var(--btn-decide-face); --light: var(--btn-decide-light); --shade: var(--btn-decide-shade); color: var(--btn-decide-text); }
 .btn-decide[aria-pressed="true"] { --btn-line: var(--color-accent); --face: var(--btn-pressed-face); --light: var(--btn-pressed-light); --shade: var(--btn-pressed-shade); color: var(--btn-pressed-text); }
 
-.btn-small { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: calc(24 * var(--px, 1px)); padding: 0 var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
+.btn-small { --edge: calc(2 * var(--px, 1px)); --bottom: calc(3 * var(--px, 1px)); min-width: 0; min-height: calc(24 * var(--px, 1px)); padding: calc(2 * var(--px, 1px)) var(--space-xs); font-size: var(--text-xs); white-space: nowrap; }
 
 .btn-row, .btn-card { text-align: left; }
-.btn-card { padding: var(--space-sm) var(--space-lg); line-height: 1.35; }
-.btn-tool, .btn-tab { --edge: 2px; --edge-bottom: 3px; min-width: 0; min-height: 0; padding: 0 1px; }
+.btn-card { padding: var(--space-xs) var(--space-lg); line-height: 1.35; }
+.btn-tool, .btn-tab { --edge: calc(2 * var(--px, 1px)); --bottom: calc(3 * var(--px, 1px)); min-width: 0; min-height: 0; padding: 0 1px; }
 
 /* 使用不可: 縁を付けず、暗くする */
 .btn:is(:disabled, [aria-disabled="true"]) { --face: var(--btn-off-face); --light: var(--btn-off-light); --shade: var(--btn-off-shade); color: var(--btn-off-text); cursor: default; }
@@ -52,12 +57,12 @@
   .btn:not(:disabled, [aria-disabled="true"]):hover { filter: brightness(1.12); }
 }
 
-/* 押している間は 2px 沈む。上に空いた 2px も押せるままにして、縁を押したときに外れないようにする */
+/* 押している間は 2px 沈む。文字の場所を空ける --bottom は変えず、帯だけを細く描くので、文字は面と一緒に沈む。上に空いた 2px も押せるままにして、縁を押したときに外れないようにする */
 .btn:not(:disabled, [aria-disabled="true"]):active { filter: brightness(0.92); }
 @media (prefers-reduced-motion: no-preference) {
-  .btn:not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 3px; translate: 0 2px; }
-  .btn-small:not(:disabled, [aria-disabled="true"]):active, .btn:is(.btn-tool, .btn-tab):not(:disabled, [aria-disabled="true"]):active { --edge-bottom: 2px; }
-  .btn:not(:disabled, [aria-disabled="true"]):active::before { content: ""; position: absolute; inset: -3px 0 auto; height: 3px; }
+  .btn:not(:disabled, [aria-disabled="true"]):active { --edge-bottom: calc(2 * var(--px, 1px)); translate: 0 2px; }
+  .btn:is(.btn-small, .btn-tool, .btn-tab):not(:disabled, [aria-disabled="true"]):active { --edge-bottom: calc(1 * var(--px, 1px)); }
+  .btn:not(:disabled, [aria-disabled="true"]):active::before { content: ""; position: absolute; inset: calc(-3px - var(--line) - var(--edge)) 0 auto; height: 3px; }
 }
 
 /* 指で操作する端末（data/panel.js の PHONE_QUERY と同じ条件）: 押せる範囲を縦横 44px 以上にする */
@@ -70,7 +75,7 @@
   .btn-small, .btn-tool, .btn-tab { position: relative; }
   .btn-small::after, .btn-tool::after, .btn-tab::after { content: ""; position: absolute; left: -1px; right: -1px; }
   .btn-small::after, .btn-tool::after { top: 50%; height: calc(44 * var(--px, 1px)); transform: translateY(-50%); }
-  .btn-tab::after { top: -5px; bottom: -7px; } /* 上はスキルの範囲があるので、下へ多めに広げる */
+  .btn-tab::after { top: calc(-4px - var(--line) - var(--edge)); bottom: calc(-6px - var(--line) - var(--bottom)); } /* 上はスキルの範囲があるので、下へ多めに広げる */
 
   /* ボタンの役割を持つ欄: 大きさを変えずに広げる。中の説明（ツールチップ）より下に敷く */
   .tap-card, .tap-up, .title-updates summary { position: relative; isolation: isolate; }

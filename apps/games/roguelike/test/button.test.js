@@ -12,7 +12,7 @@ const UI = new URL("../src/ui/", import.meta.url);
 const css = readFileSync(new URL("../buttons.css", import.meta.url), "utf8");
 
 /** buttons.css の中だけで使う変数と、倍率（ui/ui-scale.js） */
-const OWN_VARS = new Set(["--px", "--face", "--light", "--shade", "--edge", "--edge-bottom"]);
+const OWN_VARS = new Set(["--px", "--face", "--light", "--shade", "--floor", "--line", "--edge", "--bottom", "--edge-bottom"]);
 
 /** ボタンの作成に要る分だけの DOM */
 class TestElement {

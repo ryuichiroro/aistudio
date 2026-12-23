@@ -13,7 +13,7 @@
  * @property {(id: number) => void} onAttack メニューで攻撃を選んだ
  * @property {(id: number) => void} onApproach メニューで離れた相手に近づくを選んだ
  * @property {(slot: number, dir: import("@kit/grid").Dir | undefined) => void} onSkill 敵のメニューでスキルを選んだ（GD 27.1）
- * @property {(index: number, left: number, top: number) => void} onUse 持ち物をクリックした（root 内の位置）
+ * @property {(index: number, left: number, top: number, from: import("./popup.js").PopupPlace) => void} onUse 持ち物をクリックした（root 内の位置と、メニューを出す所）
  * @property {(page: number | null) => void} onGuide 遊び方の章を開いた（null は閉じた。GD 49 章）
  * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
  * @property {() => void} onCloseDex 図鑑を閉じた

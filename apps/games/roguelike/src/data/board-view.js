@@ -111,6 +111,8 @@ export const BOARD_TEXT = Object.freeze({
   reachUse: "使う{（Enter）}",
   /** @param {string} name 最初から眠っている敵（GD 28 章） */
   sleeping: (name) => `${name}（眠っている）`,
+  /** 敵のメニューに出す、敵と同じマスにあるもの @param {string} name */
+  sameCell: (name) => `足元: ${name}`,
   disguised: "？？？",
   burrowed: "盛り上がった土",
   web: "糸（踏むと 1 ターン動けない）",

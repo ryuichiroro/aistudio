@@ -74,7 +74,7 @@ export const CONTROL_SETTINGS = Object.freeze({ storeKey: SAVE_KEYS.controls, ve
 /** 主人公の HP バー（GD 58 章）: 高さと幅の範囲（px）、増減が動く時間（ミリ秒） */
 export const HERO_BAR = Object.freeze({ height: 12, minWidth: 60, maxWidth: 320, moveMs: 200 });
 
-/** モンスターのメニューの幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
+/** モンスターと持ち物のメニューの最小の幅（px）。画面の右端からはみ出さないように開く位置を寄せる */
 export const MENU_WIDTH = 160;
 
 /** 満腹度がこの値以下なら危険色 */
@@ -156,9 +156,12 @@ export const TEXT = Object.freeze({
   menuStatus: "ステータス",
   menuApproach: "近づく",
   itemUse: "使う",
-  itemEquip: "装備する（相手を選ぶ）",
+  itemEquip: "装備する",
   itemEquipped: "装備を見る・外す",
-  itemThrow: "投げる（向きを選ぶ）",
+  itemThrow: "投げる",
+  /** 項目に乗せる・長押しで出す説明 */
+  itemEquipTip: "だれが装備するかを、次の画面で選ぶ",
+  itemThrowTip: "投げる向きを、次に選ぶ",
   itemDrop: "置く",
   itemDropOne: "1つ置く",
   /** @param {number} n */

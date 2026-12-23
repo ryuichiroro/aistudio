@@ -1,6 +1,6 @@
 // 能力ポイントを振る欄（GD 172 章）: ステータス画面の中に出す。＋ − で仮に振り、「反映する」で決める。描画のみ。
 import { createButton } from "./button.js";
-import { ALLOT_TEXT as T } from "../data/allot.js";
+import { ALLOT_COLUMNS, ALLOT_TEXT as T } from "../data/allot.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { THEME } from "../data/view.js";
 import { addAllot, autoPlan, canAllot, canApply, pointsLeft } from "../core/allot.js";
@@ -30,16 +30,23 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
   title.style.fontWeight = "bold";
   note.style.fontSize = noteSize;
   const grid = document.createElement("div");
-  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(4, max-content) minmax(max-content, 1fr) max-content max-content", alignItems: "center", gap: "4px", margin: "4px 0", maxWidth: "340px" });
+  Object.assign(grid.style, { display: "grid", gridTemplateColumns: ALLOT_COLUMNS, columnGap: "4px", margin: "2px 0", width: "max-content", maxWidth: "100%" });
   for (const k of STAT_KEYS) {
     const minus = step(T.minus, (plan[k] ?? 0) > 0, () => set(addAllot(plan, { [k]: -1 })));
     const plus = step(T.plus, canAllot(planned, k), () => set(addAllot(plan, { [k]: 1 })));
     minus.ariaLabel = T.step(k, false);
     plus.ariaLabel = T.step(k, true);
-    minus.style.justifySelf = "end";
+    minus.style.marginLeft = "var(--space-md)";
     const cells = statRow({ label: CARD_TEXT.statLabels[k], before: now[k], after: next[k] }).slice(0, 4); // 増えた分は、振った数の列で分かる
     cells.forEach((c, i) => { c.style.color = (plan[k] ?? 0) > 0 ? THEME.success : i === 0 ? THEME.muted : THEME.strong; });
-    grid.append(...cells, minus, text(T.used(planned.allot[k] ?? 0), THEME.muted), plus);
+    cells[2].style.textAlign = "center";
+    const used = text(T.used(planned.allot[k] ?? 0), THEME.muted);
+    used.style.textAlign = "center";
+    const row = document.createElement("div"); // 行の間に線を引けるよう、1 行を 1 つの要素にする
+    row.dataset.stat = k;
+    Object.assign(row.style, { display: "grid", gridColumn: "1 / -1", gridTemplateColumns: "subgrid", alignItems: "center", padding: "2px 0 1px", borderTop: k === STAT_KEYS[0] ? "" : `1px solid ${THEME.border}` });
+    row.append(...cells, minus, used, plus);
+    grid.append(row);
   }
   const auto = autoPlan(planned);
   const ready = canApply(player, plan);

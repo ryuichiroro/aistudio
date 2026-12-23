@@ -98,7 +98,7 @@ const screen = createRenderer(root, {
     if (dir === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
     else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
   },
-  onUse: (index, left, top) => clicks.item(index, left, top),
+  onUse: (index, left, top, from) => clicks.item(index, left, top, from),
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },
   onAnswer: (choice) => commands.offerPick.choose(choice),
   onOfferShown: () => commands.offerPick.update(),

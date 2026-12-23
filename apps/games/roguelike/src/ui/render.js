@@ -28,7 +28,7 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
-import { menuSpace } from "./menu-place.js";
+import { menuSpace, slotSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
@@ -79,17 +79,18 @@ export function createRenderer(root, handlers) {
   main.append(status.element, board.element);
   const tooltip = createTooltip();
   tooltip.element.style.fontFamily = THEME.font;
-  const inventory = createInventory(tooltip, (index, x, y) => {
+  const popup = createPopupMenu(tooltip);
+  const inventory = createInventory(tooltip, (index, x, y, slot) => {
     const at = pointIn(root, x, y);
-    handlers.onUse(index, at.x, at.y);
-  });
+    handlers.onUse(index, at.x, at.y, { space: slotSpace(root, tabs ? root : board.element, slot), leftOf: tabs ? null : popup.element });
+  }, popup.itemMenu);
   const allies = createAllyPanel(handlers, openAlly, tooltip);
   const pad = createTouchPad(handlers.onInput);
   const panel = createPanel({ items: inventory.element, allies: allies.element, pad: pad.element });
   const effects = createEffectBar(); // 自分の一時的な効果（GD 62 章）
-  const growth = createAllyGrowth(); // 仲間のレベルアップ（GD 81 章）
   const boss = createBossBar(board.element); // 大ボスの HP（GD 92 章）
-  board.element.append(boss.element, effects.element, growth.element);
+  board.element.append(boss.element, effects.element);
+  const growth = createAllyGrowth(root, board.element); // レベルアップの札（GD 81・240 章）
   const notes = createNotes(board.element, panel.latest); // 目的・ヒント・動けない理由（GD 214 章）
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
@@ -102,10 +103,9 @@ export function createRenderer(root, handlers) {
     const effect = effects.tipAt(x, y);
     if (effect) return effect;
     const cell = board.cellAt(x, y);
-    const names = cellNames(last, cell);
+    const names = cellNames(last, cell, menu.target());
     return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
   });
-  const popup = createPopupMenu(tooltip);
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
@@ -276,7 +276,7 @@ export function createRenderer(root, handlers) {
       help.update(view.help, view.phone);
       dex.update(view.dexOpen, view.dex);
       const front = currentChoice(state);
-      growth.update(state, front !== null || view.foot !== null);
+      growth.update(state, front !== null || view.foot !== null, view.started);
       offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       hunger.update(view.hungerGuide ?? null);

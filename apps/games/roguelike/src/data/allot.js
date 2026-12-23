@@ -12,6 +12,9 @@ export const ALLOT = Object.freeze({
   auto: Object.freeze(/** @type {Partial<Record<StatKey, number>>} */ ({ atk: 2, def: 2, hp: 1 })),
 });
 
+/** 振る欄の列の幅（GD 240 章）: 名前・前の値・矢印・後の値・−・振った数・＋。値の桁が増えても − ＋ の位置が動かないよう、値の幅は決めておく */
+export const ALLOT_COLUMNS = "max-content 2.2em 1.2em 2.2em max-content 3em max-content";
+
 /** 画面の文言 */
 export const ALLOT_TEXT = Object.freeze({
   /** @param {number} left */

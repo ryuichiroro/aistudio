@@ -4,8 +4,11 @@ import { WAYPOINTS } from "./rules.js";
 /** 仲間のレベルアップをカードに出しておく時間（ms） */
 export const ALLY_NEWS_MS = 4000;
 
-/** 仲間のレベルアップの札（GD 81 章）: 出しておく時間（ms）と、盤面の上からの位置（px。自分の効果の札の下） */
-export const ALLY_GROWTH = Object.freeze({ ms: 6000, top: 68 });
+/**
+ * レベルアップの札（GD 240 章）: ms 出しておく時間、moves 主人公がこの手数を進めたら ms より前でも消す、minMs それでも出しておく時間、pollMs 残り時間を確かめる間隔（ミリ秒）。
+ * top は盤面の上からの位置（px。自分の効果の札の下）、closeRoom は右上の「×」の幅（px）、fontSize は文字の大きさ（画面上で 12px 以上）
+ */
+export const ALLY_GROWTH = Object.freeze({ ms: 4000, moves: 2, minMs: 1000, pollMs: 100, top: 68, closeRoom: 24, fontSize: "max(0.82em, calc(12 * var(--px, 1px)))" });
 
 /** レベルアップの選択の窓の文字の大きさ。入りきるまで、左から順に試す */
 export const LEVEL_PICK_SIZES = Object.freeze(["1em", "0.94em", "0.88em", "0.82em"]);
@@ -48,6 +51,8 @@ export const PLAY_TEXT = Object.freeze({
   gain: (n) => (n > 0 ? `+${n}` : `−${-n}`),
   /** @param {string} name @param {number} from @param {number} to */
   allyLevelTitle: (name, from, to) => `${name}　Lv ${from} → ${to}`,
+  growthCloseMark: "×",
+  growthClose: "レベルアップの知らせをすべて閉じる",
   /** @param {string} skill */
   allyLearned: (skill) => `新しいスキル「${skill}」`,
   /** @param {number} level @param {string} gains */

@@ -41,7 +41,7 @@
 
 /* ボタンの見た目は buttons.css。ここでは押せる高さと、今のページの下線だけを足す */
 .help .btn { min-height: 44px !important; padding-block: 0; font-size: 1em !important; white-space: nowrap; }
-.help .btn[data-current="true"] { box-shadow: inset 0 -5px 0 var(--color-accent); font-weight: bold; }
+.help .btn[data-current="true"] { --floor: var(--color-accent); font-weight: bold; }
 
 .help-tabs { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(4.25em, 1fr)); gap: var(--space-sm); max-width: 56em; }
 .help .help-tabs .btn { padding: 0; }

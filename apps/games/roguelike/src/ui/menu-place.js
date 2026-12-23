@@ -41,6 +41,21 @@ export function placeMenu(size, { area, keep }, prefer) {
   return { left: best.left, top: best.top, side: best.side };
 }
 
+/** @param {HTMLElement} root @param {Pick<DOMRect, "left" | "top" | "right" | "bottom">} r 画面上の位置 @returns {Rect} root の中の座標 */
+const inside = (root, r) => {
+  const [a, b] = [pointIn(root, r.left, r.top), pointIn(root, r.right, r.bottom)];
+  return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
+};
+
+/**
+ * 持ち物のメニューを置く範囲（GD 240 章）。広い画面では盤面の中なので、右の欄にいちばん近い端に出て、持ち物と仲間を隠さない。スマホでは画面全体で、押したマスだけを隠さない。
+ * @param {HTMLElement} root
+ * @param {HTMLElement} area 広い画面では盤面、スマホでは root
+ * @param {HTMLElement} slot 押したマス
+ * @returns {MenuSpace}
+ */
+export const slotSpace = (root, area, slot) => ({ area: inside(root, area.getBoundingClientRect()), keep: [inside(root, slot.getBoundingClientRect())] });
+
 /**
  * 盤面と体の今の位置を、root の中の座標で測る。
  * @param {HTMLElement} root
@@ -49,13 +64,8 @@ export function placeMenu(size, { area, keep }, prefer) {
  * @returns {MenuSpace}
  */
 export function menuSpace(root, board, bodies) {
-  const inner = (/** @type {number} */ left, /** @type {number} */ top, /** @type {number} */ right, /** @type {number} */ bottom) => {
-    const [a, b] = [pointIn(root, left, top), pointIn(root, right, bottom)];
-    return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
-  };
-  const area = board.element.getBoundingClientRect();
   return {
-    area: inner(area.left, area.top, area.right, area.bottom),
-    keep: bodies.map((b) => { const r = board.cellRect(b), n = sizeOf(b); return inner(r.left, r.top, r.left + r.width * n, r.top + r.height * n); }),
+    area: inside(root, board.element.getBoundingClientRect()),
+    keep: bodies.map((b) => { const r = board.cellRect(b), n = sizeOf(b); return inside(root, { left: r.left, top: r.top, right: r.left + r.width * n, bottom: r.top + r.height * n }); }),
   };
 }
