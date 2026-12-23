@@ -22,7 +22,13 @@ export const TITLE_TEXT = Object.freeze({
   subtitle: GAME_SUBTITLE.ja,
   menu: "タイトルメニュー",
   start: "はじめる",
+  startOver: "はじめから",
   resume: "続きから",
+  companions: "仲間と記録",
+  companionsNote: "連れて帰った仲間と、これまでの記録",
+  /** 続きが消えることの確認 @param {string} details 続きの階・Lv・ターン数 */
+  startOverText: (details) => `続きの冒険（${details}）は消えます。元に戻せません`,
+  startOverNo: "やめる",
   /** @param {{ floor: number, level: number, turn: number }} s */
   saveDetails: (s) => `${s.floor}F・Lv ${s.level}・${s.turn} ターン`,
 });
@@ -93,7 +99,7 @@ export function expeditionText(ivGain) {
 export const RETURNED_ALLY_TEXT = Object.freeze({
   guideBoss: Object.freeze(["赤いオーラで 4 マスの大きさの敵は、中ボス・ボス・ぬし", "通路までは追ってこない", "中ボスとぬしは、倒すと仲間になることがある", "大ボスも、まれに連れて帰る仲間の候補になる"]),
   guideTitle: "仲間を連れて帰る",
-  guideReturned: Object.freeze(["クリアしたら仲間を1体連れて帰れる", "タイトルの「仲間」で確認でき、次の冒険に連れて行ける"]),
+  guideReturned: Object.freeze(["クリアしたら仲間を1体連れて帰れる", "タイトルの「仲間と記録」から「仲間」を開くと確認でき、次の冒険に連れて行ける"]),
   bossNote: "連れて帰る仲間の候補に加わる。同行できるのは次の冒険から",
   /** @param {string} name */
   bossAccept: (name) => `${name}を、連れて帰る仲間の候補に加えた。`,

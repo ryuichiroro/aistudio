@@ -132,15 +132,15 @@ export function createRenderer(root, handlers) {
     onConfirm: handlers.onConfirm, onNewGame: handlers.onNewGame, onContinue: handlers.onContinue, onCursor: () => handlers.onSelect("cursor"),
     onOpenDex: handlers.onOpenDex, onOpenGuide: () => handlers.onGuide(0), onSettings: () => handlers.onInput({ type: "sound" }),
     onRetry: handlers.onRetry, onGiveUp: handlers.onGiveUp, onExpedition: handlers.expeditions.open,
-    titles: handlers.titles, onWear: handlers.onWear,
+    onTitleMenu: handlers.onTitleMenu, onStartOver: handlers.onStartOver, titles: handlers.titles, onWear: handlers.onWear,
   });
   const expeditions = createExpeditionPanel(handlers.expeditions, tooltip, handlers.onSelect, handlers.onTogglePerk, handlers.onWear);
   const nameEntry = createNameEntry({ onName: handlers.onName });
   const titleWindow = createTitleWindow();
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, titleWindow.element);
-  for (const [key, { element }] of Object.entries({ name: nameEntry, help, dex, expeditions })) titleWindow.register(/** @type {import("./title-window.js").TitlePane} */ (key), element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, ...Object.values(screens.askElements), titleWindow.element);
+  for (const [key, element] of Object.entries({ name: nameEntry.element, help: help.element, dex: dex.element, expeditions: expeditions.element, ...screens.askElements })) titleWindow.register(/** @type {import("./title-window.js").TitlePane} */ (key), element);
   const layers = createLayers(root);
   /** @type {HTMLElement | null} */
   let settings = null;
@@ -156,7 +156,7 @@ export function createRenderer(root, handlers) {
       at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
       at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
       at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
-      at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame }),
+      at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame, ...(pane === "hub" ? { back: "always" } : {}) }),
     ];
     layers.update(/** @type {import("./layers.js").Layer[]} */ (all.filter(({ element, under }) => element && (under || (!element.hidden && element.style.display !== "none")))));
   };
@@ -294,7 +294,7 @@ export function createRenderer(root, handlers) {
       nameEntry.update(view);
       updateLayers(view);
       expeditions.settle();
-      nameEntry.settle();
+      nameEntry.settle(); screens.settle();
     },
   };
 }

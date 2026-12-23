@@ -1,67 +1,31 @@
-import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { heroName } from "../core/hero-name.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { CHANGELOG_TEXT } from "../data/changelog.js";
 import { CREDITS_TEXT } from "../data/credits.js";
-import { DEX_TEXT } from "../data/dex.js";
-import { EXPEDITION_TEXT } from "../data/expeditions.js";
 import { GUIDE_TEXT } from "../data/guide.js";
 import { PAGE_TITLE, TITLE_TEXT } from "../data/strings.ja.js";
 import { TITLE_COLORS } from "../data/title.js";
 import { HERO_LOOK } from "../data/hero-look.js";
 import { TEXT } from "../data/view.js";
+import { createButton, setKind } from "./button.js";
 import { createChangelog } from "./changelog.js";
 import { createTitleBadge } from "./title-badge.js";
+import { titleMenuItems, titleMenuLayout, titleMenuStep } from "./title-menu.js";
 import { createTitleStage } from "./title-stage.js";
 
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
 /** @typedef {Pick<import("./render.js").ViewState, "resumable" | "quality" | "heroLook" | "heroName">} TitleView */
-/** @typedef {{ onNewGame: () => void, onContinue: () => void, onOpenDex: () => void, onOpenGuide: () => void, onSettings: () => void, onCursor: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void, titles: () => import("./achievements.js").Titles, onWear: (id: string | null) => void }} TitleHandlers */
+/** @typedef {import("./title-menu.js").TitleItemId} TitleItemId */
+/** @typedef {{ onNewGame: () => void, onContinue: () => void, onTitleMenu: (ask: import("./title-asks.js").TitleAsk | null) => void, onOpenGuide: () => void, onSettings: () => void, onCursor: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void, titles: () => import("./achievements.js").Titles, onWear: (id: string | null) => void }} TitleHandlers */
 
-const labels = [
-  TITLE_TEXT.start, TITLE_TEXT.resume, EXPEDITION_TEXT.openStock, ACHIEVEMENT_TEXT.title,
-  TEXT.settingsTitle, GUIDE_TEXT.open, DEX_TEXT.open, EXPEDITION_TEXT.openRecords,
-  CREDITS_TEXT.title, HERO_TITLE_TEXT.change,
-];
-/** クレジットは画面の下に小さく、名前と称号はロゴの下に置く。残りがメニューの枠 */
-const menuCount = labels.length - 2;
-const creditSlot = menuCount;
-const nameSlot = menuCount + 1;
-const resumeSlot = 1;
 const compactTitleQuery = "(max-width: 720px) and (orientation: portrait), (max-width: 520px)";
-
-/** ボタンを1列または2列に置き、画面の高さに合わせて行と余白を縮める。 @param {number} height @param {boolean} compact */
-export function titleMenuLayout(height, compact) {
-  const rows = compact ? 1 + Math.ceil((menuCount - 1) / 2) : menuCount;
-  const budget = Math.min(compact ? 355 : 650, Math.floor(height * (compact ? 0.52 : 0.71)));
-  const padding = Math.min(12, Math.floor(height * 0.017));
-  const gap = Math.min(8, Math.floor(height * 0.011));
-  const extra = Math.min(13, Math.floor(height * 0.016));
-  const spacing = padding * 2 + gap * (rows - 1) + 2;
-  const row = Math.max(1, Math.floor((budget - spacing - extra) / rows));
-  return { row, primary: row + extra, padding, gap, font: Math.min(28.5, row * 0.54), height: rows * row + extra + spacing };
-}
-
-/**
- * 決定できる位置を返す。上下移動では端で折り返し、中断セーブがなければ「続きから」を、称号がなければ名前と称号を飛ばす。
- * @param {number} current @param {-1 | 0 | 1} step 0 は決定
- * @param {boolean} resumable
- * @param {boolean} [titled] 称号を 1 つでも持っているか
- */
-export function titleMenuChoice(current, step, resumable, titled = false) {
-  const enabled = (/** @type {number} */ i) => (i !== resumeSlot || resumable) && (i !== nameSlot || titled);
-  if (step === 0) return enabled(current) ? current : null;
-  const wrap = (/** @type {number} */ i) => (i + labels.length) % labels.length;
-  const next = wrap(current + step);
-  return enabled(next) ? next : wrap(next + step);
-}
 
 /** サブタイトルを「、」の後で分ける。1 行に入らない幅では、この区切りで折り返す。 @param {string} text @returns {string[]} */
 export function subtitleParts(text) {
   return text.split(/(?<=、)/);
 }
 
-/** タイトルの操作と、メニューに重ならない隊列の表示を作る。 @param {TitleHandlers} handlers */
+/** タイトルの操作と、文字の後ろを歩く隊列の表示を作る。 @param {TitleHandlers} handlers */
 export function createTitleScreen(handlers) {
   document.title = PAGE_TITLE;
   const element = document.createElement("div");
@@ -87,14 +51,20 @@ export function createTitleScreen(handlers) {
     span.textContent = part;
     return span;
   }));
-  brand.append(english, heading, subtitle);
+  const logo = document.createElement("div");
+  logo.className = "title-logo";
+  logo.append(english, heading, subtitle);
+  brand.append(logo);
   const menu = document.createElement("nav");
   menu.className = "title-menu";
   menu.setAttribute("aria-label", TITLE_TEXT.menu);
+  /** @type {TitleItemId} */
+  let cursor = "start";
+  let active = false, resumable = false, titled = false, shownHero = "";
   const compact = matchMedia(compactTitleQuery);
   const fitMenu = () => {
     if (!element.clientHeight) return;
-    const { row, primary, padding, gap, font } = titleMenuLayout(element.clientHeight, compact.matches);
+    const { row, primary, padding, gap, font } = titleMenuLayout(element.clientHeight, compact.matches, titleMenuItems(resumable).length);
     for (const [key, px] of Object.entries({ row, primary, padding, gap, font })) {
       menu.style.setProperty(`--title-menu-${key}`, `${px}px`);
     }
@@ -108,43 +78,61 @@ export function createTitleScreen(handlers) {
   scroll.className = "title-scroll";
   const updates = document.createElement("details");
   updates.className = "title-updates";
-  const stage = createTitleStage();
   const summary = document.createElement("summary");
   summary.textContent = CHANGELOG_TEXT.title;
   updates.append(summary, createChangelog());
 
-  let cursor = 0, active = false, resumable = false, titled = false, shownHero = "";
-  const actions = [
-    handlers.onNewGame, handlers.onContinue, () => handlers.onExpedition("stock"), () => handlers.onExpedition("achievements"),
-    handlers.onSettings, handlers.onOpenGuide, handlers.onOpenDex, () => handlers.onExpedition("history"),
-    () => handlers.onExpedition("credits"), () => handlers.onExpedition("titles"),
-  ];
   const saveDetails = document.createElement("small");
-  const buttons = labels.map((label, i) => {
-    const button = document.createElement("button");
-    button.type = "button";
+  /** @type {Record<TitleItemId, () => void>} */
+  const actions = {
+    resume: handlers.onContinue, start: handlers.onNewGame, companions: () => handlers.onTitleMenu("hub"), help: handlers.onOpenGuide, settings: handlers.onSettings,
+    credits: () => handlers.onExpedition("credits"), hero: () => handlers.onExpedition("titles"),
+  };
+  /** @param {TitleItemId} id @param {string} text @param {HTMLButtonElement} [button] 省くと共通のボタン */
+  const item = (id, text, button = createButton("")) => {
     const span = document.createElement("span");
-    span.textContent = label;
+    span.textContent = text;
+    button.type = "button";
     button.append(span);
-    if (i === resumeSlot) button.append(saveDetails);
-    button.addEventListener("focus", () => mark(i));
+    button.addEventListener("focus", () => mark(id));
     button.addEventListener("click", () => {
-      if (!active || element.closest("[inert]") || titleMenuChoice(i, 0, resumable, titled) === null) return;
-      mark(i);
-      actions[i]();
+      if (!active || element.closest("[inert]")) return;
+      mark(id);
+      actions[id]();
     });
     return button;
-  });
-  menu.append(...buttons.slice(0, menuCount));
+  };
+  /** @type {Record<TitleItemId, HTMLButtonElement>} */
+  const buttons = {
+    resume: item("resume", TITLE_TEXT.resume), start: item("start", TITLE_TEXT.start), companions: item("companions", TITLE_TEXT.companions),
+    help: item("help", GUIDE_TEXT.open), settings: item("settings", TEXT.settingsTitle),
+    credits: item("credits", CREDITS_TEXT.title, document.createElement("button")), hero: item("hero", HERO_TITLE_TEXT.change, document.createElement("button")),
+  };
+  buttons.resume.append(saveDetails);
+  /** 続きの有無に合わせてボタンを並べ直し、一番上だけを決定の金にして選ぶ */
+  const arrange = () => {
+    const items = titleMenuItems(resumable);
+    /** @type {HTMLElement} */ (buttons.start.firstChild).textContent = resumable ? TITLE_TEXT.startOver : TITLE_TEXT.start;
+    items.forEach((id, i) => setKind(buttons[id], i === 0 ? "decide" : "normal"));
+    menu.replaceChildren(...items.map((id) => buttons[id]));
+    fitMenu();
+    mark(items[0]);
+  };
   const footer = document.createElement("div");
   footer.className = "title-footer";
   const version = document.createElement("small");
   version.textContent = CREDITS_TEXT.version;
-  footer.append(version, buttons[creditSlot]);
-  const heroButton = buttons[nameSlot];
+  footer.append(version, buttons.credits);
+  const heroButton = buttons.hero;
   heroButton.className = "title-hero";
   heroButton.hidden = true;
   brand.append(heroButton);
+  const stage = createTitleStage(() => {
+    fitMenu(); // 画面の大きさが変わった直後は、メニューがまだ前の大きさのことがある
+    const from = element.getBoundingClientRect();
+    return [logo, heroButton, menu, updates, footer].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0)
+      .map((r) => ({ left: r.left - from.left, top: r.top - from.top, right: r.right - from.left, bottom: r.bottom - from.top }));
+  });
   /** 名前と名乗っている称号。称号が 1 つもなければ出さない @param {string} name */
   const showHero = (name) => {
     const { owned, worn } = handlers.titles();
@@ -174,10 +162,11 @@ export function createTitleScreen(handlers) {
   };
   prefersStill.addEventListener("change", updateStage);
 
-  /** @param {number} index */
-  function mark(index) {
-    cursor = index;
-    for (const [i, button] of buttons.entries()) button.toggleAttribute("data-current", i === cursor);
+  /** @param {TitleItemId} id */
+  function mark(id) {
+    delete buttons[cursor].dataset.current;
+    cursor = id;
+    buttons[id].dataset.current = "true";
   }
 
   return {
@@ -187,11 +176,9 @@ export function createTitleScreen(handlers) {
       const first = !active;
       active = true;
       if (first) stage.start(state.seed, state.bossUnlock);
-      if (first) fitMenu();
       if (first || resumable !== view.resumable) {
         resumable = view.resumable;
-        buttons[resumeSlot].disabled = !resumable;
-        mark(resumable ? resumeSlot : 0);
+        arrange();
       }
       showHero(view.heroName || heroName(state));
       saveDetails.textContent = resumable ? TITLE_TEXT.saveDetails({ ...state, level: state.player.level }) : "";
@@ -205,16 +192,12 @@ export function createTitleScreen(handlers) {
     /** @param {KeyAction} input */
     input(input) {
       if (!active || element.closest("[inert]")) return false;
-      const step = input.type === "confirm" ? 0 : input.type === "move" && input.dir === "s" ? 1 : input.type === "move" && input.dir === "n" ? -1 : null;
-      if (step === null) return false;
-      const next = titleMenuChoice(cursor, step, resumable, titled);
-      if (next === null) return true;
-      if (step === 0) buttons[next].click();
-      else {
-        mark(next);
-        buttons[next].focus({ preventScroll: true });
+      if (input.type === "confirm") buttons[cursor].click();
+      else if (input.type === "move" && (input.dir === "n" || input.dir === "s")) {
+        mark(titleMenuStep(cursor, input.dir === "n" ? -1 : 1, resumable, titled));
+        buttons[cursor].focus({ preventScroll: true });
         handlers.onCursor();
-      }
+      } else return false;
       return true;
     },
   };

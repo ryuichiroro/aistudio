@@ -8,7 +8,7 @@ import { createExpeditionFlow, createExpeditionStore } from "../src/input/expedi
 import { titleRows } from "../src/ui/title-list.js";
 import { cheerRow, runAchievementSummary } from "../src/ui/achievements.js";
 import { NO_CHEER, addCheers, cheerPending, lastCheer, stepCheers } from "../src/ui/achievement-queue.js";
-import { titleMenuChoice } from "../src/ui/title-screen.js";
+import { titleMenuStep } from "../src/ui/title-menu.js";
 import { playerSheet } from "../src/ui/sheet-text.js";
 import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
@@ -107,11 +107,10 @@ test("実績画面から開いた称号の一覧は、閉じると実績画面�
 });
 
 test("タイトルの上下キーは、称号があるときだけ名前と称号を通る", () => {
-  assert.equal(titleMenuChoice(0, -1, false, true), 9);
-  assert.equal(titleMenuChoice(9, 1, false, true), 0);
-  assert.equal(titleMenuChoice(8, 1, false, true), 9);
-  assert.equal(titleMenuChoice(9, 0, false, false), null);
-  assert.equal(titleMenuChoice(0, -1, true, false), 8);
+  assert.equal(titleMenuStep("start", -1, false, true), "hero");
+  assert.equal(titleMenuStep("hero", 1, false, true), "start");
+  assert.equal(titleMenuStep("credits", 1, false, true), "hero");
+  assert.equal(titleMenuStep("credits", 1, true, false), "resume");
 });
 
 test("ステータス画面の見出しは名前と称号を分けて持つ", () => {

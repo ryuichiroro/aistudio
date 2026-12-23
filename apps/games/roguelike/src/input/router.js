@@ -81,7 +81,11 @@ export function createInputRouter(ctx) {
     if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
     if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
     if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
-    if (!view.started) { screen.titleInput(input); return; }
+    if (!view.started) { // タイトル。「仲間と記録」と、続きが消えることの確認は、閉じるとメニューに戻る（GD 247 章）
+      if (input.type === "close" && view.titleMenu) { select("cancel"); view.titleMenu = null; redraw(); }
+      else screen.titleInput(input);
+      return;
+    }
     if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
       if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
       else if (input.type === "slot") warp(input.index);

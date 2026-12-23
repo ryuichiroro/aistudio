@@ -6,9 +6,10 @@ import { dexSections } from "../src/core/dex.js";
 import { rankOf } from "../src/core/stats.js";
 import { bossAllyId } from "../src/data/boss-allies.js";
 import { TITLE_DIRECTIONS, TITLE_WALK } from "../src/data/title.js";
-import { titleMenuChoice } from "../src/ui/title-screen.js";
+import { runCellPx } from "../src/ui/layout.js";
+import { titleMenuItems, titleMenuStep } from "../src/ui/title-menu.js";
 import { nextTitleParty, titleCompanion, titleFrame } from "../src/ui/title-walk.js";
-import { chooseTitleRoute, titlePathGap, titlePosition, titleRouteCandidates } from "../src/ui/title-paths.js";
+import { chooseTitleRoute, openingTitleRoute, titlePartyClear, titlePathGap, titlePosition, titleRouteCandidates } from "../src/ui/title-paths.js";
 
 const species = dexSections().flatMap((section) => section.species);
 
@@ -68,15 +69,44 @@ test("大きいモンスターも本編の仲間と同じ種族とサイズで�
   }
 });
 
-test("続きがなければカーソルは続きからを上下とも飛ばし、決定もできない", () => {
-  assert.equal(titleMenuChoice(0, 1, false), 2);
-  assert.equal(titleMenuChoice(2, -1, false), 0);
-  assert.equal(titleMenuChoice(1, 0, false), null);
-  assert.equal(titleMenuChoice(0, 1, true), 1);
-  assert.equal(titleMenuChoice(2, -1, true), 1);
-  assert.equal(titleMenuChoice(1, 0, true), 1);
-  assert.equal(titleMenuChoice(0, -1, false), 8);
-  assert.equal(titleMenuChoice(8, 1, false), 0);
+test("「続きから」は続きがあるときだけ先頭に並び、上下キーはクレジットと称号まで一周する", () => {
+  assert.deepEqual(titleMenuItems(true), ["resume", "start", "companions", "help", "settings"]);
+  assert.deepEqual(titleMenuItems(false), ["start", "companions", "help", "settings"]);
+  for (const resumable of [true, false]) for (const titled of [true, false]) {
+    const all = [...titleMenuItems(resumable), "credits", ...(titled ? ["hero"] : [])];
+    for (const step of /** @type {const} */ ([1, -1])) {
+      let at = titleMenuItems(resumable)[0];
+      const seen = all.map(() => { const now = at; at = /** @type {typeof at} */ (titleMenuStep(at, step, resumable, titled)); return now; });
+      assert.deepEqual(seen, step === 1 ? all : [all[0], ...all.slice(1).reverse()]);
+      assert.equal(at, all[0], "端から端へ回る");
+    }
+  }
+});
+
+test("開いた瞬間に、文字とメニューに隠れない隊列が 1 組いる。演出 OFF で止まっていても同じ", () => {
+  // 実ブラウザで測った、ロゴ・メニュー・調整ログの行の場所（左, 上, 右, 下）。続きがあるときと、ないとき
+  const screens = /** @type {const} */ ([
+    [1920, 1080, 1, [304, 50, 1044, 270], [[1128, 50, 1616, 451], [1128, 50, 1616, 377]], [304, 1037, 1616, 1056]],
+    [1366, 768, 1, [59, 44, 742, 255], [[819, 44, 1307, 444], [819, 44, 1307, 370]], [59, 730, 1307, 749]],
+    [390, 844, 3, [16, 17, 374, 190], [[16, 570, 374, 799]], [16, 811, 374, 830]],
+  ]);
+  for (const [width, height, ratio, logo, menus, log] of screens) {
+    const cell = runCellPx(width, height, ratio);
+    for (const menu of menus) {
+      const blocked = [logo, menu, log].map(([left, top, right, bottom]) => ({ left, top, right, bottom }));
+      const used = new Set();
+      for (let seed = 0; seed < 200; seed++) {
+        const opening = openingTitleRoute({ width, height }, cell, seed, blocked);
+        assert.ok(opening, `${width} ${seed}`);
+        for (const moving of [true, false]) assert.ok(titlePartyClear(opening.route, moving ? opening.progress : 0.5, { width, height }, cell, blocked, moving), `${width} ${seed}`);
+        const ahead = opening.progress + cell * 2 / opening.route.travel;
+        assert.ok(titlePartyClear(opening.route, ahead, { width, height }, cell, blocked), "すぐには隠れない");
+        used.add(opening.route.direction);
+      }
+      assert.ok(used.size >= 2, "いつも同じ向きではない");
+    }
+  }
+  assert.equal(openingTitleRoute({ width: 390, height: 844 }, 32, 1, [{ left: 0, top: 0, right: 390, bottom: 844 }]), null, "隠れない所がなければ、ふつうに歩き始める");
 });
 
 test("演出OFFでは全員が静止する。軽量では歩きながら光が一定", () => {

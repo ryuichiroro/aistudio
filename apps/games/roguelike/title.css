@@ -48,6 +48,18 @@
 
 .title-brand { grid-area: brand; align-self: start; min-width: 0; container-type: inline-size; }
 
+/* ロゴとサブタイトルの後ろだけに敷く、端のぼけた影。隊列が後ろを通っても読める */
+.title-logo { position: relative; width: fit-content; max-width: 100%; }
+.title-logo::before {
+  content: "";
+  position: absolute;
+  inset: -8px -12px;
+  border-radius: 40px;
+  background: var(--title-shade);
+  filter: blur(22px);
+}
+.title-logo > * { position: relative; } /* 影より手前 */
+
 .title-brand-english {
   margin-bottom: 0.32em;
   color: var(--title-accent);
@@ -160,41 +172,35 @@
   background: var(--title-panel);
 }
 
-.title-menu button {
-  box-sizing: border-box;
+/* 立体の面・縁・押すと沈む動きは buttons.css のもの。ここは大きさと書体だけ */
+.title-menu .btn {
   position: relative;
   display: grid;
   align-content: center;
   width: 100%;
   height: var(--title-menu-row);
-  border: 1px solid var(--title-border);
-  border-radius: 0;
-  padding: 0 12px 0 22px;
-  background: var(--title-button);
-  color: var(--title-ink);
+  padding: 0 12px 0 27px;
   text-align: left;
   font: 650 var(--title-menu-font)/1.05 system-ui, sans-serif;
-  cursor: pointer;
 }
 
-.title-menu button:first-child { height: var(--title-menu-primary); color: var(--title-accent); }
-.title-menu button:disabled { opacity: 0.42; cursor: default; }
-.title-menu button small { margin-top: 2px; color: var(--title-muted); font-size: 0.56em; line-height: 1.05; white-space: nowrap; }
-.title-menu button small:empty { display: none; }
-.title-menu button:not(:disabled):hover,
-.title-menu button[data-current] { border-color: var(--title-link); }
-.title-menu button:focus-visible,
+.title-menu .btn:first-child { height: var(--title-menu-primary); }
+.title-menu .btn small { margin-top: 2px; font-size: max(12px, 0.56em); line-height: 1.05; white-space: nowrap; }
+/* カーソルは、外側の線とひし形。文字の色は変えない */
+.title-menu .btn[data-current] { --btn-line: var(--title-link); color: var(--btn-normal-text); }
+.title-menu .btn-decide[data-current] { color: var(--btn-decide-text); }
+.title-menu .btn:focus-visible,
 .title-updates summary:focus-visible { outline: 2px solid var(--title-link); outline-offset: 2px; }
 
-.title-menu button[data-current]::before {
+.title-menu .btn[data-current]::after {
   content: "";
   position: absolute;
-  left: 8px;
-  top: calc(50% - 2px);
-  width: 4px;
-  height: 4px;
+  left: 11px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
   transform: rotate(45deg);
-  background: var(--title-link);
+  background: currentColor;
 }
 
 .title-updates { grid-area: log; align-self: start; }
@@ -236,6 +242,8 @@
 .title-footer button:focus-visible { outline: 2px solid var(--title-link); outline-offset: -8px; }
 
 .title-updates [data-changelog] { max-width: 100%; }
+/* 「もっと見る」。指で操作する端末では .tap（buttons.css）が 44px にする */
+:where(.title-updates [data-changelog] button) { min-height: 36px; }
 
 /* タイトルから開く窓（GD 243 章）: 枠は windows.css のまま、文字と幅だけを大きくする。高さは中身に合わせる */
 .title-window-backdrop { z-index: var(--z-titleWindow); display: block; }
@@ -307,8 +315,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* 「はじめる」と、階・Lv・ターン数が付く「続きから」は横いっぱい */
-  .title-menu button:nth-child(-n + 2) { grid-column: 1 / -1; }
+  /* 一番上と、2 列にすると余る最後の 1 つは横いっぱい */
+  .title-menu .btn:first-child,
+  .title-menu .btn:last-child:nth-child(even) { grid-column: 1 / -1; }
   .title-window .win { width: 100%; max-height: 100%; }
   .title-window .win[data-fill="true"] { height: 100%; }
   .title-window [data-dex-sprite] { zoom: 1.15; }

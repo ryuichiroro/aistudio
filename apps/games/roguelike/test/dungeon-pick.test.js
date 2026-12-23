@@ -67,5 +67,5 @@ test("ダンジョン選び: 描き直しても、選んでいたダンジョン
 
 test("窓の中を選ぶのは、手前の窓を選べるようにしたあと", () => {
   const draw = readFileSync(new URL("../src/ui/render.js", import.meta.url), "utf8").split("    draw(state, view) {")[1];
-  for (const name of ["expeditions.settle();", "nameEntry.settle();"]) assert.ok(draw.indexOf(name) > draw.lastIndexOf("updateLayers(view);"), name);
+  for (const name of ["expeditions.settle();", "nameEntry.settle();", "screens.settle();"]) assert.ok(draw.indexOf(name) > draw.lastIndexOf("updateLayers(view);"), name);
 });

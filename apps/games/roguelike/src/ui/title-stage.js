@@ -10,13 +10,13 @@ import { themeTileLayers } from "./scenery.js";
 import { spriteCanvas } from "./sprite-cache.js";
 import { pixelRatio } from "./ui-scale.js";
 import { nextTitleParty, titleCompanion, titleFrame } from "./title-walk.js";
-import { chooseTitleRoute, titlePosition, titleRouteCandidates } from "./title-paths.js";
+import { chooseTitleRoute, openingTitleRoute, titlePosition, titleRouteCandidates } from "./title-paths.js";
 
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {import("./ss-aura.js").Quality} Quality */
 /** @typedef {import("../data/hero-look.js").HeroLook} HeroLook */
 /** @typedef {{ at: Point, radius: number, strength: number }} TorchLight */
-/** @typedef {NonNullable<ReturnType<typeof chooseTitleRoute>["route"]>} TitleRoute */
+/** @typedef {import("./title-paths.js").TitleRoute} TitleRoute */
 /** 1人の主人公と連れている仲間。それぞれ別々に出入りする @typedef {{ species: string[], members: ReturnType<typeof titleCompanion>[], route: TitleRoute | null, startsAt: number }} Walker */
 
 /** 床を一度だけ敷き詰める。明暗はたいまつに合わせて毎回重ねる。
@@ -112,7 +112,7 @@ function placeParty(ctx, cell, route, frame, members, look, quality) {
       draw() {
         const distance = Math.hypot(actor.anchors.foot.x - at.x, actor.anchors.foot.y - at.y);
         ctx.save();
-        ctx.globalAlpha = 1 - Math.min(1, distance / (cell * S.radius)) * 0.48;
+        ctx.globalAlpha = 1 - Math.min(1, distance / (cell * S.radius)) * S.memberFade;
         aura.rank(unit, actor.figure, true);
         actor.draw();
         aura.rank(unit, actor.figure, false);
@@ -128,8 +128,9 @@ function placeParty(ctx, cell, route, frame, members, look, quality) {
   };
 }
 
-/** タイトルが開いているときだけ描く、ゲームの乱数や状態から独立した隊列。駒と床の1マスは、同じ画面の大きさでの冒険中の盤面とそろえる。 */
-export function createTitleStage() {
+/** タイトルが開いているときだけ描く、ゲームの乱数や状態から独立した隊列。駒と床の1マスは、同じ画面の大きさでの冒険中の盤面とそろえる。
+ * @param {() => readonly import("./title-paths.js").Box[]} [blocked] 文字とメニューの場所（canvas の左上から）。開いた瞬間に見える隊列は、ここを避ける */
+export function createTitleStage(blocked = () => []) {
   const canvas = document.createElement("canvas");
   canvas.className = "title-stage";
   canvas.setAttribute("aria-hidden", "true");
@@ -184,10 +185,13 @@ export function createTitleStage() {
     };
   }
 
-  /** 全員を最初から歩かせる @param {number} now */
+  /** 全員を最初から歩かせる。1 組目だけは、文字とメニューに隠れない所をもう歩いている @param {number} now */
   function restart(now) {
     walkers = [];
-    for (let i = 0; i < HERO_CHOICES.length * W.perHero; i++) launch(i, now, W.firstDelayMs);
+    launch(0, now, 0);
+    const opening = openingTitleRoute({ width, height }, cell, seed, blocked());
+    if (opening) Object.assign(walkers[0], { route: opening.route, startsAt: now - opening.progress * opening.route.duration });
+    for (let i = 1; i < HERO_CHOICES.length * W.perHero; i++) launch(i, now, W.firstDelayMs);
   }
 
   /** @param {number} now */

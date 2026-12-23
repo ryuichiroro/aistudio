@@ -6,7 +6,7 @@ import { HERO_START_FACING } from "../data/sprites/index.js";
 import { cleanHeroName, withHeroName } from "../core/hero-name.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
-/** @typedef {Pick<import("../ui/render.js").ViewState, "started" | "resumable" | "naming" | "heroName" | "heroLook" | "lastRank" | "facing">} TitleView */
+/** @typedef {Pick<import("../ui/render.js").ViewState, "started" | "resumable" | "naming" | "heroName" | "heroLook" | "lastRank" | "facing" | "titleMenu">} TitleView */
 
 /**
  * 決めた名前の保存先。まだ決めたことがなければ null、空は「あなた」を選んだ。
@@ -46,7 +46,7 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
   view.heroLook = looks?.load() ?? undefined;
   const begin = () => {
     const resumed = view.resumable;
-    Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null });
+    Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null, titleMenu: null });
     onBegin(resumed);
   };
   /** @type {import("./expeditions.js").Begin} */
@@ -58,10 +58,12 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
     begin();
     return true;
   };
-  /** 新しい冒険を始める。名前と同行者を決めるまで、保存した続きは残す。 */
+  /** 新しい冒険を始める。名前と同行者を決めるまで、保存した続きは残す。選ぶ画面が出ずにすぐ始まるときは、続きが消えることを確かめる（GD 247 章）。 */
   const beginNew = () => {
     if (view.heroName === null || (looks && !view.heroLook)) { view.naming = "first"; return; }
-    if (!beforeNew?.(startNew)) startNew();
+    if (beforeNew?.(startNew)) return;
+    if (view.resumable) view.titleMenu = "restart";
+    else startNew();
   };
   return {
     /** 決定: 終了画面 → タイトル、続きがあれば続きから、なければ新しい冒険 */
@@ -73,6 +75,8 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
     },
     /** 「はじめから」 */
     restart() { beginNew(); redraw(); },
+    /** 続きが消えることの確認で「はじめから」 */
+    startOver() { if (view.titleMenu === "restart") startNew(); redraw(); },
     /** 設定の「セーブしてタイトルへ」: 冒険を保存してタイトルに戻る。そのまま続きから始められる（GD 90 章） */
     leave() {
       if (!view.started || state().status !== "playing") return;

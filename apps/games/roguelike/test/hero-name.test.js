@@ -84,6 +84,8 @@ test("空のまま決めても次からは聞かない。続きからも聞か�
   assert.deepEqual([g.calls, g.view.resumable, g.state().seed], [[], true, 1], "戻れば続きが残る");
   g.title.restart();
   g.title.name("");
+  assert.deepEqual([g.calls, g.view.titleMenu, g.state().seed], [[], "restart", 1], "すぐ始まるので、続きが消えることを確かめる");
+  g.title.startOver();
   assert.deepEqual([g.calls, g.state().seed, heroName(g.state()), g.names.load()], [["discard", "begin false"], 2, "あなた", ""]);
   g.title.confirm();
   g.title.confirm();
