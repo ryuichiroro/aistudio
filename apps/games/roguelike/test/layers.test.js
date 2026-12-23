@@ -158,3 +158,20 @@ test("背後をマウスで使える窓は、読み上げから隠すだけに�
   assert.equal(t.side.getAttribute("aria-hidden"), null);
   assert.equal(t.doc.activeElement, t.open);
 });
+
+test("閉じたあとの Enter で同じ窓が開かないように、マウスで開いた窓と終了の画面では、押したボタンへ戻さない", () => {
+  /** @param {"pointerdown" | "keydown"} by @param {"always" | "never"} [back] */
+  const closeOver = (by, back) => {
+    const t = setup();
+    const home = back ? [{ id: "screens", element: t.side, base: true, back }] : [];
+    t.show(home);
+    t.open.focus();
+    t.on[by]({ key: "Enter" });
+    t.show([...home, { id: "sheet", element: t.sheet }]);
+    t.show(home);
+    return t.doc.activeElement === t.open ? "ボタン" : t.doc.activeElement === t.side ? "画面" : "なし";
+  };
+  assert.deepEqual([closeOver("pointerdown"), closeOver("keydown")], ["なし", "ボタン"], "冒険中");
+  assert.deepEqual([closeOver("pointerdown", "never"), closeOver("keydown", "never")], ["画面", "画面"], "終了の画面（連れて帰らずに戻る）");
+  assert.deepEqual([closeOver("pointerdown", "always"), closeOver("keydown", "always")], ["ボタン", "ボタン"], "タイトルのメニュー");
+});

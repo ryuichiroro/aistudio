@@ -92,7 +92,7 @@ function slot(kind, index, count, tooltip, onUse, leftOf) {
   }
   el.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (e.detail) { onUse(index, e.clientX, e.clientY); return; }
+    if (e.detail) { el.blur(); onUse(index, e.clientX, e.clientY); return; } // マウスで押したマスを選んだままにすると、次の Enter や Space でまた開く（GD 213 章）
     const at = el.getBoundingClientRect();
     onUse(index, at.left + at.width / 2, at.bottom);
   });
