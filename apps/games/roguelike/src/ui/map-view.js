@@ -13,7 +13,7 @@ import { speciesById } from "../data/monsters.js";
 import { warpBlocked } from "../core/waypoints.js";
 import { openWays } from "../core/ways.js";
 import { metMidBosses } from "../core/objective.js";
-import { createMapLegend, markRows } from "./map-marks.js";
+import { createMapLegend, drawMapSign, drawMark } from "./map-marks.js";
 import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -42,18 +42,14 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
     ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
-  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ @param {import("./map-marks.js").Shape} [shape] */
-  const mark = (b, color, size, shape = "square") => {
-    const p = centerOf(b);
-    const s = Math.max(1, Math.round(cellPx * size * sizeOf(b)));
-    ctx.fillStyle = color;
-    const [left, top] = [Math.round((p.x + 0.5) * cellPx - s / 2), Math.round((p.y + 0.5) * cellPx - s / 2)];
-    for (const r of markRows(shape, s)) ctx.fillRect(left + r.left, top + r.top, r.width, r.height);
-  };
+  /** @param {import("../core/body.js").Body} b @param {string} color @param {number} size マスに対する大きさ */
+  const mark = (b, color, size) => { const p = centerOf(b); drawMark(ctx, "square", color, (p.x + 0.5) * cellPx, (p.y + 0.5) * cellPx, cellPx * size * sizeOf(b)); };
+  /** @param {import("../core/body.js").Body} b @param {import("./map-marks.js").MapSign} kind */
+  const sign = (b, kind) => { const p = centerOf(b); drawMapSign(ctx, kind, (p.x + 0.5) * cellPx, (p.y + 0.5) * cellPx, cellPx * sizeOf(b)); };
   const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
   const stairs = tiles.indexOf(TILE.stairs);
-  if (stairs >= 0 && state.seen[stairs] === 1) mark({ x: stairs % width, y: Math.floor(stairs / width) }, colors.stairs, MAP_VIEW.markSize.sign, "down");
-  for (const w of openWays(state)) mark(w.at, colors.entrance, MAP_VIEW.markSize.sign, "plus"); // まだ先がある所（GD 217 章）
+  if (stairs >= 0 && state.seen[stairs] === 1) sign({ x: stairs % width, y: Math.floor(stairs / width) }, "stairs");
+  for (const w of openWays(state)) sign(w.at, "way");
   if (full) {
     for (const it of state.items) if (seenAt(it)) mark(it, colors.item, MAP_VIEW.markSize.small);
     for (const c of state.chests ?? []) if (seenAt(c)) mark(c, colors.chest, MAP_VIEW.markSize.big); // 宝箱（GD 108 章）
@@ -62,10 +58,10 @@ export function drawMap(canvas, state, cellPx, full) {
       else if (speciesById(m.species).boss && seenAt(m)) mark(m, colors.guardian, MAP_VIEW.markSize.big);
     }
   }
-  for (const m of metMidBosses(state)) mark(m, colors.guardian, MAP_VIEW.markSize.big, "diamond");
+  for (const m of metMidBosses(state)) sign(m, "midboss");
   for (const m of state.monsters) if (m.nushi) mark(m, colors.nushi, MAP_VIEW.markSize.big); // ぬしは見ていなくても印（GD 32 章）
   (state.waypoints ?? []).forEach((w, i) => { // 道しるべは見ていなくても印。全体マップでは番号も（GD 53 章）
-    mark(w, w.lit ? colors.waypoint : colors.waypointDark, MAP_VIEW.markSize.waypoint);
+    sign(w, w.lit ? "waypoint" : "waypointDark");
     if (!full) return;
     ctx.font = `bold ${Math.round(MAP_VIEW.numberPx * pixelRatio())}px ${THEME.font}`;
     Object.assign(ctx, { textAlign: "center", textBaseline: "bottom", lineWidth: 3, strokeStyle: colors.outline, fillStyle: w.lit ? colors.waypoint : colors.player });
@@ -74,11 +70,7 @@ export function drawMap(canvas, state, cellPx, full) {
     ctx.fillText(String(i + 1), x, y);
   });
   for (const a of state.allies) mark(a, colors.ally, MAP_VIEW.markSize.big);
-  const self = MAP_VIEW.markSize.self; // 自分は二重の丸（GD 217 章）
-  mark(state.player, colors.outline, self.rim, "circle");
-  mark(state.player, colors.player, self.ring, "circle");
-  mark(state.player, colors.outline, self.hole, "circle");
-  mark(state.player, colors.player, self.dot, "circle");
+  sign(state.player, "self");
 }
 
 /**

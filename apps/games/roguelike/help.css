@@ -1,0 +1,101 @@
+/* 遊び方の画面（GD 230 章。作るのは src/ui/help.js・help-body.js）。色・文字・余白は data/design.js の共通の値。
+   冒険中の表示倍率（--unzoom。ui/ui-scale.js）を打ち消し、タイトルの窓の中でも冒険中でも同じ大きさにする。 */
+.help, .title-window[data-pane="help"] {
+  --help-width: min(96vw, 1600px);
+  --help-height: min(96dvh, 1030px);
+  --help-pad: var(--space-lg);
+  --help-small: var(--text-md);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+
+.help {
+  zoom: var(--unzoom, 1);
+  --px: 1px;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: var(--help-width);
+  height: var(--help-height);
+  padding: var(--help-pad);
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* タイトルの窓: 窓のほうを同じ大きさにする（title.css の値を置き換える） */
+.title-window[data-pane="help"] { --title-window-padding: var(--help-pad); width: var(--help-width); height: var(--help-height); border: 1px solid var(--title-window-border); border-radius: 6px; }
+.title-window[data-pane="help"] > .help { font-size: 1em !important; overflow: hidden !important; }
+.title-window[data-pane="help"] > .title-window-back { right: var(--help-pad); min-height: 44px !important; font-size: 1em !important; }
+
+.help > .help-head.help-head.help-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; column-gap: var(--space-xl); box-sizing: border-box; min-height: 44px !important; font-size: 1em !important; font-weight: normal !important; }
+.help-title { color: var(--color-accent); font-size: var(--text-xl); font-weight: bold; }
+.help-again { color: var(--help-muted); font-size: var(--help-small); }
+
+/* ボタンの見た目は buttons.css。ここでは押せる高さと、今のページの下線だけを足す */
+.help .btn { min-height: 44px !important; padding-block: 0; font-size: 1em !important; white-space: nowrap; }
+.help .btn[data-current="true"] { box-shadow: inset 0 -5px 0 var(--color-accent); font-weight: bold; }
+
+.help-tabs { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(4.25em, 1fr)); gap: var(--space-sm); max-width: 56em; }
+.help .help-tabs .btn { padding: 0; }
+.help-foot { display: flex; flex: none; gap: var(--space-sm); }
+
+.help-body { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.4em; container-type: inline-size; scrollbar-color: var(--color-border) var(--color-panel); }
+/* 続きの案内: 出していない間も高さを空けておき、中身を動かさない */
+.help-more { flex: none; color: var(--color-accent); border-top: 1px solid var(--color-accent); font-size: var(--help-small); text-align: center; visibility: hidden; }
+.help-more[data-on="true"] { visibility: visible; }
+
+.help-name { margin: 0 0 0.2em; padding-left: 0.45em; color: var(--help-name); border-left: 0.25em solid var(--help-name); font-size: 1.12em; font-weight: bold; line-height: 1.3; }
+.help-note { font-size: var(--help-small); opacity: 0.85; }
+
+.help-items { display: grid; gap: var(--space-lg) calc(2 * var(--space-xl)); }
+.help-lines { margin: 0; padding-left: 1.2em; }
+.help-lines li { margin: 0.1em 0; }
+.help-lines li::marker { color: var(--help-muted); }
+.help-marked { display: flex; flex-wrap: wrap; align-items: center; margin-left: -1.2em !important; }
+.help-term { display: inline-flex; align-items: center; gap: 0.45em; margin-right: 0.7em; }
+.help-term b { color: var(--color-accent); }
+.help-mark { display: inline-block; flex: none; box-sizing: border-box; vertical-align: middle; }
+canvas.help-mark { width: auto; }
+span.help-mark { margin: 0.12em 0.15em 0.12em 0.45em; } /* 技のボタン: 光が隣や枠に重ならない分を空ける */
+
+.help-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); margin-bottom: var(--space-md); }
+.help-devices { display: flex; flex: none; gap: var(--space-sm); }
+.help .help-devices .btn { min-width: 5em; }
+.help-lead { flex: 1 1 16em; padding: var(--space-xs) var(--space-lg); border: 1px solid var(--color-accent); border-radius: var(--radius); }
+.help-lead .help-note { display: inline-block; margin-right: var(--space-xl); }
+.help-lead-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
+.help-lead-name { color: var(--color-accent); }
+
+.help-group { margin-bottom: var(--space-lg); }
+.help-op { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); align-items: baseline; column-gap: var(--space-lg); padding: 0.14em 0; border-bottom: 1px solid var(--color-border); }
+.help-op > .help-note { grid-column: 1 / -1; padding-left: 0.6em; line-height: 1.35; }
+.help-ways { display: flex; flex-wrap: wrap; gap: 0.2em 0.6em; }
+.help-way, .help-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25em; }
+.help-key { box-sizing: border-box; min-width: 1.7em; padding: 0 0.35em; border: 1px solid var(--help-muted); border-bottom-width: 0.18em; border-radius: 0.3em; font: inherit; font-size: 0.9em; line-height: 1.4; text-align: center; white-space: nowrap; }
+.help-or, .help-then { font-size: var(--text-xs); white-space: nowrap; }
+.help-or { color: var(--help-muted); }
+.help-then { color: var(--color-accent); }
+
+/* スマホ: 画面いっぱいに使う */
+@media (max-width: 600px) {
+  .help, .title-window[data-pane="help"] { --help-width: 98vw; --help-height: 99dvh; --help-pad: var(--space-md); font-size: var(--text-md); --help-small: var(--text-xs); }
+  .help-items { row-gap: var(--space-md); }
+}
+
+@container (min-width: 30em) {
+  .help-op { grid-template-columns: 8.4em minmax(0, 1fr); }
+}
+@container (min-width: 54em) {
+  .help-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .help-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: calc(2 * var(--space-xl)); }
+  .help-group:first-child { grid-row: 1 / -1; }
+  .help-group { margin-bottom: var(--space-md); }
+}

@@ -173,5 +173,5 @@ test("守り方のヒントは、どの階でも初めて危なくなったと�
   clock += 99999;
   assert.equal(tip(s, v, true), null);
   assert.equal(createTips(storage)(s, v, true), null);
-  assert.ok(GUIDE_PAGES.some((c) => c.items.some(([name]) => name === "守る")));
+  assert.ok(GUIDE_PAGES.some((c) => c.items.some(({ title }) => title === "守る")));
 });

@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ACHIEVEMENTS } from "../src/data/achievements.js";
 import { BOSS_CHOICES } from "../src/data/bosses.js";
-import { GUIDE_PAGES } from "../src/data/guide.js";
+import { GUIDE_PAGES, guideText } from "../src/data/guide.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { NUSHI_GEAR } from "../src/data/nushi-gear.js";
 
 const basics = readFileSync(new URL("../../../../docs/DUNGEON-PARADE-BASICS.md", import.meta.url), "utf8");
-const guide = new Map(GUIDE_PAGES.flatMap((p) => p.items));
+const guide = new Map(GUIDE_PAGES.flatMap((p) => p.items.map((i) => [i.title, guideText(i)])));
 
 test("遊び方: ぬしの装備の種類の数がデータと同じで、倒れたときの説明が道しるべに触れている", () => {
   assert.match(guide.get("ぬし") ?? "", new RegExp(`、${Object.keys(NUSHI_GEAR).length} 種類ある`));

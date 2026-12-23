@@ -54,8 +54,8 @@ test("重なり順の前後関係は、名前を付ける前と同じ", () => {
 });
 
 test("CSS が使う共通の変数は、すべて定義されている", () => {
-  const css = ["../../title.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
-  for (const [, name] of css.matchAll(/var\((--(?:z|text|space|focus)-\w+)/g)) assert.ok(name in DESIGN_VARS, name);
+  const css = ["../../title.css", "../../help.css", "../../index.html", "music-page.css"].map((f) => read(f)).join("\n");
+  for (const [, name] of css.matchAll(/var\((--(?:z|text|space|color|focus)-\w+)/g)) assert.ok(name in DESIGN_VARS, name);
 });
 
 test("選択枠の印は、フォーカスが移ったときの操作で決まる", () => {

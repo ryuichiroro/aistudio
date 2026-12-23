@@ -18,7 +18,8 @@ export function applyUiScale(root, inRun) {
   const { clientWidth, clientHeight } = document.documentElement;
   current = inRun ? uiScale(clientWidth, clientHeight) : 1;
   root.style.setProperty("zoom", String(current));
-  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（buttons.css）
+  root.style.setProperty("--px", `calc(1px / ${current})`); // 画面上の 1px（buttons.css・help.css）
+  root.style.setProperty("--unzoom", String(1 / current)); // 倍率を打ち消す（help.css）
   root.style.setProperty("--vw", `calc(1vw / ${current})`);
   root.style.setProperty("--dvh", `calc(1dvh / ${current})`);
 }

@@ -1,9 +1,11 @@
-// 遊び方の画面（GD 49 章）: めくり方と、章の中身。
+// 遊び方の画面（GD 49・230 章）: めくり方と、章の中身。画面の動きは help.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { guideStep, isGuideSeen } from "../src/input/guide.js";
-import { CONTROLS_HELP, GUIDE_PAGES, KEYS_HELP, RECOMMENDED_HELP } from "../src/data/guide.js";
+import { GUIDE_PAGES } from "../src/data/guide.js";
+import { CONTROLS, keyName } from "../src/data/guide-controls.js";
 import { ATTACK_BUMP_TIP, PC_TIPS } from "../src/data/tips.js";
+import { RECRUIT } from "../src/data/rules.js";
 import { KEY_BINDINGS, SKILL_KEY_LABELS, TOOLBAR } from "../src/data/keys.js";
 
 const last = GUIDE_PAGES.length - 1;
@@ -23,9 +25,12 @@ test("左右でめくり、端で止まる。Enter は次へ進み、最後の�
 });
 
 test("章は題と説明を持ち、最後は操作の一覧。見返すためのボタンが常に出ている", () => {
-  for (const p of GUIDE_PAGES.slice(0, -1)) assert.ok(p.title && p.items.length >= 3 && p.items.every(([a, b]) => a && b), p.title);
+  for (const p of GUIDE_PAGES.slice(0, -1)) assert.ok(p.title && p.items.length >= 3, p.title);
+  for (const { title, lines } of GUIDE_PAGES.flatMap((p) => p.items)) {
+    assert.ok(title.trim() && lines.length > 0, title);
+    for (const l of lines) assert.ok(typeof l === "string" ? l.trim() : l.name.trim() && l.text.trim(), title);
+  }
   assert.equal(GUIDE_PAGES[last].items.length, 0);
-  assert.ok(CONTROLS_HELP.length > 5 && KEYS_HELP.length > 3);
   assert.ok(TOOLBAR.some((b) => b.input.type === "help" && b.label === "遊び方"));
 });
 
@@ -34,48 +39,65 @@ test("見たかの保存値の形", () => {
   for (const bad of [null, {}, { seen: 1 }, "seen"]) assert.ok(!isGuideSeen(bad));
 });
 
-/** 文言 → 書いてあるキー（KeyboardEvent.code）と、割り当てられているはずの操作 @type {readonly (readonly [string, readonly string[], object | readonly object[]])[]} */
-const WRITTEN = [
-  ["移動は WASD", ["KeyW", "KeyA", "KeyS", "KeyD"], ["n", "w", "s", "e"].map((dir) => ({ type: "move", dir }))],
-  ["Q・E・Z・C", ["KeyQ", "KeyE", "KeyZ", "KeyC"], ["nw", "ne", "sw", "se"].map((dir) => ({ type: "move", dir }))],
-  ["移動: 矢印", ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"], ["n", "w", "s", "e"].map((dir) => ({ type: "move", dir }))],
-  ["斜めは 7・9・1・3", ["Numpad7", "Numpad9", "Numpad1", "Numpad3"], ["nw", "ne", "sw", "se"].map((dir) => ({ type: "move", dir }))],
-  ["足踏みは 5", ["Numpad5"], { type: "wait" }],
-  ["攻撃: F", ["KeyF"], { type: "attack" }],
-  ["向きだけ変える: X", ["KeyX"], { type: "turn" }],
-  ["足元: G", ["KeyG"], { type: "foot" }],
-  ["階段を降りる: 階段の上で Enter", ["Enter", "NumpadEnter"], { type: "confirm" }],
-  ["持ち物: I", ["KeyI"], { type: "inventory" }],
-  ["仲間: P", ["KeyP"], { type: "allies" }],
-  ["作戦（全員）: R", ["KeyR"], { type: "tactic", id: null }],
-  ["ステータス: T", ["KeyT"], { type: "status" }],
-  ["全体マップ: M", ["KeyM"], { type: "map" }],
-  ["スキル 1〜6: Y U J K L N", SKILL_KEY_LABELS.map((k) => `Key${k}`), SKILL_KEY_LABELS.map((_, slot) => ({ type: "skill", slot }))],
-  ["図鑑: B", ["KeyB"], { type: "dex" }],
-  ["設定: O", ["KeyO"], { type: "sound" }],
-  ["遊び方: H か ?", ["KeyH", "Slash"], { type: "help" }],
-  ["メニュー: Esc", ["Escape"], { type: "close" }],
-];
+const DIRS = { n: { type: "move", dir: "n" }, w: { type: "move", dir: "w" }, s: { type: "move", dir: "s" }, e: { type: "move", dir: "e" }, nw: { type: "move", dir: "nw" }, ne: { type: "move", dir: "ne" }, sw: { type: "move", dir: "sw" }, se: { type: "move", dir: "se" } };
+const STRAIGHT = [DIRS.n, DIRS.w, DIRS.s, DIRS.e], DIAGONAL = [DIRS.nw, DIRS.ne, DIRS.sw, DIRS.se];
+const slots = (/** @type {number} */ from, /** @type {number} */ to) => Array.from({ length: to - from }, (_, i) => ({ type: "slot", index: from + i }));
 
-test("遊び方とヒントに書いたキーは、実際の割り当てと一致し、書き漏れもない", () => {
-  const text = [...RECOMMENDED_HELP, ...KEYS_HELP].join("\n");
-  for (const [words, codes, actions] of WRITTEN) {
-    assert.ok(text.includes(words), words);
-    codes.forEach((code, i) => assert.deepEqual(KEY_BINDINGS[code], Array.isArray(actions) ? actions[i] : actions, `${words}: ${code}`));
+/** 操作名 → 載せたキーに割り当てられているはずの操作（書いてある順） @type {Readonly<Record<string, readonly object[]>>} */
+const EXPECTED = {
+  "移動": [...STRAIGHT, ...STRAIGHT, DIRS.n, DIRS.w, DIRS.s, DIRS.e],
+  "斜めに移動": [...DIAGONAL, ...DIAGONAL],
+  "攻撃": [{ type: "attack" }],
+  "足踏み": [{ type: "wait" }, { type: "wait" }],
+  "階段を降りる": [{ type: "confirm" }],
+  "向きだけ変える": [{ type: "turn" }],
+  "スキル 1〜6": SKILL_KEY_LABELS.map((_, slot) => ({ type: "skill", slot })),
+  "持ち物を使う": [{ type: "inventory" }, ...slots(0, 12)],
+  "足元": [{ type: "foot" }],
+  "作戦（全員）": [{ type: "tactic", id: null }],
+  "作戦（1 体）": [{ type: "allies" }, ...slots(0, RECRUIT.maxAllies)],
+  "全体マップ": [{ type: "map" }],
+  "ステータス": [{ type: "status" }],
+  "図鑑": [{ type: "dex" }],
+  "設定": [{ type: "sound" }],
+  "遊び方": [{ type: "help" }, { type: "help" }],
+  "決める・閉じる": [{ type: "confirm" }, { type: "close" }],
+  "メニュー": [{ type: "close" }],
+};
+const operations = (/** @type {import("../src/data/guide-controls.js").Device} */ device) => CONTROLS[device].groups.flatMap((g) => g.operations);
+const codesOf = (/** @type {import("../src/data/guide-controls.js").Operation} */ o) => o.ways.flat().flatMap((s) => s.keys ?? []);
+
+test("操作の章のキーは実際の割り当てと一致し、割り当てのあるキーがすべて載っている", () => {
+  const listed = new Set();
+  for (const o of operations("pc")) {
+    const codes = codesOf(o);
+    codes.forEach((c) => listed.add(c));
+    assert.deepEqual(codes.map((c) => KEY_BINDINGS[c]), EXPECTED[o.name] ?? [], o.name);
   }
-  assert.match(text, /足踏み）: スペース/);
-  assert.match(PC_TIPS.move, /移動は WASD.*Q・E・Z・C.*待つのはスペース/);
-  assert.deepEqual(KEY_BINDINGS.Space, { type: "wait" });
-  for (const t of [PC_TIPS.attack, ATTACK_BUMP_TIP.pc]) assert.match(t, /\{[^}]*F でも攻撃/);
-  const covered = new Set(WRITTEN.flatMap(([, codes]) => codes));
-  for (const code of Object.keys(KEY_BINDINGS)) if (/^Key/.test(code)) assert.ok(covered.has(code), `${code} が遊び方にない`);
-  const letters = `${text}\n${PC_TIPS.move}`.replace(/Enter|Esc|PC|WASD/g, "").match(/[A-Z]/g) ?? [];
-  for (const k of letters) assert.ok(KEY_BINDINGS[`Key${k}`], `割り当てのないキー ${k}`);
+  for (const name of Object.keys(EXPECTED)) assert.ok(operations("pc").some((o) => o.name === name), name);
+  // テンキーの Enter は枠でなく補足に書く
+  assert.match(operations("pc").find((o) => o.name === "階段を降りる")?.note ?? "", /テンキーの Enter/);
+  assert.deepEqual(KEY_BINDINGS.NumpadEnter, KEY_BINDINGS.Enter);
+  assert.deepEqual(Object.keys(KEY_BINDINGS).filter((c) => !listed.has(c) && c !== "NumpadEnter"), [], "遊び方にないキー");
+  assert.deepEqual(["KeyW", "Digit0", "Numpad7", "Slash", "Space", "Escape", "ArrowUp"].map(keyName), ["W", "0", "7", "?", "スペース", "Esc", "↑"]);
 });
 
-test("操作の章は、PC ではおすすめの操作が先頭、その下にほかの操作。ほかの操作に同じキーを繰り返さない", () => {
-  assert.match(RECOMMENDED_HELP[0], /おすすめの操作（PC）/);
-  assert.match(KEYS_HELP[0], /ほかの操作/);
-  assert.doesNotMatch(KEYS_HELP.join("\n"), /WASD|QEZC|スペース/);
-  assert.doesNotMatch(CONTROLS_HELP.join("\n").replaceAll("HP", "").replaceAll("Lv", ""), /[A-Z]/, "指で操作する端末にも出す一覧にはキーを書かない");
+test("操作の章は、おすすめが先頭で、まとまりは 3 つ。どの行も操作名と押し方があり、スマホにはキーを書かない", () => {
+  assert.deepEqual(CONTROLS.pc.lead[0].keys, ["KeyW", "KeyA", "KeyS", "KeyD"]);
+  assert.match(CONTROLS.pc.lead[1].text ?? "", /クリック/);
+  for (const device of /** @type {const} */ (["pc", "touch"])) {
+    assert.deepEqual(CONTROLS[device].groups.map((g) => g.title), ["動く・戦う", "持ち物・仲間・技", "画面を開く"]);
+    for (const o of operations(device)) {
+      assert.ok(o.name.trim() && o.ways.length > 0 && o.note !== "", o.name);
+      for (const s of o.ways.flat()) assert.ok(s.text?.trim() || (s.keys?.length ?? 0) > 0, o.name);
+    }
+  }
+  assert.ok(operations("touch").every((o) => codesOf(o).length === 0));
+  assert.doesNotMatch(JSON.stringify(CONTROLS.touch).replace(/"[a-z]+":|HP|Lv|OFF/g, ""), /[A-Z]|クリック/);
+});
+
+test("ヒントに書いたキーも、実際の割り当てと一致する", () => {
+  assert.match(PC_TIPS.move, /移動は WASD.*Q・E・Z・C.*待つのはスペース/);
+  for (const t of [PC_TIPS.attack, ATTACK_BUMP_TIP.pc]) assert.match(t, /\{[^}]*F でも攻撃/);
+  for (const k of PC_TIPS.move.replace(/PC|WASD/g, "").match(/[A-Z]/g) ?? []) assert.ok(KEY_BINDINGS[`Key${k}`], `割り当てのないキー ${k}`);
 });

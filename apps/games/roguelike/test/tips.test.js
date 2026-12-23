@@ -4,7 +4,7 @@ import { createTips } from "../src/input/tips.js";
 import { ATTACK_BUMP_TIP, ITEM_AUTO_TIP, MOVE_BUMP_TIP, MOVE_PAD_TIP, PC_TIPS, SETTING_TIPS, TIP_RULES, TIPS } from "../src/data/tips.js";
 import { createControlSettingsStore, loadControlSettings } from "../src/ui/control-settings.js";
 import { plainText } from "../src/ui/key-text.js";
-import { GUIDE_PAGES } from "../src/data/guide.js";
+import { GUIDE_PAGES, guideText } from "../src/data/guide.js";
 import { bumpsFoe } from "../src/core/command.js";
 import { fromAscii } from "./helpers.js";
 
@@ -158,7 +158,7 @@ test("援護の並び方は、仲間が初めて加わったときに 1 回だ�
   assert.equal(tip(s, v, true), TIPS.support, "出ている案内を待たない");
   assert.equal(createTips(storage, () => 0)({ ...s, floor: 3 }, v, true), null, "2 回目は出ない");
   assert.equal(createTips(memory(), () => 0)({ ...s, floor: 3 }, v, true), TIPS.support);
-  assert.ok(GUIDE_PAGES.some((p) => p.items.some(([title, text]) => title === "援護" && text.includes("一直線"))));
+  assert.ok(GUIDE_PAGES.some((p) => p.items.some((i) => i.title === "援護" && guideText(i).includes("一直線"))));
 });
 
 test("スマホで初めて移動のヒントを出すときだけ、8 方向のボタンの設定を伝える。もう出している人と PC には足さない", () => {
