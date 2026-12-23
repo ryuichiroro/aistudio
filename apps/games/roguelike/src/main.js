@@ -11,7 +11,7 @@ import { openSaves } from "./input/saves.js";
 import { PLAY_KEYS } from "./data/save-keys.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
-import { bindOutsideClose, closesOutside } from "./input/outside.js";
+import { bindOutsideClose, bindOutsideNudge, closesOutside } from "./input/outside.js";
 import { createGameSound } from "./ui/sound.js";
 import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
@@ -99,7 +99,8 @@ const screen = createRenderer(root, {
   },
   onUse: (index, left, top) => clicks.item(index, left, top),
   onUi: (cmd) => { if (!view.nushi) commands.handleUi(cmd); },
-  onAnswer: (accept) => commands.answer(accept),
+  onAnswer: (choice) => commands.offerPick.choose(choice),
+  onOfferShown: () => commands.offerPick.update(),
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => commands.levelPick.choose(index),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
@@ -129,7 +130,7 @@ const screen = createRenderer(root, {
   onName: (name, look) => title.name(name, look),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
-const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }) });
+const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }), holding: () => screen.holding(), flashOffer: () => screen.flashOffer() });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
   view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
@@ -188,6 +189,7 @@ function redraw() {
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
   screen.draw(state, view);
+  commands.offerPick.update(); // 演出を始めたあとに見る（大ボスの申し出は、演出が終わるまで出ない）
 }
 
 /**
@@ -265,6 +267,7 @@ function notice(text) {
 ignoreHeldEscape(window);
 holdBehind(window, () => Boolean(view.nushi));
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
+bindOutsideNudge(document, { front: () => commands.offerPick.front(), nudge: () => screen.flashOffer() });
 bindOutsideClose(document, { canClose: () => closesOutside(state, view, { expeditions: expeditions.isOpen(), registering: expeditions.isRegistering(), overlay: commands.overlayOpen() }), close: () => handleInput({ type: "close" }) });
 document.addEventListener("click", () => { if (screen.menu.isOpen() || screen.popup.isOpen()) sound.selection.suggest("cancel"); closeMenus(); });
 redraw();

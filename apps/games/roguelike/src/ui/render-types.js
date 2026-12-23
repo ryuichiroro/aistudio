@@ -18,7 +18,8 @@
  * @property {() => void} onOpenDex タイトル画面で図鑑を開いた
  * @property {() => void} onCloseDex 図鑑を閉じた
  * @property {(cmd: import("./overlay.js").UiCommand) => void} onUi ステータス画面・比較画面の操作（上部の表示・仲間のカードのクリックで開く）
- * @property {(accept: boolean) => void} onAnswer 仲間の申し出に答えた
+ * @property {(choice: import("../input/offer-pick.js").OfferChoice) => void} onAnswer 仲間の申し出のボタンを押した
+ * @property {() => void} onOfferShown 倒した演出が終わり、大ボスの申し出が出た
  * @property {() => void} onDescend 階段の確認で進む
  * @property {(index: number) => void} onChoose レベルアップの選択肢を選ぶ（GD 47 章）
  * @property {(forget: number | null) => void} onLearn スキルを忘れる選択（null は覚えない）

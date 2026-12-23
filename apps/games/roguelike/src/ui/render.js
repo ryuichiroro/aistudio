@@ -26,7 +26,7 @@ import { createBoard } from "./board.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { cellNames } from "./cell-names.js";
-import { createOfferDialog } from "./allies.js";
+import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
 import { createOverlay } from "./overlay.js";
 import { createNotes } from "./notes.js";
@@ -56,7 +56,7 @@ import { createLayers } from "./layers.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void, flashTitle: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+ * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -101,7 +101,7 @@ export function createRenderer(root, handlers) {
   const popup = createPopupMenu(tooltip);
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
-  const offer = createOfferDialog({ onAnswer: handlers.onAnswer, onFuse: () => handlers.onUi({ type: "askFuse" }) });
+  const offer = createOfferDialog({ onAnswer: handlers.onAnswer });
   const overlay = createOverlay(handlers.onUi, tooltip);
   const nushi = createNushiDialog(handlers.onCloseNushi);
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay });
@@ -219,6 +219,7 @@ export function createRenderer(root, handlers) {
       screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
       if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
       updateLayers(lastView);
+      if (last.bossOffer) handlers.onOfferShown();
     }
     wasHolding = holding;
     requestAnimationFrame(tick);
@@ -244,6 +245,7 @@ export function createRenderer(root, handlers) {
     titleSettings: (element) => { settings = element; titleWindow.register("sound", element); },
     summaryMove: screens.summaryMove,
     flashTitle: status.flashTitle,
+    flashOffer: () => offer.flash(motion.matches || quality !== "normal"),
     draw(state, view) {
       layers.remember();
       if (inRun !== view.started) { inRun = view.started; layout(); }

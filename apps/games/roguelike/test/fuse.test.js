@@ -154,8 +154,8 @@ test("画面: 入れ替えで素材を選ぶと受け継ぐものを選び、決
   const view = /** @type {any} */ ({ started: true, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null });
   /** @type {any[]} */
   const sent = [];
-  const c = createCommands({ state: () => s, view, dispatch: (a) => sent.push(a), redraw() {}, closeMenus() {} });
-  c.answer(true);
+  const c = createCommands({ state: () => s, view, dispatch: (a) => sent.push(a), redraw() {}, closeMenus() {}, guard: { open() {}, ready: () => true } });
+  c.offerPick.choose("replace");
   c.handleUi({ type: "pick", id: s.allies[0].id });
   assert.deepEqual([view.fuse.base, view.fuse.material, view.fuse.plan.iv], ["offer", s.allies[0].id, "def"]);
   c.handleUi({ type: "back" });

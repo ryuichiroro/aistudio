@@ -33,6 +33,22 @@ function isOutside(target) {
   return target instanceof Element && (target.matches("[data-backdrop]") || !target.closest("[data-dialog]"));
 }
 
+/** 枠の外でも、押すと今までどおり効くもの */
+const WORKING = "button, a, input, select, summary, [role=button], [data-cheer]";
+
+/**
+ * 選ぶまで閉じない窓（仲間の申し出。GD 231 章）の外を押したら nudge を呼ぶ。クリックは止めず、ボタンを押したときと、押してほかの画面が開いたときは呼ばない。
+ * bindOutsideClose より先につなぐ（上に重ねた画面を閉じただけのクリックを数えないため）。
+ * @param {Document} doc
+ * @param {{ front: () => boolean, nudge: () => void }} handlers front はその窓がいちばん手前に見えているか
+ */
+export function bindOutsideNudge(doc, { front, nudge }) {
+  doc.addEventListener("click", (e) => {
+    if (!front() || !isOutside(e.target) || (e.target instanceof Element && e.target.closest(WORKING))) return;
+    setTimeout(() => { if (front()) nudge(); });
+  }, true);
+}
+
 /**
  * 枠の外を押したら close を呼ぶ。そのクリックは下の盤面やボタンには届けない。
  * 押したときから開いていて、押す・離すの両方が枠の外のときだけ閉じる。タッチで文字の入力中なら、キーボードをしまうだけにする。
