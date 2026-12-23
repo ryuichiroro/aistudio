@@ -1,5 +1,6 @@
 // 途中セーブ（GD 12.1）: 古い版を今の形に直し、保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { DUNGEONS } from "../data/dungeons.js";
+import { HERO_ARTS } from "../data/hero-look.js";
 import { cleanHeroName } from "./hero-name.js";
 import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
 import { CLASS_RULES } from "../data/classes.js";
@@ -90,7 +91,7 @@ const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int
 
 /** 冒険の進み具合 @param {Raw} v @returns {boolean} */
 const isProgress = (v) => v.status === "playing"
-  && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id))
+  && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id)) && optional(v.hero, (id) => HERO_ARTS.some((h) => h.id === id))
   && [v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) && /** @type {number} */ (v.floor) >= 1
   && optional(v.classLocked, (l) => typeof l === "boolean") && optional(v.hadAlly, (h) => typeof h === "boolean") && optional(v.tankSwapTurn, int) && optional(v.critStreak, int) && typeof v.recruitBonus === "number"
   && optional(v.spawned, (s) => obj(s) && Object.values(s).every((n) => typeof n === "number" && n >= 0));
@@ -162,7 +163,9 @@ export function isSavedGame(v) {
  * SAVE.version を上げたら、ここに 1 つ足す。直し方のない 15 以前は続きに使わない。
  * @type {Readonly<Record<number, (state: Raw) => Raw>>}
  */
-const SAVE_STEPS = Object.freeze({});
+const SAVE_STEPS = Object.freeze({
+  16: (state) => state, // 17 で主人公の id（hero）が増えた。前の冒険には足さず、特性・専用技・弱点のない性能のまま続ける（GD 249 章）
+});
 
 /**
  * 古い版の途中セーブを 1 版ずつ今の形に直す（@kit/storage の migrate に渡す）。直し方がなければ null（続きなし）。

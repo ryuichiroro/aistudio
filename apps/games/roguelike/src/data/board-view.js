@@ -6,11 +6,12 @@ export const SEEN_SHADE = Object.freeze({ color: COLOR.void, alpha: 0.22 });
 
 /**
  * スキルの範囲の表示: マスをうっすら塗る色と濃さ、縁の濃さ。hit は当たる敵を囲む枠の四隅（arm は 1 辺に対する長さ、width はドット）、
- * miss は当たらない敵を暗くする濃さと、その上の ×（size は 1 辺に対する大きさ。GD 223 章）
+ * land は踏み込む先のマスの印（塗りの濃さ、マスの縁からの内寄せ。GD 249 章）、miss は当たらない敵を暗くする濃さと、その上の ×（size は 1 辺に対する大きさ。GD 223 章）
  */
 export const SKILL_PREVIEW = Object.freeze({
   color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55, rim: COLOR.void,
   hit: Object.freeze({ color: COLOR.accent, arm: 0.25, width: 1 }),
+  land: Object.freeze({ color: COLOR.cold, alpha: 0.35, inset: 0.16, width: 1 }),
   miss: Object.freeze({ shade: 0.45, color: COLOR.text, size: 0.34, width: 1 }),
 });
 
@@ -116,6 +117,7 @@ export const BOARD_TEXT = Object.freeze({
   reachTitle: (/** @type {string} */ skill) => `${skill}を使う？`,
   reachHint: (/** @type {number} */ hits) => (hits > 0 ? `枠の付いた敵 ${hits} 体に当たる` : "ここからは、どの敵にも届かない"),
   reachMiss: "× の敵には届かない",
+  reachStep: "水色の枠は、踏み込む先のマス",
   reachUse: "使う{（Enter）}",
   /** @param {string} name 最初から眠っている敵（GD 28 章） */
   sleeping: (name) => `${name}（眠っている）`,

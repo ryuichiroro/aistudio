@@ -2,6 +2,7 @@
 import { createStore } from "@kit/storage";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CLASSES } from "../data/classes.js";
+import { HERO_CHOICES } from "../data/hero-look.js";
 import { dungeonById } from "../data/dungeons.js";
 import { inDungeon } from "./in-dungeon.js";
 import { intoDungeon } from "../core/new-game.js";
@@ -16,7 +17,7 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
 /** @typedef {"history" | "stock" | "achievements" | "titles" | "credits" | "register"} OpenPanel */
-/** titles の back は、閉じたら実績画面に戻るか @typedef {{ kind: Exclude<OpenPanel, "titles"> | "departure" | "dungeon" } | { kind: "titles", back?: boolean } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
+/** titles の back は、閉じたら実績画面に戻るか @typedef {{ kind: Exclude<OpenPanel, "titles"> | "departure" | "dungeon" | "hero" } | { kind: "titles", back?: boolean } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
 export function createExpeditionStore(storage) {
@@ -30,9 +31,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, classLocked?: () => boolean }} options achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], hero?: () => import("../data/hero-look.js").HeroLook, resumable?: () => boolean, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, classLocked?: () => boolean }} options hero は前に選んだ主人公（あれば、出発の前にいつも主人公を選ぶ。GD 249 章）、resumable は保存した続きがあるか。achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, classLocked = () => false }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, hero: usual, resumable = () => false, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, classLocked = () => false }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -41,6 +42,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   /** @type {ClearEntry | null} */
   let current = null;
   let dungeon = dungeonById().id;
+  /** 選んでいる主人公 */
+  let hero = usual?.();
   /** 出発に決めた仲間（選んだ順） @type {{ entry: import("../core/expeditions.js").StockEntry, role: ClassId | null }[]} */
   let party = [];
   let notice = "";
@@ -88,7 +91,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
 
   const flow = {
     order,
-    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), dungeons: dungeons(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
+    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), dungeons: dungeons(), hero, resumable: resumable(), current, notice, clearNotice, canManage: enabled, canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
@@ -106,6 +109,12 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
         const choice = dungeons()[input.index];
         if (choice) flow.pickDungeon(choice.id); else select("blocked");
       }
+      else if (input.type === "slot" && panel?.kind === "hero") {
+        const choice = HERO_CHOICES[input.index];
+        if (choice) flow.chooseHero(choice.id);
+        select(choice ? "cursor" : "blocked");
+      }
+      else if (input.type === "confirm" && panel?.kind === "hero") flow.pickHero();
       else if (input.type === "confirm" && panel?.kind === "farewell") flow.farewell();
     },
     /** @param {number | null} time */
@@ -142,7 +151,8 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
       else if (panel?.kind === "class") show({ kind: "departure" });
       else if (panel?.kind === "departure" && party.length > 0) { party = party.slice(0, -1); show({ kind: "departure" }); }
-      else if (panel?.kind === "departure" && dungeons().length > 1) show({ kind: "dungeon" });
+      else if (panel?.kind === "departure" && usual) show({ kind: "hero" });
+      else if ((panel?.kind === "departure" || panel?.kind === "hero") && dungeons().length > 1) show({ kind: "dungeon" });
       else if (panel?.kind === "replace" && panel.target !== undefined) show({ kind: "replace", ally: panel.ally });
       else if (panel?.kind === "replace") show({ kind: "register" });
       else { begin = null; show(null); }
@@ -161,23 +171,38 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       flow.open("register");
       return true;
     },
-    /** @param {Begin} start @returns {boolean} ダンジョンか同行者を選ぶ画面を開いたか */
+    /** @param {Begin} start @returns {boolean} ダンジョン・主人公・同行者を選ぶ画面を開いたか */
     beforeNew(start) {
       if (!enabled) return false;
       data = store.load();
       dungeon = dungeonById().id;
       const choosing = dungeons().length > 1;
-      if (!choosing && data.stock.length === 0) return false;
+      if (!choosing && !usual && data.stock.length === 0) return false;
+      hero = usual?.();
       begin = start;
       party = [];
-      panel = { kind: choosing ? "dungeon" : "departure" };
+      panel = { kind: choosing ? "dungeon" : usual ? "hero" : "departure" };
       notice = "";
       return true;
     },
-    /** ダンジョンを選ぶ。ストックに仲間がいれば同行者選びへ、いなければ出発する @param {import("../data/dungeons.js").DungeonId} id */
+    /** ダンジョンを選ぶ。次は主人公選び。主人公を選ばないなら、ストックに仲間がいれば同行者選びへ、いなければ出発する @param {import("../data/dungeons.js").DungeonId} id */
     pickDungeon(id) {
       if (panel?.kind !== "dungeon" || !dungeons().some((d) => d.id === id)) return;
       dungeon = id;
+      if (usual) { select("confirm"); show({ kind: "hero" }); return; }
+      if (data.stock.length === 0) { flow.depart(); return; }
+      select("confirm");
+      show({ kind: "departure" });
+    },
+    /** 主人公を選び替える（保存は出発が決まったとき） @param {import("../data/hero-look.js").HeroLook} id */
+    chooseHero(id) {
+      if (panel?.kind !== "hero") return;
+      hero = id;
+      redraw();
+    },
+    /** 選んでいる主人公に決める。ストックに仲間がいれば同行者選びへ、いなければ出発する */
+    pickHero() {
+      if (panel?.kind !== "hero") return;
       if (data.stock.length === 0) { flow.depart(); return; }
       select("confirm");
       show({ kind: "departure" });
@@ -226,7 +251,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       if (role !== undefined && !entry) return;
       if (role !== undefined && entry) { party = [...party, { entry, role }]; select("classPick"); show({ kind: "departure" }); return; }
       const started = begin((fresh) => {
-        let next = intoDungeon(fresh, dungeon);
+        let next = intoDungeon(fresh, dungeon, hero);
         for (const mate of party) {
           const moved = startWithStock(next, mate.entry, mate.role, slots(), stockLevel());
           if (moved === next) return null;

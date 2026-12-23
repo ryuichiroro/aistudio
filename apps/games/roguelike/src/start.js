@@ -16,8 +16,8 @@ export function randomSeed() {
  * ?debug=boss: ボス部屋の入口から始める。?debug=theme-<id>: その景色の階から。?debug=midboss-<種族 id>: その中ボスの部屋の入口から。
  * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=nushi: ぬしが出やすい。?satiety=<数>: 満腹度をその値にして始める（ほかと組み合わせられる。開発時だけ）。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
  * @param {string} search location.search
- * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number) => import("./core/reduce.js").GameState }}
- * firstSeed は ?seed= があればそれ、なければランダム
+ * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number, hero?: import("./data/hero-look.js").HeroId) => import("./core/reduce.js").GameState }}
+ * newGame の hero は前に選んだ主人公（?debug では選ぶ画面を出さず、その主人公で始める。GD 249 章）。firstSeed は ?seed= があればそれ、なければランダム
  */
 export function readStart(search) {
   const params = new URLSearchParams(search);
@@ -38,15 +38,15 @@ export function readStart(search) {
     debug: satiety !== null || debug === "boss" || boss !== undefined || theme !== null || midboss !== null || lord !== undefined || nushi,
     hasSeed: params.has("seed"),
     firstSeed: () => (Number.isFinite(seed) ? seed >>> 0 : randomSeed()),
-    newGame: (s) => starve(start(s)),
+    newGame: (s, hero) => starve(start(s, hero)),
   };
-  /** @param {number} s */
-  function start(s) {
-    if (nushi) return createGame(s, { nushiScale: NUSHI.debugScale });
-    if (lord) return createGame(s, { startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
-    if (theme) return createGame(s, { startFloor: theme.floors[0], theme: theme.id });
-    if (midboss) return createGame(s, { startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
-    if (debug === "boss" || boss !== undefined) return createGame(s, { startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
-    return createGame(s);
+  /** @param {number} s @param {import("./data/hero-look.js").HeroId} [hero] */
+  function start(s, hero) {
+    if (nushi) return createGame(s, { hero, nushiScale: NUSHI.debugScale });
+    if (lord) return createGame(s, { hero, startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
+    if (theme) return createGame(s, { hero, startFloor: theme.floors[0], theme: theme.id });
+    if (midboss) return createGame(s, { hero, startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
+    if (debug === "boss" || boss !== undefined) return createGame(s, { hero, startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
+    return createGame(s, { hero });
   }
 }

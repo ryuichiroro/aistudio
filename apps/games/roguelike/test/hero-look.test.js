@@ -9,7 +9,8 @@ import { HERO_FACING } from "../src/data/sprites/index.js";
 import { HELD_GEAR } from "../src/data/sprites/held-gear.js";
 import { gearLayer, heroImage, heroPortrait } from "../src/ui/hero.js";
 import { createBoard } from "../src/ui/board.js";
-import { createHeroLookStore, createTitle } from "../src/input/title.js";
+import { intoDungeon } from "../src/core/new-game.js";
+import { createHeroLookStore, createTitle, lastHero } from "../src/input/title.js";
 import { createGame } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
@@ -126,35 +127,36 @@ test("武器と武器以外のエピック装備は盤面に赤いオーラを�
   }
 });
 
-test("旧セーブを維持し、見た目は決定したときだけ保存する", () => {
+test("見た目は冒険の主人公に合わせ、名前を変えても変わらない。選んだ主人公を覚えるのは出発したときだけ", () => {
   const storage = new Map();
   const looks = createHeroLookStore({getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)});
-  let state = createGame(11);
+  assert.equal(lastHero(looks),"A");
+  looks.save("B");
+  let state = createGame(11); // 主人公の id のない前の冒険
   const prev = state;
   const view = { started:false,resumable:true,naming:null,heroName:null,lastRank:-1,facing:"s" };
+  /** @type {any} */
+  let start = null;
   const title = createTitle({
     view, looks, names:{load:()=>"ギン",save:()=>{}},state:()=>state,setState:s=>{state=s;},
-    fresh:()=>createGame(12),discard:()=>{},keep:()=>{},redraw:()=>{},onBegin:()=>{},
+    fresh:()=>createGame(12,{hero:lastHero(looks)}),discard:()=>{},keep:()=>{},redraw:()=>{},onBegin:()=>{},
+    beforeNew: begin => { start = begin; return true; },
   });
   title.restart();
-  assert.equal(view.naming,"first");
-  title.name(null,"B");
-  assert.equal(state,prev);
-  assert.equal(looks.load(),null);
+  assert.equal(view.naming,null,"名前が決まっていれば聞かない");
+  assert.equal(start(() => null),false,"出発できなかった");
+  assert.deepEqual([state === prev, view.heroLook, looks.load()],[true,"B","B"]);
   title.confirm();
-  assert.equal(view.started,true);
   title.rename();
-  title.name("ギン","B");
-  assert.equal(looks.load(),"B");
-  assert.equal(state.rngState,prev.rngState);
-  assert.equal(state.turn,prev.turn);
-  title.rename();
-  title.name(null,"A");
-  assert.equal(looks.load(),"B");
+  title.name("ハク");
+  assert.deepEqual([view.heroLook, looks.load(), state.hero, state.seed],["B","B",undefined,11]);
+  title.confirm();
+  title.restart();
+  assert.equal(start(fresh => intoDungeon(fresh,"normal","A")),true);
+  assert.deepEqual([view.heroLook, looks.load(), state.hero],["A","A","A"]);
   const [key] = storage.keys();
-  storage.set(key, storage.get(key).replace('"B"', '"C"'));
-  assert.match(storage.get(key), /"C"/);
-  assert.equal(looks.load(), null, "選べない見た目は受け付けない");
+  storage.set(key, storage.get(key).replace('"A"', '"C"'));
+  assert.equal(looks.load(), null, "選べない主人公は受け付けない");
   storage.set(key, "broken");
   assert.equal(looks.load(),null);
 });

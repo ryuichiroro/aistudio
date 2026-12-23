@@ -1,11 +1,13 @@
 // 身につけるものを選ぶ画面（レベルアップ・最初の技・授けの石・主人公のスキルの入れ替え）の短い文と文言（GD 241 章）。
 // 主人公が覚える技（skills.js の HERO_SKILLS.learn）かパッシブを足したら、ここにも 1 文ずつ足す。全文は desc、ステータスの表の短い効果は passives.js の short。
+import { HERO_ONLY_BRIEFS } from "./heroes.js";
 
 /** 短い文の長さの目安（全角で数える。半角は 0.5 文字） */
 export const BRIEF_MAX = 22;
 
 /** 技の id → 何が起きるか。届く範囲もこの文で伝える @type {Readonly<Record<string, string>>} */
 export const SKILL_BRIEFS = Object.freeze({
+  ...HERO_ONLY_BRIEFS,
   rockbreak: "隣の敵に力をためた一撃を放つ",
   frostlance: "まっすぐ 3 マス先までの敵を突く",
   shove: "隣の敵を 3 マスまで押し飛ばす",

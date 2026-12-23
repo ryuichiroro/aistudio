@@ -1,6 +1,7 @@
 // 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び・足元の画面）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
 import { isAimed, isGiven, itemById } from "../data/items.js";
+import { forgetAt } from "../core/skills.js";
 import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
 import { skillConfirms } from "../core/skill-choice.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
@@ -269,7 +270,7 @@ export function createCommands(ctx) {
     learnInput(input) {
       if (!ctx.state().skillOffer && ctx.state().allyPick) { if (input.type === "slot") ctx.dispatch({ type: "allyPick", index: input.index }); else if (input.type === "close") ctx.dispatch({ type: "allyPick", index: null }); return; } // GD 157 章
       if (!ctx.state().skillOffer) { levelPick.input(input); return; }
-      if (input.type === "slot") ctx.dispatch({ type: "learn", forget: input.index });
+      if (input.type === "slot") { const forget = forgetAt(ctx.state(), input.index); if (forget === null) select("blocked"); else ctx.dispatch({ type: "learn", forget }); }
       else if (input.type === "close") ctx.dispatch({ type: "learn", forget: null });
     },
     /**

@@ -6,6 +6,7 @@
  * タイムラインに入れる演出 1 つ。位置はマス。
  * @typedef {{ kind: "lunge", unit: UnitRef, dx: number, dy: number, amplitude: number }
  *   | { kind: "strike", at: Point, slash: boolean, flip?: boolean, angle: number, light: boolean }
+ *   | import("./fx-slash.js").SlashEffect
  *   | { kind: "critical", at: Point, angle: number, seed: number, light: boolean }
  *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
  *   | { kind: "attackPose", unit: UnitRef, duration: number, leadMs: number, direction: Point }
@@ -22,7 +23,7 @@
  *   | { kind: "banner", text: string, color: string }
  *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
-/** @typedef {Extract<Effect, { kind: "strike" | "critical" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
+/** @typedef {Extract<Effect, { kind: "strike" | "slash" | "critical" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**
  * ある時刻の描き方。
  * @typedef {object} FxFrame

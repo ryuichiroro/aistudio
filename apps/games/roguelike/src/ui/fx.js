@@ -7,6 +7,7 @@ import { skillById } from "../data/skills.js";
 import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
+import { slashEffect } from "./fx-slash.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
@@ -80,6 +81,8 @@ export function createFx(options) {
             if (look && shot) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const angle = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x);
+            const slash = slashEffect(e, angle, light);
+            if (slash) add(slash, slash.slash.duration, hitAt);
             if (e.critical) {
               const { duration } = tune(CRITICAL_FX);
               const { stop, shake } = CRITICAL_FX;
@@ -112,8 +115,8 @@ export function createFx(options) {
             }
             if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
             if (!look) {
-              const slash = e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
-              add({ kind: "strike", at: e.to, slash, angle, light }, FX.strike.duration, hitAt);
+              const ours = e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
+              add({ kind: "strike", at: e.to, slash: ours, angle, light }, FX.strike.duration, hitAt);
             }
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: tune(FX.blink).times, push: recoil(e.to, e.from, e.damage, light) }, tune(COMBAT.recoil).duration, hitAt);

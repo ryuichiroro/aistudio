@@ -10,6 +10,7 @@ import { canStep, tileAt } from "./map.js";
 import { isOccupied } from "./units.js";
 import { addAilment, noAilments } from "./skills.js";
 import { noticeFoot } from "./items.js";
+import { enterCell, stepInPath } from "./step-in.js";
 import { heroSight } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -46,7 +47,7 @@ export function skillPicksFriend(id) {
 
 /**
  * 主人公の slot 番目のスキルの相手。使えない（スキルがない・クールタイム中・向きが要るのに無い）なら null、届く相手がいなければ空の配列。
- * strike は dir の隣の敵、ranged・status は dir へまっすぐ range マスまでの最初の敵（味方は越える。壁で止まる）、area・daunt は range 以内の見えている敵すべて、
+ * strike は dir の隣の敵（踏み込む技 stepIn は、詰めれば届く最初の敵）、ranged・status は dir へまっすぐ range マスまでの最初の敵（味方は越える。壁で止まる）、area・daunt は range 以内の見えている敵すべて、
  * heal は friend（主人公か、range 以内の仲間の id）、buff は自分と range 以内の仲間、partyHeal は自分と仲間全員、summon は range より離れた仲間。
  * @param {GameState} state
  * @param {number} slot
@@ -64,6 +65,10 @@ export function heroSkillTargets(state, slot, dir, friend = "player") {
   const seen = state.monsters.filter(heroSight(state));
   switch (skill.kind) {
     case "strike": {
+      if (skill.stepIn) {
+        const { foe } = stepInPath(state, skill.stepIn, /** @type {Dir} */ (dir));
+        return foe ? [foe] : [];
+      }
       const to = step(p, /** @type {Dir} */ (dir));
       return canStep(state.map, p, to) ? seen.filter((m) => covers(m, to)) : [];
     }
@@ -125,11 +130,14 @@ export function dashCell(state, range, dir) {
  * @param {number} slot
  * @param {Dir} [dir]
  * @param {"player" | number} [friend]
+ * @param {boolean} [pickup] 踏み込んだマスのアイテムを拾うか（move の pickup と同じ）
  */
-export function useHeroSkill(draft, rng, slot, dir, friend) {
+export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
   const targets = /** @type {Unit[]} */ (heroSkillTargets(draft, slot, dir, friend));
   const s = draft.player.skills[slot];
   const skill = skillById(s.id);
+  const landing = skill.stepIn ? stepInPath(draft, skill.stepIn, /** @type {Dir} */ (dir)).to : null;
+  if (landing) enterCell(draft, landing, pickup); // 先に詰めるので、このあとは隣を打つ技と同じ（GD 249 章）
   const plan = beforeSkill(draft, skill, targets); // 相性（GD 165 章）
   if (!["partyHeal", "summon", "daunt", "dash"].includes(skill.kind)) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);

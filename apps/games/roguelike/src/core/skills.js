@@ -4,6 +4,7 @@ import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { tickBuff } from "./buffs.js";
+import { forgetSlots } from "./hero-kit.js";
 import { pushLog } from "./log.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -147,6 +148,20 @@ export function learnerOf(state, offer) {
   if (offer.who === "player") return state.player;
   return state.allies.find((a) => a.id === offer.who) ?? null;
 }
+
+/**
+ * 覚えるときの返事として受け付けるか: 覚えない（null）か、忘れられる枠（専用技は忘れられない。GD 249 章）。
+ * @param {GameState} state
+ * @param {number | null} forget
+ * @returns {boolean}
+ */
+export function canForget(state, forget) {
+  const unit = state.skillOffer && learnerOf(state, state.skillOffer);
+  return forget === null || !unit || !unit.skills[forget] || forgetSlots(unit.skills).includes(forget);
+}
+
+/** 入れ替えの画面の index 番目（0 始まり）の選択肢が忘れる枠の番号。なければ null @param {GameState} state @param {number} index */
+export const forgetAt = (state, index) => forgetSlots((state.skillOffer && learnerOf(state, state.skillOffer)?.skills) ?? [])[index] ?? null;
 
 /**
  * 覚えるときの返事: forget 番目を忘れて覚える。null なら覚えない。ターンは使わない。draft を書き換える。

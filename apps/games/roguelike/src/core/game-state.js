@@ -27,6 +27,7 @@
  * @property {import("./allies.js").Offer[]} [offerQueue]
  * @property {number} seed 冒険のシード
  * @property {string} [adventureId] 結果を重複登録しないための冒険の識別子（GD 12.2）
+ * @property {import("../data/heroes.js").HeroId} [hero] 選んだ主人公（冒険の間は変わらない。前の版の途中セーブには無く、特性・専用技・弱点もない。GD 249 章）
  * @property {import("../data/dungeons.js").DungeonId} [dungeon] ダンジョンの種類（通常なら無い。GD 188 章）
  * @property {number} rngState 乱数の状態（@kit/rng）
  * @property {number} floor 階
@@ -101,7 +102,7 @@
  *   | { type: "stay" } | { type: "nushiTold" }
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", points: import("./allot.js").Allot } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
- *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number }
+ *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number, pickup?: boolean }
  *   | { type: "warp", index: number }
  *   | { type: "rest", ally?: number }
  *   | { type: "restart", seed: number }} Action
@@ -115,7 +116,7 @@
  * nushiTold はいま出ているぬしの知らせを読み終えた（ターンも乱数も進まない。知らせがなければ無効。知らせが残っていても、ほかの行動は止めない。GD 225 章）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
- * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
+ * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。踏み込む技の pickup は move と同じ。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
  * descend は中ボスがいる間（階段の封印中）はログを出すだけでターンを使わない。stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 export {};

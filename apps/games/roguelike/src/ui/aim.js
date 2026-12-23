@@ -41,10 +41,10 @@ export function createAimHint(handlers) {
       else if (turning) setKeyText(text, `${PLAY_TEXT.turnTitle}\n${PLAY_TEXT.turnHint}`);
       else if (skill && skillAim !== null) {
         const { name } = skillById(skill.id);
-        const { hits, misses } = skillReach(state, skillAim);
+        const { hits, misses, landings } = skillReach(state, skillAim);
         const miss = misses.length > 0 && (hits.length > 0 || !confirms) ? `\n${BOARD_TEXT.reachMiss}` : "";
         setDisabled(use, hits.length === 0);
-        setKeyText(text, confirms ? `${BOARD_TEXT.reachTitle(name)}\n${BOARD_TEXT.reachHint(hits.length)}${miss}` : `${TEXT.aimSkillTitle(name)}\n${TEXT.aimHint}${miss}`);
+        setKeyText(text, confirms ? `${BOARD_TEXT.reachTitle(name)}\n${BOARD_TEXT.reachHint(hits.length)}${miss}` : `${TEXT.aimSkillTitle(name)}\n${TEXT.aimHint}${landings ? `\n${BOARD_TEXT.reachStep}` : ""}${miss}`);
       }
     },
   };

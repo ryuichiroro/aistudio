@@ -1,11 +1,14 @@
 // 自動プレイのシミュレーション（GD 4・6 章の調整の目安）。core だけを使い、シードを変えて N 回、1F からボスまで単純なボットに遊ばせる。
-// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1] [boss（ボス戦だけを各ボス N 回） [Lv]]
+// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1] [boss（ボス戦だけを各ボス N 回） [Lv]] [hero=A（主人公の id。どこに書いてもよい。省くと、特性・専用技・弱点のない性能）]
 // ボットの動きは bot.js の basic（昔からの遊び方）。アイテムも使う慎重な遊び方で細かく測るのは balance.js（npm run balance）。
 import { createGame, reduce } from "../src/core/reduce.js";
 import { speciesById } from "../src/data/monsters.js";
 import { BOSS_CHOICES } from "../src/data/bosses.js";
 import { FLOORS } from "../src/data/rules.js";
 import { decide } from "./bot.js";
+import { takeHero } from "./hero-arg.js";
+
+const { hero, args } = takeHero(process.argv.slice(2));
 
 /** 1 回の冒険の上限ターン（迷ったときの打ち切り） */
 const TURN_LIMIT = 8000;
@@ -20,7 +23,7 @@ const BOSS_TRIAL_LEVEL = 9;
  * @param {Parameters<typeof createGame>[1]} [start] ボス戦だけのモードの始め方
  */
 function play(seed, start) {
-  let s = createGame(seed, start);
+  let s = createGame(seed, { ...start, hero });
   let boss = "";
   /** @type {Record<number, string>} */
   const mids = {};
@@ -40,10 +43,10 @@ function play(seed, start) {
   return { seed, stuck: foe ? speciesById(foe.species).name : "", boss, mid: mids[s.floor] ?? "", floor: s.floor, cleared: s.status === "cleared", turns: s.turn, level: s.player.level, recruits: s.recruits, timeout: s.status === "playing" };
 }
 
-const n = Number(process.argv[2] ?? 200);
-const first = Number(process.argv[3] ?? 1);
-if (process.argv[4] === "boss") { // ボス戦だけ: 各ボスを n 回、ボス部屋の入口から Lv（引数の 4 つ目。既定は BOSS_TRIAL_LEVEL）で
-  const level = Number(process.argv[5] ?? BOSS_TRIAL_LEVEL);
+const n = Number(args[0] ?? 200);
+const first = Number(args[1] ?? 1);
+if (args[2] === "boss") { // ボス戦だけ: 各ボスを n 回、ボス部屋の入口から Lv（引数の 4 つ目。既定は BOSS_TRIAL_LEVEL）で
+  const level = Number(args[3] ?? BOSS_TRIAL_LEVEL);
   console.log(`simulate boss: 各 ${n} 回（シード ${first}〜${first + n - 1}、Lv ${level}）`);
   for (const id of BOSS_CHOICES) {
     const runs = Array.from({ length: n }, (_, i) => play(first + i, { startFloor: FLOORS.last, startLevel: level, nearBoss: true, boss: id }));

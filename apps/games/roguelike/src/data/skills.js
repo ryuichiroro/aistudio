@@ -3,6 +3,7 @@
 import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 import { ALLY_SKILLS } from "./ally-skills.js";
+import { HERO_ONLY_SKILLS } from "./heroes.js";
 import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
 
 /**
@@ -43,6 +44,8 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {boolean} [cure] 状態異常も治す（partyHeal）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
  * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns と同じ）
+ * @property {number} [stepIn] まっすぐこのマス数以内の敵へ、手前のマスまで詰めてから打つ（主人公の strike。GD 249 章）
+ * @property {boolean} [heroOnly] 主人公の専用技（最初から覚え、忘れられず、候補に出ない。GD 249 章）
  * @property {boolean} [steady] クールタイムが装備やパッシブで縮まない（状態異常をかけ続けられないように。GD 97 章）
  */
 
@@ -132,6 +135,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   ...TRICK_SKILLS, // GD 75 章
   ...Object.values(ALLY_SKILLS).flat(),
   ...BOSS_ALLY_SKILLS, // GD 183 章
+  ...HERO_ONLY_SKILLS, // GD 249 章
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },

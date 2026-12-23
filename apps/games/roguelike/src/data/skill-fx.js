@@ -1,6 +1,7 @@
 // スキルとアイテムの演出の見た目（GD 46 章）: 属性ごとの色と形、スキル → 属性、系統ごとの血しぶきの色。スキルを足したら SKILL_ELEMENTS に 1 行足す。
 import { COLOR } from "@kit/styles";
 import { BOSS_ALLY_ELEMENTS } from "./boss-allies.js";
+import { HERO_ONLY_ELEMENTS } from "./heroes.js";
 import { NEW_ELEMENTS } from "./skills2.js";
 import { TRICK_ELEMENTS } from "./skills3.js";
 
@@ -46,6 +47,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   ...NEW_ELEMENTS,
   ...TRICK_ELEMENTS,
   ...BOSS_ALLY_ELEMENTS,
+  .../** @type {Record<string, Element>} */ (HERO_ONLY_ELEMENTS),
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
   crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", legsweep: "earth", mistcut: "water", lullblow: "dark",
   kinship: "light", beckon: "sound", glare: "sound",

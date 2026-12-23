@@ -1,6 +1,6 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。docs は変えない
+// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。どこかに hero=A と書くと主人公を指定できる（省くと、特性・専用技・弱点のない性能）。docs は変えない
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ import { DUNGEONS } from "../src/data/dungeons.js";
 import { readRuns, runAll, writeJson } from "./balance-run.js";
 import { stockRows } from "./balance-stock.js";
 import { CONDITIONS } from "./balance-conditions.js";
+import { takeHero } from "./hero-arg.js";
 
 const FULL_RUNS = 400;
 const TRIAL_RUNS = 200;
@@ -38,8 +39,8 @@ function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
 
-const [mode, ...args] = process.argv.slice(2);
 try {
+  const { hero, args: [mode, ...args] } = takeHero(process.argv.slice(2));
   if (mode === undefined) {
     const runs = await measure("latest", FULL_RUNS);
     const text = existsSync(REPORT) ? readFileSync(REPORT, "utf8") : "# バランスの分析\n";
@@ -52,7 +53,7 @@ try {
     if (!dungeon) throw new Error(`ダンジョンは ${DUNGEONS.map((d) => d.id).join("・")} のどれか: ${args[2]}`);
     const condition = CONDITIONS.find((c) => c === (args[3] ?? "open"));
     if (!condition) throw new Error(`4 つ目は ${CONDITIONS.join("・")} のどれか: ${args[3]}`);
-    await measure(args[0], count, dungeon.id, { condition });
+    await measure(args[0], count, dungeon.id, { condition, hero });
   } else if (mode === "stock-list") {
     console.log(["| 名前 | 系統 | 出る階 | クラス | Lv / HP / 攻撃 / 防御 / 速さ | 初期技 | 各ダンジョンの回数 |", "| --- | --- | --- | --- | --- | --- | ---: |", ...stockRows(TRIAL_RUNS)].join("\n"));
   } else if (mode === "survey" && args[0] && ["normal", "special"].includes(args[1])) {

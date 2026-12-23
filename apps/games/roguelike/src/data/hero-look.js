@@ -33,7 +33,6 @@ export const HERO_CHOICES = /** @type {const} */ ([HERO_ARTS[0], HERO_ARTS[1]]);
 export const heroArt = (id) => HERO_ARTS.find((art) => art.id === id) ?? HERO_ARTS[0];
 
 export const HERO_LOOK = Object.freeze({
-  key: SAVE_KEYS.heroLook, version: 1, scale: 3, label: "見た目", default: HERO_CHOICES[0].id,
+  key: SAVE_KEYS.heroLook, version: 1, scale: 3, default: HERO_CHOICES[0].id,
   boardOutline: "#0c1230",
-  note: "見た目による能力の違いはありません",
 });

@@ -8,6 +8,7 @@ import { around, canReach, contact, covers, distance } from "../src/core/body.js
 import { distanceField, findPath } from "@kit/pathfinding";
 import { attackDir } from "../src/core/command.js";
 import { canStep } from "../src/core/map.js";
+import { stepInPath } from "../src/core/step-in.js";
 import { isOccupied, stairsSealed } from "../src/core/units.js";
 import { galeShelter } from "../src/core/pillars.js";
 import { playerPower } from "../src/core/effective.js";
@@ -16,6 +17,7 @@ import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
 import { LEARNSETS, skillById } from "../src/data/skills.js";
 import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
+import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
@@ -60,7 +62,7 @@ function classPick(s, id) {
  * @returns {Action}
  */
 export function decide(s, style = STYLES.basic) {
-  if (s.skillOffer) return { type: "learn", forget: 0 }; // 4 つ埋まっていたら最初のスキルを忘れる
+  if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
@@ -157,6 +159,24 @@ function heroSkill(s, style) {
     if (!want) continue;
     const targets = heroSkillTargets(s, slot, dir);
     if (targets && targets.length > 0) return { type: "skill", slot, dir };
+  }
+  return foe ? null : stepInSkill(s);
+}
+
+/**
+ * 隣に敵がいないとき、踏み込む技（専用技。GD 249 章）が届く敵がいれば使う。なければ null。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function stepInSkill(s) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).stepIn);
+  if (slot < 0) return null;
+  const inOmen = (/** @type {{ x: number, y: number }} */ q) => s.monsters.some((m) => m.omen?.cells.some((c) => c.x === q.x && c.y === q.y));
+  for (const dir of DIRECTIONS) {
+    const [foe] = /** @type {GameState["monsters"]} */ (heroSkillTargets(s, slot, dir) ?? []);
+    if (!foe || foe.shade || foe.disguised || foe.under || foe.locked || foe.aloft || foe.mask === "smile" || isFrontal(foe, s.player)) continue;
+    const to = stepInPath(s, skillById(s.player.skills[slot].id).stepIn ?? 0, dir).to;
+    if (!to || !inOmen(to)) return { type: "skill", slot, dir }; // 予告されたマスへは踏み込まない
   }
   return null;
 }

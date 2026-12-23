@@ -89,15 +89,15 @@ export function drawItemGlint(ctx, at, cell, scale, timeMs) {
 }
 
 /**
- * スキルを使う前の表示: 届くマス、当たる敵を囲む枠、当たらない敵の × （GD 223 章）。
+ * スキルを使う前の表示: 届くマス、当たる敵を囲む枠、当たらない敵の × （GD 223 章）、踏み込む先のマス（GD 249 章）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {import("../core/skill-choice.js").SkillReach} reach
  * @param {number} cell
  * @param {number} scale
  */
-export function drawReach(ctx, { cells, hits, misses }, cell, scale) {
+export function drawReach(ctx, { cells, hits, misses, landings = [] }, cell, scale) {
   drawPreview(ctx, cells, cell, scale);
-  const { hit, miss, rim } = SKILL_PREVIEW;
+  const { hit, miss, land, rim } = SKILL_PREVIEW;
   /** 暗い縁を付けた線 @param {readonly (readonly [number, number])[][]} paths @param {string} color @param {number} width */
   const lines = (paths, color, width) => {
     for (const [style, w] of /** @type {const} */ ([[rim, width + scale], [color, width]])) {
@@ -110,6 +110,14 @@ export function drawReach(ctx, { cells, hits, misses }, cell, scale) {
   };
   ctx.save();
   ctx.lineCap = "square";
+  for (const p of landings) {
+    const [l, t, r, b] = [p.x + land.inset, p.y + land.inset, p.x + 1 - land.inset, p.y + 1 - land.inset].map((v) => v * cell);
+    ctx.globalAlpha = land.alpha;
+    ctx.fillStyle = land.color;
+    ctx.fillRect(l, t, r - l, b - t);
+    ctx.globalAlpha = 1;
+    lines([[[l, t], [r, t], [r, b], [l, b], [l, t]]], land.color, land.width * scale);
+  }
   for (const m of misses) {
     const size = sizeOf(m) * cell, x = m.x * cell, y = m.y * cell;
     ctx.globalAlpha = miss.shade;

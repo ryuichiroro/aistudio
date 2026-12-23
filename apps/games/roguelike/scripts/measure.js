@@ -15,7 +15,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
-/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string }} RunOptions */
+/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId }} RunOptions */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
@@ -69,8 +69,8 @@ const STALL_TURNS = 400;
  * @param {RunOptions} [options]
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species } = {}) {
-  let s = startWith(measurementStart(seed, dungeon, species), condition);
+export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero } = {}) {
+  let s = startWith(measurementStart(seed, dungeon, species, hero), condition);
   let full = false;
   const stockId = species ? s.allies[0].stockId : undefined;
   /** @type {Set<import("../src/core/log.js").UnitRef>} */

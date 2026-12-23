@@ -16,14 +16,15 @@ import { eatAlly } from "./eat.js"; import { canMerge, fuseAction, mergeWith } f
 import { enterFloor } from "./floor.js";
 import { pushLog } from "./log.js";
 import { MESSAGES } from "../data/messages.js";
-import { answerLearn } from "./skills.js";
+import { answerLearn, canForget } from "./skills.js";
+import { enterCell } from "./step-in.js";
 import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, useHeroSkill } from "./hero-skills.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, dropItem } from "./drop.js";
-import { canPickUp, canUse, isQuick, noticeFoot, pickUp, pickUpOnMove, useItem } from "./items.js";
+import { canPickUp, canUse, isQuick, pickUp, useItem } from "./items.js";
 import { useBlocked } from "./revive.js";
 import { canSwap, canWear, FOOT_INDEX, footInBag, swapItem, wearItem } from "./footing.js";
 import { attackDir, cornerFoe } from "./command.js";
@@ -59,7 +60,7 @@ function instant(state, change) {
 export function reduce(state, action) {
   if (state.status !== "playing") {
     if (action.type === "recruit" && state.bossOffer) return answerBossOffer(state, action.accept === true); // GD 184 章
-    return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed) : state;
+    return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed, { hero: state.hero }) : state;
   }
   if (action.type === "allot") return canApply(state.player, action.points) ? instant(state, (draft) => applyAllot(draft, action.points)) : state; // レベルアップの選択より先でもよい（GD 172 章）
   if (action.type === "nushiTold") {
@@ -68,7 +69,7 @@ export function reduce(state, action) {
   }
   const choice = currentChoice(state);
   if (choice === "learn") {
-    if (action.type !== "learn") return state;
+    if (action.type !== "learn" || !canForget(state, action.forget)) return state;
     return instant(state, (draft) => answerLearn(draft, action.forget));
   }
   if (choice === "allyPick") return action.type === "allyPick" && canAnswerPick(state, action.index) ? instant(state, (draft) => answerAllyPick(draft, action.index)) : state; // GD 157 章
@@ -109,11 +110,7 @@ export function reduce(state, action) {
       if (state.player.ail.bind > 0) return playTurn(state, (draft) => pushLog(draft, MESSAGES.bound(heroName(draft))));
       return playTurn(state, (draft) => {
         if (allyIndex >= 0) { draft.allies[allyIndex].x = draft.player.x; draft.allies[allyIndex].y = draft.player.y; }
-        draft.player.x = to.x;
-        draft.player.y = to.y;
-        if (action.pickup === false) noticeFoot(draft);
-        else pickUpOnMove(draft);
-        draft.stairsPrompt = tileAt(draft.map, to) === TILE.stairs && draft.floor < FLOORS.last;
+        enterCell(draft, to, action.pickup);
       });
     }
     case "attack": {
@@ -134,7 +131,7 @@ export function reduce(state, action) {
         pushLog(draft, MESSAGES.skillNoTarget(skillById(state.player.skills[action.slot].id).name));
         return draft;
       }
-      return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target));
+      return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target, action.pickup));
     }
     case "use": { // FOOT_INDEX なら足元のアイテムをその場で使う（GD 156 章）
       const held = action.index === FOOT_INDEX ? footInBag(state) : { state, index: action.index };

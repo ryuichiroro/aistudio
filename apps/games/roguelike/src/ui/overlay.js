@@ -2,6 +2,7 @@
 import { BUTTON, Z } from "../data/design.js";
 import { SHEET_FIT, THEME, TEXT } from "../data/view.js";
 import { createSpriteCanvas } from "@kit/pixel";
+import { HERO_KIT_TEXT, heroKit } from "../data/heroes.js";
 import { HERO_CHOICES, HERO_LOOK } from "../data/hero-look.js";
 import { heroPortrait } from "./hero.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -17,6 +18,7 @@ import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { createMonsterCard } from "./monster-card.js";
 import { createAllyCompare } from "./ally-compare.js";
 import { createButton } from "./button.js";
+import { heroKitRows } from "./hero-kit.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
@@ -220,11 +222,13 @@ export function createOverlay(onUi, tooltip) {
         const allot = stacked && points > 0 && !view.sheet?.plan ? createAllotRow(points, onUi) : createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
         const gear = gearList(state.player.equipment, "player", !stacked);
         const passives = section(PLAY_TEXT.passiveTitle, createPassiveTable(sheet.passives, tooltip, stacked));
+        const kit = heroKit(state.hero);
+        const fight = kit ? [section(HERO_KIT_TEXT.section, heroKitRows(kit))] : [];
         const effects = effectSection(sheet.effects);
         const record = section(TEXT.sheetRecordTitle, numLines([sheet.record]));
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
-          ? columns([summary, ...effects, ...(points > 0 ? [allot] : []), gear, passives, ...(points > 0 ? [] : [allot]), record])
-          : columns([summary, allot], [gear, passives, ...effects, record]);
+          ? columns([summary, ...effects, ...(points > 0 ? [allot] : []), gear, passives, ...fight, ...(points > 0 ? [] : [allot]), record])
+          : columns([summary, allot], [gear, passives, ...fight, ...effects, record]);
         if (!stacked) Object.assign(body.style, { display: "grid", gridTemplateColumns: `${SHEET_FIT.heroLeft}px minmax(0, 1fr)` }); // 右を広く取る
         const name = document.createElement("span");
         name.textContent = sheet.title;
