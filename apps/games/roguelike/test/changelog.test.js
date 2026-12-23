@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHANGELOG } from "../src/data/changelog.js";
-import { changelogDays } from "../src/ui/changelog.js";
+import { changelogDays, createChangelog } from "../src/ui/changelog.js";
+import { installDom, removeDom } from "./fake-dom.js";
 
 test("調整ログ: 日時の形がそろい、新しい順に並ぶ", () => {
   for (const e of CHANGELOG) {
@@ -18,4 +19,12 @@ test("調整ログ: 日付ごとにまとめ、時刻を付ける", () => {
     { day: "12月13日", rows: [{ time: "07:26", text: "い" }, { time: "00:05", text: "ろ" }] },
     { day: "12月12日", rows: [{ time: "20:04", text: "は" }] },
   ]);
+});
+
+test("ログの欄で、タイトル画面へのスクロールを止めない", (t) => {
+  installDom();
+  t.after(removeDom);
+  const list = /** @type {HTMLElement} */ (createChangelog().children[1]);
+  assert.equal(list.style.overflowY, "auto");
+  assert.equal(list.style.overscrollBehavior, undefined, "contain だと、送る中身がない 3 件の表示でも画面が動かない");
 });
