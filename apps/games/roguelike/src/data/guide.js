@@ -119,7 +119,6 @@ export const GUIDE_TEXT = Object.freeze({
   open: "遊び方",
   prev: "前へ{（←）}",
   next: "次へ{（→）}",
-  close: "閉じる{（Esc）}",
   again: "「遊び方」ボタン{（H）}で、いつでも見返せる",
   more: "▼ 下に続きがあります",
 });

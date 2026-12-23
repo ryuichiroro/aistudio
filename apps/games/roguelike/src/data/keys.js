@@ -112,11 +112,11 @@ export const TOUCH_PAD = Object.freeze([
   [{ label: "↙", input: { type: "move", dir: "sw" } }, { label: "↓", input: { type: "move", dir: "s" } }, { label: "↘", input: { type: "move", dir: "se" } }],
 ]);
 
-/** 常に出すボタン（GD 17.1・68）: 盤面を押してできること（攻撃・足踏み・向き・地図）は置かない。 アイコンと短いラベル。押すとキーと同じ入力。footOnly はアイテムの上にいるときだけ出す（GD 26.2） @type {readonly { icon: string, label: string, input: KeyAction, footOnly?: boolean }[]} */
+/** 常に出すボタン（GD 17.1・68）: 盤面を押してできること（攻撃・足踏み・向き・地図）は置かない。 印（data/ui-icons.js の名前）と短いラベル。押すとキーと同じ入力。footOnly はアイテムの上にいるときだけ出す（GD 26.2） @type {readonly { icon: keyof typeof import("./ui-icons.js").UI_ICONS, label: string, input: KeyAction, footOnly?: boolean }[]} */
 export const TOOLBAR = Object.freeze([
-  { icon: "👤", label: "ステータス", input: { type: "status" } },
-  { icon: "✋", label: "足元", input: { type: "foot" }, footOnly: true },
-  { icon: "📖", label: "図鑑", input: { type: "dex" } },
-  { icon: "⚙", label: "設定", input: { type: "sound" } },
-  { icon: "?", label: "遊び方", input: { type: "help" } },
+  { icon: "status", label: "ステータス", input: { type: "status" } },
+  { icon: "foot", label: "足元", input: { type: "foot" }, footOnly: true },
+  { icon: "dex", label: "図鑑", input: { type: "dex" } },
+  { icon: "sound", label: "設定", input: { type: "sound" } },
+  { icon: "help", label: "遊び方", input: { type: "help" } },
 ]);

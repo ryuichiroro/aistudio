@@ -120,7 +120,6 @@ export const PLAY_TEXT = Object.freeze({
   leaveSetting: "冒険を中断する",
   leave: "セーブしてタイトルへ",
   /** 全体マップの右上のボタン（GD 84 章） */
-  mapBack: "× 戻る",
   // 別れる前に食べる（GD 82 章）
   partOrEat: "食べると HP と満腹度が戻ります（まれに倒れます）",
 

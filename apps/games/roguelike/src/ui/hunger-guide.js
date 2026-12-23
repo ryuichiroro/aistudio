@@ -4,6 +4,7 @@ import { HUNGER_GUIDE as G, HUNGER_GUIDE_TEXT as T } from "../data/hunger-mind.j
 import { THEME } from "../data/view.js";
 import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {import("../input/hunger.js").HungerGuide} HungerGuide */
 
@@ -16,16 +17,12 @@ export const hungerGuideLines = ({ food }) => [T.body, T.empty, food ? T.food(fo
  * @returns {{ element: HTMLElement, update: (guide: HungerGuide | null) => void }}
  */
 export function createHungerGuideDialog(onClose) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", left: "50%", top: "40%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.window, boxSizing: "border-box",
-    width: "max-content", maxWidth: `min(calc(92 * var(--vw, 1vw)), ${G.width}px)`, maxHeight: "calc(86 * var(--dvh, 1dvh))", overflowY: "auto",
-    flexDirection: "column", gap: "10px", padding: "12px 16px", background: THEME.panel, border: `2px solid ${G.border}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "hunger";
+  const win = createWindow("hunger", { fit: true, line: "alert", dim: true, zIndex: Z.window });
+  const { element } = win;
+  element.className += " win-high";
+  win.heading(T.title);
   element.setAttribute("role", "alertdialog");
   element.setAttribute("aria-label", T.title);
-  element.addEventListener("click", (e) => e.stopPropagation());
   element.addEventListener("keydown", (e) => { // Tab で選んだボタンは、Enter とスペースでそのまま押せる（遊びのキーとして受けない）
     if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLButtonElement) e.stopPropagation();
   });
@@ -36,11 +33,8 @@ export function createHungerGuideDialog(onClose) {
     update(guide) {
       if (guide === shown) return;
       shown = guide;
-      element.style.display = guide ? "flex" : "none";
+      win.show(guide !== null);
       if (!guide) return;
-      const title = document.createElement("div");
-      title.textContent = T.title;
-      Object.assign(title.style, { color: G.border, fontWeight: "bold", fontSize: "1.15em" });
       const lines = hungerGuideLines(guide).map((line, i) => {
         const el = document.createElement("div");
         setKeyText(el, line);
@@ -48,11 +42,9 @@ export function createHungerGuideDialog(onClose) {
         return el;
       });
       // 音は、閉じられたかどうかで main.js が決める
-      const row = document.createElement("div");
-      Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
-      row.append(...(guide.food ? [createButton(T.open, () => onClose(true), { kind: "decide", sound: "none" }), createButton(T.later, () => onClose(false), { sound: "none" })] : [createButton(T.ok, () => onClose(false), { kind: "decide", sound: "none" })]));
-      for (const b of row.querySelectorAll("button")) Object.assign(b.style, { flex: "1 1 auto", minHeight: `${G.buttonPx}px` });
-      element.replaceChildren(title, ...lines, row);
+      win.actions(guide.food ? [createButton(T.open, () => onClose(true), { kind: "decide", sound: "none" }), createButton(T.later, () => onClose(false), { kind: "cancel", sound: "none" })] : [createButton(T.ok, () => onClose(false), { kind: "decide", sound: "none" })]);
+      for (const b of win.foot.querySelectorAll("button")) Object.assign(b.style, { flex: "1 1 auto", minHeight: `${G.buttonPx}px` });
+      win.body.replaceChildren(...lines);
     },
   };
 }

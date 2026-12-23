@@ -158,7 +158,7 @@ const settingRows = createSettingRows(changeSettings, phone, () => title.rename(
 /** 冒険中のメニュー（GD 198 章） */
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
-screen.titleSettings(sound.element);
+screen.titleSettings(sound.element, sound.closeAs);
 const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });

@@ -33,8 +33,8 @@ const doc = /** @type {any} */ ({ createElement: () => new TestElement() });
 /** @param {() => void} onClick @param {object} options @returns {any} */
 const make = (onClick, options) => createButton("", onClick, { ...options, doc });
 
-test("4 種類のボタンが、種類の見た目・押したときの動作・使用不可の状態を持つ", () => {
-  for (const kind of ["normal", "decide", "danger", "small"]) {
+test("5 種類のボタンが、種類の見た目・押したときの動作・使用不可の状態を持つ", () => {
+  for (const kind of ["normal", "decide", "danger", "cancel", "small"]) {
     let pressed = 0;
     const b = make(() => { pressed++; }, { kind });
     assert.equal(b.type, "button");
@@ -71,11 +71,11 @@ test("種類ごとの見た目が buttons.css にあり、色は共通の値だ�
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, "色を直書きしない");
 });
 
-test("4 種類のボタンの文字は、面の色に対して 4.5:1 以上。面に重ねる説明と印の文字も同じ", () => {
-  const { normal, decide, danger, pressed } = BUTTON;
+test("5 種類のボタンの文字は、面の色に対して 4.5:1 以上。面に重ねる説明と印の文字も同じ", () => {
+  const { normal, decide, danger, cancel, pressed } = BUTTON;
   const texts = { normal: normal.text, small: normal.text, "通常の説明": BUTTON.note, "悪い変化": BUTTON.warn, "選択中": THEME.accent, "良い変化": THEME.success };
   for (const [name, text] of Object.entries(texts)) assert.ok(contrast(text, normal.face) >= 4.5, `${name}: ${contrast(text, normal.face).toFixed(2)}`);
-  for (const [name, b] of Object.entries({ decide, danger, pressed })) assert.ok(contrast(b.text, b.face) >= 4.5, `${name}: ${contrast(b.text, b.face).toFixed(2)}`);
+  for (const [name, b] of Object.entries({ decide, danger, cancel, pressed })) assert.ok(contrast(b.text, b.face) >= 4.5, `${name}: ${contrast(b.text, b.face).toFixed(2)}`);
 });
 
 test("線の色を変えても、なくしても、ほかの見た目は触らない", () => {

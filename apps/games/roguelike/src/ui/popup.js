@@ -4,6 +4,7 @@ import { Z } from "../data/design.js";
 import { THEME, MENU_WIDTH } from "../data/view.js";
 import { createGlow } from "./glow.js";
 import { placeMenu } from "./menu-place.js";
+import { createMenuFrame } from "./window.js";
 
 /** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean, sound?: import("../data/sound.js").SelectionSound }} PopupItem */
 
@@ -16,13 +17,9 @@ import { placeMenu } from "./menu-place.js";
  * open の left・top は置く要素の中の位置（右端・下端からはみ出さないように寄せる）。from があれば、代わりに placeMenu で場所を決める（持ち物。GD 240 章）
  */
 export function createPopupMenu(tooltip) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px", zIndex: Z.popup,
-    background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, width: "max-content", minWidth: `${MENU_WIDTH}px`, maxWidth: "calc(100% - 8px)", boxSizing: "border-box",
-  });
+  const element = createMenuFrame({ zIndex: Z.popup });
+  Object.assign(element.style, { minWidth: `${MENU_WIDTH}px`, maxWidth: "calc(100% - 8px)" });
   element.dataset.menu = "popup";
-  element.addEventListener("click", (e) => e.stopPropagation());
   let open = false, ofItem = false;
   const close = () => { if (open) tooltip.hide(); open = false; element.style.display = "none"; };
   return {

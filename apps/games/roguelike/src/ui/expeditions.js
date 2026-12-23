@@ -20,11 +20,12 @@ import { createButton } from "./button.js";
 import { createPartyOrder, focusedAllyOrder, restoreAllyOrderFocus } from "./ally-order.js";
 import { creditList } from "./credits.js";
 import { createDungeonPick } from "./dungeon-pick.js";
-import { line, pickRows } from "./learn.js";
+import { line, pickHead, pickRows } from "./learn.js";
 import { cardGrid, createMonsterCard } from "./monster-card.js";
 import { recordList } from "./records.js";
 import { createStatChanges } from "./stat-changes.js";
 import { createTitleList } from "./title-list.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {ReturnType<typeof import("../input/expeditions.js").createExpeditionFlow>} Flow */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -39,8 +40,8 @@ export function departChoice(party, slots, id) {
   return { label: selected ? T.pickedAlly : T.pickAlly, selected, disabled: !selected && party.length >= slots };
 }
 
-/** 窓の幅（px） */
-const PANEL_WIDTH = 840;
+/** 画面ごとの窓の大きさ。書いていないものは中 @type {Readonly<Record<string, import("./window.js").WindowSize>>} */
+const SIZES = Object.freeze({ stock: "large", departure: "large", dungeon: "large", register: "large", replace: "large", class: "large", details: "large", farewell: "small" });
 
 /** 選んだ仲間の一覧と、その横の「順番」（解放前は一覧だけ。GD 228 章） @param {HTMLElement} names @param {ReturnType<typeof createPartyOrder>} order */
 function pickedRow(names, order) {
@@ -76,12 +77,13 @@ const updateNotes = (before, after) => [
 export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWear) {
   const element = document.createElement("div");
   element.dataset.dialog = "expeditions";
-  Object.assign(element.style, { position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", background: THEME.overlay, zIndex: Z.entry });
-  const dialog = document.createElement("section");
+  element.className = "win-backdrop";
+  Object.assign(element.style, { display: "none", zIndex: Z.entry });
+  const win = createWindow("expedition", { tag: "section", onClose: flow.close });
+  const { element: dialog, body } = win;
+  win.show(true); // 開閉は幕ごと
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
-  Object.assign(dialog.style, { boxSizing: "border-box", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
-    padding: "14px", borderRadius: `${THEME.radius}px`, border: `1px solid ${THEME.accent}`, background: THEME.panel, color: THEME.text });
   element.append(dialog);
   element.dataset.backdrop = ""; // 枠の外を押すと閉じる（input/outside.js）
   element.addEventListener("click", (event) => event.stopPropagation());
@@ -99,23 +101,17 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
 
   const achievements = createAchievementView({ onToggle: onTogglePerk, onTitles: flow.openTitles, select });
 
-  /** @param {string} title @param {HTMLElement[]} body @param {HTMLElement[]} actions @param {HTMLElement} [corner] 見出しの右に置くボタン */
-  function show(title, body, actions, corner) {
-    const heading = document.createElement("h2");
-    heading.style.margin = "0 0 10px";
-    heading.textContent = title;
-    const top = document.createElement("div");
-    Object.assign(top.style, { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" });
-    top.append(heading, ...(corner ? [corner] : []));
+  /** @param {string} title @param {HTMLElement[]} rows @param {HTMLElement[]} [actions] @param {boolean} [back] 右上に「戻る」を出すか（下にやめるボタンのある画面では出さない） */
+  function show(title, rows, actions = [], back = true) {
+    win.heading(title);
     dialog.setAttribute("aria-label", title);
-    const controls = document.createElement("div");
-    Object.assign(controls.style, { marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" });
     const { notice } = flow.view();
     const alert = line(notice, THEME.danger);
     alert.setAttribute("role", "status");
-    controls.append(...actions);
-    dialog.replaceChildren(top, ...body, ...(notice ? [alert] : []), ...(actions.length ? [controls] : []));
-    dialog.scrollTop = 0;
+    win.closeAs(back ? "back" : null);
+    win.actions(actions);
+    body.replaceChildren(...rows, ...(notice ? [alert] : []));
+    body.scrollTop = 0;
   }
 
   return {
@@ -132,23 +128,19 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       pick = null;
       settle = null;
       if (!panel) return;
-      dialog.style.width = `min(calc(94 * var(--vw, 1vw)), ${PANEL_WIDTH}px)`;
+      dialog.style.width = "";
+      win.size(SIZES[panel.kind] ?? "medium");
+      win.line(panel.kind === "farewell" || (panel.kind === "replace" && panel.target !== undefined) ? "alert" : "normal");
       const stockTitle = T.stockCount(data.stock.length, EXPEDITIONS.stockLimit);
-      const closeButton = () => {
-        const b = createButton(TEXT.sheetClose, flow.close, { sound: "cancel" });
-        b.dataset.titlePaneBack = "";
-        return b;
-      };
-      const back = closeButton();
       if (panel.kind === "history") {
-        show(T.openRecords, recordList(highScores, data.clears, dex), [back]);
+        show(T.openRecords, recordList(highScores, data.clears, dex));
       } else if (panel.kind === "credits") {
-        show(CREDITS_TEXT.title, creditList(), [back]);
+        show(CREDITS_TEXT.title, creditList());
       } else if (panel.kind === "achievements") {
         if (before !== "achievements" && before !== "titles") achievements.reset(); // 称号の一覧から戻ったときは、見ていた所のまま
         achievements.update({ done: achieved, off: perksOff, titles });
         if (before !== "achievements") {
-          show(ACHIEVEMENT_TEXT.title, [achievements.element], [], closeButton());
+          show(ACHIEVEMENT_TEXT.title, [achievements.element]);
           settle = achievements.settle;
         }
         pick = achievements;
@@ -156,19 +148,19 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         const picked = before === "dungeon" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.dungeon : undefined; // 描き直しても、選んでいたもののまま
         const choose = createDungeonPick(dungeons, flow.pickDungeon, select);
         pick = choose;
-        show(DUNGEON_TEXT.pick, [choose.element], [back]);
+        show(DUNGEON_TEXT.pick, [choose.element]);
         settle = () => choose.focus(picked);
       } else if (panel.kind === "titles") {
-        const top = before === "titles" ? dialog.scrollTop : 0;
+        const top = before === "titles" ? body.scrollTop : 0;
         const pressed = before === "titles" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.heroTitle : undefined; // 選んだあとも、押した行のまま
         const list = createTitleList(titles, onWear, select);
         pick = list;
-        show(HERO_TITLE_TEXT.list, list.elements, [back], closeButton());
+        show(HERO_TITLE_TEXT.list, list.elements);
         settle = () => list.focus(pressed);
-        dialog.scrollTop = top;
+        body.scrollTop = top;
       } else if (panel.kind === "stock" || panel.kind === "departure") {
         const selecting = panel.kind === "departure";
-        const top = before === "departure" ? dialog.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま
+        const top = before === "departure" ? body.scrollTop : 0; // 外したときは、見ていた位置と押したボタンのまま
         const pressed = document.activeElement?.closest("[data-card]")?.getAttribute("data-card");
         const focusedOrder = selecting ? focusedAllyOrder() : undefined;
         const members = party.map(({ entry }) => ({ id: entry.id, name: monsterName(fromStock(entry)) }));
@@ -179,13 +171,12 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
           const action = selecting ? cardButton(choice.label, ally, () => flow.pickDeparture(entry.id), { kind: "decide", pressed: choice.selected, disabled: choice.disabled }) : cardButton(T.seeAlly, ally, () => flow.inspect(entry.id));
           return createMonsterCard(ally, tooltip, { compact: true, aligned: true, action, ...(selecting && choice.selected ? { selected: true } : {}) });
         });
-        const leave = (/** @type {import("./button.js").ButtonKind} */ kind) => createButton(T.departReady, () => flow.depart(), { kind }); // 上と下の 2 つ。金の塗りは上だけ
         show(selecting ? T.depart : stockTitle, [
           ...(selecting ? [line(stockTitle, THEME.accent), line(T.departHint(slots), THEME.muted)] : []),
-          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order), leave("decide")] : []), cards.length ? cardGrid(cards) : line(T.noStock, THEME.muted)],
-        selecting ? [party.length ? leave("normal") : createButton(T.departAlone, () => flow.depart()), back] : [back]);
+          ...(selecting && party.length ? [pickedRow(line(T.departPicked(members.map((p) => p.name).join("・"), slots - party.length), THEME.text), order)] : []), cards.length ? cardGrid(cards) : line(T.noStock, THEME.muted)],
+        selecting ? [createButton(party.length ? T.departReady : T.departAlone, () => flow.depart(), { kind: party.length ? "decide" : "normal" })] : []);
         if (selecting) {
-          dialog.scrollTop = top;
+          body.scrollTop = top;
           if (focusedOrder) restoreAllyOrderFocus(dialog, focusedOrder);
           else if (before === "departure" && pressed) /** @type {HTMLElement | null} */ (dialog.querySelector(`[data-card="${pressed}"] button`))?.focus({ preventScroll: true });
         }
@@ -196,38 +187,37 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
           const choose = cardButton(T.registrationAction[registration.kind], ally, () => flow.pickRegistration(ally.id), { kind: "decide", disabled: !("ivs" in registration) });
           return createMonsterCard(ally, tooltip, { compact: true, aligned: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : registration.kind === "update" && stored ? updateNotes(stored.ivs, registration.ivs) : [] });
         });
-        const skip = createButton(T.skipRegister, flow.skipRegistration, { sound: "cancel" });
+        const skip = createButton(T.skipRegister, flow.skipRegistration, { kind: "cancel", sound: "cancel" });
         const { font, cardWidth, minWidth } = MONSTER_CARD.register;
         dialog.style.width = `min(calc(94 * var(--vw, 1vw)), ${Math.max(minWidth, cards.length * cardWidth)}px)`;
         const list = cardGrid(cards);
         Object.assign(list.style, { fontSize: font, margin: "0 auto" });
-        show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), list], [skip]);
+        show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), list], [skip], false);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
-        if (!ally) { show(T.register, [], [back]); return; }
+        if (!ally) { show(T.register, []); return; }
         const target = data.stock.find((entry) => entry.id === panel.target);
         if (target) {
-          show(T.register, [line(T.replace(monsterName(fromStock(target)), monsterName(ally)), THEME.text)], [createButton(T.replaceYes, flow.replace, { kind: "danger" }), back]);
+          show(T.register, [line(T.replace(monsterName(fromStock(target)), monsterName(ally)), THEME.text)], [createButton(T.replaceYes, flow.replace, { kind: "danger" })]);
         } else {
           const compare = createAllyCompare(ally, data.stock.map((entry) => fromStock(entry)), tooltip, {
             decline: flow.skipRegistration, choose: flow.pickReplacement, skipLabel: T.skipRegister,
           });
-          show(T.stockFull, [compare], [back]);
+          show(T.stockFull, [compare]);
         }
       } else if ("id" in panel) {
         const entry = data.stock.find((candidate) => candidate.id === panel.id);
-        if (!entry) { show(stockTitle, [], [back]); return; }
+        if (!entry) { show(stockTitle, []); return; }
         const ally = fromStock(entry);
         if (panel.kind === "class") {
-          show(T.depart, pickRows({ allies: [ally] }, { kind: "class", who: ally.id }, (i) => {
-            if (i !== null && CLASSES[i]) flow.depart(CLASSES[i].id);
-          }, tooltip), [back]);
+          const pick = /** @type {const} */ ({ kind: "class", who: ally.id });
+          show(T.depart, [line(pickHead({ allies: [ally] }, pick).title, THEME.accent), ...pickRows({ allies: [ally] }, pick, (i) => { if (CLASSES[i]) flow.depart(CLASSES[i].id); }, tooltip)]);
         } else if (panel.kind === "farewell") {
           const question = line(TEXT.farewellConfirm(monsterName(ally)), THEME.text);
           question.style.whiteSpace = "pre-line";
-          show(TEXT.sheetFarewell, [question], [createButton(TEXT.farewellYes, flow.farewell, { kind: "danger" }), back]);
+          show(TEXT.sheetFarewell, [question], [createButton(TEXT.farewellYes, flow.farewell, { kind: "danger" })]);
         } else {
-          show(stockTitle, [createMonsterCard(ally, tooltip, { big: true })], [...(canManage ? [createButton(TEXT.sheetFarewell, flow.askFarewell)] : []), back]);
+          show(stockTitle, [createMonsterCard(ally, tooltip, { big: true })], canManage ? [createButton(TEXT.sheetFarewell, flow.askFarewell)] : []);
         }
       }
     },

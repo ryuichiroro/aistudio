@@ -195,7 +195,6 @@ export const TEXT = Object.freeze({
   mapTitle: "全体マップ（地図を押すと拡大）",
   mapTitleZoomed: "全体マップ（動かして見る・押すと戻る）",
   mapOpen: "地図を大きく見る",
-  mapClose: "閉じる{（M / Esc）}",
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
   offerAccept: "加える{（Enter）}",
@@ -235,7 +234,6 @@ export const TEXT = Object.freeze({
   sheetRecordTitle: "冒険の記録",
   /** @param {{ kills: number, recruits: number, turn: number }} s */
   sheetRecord: (s) => `倒した数 ${s.kills}　仲間にした数 ${s.recruits}　ターン ${s.turn}`,
-  sheetClose: "閉じる{（Esc）}",
   sheetFarewell: "お別れ",
   sheetEat: "食べる",
   sheetSkillsTitle: "スキル",

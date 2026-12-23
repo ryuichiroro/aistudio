@@ -3,6 +3,7 @@ import { createButton, setDisabled, setLine } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { SOUND_TEXT } from "../data/sound.js";
+import { createWindow } from "./window.js";
 import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
 
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
@@ -10,21 +11,13 @@ import { stepVolume, toggleMute, togglePauseOnBlur } from "./sound-cues.js";
 /**
  * 設定画面を作る。ボタンを押すと onChange に新しい設定を渡す。
  * @param {{ onChange: (s: SoundSettings) => void, onClose: () => void, lead?: HTMLElement[], extra?: HTMLElement[] }} handlers lead は見出しのすぐ下、extra は閉じるボタンの前に足す行
- * @returns {{ element: HTMLElement, update: (s: SoundSettings, open: boolean) => void }}
+ * @returns {{ element: HTMLElement, update: (s: SoundSettings, open: boolean) => void, closeAs: (kind: import("./window.js").CloseKind) => void }}
  */
 export function createSoundPanel(handlers) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.panel,
-    flexDirection: "column", gap: "12px", padding: "14px 16px", minWidth: "min(292px, calc(92 * var(--vw, 1vw)))", maxWidth: "calc(92 * var(--vw, 1vw))", maxHeight: "calc(94 * var(--dvh, 1dvh))", boxSizing: "border-box", overflowY: "auto",
-    background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "sound";
-  element.addEventListener("click", (e) => e.stopPropagation());
-  const title = document.createElement("div");
-  title.textContent = SOUND_TEXT.title;
-  Object.assign(title.style, { color: THEME.accent, fontWeight: "bold" });
-  element.append(title, ...(handlers.lead ?? []));
+  const win = createWindow("sound", { size: "medium", fit: true, dim: true, zIndex: Z.panel, onClose: handlers.onClose });
+  const { element, body } = win;
+  win.heading(SOUND_TEXT.title);
+  body.append(...(handlers.lead ?? []));
 
   /** @type {SoundSettings | null} */
   let current = null;
@@ -49,7 +42,7 @@ export function createSoundPanel(handlers) {
     const lower = button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1)));
     const raise = button(SOUND_TEXT.up, () => change((s) => stepVolume(s, channel, 1)));
     row.append(name, lower, value, raise, mute);
-    element.append(row);
+    body.append(row);
     rows[channel] = { value, mute, lower, raise };
   }
   const blurRow = document.createElement("div");
@@ -60,17 +53,14 @@ export function createSoundPanel(handlers) {
   const blur = button("", () => change(togglePauseOnBlur));
   blur.style.minWidth = "5em";
   blurRow.append(blurName, blur);
-  element.append(blurRow, ...(handlers.extra ?? []));
-  const close = createButton(SOUND_TEXT.close, handlers.onClose, { sound: "cancel" });
-  close.dataset.titlePaneBack = "";
-  close.style.alignSelf = "flex-end";
-  element.append(close);
+  body.append(blurRow, ...(handlers.extra ?? []));
 
   return {
     element,
+    closeAs: win.closeAs,
     update(s, open) {
       current = s;
-      element.style.display = open ? "flex" : "none";
+      win.show(open);
       for (const channel of /** @type {const} */ (["bgm", "se"])) {
         const { value, mute, lower, raise } = rows[channel];
         value.textContent = SOUND_TEXT.percent(s[channel].volume);

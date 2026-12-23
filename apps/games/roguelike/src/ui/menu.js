@@ -17,6 +17,7 @@ import { heroDesc } from "../data/hero-synergy.js";
 import { foeNotes } from "./cell-names.js";
 import { createGlow } from "./glow.js";
 import { placeMenu } from "./menu-place.js";
+import { createMenuFrame } from "./window.js";
 import { setPhrases } from "./phrase.js";
 import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
 
@@ -42,13 +43,9 @@ import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
  * @returns {{ element: HTMLElement, open: (state: GameState, m: Monster, left: number, top: number) => void, close: () => void, isOpen: () => boolean, target: () => number | null }} target は開いている敵の id（閉じていれば null）。その間は、盤面にその敵の名前の札を出さない（GD 240 章）
  */
 export function createMonsterMenu(handlers, tooltip) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "absolute", display: "none", flexDirection: "column", gap: "4px", padding: "6px 8px",
-    background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, minWidth: `${MENU_WIDTH}px`, maxWidth: `${MENU_WIDTH * 1.6}px`, boxSizing: "border-box", zIndex: Z.board,
-  });
+  const element = createMenuFrame({ zIndex: Z.board });
+  Object.assign(element.style, { minWidth: `${MENU_WIDTH}px`, maxWidth: `${MENU_WIDTH * 1.6}px` });
   element.dataset.menu = "monster";
-  element.addEventListener("click", (e) => e.stopPropagation());
   /** 最後に押した指の種類（mouse 以外は、範囲のあるスキルを 1 回目で範囲を出すだけにする） */
   let pointer = "mouse";
   element.addEventListener("pointerdown", (e) => { pointer = e.pointerType; });
@@ -145,7 +142,7 @@ export function createMonsterMenu(handlers, tooltip) {
       });
       return { button: b, note, reason: note.textContent };
     });
-    const back = button(BOARD_TEXT.menuBack);
+    const back = button(BOARD_TEXT.menuBack, "cancel");
     back.dataset.choiceSound = "cancel";
     back.addEventListener("click", () => { tooltip.hide(); handlers.onPreview(null); armed = -1; showMain(); });
     const empty = document.createElement("div");
@@ -193,16 +190,17 @@ function effectLine(text) {
 function heading(text) {
   const el = document.createElement("div");
   el.textContent = text;
-  Object.assign(el.style, { color: THEME.strong, fontWeight: "bold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
+  Object.assign(el.style, { color: THEME.accent, fontWeight: "bold", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" });
   return el;
 }
 
 /**
  * @param {string} label
+ * @param {import("./button.js").ButtonKind} [kind]
  * @returns {HTMLButtonElement}
  */
-function button(label) {
-  const b = createButton(label, undefined, { layout: "row" });
+function button(label, kind) {
+  const b = createButton(label, undefined, { layout: "row", kind });
   b.style.whiteSpace = "nowrap";
   return b;
 }

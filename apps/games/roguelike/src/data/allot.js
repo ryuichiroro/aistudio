@@ -29,7 +29,6 @@ export const ALLOT_TEXT = Object.freeze({
   apply: "反映する",
   /** レベルアップの画面のボタン。押すと振る欄に替わる @param {number} left */
   open: (left) => `能力ポイント +${left}{（T）}`,
-  back: "選ぶ画面に戻る{（Esc）}",
   /** レベルアップの画面で振るときの、キーの案内 */
   keys: "{番号キー: 上の能力から順に 1 ポイント　Enter: 反映する}",
   auto: "おまかせ",

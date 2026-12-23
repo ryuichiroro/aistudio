@@ -14,9 +14,10 @@ import { statRow } from "./stat-changes.js";
  * @param {import("../core/allot.js").Allot} plan まだ反映していない、仮の割り振り
  * @param {(cmd: import("./overlay.js").UiCommand) => void} onUi
  * @param {string} [noteSize] 説明の文字の大きさ
+ * @param {boolean} [titled] 見出しを付けるか（窓の見出しに出す所では付けない）
  * @returns {HTMLElement}
  */
-export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
+export function createAllotPanel(state, plan, onUi, noteSize = "0.86em", titled = true) {
   const el = document.createElement("div");
   el.dataset.allot = "";
   const player = state.player;
@@ -56,7 +57,7 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.85em") {
     createButton(T.apply, () => onUi({ type: "allotApply" }), { kind: "decide", disabled: !ready, sound: "confirm" }),
     step(T.auto, Object.keys(auto).length > 0, () => set(addAllot(plan, auto))),
   );
-  el.append(title, note, grid, actions);
+  el.append(...(titled ? [title] : []), note, grid, actions);
   return el;
 }
 

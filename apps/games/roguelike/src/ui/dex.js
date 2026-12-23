@@ -15,6 +15,8 @@ import { themeById } from "../data/themes/index.js";
 import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
 import { itemDetail, itemList } from "./dex-items.js";
 import { DETAIL_SCALE, dexBody, dexCard, dexGrid, LIST_SCALE } from "./dex-parts.js";
+import { createTabs, nextTab } from "./tabs.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/dex.js").Dex} Dex */
 /** @typedef {import("../core/dex.js").DexForm} DexForm */
@@ -44,17 +46,14 @@ function picture(id, form, silhouette, scale, rank) {
 /**
  * 図鑑の画面を作る。中で持つのは「上の切り替え」「絞り込みの系統」「開いている種族かアイテム」「見ている姿」だけ。
  * @param {{ onClose: () => void }} handlers
- * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex) => void, back: () => boolean }} back は詳しいページから一覧に戻る（一覧を見ていれば何もせず false）
+ * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex, closeKind?: import("./window.js").CloseKind) => void, back: () => boolean, move: (dir: import("@kit/grid").Dir) => boolean }} closeKind は一覧の右上のボタンの言い方。back は詳しいページから一覧に戻る（一覧を見ていれば何もせず false）。move は左右の移動キーで上の切り替え（詳しいページでは姿）を動かす（動いたら true）
  */
 export function createDex(handlers) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.panel,
-    flexDirection: "column", gap: "10px", padding: "14px 16px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(88 * var(--dvh, 1dvh))", overflowY: "auto",
-    boxSizing: "border-box", background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "dex";
-  element.addEventListener("click", (e) => e.stopPropagation());
+  const win = createWindow("dex", { size: "large", dim: true, zIndex: Z.panel, onClose: () => { if (!back()) handlers.onClose(); } });
+  const { element, body } = win;
+  win.heading(DEX_TEXT.title);
+  /** @type {import("./window.js").CloseKind} */
+  let closeKind = "close";
   /** @type {(typeof TABS)[number]} */
   let tab = "monster";
   /** @type {string | null} */
@@ -66,16 +65,20 @@ export function createDex(handlers) {
   let lastDex = /** @type {Dex | null} */ (null);
   let lastKey = "";
 
+  /** 上の切り替え */
+  const tabs = createTabs(TABS.map((id) => ({ id, label: DEX_TEXT.tabs[id] })), { label: DEX_TEXT.title, panel: body, onPick: pickTab });
+  win.pin([tabs.element]);
+
   let listTop = 0; // 詳しいページを開く前の、一覧のスクロール位置
 
   const rerender = () => { if (lastDex) render(lastDex); };
 
   /** 詳しいページを開く @param {string} id */
   function openDetail(id) {
-    listTop = element.scrollTop;
+    listTop = body.scrollTop;
     selected = id;
     rerender();
-    element.scrollTop = 0;
+    body.scrollTop = 0;
   }
 
   /** 詳しいページから、開く前の位置の一覧に戻る @returns {boolean} 戻ったか */
@@ -83,21 +86,18 @@ export function createDex(handlers) {
     if (!selected) return false;
     selected = null;
     rerender();
-    element.scrollTop = listTop;
+    body.scrollTop = listTop;
     return true;
   }
 
   /** @param {Dex} dex */
   function render(dex) {
-    const head = document.createElement("div");
-    Object.assign(head.style, { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" });
-    const title = document.createElement("div");
-    title.style.color = THEME.accent;
-    title.textContent = DEX_TEXT.title;
-    const close = createButton(DEX_TEXT.close, () => { if (!back()) handlers.onClose(); }, { sound: "cancel" });
-    close.dataset.titlePaneBack = "";
-    head.append(title, close);
-    element.replaceChildren(head, ...(selected ? [] : [tabs()]), ...page(dex));
+    const list = selected === null;
+    win.closeAs(list ? closeKind : "back");
+    tabs.element.style.display = list ? "" : "none";
+    tabs.set(tab);
+    element.dataset.fill = String(list); // 切り替えても窓の高さが変わらず、タブが動かないように
+    body.replaceChildren(...page(dex));
   }
 
   /** 開いているページの中身 @param {Dex} dex @returns {HTMLElement[]} */
@@ -106,16 +106,16 @@ export function createDex(handlers) {
     return selected ? itemDetail(selected) : itemList(dex, tab, openDetail);
   }
 
-  /** モンスター・武器・防具・装飾・アイテムの切り替え @returns {HTMLElement} */
-  function tabs() {
-    const row = document.createElement("div");
-    Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
-    for (const t of TABS) {
-      const b = createButton(DEX_TEXT.tabs[t], () => { tab = t; rerender(); }, { current: t === tab, sound: "cursor" });
-      row.append(b);
-    }
-    return row;
+  /** モンスター・武器・防具・装飾・アイテムの切り替え @param {(typeof TABS)[number]} next */
+  function pickTab(next) {
+    if (next === tab) return;
+    tab = next;
+    rerender();
+    body.scrollTop = 0;
   }
+
+  /** 詳しいページで見られる姿 @param {Dex} dex @param {string} id */
+  const formsOf = (dex, id) => FORMS.filter((x) => (dex.species[id]?.seen[x] ?? 0) > 0);
 
   /** @param {Dex} dex @returns {HTMLElement[]} */
   function list(dex) {
@@ -150,12 +150,8 @@ export function createDex(handlers) {
   function detail(dex, id) {
     const s = speciesById(id);
     const e = dex.species[id];
-    const top = document.createElement("div");
-    Object.assign(top.style, { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" });
-    for (const f of FORMS.filter((x) => (e?.seen[x] ?? 0) > 0)) {
-      const b = createButton(DEX_TEXT.forms[f], () => { form = f; rerender(); }, { current: f === form, sound: "cursor" });
-      top.append(b);
-    }
+    const forms = createTabs(formsOf(dex, id).map((f) => ({ id: f, label: DEX_TEXT.forms[f] })), { label: s.name, onPick: (f) => { form = f; rerender(); } });
+    forms.set(form);
     const name = document.createElement("div");
     name.style.fontSize = "1.2em";
     name.textContent = s.lord ? `${s.name}（${LORD_TEXT.tag}）` : s.boss || s.unique ? `${s.name}（${DEX_TEXT.bossTag}）` : s.name;
@@ -177,17 +173,32 @@ export function createDex(handlers) {
     const detailBody = document.createElement("div");
     detailBody.className = "dex-monster-detail";
     detailBody.append(pic, dexBody(lines));
-    return [top, name, detailBody];
+    return [forms.element, name, detailBody];
   }
 
   return {
     element,
     back,
-    update(open, dex) {
-      element.style.display = open ? "flex" : "none";
+    move(dir) {
+      if (!lastDex) return false;
+      if (selected === null) {
+        const next = nextTab(TABS, tab, dir);
+        if (next === null || next === tab) return false;
+        pickTab(next);
+        return true;
+      }
+      const next = tab === "monster" ? nextTab(formsOf(lastDex, selected), form, dir) : null;
+      if (!next || next === form) return false;
+      form = next;
+      rerender();
+      return true;
+    },
+    update(open, dex, kind = "close") {
+      win.show(open);
       if (!open) { selected = null; lastKey = ""; return; }
-      const key = JSON.stringify(dex);
-      if (dex === lastDex && key === lastKey && element.childElementCount > 0) return;
+      closeKind = kind;
+      const key = JSON.stringify([dex, kind]);
+      if (dex === lastDex && key === lastKey && body.childElementCount > 0) return;
       lastDex = dex;
       lastKey = key;
       render(dex);

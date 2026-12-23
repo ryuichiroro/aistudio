@@ -19,7 +19,7 @@ export function createAllyCompare(fresh, allies, tooltip, actions) {
   const cards = document.createElement("div");
   const size = MONSTER_CARD.compact;
   Object.assign(cards.style, { display: "flex", gap: "6px", flexWrap: "wrap", fontSize: size.font });
-  const decline = createButton(actions.skipLabel ?? CARD_TEXT.giveUp, actions.decline, { sound: "cancel" });
+  const decline = createButton(actions.skipLabel ?? CARD_TEXT.giveUp, actions.decline, { kind: "cancel", sound: "cancel" });
   const main = createMonsterCard(fresh, tooltip, { big: true, compact: true, heading: CARD_TEXT.fresh, under: actions.under,
     action: decline });
   main.style.flex = `1 1 ${size.freshMin}px`;

@@ -5,7 +5,8 @@ import { THEME } from "../data/view.js";
 import { GUIDE_PAGES, GUIDE_TEXT } from "../data/guide.js";
 import { CONTROLS_TEXT } from "../data/guide-controls.js";
 import { createControls, createItems, el } from "./help-body.js";
-import { setKeyText } from "./key-text.js";
+import { createTabs } from "./tabs.js";
+import { createWindow } from "./window.js";
 
 /** 下に続きがあるとみなす、残りの高さ（px。端数の分は数えない） */
 const MORE_PX = 4;
@@ -13,35 +14,30 @@ const MORE_PX = 4;
 /**
  * 画面を作る。
  * @param {{ onPage: (page: number | null) => void }} handlers 章を選んだ（null は閉じる）
- * @returns {{ element: HTMLElement, update: (page: number | null, phone: boolean) => void }} page は開いている章（null なら出さない）。phone なら操作の章でスマホの操作を先に出す
+ * @returns {{ element: HTMLElement, update: (page: number | null, phone: boolean, closeKind?: import("./window.js").CloseKind) => void }} closeKind は右上のボタンの言い方。page は開いている章（null なら出さない）。phone なら操作の章でスマホの操作を先に出す
  */
 export function createHelp(handlers) {
-  const element = el("div", "help");
-  Object.assign(element.style, { display: "none", zIndex: Z.panel });
+  const win = createWindow("help", { size: "large", dim: true, zIndex: Z.panel, onClose: () => handlers.onPage(null) });
+  const { element, body } = win;
+  element.className += " help";
   for (const [name, color] of Object.entries({ muted: THEME.muted, name: THEME.success })) element.style.setProperty(`--help-${name}`, color);
-  element.dataset.dialog = "help";
-  element.addEventListener("click", (e) => e.stopPropagation());
   let page = 0;
   let onPhone = false;
   /** 操作の章で見ている端末 @type {import("../data/guide-controls.js").Device} */
   let device = "pc";
-  const note = el("span", "help-again");
-  setKeyText(note, GUIDE_TEXT.again);
-  const head = el("div", "help-head", el("span", "help-title", GUIDE_TEXT.title), note);
-  const tabButtons = GUIDE_PAGES.map((p, i) => createButton(p.title, () => handlers.onPage(i), { sound: "cursor" }));
+  win.heading(GUIDE_TEXT.title, GUIDE_TEXT.again);
+  const tabs = createTabs(GUIDE_PAGES.map((p, i) => ({ id: i, label: p.title })), { label: GUIDE_TEXT.title, panel: body, onPick: (i) => handlers.onPage(i) });
   const devices = el("div", "help-devices");
   devices.setAttribute("role", "group");
   devices.setAttribute("aria-label", CONTROLS_TEXT.device);
   const deviceButtons = /** @type {const} */ (["pc", "touch"]).map((id) => ({ id, b: createButton(CONTROLS_TEXT.devices[id], () => { if (id !== device) { device = id; fill(); } }, { sound: "cursor" }) }));
   devices.append(...deviceButtons.map(({ b }) => b));
-  const body = el("div", "help-body");
+  body.className += " help-body";
   const more = el("div", "help-more", GUIDE_TEXT.more);
   const prev = createButton(GUIDE_TEXT.prev, () => handlers.onPage(page - 1), { sound: "cursor" });
   const next = createButton(GUIDE_TEXT.next, () => handlers.onPage(page + 1), { sound: "cursor" });
-  const close = createButton(GUIDE_TEXT.close, () => handlers.onPage(null), { sound: "cancel" });
-  close.dataset.titlePaneBack = "";
-  close.style.marginLeft = "auto";
-  element.append(head, el("div", "help-tabs", ...tabButtons), body, more, el("div", "help-foot", prev, next, close));
+  win.foot.append(prev, next);
+  win.pin([tabs.element], [more]);
 
   const showMore = () => { more.dataset.on = String(body.scrollHeight - body.clientHeight - body.scrollTop > MORE_PX); };
   body.addEventListener("scroll", showMore);
@@ -51,7 +47,7 @@ export function createHelp(handlers) {
     const { items } = GUIDE_PAGES[page];
     body.replaceChildren(items.length > 0 ? createItems(items) : createControls(device, devices));
     body.scrollTop = 0;
-    tabButtons.forEach((b, i) => setCurrent(b, i === page));
+    tabs.set(page);
     for (const { id, b } of deviceButtons) { setCurrent(b, id === device); b.setAttribute("aria-pressed", String(id === device)); }
     setDisabled(prev, page <= 0);
     setDisabled(next, page >= GUIDE_PAGES.length - 1);
@@ -60,8 +56,9 @@ export function createHelp(handlers) {
   let shown = "";
   return {
     element,
-    update(open, phone) {
-      element.style.display = open === null ? "none" : "flex";
+    update(open, phone, closeKind = "close") {
+      win.show(open !== null);
+      win.closeAs(closeKind);
       if (open !== null && (shown === "" || phone !== onPhone)) device = phone ? "touch" : "pc"; // 開くたびに、使っている端末から
       onPhone = phone;
       const key = open === null ? "" : `${open}:${phone}`;

@@ -125,7 +125,7 @@ function legendItem(sign, ratio, cellPx) {
 export function createMapLegend() {
   const element = document.createElement("div");
   element.dataset.map = "legend";
-  Object.assign(element.style, { flex: "none", fontSize: "0.85em", lineHeight: "1.3", textAlign: "center", color: THEME.text });
+  Object.assign(element.style, { flex: "none", fontSize: "0.86em", lineHeight: "1.3", textAlign: "center", color: THEME.text });
   const signs = document.createElement("div");
   Object.assign(signs.style, { display: "flex", flexWrap: "wrap", justifyContent: "center" });
   const note = document.createElement("div");

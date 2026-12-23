@@ -1,13 +1,12 @@
 // ミニマップと全体マップ（GD 11 章）。探索済みのマスと印だけを描く同じ処理を、大きさ違いで使う。描画のみ。
 import { createButton, setLine } from "./button.js";
-import { Z } from "../data/design.js";
+import { WINDOW, WINDOW_TEXT, Z } from "../data/design.js";
 import { belowBossBar } from "../data/board-view.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_SIGNS, MAP_VIEW } from "../data/map-view.js";
 import { THEME, TEXT } from "../data/view.js";
-import { PLAY_TEXT } from "../data/play-text.js";
 import { TILE } from "../data/dungeon.js";
 import { warpBlocked } from "../core/waypoints.js";
 import { createMapLegend, drawMapSign, mapMarks } from "./map-marks.js";
@@ -95,7 +94,7 @@ export function createMapViews(board, handlers) {
   const fullBox = document.createElement("div");
   Object.assign(fullBox.style, {
     position: "absolute", inset: "0", display: "none", flexDirection: "column", alignItems: "center", justifyContent: "center",
-    gap: "6px", background: THEME.overlay, cursor: "pointer", zIndex: Z.board,
+    gap: "6px", background: WINDOW.dim, cursor: "pointer", zIndex: Z.board,
   });
   mini.dataset.map = "mini";
   mini.dataset.choiceSound = "confirm";
@@ -117,14 +116,13 @@ export function createMapViews(board, handlers) {
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
-  const close = createButton(TEXT.mapClose, undefined, { sound: "cancel" });
-  const back = createButton(PLAY_TEXT.mapBack, undefined, { sound: "cancel" }); // ミニマップのあった場所の戻るボタン。押すと fullBox の click で閉じる（GD 84 章）
+  const back = createButton(WINDOW_TEXT.close, undefined, { kind: "cancel", sound: "cancel" }); // ミニマップのあった場所の「閉じる」。押すと fullBox の click で閉じる（GD 84 章）
   Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: `0 ${11 + MAP_VIEW.framePx}px` });
   setLine(back, MAP_VIEW.colors.frame);
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px", flex: "none" });
   const legend = createMapLegend();
-  fullBox.append(title, frame, legend.element, warps, close, back);
+  fullBox.append(title, frame, legend.element, warps, back);
   let shown = "";
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {
@@ -139,7 +137,7 @@ export function createMapViews(board, handlers) {
       setKeyText(label, TEXT.mapWarp(i + 1, used[i]));
       const note = document.createElement("div");
       note.textContent = why ?? "";
-      Object.assign(note.style, { fontSize: "0.85em", color: THEME.muted }); // 飛べない理由は読む文字
+      Object.assign(note.style, { fontSize: "0.86em", color: THEME.muted }); // 飛べない理由は読む文字
       b.append(label, note);
       b.addEventListener("click", (e) => { e.stopPropagation(); handlers.onWarp(i); });
       return b;
@@ -160,8 +158,7 @@ export function createMapViews(board, handlers) {
     legend.update(mapMarks(last, true), compact);
     fullBox.style.gap = compact ? "6px" : `${gapPx}px`;
     legend.element.style.display = compact && zoomed ? "none" : "block";
-    close.style.display = compact ? "" : "none"; // 広い画面は、右上の「戻る」だけ
-    title.style.lineHeight = compact ? "" : `${back.offsetTop + back.offsetHeight}px`; // 地図を「戻る」の下から始める
+    title.style.lineHeight = compact ? "" : `${back.offsetTop + back.offsetHeight}px`; // 地図を「閉じる」の下から始める
     const area = { width: board.clientWidth, height: board.clientHeight };
     const used = [title, legend.element, warps].reduce((sum, el) => sum + el.offsetHeight + gapPx, 0);
     const room = compact

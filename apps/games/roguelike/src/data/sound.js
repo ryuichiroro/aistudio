@@ -126,7 +126,6 @@ export const SOUND_TEXT = Object.freeze({
   up: "＋",
   mute: "消音",
   unmute: "消音中",
-  close: "閉じる",
   pauseOnBlur: "ほかのウィンドウを操作中は止める",
   on: "ON",
   off: "OFF",

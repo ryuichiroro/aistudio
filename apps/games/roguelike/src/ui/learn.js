@@ -8,7 +8,7 @@ import { heroName } from "../core/hero-name.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
-import { createPickCard, fitPairs, moreHint, PICK_HEIGHT, pickModel } from "./pick-card.js";
+import { createPickCard, fitPairs, moreHint, pickModel } from "./pick-card.js";
 import { skillFacts } from "./play-text.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
@@ -18,6 +18,7 @@ import { unlockStep } from "../core/class-lock.js";
 import { allyPower } from "../core/effective.js";
 import { createMonsterCard } from "./monster-card.js";
 import { createStatChanges } from "./stat-changes.js";
+import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -28,14 +29,9 @@ import { createStatChanges } from "./stat-changes.js";
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createLearnDialog(handlers, tooltip) {
-  const element = document.createElement("div");
-  Object.assign(element.style, {
-    position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "none", zIndex: Z.confirm, boxSizing: "border-box",
-    flexDirection: "column", gap: "8px", padding: "12px 14px", width: "min(calc(94 * var(--vw, 1vw)), 720px)", maxHeight: "calc(92 * var(--dvh, 1dvh))", overflowY: "auto",
-    background: THEME.panel, border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`,
-  });
-  element.dataset.dialog = "learn";
-  element.addEventListener("click", (e) => e.stopPropagation());
+  const win = createWindow("learn", { size: "large", zIndex: Z.confirm });
+  const { element, body } = win;
+  const skipButton = (/** @type {string} */ label) => createButton(label, () => handlers.onLearn(null), { kind: "cancel", sound: "cancel" });
 
   let shown = "";
   return {
@@ -44,13 +40,19 @@ export function createLearnDialog(handlers, tooltip) {
       const pick = state.status === "playing" && !hidden && !state.skillOffer ? state.allyPick : null;
       if (pick) { // 仲間のクラスかスキルの選択（GD 157 章）
         const key = JSON.stringify(pick);
-        element.style.display = "flex";
-        if (key !== shown) { shown = key; element.replaceChildren(...pickRows(state, pick, handlers.onLearn, tooltip)); element.scrollTop = 0; }
+        win.show(true);
+        if (key === shown) return;
+        shown = key;
+        const head = pickHead(state, pick);
+        win.heading(head.title, head.note);
+        win.actions(pick.kind === "skill" ? [skipButton(CLASS_TEXT.skip)] : []);
+        body.replaceChildren(...pickRows(state, pick, handlers.onLearn, tooltip));
+        body.scrollTop = 0;
         return;
       }
       const offer = state.status === "playing" && !hidden ? state.skillOffer : null;
       const unit = offer && learnerOf(state, offer);
-      element.style.display = offer && unit ? "flex" : "none";
+      win.show(Boolean(offer && unit));
       if (!offer || !unit) { shown = ""; return; }
       const key = `${offer.who}:${offer.skill}:${unit.skills.map((s) => s.id).join(",")}`;
       if (key === shown) return;
@@ -58,7 +60,7 @@ export function createLearnDialog(handlers, tooltip) {
       const hero = offer.who === "player";
       const name = hero ? heroName(state) : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
       const grid = document.createElement("div");
-      Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "6px" });
+      Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "6px" });
       const heroCard = (/** @type {string} */ id, /** @type {number | null} */ index) =>
         createPickCard(pickModel(state.player, { kind: "skill", id }), { index, onPick: index === null ? undefined : () => handlers.onLearn(index), tooltip, beside: element });
       grid.append(...unit.skills.map((s, i) => {
@@ -67,20 +69,14 @@ export function createLearnDialog(handlers, tooltip) {
         b.addEventListener("click", () => handlers.onLearn(i));
         return b;
       }));
-      const skip = card(T.learnSkip, [], "button");
-      skip.dataset.choiceSound = "cancel";
-      skip.style.textAlign = "center";
-      skip.addEventListener("click", () => handlers.onLearn(null));
-      if (hero) skip.style.minHeight = PICK_HEIGHT;
       const fresh = hero ? heroCard(offer.skill, null) : card(skillById(offer.skill).name, skillFacts(offer.skill, false).lines, "div");
       fresh.style.borderColor = THEME.accent;
       tooltip?.hide(); // 説明を出していた選択肢が消えるため
-      element.replaceChildren(
-        line(T.learnTitle(name, skillById(offer.skill).name), THEME.accent), line(T.learnNew, THEME.muted), fresh,
-        line(`${T.learnCurrent} — ${T.learnHint}${hero ? `　${moreHint()}` : ""}`, THEME.muted), grid, skip,
-      );
+      win.heading(T.learnTitle(name, skillById(offer.skill).name));
+      win.actions([skipButton(T.learnSkip)]);
+      body.replaceChildren(line(T.learnNew, THEME.muted), fresh, line(`${T.learnCurrent} — ${T.learnHint}${hero ? `　${moreHint()}` : ""}`, THEME.muted), grid);
       if (hero) fitPairs(element);
-      element.scrollTop = 0;
+      body.scrollTop = 0;
     },
   };
 }
@@ -105,7 +101,7 @@ export function card(title, lines, tag) {
   const el = tag === "button" ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
   if (tag === "div") Object.assign(el.style, { border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px" });
   const body = line([lines[0], lines.slice(1).join("　")].join("\n"), tag === "button" ? BUTTON.note : THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
-  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.85em", fontWeight: "normal" });
+  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.86em", fontWeight: "normal" });
   const head = line(title, THEME.strong);
   head.style.fontWeight = "bold";
   el.append(head, ...(lines.length > 0 ? [body] : []));
@@ -117,7 +113,7 @@ function classCard(i, c, ally) {
   const el = card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc], "button");
   if (!ally) return el;
   const stats = createStatChanges(CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id })));
-  Object.assign(stats.style, { fontSize: "0.85em", marginTop: "4px" });
+  Object.assign(stats.style, { fontSize: "0.86em", marginTop: "4px" });
   el.append(stats);
   return el;
 }
@@ -141,17 +137,24 @@ function recommend(el) {
   el.append(badge);
 }
 
+/** 仲間の選択の窓の見出しと補足 @param {Parameters<typeof pickRows>[0]} state @param {import("../core/ally-class.js").AllyPick} pick @returns {{ title: string, note: string }} */
+export function pickHead(state, pick) {
+  const ally = state.allies.find((a) => a.id === pick.who), name = ally ? monsterName(ally) : "";
+  const step = unlockStep(state);
+  if (step) return { title: CLASS_TEXT.unlocked, note: CLASS_TEXT.unlockTitle(step.step, step.all, name) };
+  return { title: pick.kind === "skill" ? CLASS_TEXT.skillTitle(name) : (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name), note: "" };
+}
+
 /**
- * 仲間の選択の中身: 見出しと、クラス（3 つ）かスキルの候補（＋覚えない）のボタン。
+ * 仲間の選択の中身: クラス（3 つ）かスキルの候補のボタン。見出しは pickHead。
  * @param {Pick<GameState, "allies" | "allyPick" | "classQueue">} state
  * @param {import("../core/ally-class.js").AllyPick} pick
- * @param {(index: number | null) => void} onPick
+ * @param {(index: number) => void} onPick
  * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときに仲間の今のカード（能力・スキル・装備）を出す
  * @returns {HTMLElement[]}
  */
 export function pickRows(state, pick, onPick, tooltip) {
   const ally = state.allies.find((a) => a.id === pick.who);
-  const name = ally ? monsterName(ally) : "";
   const grid = document.createElement("div");
   Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "6px" });
   const options = pick.kind === "class"
@@ -167,14 +170,5 @@ export function pickRows(state, pick, onPick, tooltip) {
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
   const about = pick.kind === "class" ? [line(CLASS_TEXT.about, THEME.muted)] : [];
   const why = advice ? [line(ADVICE_TEXT.line(advice.balanced, ADVICE_TEXT.reasons(advice.reasons)), THEME.accent)] : []; // カードのすぐ上（GD 232 章）
-  const step = unlockStep(state);
-  const rows = step ? [line(CLASS_TEXT.unlocked, THEME.accent), line(CLASS_TEXT.unlockTitle(step.step, step.all, name), THEME.text), ...about, ...now, line(CLASS_TEXT.hint, THEME.muted), ...why, grid] : [line(pick.kind === "class" ? (pick.rate === undefined ? CLASS_TEXT.classTitle : CLASS_TEXT.reviveTitle)(name) : CLASS_TEXT.skillTitle(name), THEME.accent), ...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), ...why, grid];
-  if (pick.kind === "skill") {
-    const skip = card(CLASS_TEXT.skip, [], "button");
-    skip.dataset.choiceSound = "cancel";
-    skip.style.textAlign = "center";
-    skip.addEventListener("click", () => onPick(null));
-    rows.push(skip);
-  }
-  return rows;
+  return [...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), ...why, grid];
 }

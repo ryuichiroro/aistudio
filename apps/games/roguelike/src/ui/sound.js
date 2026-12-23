@@ -84,6 +84,7 @@ export function createGameSound(root, handlers) {
 
   return {
     element: panel.element,
+    closeAs: panel.closeAs,
     selection,
     /** 効果音を 1 つ鳴らす @param {import("../data/sound.js").SfxName} name @param {number} [delay] ミリ秒 */
     play: (name, delay = 0) => engine.playEffect(SFX[name], delay),

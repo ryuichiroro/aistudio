@@ -44,18 +44,18 @@ export function fitZoom(fits, scale) {
 /** ステータス画面の列が、横に 2 つ並ばない幅か（スマホ）。 @param {number} width 表示領域の幅（倍率で割った px） @param {boolean} [hero] 自分のステータスか @returns {boolean} */
 export const sheetStacked = (width, hero = false) => width * SHEET_FIT.widthRatio < (hero ? SHEET_FIT.heroLeft + SHEET_FIT.heroRight : SHEET_FIT.columnMin * 2) + SHEET_FIT.frame;
 
-/** 重ねた画面を、中身が高さに収まるように縮める（on が false なら等倍に戻す）。大きさの上限は var(--vw)・var(--dvh) で決めておくこと。 @param {HTMLElement} element @param {boolean} on */
-export function fitHeight(element, on) {
-  const top = element.scrollTop;
+/** 重ねた画面を、中身が高さに収まるように縮める（on が false なら等倍に戻す）。大きさの上限は var(--vw)・var(--dvh) で決めておくこと。 @param {HTMLElement} element @param {boolean} on @param {HTMLElement} [body] 縦に送る所 */
+export function fitHeight(element, on, body = element) {
+  const top = body.scrollTop;
   const set = (/** @type {number} */ zoom) => {
     element.style.setProperty("zoom", String(zoom));
     element.style.setProperty("--px", `calc(1px / ${current * zoom})`);
     element.style.setProperty("--vw", `calc(1vw / ${current * zoom})`);
     element.style.setProperty("--dvh", `calc(1dvh / ${current * zoom})`);
   };
-  const fits = (/** @type {number} */ zoom) => { set(zoom); return element.scrollHeight <= element.clientHeight; };
+  const fits = (/** @type {number} */ zoom) => { set(zoom); return body.scrollHeight <= body.clientHeight; };
   set(on ? fitZoom(fits, current) : 1);
-  element.scrollTop = top;
+  body.scrollTop = top;
 }
 
 /** @returns {number} 今の表示倍率 */
