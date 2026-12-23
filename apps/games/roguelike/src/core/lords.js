@@ -24,7 +24,7 @@ import { enlarge, isOccupied } from "./units.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 
 /** マスが部屋の中か @param {Room} r @param {Point} p */
-const inRoom = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+export const inRoom = (r, p) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
 
 /** 部屋のマス @param {Room} r @returns {Point[]} */
 const cellsIn = (r) => Array.from({ length: r.w * r.h }, (_, i) => ({ x: r.x + (i % r.w), y: r.y + Math.floor(i / r.w) }));

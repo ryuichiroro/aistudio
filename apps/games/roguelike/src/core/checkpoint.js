@@ -52,6 +52,7 @@ export function retry(state) {
     else a.hp = allyPower(a).hp;
   }
   keepCompany(draft, state); // 戻す前に仲間がいたことは巻き戻さない（GD 233 章）
+  delete draft.critStreak; // 会心の続きは 0 から（GD 245 章）
   draft.checkpoint = null;
   draft.rngState = state.rngState;
   if (state.adventureId) draft.adventureId = state.adventureId;

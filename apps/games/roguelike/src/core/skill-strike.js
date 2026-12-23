@@ -8,6 +8,7 @@ import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { skillHitRate } from "./combo.js";
+import { countCrit } from "./crit-streak.js";
 import { boosted, leadRate, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
 import { formationPullBonus } from "./formation-talents.js";
@@ -102,7 +103,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
     : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill, result);
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
-  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result });
+  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result, ...(user === draft.player ? countCrit(draft, result.critical) : {}) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
   if (isEnemy) {

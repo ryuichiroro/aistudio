@@ -41,25 +41,26 @@ export const BOSS_UNLOCK_SPRITES = Object.freeze({
     ..kmmkkk
     ..kkkk..
   `, 12),
-  /** 翼を刃のように立て、斜めに落ちる隼 */
-  hayabusagiri: posed({ d: "#2d4260", m: "#5a7da0", a: "#88c7ee", l: "#e7f5ff", e: "#ffbe50" }, { d: "#45305a", m: "#8a5c96", a: "#dc90d8", l: "#fff2f5" }, `
-    ...........kkkk.
-    .........kkallk.
-    ........kaallk..
-    .......kaallkk..
-    ......kaaallak..
-    .kk...kaaaakk...
-    kadkk.kmaadk.kkk
-    .kaadkkmmdkkkmdk
-    ..kaadmmmmmmmdk.
-    ...kkmmmmmmmdk..
-    ..kmmmllmdkkk...
-    .kmkmllllkek....
-    .kmmlllkkkek....
-    keellkk..k......
-    kekkk...........
-    .k..............
-  `, { 0: "................", 1: "..........kkkkk.", 2: "........kkallk..", 5: "......kaaaakk...", 6: "kkkkk.kmaadk.kkk", 7: "kaaadkkmmdkkkmdk" }),
+  /** 金の刃の翼を背負って立つ、黒紫の隼。冠羽と赤い首巻き */
+  hayabusagiri: posed({ n: "#1f1826", d: "#2f2740", m: "#4d4166", v: "#75659a", a: "#f2b632", h: "#fff0a0", o: "#b8701f", l: "#fff8ea", s: "#d3c3c9", e: "#ffc83c", r: "#e2364a", x: "#8f1d3c" },
+    { n: "#3a2450", d: "#8d7fb8", m: "#cfc4ea", v: "#f4eeff", a: "#58d6e0", h: "#d8ffff", o: "#2b7fa6", l: "#fff4fb", s: "#e0b9d4", r: "#8a4fe0", x: "#50289a" }, `
+    .........kkk.kk.
+    ...kkkkkkhakkak.
+    ..kvvmmaaakkak..
+    .kvmmmmmaaaakk..
+    keelrkmmmdkkkk..
+    keelnlmmmdkkhhk.
+    koklllllddkkhak.
+    .krrrrrrrrrkhaak
+    ..krrxrrxxkkhaak
+    ..klllskvmmkaaak
+    .kllsllkmmdkaahk
+    .klllslkmddkaak.
+    .kslllskmdkaaok.
+    ..kssskkdkkaok..
+    ..kekekkkkaok...
+    ..kkkkk..kkk....
+  `, { 0: "................", 1: ".........kkk.kk.", 2: "...kkkkkkhakkak.", 3: "..kvvmmaaakkak..", 4: ".kvmmmmmaaaakk..", 5: "keelrkmmmdkkkk..", 6: "keelnlmmmdkkhhk.", 7: "koklllllddkkhak.", 8: ".krrrrrrrrrkhaak", 9: "..krrxrrxxkkhaak", 10: "..klllskvmmkaaak", 11: ".kllsllkmmdkaahk" }),
   /** 太い節の尾を振り上げ、鋏を構えたサソリ */
   kuroganesasori: posed({ d: "#3a3850", m: "#6d6a8c", a: "#c392ff", l: "#e7d8ff", e: "#fa645f" }, { d: "#30433f", m: "#5c8078", a: "#8af7b1", l: "#e6ffe2" }, `
     .......kkkkk....

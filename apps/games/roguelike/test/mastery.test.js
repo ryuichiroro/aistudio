@@ -58,15 +58,15 @@ function nearMax(who) {
 const logOf = (id) => ACHIEVEMENTS.find((a) => a.id === id)?.log;
 
 test("合成の実績は、どれも 1 つ手前の値では未達成、届いた値で達成する", () => {
-  assert.deepEqual(FUSE_GOALS, { master: 30, expert: 50, peak: 99 });
-  const ids = ["fuseMaster", "fuseExpert", "fusePeak"];
+  assert.deepEqual(FUSE_GOALS, { first: 1, master: 30, expert: 50, peak: 99 });
+  const ids = ["firstFuse", "fuseMaster", "fuseExpert", "fusePeak"];
   for (const [i, goal] of [FUSE_GOALS.master, FUSE_GOALS.expert, FUSE_GOALS.peak].entries()) {
     const flow = open();
     flow.check(fuse(party(goal - 2)));
-    assert.deepEqual(flow.done(), ids.slice(0, i));
+    assert.deepEqual(flow.done(), ids.slice(0, i + 1));
     const top = flow.check(fuse(party(goal - 1)));
     assert.equal(top.allies[0].fuse, goal);
-    assert.deepEqual([flow.done(), top.log.at(-1)], [ids.slice(0, i + 1), logOf(ids[i])]);
+    assert.deepEqual([flow.done(), top.log.at(-1)], [ids.slice(0, i + 2), logOf(ids[i + 1])]);
   }
 });
 
@@ -86,9 +86,9 @@ test("極めし者と育ての親は、最大 Lv の 1 つ手前では未達成�
 
 test("起動時: 途中セーブとハイスコアの Lv からも達成済みになる", () => {
   const read = (/** @type {import("../src/core/reduce.js").GameState | null} */ run, level = 1) => open(memory(), recordsOf(emptyExpeditions(), [{ score: 1, floor: 5, level, kills: 1, recruits: 0, cleared: false, seed: 1 }], emptyDex(), run)).done();
-  assert.deepEqual(read(nearMax("hero").after), ["secondFloor", "heroMax"]);
-  assert.deepEqual(read(nearMax("ally").after), ["secondFloor", "allyMax"]);
-  assert.deepEqual([read(null, LEVEL.maxLevel - 1), read(null, LEVEL.maxLevel)], [["secondFloor"], ["secondFloor", "heroMax"]]);
+  assert.deepEqual(read(nearMax("hero").after), ["secondFloor", "lastFloor", "heroMax"]);
+  assert.deepEqual(read(nearMax("ally").after), ["secondFloor", "lastFloor", "allyMax"]);
+  assert.deepEqual([read(null, LEVEL.maxLevel - 1), read(null, LEVEL.maxLevel)], [["secondFloor", "lastFloor"], ["secondFloor", "lastFloor", "heroMax"]]);
 });
 
 test("極意と極意・二の上がり幅は重なる（合成 1 回 +1 → +2 → +3）", () => {

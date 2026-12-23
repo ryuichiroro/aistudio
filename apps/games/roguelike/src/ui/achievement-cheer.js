@@ -16,7 +16,7 @@ import { tierBadge } from "./tier-badge.js";
  * @param {HTMLElement} root 窓を探す範囲
  * @param {HTMLElement} board 盤面の枠。窓より奥に出るよう、この中に置く
  * @param {object} options
- * @param {() => boolean} options.busy 演出・敵の予告・大ボスとの戦いの途中か（終わるまで待つ）
+ * @param {() => boolean} options.busy 演出・敵の予告・大ボスとの戦いの途中か、ぬしと同じ部屋にいるか（終わるまで待つ）
  * @param {() => boolean} options.first 次の選択がこのバナーを待っているか（true の間は busy と窓では待たず、held だけで待つ）
  * @param {() => boolean} options.held first のときに待つもの
  * @param {() => void} options.onDone 全部閉じ終わった

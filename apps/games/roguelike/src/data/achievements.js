@@ -1,7 +1,7 @@
-// 実績（GD 188・194・239 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+// 実績（GD 188・194・239・245 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { COLOR } from "@kit/styles";
 import { SAVE_KEYS } from "./save-keys.js";
-import { LEVEL, RECRUIT } from "./rules.js";
+import { FLOORS, LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
 /**
@@ -11,7 +11,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
  * @property {string} brief 一覧の行に出す短い条件（全文は condition）
- * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
+ * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "shinyMet" | "nushiMet" | "lordMet" | "shinyAlly" | "nushiAlly" | "epicItem" | "lastFloor" | "bigHit" | "critStreak" | "lordAlly" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
  * @property {"god"} [tier] とくに難しい実績の段階。名前の横に印（ACHIEVEMENT_TEXT.tiers）を出す。なければ普通の実績
  * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
@@ -37,8 +37,14 @@ const ALLY_MASTERY_RATE = 1.1;
 /** 実績「ぬし使い」の条件になる、仲間にしたぬしの累計（冒険をまたいで数える） */
 export const NUSHI_GOAL = 3;
 
-/** 合成の実績の条件になる、仲間の合成値（master 極みの合成、expert 合成の達人、peak 合成の頂。peak の仲間は名前が金色になる） */
-export const FUSE_GOALS = Object.freeze({ master: 30, expert: 50, peak: 99 });
+/** 合成の実績の条件になる、仲間の合成値（first はじめての合成、master 極みの合成、expert 合成の達人、peak 合成の頂。peak の仲間は名前が金色になる） */
+export const FUSE_GOALS = Object.freeze({ first: 1, master: 30, expert: 50, peak: 99 });
+
+/** 実績「渾身の一撃」の条件になる、1 発で敵に与えるダメージ（画面に出る数字） */
+export const BIG_HIT = 500;
+
+/** 実績「会心の嵐」の条件になる、主人公の会心が続いた数 */
+export const CRIT_STREAK = 5;
 
 /** 実績「合成の頂」で、合成値が最大の仲間に付く称号 */
 const PEAK_TITLE = "頂";
@@ -86,6 +92,50 @@ export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
     id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", brief: "仲間が味方越しに援護する", when: "allySupport", heroTitle: "息ぴったり",
     log: "実績『息を合わせて』を達成！ 称号『息ぴったり』を獲得した",
+  }),
+  Object.freeze({
+    id: "firstFuse", name: "はじめての合成", note: "仲間の力を、はじめてひとつに合わせた証。", condition: "合成を1回する", brief: "合成を1回する", when: "fuse", goal: FUSE_GOALS.first, heroTitle: "見習い合成師",
+    log: "実績『はじめての合成』を達成！ 称号『見習い合成師』を獲得した",
+  }),
+  Object.freeze({
+    id: "shinyMet", name: "色違いとの遭遇", note: "めったに見られない色のモンスターに気づいた証。", condition: "色違いのモンスターを見つける", brief: "色違いのモンスターを見つける", when: "shinyMet", heroTitle: "幸運の目",
+    log: "実績『色違いとの遭遇』を達成！ 称号『幸運の目』を獲得した",
+  }),
+  Object.freeze({
+    id: "nushiMet", name: "ぬしとの遭遇", note: "群れを率いる大きな影と向き合った証。", condition: "ぬしに出会う", brief: "ぬしに出会う", when: "nushiMet", heroTitle: "ぬしを見た者",
+    log: "実績『ぬしとの遭遇』を達成！ 称号『ぬしを見た者』を獲得した",
+  }),
+  Object.freeze({
+    id: "lordMet", name: "眠れる主との遭遇", note: "住みかで眠る主の前に立った証。", condition: "ぬし専用モンスターに出会う", brief: "ぬし専用モンスターに出会う", when: "lordMet", heroTitle: "眠りを破る者",
+    log: "実績『眠れる主との遭遇』を達成！ 称号『眠りを破る者』を獲得した",
+  }),
+  Object.freeze({
+    id: "shinyAlly", name: "色違いの仲間", note: "めずらしい色の仲間を隊に迎えた証。", condition: "色違いのモンスターを仲間にする", brief: "色違いのモンスターを仲間にする", when: "shinyAlly", heroTitle: "彩りの友",
+    log: "実績『色違いの仲間』を達成！ 称号『彩りの友』を獲得した",
+  }),
+  Object.freeze({
+    id: "nushiAlly", name: "ぬしの仲間", note: "ぬしに認められ、ともに歩き始めた証。", condition: "ぬしを仲間にする", brief: "ぬしを仲間にする", when: "nushiAlly", heroTitle: "ぬしの友",
+    log: "実績『ぬしの仲間』を達成！ 称号『ぬしの友』を獲得した",
+  }),
+  Object.freeze({
+    id: "epicItem", name: "赤く輝く宝", note: "赤い光を放つ宝をその手につかんだ証。", condition: "エピックのアイテムを手に入れる", brief: "エピックのアイテムを手に入れる", when: "epicItem", heroTitle: "秘宝ハンター",
+    log: "実績『赤く輝く宝』を達成！ 称号『秘宝ハンター』を獲得した",
+  }),
+  Object.freeze({
+    id: "lastFloor", name: "最深部へ", note: "王の待つ、いちばん深い階に足を踏み入れた証。", condition: `${FLOORS.last}階に着く`, brief: `${FLOORS.last}階に着く`, when: "lastFloor", heroTitle: "深層の探索者",
+    log: "実績『最深部へ』を達成！ 称号『深層の探索者』を獲得した",
+  }),
+  Object.freeze({
+    id: "bigHit", name: "渾身の一撃", note: "たった一発で、とてつもない傷を負わせた証。", condition: `1発で${BIG_HIT}以上のダメージを与える（仲間の攻撃も数える）`, brief: `1発で${BIG_HIT}以上のダメージ`, when: "bigHit", heroTitle: "剛腕",
+    log: "実績『渾身の一撃』を達成！ 称号『剛腕』を獲得した",
+  }),
+  Object.freeze({
+    id: "critStreak", name: "会心の嵐", note: "会心の手ごたえを、途切れさせずに重ねた証。", condition: `主人公の攻撃が${CRIT_STREAK}発続けて会心になる`, brief: `主人公の会心が${CRIT_STREAK}発続く`, when: "critStreak", heroTitle: "会心の達人",
+    log: "実績『会心の嵐』を達成！ 称号『会心の達人』を獲得した",
+  }),
+  Object.freeze({
+    id: "lordAlly", name: "主に選ばれし者", note: "眠れる主に選ばれ、ともに住みかを出た証。", condition: "ぬし専用モンスターを仲間にする", brief: "ぬし専用モンスターを仲間にする", when: "lordAlly", heroTitle: "主の盟友",
+    log: "実績『主に選ばれし者』を達成！ 称号『主の盟友』を獲得した",
   }),
   Object.freeze({
     id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", brief: "ダンジョンをクリアする", when: "clear", unlocks: "hard",

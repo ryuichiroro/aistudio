@@ -26,7 +26,7 @@ import { createTitle } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
-import { bossesCleared } from "./core/expeditions.js";
+import { nushiHere } from "./core/nushi-notice.js";
 import { createAchievementCheer } from "./ui/achievement-cheer.js";
 import { bossBar } from "./ui/foe-hp.js";
 import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
@@ -160,7 +160,7 @@ const settingRows = createSettingRows(changeSettings, phone, () => title.rename(
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element, sound.closeAs);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null, first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
@@ -242,7 +242,7 @@ function dispatch(action) {
     if (asksRest(state, next) || asksFoot(state, next, action, settings.itemStep)) view.foot = openingFoot(next, true, settings.itemStep);
   }
   if (view.foot && !hasFoot(next)) view.foot = null; // 階を移った・なくなった
-  state = achievements.check(next, next.events.some((e) => e.kind === "defeat" && e.boss) ? bossesCleared(dex) : undefined);
+  state = achievements.check(next, dex);
   clock.tick();
   if (state.status === "playing") saveRun(state);
   if (ended) {

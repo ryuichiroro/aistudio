@@ -54,7 +54,7 @@ test("まだのもののごほうびは、行にも開いた全文にも出な�
   const all = new Map(achievementGroups(ALL)[0].rows.map((r) => [r.id, r]));
   const locked = achievementGroups([])[0].rows;
   assert.deepEqual(locked.map((r) => r.id), ALL);
-  assert.equal(ALL.length, 21);
+  assert.equal(ALL.length, 32);
   for (const row of locked) {
     const a = ACHIEVEMENTS.find((x) => x.id === row.id), got = all.get(row.id);
     assert.ok(a && got?.gifts?.length && got.full.reward, row.id);

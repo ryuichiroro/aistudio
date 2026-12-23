@@ -1,7 +1,7 @@
 // 実績の保存と、達成したときのログ（GD 188 章）。判定は core/achievements.js。
 import { createStore } from "@kit/storage";
 import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../data/achievements.js";
-import { activePerks, departSlots, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, isPassive, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
+import { activePerks, departSlots, dexFacts, hasTopAlly, isAchieved, migrateAchieved, newAchievements, nushiJoined, nushiTotal, isPassive, openDungeons, recordsInRun, stockLevel, withPerks } from "../core/achievements.js";
 import { missingTitles, ownedTitles, withHeroTitle, wornTitle } from "../core/hero-title.js";
 import { lockClasses, unlockClasses } from "../core/class-lock.js";
 import { copyState } from "../core/copy.js";
@@ -34,6 +34,13 @@ export function createAchievements({ store, records, enabled, played = true, run
   /** 仲間にしたぬしの累計。加わったターンに保存し、減らさない */
   let nushi = nushiTotal(saved, records);
   let savedNushi = saved.nushi;
+  /** 最後に見た図鑑と、そこから分かること（図鑑は変わると別のものになるので、同じなら計算し直さない） @type {{ dex: import("../core/dex.js").Dex, facts: import("../core/achievements.js").DexFacts } | null} */
+  let seen = null;
+  /** @param {import("../core/dex.js").Dex | undefined} dex */
+  const factsOf = (dex) => {
+    if (dex && dex !== seen?.dex) seen = { dex, facts: dexFacts(dex) };
+    return seen?.facts;
+  };
   /** @param {readonly import("../core/log.js").GameEvent[]} events @param {import("../core/achievements.js").Records} known @returns {string[]} 新しく達成した id */
   const achieve = (events, known) => {
     const fresh = enabled ? newAchievements(events, known, done) : [];
@@ -67,11 +74,11 @@ export function createAchievements({ store, records, enabled, played = true, run
     begin: (resumed) => { if (!resumed) earned = []; },
     /** 今回獲得した実績の id @returns {readonly string[]} */
     earned: () => earned,
-    /** 1 ターン進んだあとの state を、一度だけ渡す。新しい実績を保存してログに足した state を返す。 @param {GameState} state @param {number} [bossKinds] 図鑑更新後の大ボス撃破種類数 @returns {GameState} */
-    check: (state, bossKinds) => {
+    /** 1 ターン進んだあとの state を、一度だけ渡す。新しい実績を保存してログに足した state を返す。 @param {GameState} state @param {import("../core/dex.js").Dex} [dex] このターンを反映した図鑑（省けば前に渡したもの） @returns {GameState} */
+    check: (state, dex) => {
       if (locked && !state.classLocked) { locked = false; save(); }
       nushi += nushiJoined(state.events);
-      return announce(perked(state), achieve(state.events, recordsInRun(state, nushi, bossKinds)));
+      return announce(perked(state), achieve(state.events, recordsInRun(state, nushi, factsOf(dex))));
     },
     /** クリア後にストックが変わったとき（登録・更新）に渡す。返すものは check と同じ @param {GameState} state @param {readonly import("../core/expeditions.js").StockEntry[]} stock @returns {GameState} */
     checkStock: (state, stock) => announce(state, achieve([], { cleared: false, topAlly: hasTopAlly(stock), topTeam: false, nushi, fuse: 0, heroMax: false, allyMax: false })),
