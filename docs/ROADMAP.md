@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: HERO3B → HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。続きはブランチ `design` で進める。HERO3 はブランチ `hero-remake`）
+**実行順: ACHUI2 → DESIGN2C → HERO3B → HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。続きは HERO3B と HERO3C も含めてブランチ `design` で進める）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
