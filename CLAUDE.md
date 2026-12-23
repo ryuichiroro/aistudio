@@ -1,13 +1,13 @@
 # aistudio ワークスペース
 
 ゲームやツールなど複数の Web プロジェクトを 1 リポジトリで管理する。最小構成で始め、必要になったら育てる。返答は日本語。
-実行時依存ゼロ・ビルドなし。ES Modules + JSDoc、型検査は tsc(checkJs)、テストは node --test。開発用依存は typescript のみ。
+実行時依存ゼロ。開発時はビルドなし。公開時だけ esbuild でまとめる。ES Modules + JSDoc、型検査は tsc(checkJs)、テストは node --test。開発用依存は typescript と esbuild だけ。
 開発環境は Windows 11 + PowerShell。スクリプトは Node で書き、シェルコマンドに頼らない。改行は LF。
 
 ## 構成
 - `apps/games/roguelike/` … 最初のプロジェクト（固有のルールはその CLAUDE.md）
 - `packages/<名前>/` … 共有パッケージ `@kit/<名前>`。入口は `src/index.js`、README 冒頭に API 要約
-- `scripts/` … dev-server.js, sync.js, test.js, check.js（共通処理は lib/workspace.js）
+- `scripts/` … dev-server.js, sync.js, test.js, check.js, pages.js（公開用の _site を作る）（共通処理は lib/workspace.js）
 - `docs/ARCHITECTURE.md` … 共有の仕組み・育て方・決定ログ ／ `docs/ROADMAP.md` … フェーズ ／ `docs/BALANCE.md` … ローグライクのバランスの計測と提案
 - `docs/history/` … フェーズごとの経緯（計測・変更の一覧）。文書の役割は `docs/ARCHITECTURE.md`
 - `docs/design-review/` … ユーザーが用意したデザイン候補のローカル共有先。候補の確認を依頼されたら、ここに置かれた画像を参照する。Git と公開サイトの対象外。
@@ -23,6 +23,7 @@
 
 ## コマンド
 - `npm run dev` … ローカル配信
+- `npm run site` … 公開用の `_site` を作り、公開と同じ `/aistudio/` の下で配信する
 - `npm test [-- <名前>]` … テスト。成功時 1 行、失敗時は失敗箇所のみ
 - `npm run check` … 行数（src の JS は 300 行まで。`src/data/sprites/` は除く）と tsc(checkJs)。出力方針は test と同じ
 - `npm run sync` … import map を生成

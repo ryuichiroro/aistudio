@@ -1,10 +1,16 @@
 // リポジトリのルートを配信する開発サーバ。使い方: npm run dev [-- <port>]
+// --site を付けると、公開用の _site を公開と同じ /aistudio/ の下で配信する（npm run site が _site を作ってから呼ぶ）
 import { createServer } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { extname, join, normalize, sep } from "node:path";
+import { extname, join, sep } from "node:path";
 import { ROOT, listApps } from "./lib/workspace.js";
 
-const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8000);
+const args = process.argv.slice(2);
+const SITE = args.includes("--site");
+/** 配信元のフォルダと、その URL */
+const DIR = SITE ? join(ROOT, "_site") : ROOT;
+const BASE = SITE ? "/aistudio/" : "/";
+const PORT = Number(args.find((a) => a !== "--site") ?? process.env.PORT ?? 8000);
 
 /** @type {Record<string, string>} */
 const MIME = {
@@ -37,10 +43,11 @@ function portal() {
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (!url.pathname.startsWith(BASE)) { res.writeHead(302, { Location: BASE }).end(); return; }
   let rel;
-  try { rel = decodeURIComponent(url.pathname); } catch { rel = ""; }
-  const file = normalize(join(ROOT, rel));
-  if (!file.startsWith(ROOT + sep) && file !== ROOT) { res.writeHead(403).end(); return; }
+  try { rel = decodeURIComponent(url.pathname.slice(BASE.length)); } catch { rel = ""; }
+  const file = join(DIR, rel);
+  if (!file.startsWith(DIR + sep) && file !== DIR) { res.writeHead(403).end(); return; }
 
   let target = file;
   if (existsSync(target) && statSync(target).isDirectory()) {
@@ -48,7 +55,7 @@ const server = createServer((req, res) => {
     target = join(target, "index.html");
   }
   if (!existsSync(target)) {
-    if (url.pathname === "/") {
+    if (url.pathname === "/" && !SITE) {
       res.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-store" }).end(portal());
       return;
     }
@@ -63,4 +70,4 @@ const server = createServer((req, res) => {
   createReadStream(target).pipe(res);
 });
 
-server.listen(PORT, () => console.log(`dev: http://localhost:${PORT}/`));
+server.listen(PORT, () => console.log(`dev: http://localhost:${PORT}${BASE}`));

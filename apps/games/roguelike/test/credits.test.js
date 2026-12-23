@@ -49,10 +49,10 @@ test("他者のプログラムは、クレジットと LICENSE とコードの�
   }
 });
 
-test("公開用ビルドに LICENSE とフォントのライセンス文書が入る", () => {
+test("公開用ビルドに LICENSE とフォントのライセンス文書が入る", async () => {
   const dir = mkdtempSync(join(tmpdir(), "credits-"));
   try {
-    const site = buildSite(join(dir, "site"));
+    const site = await buildSite(join(dir, "site"));
     assert.ok(existsSync(join(site, "LICENSE")));
     for (const font of FONT_CREDITS) assert.ok(existsSync(join(site, "apps", "games", "roguelike", "fonts", font.licenseFile)), font.licenseFile);
   } finally {
