@@ -24,7 +24,7 @@ export const ITEM_MARK = Object.freeze({
 });
 
 /** 敵の駒の下の端の HP バー（GD 92 章）: height 高さと side 左右のすき間（ドット）、rim まわりの暗い縁（rimPx デバイスピクセル）。danger は HP が少ないとき */
-export const FOE_BAR = Object.freeze({ height: 1, side: 1, rimPx: 1, rim: COLOR.void, color: COLOR.accent, danger: COLOR.danger });
+export const FOE_BAR = Object.freeze({ height: 2, side: 1, rimPx: 1, rim: COLOR.void, color: COLOR.accent, danger: COLOR.danger });
 
 /** 大ボスの HP バー（GD 92 章）: height 帯の高さ・bar バーの高さ・tickPx 関門の目盛りの太さ（px）、moveMs 増減が動く時間、locked 守りが固まっている間の色 */
 export const BOSS_BAR = Object.freeze({ height: 24, bar: 12, tickPx: 2, moveMs: 200, name: COLOR.accent, color: COLOR.hot, danger: COLOR.danger, locked: COLOR.decor, tick: COLOR.text });

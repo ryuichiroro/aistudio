@@ -68,6 +68,21 @@ export function placeWithin(anchor, tip, viewport, host, gap = 6) {
 }
 
 /**
+ * host（一覧の欄など）の左の外側に出す位置を決める。上端を基準にそろえ、画面の外へははみ出さない。左に入らなければ placeTooltip（上か下）。
+ * @param {Rect} anchor 基準の位置（画面座標）
+ * @param {{ width: number, height: number }} tip ツールチップの大きさ
+ * @param {{ width: number, height: number }} viewport 画面の大きさ
+ * @param {Rect} host 隠さない要素の位置（画面座標）
+ * @param {number} [gap=6] 基準・画面の端とのすき間（px）
+ * @returns {{ left: number, top: number }}
+ */
+export function placeLeftOf(anchor, tip, viewport, host, gap = 6) {
+  const left = host.left - gap - tip.width;
+  if (left < gap) return placeTooltip(anchor, tip, viewport, gap);
+  return { left, top: clamp(anchor.top, gap, viewport.height - gap - tip.height) };
+}
+
+/**
  * @param {number} v
  * @param {number} min
  * @param {number} max min より小さければ min を優先
@@ -81,6 +96,7 @@ function clamp(v, min, max) {
  * @typedef {object} AttachOptions
  * @property {HTMLElement} [beside] 渡すと、上下ではなくその要素の横に出す（縦に並んだ一覧で、ほかの項目を隠さない）
  * @property {HTMLElement} [within] 渡すと、その要素の幅の中に出す（横に並んだカードで、隣のカードを隠さない）。beside とは一緒に使わない
+ * @property {() => HTMLElement | null} [leftOf] 出すたびに呼び、返した要素の左の外側に出す（右端の一覧で、一覧を隠さない）。null か、左に入らなければ上か下。beside・within とは一緒に使わない
  * @property {boolean} [press] 押したとき（click）と、キーボードで選んだときにも出す（説明を見るだけの行向け）。指で出したものは、もう一度押すと消える。選択が移ると消える
  * @property {boolean} [keepWords] 空白と、content に入れた幅のない空白（U+200B）だけで折り返す（1 語が幅より長いときを除く）
  */
@@ -191,8 +207,12 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
   return {
     element,
     hide,
-    attach(target, content, { beside, within, press = false, keepWords = false } = {}) {
-      const placer = beside ? placeBeside : placeTooltip;
+    attach(target, content, { beside, within, leftOf, press = false, keepWords = false } = {}) {
+      /** @type {typeof placeTooltip} */
+      const placer = beside ? placeBeside : (rect, tip, view, space) => {
+        const host = leftOf?.();
+        return host ? placeLeftOf(rect, tip, view, host.getBoundingClientRect(), space) : placeTooltip(rect, tip, view, space);
+      };
       const anchor = () => {
         const { left, top, width, height } = target.getBoundingClientRect();
         if (!beside) return { left, top, width, height };

@@ -116,12 +116,12 @@ test("一時的な効果: 良いもの・悪いものの順に、残りターン
   assert.equal(effectLines(s, s.player).length, 5);
 });
 
-test("マスの説明: 敵の効果は名前の次の行。隠れている敵には出さない", () => {
+test("マスの説明: 敵の効果は名前の次の行から 1 つずつ、短い説明つき。隠れている敵には出さない", () => {
   const s = scene("bread");
   const m = s.monsters[0];
   m.buff = { atk: 0.7, def: 1, turns: 5 };
   m.sleep = 3;
-  assert.deepEqual(cellNames(s, m), [monsterName(m), "　攻撃↓ 5・眠り 3"]);
+  assert.deepEqual(cellNames(s, m), [monsterName(m), "　攻撃↓（残り 5 ターン）: 攻撃 0.7 倍", "　眠り（残り 3 ターン）: 動けない。攻撃で起きる"]);
   m.disguised = true;
   assert.equal(cellNames(s, m).length, 1);
 });

@@ -10,7 +10,7 @@ import { revealFrom, roomAt } from "../src/core/vision.js";
 import { openWays } from "../src/core/ways.js";
 import { TILE } from "../src/data/dungeon.js";
 import { WAYS } from "../src/data/first-steps.js";
-import { MAP_VIEW } from "../src/data/view.js";
+import { MAP_RIM, MAP_SIGNS } from "../src/data/map-view.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -130,5 +130,5 @@ test("1000 個のシードで、＋ は重ならず、1 本の通路に 1 つま
     assert.deepEqual(openWays(s), []);
   }
   assert.ok(marks > 5000 && merged > 100, `印 ${marks}・両端が見えた通路 ${merged}`);
-  assert.ok(WAYS.spacing > MAP_VIEW.markSize.sign, "印の大きさより離す");
+  assert.ok(WAYS.spacing > MAP_SIGNS.way.parts[0].size + MAP_RIM.size * 2, "印の大きさより離す");
 });

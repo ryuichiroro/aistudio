@@ -17,7 +17,7 @@ import { itemSparkle, withSparkle } from "./sparkle.js";
  * 持ち物欄を作る。中身が変わったときだけ作り直す（作り直すときは出ている説明を消す）。
  * @param {Tooltip} tooltip
  * @param {(index: number, clientX: number, clientY: number) => void} onUse マスをクリックした（クリックした画面上の位置）
- * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）
+ * @returns {{ element: HTMLElement, update: (state: GameState, selected: boolean, titled: boolean) => void }} titled は見出しを出すか（タブのときはタブが見出しになる）。見出しを出す広い画面では、説明を欄の左（盤面の端）に出して一覧を隠さない
  */
 export function createInventory(tooltip, onUse) {
   const element = document.createElement("div");
@@ -28,11 +28,13 @@ export function createInventory(tooltip, onUse) {
     display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LAYOUT.slotMinWidth}px, 1fr))`, gap: LAYOUT.slotGap, marginTop: "2px", outlineOffset: "-1px",
   });
   element.append(title, grid);
-  let shown = "-";
+  let shown = "-", wide = false;
+  const leftOf = () => (wide ? element : null);
 
   return {
     element,
     update(state, selected, titled) {
+      wide = titled;
       title.style.display = titled ? "block" : "none";
       setKeyText(title, TEXT.inventoryTitle(state.inventory.length, INVENTORY_MAX));
       title.style.color = selected ? THEME.accent : THEME.muted;
@@ -47,7 +49,7 @@ export function createInventory(tooltip, onUse) {
         grid.replaceChildren(empty);
         return;
       }
-      grid.replaceChildren(...state.inventory.map((kind, i) => slot(kind, i, countAt(state, i), tooltip, onUse)));
+      grid.replaceChildren(...state.inventory.map((kind, i) => slot(kind, i, countAt(state, i), tooltip, onUse, leftOf)));
     },
   };
 }
@@ -59,9 +61,10 @@ export function createInventory(tooltip, onUse) {
  * @param {number} count
  * @param {Tooltip} tooltip
  * @param {(index: number, clientX: number, clientY: number) => void} onUse
+ * @param {() => HTMLElement | null} leftOf 説明を左に出して隠さない要素
  * @returns {HTMLElement}
  */
-function slot(kind, index, count, tooltip, onUse) {
+function slot(kind, index, count, tooltip, onUse, leftOf) {
   const item = itemById(kind);
   const el = document.createElement("div");
   el.dataset.slot = String(index);
@@ -93,6 +96,6 @@ function slot(kind, index, count, tooltip, onUse) {
     const at = el.getBoundingClientRect();
     onUse(index, at.left + at.width / 2, at.bottom);
   });
-  tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description));
+  tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description), { leftOf });
   return el;
 }

@@ -69,7 +69,7 @@ export function drawOverlays(ctx, overlays, cell, scale) {
         const spec = CRITICAL_FX.popup;
         const s = popupState(t, (e.critical ? spec.rise : FX.popup.rise) * cell);
         const pulse = e.critical && !e.light ? Math.sin(Math.min(1, t / spec.beat) * Math.PI) : 0;
-        const height = e.critical ? spec.height + spec.bounce * pulse : 0.3;
+        const height = e.critical ? spec.height + spec.bounce * pulse : -FX.popup.from;
         ctx.globalAlpha = s.alpha;
         ctx.translate(Math.round(cx), Math.round(cy - cell * (height + (e.lane ?? 0)) + s.dy));
         const pop = e.critical ? spec.scale * (1 + spec.punch * pulse) : 1 + COMBAT.pop * Math.sin(Math.min(1, t * 4) * Math.PI);

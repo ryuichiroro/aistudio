@@ -41,7 +41,7 @@ export const RARITY_NAMES = Object.freeze({ rare: "レア", legendary: "レジ�
 export const HP_DANGER_RATIO = 0.3;
 
 /** ログの表示行数 */
-export const LOG_LINES = 4;
+export const LOG_LINES = 3;
 
 /** 仲間の装備マーク（GD 18 章）: マスの右端に、装備している枠ごとに上から小さな四角。大きさとすき間はドット、色は枠ごと */
 export const GEAR_MARK = Object.freeze({
@@ -51,6 +51,9 @@ export const GEAR_MARK = Object.freeze({
 
 /** タッチ操作: 歩けない所を押したとき、近くの歩けるマスを探す距離（マス）、画面幅がこれ未満か指で操作する端末ならパッドとボタンを出す（px）、パッドのボタンの大きさ、画面ボタンの幅、すき間（px）、スワイプ直後のクリックを無視する時間（ミリ秒） */
 export const TOUCH = Object.freeze({ reach: 0.5, buttonSize: 48, gap: 4, swipeClickGuardMs: 400, toolbarHeight: 40 });
+
+/** スキルのボタンの名前: em ふつうの大きさ、chars 1 行に収める文字数（長い名前は語の切れ目で 2 行）、frame ボタンの左右の縁の合計（px） */
+export const SKILL_NAME = Object.freeze({ em: 0.68, chars: 5, frame: 6 });
 
 /** 出たばかりの窓を閉じられるようになるまで（ミリ秒）。連打で読む前に閉じるのを防ぐ（GD 225 章） */
 export const OPEN_GUARD_MS = 300;
@@ -97,19 +100,6 @@ const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 function bonusMark(n) {
   return n === 0 ? "" : ` (${signed(n)})`;
 }
-
-/**
- * ミニマップと全体マップ（GD 11 章）: ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色。
- * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ。framePx は地図を囲む白い枠の太さ（CSS px、色は colors.frame）
- */
-export const MAP_VIEW = Object.freeze({
-  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, framePx: 2,
-  markSize: Object.freeze({ big: 1.6, small: 0.8, waypoint: 2, sign: 2.2, self: Object.freeze({ rim: 2.4, ring: 2, hole: 1.2, dot: 0.5 }) }), numberPx: 14,
-  colors: Object.freeze({
-    background: COLOR.void, frame: COLOR.text, stairs: COLOR.accent, entrance: COLOR.cold, waypoint: COLOR.hot, waypointDark: COLOR.earth, outline: COLOR.void,
-    item: COLOR.decor, chest: COLOR.accent, player: COLOR.text, ally: COLOR.success, guardian: COLOR.danger, nushi: COLOR.rare,
-  }),
-});
 
 /** 割合を % にする（小数は 1 桁まで） @param {number} rate */
 const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;

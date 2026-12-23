@@ -28,6 +28,7 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
+import { menuSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
@@ -93,6 +94,7 @@ export function createRenderer(root, handlers) {
   const menu = createMonsterMenu({
     onAttack: handlers.onAttack, onApproach: handlers.onApproach, onSkill: handlers.onSkill,
     onSelect: handlers.onSelect,
+    space: (m) => (tabs || !last ? null : menuSpace(root, board, [m, last.player])),
     onPreview: (reach) => { board.setPreview(reach); redrawBoard(); },
   }, tooltip);
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
@@ -226,6 +228,7 @@ export function createRenderer(root, handlers) {
     panel.update(state, { items: view.inventoryOpen, allies: view.alliesOpen }, view.mind?.voices);
     inventory.update(state, view.inventoryOpen, !tabs);
     allies.update(state, view, tabs);
+    panel.fit(state);
   };
   layout();
   new ResizeObserver(layout).observe(root);
@@ -285,7 +288,7 @@ export function createRenderer(root, handlers) {
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
       foot.update(state, view.equipPick !== null ? null : view.foot);
-      maps.update(state, view.mapOpen);
+      maps.update(state, view.mapOpen, tabs);
       screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);

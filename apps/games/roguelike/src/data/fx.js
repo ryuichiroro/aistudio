@@ -14,8 +14,8 @@ export const FX = Object.freeze({
   venom: Object.freeze({ delay: 260, glow: 420, popup: 800 }),
   /** 受けた側の白い点滅 */
   blink: Object.freeze({ duration: 200, times: 2 }),
-  /** 数字のポップアップ（浮かぶ高さはマス） */
-  popup: Object.freeze({ duration: 520, rise: 0.6, fontCells: 0.45 }),
+  /** 数字と文字のポップアップ（マス）。from は出る高さ（マスの中心から下へ）、rise は浮かぶ高さ。頭上の効果の印と、足元の HP バーの間だけを動く（GD 238 章） */
+  popup: Object.freeze({ duration: 520, from: 0.12, rise: 0.07, fontCells: 0.42 }),
   /** 倒したときのパーティクル */
   defeat: Object.freeze({ duration: 380, count: 10, distance: 0.7, sizeCells: 0.12 }),
   /** レベルアップの光 */
@@ -67,7 +67,7 @@ export const COMBAT = Object.freeze({
   setting: "戦闘演出", gold: COLOR.accent, rim: COLOR.cold, white: COLOR.text,
   recoil: { base: 0.08, extra: 0.16, full: 50, duration: 155 },
   sparks: 7, fragments: 40, lightRatio: 0.35,
-  lane: 0.72, pop: 0.32, echo: 0.38,
+  lane: 1, pop: 0.2, echo: 0.38,
 });
 
 /** 会心の命中後の演出。時間はミリ秒、図形は 16 ドットの 1 マスを基準に指定する。 */
@@ -83,7 +83,7 @@ export const CRITICAL_FX = Object.freeze({
   band: { back: 17, reach: 34, width: 8, peak: 0.38, decay: 1.65, color: COLOR.blood, edge: COLOR.danger, edgeWidth: 4 },
   sparks: { count: 24, reach: 19, size: 2.1, alpha: 0.95, colors: /** @type {const} */ ([COLOR.accent, COLOR.danger, COLOR.white]) },
   blood: { duration: 210, intensity: 1.35 },
-  popup: { scale: 1.8, height: 0.82, rise: 0.42, bounce: 0.23, punch: 0.15, beat: 0.46, outline: 1.45 },
+  popup: { scale: 1.8, height: 0.95, rise: 0.42, bounce: 0.23, punch: 0.15, beat: 0.46, outline: 1.45 },
   growth: { headStart: 0.68, speed: 3 },
 });
 

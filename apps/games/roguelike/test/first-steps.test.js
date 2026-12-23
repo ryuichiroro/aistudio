@@ -159,12 +159,12 @@ test("床と壁: 南が床の壁だけが手前の面。地図の床は、どの
 
 test("地図の印は形が違い、大きさの枠からはみ出さない", () => {
   for (let size = 1; size <= 40; size++) {
-    const shapes = /** @type {const} */ (["square", "diamond", "down", "plus", "circle"]).map((shape) => {
+    const shapes = /** @type {const} */ (["square", "diamond", "down", "plus", "circle", "lantern"]).map((shape) => {
       const rows = markRows(shape, size);
       assert.ok(rows.every((r) => r.left >= 0 && r.width > 0 && r.left + r.width <= size));
       assert.equal(rows.reduce((sum, r) => sum + r.height, 0), size);
       return JSON.stringify(rows);
     });
-    if (size >= 5) assert.equal(new Set(shapes).size, 5, `${size}px`);
+    if (size >= 6) assert.equal(new Set(shapes).size, 6, `${size}px`);
   }
 });

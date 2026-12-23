@@ -14,7 +14,10 @@ import { braced } from "../core/foe-guard.js";
 import { STYLE_TEXT } from "../data/newcomers2.js";
 import { heroOpening } from "../core/hero-synergy.js";
 import { heroDesc } from "../data/hero-synergy.js";
+import { effectBriefs } from "./effects.js";
 import { createGlow } from "./glow.js";
+import { placeMenu } from "./menu-place.js";
+import { setPhrases } from "./phrase.js";
 import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -29,6 +32,7 @@ import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
  * @property {(slot: number, dir: Dir | undefined) => void} onSkill スキルを使う（dir は向きの要るスキルだけ）
  * @property {(reach: import("../core/skill-choice.js").SkillReach | null) => void} onPreview 盤面に出す範囲と、当たる敵・当たらない敵（null で消す）
  * @property {import("./selection-sound.js").Select} onSelect
+ * @property {(m: Monster) => import("./menu-place.js").MenuSpace | null} space 置いてよい範囲と、隠さない所（主人公とその敵）。null なら押した所に出す（スマホ）
  */
 
 /**
@@ -61,10 +65,19 @@ export function createMonsterMenu(handlers, tooltip) {
     element.style.display = "none";
     handlers.onPreview(null);
   };
-  /** 置いた要素の中に収まるように寄せる */
+  /** 前に出した側。中身が変わっても、入る間は動かさない @type {number | undefined} */
+  let side;
+  /** 主人公と敵を隠さない所に置く。スマホでは、押した所から、置いた要素の中に収まるように寄せる */
   const place = () => {
     if (!at) return;
     element.style.display = "flex";
+    const space = handlers.space(at.m);
+    if (space) {
+      const p = placeMenu({ width: element.offsetWidth, height: element.offsetHeight }, space, side);
+      side = p.side;
+      Object.assign(element.style, { left: `${p.left}px`, top: `${p.top}px` });
+      return;
+    }
     const parent = element.offsetParent ?? document.documentElement;
     element.style.left = `${Math.max(0, Math.min(at.left, parent.clientWidth - element.offsetWidth - 4))}px`;
     element.style.top = `${Math.max(0, Math.min(at.top, parent.clientHeight - element.offsetHeight - 4))}px`;
@@ -92,7 +105,8 @@ export function createMonsterMenu(handlers, tooltip) {
     }
     if (corner) Object.assign(info, { textContent: BOARD_TEXT.cornerFoe }).style.whiteSpace = "pre-wrap";
     look.addEventListener("click", () => { info.textContent = TEXT.examine(examine(m)).join("\n"); place(); });
-    element.replaceChildren(title, ...(braced(state, m) ? [info, attack, skill, look] : [attack, skill, look, info]));
+    const lines = handlers.space(m) ? effectBriefs(state, m).map(effectLine) : []; // 名前・残りターン・効果（GD 238 章）
+    element.replaceChildren(title, ...lines, ...(braced(state, m) ? [info, attack, skill, look] : [attack, skill, look, info]));
     place();
   };
 
@@ -145,6 +159,7 @@ export function createMonsterMenu(handlers, tooltip) {
     element,
     open(state, m, left, top) {
       at = { state, m, left, top };
+      side = undefined;
       armed = -1;
       handlers.onPreview(null);
       showMain();
@@ -162,6 +177,14 @@ export function createMonsterMenu(handlers, tooltip) {
 function roughDir(from, to) {
   const b = bearing(from, to);
   return DIRECTIONS.find((d) => { const v = delta(d); return v.x === b.x && v.y === b.y; }) ?? DIRECTIONS[0];
+}
+
+/** 状態異常などの 1 行 @param {string} text @returns {HTMLElement} */
+function effectLine(text) {
+  const el = document.createElement("div");
+  el.dataset.line = "effect";
+  el.style.fontSize = "0.9em";
+  return setPhrases(el, text);
 }
 
 /** @param {string} text @returns {HTMLElement} */
