@@ -1,4 +1,4 @@
-// 描き直した主人公（HERO3）: 原本を変えていないこと、正面が原本どおりなこと、枠で切れないこと、まだ描き直していない人が変わらないこと
+// 描き直した主人公（HERO3）: 原本を変えていないこと、正面が原本どおりなこと、枠で切れないこと、触っていない人が変わらないこと
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -15,7 +15,7 @@ const bare = { weapon: null, armor: null, accessory: null };
 const FRAMES = /** @type {const} */ ([["idle", 0], ["idle", 1], ["walk", 0], ["walk", 1], ["attack", 0]]);
 const sha = (/** @type {string} */ text) => createHash("sha256").update(text).digest("hex");
 /** 描き直した主人公と、その原本。描き直したら足す */
-const REMADE = /** @type {const} */ ([["A", SWORDSMAN]]);
+const REMADE = /** @type {const} */ ([["A", SWORDSMAN], ["B", TRAVELER]]);
 
 test("原本 3 人の絵は、受け取ったときから 1 文字も変わっていない", () => {
   const hash = (/** @type {{ palette: object, rows: readonly string[] }} */ { palette, rows }) => sha(JSON.stringify({ palette, rows }));
@@ -36,10 +36,13 @@ test("選択画面の絵と正面の待機は原本と同じで、色も原本�
 });
 
 test("描き直した主人公は、どのコマでも髪や服が枠の端に触れず、後ろ向きに目を描かない", () => {
-  for (const [id] of REMADE) for (const dir of DIRECTIONS) for (const [pose, index] of FRAMES) {
+  for (const [id, original] of REMADE) for (const dir of DIRECTIONS) for (const [pose, index] of FRAMES) {
     const { rows } = heroImage(bare, dir, pose, index, id);
     const where = `${id} ${dir} ${pose}${index}`;
-    assert.match(rows[0] + rows[31], /^\.+$/, where + " の上下");
+    // 正面の待機だけは原本のまま（旅人は原本のリボンが 0 行目にある）
+    const asOriginal = dir === "s" && pose === "idle" && index === 0 && /[^.]/.test(original.rows[0]);
+    if (!asOriginal) assert.match(rows[0], /^\.+$/, where + " の上");
+    assert.match(rows[31], /^\.+$/, where + " の下");
     for (const row of rows) assert.match(row, /^\..*\.$/, where + " の左右");
     if (dir.includes("n")) assert.ok(!rows.join("").includes("w"), where + " の目");
   }
@@ -53,18 +56,18 @@ test("描き直した主人公は、手の位置が手の色の上にあり、�
   }
 });
 
-test("まだ描き直していない旅人は、全武器・全方向・全コマが変更前と同じ", () => {
+test("旅人を描き直しても、剣士は全武器・全方向・全コマが変更前と同じ", () => {
   const hash = createHash("sha256");
   for (const weapon of [null, ...ITEMS.filter((it) => it.slot === "weapon").map((it) => it.id)]) {
     const worn = { ...bare, weapon };
-    hash.update(JSON.stringify(heroPortrait(worn, "B")));
+    hash.update(JSON.stringify(heroPortrait(worn, "A")));
     for (const dir of /** @type {const} */ (["n", "ne", "e", "se", "s", "sw", "w", "nw"])) for (const [pose, index] of FRAMES) {
-      const { rows, palette, anchors } = heroImage(worn, dir, pose, index, "B");
+      const { rows, palette, anchors } = heroImage(worn, dir, pose, index, "A");
       hash.update(JSON.stringify([rows, palette, anchors]));
     }
   }
-  // 武器の絵や種類を変えたときもここが変わる。旅人の体が変わっていないと確かめてから書き直す
-  assert.equal(hash.digest("hex"), "ea75f6afb94b648bf8cc7b980f4534790538b99250da853c5db477b7b8410554");
+  // 武器の絵や種類を変えたときもここが変わる。剣士の体が変わっていないと確かめてから書き直す
+  assert.equal(hash.digest("hex"), "74771952ff4e354ef2288addf408e8c9a7f643162d609629706d21dee79b57c7");
 });
 
 test("遊ぶ人が選べるのは A と B だけで、src は保管庫を読み込まない", () => {

@@ -1,5 +1,5 @@
-// HERO3A の前に使っていた主人公 2 人の 32×32 の組み立て（旅人の正面絵は、描き直すまで src のものを使う）。
-import { AMBER } from "../../src/data/sprites/hero-traveler.js";
+// HERO3A の前に使っていた主人公 2 人の 32×32 の組み立て。
+import { AMBER } from "./traveler.js";
 import { SILVER } from "./swordsman.js";
 
 /** 旧い正面絵 */

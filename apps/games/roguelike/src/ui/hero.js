@@ -32,8 +32,8 @@ export function heroImage(equipment, facing, pose, index, look) {
   if (hit) return hit;
   const { view, flip } = HERO_FACING[facing];
   if (look && view === "down" && pose === "idle") {
-    const { shift, weapon: { hand } } = heroArt(look);
-    const front = frontIdle(heroPortrait(equipment, look), shift, index);
+    const { shift, foldRow, weapon: { hand } } = heroArt(look);
+    const front = frontIdle(heroPortrait(equipment, look), shift, foldRow, index);
     const image = { ...front, anchors: heroAnchors(front.rows, { x: hand.x + shift, y: hand.y + index }) };
     cache.set(key, image);
     return image;
@@ -64,12 +64,13 @@ function heroAnchors(rows, hand) {
 
 /**
  * 正面の待機: 元の絵のまま、ほかのコマと同じ位置へ寄せる。2 コマ目は足を残して体を 1 ドット沈める。
- * @param {{ rows: Pixmap, palette: Palette }} portrait @param {number} shift 右へのドット数 @param {number} index
+ * @param {{ rows: Pixmap, palette: Palette }} portrait @param {number} shift 右へのドット数
+ * @param {number} foldRow 沈むと隠れる行 @param {number} index
  * @returns {{ rows: Pixmap, palette: Palette }}
  */
-function frontIdle({ rows, palette }, shift, index) {
+function frontIdle({ rows, palette }, shift, foldRow, index) {
   const moved = rows.map((row) => (".".repeat(shift) + row).slice(0, row.length));
-  return Object.freeze({ rows: index === 0 ? moved : [".".repeat(rows[0].length), ...moved.slice(0, 24), ...moved.slice(25)], palette });
+  return Object.freeze({ rows: index === 0 ? moved : [".".repeat(rows[0].length), ...moved.slice(0, foldRow), ...moved.slice(foldRow + 1)], palette });
 }
 
 /**

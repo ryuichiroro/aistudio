@@ -29,16 +29,16 @@ test("絵のある主人公は、8 方向の全コマが 32×32 で、パレッ�
 });
 
 test("正面の待機は元の絵そのままで、2 コマ目も横にずれない", () => {
-  for (const { id, sprite } of HERO_ARTS) {
+  for (const { id, sprite, foldRow } of HERO_ARTS) {
     const [first, second] = [0, 1].map(i => heroImage(bare, "s", "idle", i, id).rows);
     assert.deepEqual(first.map(row => row.replace(/^\.+|\.+$/g, "")), sprite.rows.map(row => row.replace(/^\.+|\.+$/g, "")), id);
-    assert.deepEqual(second.slice(1, 25), first.slice(0, 24), id);
-    assert.deepEqual(second.slice(25), first.slice(25), id + " の足元");
+    assert.deepEqual(second.slice(1, foldRow + 1), first.slice(0, foldRow), id);
+    assert.deepEqual(second.slice(foldRow + 1), first.slice(foldRow + 1), id + " の足元");
   }
 });
 
 test("全武器の色と取り付け位置は、32×32 の8方向・全ポーズで維持される", () => {
-  for (const { id, weapon } of HERO_ARTS) for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
+  for (const { id, weapon, foldRow } of HERO_ARTS) for (const dir of DIRECTIONS) for (const [pose, index] of frames) {
     const { view, flip } = HERO_FACING[dir];
     const front = view === "down" && pose === "idle"; // 正面の待機だけは選択画面の絵から作る
     const hand = front ? weapon.hand : heroArt(id).frame(view, pose, index, true).anchors.hand;
@@ -51,9 +51,9 @@ test("全武器の色と取り付け位置は、32×32 の8方向・全ポーズ
         const x = layer.x + dx + (front ? heroArt(id).shift : 0);
         let y = layer.y + dy;
         if (x < 0 || x >= 32 || y < 0 || y >= 32) return; // 大きな武器の先は枠の端で切れる
-        if (front && index === 1) { // 体が 1 ドット沈むコマ。24 行目は足元との境目で消える
-          if (y === 24) return;
-          if (y < 24) y++;
+        if (front && index === 1) { // 体が 1 ドット沈むコマ。foldRow 行目は足元との境目で消える
+          if (y === foldRow) return;
+          if (y < foldRow) y++;
         }
         assert.equal(img.palette[rows[y]?.[x]], layer.palette[k], [id, dir, pose, index, item.id, x, y].join(" "));
       }));

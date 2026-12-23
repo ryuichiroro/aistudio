@@ -1,20 +1,21 @@
 import { SAVE_KEYS } from "./save-keys.js";
 import { SWORDSMAN, SWORDSMAN_SHIFT, swordsmanFrame } from "./sprites/hero-swordsman.js";
-import { AMBER, TRAVELER_SHIFT, travelerFrame } from "./sprites/hero-traveler.js";
+import { TRAVELER, TRAVELER_SHIFT, travelerFrame } from "./sprites/hero-traveler.js";
 
 /**
  * 絵のある主人公の一覧。1 人足すときは、絵のファイルを作ってここに 1 件書く。選べるようにするのは HERO_CHOICES。
  * sprite は正面絵、shift は枠の中央へ寄せる量（右へのドット数）、frame は 1 コマの絵を作る関数。
+ * foldRow は、正面の待機で体が 1 ドット沈むときに隠れる行（足元との境目）。
  * weapon は正面絵で武器を持つ位置と、武器を持つときに消す手持ち品（firstRow 行目から、cutFrom の列より右）。
  */
 export const HERO_ARTS = /** @type {const} */ ([
   {
-    id: "A", name: "銀髪の剣士", detail: "束ねた銀髪と紺の立ち襟", sprite: SWORDSMAN, shift: SWORDSMAN_SHIFT, frame: swordsmanFrame,
+    id: "A", name: "銀髪の剣士", detail: "束ねた銀髪と紺の立ち襟", sprite: SWORDSMAN, shift: SWORDSMAN_SHIFT, foldRow: 24, frame: swordsmanFrame,
     weapon: { hand: { x: 22, y: 22, pose: "down" }, firstRow: 0, cutFrom: [] },
   },
   {
-    id: "B", name: "若葉の旅人", detail: "栗色の髪と翡翠の旅装", sprite: AMBER, shift: TRAVELER_SHIFT, frame: travelerFrame,
-    weapon: { hand: { x: 19, y: 22, pose: "down" }, firstRow: 20, cutFrom: [21, 20, 20, 19, 20, 20] },
+    id: "B", name: "若葉の旅人", detail: "高く結んだ髪と葉のリボン", sprite: TRAVELER, shift: TRAVELER_SHIFT, foldRow: 25, frame: travelerFrame,
+    weapon: { hand: { x: 22, y: 22, pose: "down" }, firstRow: 0, cutFrom: [] },
   },
 ]);
 /** @typedef {typeof HERO_ARTS[number]["id"]} HeroId 絵のある主人公 */

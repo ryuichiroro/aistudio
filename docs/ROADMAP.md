@@ -1,6 +1,6 @@
 # ROADMAP
 
-**実行順: HERO3B → HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。ACHUI2 からは公開前。続きは HERO3B と HERO3C も含めてブランチ `design` で進める）
+**実行順: HERO3C → DESIGN3B → DESIGN4 → DESIGN5B → DESIGN6 → DESIGN7**（DESIGN5A と ACHUI1 まで完了し、PUB1 で main に入れて公開した。ACHUI2 からは公開前。続きは HERO3C も含めてブランチ `design` で進める）
 
 ## 進め方
 - 実行順は先頭の行のとおり（残りだけを書く。P36 は未登録の予定番号。番号は作った順で、実行順とは違う）。`/phase` 1 回で 1 フェーズ
@@ -9,14 +9,12 @@
 - ゲームの仕様は `apps/games/roguelike/GAME-DESIGN.md`（GD）
 
 ## HERO3: 主人公の絵のリメイク
-絵は普段 Codex の担当だが、HERO3 の 3 つは Claude Code が進めてよい（HERO3A は完了）。どれもブラウザの確認が要るフェーズ。
+絵は普段 Codex の担当だが、HERO3 の 3 つは Claude Code が進めてよい（HERO3A と HERO3B は完了）。どれもブラウザの確認が要るフェーズ。
 
-- [ ] **HERO3B 若葉の旅人（id B）の差し替え**
-  - 原本は `art-archive/hero-remake/traveler.js`。今の絵（`src/data/sprites/hero-traveler.js`）は `art-archive/hero-32x32/` に移す（そこの hero-frames.js が今の正面絵を src から読んでいるので、一緒に直す）
 - [ ] **HERO3C 緋色の魔物使い（id C、仮名）の追加**
   - 原本は `art-archive/hero-remake/tamer.js`。絵だけで、選択画面にはまだ出さない（`HERO_ARTS` に足し、`HERO_CHOICES` には足さない）
 
-描き方（3 人共通。部品の重ね方は `src/data/sprites/hero-frames.js`、手本は `hero-swordsman.js`）
+描き方（3 人共通。部品の重ね方は `src/data/sprites/hero-frames.js`、手本は `hero-swordsman.js` と `hero-traveler.js`）
 - 右手の武器の位置は x 22・y 22・pose "down"、右へ寄せる量は 1 を出発点にする。素手のときは何も持たない
 - 下・斜め下・横・斜め上・上の 5 方向に、待機 2・歩き 2・攻撃 1 のコマを描く。反対側は左右反転で作る
 - 毎回原本を見て、頭・髪・服・帯・靴の色と高さをそろえる。描いたら画像に書き出し、原本と並べて見比べて直す
@@ -216,3 +214,4 @@
 - [x] HERO3A 主人公の絵のリメイク（原本の保存と、銀髪の剣士） — 2026-12-23
 - [x] ACHUI2 未達成のごほうびをすべて隠し、「神」の印を画面になじませる — 2026-12-23
 - [x] DESIGN2C ボタンの文字の余白と、メニュー・能力ポイント・レベルアップの札の小さな直し — 2026-12-23
+- [x] HERO3B 若葉の旅人の絵の差し替え — 2026-12-23
