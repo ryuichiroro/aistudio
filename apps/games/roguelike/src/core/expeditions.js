@@ -179,7 +179,7 @@ export function startWithStock(state, entry, role, slots = EXPEDITIONS.departSlo
   const ally = withMastery(stockAlly(entry, state.nextId, position, level), state.allyRate);
   if (role) ally.role = role;
   ally.hp = allyPower(ally).hp;
-  const result = { ...state, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };
+  const result = { ...state, hadAlly: true, allies: [...state.allies, ally], nextId: state.nextId + 1, log: [...state.log] };
   pushLog(result, MESSAGES.recruitJoin(monsterName(ally)));
   if (!role) askClass(result, { who: ally.id, kind: "class" });
   if (ally.picks) nextAllyPick(result);

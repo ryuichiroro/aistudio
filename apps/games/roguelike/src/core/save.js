@@ -10,6 +10,7 @@ import { choosingFirstSkill } from "./first-skill.js";
 import { isAllot } from "./allot.js";
 import { playerPower } from "./effective.js";
 import { lostAllies } from "./revive.js";
+import { keepCompany } from "./company.js";
 
 /** 外したパッシブを置き換え先に読み替える。重ねられる数を超えた分は消える（GD 170 章） @param {readonly string[]} ids @returns {string[]} */
 function currentPassives(ids) {
@@ -26,6 +27,8 @@ function currentPassives(ids) {
  * @param {GameState} draft */
 export function resumeChoices(draft) {
   if (draft.checkpoint) resumeChoices(draft.checkpoint);
+  keepCompany(draft); // 印のない古い途中セーブは、このあと別れても分かるように、読み込んだときに残す（GD 233 章）
+  if (draft.checkpoint) keepCompany(draft, draft.checkpoint);
   for (const ally of [...draft.allies, ...lostAllies(draft)]) {
     if (!ally.joinedIvs && !ally.fuse) ally.joinedIvs = { ...ally.ivs }; // 旧セーブでも、未合成のうちに加入時の個体値を控える
   }
@@ -89,7 +92,7 @@ const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int
 const isProgress = (v) => v.status === "playing"
   && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id))
   && [v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) && /** @type {number} */ (v.floor) >= 1
-  && optional(v.classLocked, (l) => typeof l === "boolean") && optional(v.tankSwapTurn, int) && typeof v.recruitBonus === "number"
+  && optional(v.classLocked, (l) => typeof l === "boolean") && optional(v.hadAlly, (h) => typeof h === "boolean") && optional(v.tankSwapTurn, int) && typeof v.recruitBonus === "number"
   && optional(v.spawned, (s) => obj(s) && Object.values(s).every((n) => typeof n === "number" && n >= 0));
 
 /** 地図と、見たマス @param {Raw} v @returns {boolean} */

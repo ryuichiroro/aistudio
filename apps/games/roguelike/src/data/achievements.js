@@ -1,4 +1,5 @@
 // 実績（GD 188・194 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
+import { COLOR } from "@kit/styles";
 import { SAVE_KEYS } from "./save-keys.js";
 import { LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
@@ -9,7 +10,8 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} name 表示名
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
- * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "bossKinds"} when 達成条件の種類
+ * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
+ * @property {"god"} [tier] とくに難しい実績の段階。名前の横に印（ACHIEVEMENT_TEXT.tiers）を出す。なければ普通の実績
  * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
@@ -120,6 +122,10 @@ export const ACHIEVEMENTS = Object.freeze([
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({
+    id: "soloClear", name: "孤高のパレード", note: "たったひとりの行進で、王の間を越えた証。", condition: "一度も仲間を連れずにダンジョンをクリアする（ストックからの同行も数える）", when: "soloClear", tier: "god", heroTitle: "孤高",
+    log: "実績『孤高のパレード』を達成！ 称号『孤高』を獲得した",
+  }),
+  Object.freeze({
     id: "bossMonsters1", name: "王を越えた者", note: "最初の王が倒れた夜、中層に鋭い牙と翼を持つ者たちが姿を現した。", condition: "大ボスを1種類倒す", when: "bossKinds", goal: 1,
     reward: "第1弾「かっこいい系」の10体が2〜4階に出現する", log: "実績『王を越えた者』を達成！ 2〜4階に新しいモンスターが現れるようになった",
   }),
@@ -159,6 +165,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   count: (done, all) => `達成 ${done} / ${all}`,
   /** @param {string} name */
   achieved: (name) => `★ ${name}`,
+  /** 段階の印の文字 */
+  tiers: Object.freeze({ god: "神" }),
   /** 解放内容の種類 */
   kinds: Object.freeze({ passive: "パッシブ", dungeon: "ダンジョン解放", title: "称号", feature: "機能解放", monster: "モンスター解放" }),
   /** @param {string} kind @param {string} text */
@@ -186,6 +194,9 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
  * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
  */
 export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900, closePx: 44, gap: 12, padding: "4px 4px 4px 10px" });
+
+/** 段階の印（ui/tier-badge.js）: 金色の地に濃い文字。大きさは隣の名前に合わせる */
+export const TIER_BADGE = Object.freeze({ color: COLOR.background, background: COLOR.accent, fontSize: "0.85em", padding: "0 4px", gap: "4px", radius: "4px", lineHeight: "1.4" });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */
 export const ACHIEVEMENT_STORE = Object.freeze({ key: SAVE_KEYS.achievements, version: 2 });

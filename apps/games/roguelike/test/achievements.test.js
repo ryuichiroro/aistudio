@@ -25,8 +25,8 @@ function memory(raw) {
   return { data, getItem: (/** @type {string} */ key) => data.get(key) ?? null, setItem: (/** @type {string} */ key, /** @type {string} */ value) => data.set(key, value) };
 }
 
-/** 大ボスを実際に倒してクリアした state @param {import("../src/core/reduce.js").GameState} [state] */
-function victory(state = fromAscii(["#####", "#@B.#", "#####"])) {
+/** 大ボスを実際に倒してクリアした state（既定は仲間 1 体と一緒。ひとりのクリアは solo-clear.test.js） @param {import("../src/core/reduce.js").GameState} [state] */
+function victory(state = fromAscii(["#####", "#@BM#", "#####"])) {
   const boss = state.monsters[0];
   Object.assign(boss, { species: "ooguro2", gate: 99 }); // 変身も HP の関門も済んだあと
   damageEnemy(state, createRng(1), boss, 9999, state.player);
