@@ -20,7 +20,7 @@
 5. import map は手書き禁止。`npm run sync` で package.json の依存から生成する
 6. packages を変えたら全体の `npm test` と `npm run check`
 7. 1 ファイル 300 行以内。公開関数には JSDoc（シグネチャだけで使い方が分かるように）
-8. フェーズの確認画像は `docs/design-review/phase-screenshots/<フェーズ名>/` に置く。`C:\` の直下に新しいフォルダを作らない。難易度の計測は新しく clone せず、`C:\aistudio-work\balance` を最新にして使い回す。
+8. フェーズの確認画像は `docs/design-review/phase-screenshots/<フェーズ名>/` に置く。`C:\` の直下に新しいフォルダを作らない。難易度の計測は新しく clone せず、`.balance/repo`（計測用の clone。Git の対象外）を最新にして使い回す。
 
 ## コマンド
 - `npm run dev` … ローカル配信
