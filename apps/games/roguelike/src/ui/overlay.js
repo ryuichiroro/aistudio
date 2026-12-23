@@ -20,7 +20,7 @@ import { createButton } from "./button.js";
 import { allyNotes, playerSheet } from "./sheet-text.js";
 import { createGearCompare } from "./gear-compare.js";
 import { createGearList } from "./gear-list.js";
-import { createAllotPanel } from "./allot-panel.js";
+import { createAllotPanel, createAllotRow } from "./allot-panel.js";
 import { pointsLeft } from "../core/allot.js";
 import { currentUiScale, fitHeight, sheetStacked } from "./ui-scale.js";
 import { createTitleBadge } from "./title-badge.js";
@@ -215,14 +215,15 @@ export function createOverlay(onUi, tooltip) {
         const stats = numLines(sheet.lines);
         if (stacked) Object.assign(stats.style, { flex: "1", minWidth: "0" });
         summary.append(portrait, stats);
-        const allot = createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
+        const points = pointsLeft(state.player);
+        // スマホでは 1 行にたたみ、押したら開く（仮の割り振り plan があれば開いている）
+        const allot = stacked && points > 0 && !view.sheet?.plan ? createAllotRow(points, onUi) : createAllotPanel(state, view.sheet?.plan ?? {}, onUi, "var(--text-xs)");
         const gear = gearList(state.player.equipment, "player", !stacked);
         const passives = section(PLAY_TEXT.passiveTitle, createPassiveTable(sheet.passives, tooltip, stacked));
         const effects = effectSection(sheet.effects);
         const record = section(TEXT.sheetRecordTitle, numLines([sheet.record]));
-        const points = pointsLeft(state.player) > 0;
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す
-          ? columns([summary, ...effects, ...(points ? [allot] : []), gear, passives, ...(points ? [] : [allot]), record])
+          ? columns([summary, ...effects, ...(points > 0 ? [allot] : []), gear, passives, ...(points > 0 ? [] : [allot]), record])
           : columns([summary, allot], [gear, passives, ...effects, record]);
         if (!stacked) Object.assign(body.style, { display: "grid", gridTemplateColumns: `${SHEET_FIT.heroLeft}px minmax(0, 1fr)` }); // 右を広く取る
         const name = document.createElement("span");

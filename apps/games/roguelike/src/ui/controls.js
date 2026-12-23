@@ -31,10 +31,10 @@ export function createToolbar(onInput) {
     Object.assign(icon.style, { width: "12px", height: "12px", flex: "none", marginBottom: "2px" });
     const label = document.createElement("span");
     label.textContent = b.label;
-    Object.assign(label.style, { fontSize: "0.68em", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" });
+    Object.assign(label.style, { fontSize: "max(0.68em, var(--small-text, 0px))", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" });
     button.append(icon, label);
     Object.assign(button.style, {
-      display: "flex", flex: "1 1 0", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
+      display: "flex", flex: "1 1 var(--tool-basis, 0px)", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0", minWidth: "0",
       height: `${TOUCH.toolbarHeight}px`, lineHeight: "1", userSelect: "none",
     });
     if (b.footOnly) footButtons.push(button);
@@ -65,7 +65,7 @@ export function createTouchPad(onInput) {
   element.addEventListener("click", (e) => e.stopPropagation());
   const pad = createPad(TOUCH_PAD, {});
   pad.buttons.forEach((b) => Object.assign(b.style, {
-    width: `${TOUCH.buttonSize}px`, height: `${TOUCH.buttonSize}px`, fontFamily: "inherit", fontSize: "1.3em", padding: "0",
+    width: `var(--pad-button, ${TOUCH.buttonSize}px)`, height: `var(--pad-button, ${TOUCH.buttonSize}px)`, fontFamily: "inherit", fontSize: "1.3em", padding: "0",
     color: THEME.text, background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.buttonRadius}px`, userSelect: "none",
   }));
   const cells = TOUCH_PAD.flat();

@@ -14,8 +14,8 @@ export const OBJECTIVE_TEXT = Object.freeze({
   boss: "大ボスを倒す",
 });
 export const OBJECTIVE_LABEL = "目的";
-/** 目的の欄の高さと、右上の小さな地図に重ならない幅。effectsTop はその下に置く効果の札の位置（px） */
-export const OBJECTIVE_VIEW = Object.freeze({ height: 24, top: 4, maxWidth: "66%", effectsTop: 32 });
+/** 目的の欄の高さと、右上の小さな地図に重ならない幅。effectsTop はその下に置く効果の札の位置（px）。phoneWidth・phoneEffects はスマホの、目的の欄と効果の札の幅（小さい地図は目的の欄の下に置く。GD 246 章） */
+export const OBJECTIVE_VIEW = Object.freeze({ height: 24, top: 4, maxWidth: "66%", effectsTop: 32, phoneWidth: "calc(100% - 8px)", phoneEffects: "56%" });
 
 /** 押しても動けない・途中で止まった理由 @type {Readonly<Record<import("../core/walk.js").WalkBlock | "enemy" | "damage" | "stopped", string>>} */
 export const WALK_REASON = Object.freeze({

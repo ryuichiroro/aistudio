@@ -1,4 +1,4 @@
-// 敵と持ち物のメニューを出す位置（GD 238・240 章）と、足元・加護・階段の窓を出す位置（GD 243 章）: 主人公と相手を隠さず、範囲の中に収める。計算は DOM を使わない。
+// 敵と持ち物のメニューを出す位置（GD 238・240 章）と、足元・加護・階段の窓と、スマホの申し出・空腹・ぬしの窓を出す位置（GD 243・246 章）: 主人公と相手を隠さず、範囲の中に収める。計算は DOM を使わない。
 import { distance, sizeOf } from "../core/body.js";
 import { pointIn } from "./ui-scale.js";
 
@@ -122,20 +122,25 @@ export function windowSpace(root, board, state) {
 
 /**
  * 窓を置く。開いている間は動かさず、中身（key）か範囲が変わったときだけ、必要なら置き直す。
- * @param {HTMLElement} element @param {() => WindowSpace | null} space null なら置かない
+ * @param {HTMLElement} element @param {() => WindowSpace | null} space null なら置かず、CSS の位置に戻す（PC の申し出など）
  * @returns {(key: string | null) => void} key は出している中身。null は閉じた
  */
 export function createSpot(element, space) {
   let shown = "";
   /** @type {{ left: number, top: number } | null} */
   let at = null;
-  element.style.transform = "none";
   return (key) => {
     const s = key === null ? null : space();
-    if (!s) { shown = ""; at = null; return; }
+    if (!s) {
+      if (at) Object.assign(element.style, { left: "", top: "", transform: "" });
+      shown = "";
+      at = null;
+      return;
+    }
     const next = JSON.stringify([key, s.areas]);
     if (next === shown) return;
     shown = next;
+    element.style.transform = "none";
     // 1 を足すのは、測った大きさが整数に丸められているため
     at = placeWindow({ width: element.offsetWidth + 1, height: element.offsetHeight + 1 }, s, at);
     Object.assign(element.style, { left: `${at.left}px`, top: `${at.top}px` });

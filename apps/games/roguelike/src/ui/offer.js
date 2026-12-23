@@ -10,6 +10,7 @@ import { rankOf } from "../core/stats.js";
 import { offerChoices } from "../input/offer-pick.js";
 import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
+import { createSpot } from "./menu-place.js";
 import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -21,10 +22,11 @@ const LABELS = Object.freeze({ accept: TEXT.offerAccept, replace: TEXT.offerRepl
 /**
  * 仲間に加わりたがっているときの確認。倒した大ボスの申し出にも使う。
  * @param {{ onAnswer: (choice: OfferChoice) => void }} handlers
- * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void, flash: (still: boolean) => void }}
+ * @param {() => import("./menu-place.js").WindowSpace | null} [space] スマホで、置いてよい範囲と隠さない所（GD 246 章）。null なら真ん中の上寄り
+ * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void, place: () => void, flash: (still: boolean) => void }}
  *   hidden なら出さない（比較画面を開いているときなど）。flash は枠を短く光らせる。still なら動かさず、枠の色だけ変える
  */
-export function createOfferDialog({ onAnswer }) {
+export function createOfferDialog({ onAnswer }, space = () => null) {
   const win = createWindow("offer", { size: "medium", fit: true, zIndex: Z.window });
   const { element } = win;
   element.className += " win-high";
@@ -36,6 +38,9 @@ export function createOfferDialog({ onAnswer }) {
     return [choice, createButton(LABELS[choice], () => onAnswer(choice), { kind, sound: "none" })]; // 音は選べたときだけ鳴らす（出た直後は選べない）
   })));
   win.body.append(info, note);
+  const spot = createSpot(element, space);
+  /** 出している文（null は閉じている） @type {string | null} */
+  let text = null;
   let shown = "";
   /** @type {Animation | undefined} */
   let glow;
@@ -47,7 +52,7 @@ export function createOfferDialog({ onAnswer }) {
       const boss = hidden ? null : state.bossOffer;
       const offer = boss ?? (state.status === "playing" && !hidden ? state.offer : null);
       win.show(Boolean(offer));
-      if (!offer) return;
+      if (!offer) { text = null; spot(null); return; }
       const m = { ...offer, id: 0, hp: 0, goal: null, sleep: 0, scale: 1, home: null, ail: { sleep: 0, poison: 0, bind: 0 }, buff: null };
       win.heading((boss ? BOSS_RECRUIT_TEXT.offer : TEXT.offerTitle)(monsterName(m)));
       const choices = offerChoices(state);
@@ -60,7 +65,10 @@ export function createOfferDialog({ onAnswer }) {
       note.textContent = [...(boss ? [BOSS_RECRUIT_TEXT.note] : []), ...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(choices.includes("replace") ? [TEXT.offerFullNote] : [])].join("　");
       const skills = m.skills.map((s) => skillById(s.id).name);
       info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
+      text = [win.element.textContent, shown].join();
+      spot(text);
     },
+    place: () => spot(text),
     flash(still) {
       clearTimeout(timer);
       glow?.cancel();

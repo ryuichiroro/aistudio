@@ -61,6 +61,20 @@ export function createAllotPanel(state, plan, onUi, noteSize = "0.86em", titled 
   return el;
 }
 
+/**
+ * スマホのステータスで、振る前に出す 1 行（GD 246 章）: 残りの数と、振る欄を開くボタン。
+ * @param {number} left @param {(cmd: import("./overlay.js").UiCommand) => void} onUi @returns {HTMLElement}
+ */
+export function createAllotRow(left, onUi) {
+  const el = document.createElement("div");
+  el.dataset.allot = "row";
+  const title = text(T.title(left), THEME.accent);
+  title.style.fontWeight = "bold";
+  Object.assign(el.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" });
+  el.append(title, createButton(T.spend, () => onUi({ type: "allotPlan", plan: {} }), { current: true, sound: "confirm" }));
+  return el;
+}
+
 /** @param {string} content @param {string} color @returns {HTMLElement} */
 function text(content, color) {
   const el = document.createElement("div");
