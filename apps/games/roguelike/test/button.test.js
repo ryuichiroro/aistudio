@@ -91,7 +91,7 @@ test("線の色を変えても、なくしても、ほかの見た目は触ら�
 /** 共通の部品を使わない所と理由 @type {Record<string, string>} */
 const OWN_BUTTONS = {
   "button.js": "共通の部品そのもの",
-  "title-screen.js": "ロゴの下の名前と称号と、画面の下のクレジット。見た目は title.css で決める（大きいボタンは共通の部品）",
+  "title-screen.js": "画面の下のクレジット。見た目は title.css で決める（大きいボタンは共通の部品）",
   "changelog.js": "調整ログの「もっと見る」。文の中のリンクの見た目",
   "hero-preview.js": "開発用ページ（sprites.html?hero）だけで使う",
   "music-page.js": "開発用ページ（sprites.html?music）だけで使う",

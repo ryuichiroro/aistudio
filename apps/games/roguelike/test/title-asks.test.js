@@ -64,11 +64,9 @@ test("4 つの画面は「仲間と記録」から開き、閉じると戻って
 
 test("ほかの入口から開いた画面は、閉じると元の場所に戻る", () => {
   const g = setup();
-  for (const kind of /** @type {const} */ (["titles", "credits"])) {
-    g.flow.open(kind);
-    g.route({ type: "close" });
-    assert.equal(g.pane(), null, kind);
-  }
+  g.flow.open("credits");
+  g.route({ type: "close" });
+  assert.equal(g.pane(), null);
   g.route({ type: "dex" });
   assert.equal(g.pane(), "dex");
   g.route({ type: "close" });

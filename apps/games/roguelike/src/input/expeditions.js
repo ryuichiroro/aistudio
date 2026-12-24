@@ -16,8 +16,8 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 /** @typedef {import("../core/expeditions.js").ClearEntry} ClearEntry */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {(prepare?: (state: GameState) => GameState | null) => boolean} Begin */
-/** @typedef {"history" | "stock" | "achievements" | "titles" | "credits" | "register"} OpenPanel */
-/** titles の back は、閉じたら実績画面に戻るか @typedef {{ kind: Exclude<OpenPanel, "titles"> | "departure" | "dungeon" | "hero" } | { kind: "titles", back?: boolean } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
+/** @typedef {"history" | "stock" | "achievements" | "credits" | "register"} OpenPanel */
+/** titles は実績画面から開く称号の一覧 @typedef {{ kind: OpenPanel | "titles" | "departure" | "dungeon" | "hero" } | { kind: "details" | "farewell" | "class", id: number } | { kind: "replace", ally: number, target?: number }} Panel */
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
 export function createExpeditionStore(storage) {
@@ -140,13 +140,13 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
     openTitles() {
       if (panel?.kind !== "achievements") return;
       select("confirm");
-      show({ kind: "titles", back: true });
+      show({ kind: "titles" });
     },
     /** 1 つ前へ戻る。順番を並べる間は、並べるのをやめるだけ */
     close() {
       if (order.cancel()) return;
       select("cancel");
-      if (panel?.kind === "titles" && panel.back) { show({ kind: "achievements" }); return; }
+      if (panel?.kind === "titles") { show({ kind: "achievements" }); return; }
       if (panel?.kind === "details") show({ kind: "stock" });
       else if (panel?.kind === "farewell") show({ kind: "details", id: panel.id });
       else if (panel?.kind === "class") show({ kind: "departure" });

@@ -24,7 +24,7 @@ const SUMMARY_WIDTH = "min(94%, 560px)";
 
 /**
  * タイトルと冒険終了の重ねる画面を作る。終了画面は保存地点へのやり直しを選ぶ間を除き、背景を押しても先に進む。
- * @param {import("./title-screen.js").TitleHandlers & import("./title-asks.js").AskHandlers & { onConfirm: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
+ * @param {import("./title-screen.js").TitleHandlers & import("./title-asks.js").AskHandlers & { titles: () => import("./achievements.js").Titles, onWear: (id: string | null) => void, onConfirm: () => void, onRetry: () => void, onGiveUp: () => void }} handlers
  */
 export function createScreens(handlers) {
   const element = document.createElement("div");
