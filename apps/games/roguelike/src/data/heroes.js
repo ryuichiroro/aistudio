@@ -1,4 +1,4 @@
-// 主人公ごとの戦い方（GD 249 章）: 特性・専用技・弱点・合う最初の技・演出を、主人公ごとに 1 つにまとめる。数値は仮で、HERO4D で決め直す。
+// 主人公ごとの戦い方（GD 249 章）: 特性・専用技・弱点・合う最初の技・演出を、主人公ごとに 1 つにまとめる。数値は、自動プレイで 3 人の強さがそろうように決めた（docs/BALANCE.md の HERO4D）。
 // core と ui は主人公の id を見比べず、ここにある項目（assist・swap・pack・farSkill・attack・stepIn・slash・wind・mate）があるかだけを見る。1 人足すときは HERO_KITS に 1 件書く。
 import { COLOR } from "@kit/styles";
 import { GALE_ARTS, PACK_ARTS, SWORD_ARTS } from "./hero-arts.js";
@@ -23,11 +23,11 @@ import { GALE_ARTS, PACK_ARTS, SWORD_ARTS } from "./hero-arts.js";
  * @property {readonly string[]} first 合う最初の技。3 択に必ず 1 つ入る
  */
 
-const ASSIST = Object.freeze({ rate: 0.1, max: 3 });
-const FAR_SKILL = Object.freeze({ from: 2, rate: 0.85 });
+const ASSIST = Object.freeze({ rate: 0.07, max: 3 });
+const FAR_SKILL = Object.freeze({ from: 2, rate: 0.8 });
 const STEP_SLASH = Object.freeze(/** @type {import("./skills.js").Skill} */ ({
-  id: "stepslash", name: "踏み込み斬り", kind: "strike", power: 1.3, cooldown: 5, stepIn: 2, heroOnly: true,
-  desc: "まっすぐ 2 マス以内の敵へ、手前のマスまで詰めて斬る（攻撃 ×1.3）。隣の敵ならその場で斬る。間に壁や駒があると使えず、足止め中は隣の敵にだけ使える",
+  id: "stepslash", name: "踏み込み斬り", kind: "strike", power: 1.1, cooldown: 8, stepIn: 2, heroOnly: true,
+  desc: "まっすぐ 2 マス以内の敵へ、手前のマスまで詰めて斬る（攻撃 ×1.1）。隣の敵ならその場で斬る。間に壁や駒があると使えず、足止め中は隣の敵にだけ使える",
 }));
 const SWAP = Object.freeze({ heal: 0.1, power: 0.25, every: 4 });
 const OWN_ATTACK = Object.freeze({ rate: 0.9 });
@@ -35,8 +35,8 @@ const TAILWIND = Object.freeze(/** @type {import("./skills.js").Skill} */ ({
   id: "tailwind", name: "追い風", kind: "swap", range: 3, alone: 2, cooldown: 6, heroOnly: true,
   desc: "3 マス以内の仲間 1 体と場所を入れ替える。間の壁や駒は問わず、足止め中でも使える。仲間が 1 体もいないときは、選んだ向きへ 2 マスまで移動する",
 }));
-const PACK = Object.freeze({ range: 2, rate: 0.06, max: 3 });
-const TAMER_ATTACK = Object.freeze({ rate: 0.6 });
+const PACK = Object.freeze({ range: 2, rate: 0.12, max: 3 });
+const TAMER_ATTACK = Object.freeze({ rate: 0.8 });
 const INCITE = Object.freeze(/** @type {import("./skills.js").Skill} */ ({
   id: "incite", name: "けしかける", kind: "incite", range: 5, turns: 3, incite: 0.2, cooldown: 7, heroOnly: true,
   desc: "5 マス以内の見えている敵 1 体を指す。3 ターンの間、仲間がその敵を優先して狙い、与えるダメージが 20% 増える。作戦が「ついてきて」の仲間は狙わない",
@@ -93,7 +93,7 @@ export const HERO_KITS = Object.freeze({
     skill: INCITE, arts: PACK_ARTS,
     brief: `指した敵を ${INCITE.turns} ターン、仲間が優先して狙う`,
     element: "sound",
-    mate: Object.freeze({ species: "mokori", iv: 4 }),
+    mate: Object.freeze({ species: "mokori", iv: 8 }),
     note: "弱い仲間のモコリを連れて始まる。実績「孤高のパレード」は対象外",
     first: Object.freeze(["shove", "legsweep"]),
   }),

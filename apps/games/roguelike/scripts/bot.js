@@ -103,6 +103,9 @@ export function decide(s, style = STYLES.basic) {
   return keepOff(s, stepTo(s, goal));
 }
 
+/** 自分の隣にも敵がいるとき、仲間の代わりに前へ出る HP の割合 */
+const SWAP_HP = 0.7;
+
 /** 自動プレイが持つスキルの数（これだけ持つまではスキル、あとはパッシブを選ぶ） */
 const BOT_SKILLS = 4;
 
@@ -156,7 +159,7 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
-  const order = hurt ? null : inciteSkill(s);
+  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null);
   if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
     const kind = skillById(p.skills[slot].id).kind;
@@ -183,16 +186,18 @@ function inciteSkill(s) {
 }
 
 /**
- * 隣に敵がいないとき、敵の隣で HP が少ない仲間と入れ替わる（専用技。GD 249.3）。届く仲間がいなければ null。
+ * 敵の隣で HP が少ない仲間と入れ替わる（専用技。GD 249.3）。自分の HP が healthy の割合より少ないときと、届く仲間がいないときは null。自分の隣にも敵がいるなら、仲間のほうが囲まれているときだけ（同じ数なら入れ替わる）。
  * @param {GameState} s
  * @param {Style} style
+ * @param {number} [healthy]
  * @returns {Action | null}
  */
-function rescueSwap(s, style) {
+function rescueSwap(s, style, healthy = style.healAt) {
   const slot = s.player.skills.findIndex((k) => skillById(k.id).kind === "swap");
-  if (slot < 0 || s.player.hp < playerPower(s).hp * style.healAt) return null;
+  if (slot < 0 || s.player.hp < playerPower(s).hp * healthy) return null;
+  const near = (/** @type {import("../src/core/body.js").Body} */ q) => s.monsters.filter((m) => canReach(s.map, m, q)).length;
   const inOmen = (/** @type {{ x: number, y: number }} */ q) => s.monsters.some((m) => m.omen?.cells.some((c) => c.x === q.x && c.y === q.y));
-  const weak = s.allies.filter((a) => a.hp < allyPower(a).hp * style.healAt && !inOmen(a) && s.monsters.some((m) => canReach(s.map, m, a)))
+  const weak = s.allies.filter((a) => a.hp < allyPower(a).hp * style.healAt && !inOmen(a) && near(a) > 0 && near(a) >= near(s.player))
     .sort((a, b) => a.hp / allyPower(a).hp - b.hp / allyPower(b).hp);
   const ally = weak.find((a) => (heroSkillTargets(s, slot, undefined, a.id) ?? []).length > 0);
   return ally ? { type: "skill", slot, target: ally.id } : null;

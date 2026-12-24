@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRng } from "@kit/rng";
 import { allyAttack } from "../src/core/actions.js";
-import { allyPower } from "../src/core/effective.js";
+import { allyPower, playerPower } from "../src/core/effective.js";
 import { firstSkillChoice } from "../src/core/first-skill.js";
 import { partyDamage } from "../src/core/gear-effects.js";
 import { forgetSlots, heroKitRate } from "../src/core/hero-kit.js";
@@ -263,6 +263,10 @@ test("自動プレイは、敵の隣で HP が少ない仲間と追い風で入�
   assert.deepEqual(decide(s), gale);
   s.allies[0].hp = allyPower(s.allies[0]).hp;
   assert.notEqual(decide(s).type, "skill");
+  const both = traveler(["#########", "#.k.....#", "#.@.Mk..#", "#....k..#", "#########"]); // 自分の隣にも敵がいるときは、仲間のほうが囲まれていて、自分の HP に余裕があるときだけ
+  assert.deepEqual(decide(both), gale);
+  both.player.hp = Math.floor(playerPower(both).hp * 0.6);
+  assert.notDeepEqual(decide(both), gale);
 });
 
 test("仲間どうしの入れ替わりでは働かない（主人公の入れ替わりの処理だけが付ける）", () => {

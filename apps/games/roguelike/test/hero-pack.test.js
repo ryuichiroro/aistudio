@@ -43,12 +43,12 @@ const point = (/** @type {number} */ target) => /** @type {const} */ ({ type: "s
 /** 仲間（id 100）が打った相手 @param {GameState} s */
 const struck = (s) => s.events.flatMap((e) => (e.kind === "attack" && e.attacker === 100 ? [e.target] : []));
 
-test("群れの長: 2 マス以内の仲間 1 体ごとに、離れた仲間も含めて全員のダメージが +6%。主人公には効かない", () => {
+test("群れの長: 2 マス以内の仲間 1 体ごとに、離れた仲間も含めて全員のダメージが +12%。主人公には効かない", () => {
   const rates = ["#@....Mk#", "#@.M...k#", "#@MU...k#", "#@MUK..k#"].map((row) => { const s = tamer(["#########", row, "#########"]); return rate(s, s.allies[s.allies.length - 1]); });
-  assert.deepEqual(rates, [1, 1.06, 1.12, 1.12]);
+  assert.deepEqual(rates, [1, 1.12, 1.24, 1.24]);
   const three = tamer(["#######", "#MU..k#", "#@K...#", "#######"]);
-  assert.equal(rate(three, three.allies[0]), 1.18);
-  assert.equal(rate(three, three.player), 0.6, "弱点だけ");
+  assert.equal(rate(three, three.allies[0]), 1.36);
+  assert.equal(rate(three, three.player), 0.8, "弱点だけ");
   assert.equal(rate({ ...three, allies: [] }, three.player), 1, "仲間がいない間は、弱点が働かない");
   for (const hero of /** @type {const} */ (["A", "B", undefined])) assert.equal(rate({ ...three, hero }, three.allies[0]), 1, String(hero));
 });

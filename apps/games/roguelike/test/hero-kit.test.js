@@ -33,20 +33,20 @@ const swordsman = (/** @type {string[]} */ rows, /** @type {Parameters<typeof fr
 const inRoom = (rows) => swordsman(rows, { rooms: [{ x: 1, y: 1, w: rows[0].length - 2, h: rows.length - 2 }] });
 const rate = (/** @type {ReturnType<typeof fromAscii>} */ s, /** @type {string} */ skill = "") => Number(heroKitRate(s, s.player, s.monsters[0], skill ? skillById(skill) : undefined).toFixed(4));
 
-test("斬り込み: 届く仲間 1 体ごとに +10%、3 体まで。主人公の攻撃だけに効く", () => {
+test("斬り込み: 届く仲間 1 体ごとに +7%、3 体まで。主人公の攻撃だけに効く", () => {
   const room = { rooms: [{ x: 1, y: 1, w: 5, h: 3 }] };
   const rows = [["#######", "#.....#", "#.@k..#", "#.....#", "#######"], ["#######", "#..M..#", "#.@k..#", "#.....#", "#######"], ["#######", "#..MU.#", "#.@k..#", "#.....#", "#######"], ["#######", "#..MU.#", "#.@kK.#", "#.....#", "#######"], ["#######", "#..MU.#", "#.@kK.#", "#..M..#", "#######"]];
-  assert.deepEqual(rows.map((r) => rate(swordsman(r, room))), [1, 1.1, 1.2, 1.3, 1.3]);
+  assert.deepEqual(rows.map((r) => rate(swordsman(r, room))), [1, 1.07, 1.14, 1.21, 1.21]);
   const s = swordsman(rows[1], room);
   assert.equal(heroKitRate(s, s.allies[0], s.monsters[0]), 1);
   assert.equal(rate({ ...s, hero: undefined }), 1);
 });
 
 test("斬り込みは、一直線の援護と部屋の外の曲がった列を数え、壁の角越しは数えない", () => {
-  assert.equal(rate(swordsman(["######", "#M@k.#", "######"])), 1.1);
+  assert.equal(rate(swordsman(["######", "#M@k.#", "######"])), 1.07);
   assert.equal(rate(swordsman(["######", "#M.k.#", "#..@.#", "######"], { rooms: [{ x: 1, y: 1, w: 4, h: 2 }] })), 1, "間に味方がいない");
   const bent = ["####", "##U#", "##@k", "####"]; // U から k への斜めは、壁の角でふさがれている
-  assert.equal(rate(swordsman(bent)), 1.1);
+  assert.equal(rate(swordsman(bent)), 1.07);
   assert.equal(rate(swordsman(bent, { rooms: [{ x: 2, y: 1, w: 2, h: 2 }] })), 1);
 });
 
@@ -64,9 +64,9 @@ test("斬り込みは、狙った敵で数える。眠っている敵にも数�
   assert.equal(backersOf(s, foe), 0);
 });
 
-test("弱点: 仲間がいる間の、2 マス以上離れた敵への技だけ −15%", () => {
+test("弱点: 仲間がいる間の、2 マス以上離れた敵への技だけ −20%", () => {
   const far = swordsman(["#######", "#M@.k.#", "#######"]);
-  assert.equal(rate(far, "windblade"), 0.85);
+  assert.equal(rate(far, "windblade"), 0.8);
   assert.equal(rate(far), 1, "技でなければ減らない");
   assert.equal(rate(far, STEP), 1, "踏み込み斬りは除く");
   assert.equal(rate({ ...far, allies: [] }, "windblade"), 1);

@@ -1,4 +1,4 @@
-// 主人公の大技（GD 249.5）: 専用技のあとに、同じボタンをもう一度押すと 1 回だけ出る技。主人公ごとに 2 つあり、1 つだけ覚える。数値は仮で、HERO4D で決め直す。
+// 主人公の大技（GD 249.5）: 専用技のあとに、同じボタンをもう一度押すと 1 回だけ出る技。主人公ごとに 2 つあり、1 つだけ覚える。2 つの強さの細かい比較は、これから（docs/BALANCE.md の HERO4D）。
 // 枠（player.skills）には入らず、覚えた id は player.art、使ったあとの待ちの残りは player.artCd に持つ。どう効くかは art.kind で決まり（core/hero-arts.js）、主人公の id は見ない。
 
 /** 大技の効き方: strike 向きの隣の 1 体、around 隣り合う敵すべて、gale 追い風の仲間の隣の敵を 2 人で、breath 続く回復、beat 最大 HP を増やす、hunt けしかけた敵へ仲間全員で @typedef {"strike" | "around" | "gale" | "breath" | "beat" | "hunt"} ArtKind */
