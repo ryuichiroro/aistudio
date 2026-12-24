@@ -114,6 +114,12 @@ export function createClicks(ctx) {
     stop,
     /** @returns {boolean} 自動移動中か */
     walking: () => walk !== null,
+    /** 盤面を見渡してよいか（GD 251 章）。よければ自動移動を止める。窓やメニューが開いている・向きの選択中・範囲の確認中は false @returns {boolean} */
+    look() {
+      if (!ctx.canAct() || ctx.aiming() || ctx.confirming?.() || ctx.screen.menu.isOpen() || ctx.screen.popup.isOpen()) return false;
+      stop();
+      return true;
+    },
     /**
      * 盤面のマスをクリックした（left・top は root 内の位置）。歩いている途中なら止めるだけ。
      * 指で歩けない所を押したら、すぐ近くの歩けるマスを押したことにする（touch-cell.js）。

@@ -96,7 +96,7 @@ const screen = createRenderer(root, {
     screen.menu.close();
     dispatch({ type: "attack", id });
   },
-  onApproach: (id) => clicks.approach(id),
+  onApproach: (id) => clicks.approach(id), canLook: () => clicks.look(),
   onSkill(slot, dir, target) {
     screen.menu.close();
     if (dir === undefined && target === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ

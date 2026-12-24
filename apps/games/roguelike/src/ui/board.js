@@ -7,7 +7,7 @@ import { trackMotion } from "./actor-motion.js";
 import { pointToCell } from "@kit/input";
 import { SPRITE_SIZE, ITEM_SPRITES, SEAL_SPRITE, GRAVE_SPRITE, CHEST_SPRITE, SHRINE_SPRITE, WAYPOINT_SPRITE } from "../data/sprites/index.js";
 import { UNKNOWN_COLOR } from "../data/view.js";
-import { boardRange, scrollOffset } from "./camera.js";
+import { boardRange, lookOffset, scrollOffset } from "./camera.js";
 import { boardCell } from "./layout.js";
 import { currentUiScale, pixelRatio } from "./ui-scale.js";
 import { ambientParticles, themeTileLayers } from "./scenery.js";
@@ -46,9 +46,9 @@ import { drawEntrances, drawGround } from "./ground.js";
  * 盤面を作る。element（枠）を置いた大きさいっぱいに canvas を広げ、プレイヤー中心にスクロールして描く。
  * 拡大率はデバイスピクセルで整数倍なのでぼけない。枠の大きさが変わったら onResize を呼ぶ。
  * @param {() => void} onResize 枠の大きさが変わったとき（描き直しを頼む）
- * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, touchAt: (clientX: number, clientY: number) => import("@kit/grid").Point | null, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (reach: import("../core/skill-choice.js").SkillReach | null) => void }}
+ * @returns {{ element: HTMLElement, draw: (state: GameState, timeMs: number, fx: FxFrame | null, facing: import("@kit/grid").Dir, reduced?: boolean, foeHp?: boolean, heroLook?: import("../data/hero-look.js").HeroLook, quality?: import("./ss-aura.js").Quality) => void, cellAt: (clientX: number, clientY: number) => import("@kit/grid").Point, touchAt: (clientX: number, clientY: number) => import("@kit/grid").Point | null, cellRect: (cell: import("@kit/grid").Point) => { left: number, top: number, width: number, height: number }, setPreview: (reach: import("../core/skill-choice.js").SkillReach | null) => void, setLook: (drag: import("./camera.js").Offset | null) => void }}
  * draw の fx はその時刻の演出（なければ null）、facing は主人公の向き、reduced は「動きを減らす」（景色の舞う粒を弱める。アイテムのきらめきは止め、キラキラは瞬かせない）、foeHp は敵の HP バーを出すか（GD 92 章）、quality は「戦闘演出」の設定（SS のオーラに効く。GD 191 章）。
- * cellAt は最後に描いた範囲で引き、touchAt は指で押した位置（マス単位の小数。最後に押したのがマウスなら null）、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1。次に描くときから）
+ * cellAt は最後に描いた範囲で引き、touchAt は指で押した位置（マス単位の小数。最後に押したのがマウスなら null）、cellRect はマスの画面上の位置（ツールチップの基準）。setPreview はスキルの範囲（GD 27.1）、setLook は見渡すためにつかんで動かした量（画面の px。null で主人公が中心に戻る。GD 251 章）。どちらも次に描くときから
  * マスは盤面に入る範囲だけを調べ、景色（state.theme）の絵で描く（GD 22.2）
  */
 export function createBoard(onResize) {
@@ -71,15 +71,20 @@ export function createBoard(onResize) {
   let previousState = null;
   /** 使う前に盤面に出す、スキルの届く範囲 @type {import("../core/skill-choice.js").SkillReach | null} */
   let preview = null;
+  /** @type {import("./camera.js").Offset | null} */
+  let look = null;
 
   return {
     element,
     draw(state, timeMs, fx, facing, reduced = false, foeHp = true, heroLook = HERO_LOOK.default, quality = "normal") {
       const { width, height } = state.map;
       const ratio = pixelRatio();
-      const { width: w, height: h, cell } = boardCell({ width: element.clientWidth, height: element.clientHeight }, ratio, currentUiScale());
+      const { width: w, height: h, cell } = boardCell({ width: element.clientWidth, height: element.clientHeight }, ratio, currentUiScale(), element.dataset.phone === "true");
       const scale = cell / SPRITE_SIZE;
-      view = { ox: scrollOffset(state.player.x, cell, w), oy: scrollOffset(state.player.y, cell, h), cell, ratio };
+      const base = { x: scrollOffset(state.player.x, cell, w), y: scrollOffset(state.player.y, cell, h) };
+      const dots = ratio / currentUiScale(); // 画面の px あたり
+      const at = look ? lookOffset(state, base, { x: look.x * dots, y: look.y * dots }, cell, { width: w, height: h }) : base;
+      view = { ox: at.x, oy: at.y, cell, ratio };
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -96,7 +101,7 @@ export function createBoard(onResize) {
       const visible = new Set(partyView(state));
       const sealed = stairsSealed(state);
       const boss = state.bossRoom ? state.monsters.find((m) => speciesById(m.species).boss)?.species : undefined;
-      const range = boardRange(state.player, width, height, Math.ceil(w / cell) + 2, Math.ceil(h / cell) + 2);
+      const range = boardRange({ x: Math.floor((at.x + w / 2) / cell), y: Math.floor((at.y + h / 2) / cell) }, width, height, Math.ceil(w / cell) + 2, Math.ceil(h / cell) + 2);
       /** 見えていないが覚えているマス（ボス部屋は今までどおり暗い絵なので除く） @type {import("@kit/grid").Point[]} */
       const shaded = [];
       for (let y = range.y0; y <= range.y1; y++) for (let x = range.x0; x <= range.x1; x++) {
@@ -259,6 +264,7 @@ export function createBoard(onResize) {
       drawFlash(ctx, fx.flash, w, h);
     },
     setPreview(reach) { preview = reach; },
+    setLook(drag) { look = drag; },
     cellRect(c) {
       const r = canvas.getBoundingClientRect();
       const ratio = view.ratio / currentUiScale(); // 画面の px あたり

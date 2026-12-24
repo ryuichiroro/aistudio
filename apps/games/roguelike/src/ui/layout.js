@@ -52,13 +52,15 @@ export function layoutPlan(width, height) {
 
 /**
  * 盤面の 1 マスの大きさ。
- * @param {Size} board 盤面の枠（CSS px） @param {number} ratio CSS px あたりのデバイスピクセル @param {number} [scale] 冒険中の画面の表示倍率（ratio に含めておく）
+ * @param {Size} board 盤面の枠（CSS px） @param {number} ratio CSS px あたりのデバイスピクセル @param {number} [scale] 冒険中の画面の表示倍率（ratio に含めておく） @param {boolean} [phone] スマホの配置（LayoutPlan の tabs）か。1 マスを大きくする（GD 251 章）
  * @returns {{ width: number, height: number, cell: number }} どれもデバイスピクセル
  */
-export function boardCell(board, ratio, scale = 1) {
+export function boardCell(board, ratio, scale = 1, phone = false) {
   const width = Math.max(1, Math.floor(board.width * ratio));
   const height = Math.max(1, Math.floor(board.height * ratio));
-  return { width, height, cell: SPRITE_SIZE * fitScale(width, height, SPRITE_SIZE, scale > 1 ? BOARD_VIEW.scaledMinCells : BOARD_VIEW.minCells, (BOARD_VIEW.maxCellPx * ratio) / SPRITE_SIZE) };
+  const max = (BOARD_VIEW.maxCellPx * ratio) / SPRITE_SIZE;
+  const fit = fitScale(width, height, SPRITE_SIZE, scale > 1 ? BOARD_VIEW.scaledMinCells : BOARD_VIEW.minCells, max);
+  return { width, height, cell: SPRITE_SIZE * (phone ? Math.max(fit, Math.min(Math.floor(max), Math.round(fit * PHONE.cellZoom))) : fit) };
 }
 
 /**
@@ -67,7 +69,8 @@ export function boardCell(board, ratio, scale = 1) {
  */
 export function runCellPx(width, height, ratio) {
   const scale = uiScale(width, height);
-  return boardCell(layoutPlan(width / scale, height / scale).board, ratio * scale, scale).cell / ratio;
+  const { board, tabs } = layoutPlan(width / scale, height / scale);
+  return boardCell(board, ratio * scale, scale, tabs).cell / ratio;
 }
 
 /**
@@ -109,6 +112,7 @@ function setVars(el, on, vars) {
  */
 export function applyLayout(p, plan) {
   p.root.dataset.layout = plan.wide ? "wide" : "tall";
+  p.board.dataset.phone = String(plan.tabs); // 盤面の 1 マスの大きさ（ui/board.js）
   p.root.style.flexDirection = plan.wide ? "row" : "column";
   p.main.style.width = `${plan.board.width}px`;
   // スキルのボタンの文字（GD 238 章）: 広い画面では画面上の 12px を下回らせず、5 文字の名前が 1 行に入る大きさにする

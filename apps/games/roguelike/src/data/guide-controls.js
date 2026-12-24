@@ -47,6 +47,7 @@ const NOTES = Object.freeze({
   skill: "向きが要るものは向きを選ぶ。周りに当たるものは範囲を見て、もう一度押す。数字はクールタイムの残り",
   tactic: "戦う / ついて / 自由",
   settings: "「ぶつかると攻撃」と「アイテムに乗ったとき」（自動で拾う / 確認する / 拾わない）を変えられる",
+  look: "離すと元に戻る。ターンは進まない",
   bumpOff: "設定「ぶつかると攻撃」が OFF なら向きを変えるだけ",
 });
 
@@ -69,6 +70,7 @@ export const CONTROLS = Object.freeze({
         { name: "自分のメニュー", ways: [[at("自分をクリック")]], note: NOTES.self },
         { name: "階段を降りる", ways: [[key("Enter")]], note: "階段の上で。テンキーの Enter でもよい" },
         { name: "向きだけ変える", ways: [[key("KeyX"), at("移動キー")]] },
+        { name: "周りを見渡す", ways: [[at("盤面を右ボタンでドラッグ")]], note: NOTES.look },
       ] },
       { title: GROUPS.party, operations: [
         { name: "スキル 1〜6", ways: [[key(...SKILL_KEY_LABELS.map((k) => `Key${k}`))], [at("スキルのボタン")]], note: NOTES.skill },
@@ -98,6 +100,7 @@ export const CONTROLS = Object.freeze({
         { name: "1 歩動く", ways: [[at("隣のマスを押す")], [at("盤面をなぞる")]], note: "仲間のいるマスへ動くと入れ替わる" },
         { name: "攻撃", ways: [[at("敵の方へ動く")], [at("モンスターを押す")]], note: `押すと、${NOTES.foe}。${NOTES.bumpOff}` },
         { name: "自分のメニュー", ways: [[at("自分を押す")]], note: NOTES.self },
+        { name: "周りを見渡す", ways: [[at("盤面を 2 本指でなぞる")]], note: NOTES.look },
       ] },
       { title: GROUPS.party, operations: [
         { name: "スキル", ways: [[at("スキルのボタン")]], note: NOTES.skill },
