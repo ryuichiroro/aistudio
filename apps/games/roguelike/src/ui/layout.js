@@ -119,12 +119,12 @@ export function applyLayout(p, plan) {
   const button = (plan.side.width - TOUCH.gap * (HERO_SKILLS.max - 1)) / HERO_SKILLS.max;
   setVars(p.side, !plan.tabs, { "--read-min": "calc(12 * var(--px, 1px))", "--skill-char": `${(button - SKILL_NAME.frame) / SKILL_NAME.chars}px` });
   p.side.style.setProperty("--skill-pad", "0px");
-  // スマホ（GD 246 章）: 小さいボタンの文字も 12px 以上。盤面の上の札は、大きくした地図に重ねない
+  // スマホ（GD 246 章）: 小さいボタンの文字も 12px 以上。ログの右端は小さい地図のために空け、1 行だけのときも地図の高さを保つ（GD 253 章）
   const tool = (plan.side.width - TOUCH.gap * (TOOLBAR.length - 1)) / TOOLBAR.length - PHONE.edge;
   setVars(p.side, plan.tabs, { "--small-text": `calc(${PHONE.text} * var(--px, 1px))`, "--skill-height": `${plan.skillHeight}px`, "--pad-button": `${padButton(plan)}px` });
   setVars(p.side, plan.tabs && button - PHONE.edge < PHONE.text * (SKILL_NAME.chars - 1), { "--skill-break": "break-all" });
   setVars(p.side, plan.tabs && tool < PHONE.toolMin, { "--tool-basis": "auto" });
-  setVars(p.board, plan.tabs, { "--mini-top": `${MAP_VIEW.phoneTop}px`, "--objective-width": OBJECTIVE_VIEW.phoneWidth, "--effects-width": OBJECTIVE_VIEW.phoneEffects });
+  setVars(p.board, plan.tabs, { "--log-room": `${MAP_VIEW.phoneSize.width + MAP_VIEW.framePx * 2 + MAP_VIEW.phoneGap}px`, "--log-min": `${MAP_VIEW.phoneSize.height}px`, "--objective-width": OBJECTIVE_VIEW.phoneWidth, "--effects-width": OBJECTIVE_VIEW.phoneEffects });
   p.status.style.height = `${plan.statusHeight}px`;
   Object.assign(p.board.style, { width: `${plan.board.width}px`, height: `${plan.board.height}px` });
   Object.assign(p.side.style, { width: `${plan.side.width}px`, height: `${plan.side.height}px` });

@@ -111,7 +111,7 @@ export const CONTROLS = Object.freeze({
         { name: "作戦（全員）", ways: [[at("「全員」のボタン")]], note: "まとめて切り替える" },
       ] },
       { title: GROUPS.open, operations: [
-        { name: "全体マップ", ways: [[at("右上の地図")]] },
+        { name: "全体マップ", ways: [[at("ログの右の地図")]] },
         { name: "ステータス", ways: [[at("上の Lv や HP")], [at("仲間のカード")]] },
         { name: "設定", ways: [[at("設定ボタン")]], note: NOTES.settings },
         { name: "記録・遊び方", ways: [[at("それぞれのボタン")]], note: "「記録」では、仲間・図鑑・実績・記録を見られる" },

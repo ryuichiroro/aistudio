@@ -172,7 +172,9 @@ export function createRenderer(root, handlers) {
     applyLayout(parts, plan);
     panel.setTabs(tabs);
     overlay.fit();
-    if (last && lastView) updateLists(last, lastView);
+    if (!last || !lastView) return;
+    updateLists(last, lastView);
+    maps.update(last, lastView.mapOpen, tabs); // 並べ方が変わると、小さい地図の場所も変わる（GD 253 章）
   };
 
   /** @type {GameState | null} */

@@ -68,7 +68,7 @@ export function drawFoeBar(ctx, state, m, offset, cell, scale) {
 }
 
 /**
- * 盤面の上の端に重ねる、大ボスの名前とバー。出ている間は board の CSS 変数 BOSS_BAR_INSET に高さを書き、左上の札と小さい地図を下げる。
+ * 盤面の上の端に重ねる、大ボスの名前とバー。出ている間は board の CSS 変数 BOSS_BAR_INSET に高さを書き、左上の札と、PC の小さい地図を下げる。
  * @param {HTMLElement} board 盤面の枠
  * @returns {{ element: HTMLElement, update: (state: GameState, show: boolean) => void }}
  */
