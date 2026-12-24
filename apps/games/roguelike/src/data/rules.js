@@ -127,6 +127,9 @@ export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistanc
  */
 export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7, supportRows: Object.freeze([0.7, 0.5]), detourLimit: 12, stuckTurns: 2 });
 
+/** 敵が眠っている間の仲間（GD 250 章）: healBelow HP がこの割合を切った味方を回復（ふだんは data/classes.js の ai）。backGap サポート役と遠距離の仲間が、眠った敵から空けるマス数 */
+export const ALLY_WATCH = Object.freeze({ healBelow: Object.freeze({ normal: 0.75, support: 0.9 }), backGap: 2 });
+
 /**
  * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。
  * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。retreatGap 撤退中、主人公からこのマス数以内にいる仲間は敵から一番遠いマスへ動く（遠ければ主人公を追う）。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。

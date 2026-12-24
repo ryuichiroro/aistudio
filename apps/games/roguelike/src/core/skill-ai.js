@@ -28,10 +28,8 @@ import { spendGale } from "./hero-swap.js";
 /** @typedef {{ slot: number, targets: Unit[] }} SkillChoice */
 
 /** スキルを考える種類の順（chooseSkill の優先順） */
-const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex", "buff", "strike", "ranged"]);
+export const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex", "buff", "strike", "ranged"]);
 /** @typedef {typeof KIND_ORDER[number]} SkillKindOrder */
-
-
 
 /**
  * user（仲間か敵）がスキルを使えるなら使って true。仲間は useSkills が false なら使わない。
@@ -41,15 +39,16 @@ const KIND_ORDER = /** @type {const} */ (["heal", "cure", "area", "status", "hex
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて。HP が減って下がる仲間は ["heal"]）
  * @param {Monster | null} [support] 通路で前の味方が捉えた援護対象。遠距離攻撃だけに使う
  * @param {boolean} [stay] 今のマスを離れるスキル（飛び込む・飛びのく）を使わないか（予告のそばで待つ仲間。GD 140 章）
+ * @param {number} [healBelow] 回復を始める HP の割合（省けばクラスごとの値。敵が眠っている間は高い。GD 250 章）
  * @returns {boolean}
  */
-export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, support = null) {
+export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, support = null, healBelow = undefined) {
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
   const foes = isEnemy ? byTaunt([draft.player, ...draft.allies], draft)
     : quarryFirst(draft, user.role === "tank" ? rankThreats(draft, user, draft.monsters.filter(aimable)) : draft.monsters.filter(aimable));
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
-  const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support);
+  const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support, healBelow);
   if (!choice) return false;
   useSkill(draft, rng, user, choice, isEnemy);
   return true;
@@ -69,9 +68,10 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, sup
  * @param {readonly SkillKindOrder[]} [kinds] 考える種類（既定はすべて）
  * @param {Monster | null} [support] 通路で前の味方が捉えた援護対象。遠距離攻撃だけに使う
  * @param {boolean} [stay] 今のマスを離れるスキルを除くか
+ * @param {number} [healBelow] 回復を始める HP の割合（省けばクラスごとの値）
  * @returns {SkillChoice | null}
  */
-export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false, support = null) {
+export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay = false, support = null, healBelow = undefined) {
   const noGuard = state.floor < SKILL_RULES.foeGuardFrom && state.monsters.includes(/** @type {Monster} */ (user)); // 浅い階の敵は、防御の上がるスキルを使わない（GD 103 章）
   const ready = user.skills.map((s, slot) => ({ slot, skill: slotSkill(s), cd: s.cd })).filter((r) => r.cd === 0 && !(noGuard && raisesGuard(r.skill)) && !(stay && (r.skill.leap || r.skill.retreat)));
   if (ready.length === 0) return null;
@@ -89,19 +89,19 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
       /** @type {Unit[]} */
       let targets = [];
       if (kind === "heal") {
-        const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * ai.healBelow);
+        const hurt = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f) * (healBelow ?? ai.healBelow));
         targets = hurt.sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b)).slice(0, 1);
         if (r.skill.all && targets.length > 0) targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && f.hp < maxHp(f));
       } else if (kind === "cure") {
         targets = friends.filter((f) => distance(user, f) <= range && canSee(state.map, user, f) && isAiling(f)).slice(0, 1);
       } else if (kind === "hex") {
-        targets = seen.filter((f) => distance(user, f) <= range && !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1)).slice(0, r.skill.all ? undefined : 1);
+        targets = seen.filter((f) => distance(user, f) <= range && canHex(f)).slice(0, r.skill.all ? undefined : 1);
       } else if (kind === "area") {
         const inside = range > 1 ? prey.filter((f) => distance(user, f) <= range) : adjacent;
         targets = inside.length >= 2 ? inside : [];
       } else if (kind === "status") {
         const ail = /** @type {import("../data/skills.js").Ailment} */ (r.skill.ail);
-        targets = seen.filter((f) => distance(user, f) <= range && (ail === "poison" ? canEnvenom(f.ail, r.skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f)));
+        targets = seen.filter((f) => distance(user, f) <= range && canAil(f, r.skill));
         const [first] = targets;
         const next = r.skill.spread && first ? seen.find((f) => f !== first && distance(first, f) === 1 && !f.ail[ail]) : undefined;
         targets = [first, next].filter((f) => f !== undefined);
@@ -119,6 +119,17 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
     }
   }
   return null;
+}
+
+/** まだ弱っていない相手か（弱体の技の相手） @param {Unit} f @returns {boolean} */
+export function canHex(f) {
+  return !buffParts(f.buff).some((p) => p.atk < 1 || p.def < 1);
+}
+
+/** skill の状態異常に、まだかかっていない相手か @param {Unit} f @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */
+export function canAil(f, skill) {
+  const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
+  return (ail === "poison" ? canEnvenom(f.ail, skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f));
 }
 
 /**

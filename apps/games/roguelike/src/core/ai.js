@@ -18,6 +18,7 @@ import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { allyMayHit } from "./combo.js";
 import { quarryFirst } from "./quarry.js";
 import { canHitFrom, foesFor, holdsPlace, huntStep, moveTo, stepAside, stepBack, stepToAttack } from "./ally-fight.js";
+import { sleepWatch, watchStep } from "./sleep-watch.js";
 import { chainSupport, supportTarget } from "./ally-support.js";
 import { bossAction } from "./boss-ai.js";
 import { lordTurn } from "./lords.js";
@@ -133,6 +134,7 @@ function bossTurn(draft, rng, m, room, open = () => true) {
  * 2. 隣に敵がいれば攻撃する
  * 3. タンクは前進・交換を試す。その場に残る仲間は直線上の味方越しに援護する（部屋の外では、前に出て攻撃できるなら先に 4）
  * 4. 主人公から engageRange 以内に見えている敵がいれば、攻撃できる一番近い空きマスへ回り込む。埋まっていれば援護できるマスへ、それもなければ部屋の外では曲がった列の援護（GD 224 章）、だめなら通り道を空ける
+ * 4.5. 戦える敵がみな眠っていれば、補助の技が届くマスか、起きたらすぐ戦えるマスへ動いて待つ（sleep-watch.js。GD 250 章）
  * 5. それ以外は主人公の通った跡 trail の index 番目のマスへ向かい、真後ろに一列で付いていく
  * @param {GameState} draft
  * @param {Rng} rng
@@ -169,7 +171,8 @@ export function allyTurn(draft, rng, a, index) {
   const hunt = help ? null : huntStep(draft, a);
   if (hunt) return trySkill(draft, rng, a, ["heal", "cure"]) ? "acted" : moveTo(a, hunt);
   const behind = help ? null : supportTarget(draft, a);
-  if (trySkill(draft, rng, a, undefined, help === "hold", roomAt(draft.map, a) ? null : behind)) return "acted";
+  const watch = help ? null : sleepWatch(draft, a);
+  if (trySkill(draft, rng, a, watch?.kinds, help === "hold", roomAt(draft.map, a) ? null : behind, watch?.healBelow)) return "acted";
   const target = adjacent();
   if (target) { allyAttack(draft, rng, a, draft.monsters.indexOf(target)); return "acted"; }
   if (help) return "idle";
@@ -179,7 +182,9 @@ export function allyTurn(draft, rng, a, index) {
   if (behind) { support(draft, rng, a, behind, distance(a, behind) - 1); return "acted"; }
   if (foesFor(draft, a).length === 0) {
     const from = { x: a.x, y: a.y };
-    follow(draft, a, index);
+    const next = watch ? watchStep(draft, a, watch) : "follow";
+    if (next === "follow") follow(draft, a, index);
+    else if (next !== "stay") return moveTo(a, next);
     return a.x === from.x && a.y === from.y && supportChain(draft, rng, a) ? "acted" : "idle";
   }
   if (toward) return moveTo(a, toward);

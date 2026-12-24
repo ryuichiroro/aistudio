@@ -96,7 +96,7 @@ export function around(p, r) {
  * @param {boolean} [anyTime]
  * @returns {number}
  */
-function shotRange(a, anyTime = false) {
+export function shotRange(a, anyTime = false) {
   if (!a.useSkills) return 0;
   return Math.max(0, ...a.skills.filter((s) => (anyTime || s.cd === 0) && skillById(s.id).kind === "ranged").map((s) => skillById(s.id).range ?? 1));
 }
@@ -110,7 +110,7 @@ function shotRange(a, anyTime = false) {
  * @param {number} range
  * @returns {boolean}
  */
-function canShootFrom(state, a, p, foes, range) {
+export function canShootFrom(state, a, p, foes, range) {
   return range > 1 && foes.some((m) => inLine(state, { ...a, x: p.x, y: p.y }, m, range, state.monsters.filter(aimable)) && canSee(state.map, p, m));
 }
 
