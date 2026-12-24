@@ -93,7 +93,7 @@ export function createScreens(handlers) {
       buttons[next].focus();
       return true;
     },
-    /** @param {GameState} state @param {ScreenView & import("./title-screen.js").TitleView & Parameters<typeof titleWindowPane>[0]} view
+    /** @param {GameState} state @param {ScreenView & import("./title-screen.js").TitleView & Parameters<typeof titleWindowPane>[0] & { pause: number | null }} view
      * @param {boolean} hold 終了画面を出さずに最後の演出を見せる @param {ExpeditionView} progress */
     update(state, view, hold, progress) {
       const ended = state.status !== "playing";
@@ -101,8 +101,9 @@ export function createScreens(handlers) {
       element.style.display = !shown ? "none" : view.started ? "flex" : "block";
       element.dataset.screen = !shown ? "" : view.started ? state.status : "title";
       asking = shown && view.retry;
-      const ask = view.started ? null : view.titleMenu ?? null;
-      asks.update(ask, titleWindowPane(view, progress.panel !== null) === ask, TITLE_TEXT.saveDetails({ ...state, level: state.player.level }));
+      const ask = view.titleMenu ?? null;
+      const front = titleWindowPane({ ...view, started: false }, progress.panel !== null) === ask; // 冒険中も、上に重なる順は同じ
+      asks.update(ask, front, TITLE_TEXT.saveDetails({ ...state, level: state.player.level }), view.started, view.started && view.pause === null ? "close" : "back");
       element.dataset.choiceSound = !view.started || asking ? "none" : "confirm";
       if (!view.started) {
         if (titleScreen.element.parentNode !== element) element.replaceChildren(titleScreen.element);

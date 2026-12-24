@@ -14,7 +14,7 @@ import { createTitleBadge, ownKeys } from "./title-badge.js";
 /** @typedef {import("./achievements.js").Titles} Titles */
 /** @typedef {import("./achievements.js").ListRow} ListRow */
 /** @typedef {"effects" | "list"} Pane */
-/** @typedef {{ done: readonly string[], off: readonly string[], titles: Titles }} AchievementData */
+/** @typedef {{ done: readonly string[], off: readonly string[], titles: Titles, viewOnly?: boolean }} AchievementData viewOnly は冒険中（見るだけ。GD 252 章） */
 
 /** @param {string} name クラス名 @param {string} [text] @param {string} [tag] @returns {HTMLElement} */
 function box(name, text, tag = "div") {
@@ -24,9 +24,9 @@ function box(name, text, tag = "div") {
   return el;
 }
 
-/** ON / OFF の切り替え。色のほか、文字とつまみの位置でも分かる @param {ReturnType<typeof passiveRows>[number]} row @param {(id: string) => void} onToggle */
-function createSwitch({ id, name, brief, value, on }, onToggle) {
-  const b = createButton("", () => onToggle(id), { sound: "cursor" });
+/** ON / OFF の切り替え。色のほか、文字とつまみの位置でも分かる @param {ReturnType<typeof passiveRows>[number]} row @param {(id: string) => void} onToggle @param {boolean} disabled */
+function createSwitch({ id, name, brief, value, on }, onToggle, disabled) {
+  const b = createButton("", () => onToggle(id), { sound: "cursor", disabled });
   b.className += " ach-switch";
   b.dataset.perk = id;
   b.dataset.on = String(on);
@@ -118,29 +118,29 @@ export function createAchievementView({ onToggle, onTitles, select }) {
   element.append(head, tabRow, body);
   showTab(tab);
 
-  /** 名乗り中の称号と「変える」（称号がなければ空） @param {Titles} titles @returns {HTMLElement[]} */
-  function titleBlock({ owned, worn }) {
+  /** 名乗り中の称号と「変える」（称号がなければ空） @param {Titles} titles @param {boolean} viewOnly 「変える」を出さないか @returns {HTMLElement[]} */
+  function titleBlock({ owned, worn }, viewOnly) {
     if (owned.length === 0) return [];
     const row = box("ach-title");
     const change = createButton(HERO_TITLE_TEXT.swap, onTitles);
     change.dataset.achTitle = "";
     change.setAttribute("aria-label", HERO_TITLE_TEXT.change);
     ownKeys(change);
-    row.append(box("ach-note", HERO_TITLE_TEXT.worn, "span"), worn ? createTitleBadge(worn.title) : box("ach-none", HERO_TITLE_TEXT.none, "span"), change);
+    row.append(box("ach-note", HERO_TITLE_TEXT.worn, "span"), worn ? createTitleBadge(worn.title) : box("ach-none", HERO_TITLE_TEXT.none, "span"), ...(viewOnly ? [] : [change]));
     return [row];
   }
 
-  /** パッシブの見出しと行（なければ空） @param {ReturnType<typeof passiveRows>} rows @returns {HTMLElement[]} */
-  function passiveBlock(rows) {
+  /** パッシブの見出しと行（なければ空） @param {ReturnType<typeof passiveRows>} rows @param {boolean} viewOnly @returns {HTMLElement[]} */
+  function passiveBlock(rows, viewOnly) {
     if (rows.length === 0) return [];
     const heading = box("ach-heading");
-    heading.append(box("ach-heading-name", T.passives, "span"), box("ach-note", T.passivesNote, "span"));
+    heading.append(box("ach-heading-name", T.passives, "span"), box("ach-note", viewOnly ? T.passivesInRun : T.passivesNote, "span"));
     return [heading, ...rows.map((row) => {
       const el = box("ach-passive"), text = box("ach-passive-text"), short = box("ach-passive-brief", row.brief);
       short.append(box("ach-value", row.value, "span"));
       el.dataset.on = String(row.on);
       text.append(box("ach-passive-name", row.name), short);
-      el.append(text, createSwitch(row, onToggle));
+      el.append(text, createSwitch(row, onToggle, viewOnly));
       return el;
     })];
   }
@@ -150,13 +150,13 @@ export function createAchievementView({ onToggle, onTitles, select }) {
 
   return {
     element,
-    update({ done, off, titles }) {
+    update({ done, off, titles, viewOnly = false }) {
       const passives = passiveRows(done, off);
-      const effects = JSON.stringify([passives, titles.worn, titles.owned.length > 0]);
+      const effects = JSON.stringify([passives, titles.worn, titles.owned.length > 0, viewOnly]);
       if (effects !== shownEffects) {
         shownEffects = effects;
         const at = controls(panes.effects).findIndex((b) => b === document.activeElement);
-        const blocks = [...titleBlock(titles), ...passiveBlock(passives)];
+        const blocks = [...titleBlock(titles, viewOnly), ...passiveBlock(passives, viewOnly)];
         panes.effects.replaceChildren(...(blocks.length ? blocks : [box("ach-note", T.noEffects)]));
         restore();
         if (at >= 0) controls(panes.effects)[at]?.focus({ preventScroll: true });

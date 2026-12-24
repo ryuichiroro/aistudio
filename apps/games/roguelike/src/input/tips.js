@@ -61,7 +61,7 @@ export function createTips(storage, now = () => performance.now()) {
       active = null;
       return null;
     }
-    if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.foot || v.soundOpen || v.mapOpen || v.dexOpen ||
+    if (currentChoice(s) || v.help !== null || typeof v.pause === "number" || v.foot || v.soundOpen || v.mapOpen || v.dexOpen || v.titleMenu ||
         v.naming || v.sheet || v.compare || v.fuse || v.givePick || v.equipPick !== null || v.skillAim !== null ||
         v.aiming !== null || v.turning || v.inventoryOpen || v.alliesOpen) return null;
     const text = (/** @type {Exclude<SeenTip, typeof WINDOW_TIPS[number]>} */ id) => {

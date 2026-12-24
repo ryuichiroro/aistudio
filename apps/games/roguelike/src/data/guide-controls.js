@@ -83,7 +83,7 @@ export const CONTROLS = Object.freeze({
       { title: GROUPS.open, operations: [
         { name: "全体マップ", ways: [[key("KeyM")], [at("右上の地図")]] },
         { name: "ステータス", ways: [[key("KeyT")], [at("上の Lv や HP")], [at("仲間のカード")]] },
-        { name: "図鑑", ways: [[key("KeyB")]] },
+        { name: "記録", ways: [[key("KeyB")]], note: "仲間・図鑑・実績・記録を見る" },
         { name: "設定", ways: [[key("KeyO")]], note: NOTES.settings },
         { name: "遊び方", ways: [[key("KeyH")], [key("Slash")]] },
         { name: "決める・閉じる", ways: [[key("Enter")], [key("Escape")]], note: "確認の画面では Enter が決める、Esc がやめる。仲間の申し出は Esc では閉じず、番号キーかボタンで選ぶ" },
@@ -114,7 +114,7 @@ export const CONTROLS = Object.freeze({
         { name: "全体マップ", ways: [[at("右上の地図")]] },
         { name: "ステータス", ways: [[at("上の Lv や HP")], [at("仲間のカード")]] },
         { name: "設定", ways: [[at("設定ボタン")]], note: NOTES.settings },
-        { name: "図鑑・遊び方", ways: [[at("それぞれのボタン")]] },
+        { name: "記録・遊び方", ways: [[at("それぞれのボタン")]], note: "「記録」では、仲間・図鑑・実績・記録を見られる" },
       ] },
     ],
   },

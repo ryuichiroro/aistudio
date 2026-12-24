@@ -19,8 +19,8 @@ export function closesOutside(state, view, open) {
   if (open.registering) return false;
   if (open.expeditions || view.naming) return true;
   if (view.started && state.bossOffer) return false;
-  if (view.pause !== null || view.help !== null || view.soundOpen || view.dexOpen) return true;
-  if (!view.started) return Boolean(view.titleMenu);
+  if (view.pause !== null || view.help !== null || view.soundOpen || view.dexOpen || view.titleMenu) return true;
+  if (!view.started) return false;
   if (state.status !== "playing") return false;
   if (view.nushi || view.hungerGuide) return true;
   if (view.mapOpen || view.aiming !== null || view.skillAim !== null || view.turning) return false;

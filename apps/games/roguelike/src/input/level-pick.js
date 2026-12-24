@@ -39,7 +39,7 @@ export function createLevelPick({ state, view, dispatch, handleUi, select, guard
       const front = currentChoice(s);
       const choosing = view.started && s.status === "playing" && (front === "choose" || front === "art");
       if (view.levelAllot && !(choosing && offersPoints(s))) view.levelAllot = null;
-      const key = choosing && view.help === null && !view.soundOpen && !view.dexOpen ? JSON.stringify(front === "art" ? s.artChoice : s.levelChoice) : "";
+      const key = choosing && view.help === null && !view.soundOpen && !view.dexOpen && !view.titleMenu ? JSON.stringify(front === "art" ? s.artChoice : s.levelChoice) : "";
       if (key && key !== shown) guard.open();
       shown = key;
     },

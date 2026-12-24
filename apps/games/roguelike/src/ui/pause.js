@@ -7,7 +7,7 @@ import { createWindow } from "./window.js";
 /**
  * 画面を暗くして、中央に項目を縦に並べる。上に設定などを重ねている間は隠す。
  * @param {{ onChoose: (index: number) => void }} handlers
- * @returns {{ element: HTMLElement, update: (view: Pick<import("./render.js").ViewState, "pause" | "soundOpen" | "dexOpen" | "help" | "naming">) => void }}
+ * @returns {{ element: HTMLElement, update: (view: Pick<import("./render.js").ViewState, "pause" | "soundOpen" | "dexOpen" | "titleMenu" | "help" | "naming">) => void }}
  */
 export function createPauseMenu(handlers) {
   const element = document.createElement("div");
@@ -30,7 +30,7 @@ export function createPauseMenu(handlers) {
   return {
     element,
     update(view) {
-      element.style.display = view.pause !== null && !view.soundOpen && !view.dexOpen && view.help === null && !view.naming ? "flex" : "none";
+      element.style.display = view.pause !== null && !view.soundOpen && !view.dexOpen && !view.titleMenu && view.help === null && !view.naming ? "flex" : "none";
       buttons.forEach((b, i) => setCurrent(b, i === view.pause));
     },
   };

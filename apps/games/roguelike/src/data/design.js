@@ -55,6 +55,14 @@ export const STAR = Object.freeze({ full: COLOR.accent, empty: "#4a5064" });
 /** 文字の大きさ（px） */
 export const TEXT_SIZE = Object.freeze({ xs: 12, sm: 13, md: 14, lg: 16, xl: 20 });
 
+/** 遊び方の文字（画面の px。GD 252 章）: 説明・見出し・補足。wide は広い画面（1920×1080 など）、pc はそれより狭い PC、phone はスマホ。境目は help.css */
+export const HELP_TEXT = Object.freeze({
+  wide: Object.freeze({ text: 22, head: 26, note: 16 }),
+  pc: Object.freeze({ text: 18, head: 22, note: 14 }),
+  phone: Object.freeze({ text: 16, head: 19, note: 14 }),
+  line: 1.6,
+});
+
 /** 余白（px） */
 export const SPACE = Object.freeze({ xs: 4, sm: 6, md: 8, lg: 12, xl: 16 });
 
@@ -73,6 +81,7 @@ export const DESIGN_VARS = Object.freeze(Object.fromEntries([
   ...named("color", { text: COLOR.text, white: COLOR.white, background: COLOR.background, panel: COLOR.surface, border: COLOR.border, accent: COLOR.accent, danger: COLOR.danger, disabled: COLOR.disabled }),
   ...Object.entries(BUTTON).flatMap(([kind, value]) => (typeof value === "string" ? [[`--btn-${kind}`, value]] : named(`btn-${kind}`, value))),
   ...Object.entries(WINDOW).map(([name, value]) => [`--win-${name}`, typeof value === "number" ? `${value}px` : value]),
+  ...Object.entries(HELP_TEXT).flatMap(([size, value]) => (typeof value === "number" ? [[`--help-${size}`, String(value)]] : named(`help-${size}`, value, "px"))),
   ["--color-scroll", COLOR.decor],
   ["--radius", `${RADIUS.small}px`],
   ["--focus-color", FOCUS_RING.color], ["--focus-width", `${FOCUS_RING.width}px`], ["--focus-offset", `${FOCUS_RING.offset}px`],

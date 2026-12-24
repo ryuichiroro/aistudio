@@ -44,7 +44,7 @@ export function createOfferPick({ state, view, dispatch, redraw, handleUi, overl
     if (!view.started) return false;
     if (s.bossOffer) return !holding();
     return s.status === "playing" && currentChoice(s) === "recruit" && !overlayOpen()
-      && (view.help ?? null) === null && (view.pause ?? null) === null && !view.soundOpen && !view.dexOpen && !view.mapOpen;
+      && (view.help ?? null) === null && (view.pause ?? null) === null && !view.soundOpen && !view.dexOpen && !view.titleMenu && !view.mapOpen;
   };
   const update = () => {
     const s = state();

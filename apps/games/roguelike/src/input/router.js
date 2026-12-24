@@ -57,7 +57,7 @@ export function createInputRouter(ctx) {
     if (view.started && state.bossOffer) { commands.offerPick.input(input); return; }
     const ended = view.started && state.status !== "playing";
     if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
-      !view.soundOpen && !view.dexOpen && view.help === null) {
+      !view.soundOpen && !view.dexOpen && !view.titleMenu && view.help === null) {
       if (screen.holding() || expeditions.askRegistration()) return;
       const choice = view.retry ? "confirm" : "cancel";
       ending.confirm(title.confirm);
@@ -77,10 +77,15 @@ export function createInputRouter(ctx) {
       if (input.type === (view.soundOpen ? "sound" : "dex") || input.type === "close") { select("cancel"); view.soundOpen = view.dexOpen = false; redraw(); }
       return;
     }
+    if (view.started && view.titleMenu) { // 冒険中の「仲間と記録」（GD 252 章）: 閉じるか、開いたのと同じキーで元の画面へ
+      if (input.type === "close" || input.type === "dex") { select("cancel"); view.titleMenu = null; redraw(); }
+      else screen.titleInput(input);
+      return;
+    }
     if (view.nushi) { if (input.type === "confirm" || input.type === "close") ctx.closeNushi(); return; } // ぬしの知らせ: 閉じるまでほかの入力は受けない（GD 225 章）
     if (view.hungerGuide) { if (input.type === "confirm" || input.type === "close") ctx.closeHunger(input.type === "confirm"); return; } // 満腹度の案内（GD 236 章）
     if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
-    if (input.type === "dex") { select("confirm"); closeMenus(); view.dexOpen = true; redraw(); return; }
+    if (input.type === "dex") { select("confirm"); closeMenus(); if (view.started) view.titleMenu = "hub"; else view.dexOpen = true; redraw(); return; } // 冒険中は「仲間と記録」、タイトルでは図鑑
     if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
     if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
     if (!view.started) { // タイトル。「仲間と記録」と、続きが消えることの確認は、閉じるとメニューに戻る（GD 247 章）

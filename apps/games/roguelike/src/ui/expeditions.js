@@ -117,7 +117,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     settle: () => settle?.(),
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved, perksOff, titles }) {
-      const { panel, data, party, slots, stockLevel, dungeons, hero, resumable, canManage } = flow.view();
+      const { panel, data, party, slots, stockLevel, dungeons, hero, resumable, canManage, viewOnly } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
       const before = element.dataset.view;
@@ -135,7 +135,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         show(CREDITS_TEXT.title, creditList());
       } else if (panel.kind === "achievements") {
         if (before !== "achievements" && before !== "titles") achievements.reset(); // 称号の一覧から戻ったときは、見ていた所のまま
-        achievements.update({ done: achieved, off: perksOff, titles });
+        achievements.update({ done: achieved, off: perksOff, titles, viewOnly });
         if (before !== "achievements") {
           show(ACHIEVEMENT_TEXT.title, [achievements.element]);
           settle = achievements.settle;

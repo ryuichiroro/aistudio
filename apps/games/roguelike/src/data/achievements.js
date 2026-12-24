@@ -240,6 +240,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   heroTitle: (title) => `主人公に称号『${title}』が付く`,
   passives: "パッシブ",
   passivesNote: "次の冒険と「続きから」で効く",
+  passivesInRun: "冒険中は変えられない",
   /** 効果も称号もまだないとき */
   noEffects: "実績を達成すると、ここに効果が並ぶ",
   /** パッシブの数字 @type {Readonly<{ allyRate: (n: number) => string, departSlots: (n: number) => string, fuseUp: (n: number) => string, stockLevel: (n: number) => string }>} */

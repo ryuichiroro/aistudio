@@ -1,5 +1,5 @@
 // 冒険中に Esc で開くメニュー（GD 198 章）の操作。view.pause は選んでいる項目の番目（閉じていれば null）。
-// 設定・遊び方・図鑑は、開いたまま上に重ねる。閉じるとメニューに戻る。
+// 設定・遊び方・「仲間と記録」は、開いたまま上に重ねる。閉じるとメニューに戻る。
 import { PAUSE_ITEMS } from "../data/pause.js";
 
 /** @typedef {import("../data/pause.js").PauseItemId} PauseItemId */

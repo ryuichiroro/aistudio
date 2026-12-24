@@ -26,6 +26,7 @@ export const TITLE_TEXT = Object.freeze({
   resume: "続きから",
   companions: "仲間と記録",
   companionsNote: "連れて帰った仲間と、これまでの記録",
+  companionsInRun: "冒険中は見るだけ。ターンは進まない",
   /** 続きが消えることの確認 @param {string} details 続きの階・Lv・ターン数 */
   startOverText: (details) => `続きの冒険（${details}）は消えます。元に戻せません`,
   startOverNo: "やめる",

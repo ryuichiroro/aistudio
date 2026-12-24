@@ -9,7 +9,7 @@ function setup() {
   const done = [];
   const view = { pause: /** @type {number | null} */ (null) };
   const act = (/** @type {string} */ id) => () => { done.push(id); };
-  const pause = createPause({ view, redraw: () => {}, select: () => {}, actions: { settings: act("settings"), help: act("help"), dex: act("dex"), leave: act("leave") } });
+  const pause = createPause({ view, redraw: () => {}, select: () => {}, actions: { settings: act("settings"), help: act("help"), records: act("records"), leave: act("leave") } });
   return { done, view, pause };
 }
 

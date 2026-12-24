@@ -10,7 +10,7 @@ const closes = (state = {}, view = {}, open = {}) => closesOutside(/** @type {an
 
 test("枠の外: 閉じても元に戻るだけの画面は閉じる。何も開いていなければ何もしない", () => {
   assert.equal(closes(), false);
-  for (const view of [{ dexOpen: true }, { soundOpen: true }, { pause: 0 }, { help: 0 }, { naming: "rename" }, { foot: {} }]) assert.equal(closes({}, view), true, JSON.stringify(view));
+  for (const view of [{ dexOpen: true }, { soundOpen: true }, { pause: 0 }, { help: 0 }, { titleMenu: "hub" }, { naming: "rename" }, { foot: {} }]) assert.equal(closes({}, view), true, JSON.stringify(view));
   assert.equal(closes({}, {}, { overlay: true }), true);
   assert.equal(closes({ stairsPrompt: true }), true);
   for (const view of [{ dexOpen: true }, { soundOpen: true }, { help: 0 }]) assert.equal(closes({}, { ...view, started: false }), true, "タイトルでも");
