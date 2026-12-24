@@ -8,7 +8,7 @@ import { hasFoot } from "./foot.js";
 import { touchCell } from "./touch-cell.js";
 import { canReach } from "../core/body.js";
 import { isWalkable } from "../core/map.js";
-import { walkBlock, walkStep, walkStop } from "../core/walk.js";
+import { cornerWalk, walkBlock, walkStep, walkStop } from "../core/walk.js";
 import { WALK_REASON } from "../data/first-steps.js";
 import { isAimed, itemById, withCount } from "../data/items.js";
 import { AUTO_WALK, TEXT } from "../data/view.js";
@@ -150,6 +150,9 @@ export function createClicks(ctx) {
       }
       const m = visibleMonsterAt(state, cell);
       if (m) { ctx.select?.("confirm"); ctx.screen.menu.open(state, m, left, top); return; }
+      const around = cornerWalk(state, cell); // 壁の角をはさんだ斜め隣は、2 歩で回り込む
+      if (around === "clear") { start({ goal: cell, target: null }); return; }
+      if (around) { ctx.select?.("blocked"); say(around); return; }
       const dir = chebyshev(p, cell) === 1 ? directionTo(p, cell) : null;
       if (dir) {
         ctx.input({ type: "move", dir });
