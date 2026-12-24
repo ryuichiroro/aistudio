@@ -39,7 +39,7 @@ import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
 import { bumpsFoe } from "./core/command.js";
-import { skillConfirms } from "./core/skill-choice.js";
+import { skillConfirms } from "./core/skill-choice.js"; import { skillAction } from "./core/art-choice.js";
 import { WALK_REASON } from "./data/first-steps.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
@@ -100,7 +100,7 @@ const screen = createRenderer(root, {
   onSkill(slot, dir, target) {
     screen.menu.close();
     if (dir === undefined && target === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
-    else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir, target });
+    else if (view.started && state.status === "playing") dispatch(skillAction(state, slot, { dir, target }));
   },
   onUse: (index, left, top, from) => { clicks.item(index, left, top, from); if (order.active()) redraw(); },
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },

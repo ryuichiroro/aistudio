@@ -1,6 +1,7 @@
 // 主人公ごとの戦い方（GD 249 章）: 特性・専用技・弱点・合う最初の技・演出を、主人公ごとに 1 つにまとめる。数値は仮で、HERO4D で決め直す。
 // core と ui は主人公の id を見比べず、ここにある項目（assist・swap・pack・farSkill・attack・stepIn・slash・wind・mate）があるかだけを見る。1 人足すときは HERO_KITS に 1 件書く。
 import { COLOR } from "@kit/styles";
+import { GALE_ARTS, PACK_ARTS, SWORD_ARTS } from "./hero-arts.js";
 
 /** @typedef {import("./hero-look.js").HeroId} HeroId */
 /** 斬撃の軌跡: 外と芯の色、長さと太さ（マス）、時間（ミリ秒）。wide は届く仲間が最多のときの太さの倍率、glow はそのときの光の濃さ @typedef {Readonly<{ rim: string, core: string, length: number, width: number, duration: number, wide: number, glow: number }>} Slash */
@@ -12,6 +13,7 @@ import { COLOR } from "@kit/styles";
  * @property {{ name: string, brief: string, text: string, assist?: Readonly<{ rate: number, max: number }>, swap?: Readonly<{ heal: number, power: number, every: number }>, pack?: Readonly<{ range: number, rate: number, max: number }> }} trait 特性。pack は、主人公から range マス以内の仲間 1 体ごとに、仲間全員のダメージへ足す割合と、数える数の上限。swap は、敵が見えている間に入れ替わった仲間の回復（最大 HP の割合）、次の攻撃のダメージへ足す割合、同じ仲間にまた働くまでのターン数。assist は、当てる敵に攻撃が届く仲間 1 体ごとに、ダメージへ足す割合と、数える数の上限
  * @property {{ brief: string, text: string, farSkill?: Readonly<{ from: number, rate: number }>, attack?: Readonly<{ rate: number }> }} weak 弱点（生きている仲間がいる間だけ）。farSkill は、from マス以上離れた敵に当てた技のダメージの倍率、attack は通常の攻撃と攻撃の技のダメージの倍率
  * @property {Readonly<import("./skills.js").Skill>} skill 専用技。最初から覚えていて、忘れられず、候補にも出ない
+ * @property {readonly import("./hero-arts.js").HeroArt[]} arts 専用技のあとに出せる大技。どちらか 1 つだけ覚える（GD 249.5）
  * @property {string} brief 専用技の短い 1 行
  * @property {import("./skill-fx.js").Element} element 専用技の属性（演出と音）
  * @property {Slash} [slash] 専用技の斬撃の軌跡
@@ -54,7 +56,7 @@ export const HERO_KITS = Object.freeze({
       brief: `離れた敵への技のダメージ −${percent(1 - FAR_SKILL.rate)}%`,
       text: `${FAR_SKILL.from} マス以上離れた敵に当てた技のダメージが ${percent(1 - FAR_SKILL.rate)}% 減る。踏み込み斬りは減らない。仲間が 1 体もいない間は、この弱点は働かない`,
     }),
-    skill: STEP_SLASH,
+    skill: STEP_SLASH, arts: SWORD_ARTS,
     brief: `${STEP_SLASH.stepIn} マス先の敵へ踏み込んで斬る`,
     element: "blade",
     slash: Object.freeze({ rim: COLOR.cold, core: COLOR.white, length: 1.5, width: 0.13, duration: 260, wide: 2.1, glow: 0.5 }),
@@ -71,7 +73,7 @@ export const HERO_KITS = Object.freeze({
       brief: `自分の攻撃のダメージ −${percent(1 - OWN_ATTACK.rate)}%`,
       text: `自分の通常の攻撃と攻撃の技のダメージが ${percent(1 - OWN_ATTACK.rate)}% 減る。仲間が 1 体もいない間は、この弱点は働かない`,
     }),
-    skill: TAILWIND,
+    skill: TAILWIND, arts: GALE_ARTS,
     brief: `${TAILWIND.range} マス以内の仲間と場所を入れ替える`,
     element: "wind",
     wind: Object.freeze({ rim: COLOR.success, core: COLOR.white, leaf: COLOR.accent, streaks: 3, leaves: 8, radius: 0.55, spin: 0.9, duration: 520 }),
@@ -88,7 +90,7 @@ export const HERO_KITS = Object.freeze({
       brief: `自分の攻撃のダメージ −${percent(1 - TAMER_ATTACK.rate)}%`,
       text: `自分の通常の攻撃と攻撃の技のダメージが ${percent(1 - TAMER_ATTACK.rate)}% 減る。仲間が 1 体もいない間は、この弱点は働かない`,
     }),
-    skill: INCITE,
+    skill: INCITE, arts: PACK_ARTS,
     brief: `指した敵を ${INCITE.turns} ターン、仲間が優先して狙う`,
     element: "sound",
     mate: Object.freeze({ species: "mokori", iv: 4 }),
@@ -100,19 +102,22 @@ export const HERO_KITS = Object.freeze({
 /** @type {readonly Readonly<HeroKit>[]} */
 const KITS = Object.freeze(Object.values(HERO_KITS));
 
-/** 専用技の一覧（skills.js が SKILLS に入れる） */
-export const HERO_ONLY_SKILLS = Object.freeze(KITS.map((k) => k.skill));
-/** 専用技の id → 属性・短い文 */
-export const HERO_ONLY_ELEMENTS = Object.freeze(Object.fromEntries(KITS.map((k) => [k.skill.id, k.element])));
-export const HERO_ONLY_BRIEFS = Object.freeze(Object.fromEntries(KITS.map((k) => [k.skill.id, k.brief])));
+/** 専用技と大技 @type {readonly import("./hero-arts.js").HeroArt[]} */
+const OWN = Object.freeze(KITS.flatMap((k) => [{ skill: k.skill, brief: k.brief, element: k.element, slash: k.slash }, ...k.arts]));
+/** 専用技と大技の一覧（skills.js が SKILLS に入れる） */
+export const HERO_ONLY_SKILLS = Object.freeze(OWN.map((k) => k.skill));
+/** 専用技と大技の id → 属性・短い文 */
+export const HERO_ONLY_ELEMENTS = Object.freeze(Object.fromEntries(OWN.map((k) => [k.skill.id, k.element])));
+export const HERO_ONLY_BRIEFS = Object.freeze(Object.fromEntries(OWN.map((k) => [k.skill.id, k.brief])));
 
 /** 主人公の戦い方。id がないか、まだ戦い方のない主人公なら null @param {HeroId} [id] @returns {Readonly<HeroKit> | null} */
 export const heroKit = (id) => (id && HERO_KITS[id]) || null;
 
 /** 技の斬撃の軌跡（なければ null） @param {string} [skill] @returns {{ slash: Slash, most: number } | null} most は太く光らせる、届く仲間の数 */
 export function slashOf(skill) {
+  const slash = OWN.find((k) => k.skill.id === skill)?.slash;
   const kit = KITS.find((k) => k.skill.id === skill);
-  return kit?.slash ? { slash: kit.slash, most: kit.trait.assist?.max ?? Infinity } : null;
+  return slash ? { slash, most: kit?.trait.assist?.max ?? Infinity } : null;
 }
 
 /** 選ぶ画面とステータスの文言 */

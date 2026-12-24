@@ -188,6 +188,7 @@ export function answerLearn(draft, forget) {
  * @param {GameState} draft
  */
 export function tickStatus(draft) {
+  if (draft.player.artCd) draft.player.artCd -= 1; // 大技の待ち（GD 249.5）
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);

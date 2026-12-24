@@ -48,6 +48,7 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {number} [alone] 仲間が 1 体もいないときに、自分が移れるマス数（swap。GD 249 章）
  * @property {number} [incite] けしかけた敵へ、仲間が与えるダメージに足す割合（incite。GD 249 章）
  * @property {boolean} [heroOnly] 主人公の専用技（最初から覚え、忘れられず、候補に出ない。GD 249 章）
+ * @property {import("./hero-arts.js").ArtRule} [art] 主人公の大技の効き方（枠に入らない。GD 249.5）
  * @property {boolean} [steady] クールタイムが装備やパッシブで縮まない（状態異常をかけ続けられないように。GD 97 章）
  */
 

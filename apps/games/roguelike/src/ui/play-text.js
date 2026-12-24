@@ -120,6 +120,7 @@ export function allyNews(events, id) {
  */
 export function skillFacts(id, hero) {
   const s = skillById(id);
+  if (s.art) return { name: s.name, lines: [s.desc] }; // 大技は、全文だけで分かるようにする（GD 249.5）
   const note = hero ? HERO_SYNERGY[id]?.note : undefined;
   return { name: s.name, lines: [s.desc, T.range(T.ranges[s.kind](s.range ?? 1, hero)), T.power(powerText(s)), T.cooldown(s.cooldown), ...(note ? [SYNERGY_TEXT.note(note)] : [])] };
 }

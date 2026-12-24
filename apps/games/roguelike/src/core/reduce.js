@@ -22,6 +22,7 @@ import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply }
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
 import { createGame } from "./new-game.js";
 import { heroSkillTargets, noTargetText, useHeroSkill } from "./hero-skills.js";
+import { artAim, pickArt, useArt } from "./hero-arts.js";
 import { skillById } from "../data/skills.js";
 import { canDrop, dropItem } from "./drop.js";
 import { canPickUp, canUse, isQuick, pickUp, useItem } from "./items.js";
@@ -39,7 +40,7 @@ export { createGame };
 /** @typedef {import("./game-state.js").GameState} GameState */
 /** @typedef {import("./game-state.js").Action} Action */
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "swap", "eat", "warp", "rest"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "art", "swap", "eat", "warp", "rest"]);
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
  * @param {GameState} state
@@ -73,6 +74,7 @@ export function reduce(state, action) {
     return instant(state, (draft) => answerLearn(draft, action.forget));
   }
   if (choice === "allyPick") return action.type === "allyPick" && canAnswerPick(state, action.index) ? instant(state, (draft) => answerAllyPick(draft, action.index)) : state; // GD 157 章
+  if (choice === "art") return action.type === "artPick" && state.artChoice?.options[action.index] ? instant(state, (draft) => pickArt(draft, action.index)) : state; // GD 249.5
   if (choice === "choose") { // レベルアップの選択肢を選ぶまで、ほかの行動は無効（GD 47 章）
     if (action.type !== "choose" || !state.levelChoice?.options[action.index]) return state;
     return instant(state, (draft) => chooseLevel(draft, action.index));
@@ -132,6 +134,12 @@ export function reduce(state, action) {
         return draft;
       }
       return playTurn(state, (draft, rng) => useHeroSkill(draft, rng, action.slot, action.dir, action.target, action.pickup));
+    }
+    case "art": { // 専用技のあとの大技（GD 249.5）。使えないときは、理由をログに出すだけ
+      const aim = artAim(state, action.dir, action.target);
+      if (!aim) return state;
+      const { why } = aim;
+      return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft, rng) => useArt(draft, rng, action.dir, action.target));
     }
     case "use": { // FOOT_INDEX なら足元のアイテムをその場で使う（GD 156 章）
       const held = action.index === FOOT_INDEX ? footInBag(state) : { state, index: action.index };

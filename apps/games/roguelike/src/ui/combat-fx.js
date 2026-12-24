@@ -2,6 +2,7 @@ import { centerOf } from "../core/body.js";
 import { speciesById } from "../data/monsters.js";
 import { BLOOD_COLORS } from "../data/skill-fx.js";
 import { lungeOffset, shakeOffset, impactOffset, flashAlpha, blinkOn } from "@kit/fx";
+import { ART_FX } from "../data/art-fx.js";
 import { COMBAT, CRITICAL_FX, FX_COLORS } from "../data/fx.js";
 import { partyView } from "../core/vision.js";
 import { CLIP_TIMING } from "../data/actor-animation.js";
@@ -58,9 +59,10 @@ export function stackLabels(frame) {
   for (const o of labels) {
     const e = o.effect;
     if (e.kind !== "popup") continue;
-    const x = e.at.x, w = (e.critical ? CRITICAL_FX.popup.scale : 1) * (0.15 + e.text.length * 0.18);
+    const x = e.at.x + (e.shift ?? 0), w = (e.rim ? ART_FX.popup.scale * ART_FX.popup.tight : e.critical ? CRITICAL_FX.popup.scale : 1) * (0.15 + e.text.length * 0.18);
+    const lane = e.rim ? ART_FX.popup.lane : COMBAT.lane;
     let y = e.at.y - (lanes.get(e) ?? 0);
-    while (!lanes.has(e) && occupied.some(p => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < COMBAT.lane * 0.99)) y -= COMBAT.lane;
+    while (!lanes.has(e) && occupied.some(p => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < lane * 0.99)) y -= lane;
     lanes.set(e, e.at.y - y);
     occupied.push({ x, y, w });
     frame.overlays.push({ ...o, effect: { ...e, lane: e.at.y - y } });
@@ -93,11 +95,19 @@ export function bloodOf(next, prev, unit) {
 /** 現在の描画指示を組み立てる。 @param {readonly {data:import("./fx.js").Effect,t:number}[]} active */
 export function frameOf(active) {
   /** @type {import("./fx.js").FxFrame} */
-  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, poses: {}, overlays: [], banner: null };
+  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, poses: {}, dim: 0, trails: {}, overlays: [], banner: null };
   const hurtMs = CLIP_TIMING.hurt[0] + CLIP_TIMING.hurt[1];
   for (const { data: e, t } of active) {
     switch (e.kind) {
-      case "lunge": out.offsets[String(e.unit)] = lungeOffset(t, e.dx, e.dy, e.amplitude); break;
+      case "lunge": {
+        const { trail } = e;
+        /** @param {number} at */
+        const offset = (at) => lungeOffset(at, e.dx, e.dy, e.amplitude);
+        out.offsets[String(e.unit)] = offset(t);
+        if (trail) out.trails[String(e.unit)] = Array.from({ length: trail.count }, (_, i) => ({ at: offset(Math.max(0, t - trail.step * (i + 1))), alpha: trail.alpha * (1 - i / trail.count) }));
+        break;
+      }
+      case "dim": out.dim = e.peak * (t < e.hold ? Math.min(1, t / e.rise) : 1 - (t - e.hold) / (1 - e.hold)); break;
       case "attackPose": {
         const elapsed = t * e.duration;
         const prep = CLIP_TIMING.attack[0];
@@ -118,7 +128,7 @@ export function frameOf(active) {
         break;
       }
       case "flash": out.flash = Math.max(out.flash, flashAlpha(t, e.peak)); break;
-      case "banner": out.banner = { text: e.text, t, color: e.color }; break;
+      case "banner": out.banner = { text: e.text, t, color: e.color, ...(e.band ? { band: e.band } : {}) }; break;
       case "hold": break;
       default: out.overlays.push({ effect: e, t });
     }

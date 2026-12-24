@@ -1,6 +1,6 @@
 // 途中セーブ（GD 12.1）: 古い版を今の形に直し、保存した値が冒険の state として使える形かを確かめる。保存そのものは ui（@kit/storage）が行う。
 import { DUNGEONS } from "../data/dungeons.js";
-import { heroKit } from "../data/heroes.js";
+import { HERO_ONLY_SKILLS, heroKit } from "../data/heroes.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { HERO_ARTS } from "../data/hero-look.js";
 import { cleanHeroName } from "./hero-name.js";
@@ -91,6 +91,14 @@ const isTold = (v) => v === "sign" || v === "met";
 /** @param {Raw} u @returns {boolean} モンスターと仲間に共通の、なくてもよい数 */
 const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int));
 
+/** 群れの鼓動の印 @param {unknown} v @returns {boolean} */
+const isBeat = (v) => obj(v) && typeof v.rate === "number" && v.rate >= 1 && int(v.turns);
+/** 大技の id @param {unknown} v @returns {boolean} */
+const isArt = (v) => HERO_ONLY_SKILLS.some((s) => s.id === v && s.art);
+/** 大技の受付・息吹（GD 249.5） @param {Raw} v @returns {boolean} */
+const isEncore = (v) => optional(v.encore, (e) => obj(e) && int(e.until) && optional(e.ally, int) && optional(e.foe, int))
+  && optional(v.breath, (b) => obj(b) && int(b.turns) && typeof b.rate === "number");
+
 /** 冒険の進み具合 @param {Raw} v @returns {boolean} */
 const isProgress = (v) => v.status === "playing"
   && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id)) && optional(v.hero, (id) => HERO_ARTS.some((h) => h.id === id))
@@ -121,6 +129,7 @@ const isPlaced = (v) => list(v.items, (it) => optional(it.own, (own) => typeof o
 /** 主人公 @param {Raw} v @returns {boolean} */
 function isPlayer({ player: p }) {
   return unit(p) && typeof p.satiety === "number" && typeof p.exp === "number" && obj(p.equipment)
+    && optional(p.art, isArt) && optional(p.artCd, (n) => int(n) && n >= 0) && optional(p.beat, isBeat)
     && optional(p.luckUp, int) && isAllot(p.allot, /** @type {number} */ (p.level))
     && optional(p.name, (name) => typeof name === "string" && name !== "" && cleanHeroName(name) === name)
     && optional(p.flow, (f) => obj(f) && typeof f.id === "string" && int(f.turn))
@@ -129,7 +138,7 @@ function isPlayer({ player: p }) {
 
 /** モンスター・仲間・倒れた仲間 @param {Raw} v @returns {boolean} */
 const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m) && optional(m.told, isTold))
-  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int) && optional(a.galeUp, (n) => typeof n === "number") && optional(a.galeTurn, int))
+  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int) && optional(a.galeUp, (n) => typeof n === "number") && optional(a.galeTurn, int) && optional(a.beat, isBeat))
   && optional(v.fallen, objOrNull)
   && optional(v.lost, (lost) => list(lost, (a) => int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills)));
 
@@ -137,6 +146,7 @@ const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m) && optio
 const isPending = (v) => objOrNull(v.skillOffer) && objOrNull(v.offer)
   && !(obj(v.allyPick) && v.allyPick.kind === "skill" && !strings(v.allyPick.options))
   && optional(v.levelChoice, (c) => c === null || (obj(c) && Array.isArray(c.options) && Array.isArray(c.pending)))
+  && optional(v.artChoice, (c) => obj(c) && int(c.level) && Array.isArray(c.options) && c.options.length > 0 && c.options.every(isArt))
   && optional(v.classQueue, (q) => Boolean(v.allyPick) && list(q, (p) => p.kind === "class" && int(p.who)))
   && optional(v.offerQueue, (q) => Boolean(v.offer) && list(q, (o) => typeof o.species === "string" && Array.isArray(o.skills) && obj(o.ivs)));
 
@@ -149,7 +159,7 @@ const isBelongings = (v) => strings(v.inventory) && optional(v.counts, (c) => Ar
 /** やり直しの地点。中にもう 1 つは持てない @param {Raw} v @returns {boolean} */
 const isCheckpoint = (v) => optional(v.checkpoint, (c) => c === null || (obj(c) && c.checkpoint === undefined && isSavedGame(c)));
 
-const CHECKS = Object.freeze([isProgress, isMap, isFloor, isPlaced, isPlayer, isUnits, isPending, isBelongings, isCheckpoint]);
+const CHECKS = Object.freeze([isProgress, isEncore, isMap, isFloor, isPlaced, isPlayer, isUnits, isPending, isBelongings, isCheckpoint]);
 
 /**
  * 続きから遊べる state か（冒険中で、マップ・駒・持ち物などの形が正しい）。壊れた値・古い形の値は false。
@@ -168,6 +178,7 @@ export function isSavedGame(v) {
 const SAVE_STEPS = Object.freeze({
   16: (state) => state, // 17 で主人公の id（hero）が増えた。前の冒険には足さず、特性・専用技・弱点のない性能のまま続ける（GD 249 章）
   17: withHeroSkill, // 18 で旅人の戦い方が増えた。17 で始めた旅人は、専用技をまだ持っていない（GD 249.3）
+  18: (state) => state, // 19 で大技が増えた。選ぶ Lv を過ぎていれば、次のレベルアップで選ぶ（GD 249.5）
 });
 
 /** 主人公の専用技を持っていなければ、空いている枠に足す（埋まっていれば足さない） @param {Raw} state @returns {Raw} */

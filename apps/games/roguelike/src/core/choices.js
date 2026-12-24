@@ -20,6 +20,7 @@ export function availableSkills(learn, level, known, pending) {
 export function currentChoice(state) {
   if (state.skillOffer) return "learn";
   if (state.allyPick) return "allyPick";
+  if (state.artChoice) return "art";
   if (state.levelChoice) return "choose";
   if (state.offer) return "recruit";
   return state.stairsPrompt ? "stairs" : null;

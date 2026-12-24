@@ -18,6 +18,9 @@
  * @property {import("./allot.js").Allot} [allot] 能力ポイントを振った数（GD 172 章）
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
  * @property {import("./hero-synergy.js").Flow} [flow] 技のつながり（技つなぎ・癒やしの高ぶり。GD 165 章）
+ * @property {string} [art] 覚えた大技の id（枠は使わない。GD 249.5）
+ * @property {number} [artCd] 大技がまた使えるまでの残りのターン数（ないか 0 なら使える。GD 249.5）
+ * @property {import("./beat.js").Beat} [beat] 群れの鼓動で増えている最大 HP（GD 249.5）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 /**
@@ -61,6 +64,8 @@
  * @property {number} kills 倒した数 @property {number} recruits 仲間にした数
  * @property {boolean} [hadAlly] true ならこの冒険で仲間がいた（ストックから連れて出発したときなど、recruits で分からない分だけ残す。GD 233 章）
  * @property {import("./quarry.js").Quarry} [quarry] けしかけた敵（なければ無い。階に入ると消える。GD 249.4）
+ * @property {import("./hero-arts.js").ArtChoice} [artChoice] 大技を選ぶのを待っている（なければ無い。GD 249.5）
+ * @property {import("./hero-arts.js").Encore} [encore] 専用技のあとの、大技の受付（なければ無い） @property {import("./hero-arts.js").Breath} [breath] 若葉の息吹の残り（なければ無い）
  * @property {number} [critStreak] 主人公の会心が続いている数（なければ 0。GD 245 章）
  * @property {number} [fuseUp] 実績で増えた、合成 1 回の上がり幅（GD 193 章） @property {string} [heroTitle] 実績で付いた主人公の称号（GD 194 章） @property {number} [allyRate] 実績で付いた、仲間全員の攻撃・防御の倍率（GD 195 章）
  * @property {number} [bossUnlock] 実績で解放した追加モンスターの弾（GD 205 章）
@@ -104,7 +109,8 @@
  *   | { type: "learn", forget: number | null } | { type: "choose", index: number } | { type: "allot", points: import("./allot.js").Allot } | { type: "allyPick", index: number | null }
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number, pickup?: boolean }
- *   | { type: "warp", index: number }
+ *   | { type: "art", dir?: Dir, target?: number } | { type: "artPick", index: number }
+   | { type: "warp", index: number }
  *   | { type: "rest", ally?: number }
  *   | { type: "restart", seed: number }} Action
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
@@ -118,6 +124,7 @@
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。
  * プレイヤーが眠っている間は、ターンを使う行動はどれも眠ったまま 1 ターン過ぎる。足止め中の移動（攻撃でないもの）は動けずに 1 ターン過ぎる。
  * skill は主人公の slot 番目のスキルを使う（1 ターン）。向きが要るスキルは dir が要る。踏み込む技の pickup は move と同じ。クールタイム中は無効、届く相手がいなければログだけでターンを使わない。
+ * art は専用技のあとの受付中だけ、覚えた大技を使う（1 ターン。使えなければ理由をログに出すだけで、受付も残る。GD 249.5）。artPick は大技を選ぶ（ターンを使わない。待っている間はほかの行動は無効）。
  * descend は中ボスがいる間（階段の封印中）はログを出すだけでターンを使わない。stay は階段の確認を閉じる（ターンを使わない）。確認中にほかの行動をすると、確認を閉じてからその行動をする
  */
 export {};

@@ -25,6 +25,7 @@ import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";
 import { isFrontal } from "../src/core/midboss-guard.js";
+import { artPick, artSkill, openArt } from "./bot-arts.js";
 import { answerOffer, battleItem, quietItem, restAction, restSpot } from "./bot-items.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -66,6 +67,7 @@ function classPick(s, id) {
 export function decide(s, style = STYLES.basic) {
   if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
+  if (s.artChoice) return artPick(s);
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   const points = autoPlan(s.player);
@@ -83,7 +85,7 @@ export function decide(s, style = STYLES.basic) {
   if (blessing) return blessing;
   const item = style.items ? battleItem(s, style.danger) ?? quietItem(s) : null;
   if (item) return item;
-  const skill = s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style); // 笑いの面には技が通りにくい
+  const skill = artSkill(s) ?? openArt(s) ?? (s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style)); // 笑いの面には技が通りにくい
   if (skill) return skill;
   const gear = style.items ? -1 : s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };

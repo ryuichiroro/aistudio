@@ -10,6 +10,8 @@ import { stepInPath } from "./step-in.js";
 import { inciteFoes } from "./quarry.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
 import { directionsToward } from "./command.js";
+import { artChoice, artReach, waitingArt } from "./art-choice.js";
+import { isArtSlot } from "./hero-arts.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/grid").Dir} Dir */
@@ -17,8 +19,9 @@ import { directionsToward } from "./command.js";
 
 /**
  * スキル 1 つの選べるかどうか。reason は使えないときの理由: range 届かない（その敵が効果に入らない）/ cooldown クールタイム中（あと cd ターン）/
- * noTarget 効果の相手がいない（呼び寄せる仲間がいないなど）。dir は使うときの向き（向きの要るスキルだけ）、target は指す敵（incite だけ）
- * @typedef {{ slot: number, id: string, ready: boolean, reason: "range" | "cooldown" | "noTarget" | null, cd: number, dir: Dir | undefined, target?: number }} SkillChoice
+ * noTarget 効果の相手がいない（呼び寄せる仲間がいないなど）。dir は使うときの向き（向きの要るスキルだけ）、target は指す敵（incite と、敵を選ぶ大技だけ）、
+ * note は大技が使えない理由の文（reason の決まった文の代わりに出す）。待ちの間の大技の行は、枠がないので slot が -1
+ * @typedef {{ note?: string, slot: number, id: string, ready: boolean, reason: "range" | "cooldown" | "noTarget" | null, cd: number, dir: Dir | undefined, target?: number }} SkillChoice
  */
 
 /** 位置を替える専用技が届く仲間 @param {GameState} state @param {number} slot */
@@ -33,21 +36,27 @@ const swapFriends = (state, slot) => state.allies.filter((a) => (heroSkillTarget
  */
 export function skillChoices(state, monsterId) {
   const m = state.monsters.find((x) => x.id === monsterId);
-  return state.player.skills.map((s, slot) => {
-    const base = { slot, id: s.id, cd: s.cd, dir: /** @type {Dir | undefined} */ (undefined) };
-    if (s.cd > 0) return { ...base, ready: false, reason: "cooldown" };
-    const kind = skillById(s.id).kind;
-    if (skillNeedsDir(s.id, state)) {
-      const dir = (m ? directionsToward(state.player, m) : []).find((d) => (heroSkillTargets(state, slot, d) ?? []).includes(/** @type {any} */ (m)));
-      return dir ? { ...base, ready: true, reason: null, dir } : { ...base, ready: false, reason: "range" };
-    }
-    if (kind === "incite") return (heroSkillTargets(state, slot, undefined, monsterId) ?? []).length > 0 ? { ...base, ready: true, reason: null, target: monsterId } : { ...base, ready: false, reason: "range" };
-    const targets = kind === "swap" ? swapFriends(state, slot) : heroSkillTargets(state, slot) ?? [];
-    if (kind === "area" || kind === "daunt") {
-      return m && targets.includes(m) ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "range" };
-    }
-    return targets.length > 0 ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "noTarget" };
-  });
+  return state.player.skills.flatMap((_, slot) => [choiceOf(state, slot, m), ...waitingArt(state, slot)]);
+}
+
+/** slot 番目の技 1 つ分 @param {GameState} state @param {number} slot @param {import("./monster.js").Monster | undefined} m @returns {SkillChoice} */
+function choiceOf(state, slot, m) {
+  const s = state.player.skills[slot];
+  const art = artChoice(state, slot, m);
+  if (art) return art;
+  const base = { slot, id: s.id, cd: s.cd, dir: /** @type {Dir | undefined} */ (undefined) };
+  if (s.cd > 0) return { ...base, ready: false, reason: "cooldown" };
+  const kind = skillById(s.id).kind;
+  if (skillNeedsDir(s.id, state)) {
+    const dir = (m ? directionsToward(state.player, m) : []).find((d) => (heroSkillTargets(state, slot, d) ?? []).includes(/** @type {any} */ (m)));
+    return dir ? { ...base, ready: true, reason: null, dir } : { ...base, ready: false, reason: "range" };
+  }
+  if (kind === "incite") return (heroSkillTargets(state, slot, undefined, m?.id) ?? []).length > 0 ? { ...base, ready: true, reason: null, target: m?.id } : { ...base, ready: false, reason: "range" };
+  const targets = kind === "swap" ? swapFriends(state, slot) : heroSkillTargets(state, slot) ?? [];
+  if (kind === "area" || kind === "daunt") {
+    return m && targets.includes(m) ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "range" };
+  }
+  return targets.length > 0 ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "noTarget" };
 }
 
 /**
@@ -108,6 +117,7 @@ export function skillConfirms(id) {
 export function skillReach(state, slot, dir) {
   const s = state.player.skills[slot];
   if (!s) return { cells: [], hits: [], misses: [] };
+  if (isArtSlot(state, slot)) return artReach(state, dir);
   const ready = { ...state, player: { ...state.player, skills: state.player.skills.map((k) => ({ ...k, cd: 0 })) } };
   const dirs = !skillNeedsDir(s.id, state) ? [undefined] : dir ? [dir] : DIRECTIONS;
   /** @type {Map<string, Point>} */
@@ -128,6 +138,7 @@ export function skillReach(state, slot, dir) {
  * @returns {"prey" | "pinned" | "synergy" | "hit" | null}
  */
 export function skillSign(state, slot) {
+  if (isArtSlot(state, slot)) return null; // 受付中の大技は、ボタンの側で光らせる（GD 249.5）
   const opening = skillOpening(state, slot);
   if (opening) return opening;
   return state.player.skills[slot]?.cd === 0 && skillReach(state, slot).hits.length > 0 ? "hit" : null;

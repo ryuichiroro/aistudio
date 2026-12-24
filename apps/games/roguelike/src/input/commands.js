@@ -5,7 +5,7 @@ import { forgetAt } from "../core/skills.js";
 import { skillNeedsDir, skillPicksFoe, skillPicksFriend } from "../core/hero-skills.js";
 import { skillConfirms } from "../core/skill-choice.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
-import { giveView, handView } from "./give.js";
+import { giveView, handView } from "./give.js"; import { chooseArt } from "./art-pick.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
@@ -66,7 +66,7 @@ export function createCommands(ctx) {
       case "giveTo": {
         const pick = view.givePick;
         view.givePick = null;
-        if (pick) ctx.dispatch({ ...pick, target: cmd.target });
+        if (pick) ctx.dispatch(/** @type {Action} */ ({ ...pick, target: cmd.target }));
         break;
       }
       case "unequip":
@@ -186,7 +186,7 @@ export function createCommands(ctx) {
      */
     chooseSkill(slot, seen = false) {
       const s = ctx.state().player.skills[slot];
-      if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
+      if (playing() && chooseArt(ctx, slot)) return; else if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
       select("confirm");
       if (skillNeedsDir(s.id, ctx.state()) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
       const foe = skillPicksFoe(s.id);

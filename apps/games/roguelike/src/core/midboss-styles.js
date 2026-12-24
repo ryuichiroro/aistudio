@@ -1,5 +1,6 @@
 // P29 の中ボスの戦い方（GD 34 章）: 糸・化ける・鏡・食べる・花の芽・潜る・力をためる・操る。気づいたあとの各ターンに ai.js から呼ぶ。
 // 影（フタツカゲ）と化ける中ボスの支度・攻撃を受けたときの処理は midboss-guard.js。
+import { endBeat } from "./beat.js";
 import { MIDBOSS } from "../data/rules.js";
 import { MIDBOSS_TEXT, uniqueMidBoss } from "../data/midbosses.js";
 import { centerOf, distance, sizeOf } from "./body.js";
@@ -20,7 +21,6 @@ import { dirToward, reveal, spawnShade, spitOut } from "./midboss-guard.js";
 /** @typedef {import("./reduce.js").Player} Player */
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("./monster.js").Ally} Ally */
-/** @typedef {import("./midboss-guard.js").Mark} Mark */
 /** @typedef {import("../data/midbosses.js").UniqueMidBoss} UniqueMidBoss */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -103,7 +103,7 @@ function freeCells(draft, center, radius) {
 
 /**
  * @param {GameState} draft
- * @param {Mark[]} marks
+ * @param {import("./midboss-guard.js").Mark[]} marks
  */
 function addMarks(draft, marks) {
   draft.marks = [...(draft.marks ?? []), ...marks];
@@ -167,6 +167,7 @@ function gluttonTurn(draft, m, u) {
   const prey = !m.swallowed && !(m.charge && m.charge > 0) ? draft.allies.find((a) => distance(a, m) === 1) : undefined;
   if (!prey) return false;
   draft.allies.splice(draft.allies.indexOf(prey), 1);
+  endBeat(prey); // 飲み込まれている間はターンを数えないので、ここで戻す（GD 249.5）
   m.swallowed = { ally: prey, turns: u.turns ?? 1 };
   pushLog(draft, MIDBOSS_TEXT.swallow(unitName(draft, m), unitName(draft, prey)));
   pushEvent(draft, { kind: "effect", at: { x: prey.x, y: prey.y }, effect: "warp" });

@@ -1,5 +1,6 @@
 // 新しい冒険の最初の state を作る（reduce.js から出す）。
 import { createRng } from "@kit/rng";
+import { ART_RULES } from "../data/hero-arts.js";
 import { heroKit } from "../data/heroes.js";
 import { PLAYER, SATIETY } from "../data/rules.js";
 import { HERO_SKILLS } from "../data/skills.js";
@@ -14,6 +15,7 @@ import { lockClasses } from "./class-lock.js";
 import { chooseLevel, startChoice } from "./level-choice.js";
 import { joinMate } from "./hero-mate.js";
 import { firstSkillChoice } from "./first-skill.js";
+import { offerArt } from "./hero-arts.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 
@@ -48,6 +50,7 @@ export function createGame(seed, options = {}) {
     state.levelChoice = null;
   }
   state.skillOffer = null;
+  if (level >= ART_RULES.from) offerArt(state, ART_RULES.to); // 開発用に高い Lv で始めたら、すぐ選べる
   if (level === PLAYER.startLevel && state.floor === 1) state.levelChoice = firstSkillChoice(state.seed, state.hero);
   const near = options.nearBoss ? state.bossRoom : options.nearMidboss ? state.midRoom : options.lord ? state.monsters.find((m) => m.lair)?.lair ?? null : null;
   const door = near ? doorwayOf(state.map, near) : null;

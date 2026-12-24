@@ -24,7 +24,7 @@ export function closesOutside(state, view, open) {
   if (state.status !== "playing") return false;
   if (view.nushi || view.hungerGuide) return true;
   if (view.mapOpen || view.aiming !== null || view.skillAim !== null || view.turning) return false;
-  if (state.skillOffer || state.levelChoice || state.allyPick) return false;
+  if (state.skillOffer || state.artChoice || state.levelChoice || state.allyPick) return false;
   if (open.overlay) return true;
   return !state.offer && Boolean(view.foot || state.stairsPrompt);
 }

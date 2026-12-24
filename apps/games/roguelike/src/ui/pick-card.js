@@ -13,6 +13,8 @@ import { createButton, setLine } from "./button.js";
 import { setKeyText } from "./key-text.js";
 import { phrases, setPhrases } from "./phrase.js";
 import { skillFacts } from "./play-text.js";
+import { artCooldown } from "../core/hero-arts.js";
+import { ART_TEXT } from "../data/hero-arts.js";
 
 /** @typedef {import("../core/level-choice.js").LevelOption} LevelOption */
 /** @typedef {{ kind: LevelOption["kind"], label: string, name: string, tags: string[], brief: string, pairs: string[], detail: string }} PickModel label は種類の札、tags は右端の札、pairs は今持っている好相性の相手、detail は全文（改行つき） */
@@ -39,10 +41,11 @@ export function pickModel(player, { kind, id }, label) {
     return { ...shared, name: p.name, tags: [T.count(n, p.max)], brief: PASSIVE_BRIEFS[id] ?? p.desc, detail: [T.detail(T.kinds.passive, p.name), p.desc, PLAY_TEXT.choiceRank(n, p.max), ...own].join("\n") };
   }
   const s = skillById(id);
+  if (s.art && !label) shared.label = ART_TEXT.label;
   const attacks = s.kind === "strike" || s.kind === "ranged" || s.kind === "area";
   return {
-    ...shared, name: s.name, tags: [...(attacks && s.power ? [T.power(s.power)] : []), T.wait(s.cooldown)],
-    brief: SKILL_BRIEFS[id] ?? s.desc, detail: [T.detail(T.kinds.skill, s.name), ...skillFacts(id, true).lines, ...own].join("\n"),
+    ...shared, name: s.name, tags: [...(attacks && s.power ? [T.power(s.power)] : []), T.wait(s.art ? artCooldown(player, s) : s.cooldown)],
+    brief: SKILL_BRIEFS[id] ?? s.desc, detail: [T.detail(s.art ? ART_TEXT.label : T.kinds.skill, s.name), ...skillFacts(id, true).lines, ...(s.art ? [ART_TEXT.wait(artCooldown(player, s))] : []), ...own].join("\n"),
   };
 }
 

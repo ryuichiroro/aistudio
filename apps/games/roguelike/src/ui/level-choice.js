@@ -9,6 +9,8 @@ import { LEVEL_PICK_SIZES, PLAY_TEXT as T } from "../data/play-text.js";
 import { addAllot, pointsLeft } from "../core/allot.js";
 import { choosingFirstSkill, firstRoleOf } from "../core/first-skill.js";
 import { FIRST_SKILL_TEXT } from "../data/first-skill.js";
+import { ART_TEXT } from "../data/hero-arts.js";
+import { heroKit } from "../data/heroes.js";
 import { offersPoints } from "../input/level-pick.js";
 import { createAllotPanel } from "./allot-panel.js";
 import { createButton } from "./button.js";
@@ -21,13 +23,19 @@ import { createWindow } from "./window.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("./play-text.js").LevelUpView} LevelUpView */
 
+/** 今答える選択。大技（GD 249.5）が先で、同じ窓・同じ札で出す @param {GameState} state @returns {NonNullable<GameState["levelChoice"]> | null} */
+function pickOf({ artChoice, levelChoice }) {
+  return artChoice ? { level: artChoice.level, options: artChoice.options.map((id) => ({ kind: "skill", id })), pending: [] } : levelChoice ?? null;
+}
+
 /**
  * 窓の上のほうに出すもの: 見出しと、その下の文、上がった能力（なければ空）、振れる能力ポイント（ボタンを出さないなら 0）。
- * @param {GameState} state levelChoice があるもの
+ * @param {GameState} state artChoice か levelChoice があるもの
  * @param {LevelUpView | null} levelUp 上がった能力。続けて選ぶ 2 回目からと、途中から再開したときは null
  * @returns {{ title: string, hint: string, stats: LevelUpView["stats"], points: number }}
  */
 export function choiceHead(state, levelUp) {
+  if (state.artChoice) return { title: ART_TEXT.title, hint: ART_TEXT.hint(heroKit(state.hero)?.skill.name ?? ""), stats: [], points: 0 };
   const choice = /** @type {NonNullable<GameState["levelChoice"]>} */ (state.levelChoice);
   if (choosingFirstSkill(state)) return { title: FIRST_SKILL_TEXT.title, hint: FIRST_SKILL_TEXT.hint, stats: [], points: 0 };
   const shrine = choice.level === PASSIVE_FINDS.level;
@@ -41,7 +49,7 @@ export function choiceHead(state, levelUp) {
 }
 
 /**
- * 画面を作る。state.levelChoice のときだけ出す（hidden か、スキルの入れ替え画面が先なら出さない）。
+ * 画面を作る。state.artChoice か state.levelChoice のときだけ出す（hidden か、スキルの入れ替え画面が先なら出さない）。
  * @param {{ onChoose: (index: number) => void, onUi: (cmd: import("./overlay.js").UiCommand) => void }} handlers
  * @param {import("@kit/tooltip").Tooltip} [tooltip] 選択肢の詳しい説明
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean, levelUp?: LevelUpView | null, plan?: import("../core/allot.js").Allot | null) => void }} plan は振る欄を開いているときの、仮の割り振り
@@ -53,7 +61,7 @@ export function createChoiceDialog(handlers, tooltip) {
   return {
     element,
     update(state, hidden, levelUp = null, plan = null) {
-      const choice = state.status === "playing" && !hidden && !state.skillOffer ? state.levelChoice : null;
+      const choice = state.status === "playing" && !hidden && !state.skillOffer ? pickOf(state) : null;
       win.show(Boolean(choice));
       const key = choice ? JSON.stringify([choice, levelUp, plan, state.player.allot]) : "";
       if (key === shown) return;
@@ -87,7 +95,7 @@ function pointsButton(points, onUi) {
 
 /** 選ぶ画面の中身 @param {GameState} state @param {NonNullable<GameState["levelChoice"]>} choice @param {ReturnType<typeof choiceHead>} head @param {Parameters<typeof createChoiceDialog>[0]} handlers @param {{ tooltip?: import("@kit/tooltip").Tooltip, beside: HTMLElement }} tips @returns {HTMLElement[]} */
 function choiceRows(state, choice, head, handlers, tips) {
-  const first = choosingFirstSkill(state);
+  const first = !state.artChoice && choosingFirstSkill(state);
   const hint = line(`${head.hint}　${moreHint()}`, THEME.muted);
   hint.style.fontSize = "0.9em";
   return [...(head.stats.length > 0 ? [gainLine(head.stats)] : []), hint, ...choice.options.map((option, index) => {

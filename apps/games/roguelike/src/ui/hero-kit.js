@@ -1,5 +1,7 @@
 // 主人公の特性・専用技・弱点の行（GD 249 章）。短い 1 行を出し、押すと全文を開く。選ぶ画面とステータスで共通。描画のみ。
+import { artCooldown } from "../core/hero-arts.js";
 import { BUTTON } from "../data/design.js";
+import { ART_TEXT } from "../data/hero-arts.js";
 import { HERO_KIT_TEXT as T } from "../data/heroes.js";
 import { THEME } from "../data/view.js";
 import { createButton } from "./button.js";
@@ -7,14 +9,16 @@ import { setPhrases } from "./phrase.js";
 
 /**
  * @param {Readonly<import("../data/heroes.js").HeroKit>} kit
+ * @param {{ art?: string, artCd?: number }} [player] 冒険中の主人公。渡すと、大技の行も出す（GD 249.5）
  * @returns {HTMLElement}
  */
-export function heroKitRows(kit) {
+export function heroKitRows(kit, player) {
   const element = document.createElement("div");
   Object.assign(element.style, { display: "grid", gap: "var(--space-sm)" });
   element.append(
     row(T.trait, kit.trait.name, kit.trait.brief, kit.trait.text),
     row(T.skill, kit.skill.name, kit.brief, T.skillText(kit.skill)),
+    ...(player ? [artRow(kit, player)] : []),
     row(T.weak, "", kit.weak.brief, kit.weak.text),
   );
   if (kit.note) {
@@ -23,6 +27,16 @@ export function heroKitRows(kit) {
     element.append(note);
   }
   return element;
+}
+
+/** 大技の行。まだ覚えていなければ、いつ覚えるか @param {Readonly<import("../data/heroes.js").HeroKit>} kit @param {{ art?: string, artCd?: number }} player @returns {HTMLElement} */
+function artRow(kit, player) {
+  const own = kit.arts.find((a) => a.skill.id === player.art);
+  if (own) {
+    const now = player.artCd ? `。${ART_TEXT.waiting(own.skill.name, player.artCd)}` : "";
+    return row(ART_TEXT.label, own.skill.name, own.brief, ART_TEXT.text(own.skill, kit.skill.name, artCooldown(player, own.skill)) + now);
+  }
+  return row(ART_TEXT.label, "", ART_TEXT.none, ART_TEXT.noneText(kit.arts.map((a) => a.skill.name)));
 }
 
 /** @param {string} label @param {string} name @param {string} brief @param {string} full @returns {HTMLElement} */

@@ -1,6 +1,7 @@
 // 効果音の合成パラメータ・設定の既定値・音の設定画面の文言（GD 14 章）。時間はミリ秒、周波数は Hz。
 // Tone: { wave, freq, freqEnd?, at?, duration, volume? }（@kit/sound）。ファミコン風に矩形波・三角波・ノイズだけを使う
 import { SAVE_KEYS } from "./save-keys.js";
+import { ART_SFX } from "./art-sound.js";
 
 /** @typedef {import("@kit/sound").Tone} Tone */
 
@@ -9,6 +10,7 @@ const sfx = (tones) => Object.freeze(tones.map((t) => Object.freeze(t)));
 
 /** 効果音の一覧 */
 export const SFX = Object.freeze({
+  ...ART_SFX, // 大技（GD 249.7）
   step: sfx([{ wave: "triangle", freq: 140, freqEnd: 90, duration: 40, volume: 0.35 }]),
   swing: sfx([{ wave: "noise", freq: 3000, freqEnd: 900, duration: 60, volume: 0.25 }]),
   hit: sfx([{ wave: "square", freq: 320, freqEnd: 110, duration: 80, volume: 0.6 }, { wave: "noise", freq: 2500, duration: 60, volume: 0.5 }]),

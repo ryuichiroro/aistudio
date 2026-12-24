@@ -223,7 +223,7 @@ export function createOverlay(onUi, tooltip) {
         const gear = gearList(state.player.equipment, "player", !stacked);
         const passives = section(PLAY_TEXT.passiveTitle, createPassiveTable(sheet.passives, tooltip, stacked));
         const kit = heroKit(state.hero);
-        const fight = kit ? [section(HERO_KIT_TEXT.section, heroKitRows(kit))] : [];
+        const fight = kit ? [section(HERO_KIT_TEXT.section, heroKitRows(kit, state.player))] : [];
         const effects = effectSection(sheet.effects);
         const record = section(TEXT.sheetRecordTitle, numLines([sheet.record]));
         const body = stacked // 1 列では、よく見るものから並べる。能力ポイントは、残っているときだけ上に出す

@@ -14,6 +14,7 @@ import { noticeFoot } from "./items.js";
 import { enterCell, stepInPath } from "./step-in.js";
 import { swapSkill } from "./hero-swap.js";
 import { incite, inciteFoes } from "./quarry.js";
+import { openEncore } from "./hero-arts.js";
 import { heroSight } from "./vision.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -162,6 +163,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
   if (!["partyHeal", "summon", "daunt", "dash", "swap", "incite"].includes(skill.kind)) {
     useSkill(draft, rng, draft.player, { slot, targets }, false);
     afterSkill(draft, skill, targets, plan);
+    openEncore(draft, skill, targets);
     return;
   }
   s.cd = cooldownOf(draft.player, skill.cooldown, skill.steady);
@@ -210,4 +212,5 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
     }
     pushLog(draft, MESSAGES.daunted(targets.length));
   }
+  openEncore(draft, skill, targets);
 }

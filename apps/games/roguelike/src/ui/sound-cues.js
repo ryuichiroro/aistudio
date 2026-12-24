@@ -4,6 +4,7 @@ import { createStore } from "@kit/storage";
 import { isSoundSettings, parseTrack, songLength, stepSeconds } from "@kit/sound";
 import { stairsSealed } from "../core/units.js";
 import { FX } from "../data/fx.js";
+import { artShow } from "./art-timing.js";
 import { eventTimes } from "./fx-timing.js";
 import { bagTotal } from "../core/bag.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
@@ -20,7 +21,7 @@ import { floorSong, themeById } from "../data/themes/index.js";
 /** @typedef {import("../core/reduce.js").Action} Action */
 /** @typedef {import("../data/sound.js").SfxName} SfxName */
 /** @typedef {import("@kit/sound").SoundSettings} SoundSettings */
-/** @typedef {{ name: SfxName, delay: number }} Cue delay はミリ秒 */
+/** @typedef {{ name: SfxName, delay: number, speed?: number }} Cue delay はミリ秒。speed は音そのものも縮める倍率（大技の早送り） */
 /** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "title" } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
 
 /**
@@ -39,7 +40,20 @@ export function soundCues(prev, next, action, speed) {
   const ate = isMeal(prev, next, action);
   if (ate) cue("eat");
   const times = eventTimes(next.events);
+  const show = artShow(next.events);
+  if (show) { // 大技: 技・振り・当たりの音の代わりに、専用の音だけを鳴らす（GD 249.7）
+    const { sfx } = show.look;
+    /** @param {SfxName} name @param {number} at */
+    const art = (name, at) => cues.push({ name, delay: at / speed, ...(speed === 1 ? {} : { speed }) });
+    art(sfx.rise, 0);
+    for (const at of show.leads) art(sfx.hit ?? sfx.strike, at);
+    art(sfx.strike, show.strike);
+  }
   next.events.forEach((e, i) => {
+    if (show?.owned.has(i)) {
+      if (e.kind === "attack" && !e.hit) cue("miss", times[i].hit);
+      return;
+    }
     const { start: base, hit } = times[i];
     switch (e.kind) {
       case "attack":
@@ -95,6 +109,7 @@ export function soundCues(prev, next, action, speed) {
  */
 function choiceSound(prev, next, action) {
   if (next === prev) return null;
+  if (action.type === "artPick") return "learn";
   if (action.type === "learn" && prev.skillOffer) return action.forget === null ? null : "learn";
   const option = action.type === "choose" ? prev.levelChoice?.options[action.index] : undefined;
   if (!option) return null;
@@ -201,6 +216,9 @@ export function isMeal(prev, next, action) {
   const id = action.type === "eat" ? action.id : undefined;
   return id !== undefined && prev.allies.some((a) => a.id === id) && !next.allies.some((a) => a.id === id) && prev.player.ail.sleep === 0;
 }
+
+/** 早送りに合わせて音を縮める（高さは変えない） @param {readonly import("@kit/sound").Tone[]} tones @param {number} [speed] @returns {readonly import("@kit/sound").Tone[]} */
+export const hasten = (tones, speed = 1) => (speed === 1 ? tones : tones.map((t) => ({ ...t, at: (t.at ?? 0) / speed, duration: t.duration / speed })));
 
 /**
  * 曲 1 周の長さ（ミリ秒）。

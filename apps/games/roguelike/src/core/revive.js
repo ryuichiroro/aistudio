@@ -5,6 +5,7 @@ import { RECRUIT } from "../data/rules.js";
 import { MESSAGES } from "../data/messages.js";
 import { allyFromOffer, freeCellNear, recruitLevel } from "./allies.js";
 import { askClass } from "./class-lock.js";
+import { endBeat } from "./beat.js";
 import { expForNext } from "./progress.js";
 import { allyPower, playerPower } from "./effective.js";
 import { unitName } from "./unit-name.js";
@@ -66,6 +67,7 @@ export function lostAllies(state) {
  */
 export function reviveAlly(draft, ally, rate) {
   delete ally.role;
+  endBeat(ally); // 増えた最大 HP のまま戻さない（GD 249.5）
   ally.level = recruitLevel(draft.player.level);
   ally.exp = expForNext(ally.level - 1);
   ally.hp = Math.max(1, Math.floor(allyPower(ally).hp * rate));

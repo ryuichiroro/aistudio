@@ -121,7 +121,7 @@ export function beforeSkill(draft, skill, targets) {
 }
 
 /**
- * 主人公が技を使った直後: 毒を広げ、ほかの技の待ちを縮める（縮まない技は除く）。
+ * 主人公が技を使った直後: 毒を広げ、ほかの技の待ちを縮める（縮まない技は除く。会心の呼吸は、大技の待ちも縮める）。
  * @param {GameState} draft
  * @param {Skill} skill
  * @param {readonly object[]} targets
@@ -133,7 +133,9 @@ export function afterSkill(draft, skill, targets, plan) {
   const s = HERO_SYNERGY[skill.id];
   const foes = draft.monsters.filter((m) => targets.includes(m));
   if (s?.spread && plan.poisoned && infect(draft, foes, s.spread, skill.id)) pushLog(draft, SYNERGY_TEXT.spread);
-  const cut = (s?.rush ?? 0) + (plan.finisher && passiveAmount(p, "rhythm") > 0 ? SYNERGY_RULES.rhythmCut : 0);
+  const rhythm = plan.finisher && passiveAmount(p, "rhythm") > 0 ? SYNERGY_RULES.rhythmCut : 0;
+  if (p.artCd && skill.id !== p.art) p.artCd = Math.max(0, p.artCd - rhythm);
+  const cut = (s?.rush ?? 0) + rhythm;
   if (cut === 0) return;
   for (const slot of p.skills) {
     const other = skillById(slot.id);

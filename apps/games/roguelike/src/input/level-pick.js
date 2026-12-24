@@ -1,4 +1,4 @@
-// レベルアップの選択の入力（GD 35.1・47 章）: 選択肢を選ぶ、能力ポイントを振る欄を開く・閉じる。出た直後は選ばない。描画は ui/level-choice.js。
+// レベルアップの選択と、大技の選択（GD 249.5）の入力（GD 35.1・47 章）: 選択肢を選ぶ、能力ポイントを振る欄を開く・閉じる。出た直後は選ばない。描画は ui/level-choice.js。
 import { addAllot, canAllot, canApply, pointsLeft } from "../core/allot.js";
 import { currentChoice } from "../core/choices.js";
 import { STAT_KEYS } from "../data/rules.js";
@@ -12,7 +12,7 @@ import { createOpenGuard } from "./open-guard.js";
  * @returns {boolean}
  */
 export function offersPoints(state) {
-  return (state.levelChoice?.level ?? 0) > 1 && pointsLeft(state.player) > 0;
+  return !state.artChoice && (state.levelChoice?.level ?? 0) > 1 && pointsLeft(state.player) > 0;
 }
 
 /**
@@ -30,15 +30,16 @@ export function createLevelPick({ state, view, dispatch, handleUi, select, guard
   let shown = "";
   const choose = (/** @type {number} */ index) => {
     if (view.levelAllot || !guard.ready()) return;
-    dispatch({ type: "choose", index });
+    dispatch({ type: currentChoice(state()) === "art" ? "artPick" : "choose", index });
   };
   return {
     choose,
     update() {
       const s = state();
-      const choosing = view.started && s.status === "playing" && currentChoice(s) === "choose";
+      const front = currentChoice(s);
+      const choosing = view.started && s.status === "playing" && (front === "choose" || front === "art");
       if (view.levelAllot && !(choosing && offersPoints(s))) view.levelAllot = null;
-      const key = choosing && view.help === null && !view.soundOpen && !view.dexOpen ? JSON.stringify(s.levelChoice) : "";
+      const key = choosing && view.help === null && !view.soundOpen && !view.dexOpen ? JSON.stringify(front === "art" ? s.artChoice : s.levelChoice) : "";
       if (key && key !== shown) guard.open();
       shown = key;
     },

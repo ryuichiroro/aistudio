@@ -4,6 +4,7 @@ import { FX } from "../data/fx.js";
 import { awaitsAnswer } from "./foot.js";
 import { guideStep } from "./guide.js";
 import { skillConfirms, skillReach } from "../core/skill-choice.js";
+import { skillAction } from "../core/art-choice.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
@@ -118,11 +119,11 @@ export function createInputRouter(ctx) {
         dispatch({ type: "skill", slot });
         redraw();
       }
-      else if (input.type === "move") { view.skillAim = null; dispatch({ type: "skill", slot, dir: input.dir }); redraw(); }
+      else if (input.type === "move") { view.skillAim = null; dispatch(skillAction(state, slot, { dir: input.dir })); redraw(); }
       else if (input.type === "close") { select("cancel"); view.skillAim = null; redraw(); }
       return;
     }
-    if (state.skillOffer || state.levelChoice || state.allyPick) { commands.learnInput(input); return; }
+    if (state.skillOffer || state.artChoice || state.levelChoice || state.allyPick) { commands.learnInput(input); return; }
     if (commands.overlayOpen()) { // 重ねた画面の操作だけ受け付ける
       if (input.type === "close" || (input.type === "status" && view.sheet?.target === "player")) commands.handleUi({ type: "back" });
       else if (input.type === "slot") commands.chooseGive(input.index);
