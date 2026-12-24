@@ -26,7 +26,7 @@ export const HERO_ARTS = /** @type {const} */ ([
 /** @typedef {typeof HERO_ARTS[number]["id"]} HeroId 絵のある主人公 */
 
 /** 遊ぶ人が選べる主人公。選択画面・タイトルの行列・保存できる見た目は、この一覧だけを見る */
-export const HERO_CHOICES = /** @type {const} */ ([HERO_ARTS[0], HERO_ARTS[1]]);
+export const HERO_CHOICES = /** @type {const} */ ([HERO_ARTS[0], HERO_ARTS[1], HERO_ARTS[2]]);
 /** @typedef {typeof HERO_CHOICES[number]["id"]} HeroLook 選べる主人公 */
 
 /** 主人公の絵の情報 @param {HeroId} id */

@@ -67,6 +67,7 @@ export function enterFloor(draft, rng, options = {}) {
   draft.recruitBonus = 0;
   draft.nushiLure = 1;
   delete draft.marks;
+  delete draft.quarry;
   delete draft.graves;
   draft.bossRoom = null;
   draft.bossMet = false;

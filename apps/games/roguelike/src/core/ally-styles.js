@@ -8,6 +8,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { isStrongFoe } from "./monster.js";
 import { unitName } from "./unit-name.js";
 import { spendGale } from "./hero-swap.js";
+import { quarryFirst } from "./quarry.js";
 import { inLine } from "./skill-ai.js";
 import { strikeWith } from "./skill-strike.js";
 
@@ -32,7 +33,7 @@ export function allyStyleTurn(draft, rng, a) {
   if (style === "bomb") return near.length > 0 && a.hp <= allyPower(a).hp * ALLY_STYLES.bomb.at && burst(draft, rng, a, near);
   if (near.length > 0 || (style === "dash" && a.ail.bind > 0)) return false;
   const skill = STYLE_SKILLS[style];
-  const target = foes.filter((m) => inLine(draft, a, m, skill.range ?? 1, draft.monsters)).sort((p, q) => distance(a, p) - distance(a, q))[0];
+  const target = quarryFirst(draft, foes.filter((m) => inLine(draft, a, m, skill.range ?? 1, draft.monsters)).sort((p, q) => distance(a, p) - distance(a, q)))[0];
   if (!target) return false;
   if (style === "snipe" && a.aim !== draft.turn - 1) { // 1 ターン狙いをつけてから撃つ
     if (a.aim !== draft.turn) pushLog(draft, STYLE_TEXT.aim(unitName(draft, a)));

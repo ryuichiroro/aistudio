@@ -30,7 +30,7 @@ import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
  * @typedef {object} MonsterMenuHandlers
  * @property {(id: number) => void} onAttack 隣の相手を攻撃
  * @property {(id: number) => void} onApproach 離れた相手に近づく
- * @property {(slot: number, dir: Dir | undefined) => void} onSkill スキルを使う（dir は向きの要るスキルだけ）
+ * @property {(slot: number, dir: Dir | undefined, target?: number) => void} onSkill スキルを使う（dir は向きの要るスキルだけ、target は敵を指すスキルだけ）
  * @property {(reach: import("../core/skill-choice.js").SkillReach | null) => void} onPreview 盤面に出す範囲と、当たる敵・当たらない敵（null で消す）
  * @property {import("./selection-sound.js").Select} onSelect
  * @property {(m: Monster) => import("./menu-place.js").MenuSpace | null} space 置いてよい範囲と、隠さない所（主人公とその敵）。null なら押した所に出す（スマホ）
@@ -138,7 +138,7 @@ export function createMonsterMenu(handlers, tooltip) {
         }
         if (!c.ready) return;
         close();
-        handlers.onSkill(c.slot, c.dir);
+        handlers.onSkill(c.slot, c.dir, c.target);
       });
       return { button: b, note, reason: note.textContent };
     });

@@ -2,6 +2,7 @@
 import { ALLY_MOVE } from "../data/rules.js";
 import { canReach, cellsOf, covers } from "./body.js";
 import { allyMayHit } from "./combo.js";
+import { quarryOf } from "./quarry.js";
 import { canStep } from "./map.js";
 import { roomAt } from "./vision.js";
 
@@ -22,14 +23,15 @@ export function allyReaches(state, a, foe) {
 }
 
 /**
- * 直線上で途中がすべて味方なら最も近い援護対象を返す。
+ * 直線上で途中がすべて味方なら最も近い援護対象を返す。けしかけた敵に届くなら、それを先に。
  * @param {GameState} state
  * @param {Point} a
  * @param {Ally} [except] 間の味方に数えない仲間（これから動く本人）
  * @returns {Monster | null}
  */
 export function supportTarget(state, a, except) {
-  return lineTarget(state, a, state.monsters.filter(allyMayHit), except);
+  const quarry = quarryOf(state);
+  return (quarry && lineTarget(state, a, [quarry], except)) ?? lineTarget(state, a, state.monsters.filter(allyMayHit), except);
 }
 
 /** 一直線の列で届く、foes のうち最も近い敵 @param {GameState} state @param {Point} a @param {readonly Monster[]} foes @param {Ally} [except] @returns {Monster | null} */
@@ -59,7 +61,8 @@ function lineTarget(state, a, foes, except) {
  * @returns {{ foe: Monster, over: number } | null} over は越える味方の数
  */
 export function chainSupport(state, a) {
-  return chainTarget(state, a, state.monsters.filter(allyMayHit));
+  const quarry = quarryOf(state);
+  return (quarry && chainTarget(state, a, [quarry])) ?? chainTarget(state, a, state.monsters.filter(allyMayHit));
 }
 
 /** 曲がった列で届く、foes のうち越える味方の少ない敵 @param {GameState} state @param {Ally} a @param {readonly Monster[]} foes @returns {{ foe: Monster, over: number } | null} */

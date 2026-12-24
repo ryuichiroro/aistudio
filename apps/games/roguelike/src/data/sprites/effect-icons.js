@@ -147,13 +147,24 @@ const GALE = [
   ".www....c",
   "....wccc.",
 ];
+const QUARRY = [
+  "ccc...ccc",
+  "c.......c",
+  "c...w...c",
+  "....w....",
+  "..wwwww..",
+  "....w....",
+  "c...w...c",
+  "c.......c",
+  "ccc...ccc",
+];
 /** 絵の横に矢印を並べる @param {readonly string[]} art @param {readonly string[]} arrow @returns {Pixmap} */
 const beside = (art, arrow) => art.map((row, i) => `${row}.${arrow[i]}`);
 
 /** @type {Readonly<Record<keyof typeof EFFECTS, Pixmap>>} */
 const ROWS = Object.freeze({
   boost: FLAME, atkUp: beside(SWORD, UP), atkDown: beside(SWORD, DOWN), defUp: beside(SHIELD, UP), defDown: beside(SHIELD, DOWN),
-  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE,
+  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE, quarry: QUARRY,
 });
 
 /** 効果 → 絵とパレット（c は効果の色） @type {Readonly<Record<keyof typeof EFFECTS, { rows: Pixmap, palette: import("@kit/pixel").Palette }>>} */

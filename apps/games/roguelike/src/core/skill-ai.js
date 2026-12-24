@@ -15,6 +15,7 @@ import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
 import { byTaunt } from "./ally-class.js";
 import { rankThreats } from "./tank.js";
+import { quarryFirst } from "./quarry.js";
 import { attacks } from "./hero-synergy.js";
 import { spendGale } from "./hero-swap.js";
 
@@ -46,7 +47,7 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, sup
   if ("useSkills" in user && !user.useSkills) return false;
   const isEnemy = draft.monsters.includes(user);
   const foes = isEnemy ? byTaunt([draft.player, ...draft.allies], draft)
-    : user.role === "tank" ? rankThreats(draft, user, draft.monsters.filter(aimable)) : draft.monsters.filter(aimable);
+    : quarryFirst(draft, user.role === "tank" ? rankThreats(draft, user, draft.monsters.filter(aimable)) : draft.monsters.filter(aimable));
   const friends = isEnemy ? draft.monsters : [draft.player, ...draft.allies];
   const choice = chooseSkill(draft, user, foes, friends, kinds, stay, support);
   if (!choice) return false;

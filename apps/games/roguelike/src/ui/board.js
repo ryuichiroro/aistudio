@@ -20,7 +20,7 @@ import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawItemShadow, drawItemGlint, drawOfferHeart, drawReach, unitMark } from "./board-marks.js";
+import { drawItemShadow, drawItemGlint, drawOfferHeart, drawQuarryMark, drawReach, unitMark } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
 import { drawFoeState } from "./foe-marks.js";
@@ -216,6 +216,7 @@ export function createBoard(onResize) {
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       if (asker) drawOfferHeart(ctx, asker.figure); // 上のマスの駒に隠れないよう、駒のあとに描く
       for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
+        if ("species" in u && u.id === state.quarry?.id) drawQuarryMark(ctx, u, cell, scale);
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
       if (foeHp) for (const m of state.monsters) if (inCells(visible, m, width)) drawFoeBar(ctx, state, m, fx?.offsets[String(m.id)] ?? { x: 0, y: 0 }, cell, scale);

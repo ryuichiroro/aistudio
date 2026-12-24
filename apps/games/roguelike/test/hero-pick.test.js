@@ -99,8 +99,11 @@ test("画面: 移動キーで選び替え、フォーカスは決定のまま。
     for (const run of root.handlers.keydown) run({ code, key: code, repeat, target: document.activeElement, preventDefault() { did.prevented = true; }, stopPropagation() { did.stopped = true; } });
     return did;
   };
-  assert.ok(key("ArrowRight").stopped);
-  draw();
+  for (const id of ["C", "A"]) {
+    assert.ok(key("ArrowRight").stopped);
+    draw();
+    assert.equal(g.flow.view().hero, id);
+  }
   assert.deepEqual([g.flow.view().hero, document.activeElement === ok], ["A", true]);
   assert.deepEqual(key("Enter", true), { stopped: true, prevented: true }, "押したままの Enter では決めない");
   assert.deepEqual(key("Enter"), { stopped: true, prevented: false }, "ボタンが受けた Enter で二重に進まない");

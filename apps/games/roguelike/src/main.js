@@ -97,10 +97,10 @@ const screen = createRenderer(root, {
     dispatch({ type: "attack", id });
   },
   onApproach: (id) => clicks.approach(id),
-  onSkill(slot, dir) {
+  onSkill(slot, dir, target) {
     screen.menu.close();
-    if (dir === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
-    else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
+    if (dir === undefined && target === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
+    else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir, target });
   },
   onUse: (index, left, top, from) => { clicks.item(index, left, top, from); if (order.active()) redraw(); },
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },

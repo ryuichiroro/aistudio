@@ -7,6 +7,7 @@ import { aimable } from "./midboss-guard.js";
 import { canStep, isWalkable } from "./map.js";
 import { heroSight } from "./vision.js";
 import { stepInPath } from "./step-in.js";
+import { inciteFoes } from "./quarry.js";
 import { dashCell, heroSkillTargets, skillNeedsDir } from "./hero-skills.js";
 import { directionsToward } from "./command.js";
 
@@ -16,8 +17,8 @@ import { directionsToward } from "./command.js";
 
 /**
  * スキル 1 つの選べるかどうか。reason は使えないときの理由: range 届かない（その敵が効果に入らない）/ cooldown クールタイム中（あと cd ターン）/
- * noTarget 効果の相手がいない（呼び寄せる仲間がいないなど）。dir は使うときの向き（向きの要るスキルだけ）
- * @typedef {{ slot: number, id: string, ready: boolean, reason: "range" | "cooldown" | "noTarget" | null, cd: number, dir: Dir | undefined }} SkillChoice
+ * noTarget 効果の相手がいない（呼び寄せる仲間がいないなど）。dir は使うときの向き（向きの要るスキルだけ）、target は指す敵（incite だけ）
+ * @typedef {{ slot: number, id: string, ready: boolean, reason: "range" | "cooldown" | "noTarget" | null, cd: number, dir: Dir | undefined, target?: number }} SkillChoice
  */
 
 /** 位置を替える専用技が届く仲間 @param {GameState} state @param {number} slot */
@@ -40,6 +41,7 @@ export function skillChoices(state, monsterId) {
       const dir = (m ? directionsToward(state.player, m) : []).find((d) => (heroSkillTargets(state, slot, d) ?? []).includes(/** @type {any} */ (m)));
       return dir ? { ...base, ready: true, reason: null, dir } : { ...base, ready: false, reason: "range" };
     }
+    if (kind === "incite") return (heroSkillTargets(state, slot, undefined, monsterId) ?? []).length > 0 ? { ...base, ready: true, reason: null, target: monsterId } : { ...base, ready: false, reason: "range" };
     const targets = kind === "swap" ? swapFriends(state, slot) : heroSkillTargets(state, slot) ?? [];
     if (kind === "area" || kind === "daunt") {
       return m && targets.includes(m) ? { ...base, ready: true, reason: null } : { ...base, ready: false, reason: "range" };
@@ -133,7 +135,7 @@ export function skillSign(state, slot) {
 
 /**
  * スキルの効果が届くマス（盤面にうっすら出す範囲）。ranged・status は dir へまっすぐ range マスまで（壁と最初の敵で止まる）、
- * strike は dir の隣（踏み込む技は、詰めて届くマス）、area・daunt・buff は range 以内で見えている床（範囲 1 は角を越えられるマスだけ）、heal は自分、partyHeal は自分と仲間、summon は呼ぶ仲間、swap は届く仲間（仲間がいなければ移る先）。
+ * strike は dir の隣（踏み込む技は、詰めて届くマス）、area・daunt・buff は range 以内で見えている床（範囲 1 は角を越えられるマスだけ）、heal は自分、partyHeal は自分と仲間、summon は呼ぶ仲間、swap は届く仲間（仲間がいなければ移る先）、incite は指せる敵。
  * 向きが要るのに dir がなければ空。
  * @param {GameState} state
  * @param {number} slot
@@ -190,6 +192,8 @@ export function skillArea(state, slot, dir) {
       const to = state.allies.length > 0 ? null : dashCell(state, skill.alone ?? 1, /** @type {Dir} */ (dir));
       return to ? [to] : swapFriends(state, slot).map(at);
     }
+    case "incite":
+      return inciteFoes(state, range).map(at);
     case "heal":
       return [at(p)];
     case "partyHeal":

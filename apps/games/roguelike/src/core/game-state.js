@@ -60,6 +60,7 @@
  * @property {number} nextId 次に出すモンスターの id
  * @property {number} kills 倒した数 @property {number} recruits 仲間にした数
  * @property {boolean} [hadAlly] true ならこの冒険で仲間がいた（ストックから連れて出発したときなど、recruits で分からない分だけ残す。GD 233 章）
+ * @property {import("./quarry.js").Quarry} [quarry] けしかけた敵（なければ無い。階に入ると消える。GD 249.4）
  * @property {number} [critStreak] 主人公の会心が続いている数（なければ 0。GD 245 章）
  * @property {number} [fuseUp] 実績で増えた、合成 1 回の上がり幅（GD 193 章） @property {string} [heroTitle] 実績で付いた主人公の称号（GD 194 章） @property {number} [allyRate] 実績で付いた、仲間全員の攻撃・防御の倍率（GD 195 章）
  * @property {number} [bossUnlock] 実績で解放した追加モンスターの弾（GD 205 章）

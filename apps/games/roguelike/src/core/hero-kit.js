@@ -3,6 +3,7 @@ import { heroKit } from "../data/heroes.js";
 import { skillById } from "../data/skills.js";
 import { allyReaches } from "./ally-support.js";
 import { distance } from "./body.js";
+import { quarryOf } from "./quarry.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -18,7 +19,19 @@ export function backersOf(state, foe) {
 }
 
 /**
- * 主人公が敵に当てたときの、特性と弱点によるダメージの倍率。主人公以外と、戦い方のない主人公は 1。partyDamage だけが呼ぶ（追い打ちと巻き込みは、掛けたあとのダメージから計算される）。
+ * 仲間が敵に当てたときの、主人公の特性「群れの長」と、けしかけた敵への上乗せによる倍率。
+ * @param {GameState} state
+ * @param {Monster} foe
+ * @returns {number}
+ */
+function packRate(state, foe) {
+  const pack = heroKit(state.hero)?.trait.pack;
+  const near = pack ? state.allies.filter((a) => a.hp > 0 && distance(state.player, a) <= pack.range).length : 0;
+  return (1 + (pack ? pack.rate * Math.min(pack.max, near) : 0)) * (1 + (quarryOf(state) === foe ? state.quarry?.rate ?? 0 : 0));
+}
+
+/**
+ * 主人公か仲間が敵に当てたときの、特性と弱点と専用技によるダメージの倍率。戦い方のない主人公は 1。partyDamage だけが呼ぶ（追い打ちと巻き込みは、掛けたあとのダメージから計算される）。
  * @param {GameState} state
  * @param {object} unit 攻撃した者
  * @param {Monster} foe
@@ -27,7 +40,8 @@ export function backersOf(state, foe) {
  * @returns {number}
  */
 export function heroKitRate(state, unit, foe, skill, result) {
-  const kit = unit === state.player ? heroKit(state.hero) : null;
+  if (unit !== state.player) return packRate(state, foe);
+  const kit = heroKit(state.hero);
   if (!kit) return 1;
   const { assist } = kit.trait;
   const { farSkill, attack } = kit.weak;

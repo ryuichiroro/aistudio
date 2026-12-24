@@ -19,6 +19,8 @@ import { LEARNSETS, skillById } from "../src/data/skills.js";
 import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
+import { inciteFoes } from "../src/core/quarry.js";
+import { isStrongFoe } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";
@@ -152,6 +154,8 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
+  const order = hurt ? null : inciteSkill(s);
+  if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
     const kind = skillById(p.skills[slot].id).kind;
     const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
@@ -161,6 +165,19 @@ function heroSkill(s, style) {
     if (targets && targets.length > 0) return { type: "skill", slot, dir };
   }
   return foe ? null : stepInSkill(s) ?? rescueSwap(s, style);
+}
+
+/**
+ * 戦いが始まっていれば（主人公から 2 マス以内に敵）、強い敵か、いちばん近い敵にけしかける（専用技。GD 249.4）。使えなければ null。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function inciteSkill(s) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).kind === "incite");
+  if (slot < 0 || s.player.skills[slot].cd > 0 || s.allies.every((a) => a.ail.sleep > 0)) return null;
+  const foes = inciteFoes(s, skillById(s.player.skills[slot].id).range ?? 1).filter((m) => !m.locked && m.mask !== "smile");
+  if (!foes[0] || distance(s.player, foes[0]) > 2) return null;
+  return { type: "skill", slot, target: (foes.find(isStrongFoe) ?? foes[0]).id };
 }
 
 /**

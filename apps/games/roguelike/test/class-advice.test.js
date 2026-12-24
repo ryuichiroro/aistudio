@@ -57,7 +57,7 @@ test("全特性と全スキルに点の分け方がある", () => {
   for (const skill of SKILLS) {
     const effects = skillEffects(skill);
     assert.ok(effects.length > 0 && effects.every((e) => EFFECT_POINTS[e]), skill.id);
-    if (!["summon", "dash", "swap"].includes(skill.kind)) assert.ok(!effects.includes("move"), `${skill.id}: 当てはまる効果がない`);
+    if (!["summon", "dash", "swap", "incite"].includes(skill.kind)) assert.ok(!effects.includes("move"), `${skill.id}: 当てはまる効果がない`);
   }
   const of = (/** @type {string} */ id) => skillEffects(/** @type {any} */ (SKILLS.find((s) => s.id === id)));
   assert.deepEqual([of("shell"), of("silverward"), of("rally"), of("nightdance")], [["guardSelf"], ["guardParty"], ["cheer"], ["cheer"]], "同じ buff でも効果で分ける");

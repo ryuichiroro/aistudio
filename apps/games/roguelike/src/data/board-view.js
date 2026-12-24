@@ -99,6 +99,9 @@ export const POINTS_GLOW = Object.freeze({
   button: Object.freeze(/** @type {Glow} */ ({ periodMs: 2000, low: { boxShadow: `0 0 1px 0 ${COLOR.accent}` }, high: { boxShadow: `0 0 10px 2px ${COLOR.accent}` } })),
 });
 
+/** けしかけた敵を囲む四隅のかぎ（GD 249.4）: 長さ・太さ・外への広がり（ドット）、縁の色 */
+export const QUARRY_MARK = Object.freeze({ color: COLOR.hot, rim: COLOR.void, length: 4, width: 1, out: 0 });
+
 /** 今、敵に当たるスキルの欄の印（GD 154 章）。光って動く「ねらい目」と取り違えないよう、色を変えて動かさない。px は記号の大きさ */
 export const SKILL_HIT = Object.freeze({ mark: "◎", color: COLOR.cold, px: 11 });
 

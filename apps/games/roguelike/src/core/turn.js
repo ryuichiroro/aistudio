@@ -23,6 +23,7 @@ import { lightCandles } from "./boss-ai.js";
 import { tickBossHint } from "./boss-hint.js";
 import { tickPoison } from "./poison.js";
 import { tickStatus } from "./skills.js";
+import { tickQuarry } from "./quarry.js";
 import { allyPower, playerPower } from "./effective.js";
 import { tickSurvival } from "./survival.js";
 import { restockItems } from "./restock.js";
@@ -102,6 +103,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") tickPoison(draft, rng);
   if (draft.status === "playing") {
     tickStatus(draft);
+    tickQuarry(draft);
     tickLegendTalents(draft);
   }
   if (draft.status === "playing") watchAllies(draft);

@@ -12,6 +12,7 @@ import { addItem } from "./bag.js";
 import { withHeroName } from "./hero-name.js";
 import { lockClasses } from "./class-lock.js";
 import { chooseLevel, startChoice } from "./level-choice.js";
+import { joinMate } from "./hero-mate.js";
 import { firstSkillChoice } from "./first-skill.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -55,6 +56,7 @@ export function createGame(seed, options = {}) {
     state.player.y = door.y;
     state.seen = revealFrom(state.seen, state.map, door);
   }
+  if (kit?.mate) joinMate(state, kit.mate);
   state.rngState = rng.getState();
   return state;
 }

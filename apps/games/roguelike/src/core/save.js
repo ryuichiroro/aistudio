@@ -95,7 +95,7 @@ const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int
 const isProgress = (v) => v.status === "playing"
   && optional(v.dungeon, (id) => DUNGEONS.some((d) => d.id === id)) && optional(v.hero, (id) => HERO_ARTS.some((h) => h.id === id))
   && [v.seed, v.rngState, v.floor, v.turn, v.nextId, v.kills, v.recruits].every(int) && /** @type {number} */ (v.floor) >= 1
-  && optional(v.classLocked, (l) => typeof l === "boolean") && optional(v.hadAlly, (h) => typeof h === "boolean") && optional(v.tankSwapTurn, int) && optional(v.critStreak, int) && typeof v.recruitBonus === "number"
+  && optional(v.classLocked, (l) => typeof l === "boolean") && optional(v.hadAlly, (h) => typeof h === "boolean") && optional(v.tankSwapTurn, int) && optional(v.critStreak, int) && optional(v.quarry, (q) => obj(q) && int(q.id) && int(q.turns) && typeof q.rate === "number") && typeof v.recruitBonus === "number"
   && optional(v.spawned, (s) => obj(s) && Object.values(s).every((n) => typeof n === "number" && n >= 0));
 
 /** 地図と、見たマス @param {Raw} v @returns {boolean} */

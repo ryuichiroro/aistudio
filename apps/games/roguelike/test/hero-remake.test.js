@@ -88,8 +88,8 @@ test("魔物使いは、後ろ向きに頭巾の目を描かず、武器を持�
   }
 });
 
-test("遊ぶ人が選べるのは A と B だけで、src は保管庫を読み込まない", () => {
-  assert.deepEqual(HERO_CHOICES.map(({ id }) => id), ["A", "B"]);
+test("遊ぶ人が選べるのは A・B・C の 3 人で、src は保管庫を読み込まない", () => {
+  assert.deepEqual(HERO_CHOICES.map(({ id }) => id), ["A", "B", "C"]);
   const src = new URL("../src/", import.meta.url);
   for (const file of readdirSync(src, { recursive: true, encoding: "utf8" })) {
     if (file.endsWith(".js")) assert.doesNotMatch(readFileSync(new URL(file.replaceAll("\\", "/"), src), "utf8"), /(?:from|import\()\s*["'][^"']*art-archive/, file);

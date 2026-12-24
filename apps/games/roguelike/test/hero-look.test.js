@@ -155,7 +155,7 @@ test("見た目は冒険の主人公に合わせ、名前を変えても変わ�
   assert.equal(start(fresh => intoDungeon(fresh,"normal","A")),true);
   assert.deepEqual([view.heroLook, looks.load(), state.hero],["A","A","A"]);
   const [key] = storage.keys();
-  storage.set(key, storage.get(key).replace('"A"', '"C"'));
+  storage.set(key, storage.get(key).replace('"A"', '"Z"'));
   assert.equal(looks.load(), null, "選べない主人公は受け付けない");
   storage.set(key, "broken");
   assert.equal(looks.load(),null);

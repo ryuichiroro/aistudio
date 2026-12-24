@@ -34,6 +34,7 @@
 - `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く
 - `src/data/heroes.js`・`core/hero-kit.js`・`core/step-in.js`・`ui/hero-pick.js`・`ui/hero-kit.js`・`ui/fx-slash.js` … 主人公ごとの特性・専用技・弱点と、選ぶ画面（GD 249 章）。1 人足すときは HERO_KITS に 1 件書き、core で id を見比べない
 - `src/core/hero-swap.js`・`ui/fx-wind.js` … 主人公と仲間の入れ替わり（風の交代・追い風）と、その風（GD 249.3）。主人公が仲間のマスへ入る処理は、必ず swapPlaces を使う
+- `src/core/quarry.js`・`core/hero-mate.js` … けしかけた敵（仲間の狙いの優先。quarryOf・quarryFirst）と、最初から連れている仲間（GD 249.4）
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）

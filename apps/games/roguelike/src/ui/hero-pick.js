@@ -7,6 +7,7 @@ import { createButton, setCurrent } from "./button.js";
 import { nextChoice } from "./dungeon-pick.js";
 import { heroKitRows } from "./hero-kit.js";
 import { line } from "./learn.js";
+import { KEEP_WORDS, phrases } from "./phrase.js";
 import { spriteCanvas } from "./sprite-cache.js";
 
 /** @typedef {import("../data/hero-look.js").HeroLook} HeroLook */
@@ -32,7 +33,9 @@ export function createHeroPick({ onChoose, onOk, select }) {
     Object.assign(card.style, { minWidth: "0", padding: "var(--space-md) 2px" });
     const canvas = spriteCanvas(sprite.rows, sprite.palette, HERO_LOOK.scale);
     Object.assign(canvas.style, { display: "block", margin: "0 auto", width: "min(96px, 90%, calc(22 * var(--dvh, 1dvh)))", height: "auto", imageRendering: "pixelated" });
-    card.append(canvas, line(T.option(i, name), THEME.strong));
+    const label = line(phrases(T.option(i, name)), THEME.strong);
+    Object.assign(label.style, KEEP_WORDS, { textWrap: "balance" });
+    card.append(canvas, label);
     cards.append(card);
     const about = document.createElement("div");
     Object.assign(about.style, { gridArea: "1 / 1", display: "grid", alignContent: "start", gap: "var(--space-sm)", minWidth: "0" });

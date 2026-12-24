@@ -17,6 +17,11 @@ export function heroKitRows(kit) {
     row(T.skill, kit.skill.name, kit.brief, T.skillText(kit.skill)),
     row(T.weak, "", kit.weak.brief, kit.weak.text),
   );
+  if (kit.note) {
+    const note = setPhrases(document.createElement("div"), kit.note);
+    Object.assign(note.style, { color: THEME.muted, fontSize: "var(--text-sm)" });
+    element.append(note);
+  }
   return element;
 }
 

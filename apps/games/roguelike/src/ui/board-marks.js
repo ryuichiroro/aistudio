@@ -1,5 +1,5 @@
 // 盤面に重ねる印（GD 27 章）: 床のアイテムの影ときらめき、仲間の輪と申し出中のハート（GD 219）、スキルの範囲。canvas に描くだけ。
-import { ALLY_RING, ITEM_MARK, OFFER_HEART, SKILL_PREVIEW } from "../data/board-view.js";
+import { ALLY_RING, ITEM_MARK, OFFER_HEART, QUARRY_MARK, SKILL_PREVIEW } from "../data/board-view.js";
 import { cellHash } from "./scenery.js";
 import { sizeOf } from "../core/body.js";
 
@@ -38,6 +38,28 @@ export function drawAllyRing(ctx, foot, body, scale, size) {
   ctx.strokeStyle = ALLY_RING.color;
   ctx.lineWidth = line;
   ctx.stroke();
+}
+
+/**
+ * けしかけた敵を囲む四隅のかぎ。大きい敵は体の全体を囲む。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import("../core/body.js").Body} m
+ * @param {number} cell 1 マスの大きさ
+ * @param {number} scale 1 ドットの大きさ
+ */
+export function drawQuarryMark(ctx, m, cell, scale) {
+  const { color, rim, length, width, out } = QUARRY_MARK;
+  const side = sizeOf(m) * cell + out * 2 * scale;
+  const [left, top] = [m.x * cell - out * scale, m.y * cell - out * scale];
+  const [long, thick] = [length * scale, width * scale];
+  for (const grow of [scale, 0]) { // 縁を先に描く
+    ctx.fillStyle = grow > 0 ? rim : color;
+    for (const right of [false, true]) for (const low of [false, true]) {
+      const bar = (/** @type {number} */ w, /** @type {number} */ h) => ctx.fillRect((right ? left + side - w : left) - (right ? grow : 0), (low ? top + side - h : top) - (low ? grow : 0), w + grow, h + grow);
+      bar(long, thick);
+      bar(thick, long);
+    }
+  }
 }
 
 /** 駒に付ける印の種類 @typedef {"ally" | "offer"} UnitMark */
