@@ -3,7 +3,7 @@ import { visibleAt } from "./combat-fx.js";
 import { currentChoice } from "../core/choices.js";
 import { skillReach } from "../core/skill-choice.js";
 import { HERO_START_FACING } from "../data/sprites/index.js";
-import { THEME, TOUCH } from "../data/view.js";
+import { THEME } from "../data/view.js";
 import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
 import { AMBIENT } from "../data/fx.js";
@@ -16,8 +16,7 @@ import { createLearnDialog } from "./learn.js";
 import { createChoiceDialog } from "./level-choice.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
-import { SWIPE_THRESHOLD } from "../data/keys.js";
-import { createSwipe } from "@kit/input";
+import { bindBoard } from "./board-input.js";
 import { createTooltip } from "@kit/tooltip";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
 import { createEffectBar } from "./effects.js";
@@ -162,10 +161,7 @@ export function createRenderer(root, handlers) {
   };
   const parts = { root, main, status: status.element, board: board.element, side };
   initLayout(parts);
-  createSwipe(board.element, { threshold: SWIPE_THRESHOLD }).subscribe((dir) => {
-    swipedAt = performance.now();
-    handlers.onInput({ type: "move", dir });
-  });
+  const press = bindBoard(root, board, handlers, { ready: () => last !== null, redraw: () => redrawBoard(), onLook: tooltip.hide });
   let tabs = false;
   let inRun = false; // 表示倍率は冒険中だけ掛ける（GD 203 章）
   const layout = () => { // 大きさは表示領域だけで決める（GD 37.3）
@@ -181,15 +177,6 @@ export function createRenderer(root, handlers) {
 
   /** @type {GameState | null} */
   let last = null;
-  /** スワイプの直後に来るクリックは無視する（スワイプを敵のクリックと取り違えない） */
-  let swipedAt = -Infinity;
-  board.element.addEventListener("click", (e) => {
-    if (!last) return;
-    e.stopPropagation();
-    if (performance.now() - swipedAt < TOUCH.swipeClickGuardMs) return;
-    const at = pointIn(root, e.clientX, e.clientY);
-    handlers.onBoardClick(board.cellAt(e.clientX, e.clientY), at.x, at.y, board.touchAt(e.clientX, e.clientY));
-  });
   /** @type {ViewState | null} */
   let lastView = null;
   let lastIdleFrame = -1; // 待機アニメか舞う粒のコマ
@@ -261,6 +248,7 @@ export function createRenderer(root, handlers) {
       if (state !== last) { tooltip.hide(); effects.update(state); }
       last = state;
       lastView = view;
+      press.check(); // 窓が開いたら、見渡すのをやめる（GD 251 章）
       showKeys(view.keys);
       notes.update(state, view);
       status.update(state);

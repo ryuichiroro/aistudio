@@ -43,3 +43,43 @@ export function boardRange(center, mapWidth, mapHeight, cols, rows) {
     y0: Math.max(0, center.y - hy), y1: Math.min(mapHeight - 1, center.y + hy),
   };
 }
+
+/** @typedef {{ x: number, y: number }} Offset スクロール位置（デバイスピクセル） */
+
+/**
+ * 見渡しているときのスクロール位置（GD 251 章）。つかんだ地図が指に付いてくる向きにずらし、見つけてあるマスの端が画面の端に来たら止める。
+ * 端の中でも、見つけてあるマスが 1 つも入らない所（L 字に見つけた角など）へは行かず、元の位置へ向けて、入る所まで戻す。
+ * @param {{ seen: ArrayLike<number>, map: { width: number, height: number } }} state
+ * @param {Offset} base 主人公が中心のときの位置
+ * @param {Offset} drag つかんで動かした量
+ * @param {number} cell 1 マスの大きさ
+ * @param {{ width: number, height: number }} view 表示領域
+ * @returns {Offset} 整数
+ */
+export function lookOffset({ seen, map }, base, drag, cell, view) {
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    if (seen[y * map.width + x] !== 1) continue;
+    box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x);
+    box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
+  }
+  if (box.x0 > box.x1) return base;
+  /** 元の位置は、いつも範囲の中に入れる */
+  const clamp = (/** @type {number} */ to, /** @type {number} */ from, /** @type {number} */ low, /** @type {number} */ high) => Math.max(Math.min(from, low), Math.min(Math.max(from, high), to));
+  const goal = {
+    x: clamp(base.x - drag.x, base.x, box.x0 * cell, (box.x1 + 1) * cell - view.width),
+    y: clamp(base.y - drag.y, base.y, box.y0 * cell, (box.y1 + 1) * cell - view.height),
+  };
+  const shows = (/** @type {Offset} */ at) => {
+    for (let y = Math.max(0, Math.floor(at.y / cell)); y < Math.min(map.height, (at.y + view.height) / cell); y++) {
+      for (let x = Math.max(0, Math.floor(at.x / cell)); x < Math.min(map.width, (at.x + view.width) / cell); x++) if (seen[y * map.width + x] === 1) return true;
+    }
+    return false;
+  };
+  const steps = Math.ceil(Math.hypot(goal.x - base.x, goal.y - base.y) / cell);
+  for (let i = steps; i > 0; i--) {
+    const at = { x: Math.round(base.x + ((goal.x - base.x) * i) / steps), y: Math.round(base.y + ((goal.y - base.y) * i) / steps) };
+    if (shows(at)) return at;
+  }
+  return base;
+}

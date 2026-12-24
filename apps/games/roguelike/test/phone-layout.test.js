@@ -1,4 +1,4 @@
-// スマホの冒険中の配置（GD 246 章）: 盤面の大きさを変えずに、文字・小さい地図・窓・ヒントを見やすくする。見え方の実寸はブラウザで確かめる
+// スマホの冒険中の配置（GD 246 章）: 盤面の枠を変えずに、文字・小さい地図・窓・ヒントを見やすくする。見え方の実寸はブラウザで確かめる
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { El, installDom, removeDom } from "./fake-dom.js";
@@ -9,7 +9,7 @@ import { MAP_VIEW } from "../src/data/map-view.js";
 import { PANEL } from "../src/data/panel.js";
 import { HERO_SKILLS, skillById } from "../src/data/skills.js";
 import { LAYOUT, PHONE, SKILL_NAME, TOUCH } from "../src/data/view.js";
-import { applyLayout, boardCell, layoutPlan, padButton } from "../src/ui/layout.js";
+import { applyLayout, boardCell, layoutPlan, padButton, runCellPx } from "../src/ui/layout.js";
 import { miniCellPx } from "../src/ui/map-view.js";
 import { createSpot, placeWindow } from "../src/ui/menu-place.js";
 import { clearOfHero } from "../src/ui/notes.js";
@@ -19,17 +19,17 @@ import { skillLabel } from "../src/ui/skill-bar.js";
 before(installDom);
 after(removeDom);
 
-/** 変更前の盤面の大きさと、画素比 1・2・3 の 1 マス（デバイスピクセル） */
+/** 盤面の大きさ（DESIGN5B の前から同じ）と、画素比 1・2・3 の 1 マス（デバイスピクセル。LOOK1 で約 1.3 倍。GD 251 章） */
 const PHONES = [
-  { w: 390, h: 844, board: { width: 378, height: 453 }, cells: [32, 64, 96] },
-  { w: 360, h: 640, board: { width: 348, height: 333 }, cells: [16, 48, 80] },
+  { w: 390, h: 844, board: { width: 378, height: 453 }, cells: [48, 80, 128] },
+  { w: 360, h: 640, board: { width: 348, height: 333 }, cells: [16, 64, 112] },
 ];
 
-test("スマホ: 盤面と 1 マスの大きさは変更前と同じで、縦に並べた高さの合計が画面に収まる", () => {
+test("スマホ: 盤面の枠は変更前と同じ、1 マスは約 1.3 倍で、縦に並べた高さの合計が画面に収まる", () => {
   for (const { w, h, board, cells } of PHONES) {
     const p = layoutPlan(w, h), name = `${w}x${h}`;
     assert.deepEqual(p.board, board, name);
-    assert.deepEqual([1, 2, 3].map((r) => boardCell(p.board, r).cell), cells, name);
+    assert.deepEqual([1, 2, 3].map((r) => boardCell(p.board, r, 1, p.tabs).cell), cells, name);
     assert.equal(p.skillHeight, PHONE.skillHeight);
     const side = TOUCH.toolbarHeight + p.skillHeight + p.panel + LAYOUT.gap * 2;
     assert.equal(side, p.side.height, `${name}: 情報欄の中が、はみ出しも余りもしない`);
@@ -40,6 +40,7 @@ test("スマホ: 盤面と 1 マスの大きさは変更前と同じで、縦に
 
 test("PC: 並べ方とスキルのボタンの高さは変わらず、スマホ用の変数も付かない", () => {
   const p = layoutPlan(1366, 768);
+  assert.deepEqual([runCellPx(1366, 768, 1), runCellPx(1920, 1080, 1)], [64, 96], "1 マスの大きさ");
   assert.deepEqual([p.tabs, p.skillHeight, p.board.width, p.board.height, p.side.width], [false, TOUCH.toolbarHeight, 1366 - LAYOUT.gap * 3 - LAYOUT.sideWidth, 768 - LAYOUT.gap * 2 - PANEL.heroLine - PANEL.statusLine, LAYOUT.sideWidth]);
   const names = (/** @type {number} */ w, /** @type {number} */ h) => {
     /** @type {Set<string>} */
@@ -81,10 +82,11 @@ test("小さい地図: どの階・画素比でも変更前より小さくなら
     assert.ok(css >= old, `${name}: 小さくしない`);
     assert.ok(Number.isInteger(Math.round(css * ratio * 1e6) / 1e6), `${name}: 端末の px の整数`);
     assert.ok(css * width <= board.width * MAP_VIEW.phoneWidthRatio || (ratio === 1 && css === 1), `${name}: 40% 以内`);
-    // 真ん中の主人公と周り 8 マス。大ボスの HP バーが出ていても隠さない
-    const reach = (boardCell(layoutPlan(w, h).board, ratio).cell / ratio) * 1.5;
-    const bottom = MAP_VIEW.phoneTop + BOSS_BAR.height + css * height + MAP_VIEW.framePx, left = board.width - 4 - css * width - MAP_VIEW.framePx;
-    assert.ok(bottom <= board.height / 2 - reach || left >= board.width / 2 + reach, `${name}: 主人公の周りを隠さない`);
+    // 真ん中の主人公と周り 8 マス。大ボスの HP バー（最後の階だけ）が出ていても隠さない。低い 360×640 だけは、右上のマスの角に半マスまでかかる（GD 251 章）
+    const bar = width === FLOOR_LAYOUT[FLOOR_LAYOUT.length - 1].width ? BOSS_BAR.height : 0;
+    const reach = (boardCell(layoutPlan(w, h).board, ratio, 1, true).cell / ratio) * 1.5;
+    const bottom = MAP_VIEW.phoneTop + bar + css * height + MAP_VIEW.framePx, left = board.width - 4 - css * width - MAP_VIEW.framePx;
+    assert.ok(bottom <= board.height / 2 - reach || left >= board.width / 2 + reach - (h < 700 ? reach / 3 : 0), `${name}: 主人公の周りを隠さない`);
   }
   assert.deepEqual([miniCellPx(378, 72, 3, true) * 72, miniCellPx(378, 72, 3, true) * 42], [144, 84]);
   assert.deepEqual([72, 85, 96, 108, 120].map((c) => miniCellPx(674, c, 1.35, false)), [2, 2, 2, 1, 1]);

@@ -104,7 +104,7 @@ test("武器と武器以外のエピック装備は盤面に赤いオーラを�
     },
   }, { get: (obj, key) => Reflect.get(obj, key) ?? (() => {}) });
   const globals = {
-    document: { createElement: () => ({ style: {}, clientWidth: 192, clientHeight: 192, append() {}, addEventListener() {}, getContext: () => ctx }) },
+    document: { createElement: () => ({ style: {}, dataset: {}, clientWidth: 192, clientHeight: 192, append() {}, addEventListener() {}, getContext: () => ctx }) },
     window: { devicePixelRatio: 1 },
     ResizeObserver: class { observe() {} },
   };

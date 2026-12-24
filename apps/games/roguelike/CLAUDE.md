@@ -31,6 +31,7 @@
 - `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは `ui/ally-panel.js` が決める
 - `src/input/order-pick.js`・`ui/ally-order.js`・`ui/departure-party.js` … 仲間の順番を、並べたい順に押して決める（GD 248 章）。冒険中と出発前で共通
 - `src/ui/layout.js`・`data/view.js` の PHONE … 画面の並べ方と、スマホだけの大きさ（GD 246 章）。スマホだけ変える値は、applyLayout が付ける CSS の変数で渡す
+- `src/ui/board-input.js` … 盤面のスワイプ・クリックと、2 本指か右ドラッグで見渡す操作（GD 251 章）。見渡してよいかは `input/clicks.js` の look、ずらす範囲は `ui/camera.js` の lookOffset
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
 - `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く
 - `src/data/heroes.js`・`core/hero-kit.js`・`core/step-in.js`・`ui/hero-pick.js`・`ui/hero-kit.js`・`ui/fx-slash.js` … 主人公ごとの特性・専用技・弱点と、選ぶ画面（GD 249 章）。1 人足すときは HERO_KITS に 1 件書き、core で id を見比べない
