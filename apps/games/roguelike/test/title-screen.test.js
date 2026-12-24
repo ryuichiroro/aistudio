@@ -69,14 +69,14 @@ test("大きいモンスターも本編の仲間と同じ種族とサイズで�
   }
 });
 
-test("「続きから」は続きがあるときだけ先頭に並び、上下キーはクレジットと称号まで一周する", () => {
+test("「続きから」は続きがあるときだけ先頭に並び、上下キーは大きいボタンとクレジットだけを一周する", () => {
   assert.deepEqual(titleMenuItems(true), ["resume", "start", "companions", "help", "settings"]);
   assert.deepEqual(titleMenuItems(false), ["start", "companions", "help", "settings"]);
-  for (const resumable of [true, false]) for (const titled of [true, false]) {
-    const all = [...titleMenuItems(resumable), "credits", ...(titled ? ["hero"] : [])];
+  for (const resumable of [true, false]) {
+    const all = [...titleMenuItems(resumable), "credits"];
     for (const step of /** @type {const} */ ([1, -1])) {
       let at = titleMenuItems(resumable)[0];
-      const seen = all.map(() => { const now = at; at = /** @type {typeof at} */ (titleMenuStep(at, step, resumable, titled)); return now; });
+      const seen = all.map(() => { const now = at; at = /** @type {typeof at} */ (titleMenuStep(at, step, resumable)); return now; });
       assert.deepEqual(seen, step === 1 ? all : [all[0], ...all.slice(1).reverse()]);
       assert.equal(at, all[0], "端から端へ回る");
     }

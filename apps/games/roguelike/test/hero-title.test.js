@@ -5,12 +5,12 @@ import { ACHIEVEMENTS, ACHIEVEMENT_CHEER, ACHIEVEMENT_STORE } from "../src/data/
 import { TITLE_BADGE, WEAR_BUTTON } from "../src/data/hero-title.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
-import { titleRows } from "../src/ui/title-list.js";
+import { createTitleList, titleRows } from "../src/ui/title-list.js";
 import { cheerRow, runAchievementSummary } from "../src/ui/achievements.js";
 import { NO_CHEER, addCheers, cheerPending, lastCheer, stepCheers } from "../src/ui/achievement-queue.js";
-import { titleMenuStep } from "../src/ui/title-menu.js";
 import { playerSheet } from "../src/ui/sheet-text.js";
 import { reduce } from "../src/core/reduce.js";
+import { installDom, removeDom } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
 
 const none = { cleared: false, topAlly: false, topTeam: false, nushi: 0, fuse: 0, heroMax: false, allyMax: false };
@@ -92,25 +92,34 @@ test("称号のある達成だけ、バナーと「今回獲得した実績」�
   assert.deepEqual(lastCheer(NO_CHEER, wornMs), NO_CHEER);
 });
 
-test("実績画面から開いた称号の一覧は、閉じると実績画面に戻る。タイトルから開いたら閉じるだけ", () => {
-  const store = createExpeditionStore({ getItem: () => null, setItem() {} });
-  const flow = createExpeditionFlow({ store, state: room, redraw() {}, enabled: true });
+test("称号の一覧は実績画面からだけ開き、選んで名乗れて、閉じると実績画面に戻る", () => {
+  const flow = createExpeditionFlow({ store: createExpeditionStore({ getItem: () => null, setItem() {} }), state: room, redraw() {}, enabled: true });
   const kind = () => flow.view().panel?.kind;
   flow.openTitles();
   assert.equal(kind(), undefined, "実績画面からだけ");
   flow.open("achievements"); flow.openTitles();
   assert.equal(kind(), "titles");
+  const storage = memory({ done: ["firstRecruit", "secondFloor"] }), titles = open(storage);
+  installDom();
+  try {
+    const rows = createTitleList(titles.titles(), titles.wear, () => {}).elements.filter((el) => el.dataset.heroTitle !== undefined);
+    rows[0].click();
+  } finally { removeDom(); }
+  assert.equal(shown(open(storage)), "見習いテイマー", "選んだ称号が保存される");
+  assert.equal(kind(), "titles", "選んでも一覧のまま");
   flow.close();
   assert.equal(kind(), "achievements");
-  flow.close(); flow.open("titles"); flow.close();
+  flow.close();
   assert.equal(kind(), undefined);
 });
 
-test("タイトルの上下キーは、称号があるときだけ名前と称号を通る", () => {
-  assert.equal(titleMenuStep("start", -1, false, true), "hero");
-  assert.equal(titleMenuStep("hero", 1, false, true), "start");
-  assert.equal(titleMenuStep("credits", 1, false, true), "hero");
-  assert.equal(titleMenuStep("credits", 1, true, false), "resume");
+test("前からの保存データの称号は、読み込んでもそのまま残る", () => {
+  for (const [title, name] of /** @type {const} */ ([["firstRecruit", "見習いテイマー"], [null, undefined]])) {
+    const data = { done: ["firstRecruit", "secondFloor"], off: [], title }, storage = memory(data);
+    const before = storage.getItem(ACHIEVEMENT_STORE.key);
+    assert.equal(shown(open(storage)), name);
+    assert.deepEqual(JSON.parse(storage.getItem(ACHIEVEMENT_STORE.key) ?? "").data.title, JSON.parse(before ?? "").data.title);
+  }
 });
 
 test("ステータス画面の見出しは名前と称号を分けて持つ", () => {

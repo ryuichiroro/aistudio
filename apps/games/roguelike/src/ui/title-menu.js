@@ -2,7 +2,7 @@
 import { TITLE_MENU as M } from "../data/title.js";
 
 /** @typedef {"resume" | "start" | "companions" | "help" | "settings"} TitleMenuId */
-/** credits は画面の下、hero はロゴの下の名前と称号 @typedef {TitleMenuId | "credits" | "hero"} TitleItemId */
+/** credits は画面の下 @typedef {TitleMenuId | "credits"} TitleItemId */
 
 /** 大きいボタンの並び。続きがなければ「続きから」は出さない @param {boolean} resumable @returns {TitleMenuId[]} */
 export function titleMenuItems(resumable) {
@@ -10,13 +10,13 @@ export function titleMenuItems(resumable) {
 }
 
 /**
- * 上下キーで移る先。大きいボタン・クレジット・名前と称号（出ているとき）の順で、端では反対の端へ回る。
- * @param {TitleItemId} current @param {-1 | 1} step @param {boolean} resumable @param {boolean} titled 名前と称号が出ているか
+ * 上下キーで移る先。大きいボタン・クレジットの順で、端では反対の端へ回る。
+ * @param {TitleItemId} current @param {-1 | 1} step @param {boolean} resumable
  * @returns {TitleItemId}
  */
-export function titleMenuStep(current, step, resumable, titled) {
+export function titleMenuStep(current, step, resumable) {
   /** @type {TitleItemId[]} */
-  const items = [...titleMenuItems(resumable), "credits", ...(titled ? /** @type {const} */ (["hero"]) : [])];
+  const items = [...titleMenuItems(resumable), "credits"];
   return items[(items.indexOf(current) + step + items.length) % items.length];
 }
 

@@ -1,5 +1,3 @@
-import { heroName } from "../core/hero-name.js";
-import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { CHANGELOG_TEXT } from "../data/changelog.js";
 import { CREDITS_TEXT } from "../data/credits.js";
 import { GUIDE_TEXT } from "../data/guide.js";
@@ -9,14 +7,13 @@ import { HERO_LOOK } from "../data/hero-look.js";
 import { TEXT } from "../data/view.js";
 import { createButton, setKind } from "./button.js";
 import { createChangelog } from "./changelog.js";
-import { createTitleBadge } from "./title-badge.js";
 import { titleMenuItems, titleMenuLayout, titleMenuStep } from "./title-menu.js";
 import { createTitleStage } from "./title-stage.js";
 
 /** @typedef {import("../data/keys.js").KeyAction} KeyAction */
-/** @typedef {Pick<import("./render.js").ViewState, "resumable" | "quality" | "heroLook" | "heroName">} TitleView */
+/** @typedef {Pick<import("./render.js").ViewState, "resumable" | "quality" | "heroLook">} TitleView */
 /** @typedef {import("./title-menu.js").TitleItemId} TitleItemId */
-/** @typedef {{ onNewGame: () => void, onContinue: () => void, onTitleMenu: (ask: import("./title-asks.js").TitleAsk | null) => void, onOpenGuide: () => void, onSettings: () => void, onCursor: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void, titles: () => import("./achievements.js").Titles, onWear: (id: string | null) => void }} TitleHandlers */
+/** @typedef {{ onNewGame: () => void, onContinue: () => void, onTitleMenu: (ask: import("./title-asks.js").TitleAsk | null) => void, onOpenGuide: () => void, onSettings: () => void, onCursor: () => void, onExpedition: (kind: import("../input/expeditions.js").OpenPanel) => void }} TitleHandlers */
 
 const compactTitleQuery = "(max-width: 720px) and (orientation: portrait), (max-width: 520px)";
 
@@ -60,7 +57,7 @@ export function createTitleScreen(handlers) {
   menu.setAttribute("aria-label", TITLE_TEXT.menu);
   /** @type {TitleItemId} */
   let cursor = "start";
-  let active = false, resumable = false, titled = false, shownHero = "";
+  let active = false, resumable = false;
   const compact = matchMedia(compactTitleQuery);
   const fitMenu = () => {
     if (!element.clientHeight) return;
@@ -86,7 +83,7 @@ export function createTitleScreen(handlers) {
   /** @type {Record<TitleItemId, () => void>} */
   const actions = {
     resume: handlers.onContinue, start: handlers.onNewGame, companions: () => handlers.onTitleMenu("hub"), help: handlers.onOpenGuide, settings: handlers.onSettings,
-    credits: () => handlers.onExpedition("credits"), hero: () => handlers.onExpedition("titles"),
+    credits: () => handlers.onExpedition("credits"),
   };
   /** @param {TitleItemId} id @param {string} text @param {HTMLButtonElement} [button] 省くと共通のボタン */
   const item = (id, text, button = createButton("")) => {
@@ -106,7 +103,7 @@ export function createTitleScreen(handlers) {
   const buttons = {
     resume: item("resume", TITLE_TEXT.resume), start: item("start", TITLE_TEXT.start), companions: item("companions", TITLE_TEXT.companions),
     help: item("help", GUIDE_TEXT.open), settings: item("settings", TEXT.settingsTitle),
-    credits: item("credits", CREDITS_TEXT.title, document.createElement("button")), hero: item("hero", HERO_TITLE_TEXT.change, document.createElement("button")),
+    credits: item("credits", CREDITS_TEXT.title, document.createElement("button")),
   };
   buttons.resume.append(saveDetails);
   /** 続きの有無に合わせてボタンを並べ直し、一番上だけを決定の金にして選ぶ */
@@ -123,31 +120,12 @@ export function createTitleScreen(handlers) {
   const version = document.createElement("small");
   version.textContent = CREDITS_TEXT.version;
   footer.append(version, buttons.credits);
-  const heroButton = buttons.hero;
-  heroButton.className = "title-hero";
-  heroButton.hidden = true;
-  brand.append(heroButton);
   const stage = createTitleStage(() => {
     fitMenu(); // 画面の大きさが変わった直後は、メニューがまだ前の大きさのことがある
     const from = element.getBoundingClientRect();
-    return [logo, heroButton, menu, updates, footer].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0)
+    return [logo, menu, updates, footer].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0)
       .map((r) => ({ left: r.left - from.left, top: r.top - from.top, right: r.right - from.left, bottom: r.bottom - from.top }));
   });
-  /** 名前と名乗っている称号。称号が 1 つもなければ出さない @param {string} name */
-  const showHero = (name) => {
-    const { owned, worn } = handlers.titles();
-    titled = owned.length > 0;
-    heroButton.hidden = !titled;
-    const key = JSON.stringify([name, worn?.title]);
-    if (!titled || key === shownHero) return;
-    shownHero = key;
-    const who = document.createElement("span");
-    who.textContent = name;
-    const none = document.createElement("small");
-    none.textContent = HERO_TITLE_TEXT.none;
-    heroButton.replaceChildren(who, worn ? createTitleBadge(worn.title) : none);
-    heroButton.setAttribute("aria-label", `${name} ${worn?.title ?? HERO_TITLE_TEXT.none}。${HERO_TITLE_TEXT.change}`);
-  };
   content.append(brand, lane, menu, updates, footer);
   scroll.append(content);
   element.append(stage.canvas, scroll);
@@ -180,7 +158,6 @@ export function createTitleScreen(handlers) {
         resumable = view.resumable;
         arrange();
       }
-      showHero(view.heroName || heroName(state));
       saveDetails.textContent = resumable ? TITLE_TEXT.saveDetails({ ...state, level: state.player.level }) : "";
       quality = view.quality ?? "normal";
       look = view.heroLook ?? HERO_LOOK.default;
@@ -194,7 +171,7 @@ export function createTitleScreen(handlers) {
       if (!active || element.closest("[inert]")) return false;
       if (input.type === "confirm") buttons[cursor].click();
       else if (input.type === "move" && (input.dir === "n" || input.dir === "s")) {
-        mark(titleMenuStep(cursor, input.dir === "n" ? -1 : 1, resumable, titled));
+        mark(titleMenuStep(cursor, input.dir === "n" ? -1 : 1, resumable));
         buttons[cursor].focus({ preventScroll: true });
         handlers.onCursor();
       } else return false;
