@@ -108,6 +108,26 @@ export function walkBlock(state, cell) {
 }
 
 /**
+ * 壁の角をはさんだ斜め隣の、見つけてある歩けるマスへ、2 歩で回り込めるか（GD 17.2）。clear なら walkStep が 2 歩の道を返す。
+ * foe は見えている敵がふさいでいるとき。隠れた敵がふさいでいるときは、居場所を知らせないよう corner にする。
+ * @param {GameState} state
+ * @param {Point} cell
+ * @returns {"clear" | "corner" | "foe" | null} 角をはさんだ斜め隣でなければ null
+ */
+export function cornerWalk(state, cell) {
+  const { map, player: p } = state;
+  const known = (/** @type {Point} */ c) => isWalkable(map, c) && state.seen[toIndex(c, map.width)] === 1;
+  if (!inBounds(cell, map.width, map.height) || Math.abs(cell.x - p.x) !== 1 || Math.abs(cell.y - p.y) !== 1) return null;
+  if (!known(cell) || canStep(map, p, cell)) return null;
+  const side = [{ x: cell.x, y: p.y }, { x: p.x, y: cell.y }].find(known);
+  if (!side) return "corner";
+  const foes = state.monsters.filter((m) => covers(m, side) || covers(m, cell));
+  if (foes.length === 0) return "clear";
+  const seen = visibleEnemies(state);
+  return foes.some((m) => seen.includes(m.id)) ? "foe" : "corner";
+}
+
+/**
  * dir へ 1 歩動けない理由のうち、見ただけでは分からないもの（壁の角）。ほかは null。
  * @param {GameState} state
  * @param {Dir} dir

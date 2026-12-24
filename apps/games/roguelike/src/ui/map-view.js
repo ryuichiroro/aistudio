@@ -20,13 +20,17 @@ import { mapColors } from "./scenery.js";
  * @param {GameState} state
  * @param {number} cellPx 1 以上の整数
  * @param {boolean} full
+ * @param {{ width: number, height: number }} [frame] 主人公を真ん中にして、この大きさ（デバイスピクセル）に入る周りだけを描く。省けば階の全体
  */
-export function drawMap(canvas, state, cellPx, full) {
+export function drawMap(canvas, state, cellPx, full, frame) {
   const { width, height, tiles } = state.map;
-  if (canvas.width !== width * cellPx || canvas.height !== height * cellPx) {
-    canvas.width = width * cellPx;
-    canvas.height = height * cellPx;
+  const size = frame ?? { width: width * cellPx, height: height * cellPx };
+  if (canvas.width !== size.width || canvas.height !== size.height) {
+    canvas.width = size.width;
+    canvas.height = size.height;
   }
+  const { player } = state;
+  const [ox, oy] = frame ? [Math.round(size.width / 2 - (player.x + 0.5) * cellPx), Math.round(size.height / 2 - (player.y + 0.5) * cellPx)] : [0, 0];
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -34,10 +38,10 @@ export function drawMap(canvas, state, cellPx, full) {
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
     ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
-    ctx.fillRect((i % width) * cellPx, Math.floor(i / width) * cellPx, cellPx, cellPx);
+    ctx.fillRect(ox + (i % width) * cellPx, oy + Math.floor(i / width) * cellPx, cellPx, cellPx);
   }
   const marks = mapMarks(state, full);
-  for (const m of marks) drawMapSign(ctx, m.sign, m.x * cellPx, m.y * cellPx, cellPx * m.size);
+  for (const m of marks) drawMapSign(ctx, m.sign, ox + m.x * cellPx, oy + m.y * cellPx, cellPx * m.size);
   if (!full) return;
   const { colors, numberPx, numberGap } = MAP_VIEW;
   const px = Math.round(numberPx * pixelRatio());
@@ -79,7 +83,7 @@ export function wideCellPx(room, map, ratio, zoomed) {
 }
 
 /**
- * ミニマップの 1 マスの大きさ（CSS px）。広い画面は CSS px の整数。スマホは盤面の幅の 40% までで、端末の px の整数にする（GD 246 章）。
+ * ミニマップの 1 マスの大きさ（CSS px）。広い画面は CSS px の整数。スマホは、階の全体を並べた幅が盤面の幅の 40% までになる、端末の px の整数（GD 246 章。映すのは周りだけ。GD 253 章）。
  * @param {number} boardWidth 盤面の幅（CSS px） @param {number} columns 地図の横のマス数 @param {number} ratio CSS px あたりのデバイスピクセル @param {boolean} phone
  * @returns {number}
  */
@@ -89,7 +93,7 @@ export function miniCellPx(boardWidth, columns, ratio, phone) {
 }
 
 /**
- * 盤面の右上に重ねるミニマップと、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
+ * ミニマップ（広い画面は盤面の右上、スマホは盤面の下の端のログの右端）と、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
  * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した
  * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void }} element は全体マップ。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
@@ -98,7 +102,7 @@ export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
   const mini = document.createElement("canvas");
   Object.assign(mini.style, {
-    position: "absolute", right: "4px", top: `calc(var(--mini-top, 4px) + var(${BOSS_BAR_INSET}, 0px))`, cursor: "pointer", imageRendering: "pixelated", outline,
+    position: "absolute", cursor: "pointer", imageRendering: "pixelated", outline,
     background: MAP_VIEW.colors.background, opacity: String(MAP_VIEW.miniOpacity), borderRadius: `${THEME.radius}px`,
   });
   const fullBox = document.createElement("div");
@@ -126,13 +130,22 @@ export function createMapViews(board, handlers) {
   Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
-  const back = createButton(WINDOW_TEXT.close, undefined, { kind: "cancel", sound: "cancel" }); // ミニマップのあった場所の「閉じる」。押すと fullBox の click で閉じる（GD 84 章）
+  const back = createButton(WINDOW_TEXT.close, undefined, { kind: "cancel", sound: "cancel" }); // 右上の「閉じる」。押すと fullBox の click で閉じる（GD 84 章）
   Object.assign(back.style, { position: "absolute", right: "4px", top: "4px", zIndex: Z.inner, padding: `0 ${11 + MAP_VIEW.framePx}px` });
   setLine(back, MAP_VIEW.colors.frame);
   const warps = document.createElement("div");
   Object.assign(warps.style, { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px", flex: "none" });
   const legend = createMapLegend();
   fullBox.append(title, frame, legend.element, warps, back);
+  /** ミニマップを置いて描く。スマホは白い枠ごとログの帯に収め、主人公の周りだけを映す（GD 253 章） @param {GameState} state @param {boolean} phone */
+  const drawMini = (state, phone) => {
+    const ratio = pixelRatio(), { framePx, phoneSize } = MAP_VIEW;
+    const { width, height } = state.map, css = miniCellPx(board.clientWidth, width, ratio, phone), cell = Math.max(1, Math.round(css * ratio));
+    drawMap(mini, state, cell, false, phone ? { width: Math.round(phoneSize.width * ratio), height: Math.round(phoneSize.height * ratio) } : undefined);
+    Object.assign(mini.style, phone
+      ? { right: `${framePx}px`, top: "", bottom: `${framePx}px`, width: `${phoneSize.width}px`, height: `${phoneSize.height}px` }
+      : { right: "4px", top: `calc(4px + var(${BOSS_BAR_INSET}, 0px))`, bottom: "", width: `${width * css}px`, height: `${height * css}px` });
+  };
   let shown = "";
   /** 道しるべへ飛ぶボタン。飛べないものは灰色で理由つき @param {GameState} state */
   const showWarps = (state) => {
@@ -213,12 +226,7 @@ export function createMapViews(board, handlers) {
     element: fullBox,
     update(state, open, narrow = false) {
       compact = narrow;
-      const ratio = pixelRatio();
-      const { width, height } = state.map;
-      const miniCss = miniCellPx(board.clientWidth, width, ratio, narrow);
-      drawMap(mini, state, Math.max(1, Math.round(miniCss * ratio)), false);
-      mini.style.width = `${width * miniCss}px`;
-      mini.style.height = `${height * miniCss}px`;
+      drawMini(state, narrow);
       mini.style.display = open ? "none" : "block";
       fullBox.style.display = open ? "flex" : "none";
       if (!open) { zoomed = false; return; } // 次に開くときは全体から

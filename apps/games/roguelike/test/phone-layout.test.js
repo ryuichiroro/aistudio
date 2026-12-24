@@ -3,7 +3,6 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { El, installDom, removeDom } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
-import { BOSS_BAR } from "../src/data/board-view.js";
 import { FLOOR_LAYOUT } from "../src/data/dungeon.js";
 import { MAP_VIEW } from "../src/data/map-view.js";
 import { PANEL } from "../src/data/panel.js";
@@ -50,7 +49,7 @@ test("PC: 並べ方とスキルのボタンの高さは変わらず、スマホ�
     return [...set].sort();
   };
   assert.deepEqual(names(1366, 768), ["--read-min", "--skill-char", "--skill-pad"]);
-  for (const name of ["--small-text", "--skill-height", "--pad-button", "--mini-top"]) assert.ok(names(390, 844).includes(name), name);
+  for (const name of ["--small-text", "--skill-height", "--pad-button", "--log-room", "--log-min"]) assert.ok(names(390, 844).includes(name), name);
 });
 
 test("スキルの名前は、12px で 2 行までに全部入る", () => {
@@ -75,18 +74,13 @@ test("スキルの名前は、12px で 2 行までに全部入る", () => {
   assert.equal(SKILL_NAME.chars, 5);
 });
 
-test("小さい地図: どの階・画素比でも変更前より小さくならず、盤面の幅の 40% 以内。PC は同じ", () => {
+test("小さい地図の 1 マス: どの階・画素比でも LOOK1 までと同じ大きさ。PC も同じ", () => {
   for (const { w, h, board } of PHONES) for (const { width, height } of FLOOR_LAYOUT) for (const ratio of [1, 2, 3]) {
     const name = `${w}x${h} ${width}x${height} @${ratio}`;
     const old = miniCellPx(board.width, width, ratio, false), css = miniCellPx(board.width, width, ratio, true);
     assert.ok(css >= old, `${name}: 小さくしない`);
     assert.ok(Number.isInteger(Math.round(css * ratio * 1e6) / 1e6), `${name}: 端末の px の整数`);
     assert.ok(css * width <= board.width * MAP_VIEW.phoneWidthRatio || (ratio === 1 && css === 1), `${name}: 40% 以内`);
-    // 真ん中の主人公と周り 8 マス。大ボスの HP バー（最後の階だけ）が出ていても隠さない。低い 360×640 だけは、右上のマスの角に半マスまでかかる（GD 251 章）
-    const bar = width === FLOOR_LAYOUT[FLOOR_LAYOUT.length - 1].width ? BOSS_BAR.height : 0;
-    const reach = (boardCell(layoutPlan(w, h).board, ratio, 1, true).cell / ratio) * 1.5;
-    const bottom = MAP_VIEW.phoneTop + bar + css * height + MAP_VIEW.framePx, left = board.width - 4 - css * width - MAP_VIEW.framePx;
-    assert.ok(bottom <= board.height / 2 - reach || left >= board.width / 2 + reach - (h < 700 ? reach / 3 : 0), `${name}: 主人公の周りを隠さない`);
   }
   assert.deepEqual([miniCellPx(378, 72, 3, true) * 72, miniCellPx(378, 72, 3, true) * 42], [144, 84]);
   assert.deepEqual([72, 85, 96, 108, 120].map((c) => miniCellPx(674, c, 1.35, false)), [2, 2, 2, 1, 1]);

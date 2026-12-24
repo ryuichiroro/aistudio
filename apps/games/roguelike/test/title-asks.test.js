@@ -2,6 +2,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../src/core/reduce.js";
+import { emptyExpeditions } from "../src/core/expeditions.js";
 import { DUNGEONS } from "../src/data/dungeons.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
 import { closesOutside } from "../src/input/outside.js";
@@ -20,13 +21,13 @@ function setup({ resumable = true, dungeons = DUNGEONS.slice(0, 1) } = {}) {
   let discarded = 0;
   const view = /** @type {any} */ ({ started: false, resumable, naming: null, heroName: null, help: null, soundOpen: false, dexOpen: false, pause: null, titleMenu: null, lastRank: -1, facing: "s" });
   const store = createExpeditionStore({ getItem: () => null, setItem() {} });
-  const flow = createExpeditionFlow({ store, state: () => state, redraw, enabled: true, dungeons: () => dungeons });
+  const flow = createExpeditionFlow({ store, state: () => state, redraw, enabled: true, viewOnly: () => view.started, dungeons: () => dungeons });
   const title = createTitle({ view, state: () => state, setState: (s) => { state = s; }, fresh: () => createGame(2), discard: () => { discarded++; }, keep() {}, onBegin() {}, beforeNew: flow.beforeNew, names: { load: () => "ギン", save() {} }, redraw });
   const asks = createTitleAsks({ onOpenDex: () => { view.dexOpen = true; redraw(); }, onExpedition: flow.open, onTitleMenu: (ask) => { view.titleMenu = ask; redraw(); }, onStartOver: title.startOver, onCursor() {} });
   const pane = () => titleWindowPane(view, flow.isOpen());
   function redraw() {
     if (!asks) return;
-    asks.update(view.started ? null : view.titleMenu, pane() === view.titleMenu, "3F");
+    asks.update(view.titleMenu, titleWindowPane({ ...view, started: false }, flow.isOpen()) === view.titleMenu, "3F", view.started, view.started && view.pause === null ? "close" : "back");
     asks.settle();
   }
   const route = createInputRouter(/** @type {any} */ ({ state: () => state, view, expeditions: flow, title, redraw, select() {}, closeMenus() {}, clicks: { stop: () => false }, screen: { titleInput: asks.input, dexBack: () => false } }));
@@ -42,6 +43,7 @@ test("4 つの画面は「仲間と記録」から開き、閉じると戻って
   const g = setup();
   g.view.titleMenu = "hub";
   g.redraw();
+  assert.ok(g.labels("hub").some((l) => l.startsWith("戻る")));
   const buttons = ["仲間", "図鑑", "実績", "記録"];
   assert.deepEqual(g.labels("hub").filter((l) => !l.startsWith("戻る")), buttons);
   for (const [i, name] of buttons.entries()) {
@@ -74,6 +76,73 @@ test("ほかの入口から開いた画面は、閉じると元の場所に戻�
   Object.assign(g.view, { started: true, pause: 1, dexOpen: true }); // 冒険中のメニューから
   g.route({ type: "close" });
   assert.deepEqual([g.view.dexOpen, g.view.pause, g.view.titleMenu], [false, 1, null]);
+});
+
+/** ストックに 1 体いて、冒険を始めたところ */
+function running() {
+  const g = setup();
+  Object.assign(g.view, { started: true, resumable: false });
+  return g;
+}
+
+test("冒険中は「記録」のキーとボタンで同じ窓が開き、4 つの画面から順に戻れる。冒険は変わらない", () => {
+  const g = running();
+  const before = g.state(), copy = JSON.stringify(before);
+  g.route({ type: "dex" });
+  assert.deepEqual([g.view.titleMenu, g.view.dexOpen], ["hub", false]);
+  assert.ok(g.labels("hub").some((l) => l.startsWith("閉じる")));
+  for (const name of ["仲間", "図鑑", "実績", "記録"]) {
+    assert.equal(g.focused(), name);
+    g.route({ type: "confirm" });
+    assert.deepEqual([g.view.dexOpen, g.flow.view().panel?.kind], name === "図鑑" ? [true, undefined] : [false, { 仲間: "stock", 実績: "achievements", 記録: "history" }[name]], name);
+    assert.ok(outside(g));
+    g.route({ type: "close" });
+    assert.deepEqual([g.view.titleMenu, g.view.dexOpen, g.flow.isOpen(), g.focused()], ["hub", false, false, name]);
+    g.route(move("s"));
+  }
+  for (const type of /** @type {const} */ (["wait", "attack", "map", "help", "sound"])) g.route({ type }); // 窓の下には届かない
+  assert.deepEqual([g.view.titleMenu, g.view.help, g.view.soundOpen], ["hub", null, false]);
+  assert.ok(outside(g));
+  g.route({ type: "close" });
+  assert.equal(g.view.titleMenu, null);
+  assert.ok(!outside(g));
+  g.route({ type: "dex" });
+  g.route({ type: "dex" });
+  assert.equal(g.view.titleMenu, null, "同じキーでも閉じる");
+  assert.equal(g.state(), before);
+  assert.equal(JSON.stringify(g.state()), copy);
+});
+
+test("ひと休みから開いた「仲間と記録」は、閉じるとひと休みに戻る", () => {
+  const g = running();
+  Object.assign(g.view, { pause: 3, titleMenu: "hub" });
+  g.redraw();
+  assert.ok(g.labels("hub").some((l) => l.startsWith("戻る")));
+  g.route({ type: "close" });
+  assert.deepEqual([g.view.titleMenu, g.view.pause], [null, 3]);
+});
+
+test("冒険中は見るだけ: お別れ・称号の変更はできず、連れて行く仲間も選べない。タイトルではできる", () => {
+  for (const started of [true, false]) {
+    const stock = [{ id: 1, species: "mokori", ivs: { hp: 8, atk: 9, def: 10, spd: 11, luk: 12 }, shiny: false, name: "もこ" }];
+    /** @type {any} */
+    let kept = { ...emptyExpeditions(), stock, nextId: 2 };
+    const store = /** @type {any} */ ({ load: () => kept, save: (/** @type {any} */ next) => { kept = next; return true; } });
+    const flow = createExpeditionFlow({ store, state: () => createGame(1), redraw() {}, enabled: true, viewOnly: () => started });
+    flow.open("stock");
+    flow.inspect(stock[0].id);
+    assert.equal(flow.view().panel?.kind, "details");
+    assert.equal(flow.view().canManage, !started);
+    flow.askFarewell();
+    flow.farewell();
+    assert.equal(kept.stock.length, started ? 1 : 0);
+    flow.open("stock");
+    flow.pickDeparture(stock[0].id);
+    assert.deepEqual([flow.view().panel?.kind, flow.view().party], ["stock", []]);
+    flow.open("achievements");
+    flow.openTitles();
+    assert.equal(flow.view().panel?.kind, started ? "achievements" : "titles");
+  }
 });
 
 test("続きがすぐ消えるときだけ確認が出る。最初は「やめる」を選んでいて、やめると続きが残る", () => {

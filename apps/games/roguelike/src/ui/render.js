@@ -154,7 +154,7 @@ export function createRenderer(root, handlers) {
     const all = [
       at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
       at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
-      at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
+      at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("hub", view.started ? screens.askElements.hub : null, { under: view.titleMenu === "hub", back: "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
       at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame, ...(pane === "hub" ? { back: "always" } : {}) }),
     ];
     layers.update(/** @type {import("./layers.js").Layer[]} */ (all.filter(({ element, under }) => element && (under || (!element.hidden && element.style.display !== "none")))));
@@ -172,7 +172,9 @@ export function createRenderer(root, handlers) {
     applyLayout(parts, plan);
     panel.setTabs(tabs);
     overlay.fit();
-    if (last && lastView) updateLists(last, lastView);
+    if (!last || !lastView) return;
+    updateLists(last, lastView);
+    maps.update(last, lastView.mapOpen, tabs); // 並べ方が変わると、小さい地図の場所も変わる（GD 253 章）
   };
 
   /** @type {GameState | null} */
@@ -259,7 +261,7 @@ export function createRenderer(root, handlers) {
       updateLists(state, view);
       pause.update(view);
       titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
-      const closeKind = view.started && view.pause === null ? "close" : "back"; // タイトルと、ひと休みの上に重ねた窓は、1 つ前へ帰る
+      const closeKind = view.started && view.pause === null && !view.titleMenu ? "close" : "back"; // タイトルと、ひと休みや「仲間と記録」の上に重ねた窓は、1 つ前へ帰る
       help.update(view.help, view.phone, closeKind);
       dex.update(view.dexOpen, view.dex, closeKind);
       settingsCloseAs(closeKind);

@@ -240,6 +240,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   heroTitle: (title) => `主人公に称号『${title}』が付く`,
   passives: "パッシブ",
   passivesNote: "次の冒険と「続きから」で効く",
+  passivesInRun: "冒険中は変えられない",
   /** 効果も称号もまだないとき */
   noEffects: "実績を達成すると、ここに効果が並ぶ",
   /** パッシブの数字 @type {Readonly<{ allyRate: (n: number) => string, departSlots: (n: number) => string, fuseUp: (n: number) => string, stockLevel: (n: number) => string }>} */
@@ -269,7 +270,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
 
 /**
  * 達成した瞬間のバナー（GD 197 章）。閉じるまで出したままにする。wornMs は「名乗った」を見せる長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
- * top は盤面の上からの位置（目的・効果の札・スマホの小さな地図の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
+ * top は盤面の上からの位置（目的・効果の札の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
  */
 export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900, closePx: 44, gap: 12, padding: "4px 4px 4px 10px" });
 

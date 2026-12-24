@@ -29,6 +29,7 @@
 
 /* 切り替え: つまみは ON で右、OFF で左 */
 .ach .ach-switch { flex: none; min-width: 84px; padding: 0; background: none; border: 0; }
+.ach .ach-switch[aria-disabled="true"] { opacity: 0.6; }
 .ach-track { display: flex; box-sizing: border-box; align-items: center; justify-content: space-between; height: 32px; padding: 3px; color: var(--color-text); background: var(--color-background); border: 2px solid var(--color-disabled); border-radius: 999px; }
 .ach-state { flex: 1; font-size: var(--text-md); text-align: center; }
 .ach-knob { width: 22px; height: 22px; background: var(--color-disabled); border-radius: 50%; }
@@ -65,6 +66,8 @@
 }
 
 /* 窓の大きさと、中だけを縦に動かすための置き換え（title.css の値を、実績のときだけ変える） */
+/* 冒険中（GD 252 章）は、表示倍率で割った広さから決める */
+[data-view="achievements"] > .win { width: min(calc(96 * var(--vw, 1vw)), 1200px); height: calc(94 * var(--dvh, 1dvh)); }
 .title-window [data-view="achievements"] > .win { height: 100%; }
 [data-view="achievements"] > .win > .win-body { display: flex; flex: 1 1 0; overflow: hidden; }
 [data-view="achievements"] > .win .ach { flex: 1 1 0; }

@@ -132,3 +132,15 @@ test("最初は一覧のタブ。替えたタブは描き直しても残り、�
   assert.equal(root.dataset.tab, "list");
   assert.equal(textOf(screen(ALL).find((el) => el.dataset.achTab === "list")[0]), "実績一覧");
 });
+
+test("冒険中は見るだけ: ON / OFF は押しても変わらず、称号の「変える」は出ない（GD 252 章）", () => {
+  const { flow, find, view } = screen(ALL);
+  const switches = () => find((el) => el.getAttribute("role") === "switch");
+  const change = () => find((el) => el.dataset.achTitle !== undefined).length;
+  assert.equal(change(), 1);
+  view.update({ done: flow.done(), off: flow.off(), titles: flow.titles(), viewOnly: true });
+  assert.equal(change(), 0);
+  assert.ok(switches().length > 0);
+  for (const b of switches()) b.click();
+  assert.deepEqual(flow.off(), []);
+});

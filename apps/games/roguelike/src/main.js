@@ -80,7 +80,7 @@ const saveRun = (run) => stores.run.save(run, achievements.earned());
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
 const newGame = (seed) => achievements.fresh(start.newGame(seed, lastHero(stores.heroLook)));
 let state = achievements.equip(saved ?? newGame(start.firstSeed()));
-const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
@@ -156,16 +156,16 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !awaitsAnswer(state) && !view.foot && !view.nushi && !view.hungerGuide && view.pause === null,
+  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !view.titleMenu && !awaitsAnswer(state) && !view.foot && !view.nushi && !view.hungerGuide && view.pause === null,
 });
 /** 操作の設定を変えて保存する @param {Partial<import("./ui/control-settings.js").ControlSettings>} change */
 const changeSettings = (change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); };
 const settingRows = createSettingRows(changeSettings, phone, () => title.rename(), leave);
 /** 冒険中のメニュー（GD 198 章） */
-const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), dex: () => { view.dexOpen = true; redraw(); }, leave } });
+const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), records: () => { view.titleMenu = "hub"; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
 screen.titleSettings(sound.element, sound.closeAs);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;

@@ -3,5 +3,5 @@
 /** @typedef {import("../ui/render-types.js").ViewState} ViewState */
 
 /** 技・クラスの選択、申し出、階段の確認は state にあるので、ここでは見ない @param {ViewState} view @returns {boolean} */
-export const covered = (view) => view.help !== null || view.soundOpen || view.dexOpen || view.pause !== null || view.mapOpen
+export const covered = (view) => view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen
   || view.foot !== null || view.aiming !== null || view.skillAim !== null || view.turning;

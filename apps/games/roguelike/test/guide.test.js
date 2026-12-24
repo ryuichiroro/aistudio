@@ -32,6 +32,7 @@ test("章は題と説明を持ち、最後は操作の一覧。見返すため�
   }
   assert.equal(GUIDE_PAGES[last].items.length, 0);
   assert.ok(TOOLBAR.some((b) => b.input.type === "help" && b.label === "遊び方"));
+  assert.ok(TOOLBAR.some((b) => b.input.type === "dex" && b.label === "記録"));
 });
 
 test("見たかの保存値の形", () => {
@@ -58,7 +59,7 @@ const EXPECTED = {
   "作戦（1 体）": [{ type: "allies" }, ...slots(0, RECRUIT.maxAllies)],
   "全体マップ": [{ type: "map" }],
   "ステータス": [{ type: "status" }],
-  "図鑑": [{ type: "dex" }],
+  "記録": [{ type: "dex" }],
   "設定": [{ type: "sound" }],
   "遊び方": [{ type: "help" }, { type: "help" }],
   "決める・閉じる": [{ type: "confirm" }, { type: "close" }],

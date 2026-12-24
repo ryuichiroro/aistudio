@@ -1,6 +1,8 @@
 // 遊び方の画面の動き（GD 230 章）。大きさと折り返しは実ブラウザで確かめる
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { HELP_TEXT } from "../src/data/design.js";
 import { GUIDE_PAGES } from "../src/data/guide.js";
 import { CONTROLS, keyName } from "../src/data/guide-controls.js";
 import { createHelp } from "../src/ui/help.js";
@@ -73,6 +75,30 @@ test("題・前へ・次へ・閉じるのクリック。端では動かず、�
   s.button("閉じる").click();
   assert.deepEqual(s.pages, [1, 5, 4, last, null]);
   assert.equal(s.element.style.display, "none");
+});
+
+test("7 つの章を、前へ・次へで端から端まで移れて、どれもいちばん上から出る", () => {
+  const s = open(false);
+  s.help.update(0, false);
+  assert.equal(GUIDE_PAGES.length, 7);
+  for (const [label, order] of /** @type {const} */ ([["次へ", [1, 2, 3, 4, 5, 6]], ["前へ", [5, 4, 3, 2, 1, 0]]])) {
+    for (const page of order) {
+      s.body.scrollTop = 120;
+      s.button(label).click();
+      assert.deepEqual([s.pages.at(-1), s.body.scrollTop], [page, 0], label);
+    }
+  }
+});
+
+test("文字の大きさは、広い画面・PC・スマホで決まった大きさ以上。章ごとには変えない", () => {
+  const least = { wide: [22, 26, 16], pc: [18, 22, 14], phone: [16, 19, 14] };
+  const css = readFileSync(new URL("../help.css", import.meta.url), "utf8");
+  for (const [size, [text, head, note]] of Object.entries(least)) {
+    const now = HELP_TEXT[/** @type {"pc"} */ (size)];
+    assert.ok(now.text >= text && now.head >= head && now.note >= note, size);
+    for (const part of ["text", "head", "note"]) assert.ok(css.includes(`var(--help-${size}-${part})`), `${size} ${part}`);
+  }
+  assert.doesNotMatch(css, /var\(--text-(xs|sm)\)/, "小さい字を別に決めない");
 });
 
 test("どの章も開け、見出しが並び、下に続きがあるときだけ知らせる", () => {

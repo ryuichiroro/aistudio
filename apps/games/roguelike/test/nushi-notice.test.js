@@ -229,7 +229,7 @@ test("続けて 2 つ出るときは、次の知らせも出た直後は閉じ�
 });
 
 test("遊び方・設定・図鑑・メニュー・地図・足元・階段の確認が閉じてから出る", () => {
-  for (const [key, open, shut] of /** @type {[string, any, any][]} */ ([["help", 0, null], ["soundOpen", true, false], ["dexOpen", true, false], ["pause", 0, null], ["mapOpen", true, false], ["foot", {}, null]])) {
+  for (const [key, open, shut] of /** @type {[string, any, any][]} */ ([["help", 0, null], ["soundOpen", true, false], ["dexOpen", true, false], ["titleMenu", "hub", null], ["pause", 0, null], ["mapOpen", true, false], ["foot", {}, null]])) {
     const s = scene();
     const g = setup({ ...s, monsters: [] });
     g.view[key] = open;

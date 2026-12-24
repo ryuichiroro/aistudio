@@ -179,8 +179,8 @@ test("大ボスは、倒した演出が終わって出たときから数える�
   assert.deepEqual([g.state().bossOffer, Boolean(g.state().bossMate)], [null, true]);
 });
 
-test("図鑑・設定・遊び方は申し出の上に開け、Esc で閉じると申し出に戻る", () => {
-  for (const [type, open] of /** @type {[string, (v: any) => boolean][]} */ ([["dex", (v) => v.dexOpen], ["sound", (v) => v.soundOpen], ["help", (v) => v.help !== null]])) {
+test("「仲間と記録」・設定・遊び方は申し出の上に開け、Esc で閉じると申し出に戻る", () => {
+  for (const [type, open] of /** @type {[string, (v: any) => boolean][]} */ ([["dex", (v) => v.titleMenu === "hub"], ["sound", (v) => v.soundOpen], ["help", (v) => v.help !== null]])) {
     const s = offered("M");
     const g = play(s);
     g.input({ type });

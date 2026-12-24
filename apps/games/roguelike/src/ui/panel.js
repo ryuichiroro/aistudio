@@ -44,7 +44,7 @@ export function createPanel(parts) {
   const latest = document.createElement("div");
   latest.dataset.log = "latest";
   Object.assign(latest.style, {
-    padding: "2px 6px", pointerEvents: "none", background: THEME.overlay,
+    padding: "2px var(--log-room, 6px) 2px 6px", minHeight: "var(--log-min, 0)", pointerEvents: "none", background: THEME.overlay,
     whiteSpace: "nowrap", overflow: "hidden",
   });
 
@@ -75,7 +75,8 @@ export function createPanel(parts) {
       el.style.flex = tabs ? "1 1 0" : name === "log" ? "none" : "0 1 auto";
     }
     log.style.height = tabs ? "auto" : `${lines * PANEL.statusLine}px`;
-    latest.style.display = tabs && active !== "log" ? "block" : "none";
+    latest.style.display = tabs ? "block" : "none";
+    latest.style.visibility = active === "log" ? "hidden" : "visible"; // ログのタブでも場所は残し、ヒントを小さい地図に重ねない（GD 253 章）
     logView.toEnd();
   };
   arrange();

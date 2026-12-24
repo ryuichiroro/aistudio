@@ -119,7 +119,7 @@ export const TOUCH_PAD = Object.freeze([
 export const TOOLBAR = Object.freeze([
   { icon: "status", label: "ステータス", input: { type: "status" } },
   { icon: "foot", label: "足元", input: { type: "foot" }, footOnly: true },
-  { icon: "dex", label: "図鑑", input: { type: "dex" } },
+  { icon: "dex", label: "記録", input: { type: "dex" } },
   { icon: "sound", label: "設定", input: { type: "sound" } },
   { icon: "help", label: "遊び方", input: { type: "help" } },
 ]);
