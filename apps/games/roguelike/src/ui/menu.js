@@ -30,7 +30,7 @@ import { hasArea, skillChoices, skillReach } from "../core/skill-choice.js";
  * @typedef {object} MonsterMenuHandlers
  * @property {(id: number) => void} onAttack 隣の相手を攻撃
  * @property {(id: number) => void} onApproach 離れた相手に近づく
- * @property {(slot: number, dir: Dir | undefined) => void} onSkill スキルを使う（dir は向きの要るスキルだけ）
+ * @property {(slot: number, dir: Dir | undefined, target?: number) => void} onSkill スキルを使う（dir は向きの要るスキルだけ、target は敵を指すスキルだけ）
  * @property {(reach: import("../core/skill-choice.js").SkillReach | null) => void} onPreview 盤面に出す範囲と、当たる敵・当たらない敵（null で消す）
  * @property {import("./selection-sound.js").Select} onSelect
  * @property {(m: Monster) => import("./menu-place.js").MenuSpace | null} space 置いてよい範囲と、隠さない所（主人公とその敵）。null なら押した所に出す（スマホ）
@@ -119,12 +119,12 @@ export function createMonsterMenu(handlers, tooltip) {
       setDisabled(b, !c.ready);
       const note = document.createElement("span");
       Object.assign(note.style, { marginLeft: "8px", fontSize: "0.85em", fontWeight: "normal", color: BUTTON.note });
-      note.textContent = c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "";
+      note.textContent = c.note ?? (c.reason ? BOARD_TEXT.skillReason(c.reason, c.cd) : "");
       b.append(note);
       const opening = c.ready ? heroOpening(state, m, skill) : null; // この敵にねらい目なら光らせる（GD 154 章）
       if (opening) { setLine(b, THEME.accent); createGlow(b)(true); }
       tooltip.attach(b, () => CARD_TEXT.skillTip(skill.name, heroDesc(skill), c.cd) + (opening ? `\n${BOARD_TEXT.opening[opening]}` : ""), { beside: element });
-      const area = hasArea(c.id) ? skillReach(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
+      const area = c.slot >= 0 && hasArea(c.id) ? skillReach(state, c.slot, c.dir ?? roughDir(state.player, m)) : null;
       b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && area) handlers.onPreview(area); });
       b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && armed < 0) handlers.onPreview(null); });
       b.addEventListener("click", (e) => {
@@ -138,7 +138,7 @@ export function createMonsterMenu(handlers, tooltip) {
         }
         if (!c.ready) return;
         close();
-        handlers.onSkill(c.slot, c.dir);
+        handlers.onSkill(c.slot, c.dir, c.target);
       });
       return { button: b, note, reason: note.textContent };
     });

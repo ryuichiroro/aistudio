@@ -17,6 +17,8 @@ import { CARD_TEXT } from "../data/monster-card.js";
 import { heroDesc } from "../data/hero-synergy.js";
 import { skillById } from "../data/skills.js";
 import { skillSign } from "../core/skill-choice.js";
+import { artCooldown, artOf, encoreLeft, isArtSlot } from "../core/hero-arts.js";
+import { ART_TEXT } from "../data/hero-arts.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -93,6 +95,8 @@ export function createClicks(ctx) {
     const state = ctx.state();
     ctx.screen.popup.open(`${heroName(state)}: ${BOARD_TEXT.menuSkill}`, [
       ...state.player.skills.map((s, slot) => {
+        const art = isArtSlot(state, slot) ? artOf(state) : null; // 受付中は大技（GD 249.5）
+        if (art) return { label: art.name, glow: true, tip: ART_TEXT.tip(art, encoreLeft(state), skillById(s.id).name, artCooldown(state.player, art)), onClick: () => ctx.input({ type: "skill", slot }) };
         const skill = skillById(s.id);
         const sign = skillSign(state, slot);
         return {

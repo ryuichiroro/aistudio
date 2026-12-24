@@ -3,6 +3,7 @@ import { MESSAGES } from "../data/messages.js";
 import { lostAllies, reviveAlly } from "./revive.js";
 import { copyState } from "./copy.js";
 import { keepCompany } from "./company.js";
+import { endBeat } from "./beat.js";
 import { distance } from "./body.js";
 import { allyPower, playerPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -44,10 +45,12 @@ export function retry(state) {
   const draft = copyState(/** @type {GameState} */ (state.checkpoint));
   const { name: _, ...player } = draft.player;
   draft.player = { ...player, ail: noAilments(), ...(state.player.name === undefined ? {} : { name: state.player.name }) };
+  endBeat(draft.player);
   draft.player.hp = playerPower(draft).hp;
   const fallen = lostAllies(state);
   for (const a of draft.allies) {
     a.ail = noAilments();
+    endBeat(a);
     if (fallen.some((old) => old.id === a.id)) reviveAlly(draft, a, 1);
     else a.hp = allyPower(a).hp;
   }

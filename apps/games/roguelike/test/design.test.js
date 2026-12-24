@@ -29,7 +29,7 @@ test("重なり順の数字を src/ui と title.css に直書きしない", () =
 
 /** 名前を付ける前（DESIGN1 より前）の、部品ごとの重なり順。書いてある順 @type {Record<string, number[]>} */
 const BEFORE = {
-  "aim.js": [1], "ally-order.js": [1], "offer.js": [1], "foot.js": [1], "log-view.js": [1], "map-view.js": [1, 1], "menu.js": [1], "nushi-notice.js": [1], "hunger-guide.js": [1], "overlay.js": [1], "stairs.js": [1],
+  "aim.js": [1], "banner.js": [1], "ally-order.js": [1], "offer.js": [1], "foot.js": [1], "log-view.js": [1], "map-view.js": [1, 1], "menu.js": [1], "nushi-notice.js": [1], "hunger-guide.js": [1], "overlay.js": [1], "stairs.js": [1],
   "learn.js": [2], "level-choice.js": [2], "pause.js": [2], "popup.js": [2], "screens.js": [2],
   "dex.js": [3], "help.js": [3], "sound-panel.js": [3], "expeditions.js": [4], "name-entry.js": [4], "audio-debug.js": [99],
   "music-page.css": [1], "../../title.css": [6],

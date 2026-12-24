@@ -7,6 +7,7 @@ import { skillById } from "../data/skills.js";
 import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
+import { slashEffect } from "./fx-slash.js"; import { windEffects } from "./fx-wind.js"; import { breathLight, playArt } from "./art-show.js"; import { artShow } from "./art-timing.js";
 import { eventTimes, isShot } from "./fx-timing.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
@@ -43,9 +44,13 @@ export function createFx(options) {
       const visible = options.visibility?.(next) ?? (() => true);
       const light = options.reduced();
       const times = eventTimes(next.events);
+      const show = artShow(next.events); // 大技（GD 249.7）
+      const put = (/** @type {Effect} */ effect, /** @type {number} */ duration, /** @type {number} */ delay) => (["blink", "lunge", "attackPose"].includes(effect.kind) ? actors : timeline).add(effect, duration, now, { delay, speed });
+      if (show) playArt(show, next, prev, { light, off: !!options.off?.(), visible }, put, (at, duration) => hitStop.add(now + at / speed, duration / speed));
       let lastCritical = -Infinity;
       next.events.forEach((e, i) => {
-        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash"].includes(e.kind)) return;
+        if (show?.owned.has(i)) return;
+        if (options.off?.() && ["attack","damage","defeat","allyDown","venom","heal","skill","effect","throw","blast","guard","counter","crash","swap"].includes(e.kind)) return;
         if (e.kind === "attack" || e.kind === "throw" || e.kind === "guard" || e.kind === "counter") {
           if (!visible(e.from) || !visible(e.to)) return;
         } else if (e.kind !== "danger" && "at" in e && !visible(e.at)) return;
@@ -55,8 +60,7 @@ export function createFx(options) {
         /** @type {(effect: Effect, duration: number, delay?: number) => void} */
         const add = (effect, duration, delay = 0) => {
           if (light && (effect.kind === "burst" || effect.kind === "wave" || effect.kind === "shot")) effect.light = true;
-          const track = effect.kind === "blink" || effect.kind === "lunge" || effect.kind === "attackPose" ? actors : timeline;
-          track.add(effect, duration, now, { delay: start + delay, speed });
+          put(effect, duration, start + delay);
         };
         /** 血しぶき: from から見て奥へ飛ぶ（from がなければ全方向） @type {(target: UnitRef, at: Point, damage: number, from?: Point, critical?: boolean) => void} */
         const bleed = (target, at, damage, from = at, critical = false) => {
@@ -80,6 +84,8 @@ export function createFx(options) {
             if (look && shot) add({ kind: "shot", at: e.from, to: e.to, look }, hitAt);
             if (!e.hit) { add({ kind: "popup", at: e.to, text: FX_TEXT.miss, color: FX_COLORS.miss }, FX.popup.duration, hitAt); break; }
             const angle = Math.atan2(e.to.y - e.from.y, e.to.x - e.from.x);
+            const slash = slashEffect(e, angle, light);
+            if (slash) add(slash, slash.slash.duration, hitAt);
             if (e.critical) {
               const { duration } = tune(CRITICAL_FX);
               const { stop, shake } = CRITICAL_FX;
@@ -112,8 +118,8 @@ export function createFx(options) {
             }
             if (look) add({ kind: "burst", at: e.to, look, seed: e.to.x * 31 + e.to.y + i }, SKILL_FX.hit.duration, hitAt);
             if (!look) {
-              const slash = e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
-              add({ kind: "strike", at: e.to, slash, angle, light }, FX.strike.duration, hitAt);
+              const ours = e.attacker === "player" || next.allies.some(a => a.id === e.attacker);
+              add({ kind: "strike", at: e.to, slash: ours, angle, light }, FX.strike.duration, hitAt);
             }
             if (e.damage > 0) bleed(e.target, e.to, e.damage, e.from);
             add({ kind: "blink", unit: e.target, times: tune(FX.blink).times, push: recoil(e.to, e.from, e.damage, light) }, tune(COMBAT.recoil).duration, hitAt);
@@ -141,8 +147,7 @@ export function createFx(options) {
             if (e.boss) {
               const flash = tune(FX.bossDefeat.flash);
               add({ kind: "flash", peak: flash.peak }, flash.duration, FX.lunge.duration / 2);
-              const duration = FX.bossDefeat.endDelay + flash.duration;
-              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration }, duration, FX.lunge.duration / 2);
+              if (e.species) add({ kind: "fallen", at: e.at, species: e.species, size: e.size ?? 1, duration: FX.bossDefeat.endDelay + flash.duration }, FX.bossDefeat.endDelay + flash.duration, FX.lunge.duration / 2);
               timeline.add({ kind: "hold" }, FX.bossDefeat.endDelay, now); // 早送りしない
             }
             break;
@@ -156,13 +161,13 @@ export function createFx(options) {
             const at = unitAt(next, e.unit) ?? unitAt(prev, e.unit);
             if (!at || !visible(at)) break;
             add({ kind: "burst", at, look: SUPPORT.heal, seed: i }, ELEMENT_FX.supportMs);
+            breathLight(next, prev, i, at, light, add);
             add({ kind: "popup", at, text: FX_TEXT.heal(e.amount), color: FX_COLORS.heal }, FX.popup.duration);
             break;
           }
           case "damage": {
             const blink = tune(FX.blink);
-            const { again } = e;
-            const wait = again ? hit - start : 0;
+            const { again } = e, wait = again ? hit - start : 0;
             if (again) { // 同じ相手への 2 発目: もう一度踏み込んで、逆向きに斬る（GD 80 章）
               const lunge = tune(FX.lunge);
               add({ kind: "lunge", unit: again.unit, dx: again.to.x - again.from.x, dy: again.to.y - again.from.y, amplitude: lunge.amplitude }, lunge.duration);
@@ -232,6 +237,9 @@ export function createFx(options) {
             break;
           case "guard": case "counter": // かばった・反撃した者の頭上に出す（GD 164 章）
             add({ kind: "popup", at: e.from, text: FX_TEXT[e.kind], color: FX_COLORS.skill }, FX.notice.duration);
+            break;
+          case "swap": // 入れ替わった 2 つのマスの風（GD 249.3）
+            for (const w of windEffects(e, next.hero, light)) if (visible(w.at)) add(w, w.wind.duration);
             break;
           case "crash": // 壁にぶつかった
             add({ kind: "popup", at: e.at, text: FX_TEXT.crash, color: FX_COLORS.notice }, FX.notice.duration);

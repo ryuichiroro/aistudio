@@ -11,6 +11,8 @@ import { pushEvent, pushLog } from "./log.js";
 import { allyLearn } from "./skills.js";
 import { startChoice } from "./level-choice.js";
 import { expRate } from "./gear-effects.js";
+import { beatHp } from "./beat.js";
+import { offerArt } from "./hero-arts.js";
 /** @typedef {import("@kit/rng").Rng} Rng */
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -75,10 +77,11 @@ export function gainExp(draft, rng, amount) {
   const gained = Math.floor(amount * expRate(draft.player.equipment));
   const p = draft.player;
   const at = (/** @type {number} */ l) => withPassives(withBonus(playerStats(l, p.luckUp, p.allot), draft.player.equipment), draft.player.passives);
-  for (const level of applyExp(draft.player, gained, (l) => at(l).hp)) {
+  for (const level of applyExp(draft.player, gained, (l) => beatHp(at(l), p).hp)) {
     const before = at(level - 1);
     p.luckUp = (p.luckUp ?? 0) + rollLuckUp(rng);
     pushLog(draft, MESSAGES.levelUp(level));
+    offerArt(draft, level);
     startChoice(draft, rng, level);
     pushEvent(draft, { kind: "levelUp", unit: "player", level, before, after: at(level), learned: null });
   }
@@ -93,7 +96,7 @@ export function gainExp(draft, rng, amount) {
  */
 export function allyGainExp(draft, rng, ally, amount) {
   const gained = Math.floor(amount * expRate(ally.equipment));
-  for (const level of applyExp(ally, gained, (l) => monsterStats({ ...ally, level: l }).hp)) {
+  for (const level of applyExp(ally, gained, (l) => beatHp(monsterStats({ ...ally, level: l }), ally).hp)) {
     const name = unitName(draft, ally);
     const at = (/** @type {number} */ l) => masteredStats(withBonus(monsterStats({ ...ally, level: l }), ally.equipment), ally);
     const before = at(level - 1);

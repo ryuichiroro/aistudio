@@ -10,6 +10,7 @@ import { itemById } from "../data/items.js";
 import { skillById } from "../data/skills.js";
 import { BOARD_TEXT } from "../data/board-view.js";
 import { skillConfirms, skillReach } from "../core/skill-choice.js";
+import { artOf, isArtSlot } from "../core/hero-arts.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 
@@ -40,11 +41,11 @@ export function createAimHint(handlers) {
       if (kind) setKeyText(text, `${TEXT.aimTitle(itemById(kind).name)}\n${TEXT.aimHint}`);
       else if (turning) setKeyText(text, `${PLAY_TEXT.turnTitle}\n${PLAY_TEXT.turnHint}`);
       else if (skill && skillAim !== null) {
-        const { name } = skillById(skill.id);
-        const { hits, misses } = skillReach(state, skillAim);
+        const { name } = (isArtSlot(state, skillAim) && artOf(state)) || skillById(skill.id);
+        const { hits, misses, landings } = skillReach(state, skillAim);
         const miss = misses.length > 0 && (hits.length > 0 || !confirms) ? `\n${BOARD_TEXT.reachMiss}` : "";
         setDisabled(use, hits.length === 0);
-        setKeyText(text, confirms ? `${BOARD_TEXT.reachTitle(name)}\n${BOARD_TEXT.reachHint(hits.length)}${miss}` : `${TEXT.aimSkillTitle(name)}\n${TEXT.aimHint}${miss}`);
+        setKeyText(text, confirms ? `${BOARD_TEXT.reachTitle(name)}\n${BOARD_TEXT.reachHint(hits.length)}${miss}` : `${TEXT.aimSkillTitle(name)}\n${TEXT.aimHint}${landings ? `\n${BOARD_TEXT.reachStep}` : ""}${miss}`);
       }
     },
   };

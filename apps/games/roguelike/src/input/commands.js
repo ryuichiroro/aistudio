@@ -1,10 +1,11 @@
 // 重ねた画面の操作（ステータス画面・お別れの確認・入れ替えの比較と確認・装備の相手選び・足元の画面）と、持ち物を選んだときの振り分け。
 // ターンを使うのは core の action だけ。画面だけの状態は view に持つ。
 import { isAimed, isGiven, itemById } from "../data/items.js";
-import { skillNeedsDir, skillPicksFriend } from "../core/hero-skills.js";
+import { forgetAt } from "../core/skills.js";
+import { skillNeedsDir, skillPicksFoe, skillPicksFriend } from "../core/hero-skills.js";
 import { skillConfirms } from "../core/skill-choice.js";
 import { backToMenu, footOptions, hasFoot, moveCursor, openingFoot } from "./foot.js";
-import { giveView, handView } from "./give.js";
+import { giveView, handView } from "./give.js"; import { chooseArt } from "./art-pick.js";
 import { bagItemAt, FOOT_INDEX } from "../core/footing.js";
 import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
@@ -65,7 +66,7 @@ export function createCommands(ctx) {
       case "giveTo": {
         const pick = view.givePick;
         view.givePick = null;
-        if (pick) ctx.dispatch({ ...pick, target: cmd.target });
+        if (pick) ctx.dispatch(/** @type {Action} */ ({ ...pick, target: cmd.target }));
         break;
       }
       case "unequip":
@@ -179,21 +180,23 @@ export function createCommands(ctx) {
       ctx.dispatch({ type: "use", index });
     },
     /**
-     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、周りの敵に当たるものは範囲の確かめ（GD 223 章）、相手を選べるもので仲間がいれば相手選び、それ以外はすぐ使う。クールタイム中・空きの枠は何もしない。
+     * 主人公の slot 番目のスキルを選んだ（GD 21.1）: 向きが要るものは向きの選択、周りの敵に当たるものは範囲の確かめ（GD 223 章）、相手を選べるもので仲間がいれば相手選び、敵を指すもので 2 体以上いれば敵選び、それ以外はすぐ使う（だれにも届かなければ、core が理由をログに出す）。クールタイム中・空きの枠は何もしない。
      * @param {number} slot
      * @param {boolean} [seen] 範囲をもう見たか（敵のメニューから選んだとき。確かめずに使う）
      */
     chooseSkill(slot, seen = false) {
       const s = ctx.state().player.skills[slot];
-      if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
+      if (playing() && chooseArt(ctx, slot)) return; else if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
       select("confirm");
-      if (skillNeedsDir(s.id) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
-      if (skillPicksFriend(s.id) && ctx.state().allies.length > 0) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
-      ctx.dispatch({ type: "skill", slot });
+      if (skillNeedsDir(s.id, ctx.state()) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
+      const foe = skillPicksFoe(s.id);
+      const open = foe || (skillPicksFriend(s.id) && ctx.state().allies.length > 0) ? giveView(ctx.state(), { type: "skill", slot })?.options.filter((o) => !o.disabled) ?? [] : [];
+      if (open.length > (foe ? 1 : 0)) { view.givePick = { type: "skill", slot }; ctx.redraw(); return; }
+      ctx.dispatch({ type: "skill", slot, ...(open[0] ? { target: open[0].target } : {}) });
     },
     /**
      * 使う相手・装備する相手を番号で選ぶ（相手選びの画面が開いているときだけ）。届かない仲間は選べない。
-     * @param {number} index 0 は自分、1 からは仲間の並び順
+     * @param {number} index 画面の並び順（0 は自分、1 からは仲間。場所を入れ替える技では 0 から仲間、敵を指す技では 0 から敵）
      */
     chooseGive(index) {
       if (view.fuse) {
@@ -269,7 +272,7 @@ export function createCommands(ctx) {
     learnInput(input) {
       if (!ctx.state().skillOffer && ctx.state().allyPick) { if (input.type === "slot") ctx.dispatch({ type: "allyPick", index: input.index }); else if (input.type === "close") ctx.dispatch({ type: "allyPick", index: null }); return; } // GD 157 章
       if (!ctx.state().skillOffer) { levelPick.input(input); return; }
-      if (input.type === "slot") ctx.dispatch({ type: "learn", forget: input.index });
+      if (input.type === "slot") { const forget = forgetAt(ctx.state(), input.index); if (forget === null) select("blocked"); else ctx.dispatch({ type: "learn", forget }); }
       else if (input.type === "close") ctx.dispatch({ type: "learn", forget: null });
     },
     /**

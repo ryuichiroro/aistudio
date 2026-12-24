@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { HERO_CHOICES } from "../src/data/hero-look.js";
+import { TITLE_WALK } from "../src/data/title.js";
 import { runCellPx } from "../src/ui/layout.js";
 import { monsterPortrait } from "../src/ui/monster-portrait.js";
 import { createTitleStage } from "../src/ui/title-stage.js";
@@ -59,7 +61,7 @@ test("タイトルの駒と床は冒険中の盤面と同じ大きさで、一�
   assert.notEqual(small.listWidth, large.listWidth);
   const cell = runCellPx(1280, 800, 1);
   assert.equal(small.tile, cell);
-  assert.deepEqual(small.heroes, [cell, cell, cell, cell]);
+  assert.deepEqual(small.heroes, Array(HERO_CHOICES.length * TITLE_WALK.perHero).fill(cell));
   assert.equal(large.tile, small.tile);
   assert.deepEqual(large.heroes, small.heroes);
 });

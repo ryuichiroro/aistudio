@@ -17,14 +17,14 @@ export function actionSelection(prev, next, action) {
     case "learn": return next === prev ? "blocked" : action.forget === null ? "cancel" : "confirm";
     case "allyPick": return next === prev ? "blocked" : action.index === null ? "cancel" : prev.allyPick?.kind === "class" ? "classPick" : "confirm";
     case "tactic": case "skillToggle": return next === prev ? "blocked" : "cursor";
-    case "skill": return next.turn === prev.turn ? "blocked" : "confirm";
+    case "skill": case "art": return next.turn === prev.turn ? "blocked" : "confirm";
     case "descend": return next.floor === prev.floor ? "blocked" : "confirm";
     case "unequip": return wearerOf(next, action.target)?.equipment[action.slot] || next === prev ? "blocked" : "confirm";
     case "use": {
       const held = action.index === FOOT_INDEX ? footInBag(prev) : { state: prev, index: action.index };
       return next === prev || !held || useBlocked(held.state, held.index) ? "blocked" : "confirm";
     }
-    case "allot": case "choose": case "drop": case "eat": case "equip": case "farewell": case "handOver":
+    case "allot": case "artPick": case "choose": case "drop": case "eat": case "equip": case "farewell": case "handOver":
     case "fuse": case "pickup": case "rest": case "swap": case "warp": case "wear":
       return next === prev ? "blocked" : "confirm";
   }

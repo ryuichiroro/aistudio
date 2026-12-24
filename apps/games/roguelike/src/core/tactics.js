@@ -7,6 +7,7 @@ import { canSee, sightLimit } from "./vision.js";
 import { canStep } from "./map.js";
 import { isOccupied } from "./units.js";
 import { aimable } from "./midboss-guard.js";
+import { quarryOf } from "./quarry.js";
 import { unitName } from "./unit-name.js";
 import { allyPower } from "./effective.js";
 import { pushLog } from "./log.js";
@@ -83,6 +84,7 @@ export function updateRetreat(draft, start, foes) {
   const strikes = draft.events.some((e) => e.kind === "attack" && e.attacker === "player");
   const gap = before !== null && after !== null ? after - before : null;
   if (strikes || (gap !== null && gap < 0)) { draft.retreat.streak = draft.retreat.turns = 0; return; }
+  if (draft.events.some((e) => e.kind === "swap" && e.unit !== undefined)) return; // 特性のある主人公の入れ替わりは、撤退の歩数に数えない（GD 249.3）
   const away = moved && gap !== null && (gap > 0 || draft.retreat.turns > 0);
   draft.retreat.streak = away ? draft.retreat.streak + 1 : 0;
   if (draft.retreat.streak < ALLY_TACTICS.retreatSteps) return;
@@ -129,7 +131,7 @@ export function retreatSpot(state, a) {
 
 /**
  * 仲間がこのターンどう動くか。HP が lowHpRatio を切っていれば下がる（作戦によらない）。
- * ついてきて: 攻撃しない。いっしょに戦う: 撤退モード中か主人公から farDistance 以上離れたら追従を優先、それ以外は戦う。自由に戦う: いつも戦う。
+ * ついてきて: 攻撃しない。いっしょに戦う: 撤退モード中か主人公から farDistance 以上（けしかけた敵を追う間は engageRange より遠くへ。GD 249.4）離れたら追従を優先、それ以外は戦う。自由に戦う: いつも戦う。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {AllyMode}
@@ -138,7 +140,8 @@ export function allyMode(state, a) {
   if (a.hp < allyPower(a).hp * ALLY_TACTICS.lowHpRatio) return "fallBack";
   if (a.tactic === "follow") return "stay";
   if (a.tactic === "free") return "fight";
-  if (state.retreat.turns > 0 || distance(a, state.player) >= ALLY_TACTICS.farDistance) return "follow";
+  const far = quarryOf(state) ? ALLY_MOVE.engageRange + 1 : ALLY_TACTICS.farDistance;
+  if (state.retreat.turns > 0 || distance(a, state.player) >= far) return "follow";
   return "fight";
 }
 

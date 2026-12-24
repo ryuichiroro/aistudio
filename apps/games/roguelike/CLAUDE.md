@@ -25,6 +25,7 @@
 - `src/core/corridors.js`・`waypoints.js`・`doors.js` … 通路のつなぎ方、道しるべ（チェックポイント）、大物が入口をあける処理（GD 53 章）
 - `src/core/objective.js`・`entrances.js`・`ways.js`（まだ先がある所。GD 217 章）・`data/first-steps.js`・`ui/notes.js`・`ui/ground.js`・`ui/map-marks.js` … 初めての人のための表示（目的・動けない理由・床と壁・入口の印・地図の印。GD 214 章。印の絵と凡例は `data/map-view.js`。GD 238 章）
 - `src/core/ally-support.js` … 味方越しの援護の相手（一直線と、部屋の外の曲がった列。GD 224 章）
+- `src/core/sleep-watch.js` … 敵が眠っている間の仲間の補助と立ち位置（GD 250 章）
 - `src/core/ally-danger.js`・`data/ally-danger.js` … 仲間が危ない知らせと、倒れた原因（GD 216 章）。`hurtParty` には原因（blame・blameSkill）を渡す
 - `src/ui/log-view.js`・`data/log-view.js`・`core/unit-name.js` … ログの見せ方と、ログに出す名前（GD 228 章）。`pushLog` の文には monsterName でなく unitName を使う
 - `src/ui/ally-phone.js` … スマホの仲間欄（GD 226 章）。PC と、マウスで使う狭い画面は `ui/allies.js`。どちらを出すかは `ui/ally-panel.js` が決める
@@ -32,6 +33,11 @@
 - `src/ui/layout.js`・`data/view.js` の PHONE … 画面の並べ方と、スマホだけの大きさ（GD 246 章）。スマホだけ変える値は、applyLayout が付ける CSS の変数で渡す
 - `src/core/class-lock.js` … 仲間のクラスのロックと解放（GD 220 章）。加入・復活のクラス選びは queueClass でなく askClass を使う
 - `src/core/class-advice.js`・`data/class-advice.js` … おすすめのクラスと理由（GD 232 章）。特性を足したら TALENT_POINTS に 1 件書く
+- `src/data/heroes.js`・`core/hero-kit.js`・`core/step-in.js`・`ui/hero-pick.js`・`ui/hero-kit.js`・`ui/fx-slash.js` … 主人公ごとの特性・専用技・弱点と、選ぶ画面（GD 249 章）。1 人足すときは HERO_KITS に 1 件書き、core で id を見比べない
+- `src/core/hero-swap.js`・`ui/fx-wind.js` … 主人公と仲間の入れ替わり（風の交代・追い風）と、その風（GD 249.3）。主人公が仲間のマスへ入る処理は、必ず swapPlaces を使う
+- `src/core/quarry.js`・`core/hero-mate.js` … けしかけた敵（仲間の狙いの優先。quarryOf・quarryFirst）と、最初から連れている仲間（GD 249.4）
+- `src/data/hero-arts.js`・`core/hero-arts.js`・`core/beat.js`・`core/art-choice.js`・`input/art-pick.js` … 専用技のあとに出せる大技（GD 249.5）。最大 HP を一時的に変える印は beat.js だけが付け外しする。技のボタンから行動を作るときは skillAction を使う
+- `src/data/art-fx.js`・`data/art-sound.js`・`ui/art-timing.js`・`ui/art-show.js`・`ui/art-draw.js` … 大技の演出と音（GD 249.7）。大技を足したら ART_LOOKS と ART_SFX に 1 件ずつ書く。試すときは `?debug=art-<大技の id>`（`src/debug-art.js`）
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）
@@ -53,7 +59,7 @@
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/title-menu.js`・`ui/title-paths.js`・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
-- `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`
+- `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`、主人公の特性・技・大技を使えた数は `balance-hero.js`
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
 - `monster-gallery/` … 公開用のモンスター素材一覧。系統ごとに通常色の代表コマを掲載する
 

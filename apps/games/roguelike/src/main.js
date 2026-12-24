@@ -23,7 +23,7 @@ import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
 import { createInputRouter } from "./input/router.js";
 import { createAllyOrder } from "./input/order-pick.js";
-import { createTitle } from "./input/title.js";
+import { createTitle, lastHero } from "./input/title.js";
 import { createEnding } from "./input/ending.js";
 import { adventureId, createExpeditionFlow } from "./input/expeditions.js";
 import { recordsOf } from "./core/achievements.js";
@@ -39,7 +39,7 @@ import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
 import { stepBlock } from "./core/walk.js";
 import { bumpsFoe } from "./core/command.js";
-import { skillConfirms } from "./core/skill-choice.js";
+import { skillConfirms } from "./core/skill-choice.js"; import { skillAction } from "./core/art-choice.js";
 import { WALK_REASON } from "./data/first-steps.js";
 import { facingAfter, faceToward } from "./ui/facing.js";
 import { HERO_START_FACING } from "./data/sprites/index.js";
@@ -78,9 +78,9 @@ const achievements = createAchievements({ store: stores.achievements, records: r
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
 const saveRun = (run) => stores.run.save(run, achievements.earned());
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
-const newGame = (seed) => achievements.fresh(start.newGame(seed));
+const newGame = (seed) => achievements.fresh(start.newGame(seed, lastHero(stores.heroLook)));
 let state = achievements.equip(saved ?? newGame(start.firstSeed()));
-const expeditions = createExpeditionFlow({ store: expeditionStore, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
@@ -97,10 +97,10 @@ const screen = createRenderer(root, {
     dispatch({ type: "attack", id });
   },
   onApproach: (id) => clicks.approach(id),
-  onSkill(slot, dir) {
+  onSkill(slot, dir, target) {
     screen.menu.close();
-    if (dir === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
-    else if (view.started && state.status === "playing") dispatch({ type: "skill", slot, dir });
+    if (dir === undefined && target === undefined) commands.chooseSkill(slot, true); // 相手を選ぶスキルなら相手選びへ
+    else if (view.started && state.status === "playing") dispatch(skillAction(state, slot, { dir, target }));
   },
   onUse: (index, left, top, from) => { clicks.item(index, left, top, from); if (order.active()) redraw(); },
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },
@@ -135,7 +135,7 @@ const screen = createRenderer(root, {
   onStartOver: () => title.startOver(),
   onNewGame: () => title.restart(),
   onContinue: () => { if (!view.started && view.resumable) title.confirm(); },
-  onName: (name, look) => title.name(name, look),
+  onName: (name) => title.name(name),
 });
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }), holding: () => screen.holding(), flashOffer: () => screen.flashOffer() });
@@ -224,7 +224,7 @@ function redraw() {
  */
 function dispatch(action) {
   if (!view.started) return;
-  if (action.type === "move") action = { ...action, pickup: settings.itemStep === "auto", bump: settings.bumpAttack }; // 設定は action に載せる（GD 35.4・35.5）
+  if (action.type === "move") action = { ...action, pickup: settings.itemStep === "auto", bump: settings.bumpAttack }; else if (action.type === "skill") action = { ...action, pickup: settings.itemStep === "auto" }; // 設定は action に載せる（GD 35.4・35.5）
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
   view.facing = facing;

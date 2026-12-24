@@ -127,6 +127,9 @@ export const ALLY = Object.freeze({ keepDistance: 3, placeRadius: 3, warpDistanc
  */
 export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLength: 6, supportRate: 0.7, supportRows: Object.freeze([0.7, 0.5]), detourLimit: 12, stuckTurns: 2 });
 
+/** 敵が眠っている間の仲間（GD 250 章）: healBelow HP がこの割合を切った味方を回復（ふだんは data/classes.js の ai）。backGap サポート役と遠距離の仲間が、眠った敵から空けるマス数 */
+export const ALLY_WATCH = Object.freeze({ healBelow: Object.freeze({ normal: 0.75, support: 0.9 }), backGap: 2 });
+
 /**
  * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。
  * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。retreatGap 撤退中、主人公からこのマス数以内にいる仲間は敵から一番遠いマスへ動く（遠ければ主人公を追う）。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。
@@ -150,6 +153,9 @@ export const EQUIP_SLOTS = Object.freeze(/** @type {const} */ (["weapon", "armor
 
 /** 開発用 ?debug=boss（GD 13.3）: 最後の階のボス部屋の入口から、この Lv で始める。?debug=midboss-<id> は出てくる最初の階 + midbossLevelBonus の Lv で始める */
 export const DEBUG_BOSS = Object.freeze({ level: 18, midbossLevelBonus: 4 });
+
+/** 開発用の ?debug=art-<主人公か大技の id>: 大技をすぐ試せるように、この階・この Lv で、この仲間を連れて始める（満員になるまで。GD 249.5）。大技の id なら、HP を foeHp にした敵のそばで受付中から始まる（敵を指す狩りの号令だけは、けしかける所から）。foes は反撃の構えをとらない種族（見分けやすいように全部違う）。mateAt・foeAt は主人公からの位置で、敵は右・上・左と、少し離れた右上 */
+export const DEBUG_ART = Object.freeze({ floor: 2, level: 12, mates: Object.freeze([Object.freeze({ species: "mokori", iv: 8 }), Object.freeze({ species: "karatoge", iv: 8 })]), foes: Object.freeze(["tsunousa", "hibachi", "potari", "tsuchikure"]), foeHp: 400, mateAt: Object.freeze([[1, 1], [0, 1], [-1, 1]]), foeAt: Object.freeze([[1, 0], [0, -1], [-1, 0], [3, -2]]) });
 
 /** 階層の倍率（GD 6.1・40 章）: 敵の能力値に掛ける（1 階から。表より深い階は最後の値）。端数は切り捨て。仲間になったら外れる */
 export const FLOOR_SCALE = Object.freeze([1, 1.45, 1.64, 1.72, 1.88]);
@@ -197,7 +203,7 @@ export const HIGH_SCORES = Object.freeze({ key: SAVE_KEYS.highscores, version: 1
 export const RUN_CLOCK = Object.freeze({ key: SAVE_KEYS.runTime, version: 1, idleMs: 60000 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げ、core/save.js の SAVE_STEPS に直し方を足す */
-export const SAVE = Object.freeze({ key: SAVE_KEYS.save, version: 16 });
+export const SAVE = Object.freeze({ key: SAVE_KEYS.save, version: 19 });
 
 /** 能力アップ・ダウンの重ねがけ（GD 63 章）: 合わせた倍率の上限 max（攻撃・防御それぞれ）と下限 min、奮い立ちの上限 boostMax */
 export const BUFF_STACK = Object.freeze({ max: 2.5, min: 0.3, boostMax: 2 });

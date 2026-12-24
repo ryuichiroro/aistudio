@@ -286,12 +286,7 @@
   min-height: clamp(44px, calc(6 * var(--dvh, 1dvh)), 56px) !important;
 }
 
-.title-window .name-look-choices { gap: clamp(8px, calc(2 * var(--vw, 1vw)), 20px) !important; }
-.title-window .name-look-choices button { min-width: 0; padding: 9px 6px !important; }
-.title-window .name-look-choices canvas { width: min(192px, 100%, calc(45 * var(--dvh, 1dvh))) !important; height: auto; }
-.name-look-detail { display: none; }
-.title-window .name-look-detail { display: block; font-size: max(0.92rem, 0.84em); }
-.title-window .name-look-note { color: inherit !important; font-size: max(0.95rem, 0.9em) !important; }
+.title-window .name-note { color: inherit !important; font-size: max(0.95rem, 0.9em) !important; }
 .title-window [data-title-sprite] { zoom: 1.25; }
 .dex-monster-detail { display: grid; align-items: start; justify-items: start; gap: 10px; }
 

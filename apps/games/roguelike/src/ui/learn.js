@@ -4,6 +4,7 @@ import { BUTTON, Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
 import { PLAY_TEXT as T } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
+import { forgetSlots } from "../core/hero-kit.js";
 import { heroName } from "../core/hero-name.js";
 import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
@@ -61,12 +62,14 @@ export function createLearnDialog(handlers, tooltip) {
       const name = hero ? heroName(state) : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
       const grid = document.createElement("div");
       Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "6px" });
-      const heroCard = (/** @type {string} */ id, /** @type {number | null} */ index) =>
-        createPickCard(pickModel(state.player, { kind: "skill", id }), { index, onPick: index === null ? undefined : () => handlers.onLearn(index), tooltip, beside: element });
-      grid.append(...unit.skills.map((s, i) => {
-        if (hero) return heroCard(s.id, i);
+      const heroCard = (/** @type {string} */ id, /** @type {number | null} */ index, slot = 0) =>
+        createPickCard(pickModel(state.player, { kind: "skill", id }), { index, onPick: index === null ? undefined : () => handlers.onLearn(slot), tooltip, beside: element });
+      const slots = forgetSlots(unit.skills); // 専用技は忘れられないので並べない（GD 249 章）
+      grid.append(...slots.map((slot, i) => {
+        const s = unit.skills[slot];
+        if (hero) return heroCard(s.id, i, slot);
         const b = card(T.learnForget(i, skillById(s.id).name), skillFacts(s.id, false).lines, "button");
-        b.addEventListener("click", () => handlers.onLearn(i));
+        b.addEventListener("click", () => handlers.onLearn(slot));
         return b;
       }));
       const fresh = hero ? heroCard(offer.skill, null) : card(skillById(offer.skill).name, skillFacts(offer.skill, false).lines, "div");

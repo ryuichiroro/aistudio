@@ -217,7 +217,8 @@ test("仲間のレベルアップの札: 全部の能力の前と後を出し、
 });
 
 test("スキルの入れ替え画面: どのスキルにも効果・範囲・威力・クールタイムの行がある", () => {
-  for (const s of SKILLS) for (const hero of [true, false]) {
+  for (const s of SKILLS) if (s.art) assert.deepEqual(skillFacts(s.id, true).lines, [s.desc], "大技は、待ちも枠もないので全文だけ（GD 249.5）");
+  for (const s of SKILLS.filter((k) => !k.art)) for (const hero of [true, false]) {
     const f = skillFacts(s.id, hero);
     assert.equal(f.name, s.name);
     assert.deepEqual([f.lines[0], f.lines[3]], [s.desc, `クールタイム: ${s.cooldown} ターン`]);

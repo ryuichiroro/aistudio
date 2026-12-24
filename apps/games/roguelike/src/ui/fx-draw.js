@@ -3,6 +3,10 @@ import { drawCritical, drawStrike, disintegrate } from "./combat-draw.js";
 import { particles, glowState, popupState } from "@kit/fx";
 import { COMBAT, CRITICAL_FX, FX, FX_COLORS } from "../data/fx.js";
 import { drawSkillEffect } from "./fx-skill-draw.js";
+import { drawSlash } from "./fx-slash.js";
+import { drawArt } from "./art-draw.js";
+import { ART_FX } from "../data/art-fx.js";
+import { drawWind } from "./fx-wind.js";
 import { THEME } from "../data/view.js";
 
 /** @typedef {import("./fx.js").Overlay} Overlay */
@@ -25,6 +29,18 @@ export function drawOverlays(ctx, overlays, cell, scale) {
       case "strike":
         ctx.translate(cx, cy);
         total += drawStrike(ctx, e, t, cell, scale);
+        break;
+      case "slash":
+        ctx.translate(cx, cy);
+        drawSlash(ctx, e, t, cell, scale?.glow);
+        break;
+      case "wind":
+        ctx.translate(cx, cy);
+        total += drawWind(ctx, e, t, cell, scale?.count);
+        break;
+      case "art":
+        ctx.translate(Math.round(cx), Math.round(cy));
+        total += drawArt(ctx, e, t, cell, scale?.count);
         break;
       case "critical":
         ctx.translate(Math.round(cx), Math.round(cy));
@@ -66,20 +82,31 @@ export function drawOverlays(ctx, overlays, cell, scale) {
         break;
       }
       case "popup": {
-        const spec = CRITICAL_FX.popup;
-        const s = popupState(t, (e.critical ? spec.rise : FX.popup.rise) * cell);
-        const pulse = e.critical && !e.light ? Math.sin(Math.min(1, t / spec.beat) * Math.PI) : 0;
-        const height = e.critical ? spec.height + spec.bounce * pulse : -FX.popup.from;
+        const big = e.critical || e.rim !== undefined; // 会心と、大技の数字
+        const spec = { ...CRITICAL_FX.popup, ...(e.rim ? ART_FX.popup : {}) };
+        const s = popupState(t, (big ? spec.rise : FX.popup.rise) * cell);
+        const pulse = big && !e.light ? Math.sin(Math.min(1, t / spec.beat) * Math.PI) : 0;
+        const height = big ? spec.height + spec.bounce * pulse : -FX.popup.from;
         ctx.globalAlpha = s.alpha;
-        ctx.translate(Math.round(cx), Math.round(cy - cell * (height + (e.lane ?? 0)) + s.dy));
-        const pop = e.critical ? spec.scale * (1 + spec.punch * pulse) : 1 + COMBAT.pop * Math.sin(Math.min(1, t * 4) * Math.PI);
+        ctx.translate(Math.round(cx + (e.shift ?? 0) * cell), Math.round(cy - cell * (height + (e.lane ?? 0)) + s.dy));
+        const pop = big ? spec.scale * (1 + spec.punch * pulse) : 1 + COMBAT.pop * Math.sin(Math.min(1, t * 4) * Math.PI);
         ctx.scale(pop, pop);
         ctx.lineJoin = "round";
         ctx.font = `bold ${Math.round(FX.popup.fontCells * cell)}px ${THEME.font}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.lineWidth = Math.max(2, cell / 12) * (e.critical ? spec.outline : 1);
+        ctx.lineWidth = Math.max(2, cell / 12) * (big ? spec.outline : 1);
         ctx.strokeStyle = FX_COLORS.outline;
+        if (e.rim) { // 大技の色で縁取る
+          const width = ctx.lineWidth;
+          ctx.lineWidth = width * ART_FX.popup.rim;
+          ctx.strokeText(e.text, 0, 0);
+          ctx.lineWidth = width * ART_FX.popup.rim * 0.7;
+          ctx.strokeStyle = e.rim;
+          ctx.strokeText(e.text, 0, 0);
+          ctx.lineWidth = width * 0.6;
+          ctx.strokeStyle = FX_COLORS.outline;
+        }
         ctx.strokeText(e.text, 0, 0);
         ctx.fillStyle = e.color;
         ctx.fillText(e.text, 0, 0);

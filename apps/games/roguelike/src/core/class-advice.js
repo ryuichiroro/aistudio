@@ -51,7 +51,7 @@ export function skillEffects(skill) {
     case "hex": return ["weaken"];
     case "buff": return [(skill.buff?.atk ?? 1) > 1 ? "cheer" : skill.range ? "guardParty" : "guardSelf"];
     case "status": case "daunt": return ["ail", ...(skill.ail === "bind" ? /** @type {const} */ (["bind"]) : [])];
-    default: return ["move"]; // summon・dash（主人公専用）
+    default: return ["move"]; // summon・dash・swap・incite（主人公専用）
   }
 }
 

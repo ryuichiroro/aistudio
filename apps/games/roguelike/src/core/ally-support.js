@@ -2,6 +2,7 @@
 import { ALLY_MOVE } from "../data/rules.js";
 import { canReach, cellsOf, covers } from "./body.js";
 import { allyMayHit } from "./combo.js";
+import { quarryOf } from "./quarry.js";
 import { canStep } from "./map.js";
 import { roomAt } from "./vision.js";
 
@@ -11,14 +12,30 @@ import { roomAt } from "./vision.js";
 /** @typedef {import("@kit/grid").Point} Point */
 
 /**
- * 直線上で途中がすべて味方なら最も近い援護対象を返す。
+ * a が今いるマスから foe に攻撃が届くか: 隣で攻撃できるか、味方越しに援護できる（一直線と、部屋の外の曲がった列）。位置だけで決め、眠っている敵にも届く（GD 249 章）。
+ * @param {GameState} state
+ * @param {Ally} a
+ * @param {Monster} foe
+ * @returns {boolean}
+ */
+export function allyReaches(state, a, foe) {
+  return canReach(state.map, a, foe) || lineTarget(state, a, [foe]) !== null || chainTarget(state, a, [foe]) !== null;
+}
+
+/**
+ * 直線上で途中がすべて味方なら最も近い援護対象を返す。けしかけた敵に届くなら、それを先に。
  * @param {GameState} state
  * @param {Point} a
  * @param {Ally} [except] 間の味方に数えない仲間（これから動く本人）
  * @returns {Monster | null}
  */
 export function supportTarget(state, a, except) {
-  const foes = state.monsters.filter(allyMayHit);
+  const quarry = quarryOf(state);
+  return (quarry && lineTarget(state, a, [quarry], except)) ?? lineTarget(state, a, state.monsters.filter(allyMayHit), except);
+}
+
+/** 一直線の列で届く、foes のうち最も近い敵 @param {GameState} state @param {Point} a @param {readonly Monster[]} foes @param {Ally} [except] @returns {Monster | null} */
+function lineTarget(state, a, foes, except) {
   for (let range = 2; range <= ALLY_MOVE.supportRows.length + 1; range++) {
     for (const m of foes) for (const c of cellsOf(m)) {
       const dx = (c.x - a.x) / range;
@@ -44,8 +61,13 @@ export function supportTarget(state, a, except) {
  * @returns {{ foe: Monster, over: number } | null} over は越える味方の数
  */
 export function chainSupport(state, a) {
+  const quarry = quarryOf(state);
+  return (quarry && chainTarget(state, a, [quarry])) ?? chainTarget(state, a, state.monsters.filter(allyMayHit));
+}
+
+/** 曲がった列で届く、foes のうち越える味方の少ない敵 @param {GameState} state @param {Ally} a @param {readonly Monster[]} foes @returns {{ foe: Monster, over: number } | null} */
+function chainTarget(state, a, foes) {
   if (roomAt(state.map, a)) return null;
-  const foes = state.monsters.filter(allyMayHit);
   /** @type {Point[]} */
   let rest = [state.player, ...state.allies.filter((o) => o !== a)];
   /** @type {Point[]} */

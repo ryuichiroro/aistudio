@@ -20,9 +20,11 @@ import { bossTileLayers, drawBossMarks } from "./boss-room.js";
 import { drawFlash, drawOverlays } from "./fx-draw.js";
 import { speciesById } from "../data/monsters.js";
 import { drawGearMarks } from "./gear-marks.js";
-import { drawItemShadow, drawItemGlint, drawOfferHeart, drawReach, unitMark } from "./board-marks.js";
+import { drawItemShadow, drawItemGlint, drawOfferHeart, drawQuarryMark, drawReach, unitMark } from "./board-marks.js";
 import { drawFoeBar } from "./foe-hp.js";
 import { drawFloorMarks, drawMirror, drawMound } from "./midboss-marks.js";
+import { ART_FX, ART_LINGER } from "../data/art-fx.js";
+import { drawBeatAura } from "./art-draw.js";
 import { drawFoeState } from "./foe-marks.js";
 import { SEEN_SHADE, CHARGE_AURA, FORM_AURA, MIDBOSS_MARKS, MIGHTY_AURA } from "../data/board-view.js";
 import { uniqueMidBoss } from "../data/midbosses.js";
@@ -183,6 +185,10 @@ export function createBoard(onResize) {
         if (epic) aura.epic(x, y, a.id, true, EPIC_GEAR.wornAura);
         aura.rank(a, actor.figure, true);
       }
+      if (quality !== "off") for (const u of [state.player, ...state.allies]) { // 群れの鼓動が続いている間の光（GD 249.7）
+        const o = fx?.offsets[u === state.player ? "player" : String(/** @type {import("../core/monster.js").Ally} */ (u).id)] ?? { x: 0, y: 0 };
+        if (u.beat) drawBeatAura(ctx, u.x + o.x, u.y + o.y, cell, timeMs, reduced || quality === "light", ART_LINGER.beat);
+      }
       for (const { a, actor } of allies) if (unitMark(state, a) === "ally") actor.ring();
       fallen("draw");
       for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
@@ -203,7 +209,16 @@ export function createBoard(onResize) {
       asker?.draw();
       for (const { a, epic, x, y, actor } of allies) { // 仲間は離れていても、いつも見える（GD 76 章）
         if (fx?.mind?.kind === "meat" && fx.mind.id === a.id) drawMeat(ctx, x * cell, y * cell, sizeOf(a) * cell);
-        else actor.draw();
+        else {
+          for (const { at, alpha } of fx?.trails[String(a.id)] ?? []) { // 残像
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(Math.round((a.x + at.x - x) * cell), Math.round((a.y + at.y - y) * cell));
+            actor.draw();
+            ctx.restore();
+          }
+          actor.draw();
+        }
         aura.rank(a, actor.figure, false);
         if (epic) aura.epic(x, y, a.id, false, EPIC_GEAR.wornAura);
         aura.shiny(a);
@@ -216,10 +231,20 @@ export function createBoard(onResize) {
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       if (asker) drawOfferHeart(ctx, asker.figure); // 上のマスの駒に隠れないよう、駒のあとに描く
       for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
+        if ("species" in u && u.id === state.quarry?.id) drawQuarryMark(ctx, u, cell, scale);
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
       if (foeHp) for (const m of state.monsters) if (inCells(visible, m, width)) drawFoeBar(ctx, state, m, fx?.offsets[String(m.id)] ?? { x: 0, y: 0 }, cell, scale);
       if (fx?.mind) drawMindMarks(ctx, state, fx.mind, cell);
+      if (fx?.dim) { // 大技のため: 主人公だけを明るく残す
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = fx.dim;
+        ctx.fillStyle = ART_FX.dim.color;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+        ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
+        player.draw();
+      }
       if (preview) drawReach(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const p of ambientParticles(themeKey(state.theme, state.look), w, h, cell, timeMs, reduced)) {

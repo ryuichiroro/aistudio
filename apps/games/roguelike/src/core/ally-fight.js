@@ -10,6 +10,7 @@ import { isOccupied } from "./units.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
 import { supportTarget } from "./ally-support.js";
+import { quarryOf } from "./quarry.js";
 import { inLine } from "./skill-ai.js";
 import { unsafe } from "./tank.js";
 import { allyMode } from "./tactics.js";
@@ -95,7 +96,7 @@ export function around(p, r) {
  * @param {boolean} [anyTime]
  * @returns {number}
  */
-function shotRange(a, anyTime = false) {
+export function shotRange(a, anyTime = false) {
   if (!a.useSkills) return 0;
   return Math.max(0, ...a.skills.filter((s) => (anyTime || s.cd === 0) && skillById(s.id).kind === "ranged").map((s) => skillById(s.id).range ?? 1));
 }
@@ -109,7 +110,7 @@ function shotRange(a, anyTime = false) {
  * @param {number} range
  * @returns {boolean}
  */
-function canShootFrom(state, a, p, foes, range) {
+export function canShootFrom(state, a, p, foes, range) {
   return range > 1 && foes.some((m) => inLine(state, { ...a, x: p.x, y: p.y }, m, range, state.monsters.filter(aimable)) && canSee(state.map, p, m));
 }
 
@@ -121,13 +122,14 @@ function canShootFrom(state, a, p, foes, range) {
  * @param {readonly Point[]} cells 調べるマス
  * @param {(p: Point) => boolean} ok
  * @param {Ally} [ignore] いないものとして考える仲間
+ * @param {typeof allowed} [reach] 通ってよいマスか
  * @returns {Point | null}
  */
-export function stepTo(state, a, cells, ok, ignore) {
+export function stepTo(state, a, cells, ok, ignore, reach = allowed) {
   const { width, height } = state.map;
   const world = ignore ? { ...state, allies: state.allies.filter((o) => o !== ignore) } : state;
   /** @param {Point} from @param {Point} to */
-  const canPass = (from, to) => canStep(state.map, from, to) && allowed(state, a, to) && !isOccupied(world, to);
+  const canPass = (from, to) => canStep(state.map, from, to) && reach(state, a, to) && !isOccupied(world, to);
   const dist = distanceField(a, { width, height, canPass, limit: ALLY_MOVE.detourLimit });
   /** @type {Point | null} */
   let best = null;
@@ -163,6 +165,23 @@ export function stepToAttack(state, a, ignore) {
   const ok = (p) => canHitFrom(state, p, foes) || canShootFrom(state, a, p, foes, range);
   const waiting = state.allies.some((b) => b !== a && allyMode(state, b) === "fight" && !canFightHere(state, b));
   return (waiting ? stepTo(state, a, cells, (p) => ok(p) && !isChoke(state, p), ignore) : null) ?? stepTo(state, a, cells, ok, ignore);
+}
+
+/**
+ * けしかけた敵（GD 249.4）を攻撃できるマスへ向かう 1 歩目。ほかの敵が隣にいても、主人公から engageRange まで離れても向かう。もう今のマスから狙えるか、行けるマスがなければ null。
+ * @param {GameState} state
+ * @param {Ally} a
+ * @returns {Point | null}
+ */
+export function huntStep(state, a) {
+  const foe = quarryOf(state);
+  const foes = foesFor(state, a);
+  if (!foe || a.ail.bind || !foes.includes(foe) || canHitFrom(state, a, [foe])) return null;
+  const range = shotRange(a);
+  const shoots = (/** @type {Point} */ p) => !canHitFrom(state, p, foes) && canShootFrom(state, a, p, [foe], range); // 隣に敵がいると撃たない
+  if (shoots(a) || (!canHitFrom(state, a, foes) && supportTarget(state, a) === foe)) return null;
+  return stepTo(state, a, around(foe, Math.max(1, range)), (p) => canHitFrom(state, p, [foe]) || shoots(p),
+    undefined, (s, ally, p) => allowed(s, ally, p) || distance(p, s.player) <= ALLY_MOVE.engageRange);
 }
 
 /** @param {GameState} state @param {Ally} a @returns {Point | null} 味方越しに援護できるマスへ向かう 1 歩目 */

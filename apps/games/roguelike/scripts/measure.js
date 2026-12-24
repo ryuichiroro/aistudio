@@ -5,6 +5,7 @@ import { measurementStart } from "./balance-stock.js";
 import { allyDowns, heroKiller, recordZap } from "./balance-events.js";
 import { speciesById } from "../src/data/monsters.js";
 import { during, isFull, settle, startWith } from "./balance-conditions.js";
+import { heroCount, recordHero } from "./balance-hero.js";
 import { heroDown, quickDowns } from "./balance-quick.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
 import { bagTotal } from "../src/core/bag.js";
@@ -15,7 +16,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
-/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string }} RunOptions */
+/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId }} RunOptions */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
@@ -54,6 +55,7 @@ import { STYLES, decide } from "./bot.js";
  * @property {number} alliesAtEnd
  * @property {number} shiny 見かけた色違いの数
  * @property {number} nushi 見かけたぬしの数
+ * @property {import("./balance-hero.js").HeroCount} [hero] 主人公の特性・専用技・大技を使えた数（主人公を指定した計測だけ）
  */
 
 /** 1 回の冒険の上限ターンと、何も進まないまま続けるターン数（どちらも超えたら打ち切り） */
@@ -69,8 +71,8 @@ const STALL_TURNS = 400;
  * @param {RunOptions} [options]
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species } = {}) {
-  let s = startWith(measurementStart(seed, dungeon, species), condition);
+export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero } = {}) {
+  let s = startWith(measurementStart(seed, dungeon, species, hero), condition);
   let full = false;
   const stockId = species ? s.allies[0].stockId : undefined;
   /** @type {Set<import("../src/core/log.js").UnitRef>} */
@@ -82,6 +84,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     downs: [], quick: [], last: null, zap: { partyHits: 0, friendlyHits: 0, playerBoundTurns: 0, allyBoundTurns: 0, unmatchedHits: 0 }, killer: null,
     ...(species ? { stock: { species, firstDown: null, atEnd: false } } : {}),
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
+    ...(hero ? { hero: heroCount() } : {}),
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
   const met = new Set();
@@ -97,6 +100,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     s = settle(s, condition);
     full ||= isFull(s);
     record(r, before, s, action, met);
+    if (r.hero && s !== before) recordHero(r.hero, before, s, action);
     if (s !== before) {
       const downs = allyDowns(before, s);
       r.downs?.push(...downs);

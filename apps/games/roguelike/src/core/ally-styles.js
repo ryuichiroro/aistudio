@@ -7,6 +7,8 @@ import { styleOf } from "./foe-guard.js";
 import { pushEvent, pushLog } from "./log.js";
 import { isStrongFoe } from "./monster.js";
 import { unitName } from "./unit-name.js";
+import { spendGale } from "./hero-swap.js";
+import { quarryFirst } from "./quarry.js";
 import { inLine } from "./skill-ai.js";
 import { strikeWith } from "./skill-strike.js";
 
@@ -31,7 +33,7 @@ export function allyStyleTurn(draft, rng, a) {
   if (style === "bomb") return near.length > 0 && a.hp <= allyPower(a).hp * ALLY_STYLES.bomb.at && burst(draft, rng, a, near);
   if (near.length > 0 || (style === "dash" && a.ail.bind > 0)) return false;
   const skill = STYLE_SKILLS[style];
-  const target = foes.filter((m) => inLine(draft, a, m, skill.range ?? 1, draft.monsters)).sort((p, q) => distance(a, p) - distance(a, q))[0];
+  const target = quarryFirst(draft, foes.filter((m) => inLine(draft, a, m, skill.range ?? 1, draft.monsters)).sort((p, q) => distance(a, p) - distance(a, q)))[0];
   if (!target) return false;
   if (style === "snipe" && a.aim !== draft.turn - 1) { // 1 ターン狙いをつけてから撃つ
     if (a.aim !== draft.turn) pushLog(draft, STYLE_TEXT.aim(unitName(draft, a)));
@@ -42,6 +44,7 @@ export function allyStyleTurn(draft, rng, a) {
   const { hp } = target;
   pushEvent(draft, { kind: "skill", at: centerOf(a), unit: a.id, skill: skill.id });
   strikeWith(draft, rng, a, target, skill, false);
+  spendGale(a);
   if (style === "dash" && target.hp < hp) slam(draft, a, target);
   return true;
 }
@@ -61,6 +64,7 @@ function burst(draft, rng, a, near) {
   pushEvent(draft, { kind: "skill", at: centerOf(a), unit: a.id, skill: skill.id });
   const hit = new Set(near);
   for (const m of near) if (draft.status === "playing" && draft.monsters.includes(m)) strikeWith(draft, rng, a, m, skill, false, hit);
+  spendGale(a);
   a.charge = rest;
   a.hp = Math.max(1, Math.floor(a.hp * keep));
   a.ail.sleep = sleep;

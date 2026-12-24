@@ -3,7 +3,7 @@
 import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { AUDIO_DEBUG, MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
-import { chooseMusic, createSoundSettingsStore, isMeal, songMs, soundCues } from "./sound-cues.js";
+import { chooseMusic, createSoundSettingsStore, hasten, isMeal, songMs, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { showAudioDebug } from "./audio-debug.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
@@ -93,7 +93,7 @@ export function createGameSound(root, handlers) {
      * @param {GameState} prev @param {GameState} next @param {Action} action @param {number} speed
      */
     effects(prev, next, action, speed) {
-      for (const c of soundCues(prev, next, action, speed)) engine.playEffect(SFX[c.name], c.delay);
+      for (const c of soundCues(prev, next, action, speed)) engine.playEffect(hasten(SFX[c.name], c.speed), c.delay);
       if (isMeal(prev, next, action)) playEvent(EVENT_SONGS.darkMeal);
     },
     /**

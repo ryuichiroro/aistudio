@@ -3,6 +3,7 @@ import { chebyshev } from "@kit/grid";
 import { FX } from "../data/fx.js";
 import { SKILL_FX } from "../data/skill-fx.js";
 import { skillById } from "../data/skills.js";
+import { artShow } from "./art-timing.js";
 
 /** @typedef {import("../core/log.js").GameEvent} GameEvent */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -22,11 +23,23 @@ export function isShot(e) {
 }
 
 /**
- * 事実を FX.stagger ずつずらして並べ、飛んでいる間はあとの事実を待たせる。投げたアイテムの当たりは、飛んだ距離に合わせる（貫く矢は手前から順に当たる）。
+ * 事実ごとの時刻。大技（GD 249.7）を使ったターンは、大技の分を art-timing.js の時刻にし、ほかの者の行動は大技の演出が終わってから始める。
  * @param {readonly GameEvent[]} events
  * @returns {EventTime[]}
  */
 export function eventTimes(events) {
+  const show = artShow(events);
+  if (!show) return turnTimes(events);
+  const rest = turnTimes(events.slice(show.end)).map(({ start, hit }) => ({ start: start + show.total, hit: hit + show.total }));
+  return [...turnTimes(events.slice(0, show.cast)), ...show.times, ...rest];
+}
+
+/**
+ * 事実を FX.stagger ずつずらして並べ、飛んでいる間はあとの事実を待たせる。投げたアイテムの当たりは、飛んだ距離に合わせる（貫く矢は手前から順に当たる）。
+ * @param {readonly GameEvent[]} events
+ * @returns {EventTime[]}
+ */
+function turnTimes(events) {
   let lag = 0;
   /** @type {{ from: Point, full: number } | null} 飛んでいる（投げた）アイテム */
   let thrown = null;

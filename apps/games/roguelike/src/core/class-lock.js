@@ -9,12 +9,12 @@ import { pushLog } from "./log.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 
 /**
- * クラスがロックされた冒険にした state（始める前に使う）。
+ * クラスがロックされた冒険にした state（始める前に使う）。最初からいる仲間のクラス選びも取り消す。
  * @param {GameState} state
  * @returns {GameState}
  */
 export function lockClasses(state) {
-  return { ...state, classLocked: true };
+  return { ...state, classLocked: true, ...(state.allyPick?.kind === "class" ? { allyPick: null } : {}) };
 }
 
 /**

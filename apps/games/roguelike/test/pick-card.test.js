@@ -10,6 +10,7 @@ import { HERO_SYNERGY } from "../src/data/hero-synergy.js";
 import { PASSIVES } from "../src/data/passives.js";
 import { BRIEF_MAX, PASSIVE_BRIEFS, SKILL_BRIEFS } from "../src/data/pick-text.js";
 import { HERO_SKILLS, skillById } from "../src/data/skills.js";
+import { HERO_ONLY_SKILLS } from "../src/data/heroes.js";
 import { createGlow } from "../src/ui/glow.js";
 import { createPickCard, pickModel } from "../src/ui/pick-card.js";
 import { gainParts, skillFacts } from "../src/ui/play-text.js";
@@ -20,7 +21,7 @@ before(installDom);
 after(removeDom);
 afterEach(() => mock.timers.reset());
 
-const LEARN = HERO_SKILLS.learn.map((s) => s.id);
+const LEARN = [...HERO_SKILLS.learn.map((s) => s.id), ...HERO_ONLY_SKILLS.map((s) => s.id)];
 /** 全角 1・半角 0.5 で数えた長さ @param {string} text */
 const width = (text) => [...text].reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 0.5 : 1), 0);
 /** @param {string[]} skills @param {string[]} [passives] */

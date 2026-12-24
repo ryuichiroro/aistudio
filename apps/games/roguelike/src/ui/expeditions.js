@@ -8,6 +8,7 @@ import { Z } from "../data/design.js";
 import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
 import { CREDITS_TEXT } from "../data/credits.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
+import { HERO_KIT_TEXT } from "../data/heroes.js";
 import { CLASSES } from "../data/classes.js";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
@@ -21,6 +22,7 @@ import { createOrderFocus } from "./ally-order.js";
 import { creditList } from "./credits.js";
 import { createDepartureParty } from "./departure-party.js";
 import { createDungeonPick } from "./dungeon-pick.js";
+import { createHeroPick } from "./hero-pick.js";
 import { line, pickHead, pickRows } from "./learn.js";
 import { cardGrid, createMonsterCard } from "./monster-card.js";
 import { recordList } from "./records.js";
@@ -87,10 +89,12 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
   element.addEventListener("keydown", (event) => {
     pick?.key(event);
     const kind = element.dataset.view;
-    if ((kind === "departure" || kind === "class") && event.target instanceof HTMLButtonElement &&
+    if (kind === "hero" && event.repeat && event.key === "Enter") { event.preventDefault(); event.stopPropagation(); } // 前の画面から押したままの Enter で決めない
+    if ((kind === "departure" || kind === "class" || kind === "hero") && event.target instanceof HTMLButtonElement &&
       (event.key === "Enter" || event.key === " ")) event.stopPropagation();
   });
 
+  const heroPick = createHeroPick({ onChoose: flow.chooseHero, onOk: flow.pickHero, select });
   const orderFocus = createOrderFocus(dialog);
   const achievements = createAchievementView({ onToggle: onTogglePerk, onTitles: flow.openTitles, select });
 
@@ -113,7 +117,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     settle: () => settle?.(),
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved, perksOff, titles }) {
-      const { panel, data, party, slots, stockLevel, dungeons, canManage } = flow.view();
+      const { panel, data, party, slots, stockLevel, dungeons, hero, resumable, canManage } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
       const before = element.dataset.view;
@@ -143,6 +147,13 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
         pick = choose;
         show(DUNGEON_TEXT.pick, [choose.element]);
         settle = () => choose.focus(picked);
+      } else if (panel.kind === "hero" && hero) {
+        heroPick.update(hero, resumable);
+        if (before !== "hero") {
+          show(HERO_KIT_TEXT.pick, [heroPick.element], [heroPick.ok]);
+          settle = heroPick.focus;
+        }
+        pick = heroPick;
       } else if (panel.kind === "titles") {
         const top = before === "titles" ? body.scrollTop : 0;
         const pressed = before === "titles" && document.activeElement instanceof HTMLElement ? document.activeElement.dataset.heroTitle : undefined; // 選んだあとも、押した行のまま

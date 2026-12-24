@@ -6,7 +6,7 @@ const rate = (/** @type {number} */ n) => `${Math.round(n * 1000) / 10}%`;
 
 /**
  * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色、brief は盤面で乗せたときと敵のメニューに出す短い効果、tip は詳しい説明。どちら の引数も量（倍率・割合・毒のダメージ）。
- * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "charm" | "recruit" | "lure", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number) => string, tip: (amount: number) => string }>>>}
+ * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "charm" | "recruit" | "lure" | "gale" | "quarry" | "beat" | "breath", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number) => string, tip: (amount: number) => string }>>>}
  */
 export const EFFECTS = Object.freeze({
   boost: { name: "奮い立ち", good: true, color: COLOR.hot, brief: (n) => `攻撃 ${n} 倍`, tip: (n) => `攻撃が ${n} 倍（自分と仲間）` },
@@ -22,6 +22,10 @@ export const EFFECTS = Object.freeze({
   charm: { name: "なつき", good: true, color: COLOR.accent, brief: () => "次に倒した敵が仲間になりたがる", tip: () => "次に倒した普通の敵が、必ず仲間になりたがる" },
   recruit: { name: "招き笛", good: true, color: COLOR.accent, brief: (n) => `仲間になる確率 +${rate(n)}`, tip: (n) => `この階にいる間、仲間になる確率 +${rate(n)}` },
   lure: { name: "ぬし寄せ", good: true, color: COLOR.rare, brief: (n) => `ぬしの出現率 ${n} 倍`, tip: (n) => `この階にいる間、ぬしの出現率が ${n} 倍` },
+  gale: { name: "風の交代", good: true, color: COLOR.success, brief: (n) => `次の攻撃 +${rate(n)}`, tip: (n) => `次の攻撃 1 回のダメージが ${rate(n)} 増える（外れても使い切る）` },
+  beat: { name: "群れの鼓動", good: true, color: COLOR.hot, brief: (n) => `最大 HP ${n} 倍`, tip: (n) => `最大 HP と今の HP が ${n} 倍。切れると、減り具合の割合のまま元に戻る` },
+  breath: { name: "若葉の息吹", good: true, color: COLOR.success, brief: (n) => `ターンの終わりに HP ${rate(n)} 回復`, tip: (n) => `ターンの終わりに、自分と仲間全員の HP が最大の ${rate(n)} 回復する` },
+  quarry: { name: "標的", good: false, color: COLOR.hot, brief: (n) => `仲間が狙う。ダメージ +${rate(n)}`, tip: (n) => `仲間が優先して狙い、与えるダメージが ${rate(n)} 増える` },
 });
 
 /** 毒のダメージの文言（GD 121 章） */

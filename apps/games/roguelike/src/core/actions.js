@@ -8,6 +8,7 @@ import { canReach, centerOf, contact } from "./body.js";
 import { rollAttack } from "./combat.js";
 import { allyMayHit } from "./combo.js";
 import { countCrit } from "./crit-streak.js";
+import { spendGale } from "./hero-swap.js";
 import { unitName } from "./unit-name.js";
 import { allyPower, boosted, leadRate, monsterPower, playerPower, specialAmount, unitPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
@@ -136,12 +137,13 @@ function mirrorBack(draft, m, unit, damage) {
 export function allyAttack(draft, rng, ally, index, rate = 1) {
   const target = draft.monsters[index];
   const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
-  if (back !== null) { if (back > 0) hurtParty(draft, ally, back, blame(target, "counter")); return; }
+  if (back !== null) { spendGale(ally); if (back > 0) hurtParty(draft, ally, back, blame(target, "counter")); return; }
   const roll = rollAttack(rng, boosted(draft, allyPower(ally).atk), monsterPower(target).def * defFactor(ally.equipment), hitChance(draft, ally));
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
   const result = { critical: false };
   const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft), undefined, result), ally) : 0;
+  spendGale(ally);
   const dealt = realDamage(draft, target, damage);
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt, ...result, ...(rate < 1 ? { allySupport: true } : {}) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(unitName(draft, target)) : MESSAGES.allyMiss(unitName(draft, ally), unitName(draft, target))); return; }

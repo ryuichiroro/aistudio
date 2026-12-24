@@ -283,7 +283,7 @@ export function createRenderer(root, handlers) {
       nushi.update(state, view.nushi ?? null, quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
       stairs.update(front !== "stairs" ? { ...state, stairsPrompt: false } : state);
       learn.update(state, view.cheerFirst || (front !== "learn" && front !== "allyPick"));
-      choice.update(state, front !== "choose", view.levelUp, view.levelAllot);
+      choice.update(state, front !== "choose" && front !== "art", view.levelUp, view.levelAllot);
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);

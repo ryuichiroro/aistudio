@@ -25,7 +25,7 @@ import { addAilment, isAiling } from "./skills.js";
 /** @typedef {{ id: string, turn: number, fervor?: boolean, surge?: number }} Flow 最後に使った技とそのターン、fervor 回復の技のあとで次の攻撃の技が強い、surge 使っている最中の技に掛かる倍率（使い終わると消す） */
 
 /** ダメージを与える技か @param {Skill} skill */
-const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.kind);
+export const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.kind);
 /** 防御が上がっているか @param {Player} p */
 const guarded = (p) => buffParts(p.buff).some((b) => b.def > 1);
 /** 敵の状態異常の種類の数 @param {Monster} m */
@@ -121,7 +121,7 @@ export function beforeSkill(draft, skill, targets) {
 }
 
 /**
- * 主人公が技を使った直後: 毒を広げ、ほかの技の待ちを縮める（縮まない技は除く）。
+ * 主人公が技を使った直後: 毒を広げ、ほかの技の待ちを縮める（縮まない技は除く。会心の呼吸は、大技の待ちも縮める）。
  * @param {GameState} draft
  * @param {Skill} skill
  * @param {readonly object[]} targets
@@ -133,7 +133,9 @@ export function afterSkill(draft, skill, targets, plan) {
   const s = HERO_SYNERGY[skill.id];
   const foes = draft.monsters.filter((m) => targets.includes(m));
   if (s?.spread && plan.poisoned && infect(draft, foes, s.spread, skill.id)) pushLog(draft, SYNERGY_TEXT.spread);
-  const cut = (s?.rush ?? 0) + (plan.finisher && passiveAmount(p, "rhythm") > 0 ? SYNERGY_RULES.rhythmCut : 0);
+  const rhythm = plan.finisher && passiveAmount(p, "rhythm") > 0 ? SYNERGY_RULES.rhythmCut : 0;
+  if (p.artCd && skill.id !== p.art) p.artCd = Math.max(0, p.artCd - rhythm);
+  const cut = (s?.rush ?? 0) + rhythm;
   if (cut === 0) return;
   for (const slot of p.skills) {
     const other = skillById(slot.id);

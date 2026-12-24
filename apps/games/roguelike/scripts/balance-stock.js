@@ -26,10 +26,11 @@ export function stockSpeciesFor(seed) {
  * @param {number} seed
  * @param {import("../src/data/dungeons.js").DungeonId} dungeon
  * @param {string} [species] 同行させる種族の id
+ * @param {import("../src/data/hero-look.js").HeroId} [hero] 主人公（省くと、特性・専用技・弱点のない性能）
  * @returns {import("../src/core/reduce.js").GameState}
  */
-export function measurementStart(seed, dungeon, species) {
-  const state = createGame(seed, { dungeon });
+export function measurementStart(seed, dungeon, species, hero) {
+  const state = createGame(seed, { dungeon, hero });
   const done = ACHIEVEMENTS.filter((a) => a.unlocks === dungeon).map((a) => a.id);
   const unlocked = withPerks(state, done);
   if (!species) return unlocked;

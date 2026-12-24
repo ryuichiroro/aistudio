@@ -1,6 +1,7 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。docs は変えない
+// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。どこかに hero=A と書くと主人公を指定できる（省くと、特性・専用技・弱点のない性能）。docs は変えない
+// npm run balance extend <名前> <回数> [ダンジョン] [条件] … 試しの記録に、足りないシードだけを足して <回数> にする（ダンジョン・条件・hero は、前と同じものを書く）
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,7 @@ import { DUNGEONS } from "../src/data/dungeons.js";
 import { readRuns, runAll, writeJson } from "./balance-run.js";
 import { stockRows } from "./balance-stock.js";
 import { CONDITIONS } from "./balance-conditions.js";
+import { takeHero } from "./hero-arg.js";
 
 const FULL_RUNS = 400;
 const TRIAL_RUNS = 200;
@@ -25,7 +27,9 @@ function fileOf(name) {
 /** count 回を回して name に残す @param {string} name @param {number} count @param {import("../src/data/dungeons.js").DungeonId} [dungeon] @param {Parameters<typeof runAll>[2]} [options] */
 async function measure(name, count, dungeon, options) {
   const file = fileOf(name);
+  const old = options?.first ? readRuns(file).runs : [];
   const data = await runAll(count, dungeon, options);
+  data.runs.unshift(...old);
   writeJson(file, data);
   const rate = (data.runs.filter((r) => r.result === "cleared").length / count) * 100;
   console.log(`balance: クリア率 ${rate.toFixed(1)}%（${count} 回・${data.seconds} 秒）→ ${file}`);
@@ -38,21 +42,23 @@ function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
 
-const [mode, ...args] = process.argv.slice(2);
 try {
+  const { hero, args: [mode, ...args] } = takeHero(process.argv.slice(2));
   if (mode === undefined) {
     const runs = await measure("latest", FULL_RUNS);
     const text = existsSync(REPORT) ? readFileSync(REPORT, "utf8") : "# バランスの分析\n";
     writeFileSync(REPORT, replaceAuto(text, buildReport(runs, { date: today() })));
     console.log("balance: docs/BALANCE.md を作り直しました");
-  } else if (mode === "trial" && args[0]) {
+  } else if ((mode === "trial" || mode === "extend") && args[0]) {
     const count = Number(args[1] ?? TRIAL_RUNS);
     if (!Number.isInteger(count) || count < 2) throw new Error(`回数は 2 以上の整数: ${args[1]}`);
     const dungeon = DUNGEONS.find((d) => d.id === (args[2] ?? "normal"));
     if (!dungeon) throw new Error(`ダンジョンは ${DUNGEONS.map((d) => d.id).join("・")} のどれか: ${args[2]}`);
     const condition = CONDITIONS.find((c) => c === (args[3] ?? "open"));
     if (!condition) throw new Error(`4 つ目は ${CONDITIONS.join("・")} のどれか: ${args[3]}`);
-    await measure(args[0], count, dungeon.id, { condition });
+    const done = mode === "extend" ? readRuns(fileOf(args[0])).runs.length : 0;
+    if (count <= done) throw new Error(`もう ${done} 回あります`);
+    await measure(args[0], count, dungeon.id, { condition, hero, ...(done > 0 ? { first: done + 1 } : {}) });
   } else if (mode === "stock-list") {
     console.log(["| 名前 | 系統 | 出る階 | クラス | Lv / HP / 攻撃 / 防御 / 速さ | 初期技 | 各ダンジョンの回数 |", "| --- | --- | --- | --- | --- | --- | ---: |", ...stockRows(TRIAL_RUNS)].join("\n"));
   } else if (mode === "survey" && args[0] && ["normal", "special"].includes(args[1])) {
@@ -67,7 +73,7 @@ try {
     const file = fileOf(`${args[0]}-${args[1]}`);
     writeJson(file, result);
     console.log(`${compareTable(result)}\n\nbalance: → ${file}`);
-  } else throw new Error("使い方: npm run balance ／ npm run balance trial <名前> [回数] [ダンジョン] [条件] ／ npm run balance compare <前> <後>");
+  } else throw new Error("使い方: npm run balance ／ npm run balance trial <名前> [回数] [ダンジョン] [条件] ／ npm run balance extend <名前> <回数> [ダンジョン] [条件] ／ npm run balance compare <前> <後>");
 } catch (error) {
   console.error(`balance: ${error instanceof Error ? error.message : error}`);
   process.exitCode = 1;

@@ -179,7 +179,7 @@ const upSide = {
     { rest: NONE, attack0: wingUpBack },
     { rest: part(5, 1, [
       "kmmkk..........kmk", "kmmmkk.kkkkkkk.kmmk", ".kmmmmkmmmmmmmkmmk", ".klmmmmmmmmmmmmmmk", "..klmmmmmmmmmnmmmmk", "..kmlmmmmmmmmnmmmmkk", "..kmmmmmmmmmmnmmmmkvk", ".knmmmmmmmmmmnmmmmkvvk", ".knmmmmmmmmmmnmmmmkvvk",
-      ".knmmmmnmmmmmnmmmmnkvk", ".knmmmmmnmmmmnmmnmnkk", ".knnmmmmmnmmmnmnmmnk", "..knmmmmmmnnnvnmmmnk", "..knnmmmmmmmmnmmmnnk", "...knnmmmmmmmnmmnnk", "...kvnnnnnnnnnnnnvk", "....kkvvvvvvvvvvkk",
+      ".knmmmmmmmmmmnmmmmnkvk", ".knmmmmmmmmmmnmmmmnkk", ".knnmmmmmmmmmnmmmmnk", "..knmmmmmmmmmnmmmmnk", "..knnmmmmmmmmnmmmnnk", "...knnmmmmmmmnmmnnk", "...kvnnnnnnnnnnnnvk", "....kkvvvvvvvvvvkk",
     ]) },
   ],
 };
@@ -193,7 +193,7 @@ const up = {
     { rest: cloak, walk0: cloakSwung(-1), walk1: cloakSwung(1), attack0: cloakOpen },
     { rest: NONE, attack0: wingUpBack },
     { rest: part(5, 1, both([
-      "kmmkkk.kkkk", ".kmmmmkmmmm", ".klmmmmmmmm", "..klmmmmmmm", "..kmlmmmmmm", "..kmmmmmmmn", ".knmmmmmmmn", ".knmmmmmmmn", ".knmmmnmmmn", ".knmmmmnmmn", ".knnmmmmnmn", "..knmmmmmnv", "..knnmmmmmn", "..kvnnmmmmn", "...kvnnnnnn", "....kkvvvvv", "......kkkkk",
+      "kmmkkk.kkkk", ".kmmmmkmmmm", ".klmmmmmmmm", "..klmmmmmmm", "..kmlmmmmmm", "..kmmmmmmmn", ".knmmmmmmmn", ".knmmmmmmmn", ".knmmmmmmmn", ".knmmmmmmmn", ".knnmmmmmmn", "..knmmmmmmn", "..knnmmmmmn", "..kvnnmmmmn", "...kvnnnnnn", "....kkvvvvv", "......kkkkk",
     ])) },
   ],
 };

@@ -130,5 +130,5 @@ test("途中セーブの migrate は 1 版ずつ、やり直しの地点も一�
   assert.deepEqual(migrateSavedGame({ turn: 1, checkpoint: null }, 17, { steps, to: 18 }), { turn: 1, b: NaN, checkpoint: null });
   assert.equal(migrateSavedGame(old, 15, { steps, to: 18 }), null);
   assert.equal(migrateSavedGame(null, 16, { steps, to: 18 }), null);
-  assert.equal(migrateSavedGame(game, SAVE.version - 1), null, "15 以前の直し方はない");
+  assert.equal(migrateSavedGame(game, 15), null, "15 以前の直し方はない");
 });

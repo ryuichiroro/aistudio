@@ -1,4 +1,5 @@
 // 装備と一時的な効果を足した能力値（GD 5 章・9.1）。戦闘・表示はここを通す。state を変えない。
+import { beatHp } from "./beat.js";
 import { EQUIP_SLOTS } from "../data/rules.js";
 import { itemById } from "../data/items.js";
 import { playerStats } from "./stats.js";
@@ -76,22 +77,22 @@ export function withPassives(stats, passives, buff = null) {
 }
 
 /**
- * プレイヤーの能力値（装備・パッシブとスキルの能力アップの補正込み。奮い立ちは含めない）。
+ * プレイヤーの能力値（装備・パッシブ・群れの鼓動とスキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {GameState} state
  * @returns {Stats}
  */
 export function playerPower(state) {
   const p = state.player;
-  return withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives, p.buff);
+  return beatHp(withPassives(withBonus(playerStats(p.level, p.luckUp, p.allot), p.equipment), p.passives, p.buff), p);
 }
 
 /**
- * 仲間の能力値（装備・仲間の極意・特性の逆鱗・スキルの能力アップの補正込み。奮い立ちは含めない）。
+ * 仲間の能力値（装備・仲間の極意・群れの鼓動・特性の逆鱗・スキルの能力アップの補正込み。奮い立ちは含めない）。
  * @param {Ally} ally
  * @returns {Stats}
  */
 export function allyPower(ally) {
-  return withBuff(withWrath(masteredStats(withBonus(monsterStats(ally), ally.equipment), ally), ally), ally.buff);
+  return withBuff(withWrath(beatHp(masteredStats(withBonus(monsterStats(ally), ally.equipment), ally), ally), ally), ally.buff);
 }
 
 /**

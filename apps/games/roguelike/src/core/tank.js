@@ -17,8 +17,8 @@ import { canSee } from "./vision.js";
 /** @typedef {import("./monster.js").Monster} Monster */
 /** @typedef {import("@kit/grid").Point} Point */
 
-/** @param {Ally} a */
-function priority(a) {
+/** 守る順: 0 はサポート役と回復を持つ仲間、1 は遠距離の仲間、2 は近づいて戦う仲間 @param {Ally} a @returns {number} */
+export function priority(a) {
   if (a.role === "support" || a.skills.some(s => skillById(s.id).kind === "heal")) return 0;
   if (speciesById(a.species).trait === "shooter" || a.skills.some(s => skillById(s.id).kind === "ranged")) return 1;
   return 2;

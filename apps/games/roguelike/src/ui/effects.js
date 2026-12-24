@@ -33,6 +33,10 @@ export function unitEffects(state, unit) {
     const parts = buffParts(unit.buff).filter((p) => p[key] !== 1);
     for (const p of parts) add(p[key] > 1 ? up : down, p.turns, p[key], parts.length > 1 ? unit.buff?.[key] : undefined);
   }
+  if ("galeUp" in unit && unit.galeUp) add("gale", null, unit.galeUp);
+  if ("beat" in unit && unit.beat) add("beat", unit.beat.turns, unit.beat.rate);
+  if (state.breath && (hero || state.allies.some((a) => a === unit))) add("breath", state.breath.turns, state.breath.rate);
+  if (state.quarry && "species" in unit && unit.id === state.quarry.id) add("quarry", state.quarry.turns, state.quarry.rate);
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
   if (unit.ail.poison > 0) add("poison", unit.ail.poison, poisonLoss(state, unit), venomsOf(unit.ail).length);

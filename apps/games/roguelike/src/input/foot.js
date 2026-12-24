@@ -1,6 +1,7 @@
 // 足元の画面の選択肢（GD 26.2・26.3）。DOM を使わない。表示は ui/foot.js、入力の振り分けは main.js。
 import { currentChoice } from "../core/choices.js";
 import { EQUIP_SLOTS, RECRUIT } from "../data/rules.js";
+import { skillById } from "../data/skills.js";
 import { itemById, withCount } from "../data/items.js";
 import { TEXT } from "../data/view.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -80,7 +81,9 @@ export function footNeedsAttention(state) {
  */
 export function asksFoot(prev, next, action, itemStep = "ask") {
   if (itemStep === "leave" || (itemStep === "auto" && (!footNeedsAttention(next) || isOwnFoot(next)))) return false;
-  return action.type === "move" && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
+  const used = action.type === "skill" ? prev.player.skills[action.slot] : undefined;
+  const steps = action.type === "move" || (used && (skillById(used.id).stepIn || skillById(used.id).kind === "swap")); // 踏み込む技と入れ替わる技も、歩いて乗ったのと同じ（GD 249 章）
+  return Boolean(steps) && prev.floor === next.floor && (prev.player.x !== next.player.x || prev.player.y !== next.player.y) && hasFootItem(next);
 }
 
 /**

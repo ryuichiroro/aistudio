@@ -26,7 +26,9 @@ const RANGES = Object.freeze({
   partyHeal: () => "自分と仲間全員",
   summon: (n) => `${n} マスより離れた仲間`,
   dash: (n) => `まっすぐ ${n} マスまで跳ぶ`,
+  swap: (n) => `${n} マス以内の仲間 1 体`,
   daunt: (n) => `${n} マス以内の敵すべて`,
+  incite: (n) => `${n} マス以内の敵 1 体`,
 });
 
 export const PLAY_TEXT = Object.freeze({
@@ -99,6 +101,8 @@ export const PLAY_TEXT = Object.freeze({
   powerAil: (ail, turns) => `${ail} ${turns} ターン`,
   /** @param {number} turns */
   powerDaunt: (turns) => `ひるませる ${turns} ターン`,
+  /** @param {number} rate @param {number} turns */
+  powerIncite: (rate, turns) => `仲間のダメージ +${Math.round(rate * 100)}%・${turns} ターン`,
   powerNone: "なし",
 
   /** @param {string} item */

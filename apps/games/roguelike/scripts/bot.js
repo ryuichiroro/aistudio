@@ -8,19 +8,24 @@ import { around, canReach, contact, covers, distance } from "../src/core/body.js
 import { distanceField, findPath } from "@kit/pathfinding";
 import { attackDir } from "../src/core/command.js";
 import { canStep } from "../src/core/map.js";
+import { stepInPath } from "../src/core/step-in.js";
 import { isOccupied, stairsSealed } from "../src/core/units.js";
 import { galeShelter } from "../src/core/pillars.js";
-import { playerPower } from "../src/core/effective.js";
+import { allyPower, playerPower } from "../src/core/effective.js";
 import { canAdd } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
 import { itemById } from "../src/data/items.js";
 import { LEARNSETS, skillById } from "../src/data/skills.js";
 import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
+import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
+import { inciteFoes } from "../src/core/quarry.js";
+import { isStrongFoe } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
 import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";
 import { isFrontal } from "../src/core/midboss-guard.js";
+import { artPick, artSkill, openArt } from "./bot-arts.js";
 import { answerOffer, battleItem, quietItem, restAction, restSpot } from "./bot-items.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -60,8 +65,9 @@ function classPick(s, id) {
  * @returns {Action}
  */
 export function decide(s, style = STYLES.basic) {
-  if (s.skillOffer) return { type: "learn", forget: 0 }; // 4 つ埋まっていたら最初のスキルを忘れる
+  if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
+  if (s.artChoice) return artPick(s);
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   const points = autoPlan(s.player);
@@ -79,7 +85,7 @@ export function decide(s, style = STYLES.basic) {
   if (blessing) return blessing;
   const item = style.items ? battleItem(s, style.danger) ?? quietItem(s) : null;
   if (item) return item;
-  const skill = s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style); // 笑いの面には技が通りにくい
+  const skill = artSkill(s) ?? openArt(s) ?? (s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style)); // 笑いの面には技が通りにくい
   if (skill) return skill;
   const gear = style.items ? -1 : s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
@@ -96,6 +102,9 @@ export function decide(s, style = STYLES.basic) {
   if (goal.x === p.x && goal.y === p.y) return s.bossMet ? { type: "wait" } : { type: "descend" };
   return keepOff(s, stepTo(s, goal));
 }
+
+/** 自分の隣にも敵がいるとき、仲間の代わりに前へ出る HP の割合 */
+const SWAP_HP = 0.7;
 
 /** 自動プレイが持つスキルの数（これだけ持つまではスキル、あとはパッシブを選ぶ） */
 const BOT_SKILLS = 4;
@@ -150,6 +159,8 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
+  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null);
+  if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
     const kind = skillById(p.skills[slot].id).kind;
     const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
@@ -157,6 +168,55 @@ function heroSkill(s, style) {
     if (!want) continue;
     const targets = heroSkillTargets(s, slot, dir);
     if (targets && targets.length > 0) return { type: "skill", slot, dir };
+  }
+  return foe ? null : stepInSkill(s) ?? rescueSwap(s, style);
+}
+
+/**
+ * 戦いが始まっていれば（主人公から 2 マス以内に敵）、強い敵か、いちばん近い敵にけしかける（専用技。GD 249.4）。使えなければ null。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function inciteSkill(s) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).kind === "incite");
+  if (slot < 0 || s.player.skills[slot].cd > 0 || s.allies.every((a) => a.ail.sleep > 0)) return null;
+  const foes = inciteFoes(s, skillById(s.player.skills[slot].id).range ?? 1).filter((m) => !m.locked && m.mask !== "smile");
+  if (!foes[0] || distance(s.player, foes[0]) > 2) return null;
+  return { type: "skill", slot, target: (foes.find(isStrongFoe) ?? foes[0]).id };
+}
+
+/**
+ * 敵の隣で HP が少ない仲間と入れ替わる（専用技。GD 249.3）。自分の HP が healthy の割合より少ないときと、届く仲間がいないときは null。自分の隣にも敵がいるなら、仲間のほうが囲まれているときだけ（同じ数なら入れ替わる）。
+ * @param {GameState} s
+ * @param {Style} style
+ * @param {number} [healthy]
+ * @returns {Action | null}
+ */
+function rescueSwap(s, style, healthy = style.healAt) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).kind === "swap");
+  if (slot < 0 || s.player.hp < playerPower(s).hp * healthy) return null;
+  const near = (/** @type {import("../src/core/body.js").Body} */ q) => s.monsters.filter((m) => canReach(s.map, m, q)).length;
+  const inOmen = (/** @type {{ x: number, y: number }} */ q) => s.monsters.some((m) => m.omen?.cells.some((c) => c.x === q.x && c.y === q.y));
+  const weak = s.allies.filter((a) => a.hp < allyPower(a).hp * style.healAt && !inOmen(a) && near(a) > 0 && near(a) >= near(s.player))
+    .sort((a, b) => a.hp / allyPower(a).hp - b.hp / allyPower(b).hp);
+  const ally = weak.find((a) => (heroSkillTargets(s, slot, undefined, a.id) ?? []).length > 0);
+  return ally ? { type: "skill", slot, target: ally.id } : null;
+}
+
+/**
+ * 隣に敵がいないとき、踏み込む技（専用技。GD 249 章）が届く敵がいれば使う。なければ null。
+ * @param {GameState} s
+ * @returns {Action | null}
+ */
+function stepInSkill(s) {
+  const slot = s.player.skills.findIndex((k) => skillById(k.id).stepIn);
+  if (slot < 0) return null;
+  const inOmen = (/** @type {{ x: number, y: number }} */ q) => s.monsters.some((m) => m.omen?.cells.some((c) => c.x === q.x && c.y === q.y));
+  for (const dir of DIRECTIONS) {
+    const [foe] = /** @type {GameState["monsters"]} */ (heroSkillTargets(s, slot, dir) ?? []);
+    if (!foe || foe.shade || foe.disguised || foe.under || foe.locked || foe.aloft || foe.mask === "smile" || isFrontal(foe, s.player)) continue;
+    const to = stepInPath(s, skillById(s.player.skills[slot].id).stepIn ?? 0, dir).to;
+    if (!to || !inOmen(to)) return { type: "skill", slot, dir }; // 予告されたマスへは踏み込まない
   }
   return null;
 }

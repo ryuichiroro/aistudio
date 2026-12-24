@@ -3,18 +3,19 @@
 import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 import { ALLY_SKILLS } from "./ally-skills.js";
+import { HERO_ONLY_SKILLS } from "./heroes.js";
 import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
 
 /**
- * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash"} SkillKind
- * partyHeal・summon・daunt・dash は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
+ * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash" | "swap" | "incite"} SkillKind
+ * partyHeal・summon・daunt・dash・swap・incite は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
  * @typedef {"sleep" | "poison" | "bind" | "enchant" | "haze"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）・魅了（敵と味方を間違える）・かすみ（通常の攻撃が当たりにくい。GD 83 章）
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
  * @property {SkillKind} kind strike 隣の敵 / ranged 直線 2〜range マス先の敵（味方越しにも届く）/ area 周囲 8 マスの敵すべて / heal 自分か range 以内の味方 / buff 自分と range 以内の味方 / status range 以内の見えている敵 /
  *   cure 状態異常の自分か range 以内の味方を治す（power があれば回復も） / hex range 以内の見えている敵の能力を weaken の倍率で turns ターン下げる（GD 157 章） /
- *   partyHeal 自分と仲間全員を回復 / summon range より離れた仲間をそばへ呼ぶ / daunt range 以内の見えている敵すべてを状態異常に
+ *   partyHeal 自分と仲間全員を回復 / summon range より離れた仲間をそばへ呼ぶ / daunt range 以内の見えている敵すべてを状態異常に / swap range 以内の仲間 1 体と場所を入れ替える / incite range 以内の敵 1 体を、仲間に優先して狙わせる
  * @property {number} cooldown 使ってから再び使えるまでのターン数
  * @property {string} desc 説明（ステータス画面・調べる）
  * @property {number} [power] 攻撃は攻撃力の倍率、回復は最大 HP に対する割合
@@ -43,6 +44,11 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {boolean} [cure] 状態異常も治す（partyHeal）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
  * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns と同じ）
+ * @property {number} [stepIn] まっすぐこのマス数以内の敵へ、手前のマスまで詰めてから打つ（主人公の strike。GD 249 章）
+ * @property {number} [alone] 仲間が 1 体もいないときに、自分が移れるマス数（swap。GD 249 章）
+ * @property {number} [incite] けしかけた敵へ、仲間が与えるダメージに足す割合（incite。GD 249 章）
+ * @property {boolean} [heroOnly] 主人公の専用技（最初から覚え、忘れられず、候補に出ない。GD 249 章）
+ * @property {import("./hero-arts.js").ArtRule} [art] 主人公の大技の効き方（枠に入らない。GD 249.5）
  * @property {boolean} [steady] クールタイムが装備やパッシブで縮まない（状態異常をかけ続けられないように。GD 97 章）
  */
 
@@ -132,6 +138,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   ...TRICK_SKILLS, // GD 75 章
   ...Object.values(ALLY_SKILLS).flat(),
   ...BOSS_ALLY_SKILLS, // GD 183 章
+  ...HERO_ONLY_SKILLS, // GD 249 章
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
