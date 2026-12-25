@@ -51,6 +51,7 @@
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
 - `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける
+- `src/core/collection.js`・`data/collection.js`・`input/collection.js`・`ui/dex-collect.js`・`dex.css` … 図鑑のマップと BGM（GD 269 章）。景色を足したら MAP_DESC、曲を足したら `data/music/names.js` に 1 件書く。聞き直しは `ui/sound.js` の listen
 - `src/core/map-warp.js`・`data/map-warp.js`・`input/map-warp.js`・`ui/map-warp.js` … 大きい地図の印を押して、一度着いた場所のそばへ飛ぶ（GD 257 章）。地図に印の出る動かない場所を足したら、mapSpots と noteArrival に足す
 - `src/ui/window-wait.js`・`input/wait-block.js` … 戦いの演出が終わるまで、自動で開く窓を待たせる（GD 256 章）。自動で開く窓を足したら windowDue で分かるようにし、`screen.holding()` の間は出さない
 - `src/core/crit-streak.js` … 主人公の会心が続いた数（実績用。GD 245 章）

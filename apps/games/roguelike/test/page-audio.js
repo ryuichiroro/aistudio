@@ -6,8 +6,8 @@ const blank = () => new Proxy(/** @type {any} */ (function () {}), {
   get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : key === Symbol.iterator ? undefined : blank()), set: () => true, apply: () => blank(),
 });
 
-/** @param {import("node:test").TestContext} t */
-export function pageSound(t) {
+/** @param {import("node:test").TestContext} t @param {{ onSong?: (id: string) => void }} [handlers] */
+export function pageSound(t, handlers = {}) {
   let now = 0;
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   t.mock.method(performance, "now", () => now);
@@ -44,7 +44,7 @@ export function pageSound(t) {
   const click = () => { for (const type of ["pointerdown", "pointerup", "touchend", "click"]) fire(type); };
 
   const root = /** @type {any} */ ({ ...element(), ownerDocument: { addEventListener() {} } });
-  const sound = createGameSound(root, { onClose() {} });
+  const sound = createGameSound(root, { onClose() {}, ...handlers });
   return {
     sound, made, pass, click,
     /** ほかのタブへ移る */

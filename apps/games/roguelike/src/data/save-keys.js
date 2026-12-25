@@ -12,6 +12,8 @@ export const SAVE_KEYS = Object.freeze({
   heroName: "dungeon-parade.hero-name",
   heroLook: "dungeon-parade.hero-look",
   guide: "dungeon-parade.guide",
+  /** 図鑑のマップと曲（GD 269 章）。初めからこの名前。タイトルを開いただけで書くので、PLAY_KEYS には入れない */
+  collection: "dungeon-parade.collection",
   tips: "dungeon-parade.tips",
   /** 音と操作の設定は初めから別の名前で、引っ越しの対象ではない */
   sound: "roguelike.sound",

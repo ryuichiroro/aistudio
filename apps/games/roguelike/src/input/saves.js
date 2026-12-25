@@ -7,6 +7,7 @@ import { GUIDE_STORE } from "../data/guide.js";
 import { HIGH_SCORES } from "../data/rules.js";
 import { MOVED_KEYS, MOVED_MARK } from "../data/save-keys.js";
 import { createAchievementStore } from "./achievements.js";
+import { createCollectionStore } from "./collection.js";
 import { createDefeatStore } from "./defeats.js";
 import { createExpeditionStore } from "./expeditions.js";
 import { isGuideSeen } from "./guide.js";
@@ -29,6 +30,8 @@ export function openSaves({ useRun, storage: raw }) {
     scores: createStore({ key: HIGH_SCORES.key, version: HIGH_SCORES.version, defaults: /** @type {ScoreEntry[]} */ ([]), validate: isHighScoreList, storage }),
     /** 図鑑（GD 31 章） */
     dex: createStore({ key: DEX_STORE.key, version: DEX_STORE.version, defaults: emptyDex(), validate: isDex, storage }),
+    /** 図鑑のマップと BGM（GD 269 章） */
+    collection: createCollectionStore(storage),
     /** 実績（GD 188 章） */
     achievements: createAchievementStore(storage),
     expeditions: createExpeditionStore(storage),

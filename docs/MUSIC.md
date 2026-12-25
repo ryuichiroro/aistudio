@@ -205,7 +205,7 @@ RMSとピークは既定音量の2周目で、単位は dBFS。静音は両チ�
 
 ## 曲の番号と昔の版
 
-- **番号**は [music-catalog.js](../apps/games/roguelike/src/data/music-catalog.js) の `SONGS` にだけ書く。新しい曲は最後の番号の次にする。一度付けた番号は変えず、曲をなくしても使い回さない。
+- **番号**は [names.js](../apps/games/roguelike/src/data/music/names.js) の `SONG_NAMES` にだけ書く（試聴ページと図鑑が読む）。新しい曲は最後の番号の次にする。一度付けた番号は変えず、曲をなくしても使い回さない。
 - **曲を作り直すとき**は、先に前の版を [music-archive/](../apps/games/roguelike/src/data/music-archive/index.js) に残す。新しい曲は今の id と番号を引き継ぐ。
   - 前の版の id は `<今の id>Old<n>`。n は古い順の番号で、試聴ページには「旧n」と出る。作った日・変えた理由・トラックごとの役割を添える。
   - 音符・音量・楽器の形は、組み立てた後の値を直に書く。伴奏の型や楽器（`music/`）は参照しない。残した版は直さない。

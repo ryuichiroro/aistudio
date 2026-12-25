@@ -110,7 +110,7 @@ export function createRenderer(root, handlers) {
     return names.length > 0 ? { text: phrases(names.join("\n")), rect: board.cellRect(cell) } : null;
   }, { keepWords: true });
   const help = createHelp({ onPage: handlers.onGuide });
-  const dex = createDex({ onClose: handlers.onCloseDex });
+  const dex = createDex({ onClose: handlers.onCloseDex, listen: handlers.listen });
   const space = () => (last ? windowSpace(root, board, last) : null);
   const phoneSpace = () => (tabs ? space() : null); // PC の申し出・ぬし・空腹の窓は、真ん中の上寄りのまま（GD 246 章）
   const offer = createOfferDialog({ onAnswer: handlers.onAnswer }, phoneSpace);
@@ -268,7 +268,7 @@ export function createRenderer(root, handlers) {
       titleWindow.show(titleWindowPane(view, handlers.expeditions.isOpen()));
       const closeKind = view.started && view.pause === null && !view.titleMenu ? "close" : "back"; // タイトルと、ひと休みや「仲間と記録」の上に重ねた窓は、1 つ前へ帰る
       help.update(view.help, view.phone, closeKind);
-      dex.update(view.dexOpen, view.dex, closeKind);
+      dex.update(view.dexOpen, view.dex, view.collection, closeKind);
       settingsCloseAs(closeKind);
       const front = held ? null : currentChoice(state); // 戦いの演出が終わるまで、どの窓も出さない（GD 256 章）
       growth.update(state, held || front !== null || view.foot !== null, view.started);

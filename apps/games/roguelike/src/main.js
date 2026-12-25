@@ -7,7 +7,7 @@ import { reduce } from "./core/reduce.js"; import { noteNoJoin } from "./core/no
 import { randomSeed, readStart } from "./start.js";
 import { updateDex } from "./core/dex.js";
 import { createMapWarp } from "./input/map-warp.js";
-import { openSaves } from "./input/saves.js";
+import { openSaves } from "./input/saves.js"; import { createCollection } from "./input/collection.js";
 import { PLAY_KEYS } from "./data/save-keys.js";
 import { KEY_BINDINGS } from "./data/keys.js";
 import { createRenderer } from "./ui/render.js";
@@ -82,12 +82,12 @@ const saveRun = (run) => { if (!run) achievements.flush(); stores.run.save(run, 
 window.addEventListener("pagehide", achievements.flush);
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
 const newGame = (seed) => achievements.fresh(start.newGame(seed, lastHero(stores.heroLook)));
-let state = achievements.equip(saved ?? newGame(start.firstSeed()));
+let state = achievements.equip(saved ?? newGame(start.firstSeed())); const collection = createCollection({ store: stores.collection, enabled: !start.debug, saves: { run: saved, clears: expeditionStore.load().clears, defeats: stores.defeats.load() } }); // 図鑑のマップと曲（GD 269 章）
 const expeditions = createExpeditionFlow({ store: expeditionStore, defeats: stores.defeats, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, stockLimit: achievements.stockLimit, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
-  help: null, dexOpen: false, dex: dexStore.load(), showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
+  help: null, dexOpen: false, dex: dexStore.load(), get collection() { return collection.now(); }, showPad: settings.showPad, foeHp: settings.foeHp, quality: settings.quality, keys: keyHintsVisible(settings.keyHints, phone), phone, naming: null, heroName: null, foot: null, facing: HERO_START_FACING,
 };
 const order = createAllyOrder({ state: () => state, view, achieved: achievements.done, windowOpen: () => frontOpen(), commit: (ids) => handleInput({ type: "allyOrder", ids }), redraw, select });
 const screen = createRenderer(root, {
@@ -122,7 +122,7 @@ const screen = createRenderer(root, {
   onWarp: (index) => mapWarp.warp(index), onMapSpot: (at) => mapWarp.ask(at), onMapAnswer: (go) => mapWarp.answer(go),
   onGuide: openGuide,
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
-  onCloseDex: () => { view.dexOpen = false; redraw(); },
+  onCloseDex: () => { view.dexOpen = false; redraw(); }, listen: { play: (id) => sound.listen.play(id), stop: () => sound.listen.stop(), playing: () => sound.listen.playing(), silent: () => sound.listen.silent() },
   onInput: handleInput,
   playTime: () => clock.seconds() ?? view.runTime,
   onConfirm: () => handleInput({ type: "confirm" }),
@@ -151,7 +151,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
       state = { ...state, adventureId: adventureId() };
       saveRun(state);
     }
-    if (noJoin()) state = noteNoJoin(state);
+    if (noJoin()) state = noteNoJoin(state); collection.enter(state.theme);
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
@@ -167,7 +167,7 @@ const changeSettings = (change) => { Object.assign(settings, change); view.showP
 const settingRows = createSettingRows(changeSettings, phone, () => title.rename(), leave);
 /** 冒険中のメニュー（GD 198 章） */
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), records: () => { view.titleMenu = "hub"; redraw(); }, leave } });
-const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements });
+const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements, onSong: collection.hear });
 screen.titleSettings(sound.element, sound.closeAs);
 const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
@@ -248,7 +248,7 @@ function dispatch(action) {
   const ended = state.status === "playing" && next.status !== "playing";
   if (choice !== "blocked") sound.effects(state, next, action, view.fxSpeed);
   const dex = updateDex(view.dex, state, next);
-  if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); }
+  if (dex !== view.dex) { view.dex = dex; if (!start.debug) dexStore.save(dex); } collection.enter(next.theme);
   if (next.status === "playing") {
     view.levelUp = levelUpShown(view.levelUp, state, next);
     if (asksRest(state, next) || asksFoot(state, next, action, settings.itemStep)) view.foot = openingFoot(next, true, settings.itemStep);
