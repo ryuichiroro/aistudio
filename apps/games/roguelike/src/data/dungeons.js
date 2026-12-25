@@ -29,7 +29,6 @@ export function strengthOf(species) {
  * @property {readonly number[]} foePowerUp 敵（中ボス・大ボスも）の HP・攻撃・防御に、階ごとの底上げ FOE_POWER と重ねて掛ける倍率（1 階から。GD 222 章）
  * @property {number} nushiScale ぬしの出現率の倍率
  * @property {number} nushiSure 最後の階を除く各階で、入ったときに必ずぬしにする雑魚の数（出現率の判定とは別。敵の数は変わらない）
- * @property {number} [nushiFrom] ぬしの倍率（nushiScale）と必ず出る数（nushiSure）が効き始める階。それより浅い階は通常と同じ（なければ 1 階から。GD 279 章）
  * @property {number} [nushiStat] ふつうのぬしの能力の倍率（なければ NUSHI.statScale。GD 279 章）
  * @property {number} lordScale ぬし専用モンスターが住みつく確率（LORD.rate）の倍率
  * @property {number} shinyScale 色違いの出現率の倍率
@@ -64,7 +63,7 @@ export const DUNGEONS = Object.freeze([
   // いちばん難しい、やりこみ用（GD 277 章）。強さは強敵と同じ値から始め、あとで巣窟だけを調整できるように、ここに書く
   Object.freeze({
     id: "nushiDen", name: "ぬしの巣窟", note: "いちばん難しい。中ボスは特別なぬし。連れて帰った強い仲間と行くのがおすすめ。",
-    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: COMMON_POWER, nushiScale: 10, nushiSure: 1, nushiFrom: 2, nushiStat: 1.4, lordScale: 3, shinyScale: 1,
+    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: COMMON_POWER, nushiScale: 10, nushiSure: 1, nushiStat: 1.4, lordScale: 3, shinyScale: 1,
     expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5, eliteMidboss: true,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),

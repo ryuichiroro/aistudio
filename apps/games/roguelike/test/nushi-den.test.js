@@ -97,7 +97,7 @@ test("未解放ではぬしの巣窟を選べず、解放後は選べる", () =>
 /** 雑魚（中ボス・ぬし専用モンスター・大ボスのほか） @param {GameState} s */
 const mobs = (s) => s.monsters.filter((m) => !m.home && !m.lair && !speciesById(m.species).boss);
 
-test("巣窟の 2〜4 階には必ずぬしがいて、強敵より多い（1 階は通常と同じ出やすさ。GD 279 章）。雑魚の数と Lv の幅・大ボスの種類と強さは強敵と同じ（GD 277 章）", () => {
+test("巣窟の 1〜4 階には必ずふつうのぬしがいて、強敵より多い（GD 281 章）。雑魚の数と Lv の幅・大ボスの種類と強さは強敵と同じ（GD 277 章）", () => {
   const total = { hard: 0, nushiDen: 0 };
   for (let seed = 1; seed <= 40; seed++) for (let startFloor = 1; startFloor < FLOORS.last; startFloor++) {
     const [hard, den] = /** @type {const} */ (["hard", "nushiDen"]).map((dungeon) => {
@@ -106,7 +106,7 @@ test("巣窟の 2〜4 階には必ずぬしがいて、強敵より多い（1 �
       total[dungeon] += lords;
       return { list, lords };
     });
-    assert.ok(startFloor === 1 || den.lords >= 1, `シード ${seed} ${startFloor} 階`);
+    assert.ok(den.lords >= 1, `シード ${seed} ${startFloor} 階`);
     assert.equal(den.list.length, hard.list.length);
     const [low, high] = dungeonById("nushiDen").levelBonus;
     for (const m of den.list) assert.ok(m.level >= startFloor - 1 + low && m.level <= startFloor + 1 + high, `Lv ${m.level}（${startFloor} 階）`);
@@ -116,16 +116,9 @@ test("巣窟の 2〜4 階には必ずぬしがいて、強敵より多い（1 �
   assert.deepEqual(boss("nushiDen"), boss("hard"));
 });
 
-test("巣窟の 1 階のぬしの出やすさは通常と同じ。2 階からは 10 倍で、2〜4 階は必ず 1 体出る（GD 279 章）", () => {
-  assert.equal(nushiChance({ floor: 1, dungeon: "nushiDen" }), nushiChance({ floor: 1 }));
-  assert.deepEqual(nushiRule({ floor: 1, dungeon: "nushiDen" }), nushiRule({ floor: 1 }));
-  for (const floor of [2, 3, 4, 5]) {
-    assert.deepEqual(nushiRule({ floor, dungeon: "nushiDen" }), { scale: 10, sure: 1 });
-    assert.deepEqual([nushiRule({ floor }), nushiRule({ floor, dungeon: "hard" })], [{ scale: 1, sure: 0 }, { scale: 3, sure: 0 }]);
-  }
-  let first = 0;
-  for (let seed = 1; seed <= 60; seed++) first += mobs(createGame(seed, { dungeon: "nushiDen" })).filter((m) => m.nushi).length;
-  assert.ok(first <= 10, `1 階のぬし ${first} 体（60 回）`);
+test("巣窟のぬしの出やすさは、1 階から 10 倍（GD 281 章）", () => {
+  assert.deepEqual([undefined, "hard", "nushiDen"].map((dungeon) => nushiRule({ dungeon })), [{ scale: 1, sure: 0 }, { scale: 3, sure: 0 }, { scale: 10, sure: 1 }]);
+  for (const floor of [1, 2, 3, 4, 5]) assert.equal(nushiChance({ floor, dungeon: "nushiDen" }), nushiChance({ floor }) * 10);
 });
 
 test("ふつうのぬしの能力の倍率は、巣窟だけがちがう（GD 279 章）", () => {

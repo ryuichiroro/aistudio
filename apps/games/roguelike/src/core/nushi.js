@@ -10,13 +10,12 @@ import { monsterStats } from "./monster.js";
 /** @typedef {import("./monster.js").Monster} Monster */
 
 /**
- * いまの階のぬしの出方。nushiFrom より浅い階は、通常ダンジョンと同じ（GD 279 章）。
- * @param {{ floor: number, dungeon?: string }} state
+ * ダンジョンのぬしの出方。どの階でも同じ（GD 281 章）。
+ * @param {{ dungeon?: string }} state
  * @returns {{ scale: number, sure: number }} 出現率の倍率と、入ったときに必ずぬしにする数
  */
-export function nushiRule({ floor, dungeon }) {
-  const own = dungeonById(dungeon);
-  const { nushiScale, nushiSure } = floor < (own.nushiFrom ?? 1) ? dungeonById() : own;
+export function nushiRule({ dungeon }) {
+  const { nushiScale, nushiSure } = dungeonById(dungeon);
   return { scale: nushiScale, sure: nushiSure };
 }
 
