@@ -111,15 +111,15 @@ export function drawItemGlint(ctx, at, cell, scale, timeMs) {
 }
 
 /**
- * スキルを使う前の表示: 届くマス、当たる敵を囲む枠、当たらない敵の × （GD 223 章）、踏み込む先のマス（GD 249 章）。
+ * スキルを使う前の表示: 届くマス、当たる敵を囲む枠、当たらない敵の × （GD 223 章）、踏み込む先のマス（GD 249 章）、押した敵の行き先と、何にぶつかるかの印（GD 263 章）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {import("../core/skill-choice.js").SkillReach} reach
  * @param {number} cell
  * @param {number} scale
  */
-export function drawReach(ctx, { cells, hits, misses, landings = [] }, cell, scale) {
+export function drawReach(ctx, { cells, hits, misses, landings = [], pushes = [] }, cell, scale) {
   drawPreview(ctx, cells, cell, scale);
-  const { hit, miss, land, rim } = SKILL_PREVIEW;
+  const { hit, miss, land, rim, push } = SKILL_PREVIEW;
   /** 暗い縁を付けた線 @param {readonly (readonly [number, number])[][]} paths @param {string} color @param {number} width */
   const lines = (paths, color, width) => {
     for (const [style, w] of /** @type {const} */ ([[rim, width + scale], [color, width]])) {
@@ -132,8 +132,10 @@ export function drawReach(ctx, { cells, hits, misses, landings = [] }, cell, sca
   };
   ctx.save();
   ctx.lineCap = "square";
-  for (const p of landings) {
-    const [l, t, r, b] = [p.x + land.inset, p.y + land.inset, p.x + 1 - land.inset, p.y + 1 - land.inset].map((v) => v * cell);
+  const moved = pushes.filter(({ foe, to }) => to.x !== foe.x || to.y !== foe.y);
+  for (const p of [...landings, ...moved.map(({ foe, to }) => ({ ...to, size: sizeOf(foe) }))]) {
+    const n = sizeOf(p);
+    const [l, t, r, b] = [p.x + land.inset, p.y + land.inset, p.x + n - land.inset, p.y + n - land.inset].map((v) => v * cell);
     ctx.globalAlpha = land.alpha;
     ctx.fillStyle = land.color;
     ctx.fillRect(l, t, r - l, b - t);
@@ -154,7 +156,30 @@ export function drawReach(ctx, { cells, hits, misses, landings = [] }, cell, sca
     const [l, t, r, b] = [m.x * cell + inset, m.y * cell + inset, m.x * cell + size - inset, m.y * cell + size - inset];
     lines([[[l, t + arm], [l, t], [l + arm, t]], [[r - arm, t], [r, t], [r, t + arm]], [[r, b - arm], [r, b], [r - arm, b]], [[l + arm, b], [l, b], [l, b - arm]]], hit.color, hit.width * scale);
   }
+  ctx.lineCap = "butt";
+  for (const { foe, to, v } of moved) { // 敵の体の端から、止まるマスの枠まで
+    const half = sizeOf(foe) / 2;
+    const [from, end] = [{ x: foe.x + half + v.x * half, y: foe.y + half + v.y * half }, { x: to.x + half - v.x * (half - land.inset), y: to.y + half - v.y * (half - land.inset) }];
+    ctx.setLineDash([push.trail.dash * scale, push.trail.dash * scale]);
+    lines([[[from.x * cell, from.y * cell], [end.x * cell, end.y * cell]]], land.color, push.trail.width * scale);
+  }
+  ctx.setLineDash([]);
+  for (const { foe, to, v, into, fixed } of pushes) { // ぶつかる側の端に置くので、8 方向を並べても重ならない
+    const half = sizeOf(foe) / 2;
+    if (fixed) drawDots(ctx, push.marks.fixed, { x: (foe.x + half) * cell, y: (foe.y + half) * cell }, scale, push.rimWidth);
+    else if (into) drawDots(ctx, push.marks[into], { x: (to.x + half + v.x * half) * cell, y: (to.y + half + v.y * half) * cell }, scale, push.rimWidth);
+  }
   ctx.restore();
+}
+
+/** ドットの印を、at を中心に暗い縁つきで描く @param {CanvasRenderingContext2D} ctx @param {Readonly<{ color: string, rows: readonly string[] }>} mark @param {Point} at @param {number} dot @param {number} rimWidth */
+function drawDots(ctx, { color, rows }, at, dot, rimWidth) {
+  const left = Math.round(at.x - (rows[0].length * dot) / 2);
+  const top = Math.round(at.y - (rows.length * dot) / 2);
+  for (const [style, grow] of /** @type {const} */ ([[SKILL_PREVIEW.rim, rimWidth * dot], [color, 0]])) {
+    ctx.fillStyle = style;
+    rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") ctx.fillRect(left + x * dot - grow, top + y * dot - grow, dot + grow * 2, dot + grow * 2); }));
+  }
 }
 
 /**

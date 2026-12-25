@@ -1,13 +1,11 @@
-// 主人公の技とパッシブの相性（GD 165 章）: ダメージの倍率、ぶつけ・毒の広がり・技つなぎ・決め技のあとの待ち、候補の重み。数値と組み合わせは data/hero-synergy.js。
+// 主人公の技とパッシブの相性（GD 165 章）: ダメージの倍率、毒の広がり・技つなぎ・決め技のあとの待ち、候補の重み。数値と組み合わせは data/hero-synergy.js。
 import { HERO_SYNERGY, PASSIVE_SYNERGY, STACKING_PASSIVES, SYNERGY_RULES, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { passiveById } from "../data/passives.js";
 import { skillById } from "../data/skills.js";
-import { damageEnemy } from "./actions.js";
 import { centerOf, distance } from "./body.js";
 import { buffParts } from "./buffs.js";
-import { rollDamage } from "./combat.js";
 import { openingFor } from "./combo.js";
-import { monsterPower, passiveAmount, playerPower } from "./effective.js";
+import { passiveAmount, playerPower } from "./effective.js";
 import { wardsAilments } from "./gear-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
@@ -19,7 +17,6 @@ import { addAilment, burnStage, isAiling } from "./skills.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
 /** @typedef {import("./monster.js").Monster} Monster */
-/** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {Readonly<import("../data/skills.js").Skill>} Skill */
 /** @typedef {import("../data/hero-synergy.js").Tag} Tag */
 
@@ -145,7 +142,7 @@ export function afterSkill(draft, skill, targets, plan) {
 }
 
 /** まだ毒でない foes を毒にする（防ぐ敵は除く。中ボス・ボスは短い。かけ続けられないよう、もう毒の敵は延ばさない） @param {GameState} draft @param {readonly Monster[]} foes @param {number} turns @param {string} source @returns {boolean} 1 体でもかかったか */
-function infect(draft, foes, turns, source) {
+export function infect(draft, foes, turns, source) {
   const hit = foes.filter((m) => aimable(m) && m.ail.poison <= 0 && !wardsAilments(m));
   for (const m of hit) {
     addAilment(m, "poison", isStrongFoe(m) ? Math.min(turns, SYNERGY_RULES.strongTurns) : turns, source);
@@ -165,29 +162,6 @@ export function plagueSpread(draft, m, killer) {
   if (burnStage(m) > 0 && passiveAmount(draft.player, "wildfire") > 0) kindleNear(draft, m, "wildfire");
   if (m.ail.poison <= 0 || passiveAmount(draft.player, "plague") === 0) return;
   if (infect(draft, draft.monsters.filter((o) => distance(o, m) <= 1), SYNERGY_RULES.plagueTurns, "plague")) pushLog(draft, SYNERGY_TEXT.spread);
-}
-
-/**
- * 主人公が押した敵 m が、壁や駒にぶつかった: 足が止まり、壁当て（パッシブ）があればダメージも受ける。
- * @param {GameState} draft
- * @param {Rng} rng 壁当てがあるときだけ進む
- * @param {Monster} m
- * @param {Skill} skill
- */
-export function bumpFoe(draft, rng, m, skill) {
-  const turns = HERO_SYNERGY[skill.id]?.bump;
-  if (!turns || !draft.monsters.includes(m)) return;
-  pushEvent(draft, { kind: "crash", at: centerOf(m) });
-  if (!wardsAilments(m)) {
-    addAilment(m, "bind", turns, skill.id);
-    pushLog(draft, SYNERGY_TEXT.bump(unitName(draft, m)));
-  }
-  const power = passiveAmount(draft.player, "slam");
-  if (power === 0) return;
-  const damage = rollDamage(rng, playerPower(draft).atk * power, monsterPower(m).def);
-  pushLog(draft, SYNERGY_TEXT.slam(unitName(draft, m), damage));
-  pushEvent(draft, { kind: "damage", at: centerOf(m), target: m.id, amount: damage });
-  damageEnemy(draft, rng, m, damage, draft.player);
 }
 
 /** 技かパッシブの印 @param {string} id @returns {{ gives?: readonly Tag[], wants?: readonly Tag[] }} */

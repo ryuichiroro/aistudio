@@ -20,6 +20,7 @@ import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { blastSkill } from "./bot-burn.js";
+import { slamSkill } from "./bot-push.js";
 import { inciteFoes } from "../src/core/quarry.js";
 import { isStrongFoe } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -148,7 +149,7 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
-  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s);
+  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s) ?? slamSkill(s);
   if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
     const { kind, detonate } = skillById(p.skills[slot].id);

@@ -120,7 +120,7 @@ export function createRenderer(root, handlers) {
   const stairs = createStairsDialog({ onDescend: handlers.onDescend, onStay: handlers.onStay, space });
   const learn = createLearnDialog({ onLearn: handlers.onLearn }, tooltip);
   const choice = createChoiceDialog({ onChoose: handlers.onChoose, onUi: handlers.onUi }, tooltip);
-  const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm });
+  const aim = createAimHint({ onCancel: handlers.onCancelAim, onUse: handlers.onConfirm }, () => tabs);
   const foot = createFootDialog({ onChoose: handlers.onFootChoose, space });
   const pause = createPauseMenu({ onChoose: handlers.onPauseChoose });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");

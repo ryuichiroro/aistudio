@@ -148,7 +148,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, strongTurns: 1, cooldown: 8, steady: true, desc: "周りの敵すべてを 2 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 1 ターン）。クールタイムは縮まない" },
   // GD 47 章で足した主人公用のスキル
   { id: "shadowstep", name: "影渡り", kind: "dash", range: 3, cooldown: 6, desc: "選んだ向きへ 3 マスまで跳ぶ。敵も仲間も飛び越え、足止め中でも使える" },
-  { id: "shove", name: "突き飛ばし", kind: "strike", power: 1.0, push: 3, cooldown: 4, desc: "隣の敵を打って 3 マスまで押し飛ばす（攻撃 ×1.0）。中ボス・ボスは動かない" },
+  { id: "shove", name: "突き飛ばし", kind: "strike", power: 1.0, push: 3, cooldown: 4, desc: "隣の敵を打って 3 マスまで押し飛ばす（攻撃 ×1.0）。中ボスは 2 マス、大ボスは 1 マスまで" },
   { id: "venomdrop", name: "毒しずく", kind: "status", ail: "poison", range: 4, turns: 6, cooldown: 5, desc: "まっすぐ 4 マス先までの敵を 6 ターン毒にする" },
   { id: "leechfang", name: "命すすり", kind: "strike", power: 1.2, drain: 0.5, cooldown: 5, desc: "隣の敵を打ち、与えたダメージの半分だけ自分の HP を回復（攻撃 ×1.2）" },
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },

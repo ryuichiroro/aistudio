@@ -6,6 +6,7 @@ import { allyDowns, heroKiller, recordZap } from "./balance-events.js";
 import { speciesById } from "../src/data/monsters.js";
 import { during, isFull, settle, startWith } from "./balance-conditions.js";
 import { burnCount, recordBurn } from "./balance-burn.js";
+import { pushCount, recordPush } from "./balance-push.js";
 import { heroCount, recordHero } from "./balance-hero.js";
 import { heroDown, quickDowns } from "./balance-quick.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
@@ -57,6 +58,7 @@ import { STYLES, decide } from "./bot.js";
  * @property {number} shiny 見かけた色違いの数
  * @property {number} nushi 見かけたぬしの数
  * @property {import("./balance-hero.js").HeroCount} [hero] 主人公の特性・専用技・大技を使えた数（主人公を指定した計測だけ）
+ * @property {import("./balance-push.js").PushCount} [push] 主人公が押した敵をぶつけた回数（前の版の記録には無い）
  * @property {import("./balance-burn.js").BurnCount} [burn] 炎上と毒のかかり方と効き目（前の版の記録には無い）
  */
 
@@ -87,6 +89,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     ...(species ? { stock: { species, firstDown: null, atEnd: false } } : {}),
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
     burn: burnCount(),
+    push: pushCount(),
     ...(hero ? { hero: heroCount() } : {}),
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
@@ -104,6 +107,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     full ||= isFull(s);
     record(r, before, s, action, met);
     if (r.burn && s !== before) recordBurn(r.burn, before, s);
+    if (r.push && s !== before) recordPush(r.push, before, s);
     if (r.hero && s !== before) recordHero(r.hero, before, s, action);
     if (s !== before) {
       const downs = allyDowns(before, s);

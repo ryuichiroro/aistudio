@@ -41,7 +41,7 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "brink", name: "背水", desc: "HP が半分以下の間、与えるダメージ +20%", short: "HP が半分以下の間、与えるダメージ", total: PLUS, effect: "brink", amount: 0.2, max: 2 },
   { id: "plague", name: "毒の連鎖", desc: "毒の敵を自分の攻撃か毒で倒すと、まだ毒でない隣の敵が 5 ターン毒になる", short: "毒の敵を倒すと、隣の敵も毒になる", total: null, effect: "plague", amount: 1, max: 1 },
   { id: "wildfire", name: "燃え広がり", desc: "炎上の敵を自分の攻撃か炎上で倒すと、隣の敵が炎上 +1（同じ敵へは 1 ターンに 1 回）", short: "炎上の敵を倒すと、隣の敵も燃える", total: null, effect: "wildfire", amount: 1, max: 1 },
-  { id: "slam", name: "壁当て", desc: "突き飛ばした敵が壁や敵にぶつかると、攻撃の 70% のダメージを与える", short: "壁や敵にぶつけたときのダメージ", total: ofRate("攻撃"), effect: "slam", amount: 0.7, max: 2 },
+  { id: "slam", name: "壁当て", desc: "突き飛ばしや風きり刃で押した敵が壁や駒にぶつかると、攻撃の 70% のダメージ。ぶつけられた敵にも同じ威力のダメージと足止めを与え、押した敵の毒と炎上を 3 ターン移す。仲間にぶつけると、その仲間が追撃する", short: "ぶつけたとき、両方へのダメージ", total: ofRate("攻撃"), effect: "slam", amount: 0.7, max: 2 },
   { id: "bastion", name: "攻防一体", desc: "自分の防御が上がっている間、与えるダメージ +20%", short: "防御が上がっている間のダメージ", total: PLUS, effect: "bastion", amount: 0.2, max: 2 },
   { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うと、次の攻撃の技のダメージ +40%", short: "回復の技のあと、次の攻撃の技", total: PLUS, effect: "fervor", amount: 0.4, max: 2 },
   { id: "rhythm", name: "会心の呼吸", desc: "弱った敵への決め技を使うと、ほかの技の待ちが 1 ターン縮む（縮まない技を除く）", short: "決め技のあと、ほかの技の待ち", total: TURNS, effect: "rhythm", amount: 1, max: 1 },

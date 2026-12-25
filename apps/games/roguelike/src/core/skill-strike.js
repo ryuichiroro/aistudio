@@ -9,7 +9,7 @@ import { strongAilTurns } from "../data/skill-desc.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
-import { skillHitRate } from "./combo.js";
+import { allyMayHit, skillHitRate } from "./combo.js";
 import { countCrit } from "./crit-streak.js";
 import { boosted, leadRate, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
@@ -28,7 +28,9 @@ import { partyHit, hurtParty } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
 import { shareHit, stanceBack } from "./foe-guard.js";
-import { bumpFoe, drainUp } from "./hero-synergy.js";
+import { drainUp } from "./hero-synergy.js";
+import { braced, heroPush } from "./hero-push.js";
+import { spendGale } from "./hero-swap.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -60,6 +62,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
   let total = 0;
   let landed = false;
   const fire = skill.detonate ? burnStage(t) : 0; // 打つ前の段階で決める（GD 262 章）
+  const held = !isEnemy && braced(/** @type {Monster} */ (t)); // 当たって正体を現しても、使う前の表示のとおり動かない
   const thirst = drainUp(draft, user, t, skill);
   for (let i = 0; i < (skill.hits ?? 1) && alive(draft, t) && t.hp > 0; i++) {
     const damage = hitOnce(draft, rng, user, t, skill, isEnemy, excluded);
@@ -79,7 +82,8 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       }
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
-      if (skill.push && pushAway(draft, user, t, skill.push) && user === draft.player) bumpFoe(draft, rng, /** @type {Monster} */ (t), skill);
+      if (user === draft.player) heroPush(draft, rng, /** @type {Monster} */ (t), skill, held);
+      else if (skill.push) pushAway(draft, user, t, skill.push);
       const magnet = !isEnemy && skill.kind === "ranged" ? talentAmount(user, "magnetPull") : 0;
       const extra = magnet && "species" in t && speciesById(t.species).lineage === "machine" ? magnet : 0;
       const pull = (skill.pull ? skill.pull + formationPullBonus(draft, user) : 0) + extra;
@@ -87,6 +91,22 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
     }
   }
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);
+}
+
+/**
+ * 仲間 1 体が、その場から foe を打つ（狩りの号令・風の連撃と、壁当ての追撃）。ふだんの行動とは別で、位置は変えない。相手が倒れたか、攻撃してはいけなくなっていれば出さない。
+ * @param {GameState} draft
+ * @param {Rng} rng
+ * @param {Ally} ally
+ * @param {Monster} foe
+ * @param {Skill} skill id が空なら、演出は通常の攻撃と同じ
+ * @param {() => void} [before] 打つ直前に呼ぶ（ログ用）
+ */
+export function followUp(draft, rng, ally, foe, skill, before) {
+  if (draft.status !== "playing" || !draft.allies.includes(ally) || !draft.monsters.includes(foe) || foe.hp <= 0 || !allyMayHit(foe)) return;
+  before?.();
+  strikeWith(draft, rng, ally, foe, skill, false);
+  spendGale(ally);
 }
 
 /** 1 回打つ。当たればダメージ（守りを数える前）、外れれば null @param {GameState} draft @param {Rng} rng @param {Unit} user @param {Unit} t @param {Skill} skill @param {boolean} isEnemy @param {Set<object>} excluded @returns {number | null} */
@@ -109,7 +129,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
     : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill, result);
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
-  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result, ...(user === draft.player ? countCrit(draft, result.critical) : {}) });
+  pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, ...(skill.id ? { skill: skill.id } : {}), ...result, ...(user === draft.player ? countCrit(draft, result.critical) : {}) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
   if (skill.detonate) { // 当たったら炎上を使い切る。先に消すので、この一撃で倒しても燃え広がりとは重ならない
@@ -154,23 +174,21 @@ function drainHp(draft, user, gain) {
 }
 
 /**
- * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。中ボス・大ボスと、潜っている敵は動かない。
+ * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。主人公の押す技は hero-push.js。中ボス・大ボスと、潜っている敵は動かない。
  * @param {GameState} draft
  * @param {Unit} user
  * @param {Unit} t
  * @param {number} cells
- * @returns {boolean} 途中で壁や駒にぶつかったか
  */
 function pushAway(draft, user, t, cells) {
-  if (rooted(draft, t)) return false;
+  if (rooted(draft, t)) return;
   const v = bearing(user, t);
   for (let i = 0; i < cells; i++) {
     const to = { x: t.x + v.x, y: t.y + v.y };
-    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return true;
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
     t.x = to.x;
     t.y = to.y;
   }
-  return false;
 }
 
 /**

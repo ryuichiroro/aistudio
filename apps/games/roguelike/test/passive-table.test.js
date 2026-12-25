@@ -6,7 +6,8 @@ import { rollRecruit } from "../src/core/allies.js";
 import { rollDamage } from "../src/core/combat.js";
 import { leadRate, monsterPower, playerPower, withPassives } from "../src/core/effective.js";
 import { cooldownOf } from "../src/core/gear-effects.js";
-import { afterSkill, beforeSkill, bumpFoe, plagueSpread, synergyRate } from "../src/core/hero-synergy.js";
+import { afterSkill, beforeSkill, plagueSpread, synergyRate } from "../src/core/hero-synergy.js";
+import { heroPush } from "../src/core/hero-push.js";
 import { ailGuardRate, ailHuntRate, harvest, leechHeal, nushiCallRate } from "../src/core/passive-effects.js";
 import { regenerate, tickSurvival } from "../src/core/survival.js";
 import { heroDesc } from "../src/data/hero-synergy.js";
@@ -88,7 +89,7 @@ const MEASURED = {
   slam(ids) {
     const s = field(ids);
     const [m] = s.monsters;
-    bumpFoe(s, createRng(5), m, skillById("shove"));
+    heroPush(s, createRng(5), m, skillById("shove"));
     const hit = s.events.find((e) => e.kind === "damage");
     const { atk } = playerPower(s);
     for (let rate = 10; rate <= 500; rate += 10) if (hit?.kind === "damage" && rollDamage(createRng(5), atk * (rate / 100), monsterPower(m).def) === hit.amount) return rate;

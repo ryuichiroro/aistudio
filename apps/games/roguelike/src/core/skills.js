@@ -69,11 +69,12 @@ export function hasAnyAil({ ail }, ails) {
  * @param {number} turns
  * @param {string} source かけたスキルか、装備・アイテムの id
  * @param {number} [burnUp] 炎上で上がる段階
+ * @param {number} [burnTurns] 炎上の残りのターン数（省けば BURN.turns。もっと長く残っていれば縮めない）
  */
-export function addAilment(unit, ail, turns, source, burnUp = 1) {
+export function addAilment(unit, ail, turns, source, burnUp = 1, burnTurns = BURN.turns) {
   if (ail === "burn") {
     unit.ail.burnStage = Math.min(BURN.max, burnStage(unit) + burnUp);
-    unit.ail.burn = BURN.turns;
+    unit.ail.burn = Math.max(unit.ail.burn ?? 0, burnTurns);
     return;
   }
   if (ail === "poison") {
