@@ -106,7 +106,7 @@ function clamp(v, min, max) {
  * @typedef {object} Tooltip
  * @property {HTMLElement} element 浮かせて表示する要素（document.body に追加済み）
  * @property {(target: HTMLElement, content: () => string, options?: AttachOptions) => void} attach target に付ける。content は出すたびに呼ぶ（改行で複数行）。
- * @property {(target: HTMLElement, at: (clientX: number, clientY: number) => AreaTip | null) => void} attachArea target の中の場所ごとに中身を変える（盤面のマスなど）。
+ * @property {(target: HTMLElement, at: (clientX: number, clientY: number) => AreaTip | null, options?: Pick<AttachOptions, "keepWords">) => void} attachArea target の中の場所ごとに中身を変える（盤面のマスなど）。
  *   マウスは動くたびに at を呼び、中身か基準が変われば出し直す（null なら消す）。指では長押しした場所で呼ぶ
  * @property {() => void} hide 消す（中身が変わったときなどに呼ぶ）
  * @property {() => void} dispose 要素を取り除き、文書全体の監視をやめる
@@ -240,7 +240,7 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
       });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pinned = null; });
     },
-    attachArea(target, at) {
+    attachArea(target, at, { keepWords = false } = {}) {
       let shown = "";
       target.addEventListener("pointermove", (e) => {
         if (e.pointerType !== "mouse") return;
@@ -248,11 +248,11 @@ export function createTooltip({ longPressMs = 450, moveTolerance = 10, gap = 6, 
         const key = tip ? `${tip.text}|${tip.rect.left}|${tip.rect.top}` : "";
         if (key === shown && (key === "" || element.style.display !== "none")) return;
         shown = key;
-        if (tip) show(tip.rect, tip.text);
+        if (tip) show(tip.rect, tip.text, placeTooltip, keepWords);
         else hide();
       });
       target.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { shown = ""; hide(); } });
-      holdToShow(target, (x, y) => at(x, y));
+      holdToShow(target, (x, y) => at(x, y), placeTooltip, keepWords);
     },
     dispose() {
       doc.removeEventListener("pointerdown", onDocDown, true);

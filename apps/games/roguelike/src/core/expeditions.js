@@ -13,6 +13,7 @@ import { monsterName } from "./monster.js";
 import { pushLog } from "./log.js";
 import { initialSkills } from "./skills.js";
 import { nextAllyPick, trimSkills } from "./ally-class.js";
+import { finalParty, withSoundFinal } from "./final-party.js";
 import { askClass } from "./class-lock.js";
 import { expForNext } from "./progress.js";
 
@@ -21,7 +22,7 @@ import { expForNext } from "./progress.js";
 /** @typedef {import("./stats.js").Stats} Stats */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {{ id: number, species: string, ivs: Stats, shiny: boolean, nushi?: boolean, title?: number, name: string }} StockEntry */
-/** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean, hero?: string }} ClearEntry hero は使った主人公の id（前の記録にはない） */
+/** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean, hero?: string, final?: import("./final-party.js").FinalParty }} ClearEntry hero は使った主人公の id、final は最終パーティー（どちらも前の記録にはない） */
 /** @typedef {{ stock: StockEntry[], clears: ClearEntry[], nextId: number }} Expeditions */
 
 /** @returns {Expeditions} 新しい保存データ */
@@ -63,6 +64,9 @@ export function isExpeditions(value) {
     new Set(value.stock.map((entry) => entry.id)).size === value.stock.length &&
     Array.isArray(value.clears) && value.clears.every(isClear) && new Set(value.clears.map((entry) => entry.run)).size === value.clears.length;
 }
+
+/** 最終パーティーの項目だけが壊れていれば、その項目だけを捨てる（記録と仲間は残す。GD 261 章） @param {Expeditions} data @returns {Expeditions} */
+export const soundExpeditions = (data) => ({ ...data, clears: data.clears.map(withSoundFinal) });
 
 /** 元の個体値が分かるか。旧セーブは未合成なら現在値が加入時の値。 @param {Ally} ally @returns {Stats | null} */
 export function stockIvs(ally) {
@@ -109,7 +113,7 @@ export function clearEntry(state, time, at) {
   return { run: state.adventureId, at, boss, level: state.player.level, turns: state.turn, time, seed: state.seed,
     equipment: equipped(state.player.equipment),
     party: state.allies.map((ally) => ({ name: monsterName(ally), equipment: equipped(ally.equipment) })),
-    ...(state.hero ? { hero: state.hero } : {}),
+    ...(state.hero ? { hero: state.hero } : {}), final: finalParty(state),
   };
 }
 

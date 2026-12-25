@@ -5,6 +5,7 @@ import { PLAY_TEXT } from "../data/play-text.js";
 import { awaitsAnswer, footOptions, footTitle } from "../input/foot.js";
 import { createButton } from "./button.js";
 import { createSpot } from "./menu-place.js";
+import { setPhrases } from "./phrase.js";
 import { footDetail } from "./play-text.js";
 import { createWindow } from "./window.js";
 
@@ -19,7 +20,7 @@ function autoRow(button) {
   const row = document.createElement("div"), note = document.createElement("div");
   row.className = "foot-auto";
   note.className = "win-note";
-  note.textContent = PLAY_TEXT.askAutoNote;
+  setPhrases(note, PLAY_TEXT.askAutoNote);
   button.setAttribute("aria-label", PLAY_TEXT.askAutoName);
   row.append(note, button);
   return row;
@@ -50,7 +51,7 @@ export function createFootDialog(handlers) {
       const text = foot.step === "menu" ? footDetail(state).join("\n") : foot.step === "rest" ? PLAY_TEXT.restNote : "";
       const detail = document.createElement("div");
       Object.assign(detail.style, { whiteSpace: "pre-wrap", fontSize: "0.92em" });
-      detail.textContent = text;
+      setPhrases(detail, text);
       // 乗った直後の確認の「拾わない」は、ほかの選択肢と同じ重さなので、ふつうの色にする（GD 35.5）
       const asking = foot.asked && foot.step === "menu";
       const buttons = options.map((o, i) => createButton(TEXT.footOption(i, o.label), () => handlers.onChoose(i), {

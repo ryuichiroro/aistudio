@@ -15,19 +15,20 @@ export const DIFF_MARKS = Object.freeze({
 
 /**
  * 大きさ: spriteScale は一覧の絵の倍率、bigScale は新しい仲間とステータス画面の絵の倍率。
- * 入れ替え画面の幅は compareWidth（px）まで。freshMin と listMin は新しい仲間と今の仲間の列の最小の幅で、並べて入らなければ上下に並ぶ。
- * gridMin と gridMax は一覧のカード 1 枚の最小と最大の幅（em。2 枚入らなければ 1 列）。leadMin は入れ替え画面の絵と名前の段（入らなければボタンが次の行へ）、titleMin は大きな絵の横の名前（入らなければ絵の下へ）、
+ * gridMin と gridMax は一覧のカード 1 枚の最小と最大の幅（em。2 枚入らなければ 1 列）。titleMin は大きな絵の横の名前（入らなければ絵の下へ）、
  * tablesMin と infoMin は 2 つの表とスキル・装備の最小の幅（em。入らなければ上下に並ぶ）。columns は表の列の幅、name は名前の文字の大きさ（em。minPx は画面上の px の下限）とランクの印の余白（px）
- * compact は一覧と入れ替え画面の詰めた大きさ（GD 156 章）: font は文字の大きさ（画面の高さと幅に合わせる）
- * register は連れて帰る画面（GD 237 章）: font は文字の大きさ、cardWidth は 1 体ぶんの窓の幅（px）、minWidth は窓の幅の下限（px）
+ * compact は一覧と入れ替え画面の詰めた大きさ（GD 156 章）
+ * row は横に並べて選ぶ画面（連れて帰る・入れ替え・素材選び。GD 237 章）: font は文字の大きさ、compareFont は 4 枚まで並べる入れ替えと素材選びの文字の大きさ、cardWidth は 1 枚ぶんの窓の幅（px）、minWidth は窓の幅の下限（px）、columns は横に並べる数の上限
+ * minText は、カードの中の小さい文字の下限（窓の文字を縮めても、画面上で 12px 以上）
  */
 export const MONSTER_CARD = Object.freeze({
-  spriteScale: 6, bigScale: 12, compareWidth: 980, sheetWidth: 460, gridMin: 18.5, gridMax: 28, leadMin: 19, titleMin: 11, tablesMin: 19, infoMin: 14,
+  spriteScale: 6, bigScale: 12, sheetWidth: 460, gridMin: 18.5, gridMax: 28, titleMin: 11, tablesMin: 19, infoMin: 14,
   rankFont: Object.freeze({ normal: 1.35, big: 1.7 }),
   name: Object.freeze({ min: 0.65, minPx: 12, normal: 1.1, bigger: 1.3, markPad: 26 }),
   columns: Object.freeze({ label: "2.2em", stars: "minmax(5em, max-content)", iv: "1.6em", value: "minmax(4.4em, max-content)", bonus: "minmax(2.6em, max-content)", diff: "1em" }),
-  register: Object.freeze({ font: "clamp(11px, calc(2.1 * var(--dvh, 1dvh)), 14px)", cardWidth: 330, minWidth: 560 }),
-  compact: Object.freeze({ font: "clamp(10px, min(calc(1.75 * var(--dvh, 1dvh)), calc(2.9 * var(--vw, 1vw))), 14px)", spriteScale: 4, bigScale: 8, freshMin: 230, listMin: 380, leadMin: 19, titleMin: 18, tablesMin: 19, infoMin: 14 }),
+  minText: "calc(12 * var(--px, 1px))",
+  row: Object.freeze({ font: "clamp(calc(12 * var(--px, 1px)), calc(2.1 * var(--dvh, 1dvh)), 14px)", compareFont: "clamp(calc(12 * var(--px, 1px)), calc(1.75 * var(--dvh, 1dvh)), 14px)", cardWidth: 330, minWidth: 560, columns: 4 }),
+  compact: Object.freeze({ spriteScale: 4, titleMin: 18, tablesMin: 19, infoMin: 14 }),
 });
 
 export const CARD_TEXT = Object.freeze({

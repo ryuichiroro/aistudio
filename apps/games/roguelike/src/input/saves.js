@@ -7,6 +7,7 @@ import { GUIDE_STORE } from "../data/guide.js";
 import { HIGH_SCORES } from "../data/rules.js";
 import { MOVED_KEYS, MOVED_MARK } from "../data/save-keys.js";
 import { createAchievementStore } from "./achievements.js";
+import { createDefeatStore } from "./defeats.js";
 import { createExpeditionStore } from "./expeditions.js";
 import { isGuideSeen } from "./guide.js";
 import { createRunClock } from "./run-clock.js";
@@ -31,6 +32,8 @@ export function openSaves({ useRun, storage: raw }) {
     /** 実績（GD 188 章） */
     achievements: createAchievementStore(storage),
     expeditions: createExpeditionStore(storage),
+    /** ゲームオーバーの記録（GD 261 章） */
+    defeats: createDefeatStore(storage),
     heroName: createHeroNameStore(storage),
     heroLook: createHeroLookStore(storage),
     /** 遊び方を見たか（GD 49 章） */

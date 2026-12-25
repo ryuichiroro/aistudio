@@ -17,7 +17,7 @@ import { allyPortrait } from "./monster-portrait.js";
 export function createDepartureParty(members, left, order, handlers) {
   const { picked } = order;
   const element = document.createElement("div");
-  Object.assign(element.style, { display: "flex", flexDirection: "column", gap: P.gap, marginBottom: P.gap });
+  Object.assign(element.style, { display: "flex", flexDirection: "column", gap: P.gap });
   const head = document.createElement("div");
   Object.assign(head.style, { display: "flex", alignItems: "center", gap: P.gap });
   const title = document.createElement("div");

@@ -1,6 +1,7 @@
 // タイトル画面の調整ログ（GD 89 章）: 日付ごとに、時刻と変更の内容を新しい順に並べる。描画のみ。
 import { CHANGELOG, CHANGELOG_TEXT, CHANGELOG_VIEW } from "../data/changelog.js";
 import { THEME } from "../data/view.js";
+import { setPhrases } from "./phrase.js";
 
 /**
  * 日付ごとにまとめた調整ログ（新しい順のまま）。DOM を使わない。
@@ -56,7 +57,9 @@ function entry(r) {
   Object.assign(row.style, { display: "flex", gap: "0.7em" });
   const time = line(r.time, THEME.muted);
   Object.assign(time.style, { flex: "none", whiteSpace: "nowrap" }); // 長い文でも時刻を縮めない
-  row.append(time, line(r.text, THEME.text));
+  const text = setPhrases(line("", THEME.text), r.text);
+  text.style.minWidth = "0";
+  row.append(time, text);
   return row;
 }
 

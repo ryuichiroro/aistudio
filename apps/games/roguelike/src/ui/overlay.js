@@ -15,7 +15,7 @@ import { monsterName } from "../core/monster.js";
 import { itemById } from "../data/items.js";
 import { EAT_ALLY } from "../data/rules.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
-import { createMonsterCard } from "./monster-card.js";
+import { cardRowWidth, createMonsterCard } from "./monster-card.js";
 import { createAllyCompare } from "./ally-compare.js";
 import { createButton } from "./button.js";
 import { heroKitRows } from "./hero-kit.js";
@@ -174,7 +174,7 @@ export function createOverlay(onUi, tooltip) {
           decline: () => onUi({ type: "giveUp" }), choose: (id) => onUi({ type: "pick", id }), chooseLabel: FUSE_TEXT.pick,
           under: advice ? [ADVICE_TEXT.recommend(advice.classes.flatMap((id) => classById(id) ?? [])), ADVICE_TEXT.reasons(advice.reasons)] : [],
         });
-        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], { width: `min(calc(94 * var(--vw, 1vw)), ${MONSTER_CARD.compareWidth}px)`, closes: true });
+        show(TEXT.compareTitle, [note(CARD_TEXT.compareNote), compare], [], { width: cardRowWidth(state.allies.length + 1), closes: true });
         win.closeAs("back"); // 仲間の申し出に帰る
         return;
       }

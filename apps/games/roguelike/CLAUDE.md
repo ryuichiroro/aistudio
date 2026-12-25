@@ -42,6 +42,7 @@
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）
+- `src/core/final-party.js`・`core/defeats.js`・`data/ending.js`・`ui/end-screen.js`・`ui/final-cards.js`・`ending.css` … 最終パーティー、ゲームオーバーの記録、終了画面（GD 261 章）。カードは終了画面と冒険の記録で同じ部品
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
 - `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける
@@ -56,12 +57,12 @@
 - `src/core/no-join.js`・`data/no-join.js` … 設定「仲間にしない」（GD 258 章）。行動の noJoin を見て、そのターンに出た申し出を窓と同じ処理で断る。申し出の種類を足したら declineAll にも足す
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
 - `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も、続きものなら `data/achievement-chains.js` の組にも書く（GD 259 章）。回数を重ねる段は `data/achievement-steps.js`、数え方は `core/achievement-counts.js`（GD 260 章）
-- `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう
+- `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう（見出しのあるカードと並べるときは、全部に headed）
 - `src/ui/title-screen.js`・`title-menu.js`・`title-asks.js`・`title-stage.js` … タイトルのメニュー、「仲間と記録」と続きが消える確認の窓、歩く隊列（GD 247 章）。開いている窓は `view.titleMenu`。「仲間と記録」は冒険中も「記録」ボタンで開き、見るだけ（GD 252 章）
 - `src/ui/window.js`・`tabs.js`・`windows.css` … 窓の共通の枠とタブ（GD 243 章）。**窓を足すときは createWindow を使い**、test/window.test.js の一覧にも足す。盤面の上の小さな窓の位置は `ui/menu-place.js` の createSpot、ボタンの印の絵は `data/ui-icons.js`
 - `src/core/traits.js` … 敵の行動の特徴（眠り・撃つ・逃げる。GD 28 章）。種族の `trait` で決まる
 - `src/ui/` … 描画のみ。演出は core の `state.events`（そのターンの事実）から `ui/fx.js` が作る
-- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/title-menu.js`・`ui/title-paths.js`・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と clearHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
+- `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/title-menu.js`・`ui/title-paths.js`・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と runHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
 - `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`、主人公の特性・技・大技を使えた数は `balance-hero.js`

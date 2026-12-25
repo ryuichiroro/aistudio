@@ -8,6 +8,7 @@ import { ITEM_SPRITES } from "../data/sprites/index.js";
 import { countAt } from "../core/bag.js";
 import { setKeyText } from "./key-text.js";
 import { makePixelated } from "./sprite-cache.js";
+import { phrases } from "./phrase.js";
 import { itemSparkle, withSparkle } from "./sparkle.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -97,6 +98,6 @@ function slot(kind, index, count, tooltip, onUse, leftOf) {
     const at = el.getBoundingClientRect();
     onUse(index, at.left + at.width / 2, at.bottom, el);
   });
-  tooltip.attach(el, () => TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description), { leftOf });
+  tooltip.attach(el, () => phrases(TEXT.itemTooltip(item.rarity ? `${item.name}（${RARITY_NAMES[item.rarity]}）` : item.name, item.description)), { leftOf, keepWords: true });
   return el;
 }

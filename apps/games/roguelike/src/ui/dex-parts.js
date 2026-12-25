@@ -1,6 +1,7 @@
 // 図鑑の画面の部品（GD 31・69 章）: ボタン・絵・一覧のカード。モンスターのページとアイテムのページで共有する。
 import { THEME } from "../data/view.js";
 import { DEX_TEXT } from "../data/dex.js";
+import { setPhrases } from "./phrase.js";
 import { dotScale, makePixelated, spriteCanvas } from "./sprite-cache.js";
 
 /** 一覧の絵の倍率と、詳しいページの絵の倍率 */
@@ -67,6 +68,5 @@ export function dexCard(picture, name, seen, onOpen, color = THEME.strong) {
 export function dexBody(lines) {
   const body = document.createElement("div");
   Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.92em" });
-  body.textContent = lines.join("\n");
-  return body;
+  return setPhrases(body, lines.join("\n"));
 }

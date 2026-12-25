@@ -11,6 +11,7 @@ import { HP_DANGER_RATIO, TEXT, THEME } from "../data/view.js";
 import { createOrderButton, createOrderFocus, markOrderCard, orderGuide } from "./ally-order.js";
 import { createButton } from "./button.js";
 import { numText } from "./num-text.js";
+import { phrases } from "./phrase.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
 import { allyPortrait } from "./monster-portrait.js";
 
@@ -79,7 +80,7 @@ export function createPhoneAllies(onSelect, onTactic, onOrder, tooltip) {
     list.replaceChildren(...rows.map(({ a, maxHp, effects }) => card(a, maxHp, effects.map((e) => {
       const chip = createEffectChip(e);
       Object.assign(chip.style, { padding: P.chipPadding, fontSize: P.fontSize });
-      tooltip.attach(chip, () => effectTip(e));
+      tooltip.attach(chip, () => phrases(effectTip(e)), { keepWords: true });
       return chip;
     }), picked, picked ? onOrder.press : onSelect, onTactic)));
   }

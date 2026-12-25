@@ -11,6 +11,7 @@ import { offerChoices } from "../input/offer-pick.js";
 import { createButton } from "./button.js";
 import { setKeyText } from "./key-text.js";
 import { createSpot } from "./menu-place.js";
+import { setPhrases } from "./phrase.js";
 import { createWindow } from "./window.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -62,9 +63,9 @@ export function createOfferDialog({ onAnswer }, space = () => null) {
         win.actions(choices.map((choice) => made[choice]));
       }
       const boost = allyBoost(offer);
-      note.textContent = [...(boss ? [BOSS_RECRUIT_TEXT.note] : []), ...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(choices.includes("replace") ? [TEXT.offerFullNote] : [])].join("　");
+      setPhrases(note, [...(boss ? [BOSS_RECRUIT_TEXT.note] : []), ...(boost.hpRate > 1 ? [TEXT.offerBoost(boost.power * boost.hpRate, boost.power)] : []), ...(choices.includes("replace") ? [TEXT.offerFullNote] : [])].join("　"));
       const skills = m.skills.map((s) => skillById(s.id).name);
-      info.textContent = [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　");
+      setPhrases(info, [...TEXT.examine({ name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills: [] }).slice(1, 4), TEXT.offerSkills(skills)].join("　"));
       text = [win.element.textContent, shown].join();
       spot(text);
     },

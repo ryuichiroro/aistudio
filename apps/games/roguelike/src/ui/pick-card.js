@@ -26,26 +26,27 @@ export const PICK_HEIGHT = "calc(44 * var(--px, 1px))";
 
 /**
  * 選択肢に出す中身。
- * @param {Pick<import("../core/reduce.js").Player, "skills" | "passives">} player 主人公（好相性と、重ねた数）
+ * @param {Pick<import("../core/reduce.js").Player, "skills" | "passives"> | null} player 主人公（好相性と、重ねた数）。仲間の技なら null（好相性は出さない）
  * @param {LevelOption} option
  * @param {string} [label] 種類の代わりに出す札（最初の技の使い方）
  * @returns {PickModel}
  */
 export function pickModel(player, { kind, id }, label) {
-  const pairs = pairsFor(player, id);
+  const pairs = player ? pairsFor(player, id) : [];
   const own = pairs.length > 0 ? [SYNERGY_TEXT.pairs(pairs)] : [];
   const shared = { kind, label: label ?? T.kinds[kind], pairs };
   if (kind === "passive") {
     const p = passiveById(id);
-    const n = countOf(player.passives, id);
+    const n = countOf(player?.passives ?? [], id);
     return { ...shared, name: p.name, tags: [T.count(n, p.max)], brief: PASSIVE_BRIEFS[id] ?? p.desc, detail: [T.detail(T.kinds.passive, p.name), p.desc, PLAY_TEXT.choiceRank(n, p.max), ...own].join("\n") };
   }
   const s = skillById(id);
   if (s.art && !label) shared.label = ART_TEXT.label;
+  const wait = s.art && player ? artCooldown(player, s) : s.cooldown;
   const attacks = s.kind === "strike" || s.kind === "ranged" || s.kind === "area";
   return {
-    ...shared, name: s.name, tags: [...(attacks && s.power ? [T.power(s.power)] : []), T.wait(s.art ? artCooldown(player, s) : s.cooldown)],
-    brief: SKILL_BRIEFS[id] ?? s.desc, detail: [T.detail(s.art ? ART_TEXT.label : T.kinds.skill, s.name), ...skillFacts(id, true).lines, ...(s.art ? [ART_TEXT.wait(artCooldown(player, s))] : []), ...own].join("\n"),
+    ...shared, name: s.name, tags: [...(attacks && s.power ? [T.power(s.power)] : []), T.wait(wait)],
+    brief: SKILL_BRIEFS[id] ?? s.desc, detail: [T.detail(s.art ? ART_TEXT.label : T.kinds.skill, s.name), ...skillFacts(id, player !== null).lines, ...(s.art ? [ART_TEXT.wait(wait)] : []), ...own].join("\n"),
   };
 }
 

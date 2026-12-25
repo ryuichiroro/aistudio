@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fromAscii } from "./helpers.js";
-import { El, installDom, removeDom } from "./fake-dom.js";
+import { El, installDom, removeDom, seen } from "./fake-dom.js";
 import { ICON_PALETTE, UI_ICONS } from "../src/data/ui-icons.js";
 import { TOOLBAR } from "../src/data/keys.js";
 import { WINDOW } from "../src/data/design.js";
@@ -25,7 +25,7 @@ const fake = (/** @type {unknown} */ el) => /** @type {El} */ (/** @type {any} *
 
 /** 共通の枠を使う窓。足したらここにも書く */
 const FRAMED = [
-  "aim.js", "dex.js", "expeditions.js", "foot.js", "help.js", "hunger-guide.js", "learn.js", "level-choice.js", "map-warp.js", "menu.js",
+  "aim.js", "dex.js", "end-screen.js", "expeditions.js", "foot.js", "help.js", "hunger-guide.js", "learn.js", "level-choice.js", "map-warp.js", "menu.js",
   "name-entry.js", "nushi-notice.js", "offer.js", "overlay.js", "pause.js", "popup.js", "sound-panel.js", "stairs.js", "title-asks.js",
 ];
 
@@ -43,7 +43,7 @@ test("枠の色は、ふつう・注意・小さなメニューの 3 種類だ�
   const lines = [...css.matchAll(/border(?:-color)?:\s*([^;]+);/g)].map((m) => m[1]);
   assert.deepEqual(lines, ["1px solid var(--win-normal)", "var(--win-alert)", "var(--win-menu)"]);
   // ほかの CSS は、窓の枠（.win そのもの）の線を変えない
-  for (const file of ["title.css", "help.css", "achievements.css", "buttons.css"]) {
+  for (const file of ["title.css", "help.css", "achievements.css", "buttons.css", "ending.css"]) {
     for (const [, name, body] of read(`../${file}`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
       if (/\.win(?![-\w])[^\s>]*\s*(,|$)/.test(name.trim())) assert.doesNotMatch(body, /border/, `${file}: ${name.trim()}`);
     }
@@ -180,7 +180,7 @@ test("足元の確認: 「拾わない」は「使う」と同じ見た目。「
   assert.match(never.textContent, /今後表示しない$/);
   assert.equal(never.className, "btn btn-small");
   assert.match(never.getAttribute("aria-label"), /今後表示しない.*自動で拾う/);
-  assert.match(text, /自動で拾う・設定で戻せる/);
+  assert.match(seen(text), /自動で拾う・設定で戻せる/);
   leave.click();
   never.click();
   assert.deepEqual(chosen, [2, 3]);

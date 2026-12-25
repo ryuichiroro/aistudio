@@ -46,6 +46,7 @@ import { createAllyGrowth } from "./ally-growth.js";
 import { createFootDialog } from "./foot.js";
 import { createPauseMenu } from "./pause.js";
 import { createPanel } from "./panel.js";
+import { phrases } from "./phrase.js";
 import { initKeyText } from "./key-text.js";
 import { initLayout, applyLayout, layoutPlan } from "./layout.js";
 import { applyUiScale, currentUiScale, pointIn } from "./ui-scale.js";
@@ -103,11 +104,11 @@ export function createRenderer(root, handlers) {
   tooltip.attachArea(board.element, (x, y) => { // マスにあるものの名前（GD 27.2）
     if (!last || last.status !== "playing" || !lastView?.started) return null;
     const effect = effects.tipAt(x, y);
-    if (effect) return effect;
+    if (effect) return { ...effect, text: phrases(effect.text) };
     const cell = board.cellAt(x, y);
     const names = cellNames(last, cell, menu.target());
-    return names.length > 0 ? { text: names.join("\n"), rect: board.cellRect(cell) } : null;
-  });
+    return names.length > 0 ? { text: phrases(names.join("\n")), rect: board.cellRect(cell) } : null;
+  }, { keepWords: true });
   const help = createHelp({ onPage: handlers.onGuide });
   const dex = createDex({ onClose: handlers.onCloseDex });
   const space = () => (last ? windowSpace(root, board, last) : null);

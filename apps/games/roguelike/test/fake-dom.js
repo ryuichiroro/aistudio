@@ -1,5 +1,8 @@
 // テスト用: 画面のない所で部品を動かすための、最小の要素。実際の大きさはブラウザで確かめる。
 
+/** 見える文字だけにする（折り返しの印を外し、折り返さない空白をふつうの空白に。ui/phrase.js） @param {string | null | undefined} text */
+export const seen = (text) => (text ?? "").replace(/[\u200b\u2060]/g, "").replaceAll("\u00a0", " ");
+
 /** 押したことが親へ伝わる、最小の要素 */
 export class El {
   constructor() {

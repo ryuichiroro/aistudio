@@ -8,7 +8,7 @@ import { line } from "./learn.js";
 function heading(text) {
   const el = document.createElement("h3");
   el.textContent = text;
-  Object.assign(el.style, { margin: "18px 0 4px", fontSize: "1em", color: THEME.accent });
+  Object.assign(el.style, { margin: "10px 0 0", fontSize: "1em", color: THEME.accent });
   return el;
 }
 
@@ -27,7 +27,7 @@ function entryOf(name, notes, label, href) {
   Object.assign(link.style, { display: "inline-block", padding: "10px 0", color: THEME.accent });
   link.addEventListener("keydown", (e) => { if (e.key === "Enter") e.stopPropagation(); }); // ゲームの決定キーにせず、リンクを開く
   entry.append(row(name, THEME.text), ...notes.map((note) => row(note, THEME.muted)), link);
-  Object.assign(entry.style, { padding: "8px 0", borderBottom: `1px solid ${THEME.border}` });
+  Object.assign(entry.style, { borderBottom: `1px solid ${THEME.border}` });
   return entry;
 }
 

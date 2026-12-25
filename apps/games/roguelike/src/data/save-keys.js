@@ -7,6 +7,8 @@ export const SAVE_KEYS = Object.freeze({
   dex: "dungeon-parade.dex",
   achievements: "dungeon-parade.achievements",
   expeditions: "dungeon-parade.expeditions",
+  /** ゲームオーバーの記録（GD 261 章）。初めからこの名前 */
+  defeats: "dungeon-parade.defeats",
   heroName: "dungeon-parade.hero-name",
   heroLook: "dungeon-parade.hero-look",
   guide: "dungeon-parade.guide",

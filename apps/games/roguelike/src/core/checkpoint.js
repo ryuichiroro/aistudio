@@ -54,6 +54,10 @@ export function retry(state) {
     if (fallen.some((old) => old.id === a.id)) reviveAlly(draft, a, 1);
     else a.hp = allyPower(a).hp;
   }
+  // やり直す前に倒れた仲間は、よみがえらせる候補には残すが、最後の戦いで倒れた仲間には数えない（GD 261 章）
+  const unmarked = (/** @type {import("./monster.js").Ally} */ { down: _down, ...ally }) => ally;
+  if (draft.lost) draft.lost = draft.lost.map(unmarked);
+  if (draft.fallen) draft.fallen = unmarked(draft.fallen);
   keepCompany(draft, state); // 戻す前に仲間がいたことは巻き戻さない（GD 233 章）
   delete draft.critStreak; // 会心の続きは 0 から（GD 245 章）
   draft.checkpoint = null;

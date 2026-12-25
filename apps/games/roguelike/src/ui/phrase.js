@@ -16,7 +16,7 @@ function sticks(prev, next) {
   if (/^[「（]/.test(next)) return prev === "" || /[「（\u2060]$/.test(prev);
   if (/[、。]$/.test(prev)) return /^[、。」）\s]/.test(next);
   if (!/^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9]/u.test(next)) return true;
-  if (/[0-9A-Za-z+\u00a0]$/.test(prev)) return true;
+  if (/[0-9A-Za-z+×\u00a0]$/.test(prev)) return true;
   if (/[「（]$/.test(prev) || next === "方" || /^\p{Script=Han}$/u.test(prev)) return true;
   if (/[\p{Script=Katakana}ー]$/u.test(prev) && /^\p{Script=Katakana}/u.test(next)) return true;
   return /^\p{Script=Han}$/u.test(next) && /[\p{Script=Han}\p{Script=Katakana}ー]$/u.test(prev);

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRunClock } from "../src/input/run-clock.js";
+import { END_TEXT } from "../src/data/ending.js";
 import { addHighScore, isHighScoreList, scoreEntry } from "../src/core/highscores.js";
 import { TEXT } from "../src/data/view.js";
 import { RUN_CLOCK } from "../src/data/rules.js";
@@ -75,10 +76,10 @@ test("倒れてもクリアしても記録に入り、終了画面とハイス�
   assert.ok(!TEXT.highScoreRow(0, old).includes(":"));
   assert.ok(isHighScoreList(addHighScore([old], scoreEntry(s, 5)).list));
   assert.ok(!isHighScoreList([{ ...old, time: "5" }]));
-  const stats = { floor: 1, level: 1, turn: 1, kills: 0, recruits: 0, score: 0, seed: 1 };
-  assert.ok(TEXT.endStats({ ...stats, time: 3723 }).includes("ダンジョン時間 1:02:03"));
-  assert.ok(TEXT.endStats({ ...stats, time: 9 }).includes("ダンジョン時間 0:09"));
-  assert.ok(!TEXT.endStats({ ...stats, time: null }).join().includes("ダンジョン時間"));
+  const stats = { floor: 1, level: 1, turn: 1, kills: 0, recruits: 0 };
+  assert.deepEqual(END_TEXT.stats({ ...stats, time: TEXT.playTime(3723) })[3], ["ダンジョン時間", "1:02:03"]);
+  assert.deepEqual(END_TEXT.stats({ ...stats, time: TEXT.playTime(9) })[3], ["ダンジョン時間", "0:09"]);
+  assert.ok(!END_TEXT.stats({ ...stats, time: null }).join().includes("ダンジョン時間"));
 });
 
 test("プレイ時間の表示: 操作がなくても進み、席を外すと 1 分で止まる。見るだけでは記録を変えない（GD 65 章）", () => {

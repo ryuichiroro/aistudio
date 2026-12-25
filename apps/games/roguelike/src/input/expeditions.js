@@ -1,6 +1,7 @@
 // クリア後・冒険前の選択と、冒険とは別の保存（GD 12.2）。
 import { createStore } from "@kit/storage";
 import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
+import { addDefeat, defeatEntry } from "../core/defeats.js";
 import { CLASSES } from "../data/classes.js";
 import { HERO_CHOICES } from "../data/hero-look.js";
 import { dungeonById } from "../data/dungeons.js";
@@ -9,7 +10,7 @@ import { intoDungeon } from "../core/new-game.js";
 import { createOrderPick } from "./order-pick.js";
 import { allyOrderStatus, orderBy } from "../core/ally-order.js";
 import { withBossMate } from "../core/boss-recruit.js";
-import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, startWithStock, stockRegistration } from "../core/expeditions.js";
+import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock, releaseStock, soundExpeditions, startWithStock, stockRegistration } from "../core/expeditions.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/expeditions.js").Expeditions} Expeditions */
@@ -21,7 +22,8 @@ import { clearEntry, emptyExpeditions, isExpeditions, recordClear, registerStock
 
 /** @param {Pick<Storage, "getItem" | "setItem">} [storage] */
 export function createExpeditionStore(storage) {
-  return createStore({ key: EXPEDITIONS.key, version: EXPEDITIONS.version, defaults: emptyExpeditions(), validate: isExpeditions, storage });
+  const store = createStore({ key: EXPEDITIONS.key, version: EXPEDITIONS.version, defaults: emptyExpeditions(), validate: isExpeditions, storage });
+  return { ...store, load: () => soundExpeditions(store.load()) };
 }
 
 /** @returns {string} 同じシードで始めても冒険ごとに異なる ID */
@@ -31,10 +33,10 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], hero?: () => import("../data/hero-look.js").HeroLook, resumable?: () => boolean, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, stockLimit?: () => number, classLocked?: () => boolean, viewOnly?: () => boolean }} options viewOnly は冒険中か（見るだけで、お別れ・称号・パッシブを変えられない。GD 252 章）、hero は前に選んだ主人公（あれば、出発の前にいつも主人公を選ぶ。GD 249 章）、resumable は保存した続きがあるか。achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、stockLimit は残しておける数、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, defeats?: ReturnType<typeof import("./defeats.js").createDefeatStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], hero?: () => import("../data/hero-look.js").HeroLook, resumable?: () => boolean, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, stockLimit?: () => number, classLocked?: () => boolean, viewOnly?: () => boolean }} options viewOnly は冒険中か（見るだけで、お別れ・称号・パッシブを変えられない。GD 252 章）、hero は前に選んだ主人公（あれば、出発の前にいつも主人公を選ぶ。GD 249 章）、resumable は保存した続きがあるか。achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、stockLimit は残しておける数、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, hero: usual, resumable = () => false, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, stockLimit = () => EXPEDITIONS.stockLimit, classLocked = () => false, viewOnly = () => false }) {
-  let data = store.load();
+export function createExpeditionFlow({ store, defeats, state, redraw, enabled, select = () => {}, onBossMate, onStock, hero: usual, resumable = () => false, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, stockLimit = () => EXPEDITIONS.stockLimit, classLocked = () => false, viewOnly = () => false }) {
+  let data = store.load(), lost = defeats?.load() ?? [];
   /** @type {Panel | null} */
   let panel = null;
   /** @type {Begin | null} */
@@ -91,7 +93,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
 
   const flow = {
     order,
-    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), stockLimit: stockLimit(), dungeons: dungeons(), hero, resumable: resumable(), current, notice, clearNotice, canManage: enabled && !viewOnly(), viewOnly: viewOnly(), canRegister: enabled && current !== null &&
+    view: () => ({ panel, data, defeats: lost, party, slots: slots(), stockLevel: stockLevel(), stockLimit: stockLimit(), dungeons: dungeons(), hero, resumable: resumable(), current, notice, clearNotice, canManage: enabled && !viewOnly(), viewOnly: viewOnly(), canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
@@ -129,6 +131,14 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       const next = recordClear(data, current);
       if (next === data || store.save(next)) data = next;
       else clearNotice = T.historySaveFailed;
+    },
+    /** 倒れて、やり直さずに終わった。同じ冒険は 1 回だけ残す @param {number | null} time */
+    defeated(time) {
+      const entry = enabled && defeats ? defeatEntry(state(), time, Date.now()) : null;
+      clearNotice = "";
+      if (!entry || !defeats) return;
+      lost = addDefeat(defeats.load(), inDungeon(entry, state()));
+      if (!defeats.save(lost)) clearNotice = T.historySaveFailed;
     },
     /** @param {OpenPanel} kind */
     open(kind) {
