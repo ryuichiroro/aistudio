@@ -97,7 +97,7 @@ export const NEW_LEARNSETS = {
   hasamizu: { learn: [{ id: "shell", level: 1 }, { id: "tailwhip", level: 4 }, { id: "torrent", level: 7 }] },
   fukureuo: { learn: [{ id: "dewshot", level: 1 }, { id: "perfume", level: 5 }, { id: "tailwhip", level: 8 }] },
   yunoko: { learn: [{ id: "steam", level: 1 }, { id: "soothe", level: 3 }, { id: "clearwater", level: 7 }] },
-  chouchinbo: { learn: [{ id: "sparks", level: 1 }, { id: "drowse", level: 5 }, { id: "glintshot", level: 7 }] },
+  chouchinbo: { learn: [{ id: "sparks", level: 1 }, { id: "fanflame", level: 4 }, { id: "drowse", level: 5 }, { id: "glintshot", level: 7 }] },
   shironuno: { learn: [{ id: "leechfang", level: 1 }, { id: "drowse", level: 4 }, { id: "perfume", level: 7 }] },
   furufumi: { learn: [{ id: "glintshot", level: 1 }, { id: "darkflame", level: 6 }, { id: "wiltsong", level: 8 }] },
   tobigoma: { learn: [{ id: "whirl", level: 1 }, { id: "zap", level: 5 }, { id: "glintshot", level: 7 }] },

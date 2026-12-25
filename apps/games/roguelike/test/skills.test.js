@@ -21,7 +21,7 @@ test("data: すべての種族に習得候補があり、候補はどれも実�
   for (const set of Object.values(LEARNSETS)) for (const id of [...set.learn.map((c) => c.id), ...(set.fixed ?? [])]) assert.ok(skillById(id));
   for (const k of SKILLS) {
     assert.ok(k.cooldown > 0 && k.name && k.desc); // 大技は待ちがない（GD 249.5）
-    if (k.kind === "status") assert.ok(k.ail && (k.turns ?? 0) > 0);
+    if (k.kind === "status") assert.ok(k.ail && (k.ail === "burn" || (k.turns ?? 0) > 0)); // 炎上の残りは BURN.turns
     if (k.kind === "ranged") assert.ok((k.range ?? 0) >= 2);
   }
 });

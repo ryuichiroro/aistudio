@@ -119,15 +119,15 @@ test("合計の数字は、1 個から上限まで、core の実際の効き方�
   for (const p of PASSIVES) for (let n = 1; n <= p.max; n++) {
     const ids = times(p.id, n);
     const [row] = passiveRows(ids);
-    if (p.effect === "plague") { // 数字のないもの: 毒が隣へ移ることだけ確かめる
+    if (p.effect === "plague" || p.effect === "wildfire") { // 数字のないもの: 毒か炎上が隣へ移ることだけ確かめる
       assert.equal(row.total, "");
       const s = fromAscii(["#####", "#@mm#", "#####"]);
       s.player.passives = ids;
       const [fallen, next] = s.monsters;
-      fallen.ail.poison = 3;
+      Object.assign(fallen.ail, p.effect === "plague" ? { poison: 3 } : { burn: 3, burnStage: 1 });
       s.monsters = [next];
       plagueSpread(s, fallen, s.player);
-      assert.ok(next.ail.poison > 0);
+      assert.ok((p.effect === "plague" ? next.ail.poison : next.ail.burn ?? 0) > 0);
       continue;
     }
     const shown = Number(/\d+/.exec(row.total)?.[0]);

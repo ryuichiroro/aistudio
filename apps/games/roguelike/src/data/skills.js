@@ -24,6 +24,8 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
  * @property {number} [burnUp] 炎上の技を 1 回使うごとに上がる段階（無ければ 1。残りターンはいつも BURN.turns。GD 262 章）
+ * @property {{ rate: number, spread: number }} [detonate] 当たると相手の炎上を使い切る（攻撃）。威力に 1 段階ごと rate を足し、燃えていれば隣の敵の炎上を spread 上げる（GD 262 章）
+ * @property {boolean} [stoke] もう燃えている敵だけに使える（炎上の status。GD 262 章）
  * @property {boolean} [stagger] 当たった敵はひるみ、そのターンは何もできない（主人公が使う攻撃。GD 144 章）
  * @property {boolean} [pinned] 足止め中か眠っている敵には必ず当たる（味方が使ったときだけ。GD 137 章）
  * @property {Ailment | readonly Ailment[]} [prey] 相手がこの状態異常（並べればどれか）のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
@@ -151,6 +153,10 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "leechfang", name: "命すすり", kind: "strike", power: 1.2, drain: 0.5, cooldown: 5, desc: "隣の敵を打ち、与えたダメージの半分だけ自分の HP を回復（攻撃 ×1.2）" },
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
   { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, ail: "burn", cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）。当たると炎上 +1" },
+  // 炎上の技（GD 262 章）。あおぎ火は仲間と敵が使う
+  { id: "flamethrust", name: "焔突き", kind: "strike", power: 1.2, ail: "burn", burnUp: 2, cooldown: 8, steady: true, desc: "隣の敵を燃える切っ先で突く（攻撃 ×1.2）。当たると炎上 +2。クールタイムは縮まない" },
+  { id: "detonate", name: "爆炎", kind: "strike", power: 1.2, detonate: { rate: 0.6, spread: 1 }, cooldown: 6, desc: "隣の敵を打ち（攻撃 ×1.2）、相手の炎上を使い切って爆発させる。炎上 1 段階ごとに威力 +60%、燃えていれば隣の敵も炎上 +1" },
+  { id: "fanflame", name: "あおぎ火", kind: "status", ail: "burn", stoke: true, range: 3, cooldown: 6, desc: "3 マス以内の、燃えている敵 1 体の火をあおぎ、炎上 +1。燃えていない敵には使えない" },
   { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
   { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, pinned: true, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）。足止め中か眠っている敵には必ず当たる" },
   { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の状態異常をすべて治し、HP を最大の 10% 回復" },
@@ -194,7 +200,7 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
   sunamori: { learn: [{ id: "rockbreak", level: 1 }, { id: "shell", level: 5 }, { id: "frayweave", level: 8 }] },
   karehane: { learn: [{ id: "whirl", level: 1 }, { id: "thornshot", level: 6 }] },
   kokehiyo: { learn: [{ id: "needle", level: 2 }, { id: "drowse", level: 4 }, { id: "braveflute", level: 6 }] },
-  tomoshimushi: { learn: [{ id: "soothe", level: 1 }, { id: "sparks", level: 4 }, { id: "clearwater", level: 6 }] },
+  tomoshimushi: { learn: [{ id: "soothe", level: 1 }, { id: "sparks", level: 4 }, { id: "fanflame", level: 4 }, { id: "clearwater", level: 6 }] },
   dorome: { learn: [{ id: "venom", level: 1 }, { id: "vines", level: 4 }, { id: "torrent", level: 7 }] },
   harisui: { learn: [{ id: "shell", level: 1 }, { id: "glintshot", level: 4 }, { id: "silverward", level: 6 }] },
   sunabasami: { learn: [{ id: "leechfang", level: 1 }, { id: "vines", level: 4 }, { id: "tailwhip", level: 6 }] },
@@ -253,9 +259,9 @@ export const HERO_SKILLS = Object.freeze({
   max: 6,
   learn: Object.freeze([
     { id: "rockbreak", level: 2 }, { id: "frostlance", level: 2 }, { id: "shove", level: 2 },
-    { id: "crimsoncut", level: 3 }, { id: "venomstab", level: 3 }, { id: "legsweep", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
+    { id: "crimsoncut", level: 3 }, { id: "flamethrust", level: 3 }, { id: "venomstab", level: 3 }, { id: "legsweep", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
     { id: "glare", level: 4 }, { id: "kinship", level: 4 }, { id: "leechfang", level: 4 }, { id: "mistcut", level: 4 }, { id: "windblade", level: 4 },
-    { id: "boltthrust", level: 5 }, { id: "lullblow", level: 5 }, { id: "rally", level: 5 }, { id: "soothe", level: 6 },
+    { id: "boltthrust", level: 5 }, { id: "detonate", level: 5 }, { id: "lullblow", level: 5 }, { id: "rally", level: 5 }, { id: "soothe", level: 6 },
     { id: "firering", level: 5 }, { id: "bulwark", level: 5 }, { id: "allout", level: 6 }, { id: "purebreeze", level: 6 }, { id: "lancelight", level: 7 },
   ].map((c) => Object.freeze(c))),
   aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status", "dash"])),

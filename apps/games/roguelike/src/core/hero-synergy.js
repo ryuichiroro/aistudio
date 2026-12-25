@@ -11,9 +11,10 @@ import { monsterPower, passiveAmount, playerPower } from "./effective.js";
 import { wardsAilments } from "./gear-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
+import { kindleNear } from "./kindle.js";
 import { isStrongFoe } from "./monster.js";
 import { unitName } from "./unit-name.js";
-import { addAilment, isAiling } from "./skills.js";
+import { addAilment, burnStage, isAiling } from "./skills.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -94,7 +95,7 @@ export function heroOpening(state, m, skill) {
   const combo = openingFor(m, skill);
   if (combo || (!aimable(m) && !m.shade)) return combo; // 影（shade）は除かない: 光らないことで本体が分かってしまうため
   const s = HERO_SYNERGY[skill.id];
-  const ready = (s?.when !== "far" && matchBonus(state, m, skill) > 0) || (s?.drainUp !== undefined && isAiling(m)) || (s?.spread !== undefined && m.ail.poison > 0);
+  const ready = (s?.when !== "far" && matchBonus(state, m, skill) > 0) || (s?.drainUp !== undefined && isAiling(m)) || (s?.spread !== undefined && m.ail.poison > 0) || (skill.detonate !== undefined && burnStage(m) > 0);
   return ready ? "synergy" : null;
 }
 
@@ -154,13 +155,15 @@ function infect(draft, foes, turns, source) {
 }
 
 /**
- * 毒の連鎖（パッシブ）: 毒の敵が主人公の攻撃か毒で倒れると、隣の敵へ毒が移る。敵を取り除いたあとに呼ぶ。
+ * 毒の連鎖と燃え広がり（パッシブ）: 毒か炎上の敵が、主人公の攻撃か毒・炎上で倒れると、隣の敵へ移る。敵を取り除いたあとに呼ぶ。
  * @param {GameState} draft
  * @param {Monster} m 倒れた敵
  * @param {object} killer
  */
 export function plagueSpread(draft, m, killer) {
-  if (killer !== draft.player || m.ail.poison <= 0 || passiveAmount(draft.player, "plague") === 0) return;
+  if (killer !== draft.player) return;
+  if (burnStage(m) > 0 && passiveAmount(draft.player, "wildfire") > 0) kindleNear(draft, m, "wildfire");
+  if (m.ail.poison <= 0 || passiveAmount(draft.player, "plague") === 0) return;
   if (infect(draft, draft.monsters.filter((o) => distance(o, m) <= 1), SYNERGY_RULES.plagueTurns, "plague")) pushLog(draft, SYNERGY_TEXT.spread);
 }
 

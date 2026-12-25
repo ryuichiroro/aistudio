@@ -244,8 +244,8 @@ test("名前は段階つき。札・説明に残り・毎ターンの量・受�
   assert.notEqual(EFFECTS.burn.color, EFFECTS.poison.color);
 });
 
-test("炎上 +1 が付くのは決めた 20 の技だけで、説明にも書いてある", () => {
-  assert.deepEqual(SKILLS.filter((s) => s.ail === "burn").map((s) => s.id).sort(), [...BURNING].sort());
+test("当てると炎上 +1 が付くのは決めた 20 の技だけで、説明にも書いてある", () => {
+  assert.deepEqual(SKILLS.filter((s) => s.ail === "burn" && !s.burnUp && !s.stoke).map((s) => s.id).sort(), [...BURNING].sort());
   for (const id of BURNING) assert.match(skillById(id).desc, /炎上 \+1/, id);
 });
 

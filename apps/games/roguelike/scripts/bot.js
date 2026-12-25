@@ -19,6 +19,7 @@ import { LEARNSETS, skillById } from "../src/data/skills.js";
 import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
+import { blastSkill } from "./bot-burn.js";
 import { inciteFoes } from "../src/core/quarry.js";
 import { isStrongFoe } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -160,12 +161,12 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
-  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null);
+  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s);
   if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
-    const kind = skillById(p.skills[slot].id).kind;
+    const { kind, detonate } = skillById(p.skills[slot].id);
     const dir = foe ? attackDir(s, foe.id) ?? undefined : undefined;
-    const want = (hurt && (kind === "heal" || kind === "partyHeal")) || (foe && ["strike", "area", "daunt", "buff", "status", "ranged"].includes(kind));
+    const want = !detonate && ((hurt && (kind === "heal" || kind === "partyHeal")) || (foe && ["strike", "area", "daunt", "buff", "status", "ranged"].includes(kind))); // 爆炎の使いどころは blastSkill
     if (!want) continue;
     const targets = heroSkillTargets(s, slot, dir);
     if (targets && targets.length > 0) return { type: "skill", slot, dir };

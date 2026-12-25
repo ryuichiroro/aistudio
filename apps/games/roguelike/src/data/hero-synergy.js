@@ -23,6 +23,7 @@ const AILS = /** @type {const} */ (["poison", "bind", "sleep", "haze", "burn"]);
 export const HERO_SYNERGY = Object.freeze({
   // 状況を作る技
   venomstab: { gives: ["poison"] },
+  flamethrust: { gives: ["burn"] },
   legsweep: { gives: ["bind"] },
   mistcut: { gives: ["haze"] },
   lullblow: { gives: ["sleep"] },
@@ -36,6 +37,7 @@ export const HERO_SYNERGY = Object.freeze({
   rally: { gives: ["strike"], rush: 2, note: "ほかの攻撃の技の待ちを 2 ターン縮める（縮まない技を除く）" },
   // 状況を活かす技
   crimsoncut: { wants: ["poison", "burn", "strike"] },
+  detonate: { wants: ["burn"] },
   frostlance: { wants: ["bind"] },
   allout: { wants: ["bind", "sleep", "strike"] },
   rockbreak: { wants: ["guard", "strike"], when: "guard", rate: 0.5, note: "自分の防御が上がっている間は、ダメージ 1.5 倍" },
@@ -52,6 +54,7 @@ export const PASSIVE_SYNERGY = Object.freeze({
   ailHunt: { wants: AILS },
   ailGuard: { wants: AILS },
   plague: { wants: ["poison"], core: true },
+  wildfire: { wants: ["burn"], core: true },
   slam: { wants: ["push"], core: true },
   bastion: { wants: ["guard"], core: true },
   shieldcraft: { wants: ["guard"] },
@@ -63,9 +66,9 @@ export const PASSIVE_SYNERGY = Object.freeze({
 export const STACKING_PASSIVES = Object.freeze({ fortune: 2 });
 
 /**
- * 決まり。weight 好相性のものが候補に出る重み（ほかは 1）、chainTurns 技つなぎが続くターン、brinkHp 背水の HP の割合、plagueTurns 毒の連鎖の毒のターン、strongTurns 広がる毒の中ボス・ボスへの上限、rhythmCut 決め技で縮む待ち
+ * 決まり。weight 好相性のものが候補に出る重み（ほかは 1）、chainTurns 技つなぎが続くターン、brinkHp 背水の HP の割合、plagueTurns 毒の連鎖の毒のターン、wildfireUp 燃え広がりで上がる炎上の段階、strongTurns 広がる毒の中ボス・ボスへの上限、rhythmCut 決め技で縮む待ち
  */
-export const SYNERGY_RULES = Object.freeze({ weight: 3, chainTurns: 3, brinkHp: 0.5, plagueTurns: 5, strongTurns: 3, rhythmCut: 1 });
+export const SYNERGY_RULES = Object.freeze({ weight: 3, chainTurns: 3, brinkHp: 0.5, plagueTurns: 5, wildfireUp: 1, strongTurns: 3, rhythmCut: 1 });
 
 /** ログと画面の文 */
 export const SYNERGY_TEXT = Object.freeze({
@@ -78,6 +81,7 @@ export const SYNERGY_TEXT = Object.freeze({
   /** @param {string} enemy @param {number} damage */
   slam: (enemy, damage) => `叩きつけられた${enemy}に ${damage} のダメージ！`,
   spread: "毒がまわりの敵へ広がった！",
+  kindled: "炎がまわりの敵へ燃え移った！",
   /** @param {string} note */
   note: (note) => `相性: ${note}`,
   /** @param {readonly string[]} names 今持っている、好相性の技とパッシブ */

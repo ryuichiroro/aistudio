@@ -6,6 +6,7 @@ import { checkSprite } from "@kit/pixel";
 import { strikeWith } from "../src/core/skill-strike.js";
 import { burnStage } from "../src/core/skills.js";
 import { BURN_ART, BURN_AURA, BURN_PALETTE } from "../src/data/burn-aura.js";
+import { FOE_BAR } from "../src/data/board-view.js";
 import { SPRITE_SIZE } from "../src/data/sprites/index.js";
 import { skillById } from "../src/data/skills.js";
 import { burnEmbers, burnFlames, burnPainter, shownBurn } from "../src/ui/burn-aura.js";
@@ -33,6 +34,12 @@ test("炎の絵に穴がなく、段階ごとに数と高さが増える。前�
   for (const s of STAGES) for (const f of flames(s)) if (f.front) assert.ok(f.height <= SPRITE_SIZE * 0.4);
   assert.deepEqual([flames(0), embers(0, "normal")], [[], 0]);
   assert.deepEqual([embers(1, "normal") === 0, embers(2, "normal") > 0, embers(3, "normal") > embers(2, "normal")], [true, true, true]);
+});
+
+test("+1 の炎は下端が敵の HP バーより上にあり、+2 より低く、数も少ない", () => {
+  const [one] = flames(1);
+  assert.ok(one.y <= SPRITE_SIZE - FOE_BAR.height);
+  assert.ok(one.height < flames(2)[0].height && one.width < flames(2)[0].width);
 });
 
 test("軽量は火の粉だけがなく、OFF と動きを減らすは時刻が変わっても同じ形。どれも段階で数が違う", () => {

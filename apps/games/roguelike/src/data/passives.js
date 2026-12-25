@@ -1,11 +1,11 @@
 // 主人公のパッシブ（GD 47 章）: レベルアップで選ぶと、ずっと効く。同じものを max まで重ねられ、量は足し算。足すときは PASSIVES に 1 件足す（新しい効果なら core で passiveAmount を読む）。
 
 /**
- * @typedef {"atk" | "def" | "hp" | "regen" | "fortune" | "shieldcraft" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
+ * @typedef {"atk" | "def" | "hp" | "regen" | "fortune" | "shieldcraft" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "wildfire" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
  * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） / shieldcraft: 攻撃 +防御（装備・パッシブ・一時効果込み）×量（GD 171 章） /
  * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
- * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
+ * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / wildfire: 炎上の敵を倒すと隣の敵も炎上（GD 262 章） / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
  * @typedef {{ id: string, name: string, desc: string, short: string, total: ((n: number) => string) | null, effect: PassiveEffect, amount: number, max: number }} Passive amount は 1 つ分の量、max は重ねられる数。desc は選ぶ画面と説明に出す全文
  * short と total はステータスの表（GD 235 章）: short は短い効果（数字を入れない。全角 17 字まで）、total は今の合計（core/passive-effects.js の passiveTotal）の書き方。数字のないものは null
  */
@@ -40,6 +40,7 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "chain", name: "技つなぎ", desc: "3 ターン以内にちがう技を続けると、攻撃の技のダメージ +20%", short: "ちがう技を続けたときのダメージ", total: PLUS, effect: "chain", amount: 0.2, max: 3 },
   { id: "brink", name: "背水", desc: "HP が半分以下の間、与えるダメージ +20%", short: "HP が半分以下の間、与えるダメージ", total: PLUS, effect: "brink", amount: 0.2, max: 2 },
   { id: "plague", name: "毒の連鎖", desc: "毒の敵を自分の攻撃か毒で倒すと、まだ毒でない隣の敵が 5 ターン毒になる", short: "毒の敵を倒すと、隣の敵も毒になる", total: null, effect: "plague", amount: 1, max: 1 },
+  { id: "wildfire", name: "燃え広がり", desc: "炎上の敵を自分の攻撃か炎上で倒すと、隣の敵が炎上 +1（同じ敵へは 1 ターンに 1 回）", short: "炎上の敵を倒すと、隣の敵も燃える", total: null, effect: "wildfire", amount: 1, max: 1 },
   { id: "slam", name: "壁当て", desc: "突き飛ばした敵が壁や敵にぶつかると、攻撃の 70% のダメージを与える", short: "壁や敵にぶつけたときのダメージ", total: ofRate("攻撃"), effect: "slam", amount: 0.7, max: 2 },
   { id: "bastion", name: "攻防一体", desc: "自分の防御が上がっている間、与えるダメージ +20%", short: "防御が上がっている間のダメージ", total: PLUS, effect: "bastion", amount: 0.2, max: 2 },
   { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うと、次の攻撃の技のダメージ +40%", short: "回復の技のあと、次の攻撃の技", total: PLUS, effect: "fervor", amount: 0.4, max: 2 },

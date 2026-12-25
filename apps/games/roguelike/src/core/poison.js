@@ -99,7 +99,7 @@ export function tickBurn(draft, rng) {
 function tickLoss(draft, rng, how, lossOf, log, pass) {
   /** @type {string[]} */
   const lines = [];
-  /** @type {{ unit: Player | Ally | Monster, loss: number }[]} HP が尽きる者 */
+  /** @type {{ unit: Player | Ally | Monster, loss: number, ended: boolean }[]} ended は、このターンで炎上が切れたか。 HP が尽きる者 */
   const dying = [];
   for (const unit of [...draft.monsters, draft.player, ...draft.allies]) {
     if (!((unit.ail[how] ?? 0) > 0)) continue;
@@ -110,7 +110,8 @@ function tickLoss(draft, rng, how, lossOf, log, pass) {
     if (loss <= 0) continue;
     const dies = loss >= unit.hp;
     if (dies) {
-      dying.push({ unit, loss });
+      dying.push({ unit, loss, ended: how === "burn" && !unit.ail.burn });
+      if (foe && how === "burn") Object.assign(foe.ail, { burn: Math.max(1, foe.ail.burn ?? 0), burnStage: stage }); // 炎上も同じく、燃え広がりに伝える（GD 262 章）
       if (foe && how === "poison") foe.ail.poison = Math.max(1, foe.ail.poison); // 毒で倒れたことを毒の連鎖に伝える（GD 165 章）
     } else unit.hp -= loss;
     if (foe && !(aimable(foe) && canSee(draft.map, draft.player, foe, sightLimit(draft)))) continue;
@@ -118,10 +119,13 @@ function tickLoss(draft, rng, how, lossOf, log, pass) {
     lines.push(part("species" in unit ? unitName(draft, unit) : heroName(draft), loss, dies));
   }
   if (lines.length > 0) pushLog(draft, log(lines));
-  for (const { unit, loss } of dying) {
+  for (const { unit, loss, ended } of dying) {
     if (draft.status !== "playing") return;
     const foe = draft.monsters.find((m) => m === unit);
-    if (foe) damageEnemy(draft, rng, foe, loss, draft.player);
+    if (foe) {
+      damageEnemy(draft, rng, foe, loss, draft.player);
+      if (ended && draft.monsters.includes(foe)) { delete foe.ail.burn; delete foe.ail.burnStage; } // 関門などで倒れなければ、切れた炎上は残さない
+    }
     else if (unit === draft.player || draft.allies.includes(/** @type {Ally} */ (unit))) hurtParty(draft, /** @type {Player | Ally} */ (unit), loss, { how });
   }
 }

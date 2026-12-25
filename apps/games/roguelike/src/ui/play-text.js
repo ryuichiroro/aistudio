@@ -135,6 +135,7 @@ function powerText(s) {
   if (s.kind === "daunt") return T.powerDaunt(s.turns ?? 0);
   if (s.incite) return T.powerIncite(s.incite, s.turns ?? 0);
   if (s.buff) return T.powerBuff(s.buff, s.turns ?? 0);
+  if (s.ail === "burn" && s.kind === "status") return T.powerBurn(s.burnUp ?? 1);
   if (s.ail && s.kind === "status") return T.powerAil(TEXT.ailNames[s.ail], s.turns ?? 0);
   if (s.hits && s.power) return T.powerHits(s.power, s.hits);
   return s.power ? T.powerAttack(s.power) : T.powerNone;

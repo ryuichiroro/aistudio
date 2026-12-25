@@ -50,6 +50,7 @@ export const SKILL_ELEMENTS = Object.freeze({
   .../** @type {Record<string, Element>} */ (HERO_ONLY_ELEMENTS),
   shadowstep: "dark", shove: "wind", venomdrop: "spore", leechfang: "dark", windblade: "wind", firering: "fire", bulwark: "earth", allout: "blade", purebreeze: "water", lancelight: "light",
   crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", legsweep: "earth", mistcut: "water", lullblow: "dark",
+  flamethrust: "fire", detonate: "fire", fanflame: "fire",
   kinship: "light", beckon: "sound", glare: "sound",
 });
 

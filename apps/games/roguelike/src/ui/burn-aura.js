@@ -41,11 +41,11 @@ export function burnFlames(id, stage, size, timeMs, quality, reduced, flare) {
   const swell = !still && flare?.up ? Math.sin(Math.PI * Math.sqrt(flare.t)) : 0; // 速く伸びて、ゆっくり戻る
   const sway = !still && flare && !flare.up ? Math.sin(flare.t * Math.PI * 2 * again.times) * (1 - flare.t) * again.sway : 0;
   const body = SPRITE_SIZE * size;
-  return BURN_STAGES[stage - 1].flames.flatMap(({ x, art, front }, i) => {
+  return BURN_STAGES[stage - 1].flames.flatMap(({ x, y = BURN_AURA.base, art, front }, i) => {
     const frames = BURN_ART[art];
     const rows = frames[(still ? i : Math.floor(timeMs / BURN_AURA.frameMs) + seedOf(id) + i) % frames.length];
     const flame = (/** @type {boolean} */ before) => ({
-      x: x * body + sway * size, y: BURN_AURA.base * body, rows, front: before,
+      x: x * body + sway * size, y: y * body, rows, front: before,
       width: rows[0].length * size * (1 + (up.width - 1) * swell), height: rows.length * size * (1 + ((before ? up.front : front ? up.behind : up.height) - 1) * swell),
     });
     return front && swell > 0 ? [flame(false), flame(true)] : [flame(front)]; // 前の炎は顔を隠さないように低いまま、体の後ろで燃え上がる

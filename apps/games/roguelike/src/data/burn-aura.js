@@ -25,11 +25,11 @@ export const BURN_ART = Object.freeze({
 });
 
 /**
- * 段階 1・2・3 の炎。x は中心の位置（体の幅に対する割合）、front は体の前に描くか（顔を隠さないように、前は低い low と small だけ）、embers は火の粉の数
- * @type {readonly Readonly<{ embers: number, flames: readonly Readonly<{ x: number, art: keyof typeof BURN_ART, front: boolean }>[] }>[]}
+ * 段階 1・2・3 の炎。x は中心の位置（体の幅に対する割合）、y は下端の高さ（省くと base。段階 1 は敵の HP バーに隠れないように上げる）、front は体の前に描くか（顔を隠さないように、前は低い low と small だけ）、embers は火の粉の数
+ * @type {readonly Readonly<{ embers: number, flames: readonly Readonly<{ x: number, y?: number, art: keyof typeof BURN_ART, front: boolean }>[] }>[]}
  */
 export const BURN_STAGES = Object.freeze([
-  { embers: 0, flames: [{ x: 0.88, art: "small", front: true }] },
+  { embers: 0, flames: [{ x: 0.88, y: 0.84, art: "small", front: true }] },
   { embers: 3, flames: [{ x: 0.06, art: "medium", front: false }, { x: 0.94, art: "medium", front: false }] },
   { embers: 6, flames: [{ x: 0.04, art: "tall", front: false }, { x: 0.96, art: "tall", front: false }, { x: 0.5, art: "low", front: true }] },
 ]);

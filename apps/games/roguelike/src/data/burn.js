@@ -1,12 +1,12 @@
 // 状態異常「炎上」（GD 262 章）の数値と文言。残りターン（ail.burn）と段階（ail.burnStage）を別に持つ。動きは core/poison.js・core/skills.js・core/gear-effects.js。
 
 /**
- * turns かけるたびに戻る残りターン、max 段階の上限、min 1 ターンの減りの下限。
+ * turns かけるたびに戻る残りターン、max 段階の上限、min 1 ターンの減りの下限、stokeAt あおぎ火を +3 の相手にかけ直す残りターン（これ以下）。
  * loss は段階 1・2・3 の 1 ターンの減り（最大 HP の割合。foe ふつうの敵とぬし・strong 中ボスとぬし専用モンスター・party 主人公と仲間・boss 大ボス。分け方は毒と同じ）、
  * hurt は段階 1・2・3 の敵が、主人公と仲間の攻撃と技から受けるダメージの増える割合
  */
 export const BURN = Object.freeze({
-  turns: 10, max: 3, min: 1,
+  turns: 10, max: 3, min: 1, stokeAt: 3,
   loss: Object.freeze({ foe: Object.freeze([0.02, 0.04, 0.06]), strong: Object.freeze([0.01, 0.02, 0.03]), party: Object.freeze([0.01, 0.02, 0.03]), boss: Object.freeze([0.005, 0.01, 0.015]) }),
   hurt: Object.freeze([0.05, 0.1, 0.15]),
 });

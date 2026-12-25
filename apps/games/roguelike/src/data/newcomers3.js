@@ -173,7 +173,7 @@ export const NEWCOMER3_LEARNSETS = {
   kodamabi: { learn: [{ id: "sparks", level: 1 }, { id: "drowse", level: 4 }, { id: "soothe", level: 7 }] },
   tsurugiiwa: { learn: [{ id: "glintshot", level: 2 }, { id: "shell", level: 4 }, { id: "silverward", level: 7 }] },
   tetsukiba: { learn: [{ id: "repair", level: 3 }, { id: "rockbreak", level: 5 }, { id: "cannon", level: 8 }] },
-  kanterama: { learn: [{ id: "sparks", level: 1 }, { id: "darkflame", level: 4 }, { id: "moonfire", level: 8 }] },
+  kanterama: { learn: [{ id: "sparks", level: 1 }, { id: "fanflame", level: 4 }, { id: "darkflame", level: 4 }, { id: "moonfire", level: 8 }] },
   homurayuri: { learn: [{ id: "sparks", level: 1 }, { id: "thornshot", level: 4 }, { id: "firering", level: 8 }] },
   yukizukin: { learn: [{ id: "frostfang", level: 2 }, { id: "icicle", level: 4 }, { id: "drowse", level: 7 }] },
   koorijika: { learn: [{ id: "pounce", level: 2 }, { id: "icicle", level: 5 }, { id: "rally", level: 7 }] },
