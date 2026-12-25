@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { battleItem } from "../scripts/bot-items.js";
 import { burnCount, recordBurn } from "../scripts/balance-burn.js";
 import { ITEMS } from "../src/data/items.js";
+import { compareRuns } from "../scripts/balance-compare.js";
+import { measureRun } from "../scripts/measure.js";
+import { reduce } from "../src/core/reduce.js";
 import { fromAscii } from "./helpers.js";
 
 const scene = () => {
@@ -37,4 +40,43 @@ test("計測は、炎上の敵の段階・与えたダメージ・受けたダ�
   recordBurn(c, before, after);
   assert.deepEqual(c, { ...burnCount(), foeTurns: 2, stages: [0, 1, 0], burn: 6, poison: 4, heroBurn: 3, held: ["firering"], used: { firering: 1 }, by: "burn" });
   assert.deepEqual([before, after], kept);
+});
+
+test("計測は、主人公が技ごとに与えたダメージと、爆炎を使ったときの相手の段階を数え、state を変えない", () => {
+  const c = burnCount();
+  let dealt = 0;
+  for (const stage of [0, 1, 2, 3, 3]) {
+    const before = scene();
+    before.player.skills = [{ id: "detonate", cd: 0 }];
+    before.monsters[0].hp = 999;
+    if (stage > 0) before.monsters[0].ail = { sleep: 0, poison: 0, bind: 0, burn: 5, burnStage: stage };
+    const after = reduce(before, { type: "skill", slot: 0, dir: "e" });
+    for (const e of after.events) if (e.kind === "attack" && e.attacker === "player") dealt += e.damage;
+    const kept = structuredClone([before, after]);
+    recordBurn(c, before, after);
+    assert.deepEqual([before, after], kept);
+  }
+  assert.ok(dealt > 0);
+  assert.deepEqual([c.used, c.dealt, c.blast], [{ detonate: 5 }, { detonate: dealt }, [1, 1, 1, 2]]);
+});
+
+test("技のダメージは、主人公が当てた技だけを技ごとに足す。反撃の構えに返された爆炎も段階を数える", () => {
+  const before = scene();
+  before.monsters[1].ail = { sleep: 0, poison: 0, bind: 0, burn: 5, burnStage: 2 };
+  const at = { x: 1, y: 1 };
+  const hit = { kind: /** @type {const} */ ("attack"), from: at, to: at, attacker: /** @type {const} */ ("player"), target: 1, hit: true, damage: 5 };
+  const after = { ...before, turn: before.turn + 1, events: /** @type {import("../src/core/log.js").GameEvent[]} */ ([
+    { ...hit, skill: "whirl" }, { ...hit, target: 2, damage: 7, skill: "whirl" }, { ...hit, skill: "venomstab" }, { ...hit, hit: false, damage: 0, skill: "shove" }, hit, { ...hit, attacker: 100, skill: "whirl" },
+    { kind: "skill", at, unit: "player", skill: "detonate" }, { ...hit, attacker: 2, target: "player" },
+  ]) };
+  const c = burnCount();
+  recordBurn(c, before, after);
+  assert.deepEqual([c.dealt, c.blast], [{ whirl: 12, venomstab: 5 }, [0, 0, 1, 0]]);
+});
+
+test("技ごとのダメージがない前の記録とも比べられる", () => {
+  const now = [338, 346].map((seed) => measureRun(seed, "careful", true, "normal", { hero: "A" }));
+  const old = structuredClone(now);
+  for (const r of old) for (const key of ["dealt", "blast"]) delete (/** @type {any} */ (r.burn))[key];
+  assert.equal(compareRuns(old, now).pairs, 2);
 });

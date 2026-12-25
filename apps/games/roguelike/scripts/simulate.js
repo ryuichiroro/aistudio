@@ -1,5 +1,5 @@
 // 自動プレイのシミュレーション（GD 4・6 章の調整の目安）。core だけを使い、シードを変えて N 回、1F からボスまで単純なボットに遊ばせる。
-// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1] [boss（ボス戦だけを各ボス N 回） [Lv]] [hero=A（主人公の id。どこに書いてもよい。省くと、特性・専用技・弱点のない性能） [art=<大技の id>]]
+// 使い方: node apps/games/roguelike/scripts/simulate.js [N=200] [最初のシード=1] [boss（ボス戦だけを各ボス N 回） [Lv]] [hero=A（主人公の id。どこに書いてもよい。省くと、特性・専用技・弱点のない性能） [art=<大技の id>]] [skill=<技の id>（候補に出たら必ず覚える）]
 // ボットの動きは bot.js の basic（昔からの遊び方）。アイテムも使う慎重な遊び方で細かく測るのは balance.js（npm run balance）。
 import { createGame, reduce } from "../src/core/reduce.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -8,7 +8,7 @@ import { FLOORS } from "../src/data/rules.js";
 import { decide } from "./bot.js";
 import { takeHero } from "./hero-arg.js";
 
-const { hero, art, args } = takeHero(process.argv.slice(2));
+const { hero, art, skill, args } = takeHero(process.argv.slice(2));
 
 /** 1 回の冒険の上限ターン（迷ったときの打ち切り） */
 const TURN_LIMIT = 8000;
@@ -30,7 +30,7 @@ function play(seed, start) {
   let mark = "";
   let since = 0;
   while (s.status === "playing" && s.turn < TURN_LIMIT && s.turn - since < STALL_TURNS) {
-    const next = reduce(s, decide(s, undefined, art));
+    const next = reduce(s, decide(s, undefined, art, skill));
     s = next === s ? reduce(s, { type: "wait" }) : next;
     const key = [s.floor, s.kills, ...s.monsters.filter((m) => m.home || speciesById(m.species).boss).map((m) => `${m.hp}/${m.gate ?? 0}`)].join(",");
     if (key !== mark) { mark = key; since = s.turn; }
