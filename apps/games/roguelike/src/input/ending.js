@@ -16,16 +16,18 @@ import { runAchievementSummary } from "../ui/achievements.js";
  * @param {Pick<ReturnType<typeof import("./run-clock.js").createRunClock>, "seconds" | "finish">} ctx.clock
  * @param {{ load: () => ScoreEntry[], save: (list: ScoreEntry[]) => unknown } | null} ctx.scores null なら記録しない（開発用）
  * @param {(time: number | null) => void} [ctx.onClear] クリアの確定時に記録する
+ * @param {(time: number | null) => void} [ctx.onDefeat] 倒れて、やり直さずに終わったときに 1 回だけ記録する
  * @param {() => readonly string[]} [ctx.earned] 今回獲得した実績の id
  * @param {() => void} ctx.redraw
  */
-export function createEnding({ view, state, setState, save, clock, scores, redraw, onClear, earned = () => [] }) {
+export function createEnding({ view, state, setState, save, clock, scores, redraw, onClear, onDefeat, earned = () => [] }) {
   const refreshAchievements = () => { view.achievementSummary = runAchievementSummary(earned()); };
   /** 本当の終わり: 時計を止めて記録する */
   const finish = () => {
     view.retry = false;
     view.runTime = clock.finish();
     if (state().status === "cleared") onClear?.(view.runTime);
+    else onDefeat?.(view.runTime);
     refreshAchievements();
     if (!scores) return;
     const result = addHighScore(scores.load(), inDungeon(scoreEntry(state(), view.runTime), state()));

@@ -83,7 +83,7 @@ window.addEventListener("pagehide", achievements.flush);
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
 const newGame = (seed) => achievements.fresh(start.newGame(seed, lastHero(stores.heroLook)));
 let state = achievements.equip(saved ?? newGame(start.firstSeed()));
-const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, stockLimit: achievements.stockLimit, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, defeats: stores.defeats, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, stockLimit: achievements.stockLimit, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,
@@ -156,7 +156,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
 });
-const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: saveRun, scores: start.debug ? null : scores, onClear: expeditions.cleared, earned: achievements.earned });
+const ending = createEnding({ view, redraw, clock, state: () => state, setState: (s) => { state = achievements.equip(s); }, save: saveRun, scores: start.debug ? null : scores, onClear: expeditions.cleared, onDefeat: expeditions.defeated, earned: achievements.earned });
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },

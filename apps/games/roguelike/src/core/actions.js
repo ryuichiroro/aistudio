@@ -222,6 +222,7 @@ export function hurtParty(draft, target, damage, cause) {
   if (riseAgain(draft, ally, maxHp, unitName(draft, ally))) return;
   draft.allies.splice(draft.allies.indexOf(ally), 1);
   buryAlly(draft, ally, cause);
+  ally.down = { floor: draft.floor, turn: draft.turn, boss: draft.bossMet }; // 最後の戦いで倒れたか（GD 261 章）
   draft.lost = [...lostAllies(draft), ally].slice(-WAYPOINTS.lostMax);
   draft.fallen = ally;
 }

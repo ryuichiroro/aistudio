@@ -73,7 +73,7 @@ export function expeditionText(ivGain) {
     saved: "仲間を連れて帰りました。",
     updated: `${returned}の個体値を更新しました。`,
     saveFailed: "保存できませんでした。ブラウザのサイトデータの設定や空き容量を確認してください。",
-    historySaveFailed: "今回のクリア記録を保存できませんでした。",
+    historySaveFailed: "今回の冒険の記録を保存できませんでした。",
     cannotPlace: "仲間を置ける場所がありません。別の方法で出発してください。",
     unnamedBoss: "大ボス",
     none: "なし",
