@@ -15,6 +15,7 @@ export const END_TEXT = Object.freeze({
   dead: "ゲームオーバー",
   party: "最終パーティー",
   fallen: "最後の戦いで倒れた",
+  swallowed: "飲み込まれていた",
   /** @param {string} rank */
   rank: (rank) => `ランク ${rank}`,
   /** @param {number} level */

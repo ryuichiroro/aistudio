@@ -13,10 +13,11 @@
 .end-badge { padding: 0 5px; border: 1px solid currentcolor; border-radius: var(--radius); white-space: nowrap; }
 .end-role { color: var(--color-accent); }
 .end-group { width: 100%; }
-/* 倒れた仲間: 絵だけ色を落とし、札を付ける。文字の明るさは変えない */
+/* 倒れた仲間: 絵だけ色を落とし、札を付ける。文字の明るさは変えない。飲み込まれていた仲間は、札だけ */
 .end-card[data-fallen] { border-style: dashed; border-color: var(--color-danger); }
 .end-card[data-fallen] > [data-monster-portrait], .run-party > [data-fallen] { filter: grayscale(1) brightness(0.6); }
-.end-fallen { order: -1; width: 100%; padding: 2px 0; color: var(--color-white); border: 1px solid var(--color-danger); border-radius: var(--radius); font-weight: bold; }
+.end-fallen, .end-swallowed { order: -1; width: 100%; padding: 2px 0; color: var(--color-white); border: 1px solid var(--color-danger); border-radius: var(--radius); font-weight: bold; }
+.end-swallowed { border-color: var(--color-accent); }
 @container end (max-width: 440px) {
   .end-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .end-card { max-width: none; }

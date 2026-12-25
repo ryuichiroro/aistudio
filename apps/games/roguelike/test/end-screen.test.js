@@ -113,8 +113,19 @@ test("中身: 主人公・生き残り・倒れた仲間のカード。倒れた
   const cards = p.end.all().filter((e) => /** @type {any} */ (e).className === "end-card");
   assert.deepEqual(cards.map((c) => c.dataset.fallen !== undefined), [false, false, true]);
   assert.ok(seen(cards[2].textContent).includes(END_TEXT.fallen));
-  assert.doesNotMatch(p.text(), /ダンジョン時間/);
+  assert.doesNotMatch(p.text(), /ダンジョン時間|飲み込まれていた/);
   assert.match(play(over({ status: "dead", allies: [], lost: [] })).text(), /ゲームオーバー/);
+});
+
+test("飲み込まれていた仲間は、終了画面と冒険の記録の両方で札が付き、絵の色は落とさない", () => {
+  const s = over({ status: "dead", monsters: fromAscii(["####", "#@m#", "####"]).monsters });
+  s.monsters[0].swallowed = { ally: s.allies[0], turns: 2 };
+  s.allies = [];
+  const lost = { run: "dead", at: 2000, floor: 2, level: 4, turns: 500, time: 9, score: 120, seed: 5, final: finalParty(s) };
+  for (const root of [play(s).end, .../** @type {El[]} */ (/** @type {any} */ (runDetails({ won: false, record: lost }))).slice(0, 1)]) {
+    const cards = root.all().filter((e) => /** @type {any} */ (e).className === "end-card");
+    assert.deepEqual(cards.map((c) => [seen(c.textContent).includes("飲み込まれていた"), c.dataset.fallen !== undefined]), [[false, false], [true, false], [false, true]]);
+  }
 });
 
 const score = { score: 300, floor: 3, level: 4, kills: 2, recruits: 1, cleared: false, seed: 31 };

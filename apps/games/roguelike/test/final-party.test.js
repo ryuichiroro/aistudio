@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hurtParty } from "../src/core/actions.js";
 import { retry } from "../src/core/checkpoint.js";
+import { spitOut } from "../src/core/midboss-guard.js";
 import { addDefeat, defeatEntry } from "../src/core/defeats.js";
 import { clearEntry, emptyExpeditions, isExpeditions } from "../src/core/expeditions.js";
 import { finalParty, isFinalParty } from "../src/core/final-party.js";
@@ -66,6 +67,22 @@ test("呼び戻した仲間は二重に出ず、別れた仲間と、印のな�
   assert.deepEqual(fallen(down({ ...s, lost: [old], fallen: old }, "player")), []);
   const { lost: __, ...older } = s;
   assert.deepEqual(fallen(down({ ...older, fallen: old }, "player")), []);
+});
+
+test("飲み込まれたまま終わった仲間は、生き残りと倒れた仲間の間に 1 回だけ入る。吐き出された仲間は、ふつうの仲間", () => {
+  const s = fromAscii(["########", "#@MUMm.#", "#......#", "########"]);
+  const gone = down({ ...s, adventureId: "run-1", turn: 100 }, 0);
+  const held = structuredClone(gone), [ally] = held.allies.splice(0, 1);
+  held.monsters[0].swallowed = { ally, turns: 3 };
+  const marks = (/** @type {GameState} */ g) => finalParty(g).allies.map((a) => [a.species, a.swallowed === true, a.fallen === true]);
+  const dead = down(held, "player");
+  assert.deepEqual(marks(dead), [["mokori", false, false], ["tsunousa", true, false], ["mokori", false, true]]);
+  const saved = JSON.parse(JSON.stringify(finalParty(dead)));
+  assert.ok(isFinalParty(saved));
+  assert.ok(!isFinalParty({ ...saved, allies: [{ ...saved.allies[1], swallowed: 1 }] }));
+  assert.equal(defeatEntry(dead, null, 9)?.final?.allies[1].swallowed, true);
+  spitOut(held, held.monsters[0]);
+  assert.deepEqual(marks(down(held, "player")), [["mokori", false, false], ["tsunousa", false, false], ["mokori", false, true]]);
 });
 
 test("やり直した冒険では、やり直す前に倒れた仲間が残らない", () => {

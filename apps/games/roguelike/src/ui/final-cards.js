@@ -73,6 +73,7 @@ function allyCard(ally, skills) {
     el.dataset.fallen = "";
     el.append(setPhrases(part("end-fallen"), T.fallen));
   }
+  if (ally.swallowed) el.append(setPhrases(part("end-swallowed"), T.swallowed));
   return el;
 }
 
