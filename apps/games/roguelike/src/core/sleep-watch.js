@@ -11,6 +11,7 @@ import { canStep, isWalkable } from "./map.js";
 import { aimable } from "./midboss-guard.js";
 import { KIND_ORDER, canAil, canHex } from "./skill-ai.js";
 import { isAiling, slotSkill } from "./skills.js";
+import { allyForm } from "../data/skill-roles.js";
 import { priority, unsafe } from "./tank.js";
 import { canSee, roomAt } from "./vision.js";
 
@@ -59,7 +60,7 @@ function inFight(state, p, m) {
 
 /** 今使える kind の技 @param {Ally} a @param {string} kind */
 function ready(a, kind) {
-  return a.useSkills ? a.skills.filter((s) => s.cd === 0).map(slotSkill).filter((k) => k.kind === kind) : [];
+  return a.useSkills ? a.skills.filter((s) => s.cd === 0).map((s) => allyForm(slotSkill(s))).filter((k) => k.kind === kind) : [];
 }
 
 /** p から相手に range の技が届くか @param {GameState} state @param {Point} p @param {import("./body.js").Body} to @param {number} range */

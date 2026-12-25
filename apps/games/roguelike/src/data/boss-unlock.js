@@ -144,7 +144,7 @@ export const BOSS_UNLOCK_LEARNSETS = {
   tsurugibana: { learn: [{ id: "rockbreak", level: 2 }, { id: "rally", level: 5 }] },
   hougekikarakuri: { learn: [{ id: "cannon", level: 1 }, { id: "glintshot", level: 5 }] },
   iwanokiba: { learn: [{ id: "shell", level: 2 }, { id: "gemfang", level: 5 }] },
-  yaminotsubasa: { learn: [{ id: "darkflame", level: 5 }] },
+  yaminotsubasa: { learn: [{ id: "perfume", level: 3 }, { id: "darkflame", level: 5 }] },
   hikarinoyari: { learn: [{ id: "soothe", level: 1 }, { id: "lancelight", level: 5 }, { id: "sunsong", level: 8 }] },
   kuchisake: { learn: [{ id: "pounce", level: 2 }, { id: "soulbite", level: 5 }] },
   medamadarake: { learn: [{ id: "soothe", level: 2 }, { id: "cursemark", level: 5 }] },

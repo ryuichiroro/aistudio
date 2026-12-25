@@ -31,7 +31,7 @@ import { shareHit, stanceBack } from "./foe-guard.js";
 import { drainUp, kindleFervor } from "./hero-synergy.js";
 import { braced, heroPush } from "./hero-push.js";
 import { spendGale } from "./hero-swap.js";
-import { bumpInto, strikePower } from "./skill-extras.js";
+import { bumpInto, strikePower, tradePlaces } from "./skill-extras.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -92,6 +92,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       if (pull) pullNear(draft, user, t, pull);
     }
   }
+  if (landed && skill.trade) tradePlaces(draft, user, skill);
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);
 }
 
@@ -160,7 +161,8 @@ export function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
   if (skill.stoke && burnStage(t) === 0) return;
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id, skill.burnUp);
+  const onFoe = draft.monsters.includes(/** @type {Monster} */ (t));
+  addAilment(t, ail, onFoe ? ailTurns(skill, isStrongFoe(/** @type {Monster} */ (t))) : skill.foeTurns ?? ailTurns(skill, false), skill.id, skill.burnUp);
   const stage = ail === "burn" ? burnStage(t) : 0;
   pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage, unit: refOf(draft, t) } : {}) });
   pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
@@ -212,7 +214,7 @@ function pullNear(draft, user, t, cells) {
 }
 
 /** 押しも引きもできない敵か @param {GameState} draft @param {Unit} t @returns {boolean} */
-function rooted(draft, t) {
+export function rooted(draft, t) {
   return draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)));
 }
 

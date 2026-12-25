@@ -17,6 +17,7 @@ import { fromAscii } from "./helpers.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
 const ROLES = ["dustup", "strawsweep", "bellybump", "hammer", "lidbite", "shellpress", "mochislam"];
+const AIMED = ["mirrorbeam", "cardthrow", "heatray", "stringpull", "toll"]; // test/skill-aimed.test.js
 const FLOOR = ["#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"];
 
 /** 7×5 の部屋。主人公は hero、仲間は allies、敵は foes のマス。HP は減っても倒れない @param {[number, number]} hero @param {[number, number][]} allies @param {[number, number][]} foes */
@@ -170,6 +171,6 @@ test("途中セーブの仲間は、覚えた技をそのまま使える", () =>
 });
 
 test("役割を分けた技のほかは、数値が変わっていない（わざと変えたときは、この印も直す）", () => {
-  const rest = SKILLS.filter((k) => !ROLES.includes(k.id)).map(({ name, desc, ...numbers }) => numbers);
-  assert.equal(createHash("sha256").update(JSON.stringify(rest)).digest("hex").slice(0, 16), "e07cf310be686031");
+  const rest = SKILLS.filter((k) => ![...ROLES, ...AIMED].includes(k.id)).map(({ name, desc, ...numbers }) => numbers);
+  assert.equal(createHash("sha256").update(JSON.stringify(rest)).digest("hex").slice(0, 16), "fe834b13cb7a8953");
 });

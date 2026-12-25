@@ -6,6 +6,7 @@ import { PLAY_TEXT as T } from "../data/play-text.js";
 import { TEXT } from "../data/view.js";
 import { skillById } from "../data/skills.js";
 import { skillDesc } from "../data/skill-desc.js";
+import { allyForm } from "../data/skill-roles.js";
 import { HERO_SYNERGY, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { itemById } from "../data/items.js";
@@ -120,7 +121,7 @@ export function allyNews(events, id) {
  * @returns {{ name: string, lines: string[] }}
  */
 export function skillFacts(id, hero) {
-  const s = skillById(id);
+  const s = hero ? skillById(id) : allyForm(skillById(id));
   if (s.art) return { name: s.name, lines: [s.desc] }; // 大技は、全文だけで分かるようにする（GD 249.5）
   const note = hero ? HERO_SYNERGY[id]?.note : undefined;
   return { name: s.name, lines: [skillDesc(s), T.range(T.ranges[s.kind](s.range ?? 1, hero)), T.power(powerText(s)), T.cooldown(s.cooldown), ...(note ? [SYNERGY_TEXT.note(note)] : [])] };
