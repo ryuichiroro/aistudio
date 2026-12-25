@@ -20,7 +20,7 @@ import { answerLearn, canForget } from "./skills.js";
 import { enterCell } from "./step-in.js"; import { swapPlaces } from "./hero-swap.js";
 import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
-import { createGame } from "./new-game.js";
+import { createGame } from "./new-game.js"; import { declineNew } from "./no-join.js";
 import { heroSkillTargets, noTargetText, useHeroSkill } from "./hero-skills.js";
 import { artAim, pickArt, useArt } from "./hero-arts.js";
 import { skillById } from "../data/skills.js";
@@ -60,6 +60,11 @@ function instant(state, change) {
  * @returns {GameState}
  */
 export function reduce(state, action) {
+  const next = advance(state, action);
+  return action.noJoin ? declineNew(state, next) : next;
+}
+/** reduce の中身。設定「仲間にしない」は、このあとに reduce が見る @param {GameState} state @param {Action} action @returns {GameState} */
+function advance(state, action) {
   if (state.status !== "playing") {
     if (action.type === "recruit" && state.bossOffer) return answerBossOffer(state, action.accept === true); // GD 184 章
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed, { hero: state.hero }) : state;
@@ -90,7 +95,7 @@ export function reduce(state, action) {
   if (state.stairsPrompt && action.type !== "descend") {
     const closed = { ...state, stairsPrompt: false, events: [] };
     if (action.type === "stay") return closed;
-    const next = reduce(closed, action);
+    const next = advance(closed, action);
     return next === closed ? state : next;
   }
   if (action.type === "pickup" && action.free) {

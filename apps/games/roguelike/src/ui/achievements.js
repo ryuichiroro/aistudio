@@ -47,6 +47,7 @@ function giftsOf(a) {
   if (a.unlocks) gifts.push({ kind: "dungeon", text: T.gifts.dungeon(dungeonById(a.unlocks).name) });
   if (a.when === "bossKinds") gifts.push({ kind: "monster", text: T.gifts.monster(a.goal ?? 0) });
   if (a.passive) gifts.push({ kind: "passive", text: T.gifts.passive(a.passive.name) });
+  if (a.feature && !a.featureName && a.reward) gifts.push({ kind: "feature", text: a.reward });
   if (a.featureName) gifts.push({ kind: "feature", text: T.gifts.feature(a.featureName) });
   if (a.heroTitle) gifts.push({ kind: "title", text: T.gifts.title(a.heroTitle) });
   if (a.allyTitle) gifts.push({ kind: "title", text: T.allyTitle(a.allyTitle) });

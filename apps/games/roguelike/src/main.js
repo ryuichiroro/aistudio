@@ -3,7 +3,7 @@
 import { applyDesignVars, trackFocusSource } from "./ui/design-vars.js";
 import { createKeyboard } from "@kit/input";
 import { recordBossMate } from "./core/boss-recruit.js";
-import { reduce } from "./core/reduce.js";
+import { reduce } from "./core/reduce.js"; import { noteNoJoin } from "./core/no-join.js";
 import { randomSeed, readStart } from "./start.js";
 import { updateDex } from "./core/dex.js";
 import { createMapWarp } from "./input/map-warp.js";
@@ -17,7 +17,7 @@ import { actionSelection } from "./ui/selection-sound.js";
 import { createPause, ignoreHeldEscape } from "./input/pause.js";
 import { createSettingRows } from "./ui/settings-rows.js";
 import { levelUpShown } from "./ui/play-text.js";
-import { createControlSettingsStore, hasPlayed, startControlSettings } from "./ui/control-settings.js";
+import { canNoJoin, createControlSettingsStore, hasPlayed, noJoinOn, startControlSettings } from "./ui/control-settings.js";
 import { keyHintsVisible } from "./input/key-hints.js";
 import { PHONE_QUERY } from "./data/panel.js";
 import { createClicks } from "./input/clicks.js";
@@ -75,6 +75,8 @@ trackFocusSource();
 const phone = matchMedia(PHONE_QUERY).matches;
 /** 実績（GD 188 章）: 冒険とは別のキー */
 const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, played, runIds, onEarned: (ids) => cheer.show(ids) });
+/** 設定「仲間にしない」が働くか（GD 258 章） */
+const noJoin = () => noJoinOn(settings, achievements.done());
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
 const saveRun = (run) => stores.run.save(run, achievements.earned());
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
@@ -148,6 +150,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
       state = { ...state, adventureId: adventureId() };
       saveRun(state);
     }
+    if (noJoin()) state = noteNoJoin(state);
     clock.begin(state.seed, resumed);
     if (!start.debug && !guideStore.load().seen) view.help = 0; // 初めてなら遊び方を開く（GD 49 章）
   },
@@ -214,7 +217,7 @@ function redraw() {
   view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
   nushiSign.update(state, view.nushiSign ?? null);
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
-  settingRows.update(settings, view.heroName, view.started && state.status === "playing");
+  settingRows.update(settings, view.heroName, view.started && state.status === "playing", canNoJoin(achievements.done()));
   screen.draw(state, view);
   commands.offerPick.update();
 }
@@ -226,6 +229,7 @@ function redraw() {
 function dispatch(action) {
   if (!view.started || screen.holding()) return;
   if (action.type === "move") action = { ...action, pickup: settings.itemStep === "auto", bump: settings.bumpAttack }; else if (action.type === "skill") action = { ...action, pickup: settings.itemStep === "auto" }; // 設定は action に載せる（GD 35.4・35.5）
+  if (noJoin()) action = { ...action, noJoin: true };
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
   view.facing = facing;
@@ -256,7 +260,7 @@ function dispatch(action) {
     cheer.drop();
     ending.ended();
     closePanels();
-  }
+  } else if (state.status === "cleared") ending.refreshAchievements(); // 大ボスの申し出への返事で達成した分
   roared = state.events.some((e) => e.kind === "danger" || e.kind === "bossRoom");
   redraw();
   roared = roared && screen.holding(); // 待たせた窓が出るまで覚えておく

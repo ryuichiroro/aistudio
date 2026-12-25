@@ -122,13 +122,13 @@ test("設定: 標準は「確認する」と「ぶつかっても攻撃しない
   const data = {};
   const storage = { getItem: (/** @type {string} */ k) => data[k] ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { data[k] = v; } };
   const store = createControlSettingsStore(storage);
-  assert.deepEqual(loadControlSettings(store), { showPad: false, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, keyHints: "never" });
+  assert.deepEqual(loadControlSettings(store), { showPad: false, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, noJoin: false, keyHints: "never" });
   const old = (/** @type {object} */ v) => { store.save(/** @type {any} */ (v)); return loadControlSettings(store); };
-  assert.deepEqual(old({ showPad: true }), { showPad: true, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, keyHints: "never" });
-  assert.deepEqual(old({ showPad: true, autoPickup: true }), { showPad: true, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, keyHints: "never" });
-  assert.deepEqual(old({ showPad: false, autoPickup: false }), { showPad: false, itemStep: "leave", bumpAttack: false, foeHp: true, tips: true, keyHints: "never" });
-  assert.deepEqual(old({ showPad: false, itemStep: "auto", bumpAttack: true }), { showPad: false, itemStep: "auto", bumpAttack: true, foeHp: true, tips: true, keyHints: "never" });
-  assert.deepEqual(old({ showPad: false, itemStep: "とても拾う" }), { showPad: false, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, keyHints: "never" }, "壊れた値は標準");
+  assert.deepEqual(old({ showPad: true }), { showPad: true, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, noJoin: false, keyHints: "never" });
+  assert.deepEqual(old({ showPad: true, autoPickup: true }), { showPad: true, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, noJoin: false, keyHints: "never" });
+  assert.deepEqual(old({ showPad: false, autoPickup: false }), { showPad: false, itemStep: "leave", bumpAttack: false, foeHp: true, tips: true, noJoin: false, keyHints: "never" });
+  assert.deepEqual(old({ showPad: false, itemStep: "auto", bumpAttack: true }), { showPad: false, itemStep: "auto", bumpAttack: true, foeHp: true, tips: true, noJoin: false, keyHints: "never" });
+  assert.deepEqual(old({ showPad: false, itemStep: "とても拾う" }), { showPad: false, itemStep: "ask", bumpAttack: false, foeHp: true, tips: true, noJoin: false, keyHints: "never" }, "壊れた値は標準");
   assert.deepEqual(["ask", "auto", "leave"].map((s) => nextItemStep(/** @type {any} */ (s))), ["auto", "leave", "ask"]);
 });
 

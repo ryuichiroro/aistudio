@@ -96,7 +96,7 @@
  * @property {Point[]} trail プレイヤーが通った跡（新しい順、最大 ALLY_MOVE.trailLength マス。階に入ると空）
  */
 /**
- * @typedef {{ type: "move", dir: Dir, pickup?: boolean, bump?: boolean }
+ * @typedef {({ type: "move", dir: Dir, pickup?: boolean, bump?: boolean }
  *   | { type: "wait" }
  *   | { type: "descend" }
  *   | { type: "use", index: number, dir?: Dir, target?: "player" | number }
@@ -114,7 +114,8 @@
  *   | { type: "art", dir?: Dir, target?: number } | { type: "artPick", index: number }
    | { type: "warp", index: number } | { type: "mapWarp", x: number, y: number }
  *   | { type: "rest", ally?: number }
- *   | { type: "restart", seed: number }} Action
+ *   | { type: "restart", seed: number }) & { noJoin?: boolean }} Action
+ * noJoin は設定「仲間にしない」。true なら、その行動で出た仲間の申し出を窓を出さずに断る（どの行動にも載せられる。GD 258 章）。
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
  * pickup は 1 ターン使う（free: true ならターンを使わない。乗った直後の確認で拾うとき。GD 35.5）。swap は足元のアイテムと手放すものを入れ替える（1 ターン。GD 26.3）。wear は足元の装備品を主人公がその場で装備する（ターンを使わない。GD 42 章）。
  * descend は階段の上でだけ、attack は id なら隣の見えている敵にだけ、dir ならその向きの隣へ（敵がいなければログだけでターンを使わない）、recruit は申し出があるときだけ（そのときはほかの行動は無効）、restart は冒険が終わったあとだけ有効。

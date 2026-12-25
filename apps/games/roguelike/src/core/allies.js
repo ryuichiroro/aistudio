@@ -153,7 +153,7 @@ export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) 
   if (!offer) return;
   let ally = allyFromOffer(draft, offer);
   const name = monsterName(ally);
-  if (!accept) { takeOffer(draft); pushLog(draft, MESSAGES.recruitDecline(name)); return; }
+  if (!accept) { takeOffer(draft); pushEvent(draft, { kind: "decline" }); pushLog(draft, MESSAGES.recruitDecline(name)); return; }
   const index = draft.allies.findIndex((a) => a.id === replaceId);
   const old = draft.allies[index];
   const placement = old ? { ...draft, allies: draft.allies.filter((a) => a !== old) } : draft;

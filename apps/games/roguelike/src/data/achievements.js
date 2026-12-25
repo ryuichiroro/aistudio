@@ -1,6 +1,7 @@
 // 実績（GD 188・194・239・245 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { COLOR } from "@kit/styles";
 import { SAVE_KEYS } from "./save-keys.js";
+import { NO_JOIN_TEXT } from "./no-join.js";
 import { FLOORS, LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
 
@@ -11,7 +12,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
  * @property {string} brief 一覧の行に出す短い条件（全文は condition）
- * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "shinyMet" | "nushiMet" | "lordMet" | "shinyAlly" | "nushiAlly" | "epicItem" | "lastFloor" | "bigHit" | "critStreak" | "lordAlly" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
+ * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "shinyMet" | "nushiMet" | "lordMet" | "shinyAlly" | "nushiAlly" | "epicItem" | "lastFloor" | "bigHit" | "critStreak" | "lordAlly" | "declined" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
  * @property {"god"} [tier] とくに難しい実績の段階。名前の横に印（ACHIEVEMENT_TEXT.tiers）を出す。なければ普通の実績
  * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
@@ -22,7 +23,7 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} [heroTitle] 主人公の名前に付く称号（選んでいなければ、達成したもののうち定義順で最後の称号を表示。GD 221 章）
  * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
  * @property {Readonly<{ name: string, brief: string }>} [passive] ON / OFF できる効果の名前と短い説明（GD 239 章）。数字は上の項目（allyRate など）から作る
- * @property {string} [featureName] 解放する機能の短い名前（feature のとき）
+ * @property {string} [featureName] 解放する機能の短い名前（feature のとき。なければ一覧の行にも reward の文を出す）
  * @property {string} [allyTitle] 仲間に付く称号
  * @property {string} [reward] 解放内容の文（なければ上の項目から作る。称号があれば、そのあとに足す）
  * @property {string} log 達成したときのログ
@@ -36,6 +37,10 @@ const ALLY_MASTERY_RATE = 1.1;
 
 /** 実績「ぬし使い」の条件になる、仲間にしたぬしの累計（冒険をまたいで数える） */
 export const NUSHI_GOAL = 3;
+
+/** 実績「ひとりが好き」の id と、条件になる、申し出を断った累計（冒険をまたいで数える。GD 258 章） */
+export const LONER_ID = "loner";
+export const DECLINE_GOAL = 10;
 
 /** 合成の実績の条件になる、仲間の合成値（first はじめての合成、master 極みの合成、expert 合成の達人、peak 合成の頂。peak の仲間は名前が金色になる） */
 export const FUSE_GOALS = Object.freeze({ first: 1, master: 30, expert: 50, peak: 99 });
@@ -140,6 +145,10 @@ export const ACHIEVEMENTS = Object.freeze([
   Object.freeze({
     id: "lordAlly", name: "主に選ばれし者", note: "眠れる主に選ばれ、ともに住みかを出た証。", condition: "ぬし専用モンスターを仲間にする", brief: "ぬし専用モンスターを仲間にする", when: "lordAlly", heroTitle: "主の盟友",
     log: "実績『主に選ばれし者』を達成！ 称号『主の盟友』を獲得した",
+  }),
+  Object.freeze({
+    id: LONER_ID, name: "ひとりが好き", note: "差しのべられた手を、何度もそっと断った証。", condition: `仲間になりたがる敵を累計${DECLINE_GOAL}回断る`, brief: `仲間になりたがる敵を累計${DECLINE_GOAL}回断る`, when: "declined", feature: true,
+    reward: NO_JOIN_TEXT.reward, log: `実績『ひとりが好き』を達成！ ${NO_JOIN_TEXT.reward}`,
   }),
   Object.freeze({
     id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", brief: "ダンジョンをクリアする", when: "clear", unlocks: "hard",

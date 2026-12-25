@@ -54,7 +54,7 @@ test("まだのもののごほうびは、行にも開いた全文にも出な�
   const all = new Map(achievementGroups(ALL)[0].rows.map((r) => [r.id, r]));
   const locked = achievementGroups([])[0].rows;
   assert.deepEqual(locked.map((r) => r.id), ALL);
-  assert.equal(ALL.length, 32);
+  assert.equal(ALL.length, 33);
   for (const row of locked) {
     const a = ACHIEVEMENTS.find((x) => x.id === row.id), got = all.get(row.id);
     assert.ok(a && got?.gifts?.length && got.full.reward, row.id);
@@ -86,7 +86,7 @@ test("すべての実績に短い条件があり、ごほうびは種類が文�
     for (const n of a.brief.match(/\d+/g) ?? []) assert.ok(a.condition.includes(n), `${a.id}: 全文にない数字 ${n}`);
     if (a.goal) assert.ok(a.brief.includes(String(a.goal)), a.id);
   }
-  for (const { id, gifts } of achievementGroups(ALL)[0].rows) for (const g of gifts ?? []) assert.ok(g.text.includes(words[g.kind]) && GIFT_COLORS[g.kind], id);
+  for (const { id, gifts } of achievementGroups(ALL)[0].rows) for (const g of gifts ?? []) assert.ok((g.text.includes(words[g.kind]) || g.text.startsWith("設定に「")) && GIFT_COLORS[g.kind], id);
   assert.equal(new Set(Object.values(GIFT_COLORS)).size, Object.keys(words).length, "種類ごとに色が違う");
 });
 
