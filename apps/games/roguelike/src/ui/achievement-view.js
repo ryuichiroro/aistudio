@@ -1,10 +1,12 @@
-// 実績画面の中身（GD 239 章）: 達成の数、名乗り中の称号とパッシブの切り替え（左）、実績の一覧（右）。狭いときはタブで替える。
+// 実績画面の中身（GD 239・259 章）: 達成の数、名乗り中の称号とパッシブの切り替え（左）、実績の一覧（右）。狭いときはタブで替える。
 // 窓の枠のことは知らない（並べ方は achievements.css が、置かれた幅で決める）。表示の内容は ui/achievements.js。描画のみ。
-import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T, GIFT_COLORS } from "../data/achievements.js";
+import { CHAIN_TEXT } from "../data/achievement-chains.js";
+import { ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
+import { GIFT_COLORS } from "../data/achievement-look.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { KEY_BINDINGS } from "../data/keys.js";
 import { TEXT } from "../data/view.js";
-import { achievementGroups, passiveRows } from "./achievements.js";
+import { achievementCount, achievementGroups, passiveRows } from "./achievements.js";
 import { createButton } from "./button.js";
 import { setPhrases } from "./phrase.js";
 import { createTabs } from "./tabs.js";
@@ -13,6 +15,7 @@ import { createTitleBadge, ownKeys } from "./title-badge.js";
 
 /** @typedef {import("./achievements.js").Titles} Titles */
 /** @typedef {import("./achievements.js").ListRow} ListRow */
+/** @typedef {import("./achievements.js").ChainRow} ChainRow */
 /** @typedef {"effects" | "list"} Pane */
 /** @typedef {{ done: readonly string[], off: readonly string[], titles: Titles, viewOnly?: boolean }} AchievementData viewOnly は冒険中（見るだけ。GD 252 章） */
 
@@ -40,32 +43,61 @@ function createSwitch({ id, name, brief, value, on }, onToggle, disabled) {
   return b;
 }
 
-/** 一覧の 1 件: 押すと下に全文が開く @param {ListRow} row @param {boolean} open @param {(id: string, open: boolean) => void} onOpen */
-function createItem(row, open, onOpen) {
-  const item = box("ach-item");
-  item.dataset.achievement = row.done ? "done" : "locked";
-  const full = box("ach-full");
-  full.id = `ach-full-${row.id}`;
-  full.append(...[row.full.note, row.full.condition].flatMap((text) => (text ? [box("ach-line", text)] : [])));
-  if (row.full.reward) {
-    const reward = box("ach-line", row.full.reward);
-    if (row.gifts?.length) reward.style.color = GIFT_COLORS[row.gifts[0].kind];
-    full.append(reward);
+/** 開いたときの全文（説明・条件・ごほうび） @param {ListRow} row @returns {HTMLElement[]} */
+function fullLines({ full, gifts }) {
+  const lines = [full.note, full.condition].flatMap((text) => (text ? [box("ach-line", text)] : []));
+  if (full.reward) {
+    const reward = box("ach-line", full.reward);
+    if (gifts?.length) reward.style.color = GIFT_COLORS[gifts[0].kind];
+    lines.push(reward);
   }
-  const b = createButton("", () => { open = !open; show(); onOpen(row.id, open); if (open) item.scrollIntoView?.({ block: "nearest" }); }, { layout: "row", sound: "cursor" });
-  b.className += " ach-row";
-  b.dataset.row = row.id;
-  b.setAttribute("aria-controls", full.id);
-  const mark = box("ach-mark", row.done ? T.marks.done : T.marks.locked, "span");
-  const name = box("ach-name", row.name, "span");
-  name.append(...tierBadge(row.tier));
+  return lines;
+}
+
+/** 続きものの 1 段（GD 259 章）: 印・名前・達成したかどうかと、その全文。まだのごほうびは隠す @param {ListRow} step @returns {HTMLElement} */
+function createStep(step) {
+  const el = box("ach-step"), head = box("ach-step-head"), name = box("ach-name", step.name, "span");
+  el.dataset.step = step.id;
+  el.dataset.done = String(step.done);
+  name.append(...tierBadge(step.tier));
+  head.append(box("ach-mark", step.done ? T.marks.done : T.marks.locked, "span"), name, box("ach-step-state", step.done ? CHAIN_TEXT.done : CHAIN_TEXT.locked, "span"));
+  el.append(head, ...fullLines(step), ...(step.done ? [] : [box("ach-line", T.hidden)]));
+  return el;
+}
+
+/** 行の右端: ごほうびの名前。続きものは、段ごとの印と達成した数 @param {ListRow | ChainRow} row @returns {HTMLElement} */
+function createSide(row) {
+  if (row.steps) {
+    const side = box("ach-gifts ach-steps", undefined, "span"), marks = box("ach-step-marks", undefined, "span");
+    marks.textContent = row.steps.map((s) => (s.done ? T.marks.done : T.marks.locked)).join("");
+    marks.setAttribute("aria-hidden", "true"); // 数は隣の文字で読める
+    side.append(marks, box("ach-step-count", CHAIN_TEXT.count(row.got, row.steps.length), "span"));
+    return side;
+  }
   const gifts = box("ach-gifts", row.gifts ? undefined : T.hidden, "span");
   for (const gift of row.gifts ?? []) {
     const el = box("ach-gift", gift.text, "span");
     el.style.color = GIFT_COLORS[gift.kind];
     gifts.append(el);
   }
-  b.append(mark, name, box("ach-brief", row.brief, "span"), gifts);
+  return gifts;
+}
+
+/** 一覧の 1 件: 押すと下に全文（続きものは全部の段）が開く @param {ListRow | ChainRow} row @param {boolean} open @param {(id: string, open: boolean) => void} onOpen */
+function createItem(row, open, onOpen) {
+  const item = box("ach-item");
+  item.dataset.achievement = row.done ? "done" : "locked";
+  const full = box("ach-full");
+  full.id = `ach-full-${row.id}`;
+  full.append(...(row.steps ? row.steps.map(createStep) : fullLines(row)));
+  const b = createButton("", () => { open = !open; show(); onOpen(row.id, open); if (open) item.scrollIntoView?.({ block: "nearest" }); }, { layout: "row", sound: "cursor" });
+  b.className += " ach-row";
+  b.dataset.row = row.id;
+  b.setAttribute("aria-controls", full.id);
+  const mark = box("ach-mark", row.done ? T.marks.done : T.marks.locked, "span");
+  const name = box("ach-name", row.name, "span");
+  if (!row.steps) name.append(...tierBadge(row.tier));
+  b.append(mark, name, ...(row.brief ? [box("ach-brief", row.brief, "span")] : []), createSide(row));
   ownKeys(b);
   const show = () => { b.setAttribute("aria-expanded", String(open)); full.hidden = !open; };
   show();
@@ -165,9 +197,9 @@ export function createAchievementView({ onToggle, onTitles, select }) {
       if (list !== shownList) {
         shownList = list;
         const groups = achievementGroups(done);
-        const all = ACHIEVEMENTS.length, left = groups.find((g) => !g.done)?.rows.length ?? 0;
-        count.textContent = T.count(all - left, all);
-        fill.style.width = `${((all - left) / all) * 100}%`;
+        const { got, left, all } = achievementCount(done);
+        count.textContent = T.count(got, all);
+        fill.style.width = `${(got / all) * 100}%`;
         tabOf("list").replaceChildren(T.tabs.list, ...(left > 0 ? [box("ach-left", T.tabLeft(left), "span")] : []));
         panes.list.replaceChildren(...groups.flatMap((g) => [box("ach-heading ach-heading-name", g.title),
           ...g.rows.map((row) => createItem(row, open.has(row.id), (id, on) => { if (on) open.add(id); else open.delete(id); }))]));

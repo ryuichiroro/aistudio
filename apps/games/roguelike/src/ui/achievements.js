@@ -1,5 +1,6 @@
-// 実績の表示内容（GD 189・239 章。DOM を使わない計算）と、終了後の「今回獲得した実績」のカード。実績画面の部品は ui/achievement-view.js。
+// 実績の表示内容（GD 189・239・259 章。DOM を使わない計算）と、終了後の「今回獲得した実績」のカード。実績画面の部品は ui/achievement-view.js。
 import { ACHIEVEMENTS, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
+import { ACHIEVEMENT_CHAINS, CHAIN_TEXT } from "../data/achievement-chains.js";
 import { dungeonById } from "../data/dungeons.js";
 import { THEME } from "../data/view.js";
 import { isPassive } from "../core/achievements.js";
@@ -55,11 +56,12 @@ function giftsOf(a) {
 }
 
 /** パッシブの数字 @param {Achievement} a @returns {string} */
-function passiveValue({ allyRate, departSlots, fuseUp, stockLevel }) {
+function passiveValue({ allyRate, departSlots, fuseUp, stockLevel, supportRate }) {
   const { passiveValues: v } = T;
   if (allyRate) return v.allyRate(allyRate);
   if (departSlots) return v.departSlots(departSlots);
   if (fuseUp) return v.fuseUp(fuseUp);
+  if (supportRate) return v.supportRate(supportRate);
   return stockLevel ? v.stockLevel(stockLevel) : "";
 }
 
@@ -92,21 +94,41 @@ export function achievementRows(done, list = ACHIEVEMENTS) {
     : { id: a.id, name: a.name, ...tierOf(a), done: false, condition: a.condition });
 }
 
-/** 一覧の 1 件。gifts はごほうびの名前（明かさないなら null）、full は開いたときの全文（上から） @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: boolean, brief: string, gifts: Gift[] | null, full: { note?: string, condition: string, reward?: string } }} ListRow */
+/** 一覧の 1 件。gifts はごほうびの名前（明かさないなら null）、full は開いたときの全文（上から） @typedef {{ id: string, name: string, tier?: Achievement["tier"], done: boolean, brief: string, gifts: Gift[] | null, full: { note?: string, condition: string, reward?: string }, steps?: undefined }} ListRow */
+/** 続きものの組の 1 行（GD 259 章）。done は全部の段が済んだか、got は達成した段の数、brief は次の条件（全部済んだら空）、steps は全部の段 @typedef {{ id: string, name: string, done: boolean, brief: string, gifts: null, got: number, steps: ListRow[] }} ChainRow */
+
+/** 続きものを 1 行にまとめる @param {Readonly<import("../data/achievement-chains.js").AchievementChain>} chain @param {readonly ListRow[]} rows 全部の実績 @returns {ChainRow} */
+function chainRow({ id, name, steps: ids }, rows) {
+  const steps = ids.flatMap((step) => rows.filter((r) => r.id === step));
+  const next = steps.find((r) => !r.done);
+  return { id, name, done: !next, brief: next ? CHAIN_TEXT.next(next.brief) : "", gifts: null, got: steps.filter((r) => r.done).length, steps };
+}
+
+/** 達成の数（続きものも 1 段を 1 個と数える） @param {readonly string[]} done 達成済みの id @returns {{ got: number, left: number, all: number }} */
+export function achievementCount(done) {
+  const all = ACHIEVEMENTS.length, got = ACHIEVEMENTS.filter((a) => done.includes(a.id)).length;
+  return { got, left: all - got, all };
+}
 
 /**
  * 一覧に出す内容: まだのものが先、達成済みがあと。それぞれの中は定義の順で、空の組は入れない。
+ * 続きものは、最初の段の場所に 1 行で出す（1 段でもまだなら、まだの側）。
  * @param {readonly string[]} done 達成済みの id
- * @returns {{ done: boolean, title: string, rows: ListRow[] }[]}
+ * @returns {{ done: boolean, title: string, rows: (ListRow | ChainRow)[] }[]}
  */
 export function achievementGroups(done) {
-  const rows = achievementRows(done).map((row, i) => {
+  /** @type {ListRow[]} */
+  const all = achievementRows(done).map((row, i) => {
     const a = ACHIEVEMENTS[i];
     return { id: a.id, name: a.name, ...tierOf(a), done: row.done, brief: a.brief, gifts: row.done ? giftsOf(a) : null,
       full: { ...(row.done ? { note: row.note } : {}), condition: T.condition(a.condition), ...(row.done && row.unlocks ? { reward: row.unlocks } : {}) } };
   });
-  const left = rows.filter((r) => !r.done), got = rows.filter((r) => r.done);
-  return [{ done: false, title: T.left(left.length), rows: left }, { done: true, title: T.doneTitle, rows: got }].filter((g) => g.rows.length > 0);
+  const rows = all.flatMap(/** @returns {(ListRow | ChainRow)[]} */ (row) => {
+    const chain = ACHIEVEMENT_CHAINS.find((c) => c.steps.includes(row.id));
+    if (!chain) return [row];
+    return chain.steps[0] === row.id ? [chainRow(chain, all)] : [];
+  });
+  return [{ done: false, title: T.left(achievementCount(done).left), rows: rows.filter((r) => !r.done) }, { done: true, title: T.doneTitle, rows: rows.filter((r) => r.done) }].filter((g) => g.rows.length > 0);
 }
 
 /**

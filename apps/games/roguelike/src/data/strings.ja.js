@@ -107,6 +107,10 @@ export const RETURNED_ALLY_TEXT = Object.freeze({
   topTeamLog: "実績『至高の絆』を達成！ 出発時に選べる仲間が2体に増えた",
   /** @param {number | string} level */
   allyMaxLog: (level) => `実績『育ての親』を達成！ ${returned}が Lv${level} から始まるようになった`,
+  /** 残しておける数が増えた @param {number} slots */
+  stockSlots: (slots) => `${returned}を ${slots} 体まで残せる`,
+  /** @param {string} name 実績の名前 @param {number} slots */
+  stockSlotsLog: (name, slots) => `実績『${name}』を達成！ ${returned}を ${slots} 体まで残せるようになった`,
   /** @param {number} slots */
   departSlots: (slots) => `出発時に${returned}から${slots}体選べる`,
   /** @param {number} level */

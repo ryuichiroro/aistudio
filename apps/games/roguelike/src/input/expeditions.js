@@ -31,9 +31,9 @@ export function adventureId() {
 
 /**
  * ストックの操作と、クリア記録・出発の選択を管理する。
- * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], hero?: () => import("../data/hero-look.js").HeroLook, resumable?: () => boolean, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, classLocked?: () => boolean, viewOnly?: () => boolean }} options viewOnly は冒険中か（見るだけで、お別れ・称号・パッシブを変えられない。GD 252 章）、hero は前に選んだ主人公（あれば、出発の前にいつも主人公を選ぶ。GD 249 章）、resumable は保存した続きがあるか。achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
+ * @param {{ store: ReturnType<typeof createExpeditionStore>, state: () => GameState, redraw: () => void, enabled: boolean, select?: import("../ui/selection-sound.js").Select, onBossMate?: (mate: import("../core/monster.js").Ally) => void, onStock?: (stock: readonly import("../core/expeditions.js").StockEntry[]) => void, achieved?: () => readonly string[], hero?: () => import("../data/hero-look.js").HeroLook, resumable?: () => boolean, dungeons?: () => readonly Readonly<import("../data/dungeons.js").Dungeon>[], slots?: () => number, stockLevel?: () => number, stockLimit?: () => number, classLocked?: () => boolean, viewOnly?: () => boolean }} options viewOnly は冒険中か（見るだけで、お別れ・称号・パッシブを変えられない。GD 252 章）、hero は前に選んだ主人公（あれば、出発の前にいつも主人公を選ぶ。GD 249 章）、resumable は保存した続きがあるか。achieved は達成済みの実績の id、slots はストックから連れて行ける数、stockLevel はその仲間が始まる Lv、stockLimit は残しておける数、classLocked は仲間のクラスがロック中か（クラスを選ばずに出発する。GD 220 章）、onStock は登録・更新でストックが変わったとき（実績。GD 188 章）。dungeons は選べるダンジョン（2 つ以上なら出発の前に選ぶ。GD 188 章）。onBossMate は大ボスの仲間がストックに入ったとき（図鑑の記録。GD 184 章）
  */
-export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, hero: usual, resumable = () => false, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, classLocked = () => false, viewOnly = () => false }) {
+export function createExpeditionFlow({ store, state, redraw, enabled, select = () => {}, onBossMate, onStock, hero: usual, resumable = () => false, achieved = () => [], dungeons = () => [dungeonById()], slots = () => EXPEDITIONS.departSlots, stockLevel = () => EXPEDITIONS.startLevel, stockLimit = () => EXPEDITIONS.stockLimit, classLocked = () => false, viewOnly = () => false }) {
   let data = store.load();
   /** @type {Panel | null} */
   let panel = null;
@@ -77,7 +77,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
   function register(id, replaceId) {
     const stored = store.load();
     const run = withBossMate(state());
-    const next = registerStock(stored, run, id, replaceId);
+    const next = registerStock(stored, run, id, replaceId, stockLimit());
     if (next === stored) { select("blocked"); data = stored; show(null); return; }
     if (!save(next)) return;
     const mate = run.bossMate;
@@ -91,7 +91,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
 
   const flow = {
     order,
-    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), dungeons: dungeons(), hero, resumable: resumable(), current, notice, clearNotice, canManage: enabled && !viewOnly(), viewOnly: viewOnly(), canRegister: enabled && current !== null &&
+    view: () => ({ panel, data, party, slots: slots(), stockLevel: stockLevel(), stockLimit: stockLimit(), dungeons: dungeons(), hero, resumable: resumable(), current, notice, clearNotice, canManage: enabled && !viewOnly(), viewOnly: viewOnly(), canRegister: enabled && current !== null &&
       !data.clears.find((entry) => entry.run === current?.run)?.registered &&
       data.clears.some((entry) => entry.run === current?.run) && withBossMate(state()).allies.length > 0 }),
     isOpen: () => panel !== null,
@@ -272,7 +272,7 @@ export function createExpeditionFlow({ store, state, redraw, enabled, select = (
       data = store.load();
       const registration = stockRegistration(data.stock, ally);
       if (!("ivs" in registration)) { select("blocked"); return; }
-      if (registration.kind === "available" && data.stock.length >= EXPEDITIONS.stockLimit) { select("confirm"); show({ kind: "replace", ally: id }); }
+      if (registration.kind === "available" && data.stock.length >= stockLimit()) { select("confirm"); show({ kind: "replace", ally: id }); }
       else register(id);
     },
     /** @param {number} id */

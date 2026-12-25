@@ -65,7 +65,7 @@ const settings = startControlSettings(controlStore);
 /** 保存先。旧キーからの引っ越しもここで済むので、ほかの保存を読む前に開く。図鑑は開発用の ?debug では読むだけで保存しない */
 const stores = openSaves({ useRun: !start.debug && !start.hasSeed });
 const { scores, clock, tip, dex: dexStore, guide: guideStore, expeditions: expeditionStore } = stores;
-const { saved, runIds } = stores.run.load();
+const { saved, runIds, supports: runSupports } = stores.run.load();
 // ダンジョン時間（GD 56 章）は冒険中の操作のたびに進める
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => clock.tick(), { capture: true });
 
@@ -74,15 +74,16 @@ applyDesignVars();
 trackFocusSource();
 const phone = matchMedia(PHONE_QUERY).matches;
 /** 実績（GD 188 章）: 冒険とは別のキー */
-const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, played, runIds, onEarned: (ids) => cheer.show(ids) });
+const achievements = createAchievements({ store: stores.achievements, records: recordsOf(expeditionStore.load(), scores.load(), dexStore.load(), saved), enabled: !start.debug, played, runIds, runSupports, clears: () => expeditionStore.load().clears, onEarned: (ids) => cheer.show(ids) });
 /** 設定「仲間にしない」が働くか（GD 258 章） */
 const noJoin = () => noJoinOn(settings, achievements.done());
 /** @param {import("./core/reduce.js").GameState | null} run 途中セーブ（null は消す） */
-const saveRun = (run) => stores.run.save(run, achievements.earned());
+const saveRun = (run) => { if (!run) achievements.flush(); stores.run.save(run, achievements.earned(), achievements.supports()); };
+window.addEventListener("pagehide", achievements.flush);
 /** 新しい冒険。初めての人は仲間のクラスがロックされている（GD 220 章） @param {number} seed */
 const newGame = (seed) => achievements.fresh(start.newGame(seed, lastHero(stores.heroLook)));
 let state = achievements.equip(saved ?? newGame(start.firstSeed()));
-const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
+const expeditions = createExpeditionFlow({ store: expeditionStore, hero: () => lastHero(stores.heroLook), resumable: () => view.resumable, viewOnly: () => view.started, achieved: achievements.done, dungeons: achievements.dungeons, slots: achievements.departSlots, stockLevel: achievements.stockLevel, stockLimit: achievements.stockLimit, classLocked: achievements.classLocked, onStock: (stock) => { state = achievements.checkStock(state, stock); ending.refreshAchievements(); }, state: () => state, redraw, select, enabled: !start.debug, onBossMate: (mate) => { view.dex = recordBossMate(view.dex, mate); dexStore.save(view.dex); } });
 /** @type {import("./ui/render.js").ViewState} */
 const view = {
   tip: null, notice: null, started: false, highScores: scores.load(), lastRank: -1, retry: false, runTime: null, inventoryOpen: false, alliesOpen: false, sheet: null, compare: null, equipPick: null, givePick: null, fuse: null, fxSpeed: 1, aiming: null, skillAim: null, turning: false, levelUp: null, levelAllot: null, mapOpen: false, soundOpen: false, pause: null, resumable: saved !== null,

@@ -206,7 +206,7 @@ export function allyTurn(draft, rng, a, index) {
  * @param {number} over
  */
 function support(draft, rng, a, foe, over) {
-  allyAttack(draft, rng, a, draft.monsters.indexOf(foe), ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[over - 1]);
+  allyAttack(draft, rng, a, draft.monsters.indexOf(foe), ALLY_MOVE.supportRate * ALLY_MOVE.supportRows[over - 1], draft.supportRate);
 }
 
 /** 曲がった列の援護ができれば、して true @param {GameState} draft @param {Rng} rng @param {Ally} a @returns {boolean} */

@@ -10,6 +10,8 @@ import { nushiHere } from "../src/core/nushi-notice.js";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
 import { ACHIEVEMENTS, BIG_HIT, CRIT_STREAK, FUSE_GOALS, NUSHI_GOAL } from "../src/data/achievements.js";
+import { ACHIEVEMENT_CHAINS } from "../src/data/achievement-chains.js";
+import { MORE_STEPS } from "../src/data/achievement-steps.js";
 import { ITEMS } from "../src/data/items.js";
 import { SPECIES } from "../src/data/monsters.js";
 import { FLOORS } from "../src/data/rules.js";
@@ -71,11 +73,14 @@ function facing(extra) {
   return s;
 }
 
-test("足した 11 件は、息を合わせてのあとに決めた順で並び、ごほうびは称号だけ。そのあとに「ひとりが好き」。全部で 33 件", () => {
-  assert.equal(ACHIEVEMENTS.length, 33);
-  const from = ACHIEVEMENTS.findIndex((a) => a.id === "allySupport") + 1;
-  assert.deepEqual(ACHIEVEMENTS.slice(from, from + 13).map((a) => a.id), [...FIRSTS, "loner", "firstClear"]);
-  for (const a of ACHIEVEMENTS.slice(from, from + 11)) {
+test("足した 11 件は、息を合わせてのあとに決めた順で並び、ごほうびは称号だけ。そのあとに「ひとりが好き」。あとから足した段は、前の段のすぐ後ろ。全部で 46 件", () => {
+  assert.equal(ACHIEVEMENTS.length, 46);
+  const more = Object.values(MORE_STEPS).flat();
+  const first = ACHIEVEMENTS.filter((a) => !more.includes(a)), from = first.findIndex((a) => a.id === "allySupport") + 1;
+  for (const { steps } of ACHIEVEMENT_CHAINS) for (const [i, id] of steps.entries()) if (i > 0 && more.some((a) => a.id === id)) assert.equal(ACHIEVEMENTS[ACHIEVEMENTS.findIndex((a) => a.id === id) - 1].id, steps[i - 1]);
+  assert.equal(ACHIEVEMENTS[ACHIEVEMENTS.findIndex((a) => a.id === "heroDuo") - 1].id, "lordAlly");
+  assert.deepEqual(first.slice(from, from + 13).map((a) => a.id), [...FIRSTS, "loner", "firstClear"]);
+  for (const a of first.slice(from, from + 11)) {
     assert.ok(a.heroTitle && !a.condition.includes(a.heroTitle) && !a.brief.includes(a.heroTitle), a.id);
     assert.ok(!a.reward && !a.passive && !a.unlocks && !a.feature, a.id);
   }

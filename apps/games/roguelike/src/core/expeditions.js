@@ -21,7 +21,7 @@ import { expForNext } from "./progress.js";
 /** @typedef {import("./stats.js").Stats} Stats */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
 /** @typedef {{ id: number, species: string, ivs: Stats, shiny: boolean, nushi?: boolean, title?: number, name: string }} StockEntry */
-/** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean }} ClearEntry */
+/** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean, hero?: string }} ClearEntry hero は使った主人公の id（前の記録にはない） */
 /** @typedef {{ stock: StockEntry[], clears: ClearEntry[], nextId: number }} Expeditions */
 
 /** @returns {Expeditions} 新しい保存データ */
@@ -51,14 +51,14 @@ function isClear(value) {
   return object(value) && typeof value.run === "string" && value.run.length > 0 && nonnegative(value.at) &&
     (value.boss === null || BOSS_CHOICES.some((boss) => boss === value.boss)) &&
     [value.level, value.turns, value.seed].every(nonnegative) && (value.time === null || nonnegative(value.time)) &&
-    (value.registered === undefined || typeof value.registered === "boolean") && strings(value.equipment) &&
+    (value.registered === undefined || typeof value.registered === "boolean") && (value.hero === undefined || typeof value.hero === "string") && strings(value.equipment) &&
     Array.isArray(value.party) && value.party.every((ally) => object(ally) && typeof ally.name === "string" && strings(ally.equipment));
 }
 
-/** @param {unknown} value @returns {value is Expeditions} */
+/** 保存の形か。残しておける数は実績で増えるが、実績の保存がなくても仲間を消さないよう、いつも最大の数まで読む @param {unknown} value @returns {value is Expeditions} */
 export function isExpeditions(value) {
   return object(value) && nonnegative(value.nextId) && value.nextId > 0 &&
-    Array.isArray(value.stock) && value.stock.length <= EXPEDITIONS.stockLimit && value.stock.every(isStock) &&
+    Array.isArray(value.stock) && value.stock.length <= EXPEDITIONS.stockMax && value.stock.every(isStock) &&
     value.stock.every((entry) => entry.id < /** @type {number} */ (value.nextId)) &&
     new Set(value.stock.map((entry) => entry.id)).size === value.stock.length &&
     Array.isArray(value.clears) && value.clears.every(isClear) && new Set(value.clears.map((entry) => entry.run)).size === value.clears.length;
@@ -109,6 +109,7 @@ export function clearEntry(state, time, at) {
   return { run: state.adventureId, at, boss, level: state.player.level, turns: state.turn, time, seed: state.seed,
     equipment: equipped(state.player.equipment),
     party: state.allies.map((ally) => ({ name: monsterName(ally), equipment: equipped(ally.equipment) })),
+    ...(state.hero ? { hero: state.hero } : {}),
   };
 }
 
@@ -119,10 +120,10 @@ export function recordClear(data, clear) {
 
 /**
  * クリア時の同行者を1体登録または更新する。満員での新規登録には入れ替え先の ID が必要。
- * @param {Expeditions} data @param {GameState} state @param {number} allyId @param {number} [replaceId]
+ * @param {Expeditions} data @param {GameState} state @param {number} allyId @param {number} [replaceId] @param {number} [limit] 残しておける数（実績で増える）
  * @returns {Expeditions}
  */
-export function registerStock(data, state, allyId, replaceId) {
+export function registerStock(data, state, allyId, replaceId, limit = EXPEDITIONS.stockLimit) {
   const clear = state.status === "cleared" && data.clears.find((entry) => entry.run === state.adventureId);
   const ally = state.allies.find((member) => member.id === allyId);
   if (!clear || clear.registered || !ally) return data;
@@ -136,7 +137,7 @@ export function registerStock(data, state, allyId, replaceId) {
     if (replaceId !== undefined) return data;
     stock = data.stock.map((entry) => entry.id === registration.id ? { ...entry, ivs } : entry);
   } else {
-    const full = data.stock.length >= EXPEDITIONS.stockLimit;
+    const full = data.stock.length >= limit;
     if (full ? !data.stock.some((entry) => entry.id === replaceId) : replaceId !== undefined) return data;
     stock = [...data.stock.filter((entry) => entry.id !== replaceId), {
       id: nextId, species: ally.species, ivs, shiny: ally.shiny,
