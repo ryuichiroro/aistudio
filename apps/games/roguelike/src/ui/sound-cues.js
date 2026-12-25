@@ -7,6 +7,8 @@ import { FX } from "../data/fx.js";
 import { artShow } from "./art-timing.js";
 import { eventTimes } from "./fx-timing.js";
 import { bagTotal } from "../core/bag.js";
+import { actionSelection } from "./selection-sound.js";
+import { CHOICE_RESULT_MS } from "../data/choice-sound.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
 import { SFX_LIMIT, SOUND_SETTINGS } from "../data/sound.js";
 import { speciesById } from "../data/monsters.js";
@@ -25,7 +27,7 @@ import { floorSong, themeById } from "../data/themes/index.js";
 /** @typedef {{ kind: "normal", song: string } | { kind: "boss", song: string } | { kind: "title" } | { kind: "stop" } | null} MusicChoice null は今の曲のまま。normal の song は通常曲の名前 */
 
 /**
- * 1 回の更新で鳴らす効果音。演出（ui/fx.js）と同じく、時刻は fx-timing.js で決める（命中は踏み込みの半分か、飛んで着いたとき）。speed は早送りの倍率。
+ * 1 回の更新で鳴らす効果音。大事な決定（仲間・合成・お別れ・習得）は決定音が結果の音を兼ねるので、ここでは鳴らさない（GD 273 章）。演出（ui/fx.js）と同じく、時刻は fx-timing.js で決める（命中は踏み込みの半分か、飛んで着いたとき）。speed は早送りの倍率。
  * @param {GameState} prev
  * @param {GameState} next
  * @param {Action} action
@@ -37,8 +39,10 @@ export function soundCues(prev, next, action, speed) {
   const cues = [];
   /** @type {(name: SfxName, delay?: number) => void} */
   const cue = (name, delay = 0) => cues.push({ name, delay: delay / speed });
+  const chosen = actionSelection(prev, next, action);
+  const after = chosen === "confirm" ? CHOICE_RESULT_MS : 0; // 決定音に続く結果の音
   const ate = isMeal(prev, next, action);
-  if (ate) cue("eat");
+  if (ate) cue("eat", after);
   const times = eventTimes(next.events);
   const show = artShow(next.events);
   if (show) { // 大技: 技・振り・当たりの音の代わりに、専用の音だけを鳴らす（GD 249.7）
@@ -69,51 +73,31 @@ export function soundCues(prev, next, action, speed) {
         if (e.again) cue("swing", base);
         cue("hit", e.again ? hit : base);
         break;
-      case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", base); break;
+      case "effect": if (!ate) cue(e.effect === "blast" ? "blast" : "use", e.effect === "blast" ? base : base + after); break;
       case "crash": cue("hit", base); break;
       case "bossRoom": cue("bossAppear", base); break;
       case "danger": cue("bossAppear", base); break; // ぬし専用モンスターの住みかが近い（GD 91 章）
       case "phase": if (e.evolve) cue("evolve", base); break;
-      case "heal": if (!ate) cue("heal", base); break; // 食べたときは明るい音を鳴らさない
-      case "skill": cue("skill", base); break;
+      case "heal": if (!ate) cue("heal", base + after); break; // 食べたときは明るい音を鳴らさない
+      case "skill": cue("skill", base + after); break;
       case "hunger": cue("hunger", base); break;
       case "waypoint":
       case "chest": cue("unseal", base); break;
     }
   });
   const sameFloor = prev.floor === next.floor;
-  if (next.floor > prev.floor) cue("stairs");
+  if (next.floor > prev.floor) cue("stairs", after);
   if (sameFloor && stairsSealed(prev) && !stairsSealed(next)) cue("unseal", FX.defeat.duration);
-  if (next.allies.length > prev.allies.length || (action.type === "recruit" && action.replace !== undefined && next.offer === null && prev.offer !== null)) cue("join");
-  if (action.type === "fuse" && fuseTotal(next) > fuseTotal(prev)) cue("levelUp"); // 合成（GD 176 章）
-  if (action.type === "farewell" && next.allies.length < prev.allies.length) cue("farewell");
-  if ((action.type === "equip" || action.type === "wear" || action.type === "unequip" || action.type === "handOver") && gearKey(next) !== gearKey(prev)) cue("equip");
-  const picked = choiceSound(prev, next, action);
-  if (picked) cue(picked);
-  if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use");
-  if (sameFloor && action.type !== "use" && action.type !== "unequip" && bagTotal(next) > bagTotal(prev)) cue("pickup");
+  if (next.allies.length > prev.allies.length && chosen !== "join" && action.type !== "recruit") cue("join"); // 申し出を受けた音は決定音が兼ねる（GD 274 章）
+  if ((action.type === "equip" || action.type === "wear" || action.type === "unequip" || action.type === "handOver") && gearKey(next) !== gearKey(prev)) cue("equip", after);
+  if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use", after);
+  if (sameFloor && action.type !== "use" && action.type !== "unequip" && bagTotal(next) > bagTotal(prev)) cue("pickup", after);
   if (action.type === "move" && (next.player.x !== prev.player.x || next.player.y !== prev.player.y)) cue("step");
   if (prev.status === "playing" && next.status === "dead") cue("gameOver", FX.lunge.duration);
   if (prev.status === "playing" && next.status === "cleared") cue("clear", FX.bossDefeat.endDelay);
   /** @type {Record<string, number>} */
   const seen = {};
   return cues.filter((c) => (seen[c.name] = (seen[c.name] ?? 0) + 1) <= SFX_LIMIT.maxSame);
-}
-
-/**
- * スキルを覚えた・パッシブが身についたときの結果音。
- * @param {GameState} prev
- * @param {GameState} next
- * @param {Action} action
- * @returns {SfxName | null}
- */
-function choiceSound(prev, next, action) {
-  if (next === prev) return null;
-  if (action.type === "artPick") return "learn";
-  if (action.type === "learn" && prev.skillOffer) return action.forget === null ? null : "learn";
-  const option = action.type === "choose" ? prev.levelChoice?.options[action.index] : undefined;
-  if (!option) return null;
-  return option.kind === "passive" ? "passive" : next.skillOffer ? null : "learn";
 }
 
 /** @param {GameState} s 主人公と仲間の装備を比べるための文字列（付け外しはターンを使わないので、ターンでは分からない） */
@@ -227,9 +211,4 @@ export const hasten = (tones, speed = 1) => (speed === 1 ? tones : tones.map((t)
  */
 export function songMs(song) {
   return songLength(song.tracks.map((t) => parseTrack(t.notes))) * stepSeconds(song.bpm, song.stepsPerBeat) * 1000;
-}
-
-/** @param {GameState} state @returns {number} 仲間の合成値の合計 */
-function fuseTotal(state) {
-  return state.allies.reduce((n, a) => n + (a.fuse ?? 0), 0);
 }

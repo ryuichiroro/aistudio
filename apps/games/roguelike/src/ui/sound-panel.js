@@ -24,8 +24,8 @@ export function createSoundPanel(handlers) {
   /** @param {(s: SoundSettings) => SoundSettings} f */
   const change = (f) => { if (current) handlers.onChange(f(current)); };
 
-  /** @param {string} label @param {() => void} onClick */
-  const button = (label, onClick) => createButton(label, onClick, { sound: "cursor" });
+  /** @param {string} label @param {() => void} onClick @param {"cursor"} [sound] */
+  const button = (label, onClick, sound) => createButton(label, onClick, { sound });
 
   /** @type {Record<"bgm" | "se", { value: HTMLElement, mute: HTMLButtonElement, lower: HTMLButtonElement, raise: HTMLButtonElement }>} */
   const rows = /** @type {any} */ ({});
@@ -39,8 +39,8 @@ export function createSoundPanel(handlers) {
     Object.assign(value.style, { minWidth: "3.5em", textAlign: "right", fontWeight: "bold", color: THEME.strong });
     const mute = button("", () => change((s) => toggleMute(s, channel)));
     mute.style.minWidth = "5em";
-    const lower = button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1)));
-    const raise = button(SOUND_TEXT.up, () => change((s) => stepVolume(s, channel, 1)));
+    const lower = button(SOUND_TEXT.down, () => change((s) => stepVolume(s, channel, -1)), "cursor");
+    const raise = button(SOUND_TEXT.up, () => change((s) => stepVolume(s, channel, 1)), "cursor");
     row.append(name, lower, value, raise, mute);
     body.append(row);
     rows[channel] = { value, mute, lower, raise };

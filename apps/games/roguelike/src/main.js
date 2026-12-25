@@ -126,7 +126,7 @@ const screen = createRenderer(root, {
   onInput: handleInput,
   playTime: () => clock.seconds() ?? view.runTime,
   onConfirm: () => handleInput({ type: "confirm" }),
-  onRetry: () => ending.retry(),
+  onRetry: () => { select("depart"); ending.retry(); },
   onGiveUp: () => ending.giveUp(),
   expeditions,
   achieved: achievements.done,
@@ -143,7 +143,7 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }), holding: () => screen.holding(), flashOffer: () => screen.flashOffer() });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
+  view, redraw, select, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
     achievements.begin(resumed); view.resumed = resumed;
@@ -169,7 +169,7 @@ const settingRows = createSettingRows(changeSettings, phone, () => title.rename(
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), records: () => { view.titleMenu = "hub"; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements, onSong: collection.hear });
 screen.titleSettings(sound.element, sound.closeAs);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement", sound.joinLeft()), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, later: screen.acting, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
@@ -203,11 +203,11 @@ function wear(id) {
   redraw();
   return true;
 }
-/** @param {import("./data/sound.js").SelectionSound} kind */
+/** @param {import("./ui/selection-sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 /** 操作ヒントを出すか */
 const tipsOn = () => settings.tips && !start.debug;
-function redraw() {
+function redraw() { sound.selection.flush(); // 決定音は、描き終わるのを待たせない
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
   view.noticeDue = false;

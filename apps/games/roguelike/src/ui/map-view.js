@@ -96,7 +96,7 @@ export function createMapViews(board, handlers) {
     gap: "6px", background: WINDOW.dim, cursor: "pointer", zIndex: Z.board,
   });
   mini.dataset.map = "mini";
-  mini.dataset.choiceSound = "confirm";
+  mini.dataset.choiceSound = "open";
   mini.setAttribute("role", "button");
   mini.setAttribute("aria-label", TEXT.mapOpen);
   mini.tabIndex = 0;

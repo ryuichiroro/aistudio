@@ -91,6 +91,7 @@ export function createMonsterMenu(handlers, tooltip) {
     attack.title = corner ? BOARD_TEXT.cornerFoe : far ? TEXT.menuAttackFar : "";
     attack.addEventListener("click", () => { const id = m.id; close(); (far ? handlers.onApproach : handlers.onAttack)(id); });
     const skill = button(BOARD_TEXT.menuSkill);
+    skill.dataset.choiceSound = "open";
     skill.addEventListener("click", showSkills);
     const look = button(TEXT.menuExamine);
     look.dataset.choiceSound = "cursor";

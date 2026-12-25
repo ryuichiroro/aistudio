@@ -141,7 +141,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
 function card(a, name, maxHp, note, chips, skills, picked, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
-  el.dataset.choiceSound = "confirm";
+  el.dataset.choiceSound = "open";
   Object.assign(el.style, {
     display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", padding: ALLY_CARD.padding, lineHeight: ALLY_CARD.lineHeight, minWidth: "0", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`,
@@ -224,5 +224,5 @@ function skillChips(a, tooltip) {
  * @returns {HTMLButtonElement}
  */
 function smallButton(label, onClick) {
-  return createButton(label, (e) => { e.stopPropagation(); onClick(); }, { kind: "small", sound: "cursor" });
+  return createButton(label, (e) => { e.stopPropagation(); onClick(); }, { kind: "small", sound: "confirm" });
 }

@@ -77,6 +77,7 @@ export function createTitleScreen(handlers) {
   updates.className = "title-updates";
   const summary = document.createElement("summary");
   summary.textContent = CHANGELOG_TEXT.title;
+  summary.dataset.choiceSound = "open";
   updates.append(summary, createChangelog());
 
   const saveDetails = document.createElement("small");
@@ -90,6 +91,7 @@ export function createTitleScreen(handlers) {
     const span = document.createElement("span");
     span.textContent = text;
     button.type = "button";
+    if (id !== "resume" && id !== "start") button.dataset.choiceSound = "open";
     button.append(span);
     button.addEventListener("focus", () => mark(id));
     button.addEventListener("click", () => {

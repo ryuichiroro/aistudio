@@ -6,7 +6,7 @@ import { createGlow } from "./glow.js";
 import { placeMenu } from "./menu-place.js";
 import { createMenuFrame } from "./window.js";
 
-/** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean, sound?: import("../data/sound.js").SelectionSound }} PopupItem */
+/** tip は説明（乗せる・長押し。選べない項目でも見られる）、glow は光らせるか @typedef {{ label: string, onClick: () => void, disabled?: boolean, tip?: string, glow?: boolean, sound?: import("../data/choice-sound.js").ChoiceSound }} PopupItem */
 
 /** 持ち物のメニューを出す所: space は置いてよい範囲と隠さないマス、leftOf は項目の説明を左に出して隠さない要素（スマホは null で、メニューの横か上下） @typedef {{ space: import("./menu-place.js").MenuSpace, leftOf: HTMLElement | null }} PopupPlace */
 

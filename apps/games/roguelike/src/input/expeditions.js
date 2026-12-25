@@ -87,7 +87,7 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
     onStock?.(next.stock);
     const ally = run.allies.find((entry) => entry.id === id);
     clearNotice = ally?.stockId === undefined ? T.saved : T.updated;
-    select("confirm");
+    select("join");
     show(null);
   }
 
@@ -144,12 +144,13 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
     open(kind) {
       if (kind === "register" && (!enabled || state().status !== "cleared")) return;
       data = store.load();
+      select("open");
       show({ kind });
     },
     /** 実績画面から称号の一覧を開く。閉じると実績画面に戻る（GD 221 章） */
     openTitles() {
       if (panel?.kind !== "achievements" || viewOnly()) return;
-      select("confirm");
+      select("open");
       show({ kind: "titles" });
     },
     /** 1 つ前へ戻る。順番を並べる間は、並べるのをやめるだけ */
@@ -177,7 +178,6 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
     askRegistration() {
       if (skipped || state().status !== "cleared" || !flow.view().canRegister) return false;
       if (!withBossMate(state()).allies.some((ally) => "ivs" in stockRegistration(data.stock, ally))) return false;
-      select("confirm");
       flow.open("register");
       return true;
     },
@@ -219,10 +219,10 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
     },
     /** @param {number} id */
     inspect(id) {
-      if (panel?.kind === "stock" && data.stock.some((entry) => entry.id === id)) show({ kind: "details", id });
+      if (panel?.kind === "stock" && data.stock.some((entry) => entry.id === id)) { select("open"); show({ kind: "details", id }); }
     },
     askFarewell() {
-      if (enabled && !viewOnly() && panel?.kind === "details") show({ kind: "farewell", id: panel.id });
+      if (enabled && !viewOnly() && panel?.kind === "details") { select("open"); show({ kind: "farewell", id: panel.id }); }
     },
     farewell() {
       if (!enabled || viewOnly() || panel?.kind !== "farewell") return;
@@ -230,7 +230,7 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
       const next = releaseStock(stored, panel.id);
       if (next === stored) data = stored;
       else if (!save(next)) return;
-      select(next === stored ? "blocked" : "confirm");
+      select(next === stored ? "blocked" : "farewell");
       show({ kind: "stock" });
     },
     /** 連れて行く仲間を選ぶ（次にクラスを選ぶ。ロック中は選ばない）。選択中ならもう一度で外す。枠が埋まっていれば選べない @param {number} id */
@@ -270,8 +270,7 @@ export function createExpeditionFlow({ store, defeats, state, redraw, enabled, s
         return next;
       });
       if (!started) { select("blocked"); notice = T.cannotPlace; redraw(); return; }
-      select("confirm");
-      begin = null;
+      begin = null; // 出発の音は、冒険が始まるところ（input/title.js）で鳴らす
       show(null);
     },
     /** @param {number} id */

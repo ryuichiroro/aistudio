@@ -112,11 +112,11 @@ test("足元・スキル・対象選び・クラスのキー操作は入れ子�
     },
   });
   const run = (operate, sound) => { feedback.begin(); operate(); expect(sound); };
-  run(() => commands.openFoot(), "confirm");
+  run(() => commands.openFoot(), "open");
   run(() => commands.footInput({ type: "move", dir: "s" }), "cursor");
   run(() => commands.footInput({ type: "slot", index: 99 }), "blocked");
   run(() => commands.footInput({ type: "close" }), "cancel");
-  run(() => commands.openFoot(), "confirm");
+  run(() => commands.openFoot(), "open");
   const use = footOptions(state, view.foot).findIndex(o => o.use);
   assert.ok(use >= 0);
   run(() => commands.chooseFoot(use), "confirm");
@@ -129,6 +129,6 @@ test("足元・スキル・対象選び・クラスのキー操作は入れ子�
   run(() => commands.learnInput({ type: "close" }), "blocked");
   run(() => commands.learnInput({ type: "slot", index: tank }), "classPick");
   assert.equal(state.allies[0].role, "tank");
-  run(() => commands.handleUi({ type: "openSheet", target: state.allies[0].id }), "confirm");
+  run(() => commands.handleUi({ type: "openSheet", target: state.allies[0].id }), "open");
   run(() => commands.handleUi({ type: "back" }), "cancel");
 });

@@ -147,3 +147,24 @@ test("切り替えと停止を重ねても、最後の曲だけが正しい音�
   time.pass(2000);
   assert.ok(ctx.sources.length > before);
 });
+
+test("duck と stopEffect: 効果音の間だけ BGM を下げ、曲を替えても戻る。名前の違う solo どうしは消し合わない", (t) => {
+  const { ctx, time, sound } = setup(t);
+  const tone = (/** @type {number} */ duration) => [{ wave: /** @type {const} */ ("sine"), freq: 440, duration, attack: 20, cutoff: 1000 }];
+  sound.playMusic(A);
+  sound.playEffect(tone(1000), 0, { solo: "long", duck: 0.5 });
+  time.pass(500);
+  sound.playEffect(tone(50), 0, { solo: true });
+  sound.playMusic(B, FADE);
+  assert.deepEqual([sound.status().duck, sound.status().volume], [0.5, 1]);
+  time.pass(1000);
+  assert.equal(sound.status().duck, 1);
+  sound.playEffect(tone(3000), 0, { solo: "long", duck: 0.5 });
+  time.pass(500);
+  sound.stopEffect("other");
+  assert.equal(sound.status().duck, 0.5);
+  sound.stopEffect("long");
+  time.pass(500);
+  assert.equal(sound.status().duck, 1, "途中で止めたら、すぐ戻し始める");
+  assert.ok(ctx.sources.length > 0);
+});

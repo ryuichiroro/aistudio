@@ -95,7 +95,7 @@ export function createPhoneAllies(onSelect, onTactic, onOrder, tooltip) {
 function card(a, maxHp, chips, picked, onSelect, onTactic) {
   const el = document.createElement("div");
   el.dataset.allyId = String(a.id);
-  el.dataset.choiceSound = "confirm";
+  el.dataset.choiceSound = "open";
   Object.assign(el.style, {
     display: "flex", flexDirection: "column", gap: P.rowGap, padding: P.padding, minWidth: "0", boxSizing: "border-box", cursor: "pointer",
     background: THEME.panel, border: `1px solid ${a.warned ? THEME.danger : THEME.border}`, borderRadius: `${THEME.radius}px`,
@@ -155,7 +155,7 @@ function text(content, style = {}, mark) {
 
 /** 作戦のボタン（押してもカードのクリックにはしない） @param {string} label @param {() => void} onClick @returns {HTMLButtonElement} */
 function tapButton(label, onClick) {
-  return asTapTarget(createButton(label, (e) => { e.stopPropagation(); onClick(); }, { sound: "cursor" }));
+  return asTapTarget(createButton(label, (e) => { e.stopPropagation(); onClick(); }, { sound: "confirm" }));
 }
 
 /** 指で押せる大きさにする @template {HTMLElement} T @param {T} b @returns {T} */

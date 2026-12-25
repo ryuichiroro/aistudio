@@ -46,6 +46,7 @@ export function dexGrid() {
 export function dexCard(picture, name, seen, onOpen, color = THEME.strong) {
   const card = document.createElement("div");
   card.setAttribute("role", "button");
+  card.dataset.choiceSound = "open";
   card.setAttribute("aria-disabled", String(!seen));
   card.tabIndex = 0;
   Object.assign(card.style, {

@@ -25,7 +25,7 @@ export function createMapWarp({ state, view, dispatch, redraw, select }) {
     },
     ask(at) {
       view.mapAsk = { x: at.x, y: at.y };
-      select(mapWarpBlocked(state(), at) === null ? "confirm" : "blocked");
+      select(mapWarpBlocked(state(), at) === null ? "open" : "blocked");
       redraw();
     },
     answer(go) {

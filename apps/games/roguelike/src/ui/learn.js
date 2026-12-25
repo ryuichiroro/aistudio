@@ -87,7 +87,7 @@ export function line(text, color) {
 
 /** クラス 1 つの枠: 説明と、選ぶ前と後の能力 @param {number} i @param {typeof CLASSES[number]} c @param {import("../core/monster.js").Ally | undefined} ally */
 function classCard(i, c, ally) {
-  const el = createButton("", undefined, { layout: "card" });
+  const el = createButton("", undefined, { layout: "card", sound: "none" }); // 選べたときだけ鳴らす
   const head = line(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), THEME.strong);
   const about = line(c.desc, BUTTON.note);
   head.style.fontWeight = "bold";

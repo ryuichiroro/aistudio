@@ -70,6 +70,7 @@ function slot(kind, index, count, tooltip, onUse, leftOf) {
   const item = itemById(kind);
   const el = document.createElement("div");
   el.dataset.slot = String(index);
+  el.dataset.choiceSound = "open";
   el.setAttribute("role", "button");
   el.tabIndex = 0;
   el.className = "tap";

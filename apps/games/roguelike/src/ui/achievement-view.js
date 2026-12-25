@@ -29,7 +29,7 @@ function box(name, text, tag = "div") {
 
 /** ON / OFF の切り替え。色のほか、文字とつまみの位置でも分かる @param {ReturnType<typeof passiveRows>[number]} row @param {(id: string) => void} onToggle @param {boolean} disabled */
 function createSwitch({ id, name, brief, value, on }, onToggle, disabled) {
-  const b = createButton("", () => onToggle(id), { sound: "cursor", disabled });
+  const b = createButton("", () => onToggle(id), { sound: "confirm", disabled });
   b.className += " ach-switch";
   b.dataset.perk = id;
   b.dataset.on = String(on);

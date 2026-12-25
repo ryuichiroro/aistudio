@@ -61,7 +61,7 @@ export function pickModel(player, { kind, id }, label) {
  * @returns {HTMLElement}
  */
 export function createPickCard(model, { index, onPick, tooltip, beside }) {
-  const el = onPick ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
+  const el = onPick ? createButton("", undefined, { layout: "card", sound: "none" }) : document.createElement("div");
   el.dataset.pick = model.kind;
   Object.assign(el.style, { flex: "none", minHeight: PICK_HEIGHT, padding: "4px 8px", fontSize: "inherit" });
   if (!onPick) {
