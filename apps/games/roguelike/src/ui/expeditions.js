@@ -45,7 +45,7 @@ export function departChoice(party, slots, id) {
 }
 
 /** 画面ごとの窓の大きさ。書いていないものは中 @type {Readonly<Record<string, import("./window.js").WindowSize>>} */
-const SIZES = Object.freeze({ stock: "large", departure: "large", dungeon: "large", register: "large", replace: "large", class: "large", details: "large", farewell: "small" });
+const SIZES = Object.freeze({ history: "large", stock: "large", departure: "large", dungeon: "large", register: "large", replace: "large", class: "large", details: "large", farewell: "small" });
 
 /** カードのボタン。読み上げでは仲間の名前も伝える @param {string} label @param {import("../core/monster.js").Ally} ally @param {() => void} onClick @param {Parameters<typeof createButton>[2]} [options] */
 function cardButton(label, ally, onClick, options) {
@@ -118,7 +118,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     settle: () => settle?.(),
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved, perksOff, titles }) {
-      const { panel, data, party, slots, stockLevel, stockLimit, dungeons, hero, resumable, canManage, viewOnly } = flow.view();
+      const { panel, data, defeats, party, slots, stockLevel, stockLimit, dungeons, hero, resumable, canManage, viewOnly } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
       const before = element.dataset.view;
@@ -131,7 +131,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       win.line(panel.kind === "farewell" || (panel.kind === "replace" && panel.target !== undefined) ? "alert" : "normal");
       const stockTitle = T.stockCount(data.stock.length, stockLimit);
       if (panel.kind === "history") {
-        show(T.openRecords, recordList(highScores, data.clears, dex));
+        show(T.openRecords, recordList(highScores, data.clears, defeats, dex));
       } else if (panel.kind === "credits") {
         show(CREDITS_TEXT.title, creditList());
       } else if (panel.kind === "achievements") {

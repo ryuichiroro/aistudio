@@ -39,7 +39,7 @@ export function createPause({ view, redraw, select, actions }) {
   };
 }
 
-/** Esc の押しっぱなしで、メニューが開いたり閉じたりを繰り返さないようにする @param {Window} win */
-export function ignoreHeldEscape(win) {
-  win.addEventListener("keydown", (e) => { if (e.repeat && e.code === "Escape") e.stopImmediatePropagation(); }, { capture: true });
+/** Esc の押しっぱなしで、メニューが開いたり閉じたりを繰り返さないようにする。冒険中でない間（終了画面とタイトル）は Enter も同じで、1 回押して 2 画面進まない @param {Window} win @param {() => boolean} [playing] */
+export function ignoreHeldEscape(win, playing = () => true) {
+  win.addEventListener("keydown", (e) => { if (e.repeat && (e.code === "Escape" || (/^(Numpad)?Enter$/.test(e.code) && !playing()))) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 }

@@ -41,7 +41,6 @@ const take = "この子を連れて帰る";
 /** 仲間の持ち帰り・出発・クリア記録の文言。 @param {number} ivGain 個体値更新1回の上限 */
 export function expeditionText(ivGain) {
   return Object.freeze({
-    history: "クリア記録",
     stock: returned,
     openRecords: "記録",
     openStock: "仲間",
@@ -59,7 +58,6 @@ export function expeditionText(ivGain) {
     replaceYes: "入れ替える",
     stockFull: "連れて帰れる仲間の枠がいっぱいです。入れ替える仲間を選んでください。",
     noStock: `${returned}がいません。`,
-    noClears: "まだクリア記録がありません。",
     depart: "一緒に冒険に行く仲間を選ぶ",
     /** @param {number} slots */
     departHint: (slots) => `${returned}から${slots}体まで同行できます。連れて行く仲間は3枠のうち${slots}枠を使います。`,
@@ -83,8 +81,6 @@ export function expeditionText(ivGain) {
     bossCount: (count, max) => `撃破した大ボス ${count} / ${max} 体`,
     /** @param {string} name */
     defeated: (name) => `${name}を撃破`,
-    /** @param {number} level @param {number} turns @param {number} seed */
-    result: (level, turns, seed) => `Lv${level}　${turns}ターン　シード ${seed}`,
     /** @param {string} duration */
     duration: (duration) => `ダンジョン時間 ${duration}`,
     /** @param {string} names */

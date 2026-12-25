@@ -290,7 +290,7 @@ function notice(text) {
   view.notice = text;
   redraw();
 }
-ignoreHeldEscape(window); const block = blockWhile(window, () => screen.settle());
+ignoreHeldEscape(window, () => view.started && state.status === "playing"); const block = blockWhile(window, () => screen.settle());
 holdBehind(window, () => Boolean(view.nushi || view.hungerGuide));
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideNudge(document, { front: () => commands.offerPick.front(), nudge: () => screen.flashOffer() });

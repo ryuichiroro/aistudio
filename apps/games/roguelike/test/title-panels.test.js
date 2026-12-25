@@ -9,7 +9,7 @@ import { dungeonById } from "../src/data/dungeons.js";
 import { inDungeon } from "../src/input/in-dungeon.js";
 import { achievementRows } from "../src/ui/achievements.js";
 import { nextChoice } from "../src/ui/dungeon-pick.js";
-import { clearHeading, scoreRows } from "../src/ui/records.js";
+import { runHeading, scoreRows } from "../src/ui/records.js";
 
 /** 強敵ダンジョンの解放内容 */
 const hardText = ACHIEVEMENT_TEXT.dungeon(dungeonById("hard").name, dungeonById("hard").note);
@@ -36,8 +36,8 @@ test("記録とハイスコア: ダンジョンの種類が付き、保存の形
   const clear = { run: "r", at: 0, boss: null, level: 1, turns: 1, time: null, seed: 1, party: [], equipment: [] };
   const hardClear = inDungeon(clear, { dungeon: "hard" });
   assert.ok(isExpeditions({ stock: [], clears: [hardClear], nextId: 1 }));
-  assert.ok(clearHeading(clear).includes(dungeonById("normal").name));
-  assert.ok(clearHeading(hardClear).includes(dungeonById("hard").name));
+  assert.ok(runHeading({ won: true, record: clear }).includes(dungeonById("normal").name));
+  assert.ok(runHeading({ won: true, record: hardClear }).includes(dungeonById("hard").name));
 });
 
 test("ダンジョン選び: 移動キーで前後に動き、端で回る。ほかのキーは受け取らない", () => {

@@ -1,0 +1,69 @@
+/* 冒険の終わりの窓と、冒険の記録（GD 261 章。作るのは src/ui/end-screen.js・final-cards.js・records.js）。並べ方は、画面でなく置かれた幅（.end-party）で決める。 */
+.end-heading { margin: var(--space-xs) 0 0; color: var(--color-accent); font-size: 1em; }
+.end-label { color: var(--color-muted); font-size: max(0.85em, calc(12 * var(--px, 1px))); }
+
+/* 最終パーティーのカード: 広い所は横 1 列、狭い所は 2 列 */
+.end-party { container: end / inline-size; }
+.end-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); }
+.end-card { display: flex; box-sizing: border-box; flex: 1 1 142px; flex-direction: column; align-items: center; gap: var(--space-xs); min-width: 0; max-width: 200px; padding: var(--space-md) var(--space-sm); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--radius); font-size: max(0.92em, calc(12 * var(--px, 1px))); line-height: 1.35; text-align: center; }
+.end-hero { display: flex; flex: none; align-items: center; justify-content: center; }
+.end-name { width: 100%; color: var(--color-white); font-size: 1.1em; font-weight: bold; }
+.end-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px var(--space-sm); }
+.end-level { color: var(--color-white); font-weight: bold; }
+.end-badge { padding: 0 5px; border: 1px solid currentcolor; border-radius: var(--radius); white-space: nowrap; }
+.end-role { color: var(--color-accent); }
+.end-group { width: 100%; }
+/* 倒れた仲間: 絵だけ色を落とし、札を付ける。文字の明るさは変えない */
+.end-card[data-fallen] { border-style: dashed; border-color: var(--color-danger); }
+.end-card[data-fallen] > [data-monster-portrait], .run-party > [data-fallen] { filter: grayscale(1) brightness(0.6); }
+.end-fallen { order: -1; width: 100%; padding: 2px 0; color: var(--color-white); border: 1px solid var(--color-danger); border-radius: var(--radius); font-weight: bold; }
+@container end (max-width: 440px) {
+  .end-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .end-card { max-width: none; }
+}
+
+.end-boss { color: var(--color-white); font-weight: bold; text-align: center; }
+.end-score { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-lg); }
+.end-points { color: var(--color-white); font-size: 2.2em; font-weight: bold; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.end-rank { color: var(--color-accent); font-size: 1.2em; font-weight: bold; }
+.end-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs) var(--space-xl); }
+.end-stat { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); padding: 2px 0; border-bottom: 1px solid var(--color-border); }
+.end-value { color: var(--color-white); font-weight: bold; font-variant-numeric: tabular-nums; }
+@container end (max-width: 440px) { .end-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-lg); } }
+.end-seed { color: var(--color-muted); font-size: max(0.85em, calc(12 * var(--px, 1px))); text-align: right; }
+
+/* 折り返した行は、順位の分だけ下げる。今回の行は、色と左の印と「今回」で分かるようにする */
+.score-row { padding-left: 2em; text-indent: -2em; white-space: pre-wrap; }
+.score-list:has([data-now]) .score-row { padding-left: 3.4em; }
+.score-row[data-now] { position: relative; color: var(--color-accent); font-weight: bold; }
+.score-mark { position: absolute; left: 0; text-indent: 0; }
+.score-now { display: inline-block; margin-left: var(--space-md); padding: 0 5px; border: 1px solid currentcolor; border-radius: var(--radius); text-indent: 0; }
+
+/* 下の列。「やり直す」と「終わる」は、間に戻る先の説明を挟んで離す */
+.end-status { flex: none; color: var(--color-accent); font-weight: bold; }
+.end-status:empty { display: none; }
+.win-foot[data-retry="true"] { flex-wrap: nowrap; }
+.win-foot[data-retry="true"] > .btn { flex: none; }
+.win-foot[data-retry="false"] > .btn { min-height: calc(44 * var(--px, 1px)); }
+.end-retry { flex: 1 1 0; min-width: 0; line-height: 1.4; }
+.end-back { color: var(--color-white); font-weight: bold; }
+.end-once { font-size: max(0.9em, calc(12 * var(--px, 1px))); }
+@media (max-width: 720px) {
+  .win-foot[data-retry="true"] { flex-direction: column; align-items: stretch; }
+  .win-foot[data-retry="true"] > .end-retry { flex: none; }
+  .win-foot[data-retry="false"] > .btn { flex: 1 1 auto; }
+}
+
+/* 冒険の記録: 閉じた行は 44px 以上。見えていない行は描かない */
+.run-entry { border-bottom: 1px solid var(--color-border); content-visibility: auto; contain-intrinsic-size: auto 52px; }
+.run-head { display: flex; box-sizing: border-box; flex-wrap: wrap; align-items: center; gap: 2px var(--space-lg); min-height: calc(48 * var(--px, 1px)); padding: var(--space-xs) var(--space-xs) var(--space-xs) 20px; position: relative; cursor: pointer; list-style: none; }
+.run-head::-webkit-details-marker { display: none; }
+.run-head::before { content: ""; position: absolute; left: 4px; top: calc(50% - 5px); width: 8px; height: 10px; background: currentcolor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.run-entry[open] > .run-head::before { transform: rotate(90deg); }
+.run-tag { flex: none; min-width: 4.6em; padding: 1px 5px; box-sizing: border-box; color: var(--color-danger); border: 1px solid currentcolor; border-radius: var(--radius); font-weight: bold; text-align: center; }
+.run-tag[data-won="true"] { color: var(--color-accent); }
+.run-at { font-variant-numeric: tabular-nums; }
+.run-place { color: var(--color-white); }
+.run-party { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
+.run-body { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-xs) 0 var(--space-lg); overflow-wrap: anywhere; }
+.run-body:empty { display: none; }

@@ -1,70 +1,103 @@
-// 記録画面の中身（GD 12.2・189 章）: ハイスコアとクリア記録。描画のみ。
+// 記録画面の中身（GD 12.2・189・261 章）: ハイスコアと、クリアとゲームオーバーを新しい順に並べた冒険の記録。見た目は ending.css。描画のみ。
 import { bossesCleared } from "../core/expeditions.js";
 import { BOSS_CHOICES } from "../data/bosses.js";
 import { dungeonById } from "../data/dungeons.js";
+import { END_TEXT, RUN_TEXT } from "../data/ending.js";
 import { EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { ITEMS } from "../data/items.js";
 import { speciesById } from "../data/monsters.js";
+import { FLOORS } from "../data/rules.js";
 import { TEXT, THEME } from "../data/view.js";
+import { createFinalCards, createFinalRow, part } from "./final-cards.js";
 import { line } from "./learn.js";
+import { phrases, setPhrases } from "./phrase.js";
 
 /** @typedef {{ dungeon?: import("../data/dungeons.js").DungeonId }} InDungeon ダンジョンの種類。記録し始める前のものにはなく、通常として出す */
 /** @typedef {import("../core/expeditions.js").ClearEntry & InDungeon} ClearRecord */
+/** @typedef {import("../core/defeats.js").DefeatEntry} DefeatRecord */
 /** @typedef {import("../core/highscores.js").ScoreEntry & InDungeon} ScoreRecord */
+/** @typedef {{ won: true, record: ClearRecord } | { won: false, record: DefeatRecord }} RunRecord */
 
 /** @param {string[]} ids @returns {string} */
 const gearNames = (ids) => ids.map((id) => ITEMS.find((item) => item.id === id)?.name ?? id).join("・") || T.none;
 
-/** @param {ClearRecord} record @returns {string[]} 今回のクリア画面に付け足す行 */
-export function clearSummary(record) {
-  return [T.defeated(record.boss ? speciesById(record.boss).name : T.unnamedBoss),
-    T.companions(record.party.map((ally) => ally.name).join("・") || T.none), T.equipment(gearNames(record.equipment))];
-}
+/** 倒した大ボスの行 @param {ClearRecord} record @returns {string} */
+export const bossLine = (record) => T.defeated(record.boss ? speciesById(record.boss).name : T.unnamedBoss);
 
 /** ハイスコアの行（ダンジョンの種類つき） @param {readonly ScoreRecord[]} scores @returns {string[]} */
 export function scoreRows(scores) {
   return scores.length > 0 ? scores.map((e, i) => `${TEXT.highScoreRow(i, e)}  ${dungeonById(e.dungeon).name}`) : [TEXT.noHighScores];
 }
 
-/** クリア記録の見出し: 日時・ダンジョンの種類・倒した大ボス @param {ClearRecord} record @returns {string} */
-export function clearHeading(record) {
-  return [new Date(record.at).toLocaleString("ja-JP"), dungeonById(record.dungeon).name, clearSummary(record)[0]].join("　");
+/**
+ * ハイスコアの一覧。
+ * @param {readonly ScoreRecord[]} scores @param {number} [rank] 今回の記録の順位（0 始まり。なければ −1）。その行だけに印と「今回」を付ける
+ * @returns {HTMLElement}
+ */
+export function scoreList(scores, rank = -1) {
+  const el = part("score-list");
+  el.append(...scoreRows(scores).map((text, i) => {
+    const now = i === rank && scores.length > 0;
+    const row = setPhrases(part("score-row"), now ? "" : text);
+    if (now) {
+      row.dataset.now = "";
+      row.append(part("score-mark", END_TEXT.nowMark, "span"), phrases(text), part("score-now", END_TEXT.now, "span"));
+    }
+    return row;
+  }));
+  return el;
 }
 
-/** @param {ClearRecord} record @returns {HTMLElement} */
-function historyEntry(record) {
-  const entry = document.createElement("details");
-  const summary = document.createElement("summary");
+/** クリアとゲームオーバーを、新しい順の 1 つの並びにする @param {readonly ClearRecord[]} clears @param {readonly DefeatRecord[]} defeats @returns {RunRecord[]} */
+export function runRecords(clears, defeats) {
+  return [...clears.map((record) => /** @type {RunRecord} */ ({ won: true, record })), ...defeats.map((record) => /** @type {RunRecord} */ ({ won: false, record }))].sort((a, b) => b.record.at - a.record.at);
+}
+
+/** 閉じた行に出す文: 札・日時・ダンジョンの種類・階・Lv（クリアはいつも最後の階） @param {RunRecord} run @returns {string[]} */
+export function runHeading({ won, record }) {
+  return [won ? RUN_TEXT.won : RUN_TEXT.lost, new Date(record.at).toLocaleString("ja-JP"), dungeonById(record.dungeon).name, RUN_TEXT.floor(won ? FLOORS.last : record.floor), END_TEXT.level(record.level)];
+}
+
+/** 開いた中身。最終パーティーのない前のクリア記録は、残っている名前と装備だけ @param {RunRecord} run @returns {HTMLElement[]} */
+export function runDetails({ won, record }) {
+  const texts = [...(won ? [bossLine(record)] : [RUN_TEXT.score(record.score)]), RUN_TEXT.result(record.turns, record.seed), ...(record.time === null ? [] : [T.duration(TEXT.playTime(record.time))])];
+  if (won && !record.final) {
+    texts.push(T.companions(record.party.map((ally) => ally.name).join("・") || T.none), T.equipment(gearNames(record.equipment)),
+      ...record.party.filter((member) => member.equipment.length).map((member) => `${member.name}　${T.equipment(gearNames(member.equipment))}`));
+  }
+  return [...(record.final ? [createFinalCards(record.final, { skills: true })] : []), ...texts.map((text) => line(text, THEME.text))];
+}
+
+/** 1 件の行。カードは、はじめて開いたときに作る @param {RunRecord} run @returns {HTMLElement} */
+function runEntry(run) {
+  const entry = /** @type {HTMLDetailsElement} */ (part("run-entry", "", "details"));
+  const summary = part("run-head", "", "summary");
   summary.dataset.choiceSound = "cursor";
-  summary.textContent = clearHeading(record);
-  summary.style.cursor = "pointer";
-  const rows = [T.result(record.level, record.turns, record.seed),
-    ...(record.time === null ? [] : [T.duration(TEXT.playTime(record.time))]), ...clearSummary(record).slice(1),
-    ...record.party.filter((member) => member.equipment.length).map((member) => `${member.name}　${T.equipment(gearNames(member.equipment))}`),
-  ];
-  entry.append(summary, ...rows.map((text) => line(text, THEME.muted)));
-  Object.assign(entry.style, { padding: "0 8px 8px", borderBottom: `1px solid ${THEME.border}`, overflowWrap: "anywhere" });
+  const [tag, at, dungeon, ...rest] = runHeading(run);
+  const badge = part("run-tag", tag, "span");
+  badge.dataset.won = String(run.won);
+  summary.append(badge, part("run-at", at, "span"), part("run-place", [dungeon, ...rest].join("　"), "span"), ...(run.record.final ? [createFinalRow(run.record.final)] : []));
+  const body = part("run-body");
+  entry.append(summary, body);
+  let made = false;
+  entry.addEventListener("toggle", () => {
+    if (made || !entry.open) return;
+    made = true;
+    body.append(...runDetails(run));
+  });
   return entry;
 }
 
 /** @param {string} text @returns {HTMLElement} */
-function heading(text) {
-  const el = document.createElement("h3");
-  el.textContent = text;
-  Object.assign(el.style, { margin: "6px 0 0", fontSize: "1em", color: THEME.accent });
-  return el;
-}
+export const recordHeading = (text) => part("end-heading", text, "h3");
 
 /**
- * 記録画面の中身: ハイスコア、クリア記録の順。
- * @param {readonly ScoreRecord[]} scores @param {readonly ClearRecord[]} clears @param {import("../core/dex.js").Dex} dex
+ * 記録画面の中身: ハイスコア、冒険の記録の順。
+ * @param {readonly ScoreRecord[]} scores @param {readonly ClearRecord[]} clears @param {readonly DefeatRecord[]} defeats @param {import("../core/dex.js").Dex} dex
  * @returns {HTMLElement[]}
  */
-export function recordList(scores, clears, dex) {
-  return [heading(TEXT.highScoresTitle), ...scoreRows(scores).map((text) => {
-    const row = line(text, scores.length ? THEME.text : THEME.muted);
-    Object.assign(row.style, { whiteSpace: "pre-wrap", paddingLeft: "2em", textIndent: "-2em", overflowWrap: "anywhere" }); // 折り返した行は順位の分だけ下げる
-    return row;
-  }), heading(T.history), line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.muted),
-  ...(clears.length ? clears.map(historyEntry) : [line(T.noClears, THEME.muted)])];
+export function recordList(scores, clears, defeats, dex) {
+  const runs = runRecords(clears, defeats);
+  return [recordHeading(TEXT.highScoresTitle), scoreList(scores), recordHeading(RUN_TEXT.title), line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.muted),
+    ...(runs.length ? runs.map(runEntry) : [line(RUN_TEXT.none, THEME.muted)])];
 }

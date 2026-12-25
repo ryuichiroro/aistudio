@@ -78,7 +78,7 @@ const named = (head, values, unit = "") => Object.entries(values).map(([name, va
 /** CSS から使う変数 { 名前: 値 }（例: --z-titleWindow・--text-md・--space-lg・--focus-color） @type {Readonly<Record<string, string>>} */
 export const DESIGN_VARS = Object.freeze(Object.fromEntries([
   ...named("z", Z), ...named("text", TEXT_SIZE, "px"), ...named("space", SPACE, "px"),
-  ...named("color", { text: COLOR.text, white: COLOR.white, background: COLOR.background, panel: COLOR.surface, border: COLOR.border, accent: COLOR.accent, danger: COLOR.danger, disabled: COLOR.disabled }),
+  ...named("color", { text: COLOR.text, white: COLOR.white, background: COLOR.background, panel: COLOR.surface, border: COLOR.border, accent: COLOR.accent, danger: COLOR.danger, muted: COLOR.muted, disabled: COLOR.disabled }),
   ...Object.entries(BUTTON).flatMap(([kind, value]) => (typeof value === "string" ? [[`--btn-${kind}`, value]] : named(`btn-${kind}`, value))),
   ...Object.entries(WINDOW).map(([name, value]) => [`--win-${name}`, typeof value === "number" ? `${value}px` : value]),
   ...Object.entries(HELP_TEXT).flatMap(([size, value]) => (typeof value === "number" ? [[`--help-${size}`, String(value)]] : named(`help-${size}`, value, "px"))),

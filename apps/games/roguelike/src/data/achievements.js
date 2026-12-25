@@ -239,8 +239,7 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   /** バナーのダンジョン解放（長い説明は終了画面と実績画面に任せる） @param {string} name */
   cheerDungeon: (name) => `${name}（次の冒険から選べる）`,
   runTitle: "今回獲得した実績",
-  runNext: "{Enter / }クリック・タップで今回獲得した実績へ",
-  runClose: "{Enter / Esc / }トップへ戻る",
+  runClose: "トップへ戻る{（Enter / Esc）}",
   /** @param {number} done @param {number} all */
   count: (done, all) => `達成 ${done} / ${all}`,
   /** @param {string} name */
