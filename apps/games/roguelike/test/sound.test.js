@@ -8,12 +8,11 @@ import { NUSHI_DUEL, NUSHI_SONG } from "../src/data/nushi.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../src/data/music/index.js";
 import { FINAL_BATTLE_SONG } from "../src/data/music/final-battle.js";
 import { MORE_NORMAL_SONGS } from "../src/data/music/normal2.js";
-import { LAST_FLOOR_SONGS } from "../src/data/music/normal4.js";
 import { MIDBOSS_MUSIC } from "../src/data/midbosses.js";
 import { THEMES, floorSong, themeById } from "../src/data/themes/index.js";
 import { SFX, SFX_LIMIT, SOUND_SETTINGS } from "../src/data/sound.js";
 import { FX } from "../src/data/fx.js";
-import { fromAscii, onOpenStairs } from "./helpers.js";
+import { barSteps, fromAscii, onOpenStairs } from "./helpers.js";
 import { BOSS_CHOICES, bossInfo } from "../src/data/bosses.js";
 
 /** @returns {Pick<Storage, "getItem" | "setItem"> & { data: Record<string, string> }} */
@@ -23,13 +22,13 @@ const memory = () => {
   return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
 };
 
-test("曲は通常 20・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、小節（16 ステップ）にそろう", () => {
+test("曲は通常 20・ボス 6 + ぬしの緊急曲 1 + 中ボス戦 1 + 大ボスの第二形態 5 + ぬしの対決 2。どれも解釈でき、トラックは曲の長さを割り切り、曲の拍子の小節にそろう", () => {
   assert.equal(Object.keys(NORMAL_SONGS).length, 20);
   assert.equal(Object.keys(BOSS_SONGS).length, 15);
-  for (const song of [TITLE_SONG, FINAL_BATTLE_SONG, ...Object.values(NORMAL_SONGS), ...Object.values(BOSS_SONGS), ...Object.values(EVENT_SONGS)]) {
+  for (const [id, song] of Object.entries({ titleTheme: TITLE_SONG, finalBattle: FINAL_BATTLE_SONG, ...NORMAL_SONGS, ...BOSS_SONGS, ...EVENT_SONGS })) {
     const tracks = song.tracks.map((t) => parseTrack(t.notes));
     const loop = songLength(tracks);
-    assert.ok(loop > 0 && loop % 16 === 0);
+    assert.ok(loop > 0 && loop % barSteps(id) === 0, id);
     for (const t of tracks) assert.equal(loop % t.length, 0);
   }
 });
@@ -185,11 +184,11 @@ test("ぬしと同じ部屋では対決の曲。部屋を出たら緊急の曲�
   for (const id of Object.values(NUSHI_DUEL)) assert.ok(BOSS_SONGS[id], id);
 });
 
-test("足した曲は 1 周 20〜35 秒で、どの小節も 16 ステップ", () => {
-  for (const song of [...Object.values(MORE_NORMAL_SONGS), BOSS_SONGS[MIDBOSS_MUSIC.song]]) {
+test("足した曲は 1 周 20〜35 秒で、どの小節も曲の拍子の長さ", () => {
+  for (const [id, song] of [...Object.entries(MORE_NORMAL_SONGS), [MIDBOSS_MUSIC.song, BOSS_SONGS[MIDBOSS_MUSIC.song]]]) {
     const ms = songMs(song);
     assert.ok(ms >= 20000 && ms <= 35000, String(ms));
-    for (const t of song.tracks) for (const bar of t.notes.split("|")) assert.equal(16 % parseTrack(bar).length, 0, bar);
+    for (const t of song.tracks) for (const bar of t.notes.split("|")) assert.equal(barSteps(id) % parseTrack(bar).length, 0, bar);
   }
   for (const t of THEMES.filter((x) => ["rootHollow", "mushroomGrotto", "sandTemple", "boneVale"].includes(x.id))) {
     assert.equal(THEMES.filter((o) => o.song === t.song || o.songs?.includes(t.song)).length, 1, `${t.id} は専用の曲`);
@@ -254,13 +253,12 @@ test("曲の組み立て: 和音の音を名前にし、型を当てる。半分
   assert.throws(() => chordNote("H", 1, 2));
 });
 
-test("どの曲も 1 周 18〜50 秒で、どのトラックも小節（16 ステップ）にそろう（拍子の違う 2 曲は全体の長さが 16 の倍数）。太鼓は太鼓のトラックだけ", () => {
+test("どの曲も 1 周 18〜50 秒で、どのトラックも曲の拍子の小節にそろう。太鼓は太鼓のトラックだけ", () => {
   for (const [id, song] of Object.entries({ ...NORMAL_SONGS, ...BOSS_SONGS })) {
     const ms = songMs(song);
     assert.ok(ms >= 18000 && ms <= 50000, `${id} ${ms}`);
     for (const t of song.tracks) {
-      if (id in LAST_FLOOR_SONGS) assert.equal(parseTrack(t.notes).length % 16, 0, id);
-      else for (const bar of t.notes.split("|")) assert.equal(16 % parseTrack(bar).length, 0, `${id} ${bar}`);
+      for (const bar of t.notes.split("|")) assert.equal(barSteps(id) % parseTrack(bar).length, 0, `${id} ${bar}`);
       for (const n of parseTrack(t.notes).notes) assert.equal(n.drum !== undefined, t.wave === "drum", id);
     }
   }

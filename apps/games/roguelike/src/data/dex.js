@@ -137,7 +137,7 @@ export const DEX_TEXT = Object.freeze({
   open: "図鑑",
   all: "すべて",
   /** 上の切り替え（GD 69 章） */
-  tabs: Object.freeze({ monster: "モンスター", weapon: "武器", armor: "防具", accessory: "装飾", item: "アイテム" }),
+  tabs: Object.freeze({ monster: "モンスター", map: "マップ", bgm: "BGM", weapon: "武器", armor: "防具", accessory: "装飾", item: "アイテム" }),
   /** @param {number} got @param {number} total */
   itemProgress: (got, total) => `手に入れた ${got} / ${total}（${total > 0 ? Math.floor((got / total) * 100) : 0}%）`,
   /** @param {string | null} name コモンなら null */

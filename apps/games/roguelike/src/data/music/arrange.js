@@ -8,6 +8,7 @@
 export const VOICES = Object.freeze({
   reed: Object.freeze({ wave: "square", cutoff: 4800, attack: 0.004, decay: 0.22, sustain: 0.6, release: 0.06, vibrato: 6, echo: 0.16, pan: -0.08 }), // 主旋律。張りのある管
   flute: Object.freeze({ wave: "triangle", cutoff: 7000, attack: 0.008, decay: 0.3, sustain: 0.7, release: 0.1, vibrato: 8, detune: 4, echo: 0.22, pan: -0.08 }), // 澄んだ曲の主旋律
+  pipe: Object.freeze({ wave: "square", cutoff: 2200, attack: 0.018, decay: 0.3, sustain: 0.75, release: 0.14, vibrato: 10, echo: 0.3, pan: -0.06 }), // うつろな古い笛
   brass: Object.freeze({ wave: "sawtooth", cutoff: 4200, attack: 0.007, decay: 0.2, sustain: 0.68, release: 0.06, vibrato: 6, detune: 8, echo: 0.12, pan: -0.06 }), // 戦いの主旋律
   bell: Object.freeze({ wave: "sine", attack: 0.004, decay: 0.5, sustain: 0.12, release: 0.5, echo: 0.45, pan: 0.3 }), // 澄んだ分散和音
   harp: Object.freeze({ wave: "triangle", cutoff: 6000, attack: 0.003, decay: 0.2, sustain: 0.15, release: 0.12, echo: 0.18, pan: 0.32 }), // はじく伴奏
@@ -60,6 +61,14 @@ export function follow(bars, patterns, oct) {
     }).join(" ");
   }).join(" | ");
 }
+
+/** 小節ごとの和音に、小節の長さを決めない型を当てる（拍子の違う曲用）。型は "1:4 5:8" の形（r は休符）。和音ごとに patterns の同じ番目を使う @param {readonly string[]} chords @param {readonly string[]} patterns @param {number} oct */
+export const lay = (chords, patterns, oct) => chords.map((chord, i) => patterns[i].split(" ").map((token) => {
+  const [degree, length = "1"] = token.split(":");
+  return `${degree === "r" ? "r" : chordNote(chord, Number(degree), oct)}:${length}`;
+}).join(" ")).join(" | ");
+/** 型を n 小節ずつ並べる @param {...[number, string]} runs */
+export const runs = (...runs) => runs.flatMap(([n, pattern]) => Array.from({ length: n }, () => pattern));
 
 /** 太鼓の型を 16 ステップになるまで繰り返す @param {string} pattern */
 const fillBar = (pattern) => {

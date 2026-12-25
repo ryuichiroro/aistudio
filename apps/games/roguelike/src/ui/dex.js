@@ -12,8 +12,10 @@ import { auraOf } from "../core/stats.js";
 import { monsterPortrait } from "./monster-portrait.js";
 import { skillById } from "../data/skills.js";
 import { themeById } from "../data/themes/index.js";
+import { emptyCollection } from "../core/collection.js";
 import { dexProgress, dexSections, hasSeen, themesOf } from "../core/dex.js";
 import { itemDetail, itemList } from "./dex-items.js";
+import { mapPage, songPage } from "./dex-collect.js";
 import { DETAIL_SCALE, dexBody, dexCard, dexGrid, LIST_SCALE } from "./dex-parts.js";
 import { createTabs, nextTab } from "./tabs.js";
 import { createWindow } from "./window.js";
@@ -23,7 +25,7 @@ import { createWindow } from "./window.js";
 
 const FORMS = /** @type {const} */ (["normal", "shiny", "nushi"]);
 /** 上の切り替えの並び */
-const TABS = /** @type {const} */ (["monster", "weapon", "armor", "accessory", "item"]);
+const TABS = /** @type {const} */ (["monster", "map", "bgm", "weapon", "armor", "accessory", "item"]);
 
 /**
  * 種族の絵（姿の色・見つけていなければシルエット）。仲間にした最高ランクが SS なら、そのオーラも付ける。
@@ -45,8 +47,8 @@ function picture(id, form, silhouette, scale, rank) {
 
 /**
  * 図鑑の画面を作る。中で持つのは「上の切り替え」「絞り込みの系統」「開いている種族かアイテム」「見ている姿」だけ。
- * @param {{ onClose: () => void }} handlers
- * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex, closeKind?: import("./window.js").CloseKind) => void, back: () => boolean, move: (dir: import("@kit/grid").Dir) => boolean }} closeKind は一覧の右上のボタンの言い方。back は詳しいページから一覧に戻る（一覧を見ていれば何もせず false）。move は左右の移動キーで上の切り替え（詳しいページでは姿）を動かす（動いたら true）
+ * @param {{ onClose: () => void, listen: import("./dex-collect.js").Listen }} handlers listen は BGM の聞き直し
+ * @returns {{ element: HTMLElement, update: (open: boolean, dex: Dex, collection: import("../core/collection.js").Collection, closeKind?: import("./window.js").CloseKind) => void, back: () => boolean, move: (dir: import("@kit/grid").Dir) => boolean }} closeKind は一覧の右上のボタンの言い方。back は詳しいページから一覧に戻る（一覧を見ていれば何もせず false）。move は左右の移動キーで上の切り替え（詳しいページでは姿）を動かす（動いたら true）
  */
 export function createDex(handlers) {
   const win = createWindow("dex", { size: "large", dim: true, zIndex: Z.panel, onClose: () => { if (!back()) handlers.onClose(); } });
@@ -64,6 +66,9 @@ export function createDex(handlers) {
   let form = "normal";
   let lastDex = /** @type {Dex | null} */ (null);
   let lastKey = "";
+  let collection = emptyCollection();
+  /** BGM のページの、再生中の印を合わせる処理（開いていなければ null） @type {(() => void) | null} */
+  let syncSongs = null;
 
   /** 上の切り替え */
   const tabs = createTabs(TABS.map((id) => ({ id, label: DEX_TEXT.tabs[id] })), { label: DEX_TEXT.title, panel: body, onPick: pickTab });
@@ -97,19 +102,27 @@ export function createDex(handlers) {
     tabs.element.style.display = list ? "" : "none";
     tabs.set(tab);
     element.dataset.fill = String(list); // 切り替えても窓の高さが変わらず、タブが動かないように
+    syncSongs = null;
     body.replaceChildren(...page(dex));
   }
 
   /** 開いているページの中身 @param {Dex} dex @returns {HTMLElement[]} */
   function page(dex) {
     if (tab === "monster") return selected ? detail(dex, selected) : list(dex);
+    if (tab === "map") return mapPage(collection);
+    if (tab === "bgm") {
+      const songs = songPage(collection, handlers.listen);
+      syncSongs = songs.sync;
+      return songs.elements;
+    }
     return selected ? itemDetail(selected) : itemList(dex, tab, openDetail);
   }
 
-  /** モンスター・武器・防具・装飾・アイテムの切り替え @param {(typeof TABS)[number]} next */
+  /** 上の切り替え。聞き直しは、BGM のページを離れたらやめる @param {(typeof TABS)[number]} next */
   function pickTab(next) {
     if (next === tab) return;
     tab = next;
+    handlers.listen.stop();
     rerender();
     body.scrollTop = 0;
   }
@@ -193,12 +206,13 @@ export function createDex(handlers) {
       rerender();
       return true;
     },
-    update(open, dex, kind = "close") {
+    update(open, dex, got, kind = "close") {
       win.show(open);
-      if (!open) { selected = null; lastKey = ""; return; }
+      if (!open) { handlers.listen.stop(); selected = null; lastKey = ""; return; }
       closeKind = kind;
-      const key = JSON.stringify([dex, kind]);
-      if (dex === lastDex && key === lastKey && body.childElementCount > 0) return;
+      const key = JSON.stringify([dex, kind, got]);
+      if (dex === lastDex && key === lastKey && body.childElementCount > 0) { syncSongs?.(); return; }
+      collection = got;
       lastDex = dex;
       lastKey = key;
       render(dex);

@@ -1,16 +1,8 @@
 // 5 階の新しい景色の BGM 2 曲。制作者りゅうの依頼で作った曲（docs/ASSETS.md）。音符は変えない（test/last-floor-themes.test.js が照合する）。
 // ほかの通常曲と違い、拍子と楽器を曲ごとに持つ（backing.js の型は使わない）。1 ステップ = 16 分音符。「|」は曲の拍子の小節で、全体の長さは 16 の倍数にそろえる。
-import { chordNote } from "./arrange.js";
+import { lay, runs } from "./arrange.js";
 
 /** @typedef {import("@kit/sound").Song} Song */
-
-/** 小節ごとの和音に型を当てる。型は "1:4 5:8" の形（r は休符）。和音ごとに patterns の同じ番目を使う @param {readonly string[]} chords @param {readonly string[]} patterns @param {number} oct */
-const lay = (chords, patterns, oct) => chords.map((chord, i) => patterns[i].split(" ").map((token) => {
-  const [degree, length = "1"] = token.split(":");
-  return `${degree === "r" ? "r" : chordNote(chord, Number(degree), oct)}:${length}`;
-}).join(" ")).join(" | ");
-/** 型を n 小節ずつ並べる @param {...[number, string]} runs */
-const runs = (...runs) => runs.flatMap(([n, pattern]) => Array.from({ length: n }, () => pattern));
 
 const STAR = "Dm Dm Bbm Bbm F# F# A A Dm Dm Bbm Bbm F# F# A A Bb F Gm Dm Eb Bb A A Dm Bbm F# A Dm Bbm Eb A".split(" ");
 /** 天球の巡り（4 分の 3 拍子。低い弦の独奏で始まり、オルガンと打楽器が重なって大きくなる円舞曲） @type {Song} */

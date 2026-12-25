@@ -1,5 +1,7 @@
 import { compose, dress } from "./arrange.js";
 import { BACKING } from "./backing.js";
+import { galeSongRise, ironLordRise } from "./rise.js";
+import { nushiAlarm } from "./roam.js";
 
 // 大ボスの BGM（オリジナル。GD 25 章: ボスごとに専用、マユノヌシは羽化で曲が変わる）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。組み立て方は normal.js と同じ（GD 168 章）。
 
@@ -89,20 +91,6 @@ const abyssTide = compose({
   ...BACKING.wave,
 });
 
-/** 大物の影（イ短調、速く鳴りやまない警報。ぬしがいる階で流す。GD 32 章） @type {Song} */
-const nushiAlarm = compose({
-  bpm: 184,
-  chords: "Am | Am | F C | E | Am | Am | F C | E Am | Dm | Am | Bb | E | F | Dm | Bb | E",
-  lead: {
-    voice: "reed", volume: 0.46,
-    notes: "A5 r A5 r Bb5 r A5 r A5 r A5 r C6 B5 Bb5 A5 | A5 r A5 r Bb5 r A5 r E6:2 D#6:2 D6:2 C#6:2 | F5 A5 C6 F6 E6 C6 A5 E5 F5 A5 C6 F6 G6:4 | E6 D6 C6 B5 Bb5 A5 G#5 G5 F5:2 E5:2 G#5:2 B5:2 | "
-      + "A5 r A5 r Bb5 r A5 r A5 r A5 r C6 B5 Bb5 A5 | A5 r A5 r Bb5 r A5 r E6:2 D#6:2 D6:2 C#6:2 | F5 A5 C6 F6 E6 C6 A5 E5 F5 A5 C6 F6 G6:4 | E6 D6 C6 B5 A5:2 G#5:2 A5:4 r:4 | "
-      + "D6 r D6 r F6:2 E6 D6 A5:4 D6:4 | C6 r C6 r E6:2 D6 C6 A5:4 E6:4 | D6 r D6 r F6:2 D6 Bb5 F5:4 Bb5:4 | B5:2 E6:2 G#6:4 E6:8 | "
-      + "A5 C6 F6 C6 A5 C6 F6 C6 A6:4 F6:4 | A5 D6 F6 D6 A5 D6 F6 D6 D6:4 A5:4 | F6:4 D6:4 Bb5:4 D6:4 | G#5 B5 E6 B5 G#5 B5 E6 B5 E6:4 r:4",
-  },
-  ...BACKING.alarm,
-});
-
 /** 牙の間合い（ニ短調、3・3・2 で踏み込む一騎打ち。ぬしのいる部屋で流す。GD 187 章） @type {Song} */
 const nushiDuel = compose({
   bpm: 172,
@@ -130,7 +118,7 @@ const gatekeeper = dress({
   ],
 }, ["brass", "pluck", "bass", "kit", "hat"]);
 
-/** 曲を速くして、高い旋律を重ねたもの（進化したボスの曲。GD 57 章） @param {Song} song @param {number} rate @returns {Song} */
+/** 曲を速くして、高い旋律を重ねたもの（羽ばたく主・煤の舞・満ちる潮の進化と、ぬし専用の対決の曲。GD 57 章） @param {Song} song @param {number} rate @returns {Song} */
 const rise = (song, rate) => {
   const lead = song.tracks[0];
   const higher = lead.notes.replace(/([A-G][#b]?)(\d)/g, (_, n, o) => `${n}${Number(o) + 1}`);
@@ -139,4 +127,4 @@ const rise = (song, rate) => {
 
 /** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲と対決の曲（data/nushi.js） @type {Readonly<Record<string, Song>>} */
 export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, abyssTide, nushiAlarm, nushiDuel, gatekeeper, nushiDuelRise: rise(nushiDuel, 1.08),
-  ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });
+  ironLordRise, galeSongRise, wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });

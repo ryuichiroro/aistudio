@@ -8,6 +8,7 @@
  * @property {(dx: number, dy: number) => void} onMove つかんだ所からの移動量（CSS px）
  * @property {() => void} onEnd 離した・取り消された・許されなくなった
  * @property {() => boolean} [allowed] ずらしてよいか。始めるときと check のたびに呼ぶ。既定は常に true
+ * @property {(e: PointerEvent) => boolean} [ignore] 見渡す操作に数えず、そのまま届ける押し方か（target の中に重ねた、二本指を自分で使う部品など）
  * @property {number} [threshold=6] 右ボタンで、これだけ動くまで始めない（px）
  * @property {Listenable} [window] 要素の外で動いた・離したことを知るため。既定は globalThis.window
  */
@@ -23,7 +24,7 @@
  * @example
  * createPan(board, { onMove: (dx, dy) => shift(dx, dy), onEnd: () => shift(0, 0) });
  */
-export function createPan(target, { onStart, onMove, onEnd, allowed = () => true, threshold = 6, window: win = globalThis.window }) {
+export function createPan(target, { onStart, onMove, onEnd, allowed = () => true, ignore, threshold = 6, window: win = globalThis.window }) {
   /** target の上で触れている指 @type {Map<number, { x: number, y: number }>} */
   const fingers = new Map();
   /** 押している右ボタン @type {{ id: number, x: number, y: number } | null} */
@@ -56,6 +57,7 @@ export function createPan(target, { onStart, onMove, onEnd, allowed = () => true
   /** @param {Event} event */
   const onDown = (event) => {
     const e = /** @type {PointerEvent} */ (event);
+    if (ignore?.(e)) { end(); fingers.clear(); right = null; blocked = false; return; }
     if (e.pointerType === "mouse") {
       end();
       blocked = false;

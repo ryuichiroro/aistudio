@@ -132,8 +132,8 @@ async function upload(file, body) {
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
 }
 
-/** 全曲と効果音を合成して計測し、書き出しサーバへ WAV と JSON を渡す。 */
-export async function exportAll() {
+/** 曲と効果音を合成して計測し、書き出しサーバへ WAV と JSON を渡す。 @param {string[]} [ids] 書き出す曲（空なら全曲） */
+export async function exportAll(ids = []) {
   const effects = {};
   const mixes = {};
   for (const [id, tones] of Object.entries(SFX)) {
@@ -147,7 +147,7 @@ export async function exportAll() {
   mixes.stack = channels(stack);
 
   const songs = {};
-  for (const { id, title, scene, song, seconds } of MUSIC_CATALOG) {
+  for (const { id, title, scene, song, seconds } of MUSIC_CATALOG.filter((entry) => !ids.length || ids.includes(entry.id))) {
     const buffer = await renderMusic(song, { gain: 1, sampleRate: RATE, loops: 2 });
     const data = channels(buffer);
     const first = Math.round(MUSIC_START * RATE);

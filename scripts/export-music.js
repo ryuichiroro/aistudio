@@ -1,4 +1,4 @@
-// Chromium の Web Audio でゲームの BGM を合成する。node scripts/export-music.js [空の出力先]
+// Chromium の Web Audio でゲームの BGM を合成する。node scripts/export-music.js [空の出力先] [曲の id…]（id を書くと、その曲だけ）
 import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -45,7 +45,7 @@ const server = createServer(async (req, res) => {
     } else if (req.method === "GET" && path === "/") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(`<!doctype html><meta charset="utf-8">
         ${importMap}<script type="module">
-          import("/scripts/lib/music-wav.js").then(m => m.exportAll())
+          import("/scripts/lib/music-wav.js").then(m => m.exportAll(${JSON.stringify(process.argv.slice(3))}))
             .catch(error => fetch("/error", { method: "POST", body: error.stack ?? String(error) }));
         </script>`);
     } else if (req.method === "GET" && /^\/(?:packages\/|apps\/games\/roguelike\/src\/|scripts\/lib\/music-)[\w/.-]+\.js$/.test(path)) {

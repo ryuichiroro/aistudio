@@ -131,16 +131,16 @@ export const ALLY_MOVE = Object.freeze({ engageRange: 5, chaseLeash: 4, trailLen
 export const ALLY_WATCH = Object.freeze({ healBelow: Object.freeze({ normal: 0.75, support: 0.9 }), backGap: 2 });
 
 /**
- * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する（自由に戦う以外）。
+ * 仲間の撤退と作戦（GD 26.6）: farDistance 主人公からこのマス数以上離れたら戦うより追従を優先する。
  * retreatSteps 主人公が敵から遠ざかる移動がこのターン数続いたら撤退モード、retreatTurns その長さ。retreatGap 撤退中、主人公からこのマス数以内にいる仲間は敵から一番遠いマスへ動く（遠ければ主人公を追う）。lowHpRatio 最大 HP のこの割合を切ったら後ろに下がる。
  * tactics 作戦の並び（切り替えの順。先頭が標準）
  */
 export const ALLY_TACTICS = Object.freeze({
   farDistance: 4, retreatSteps: 1, retreatTurns: 2, retreatGap: 2, lowHpRatio: 0.3,
-  tactics: Object.freeze(/** @type {const} */ (["together", "follow", "free"])),
+  tactics: Object.freeze(/** @type {const} */ (["together", "follow"])),
 });
 
-/** @typedef {"together" | "follow" | "free"} Tactic 仲間の作戦: いっしょに戦う / ついてきて（攻撃しない）/ 自由に戦う */
+/** @typedef {"together" | "follow"} Tactic 仲間の作戦: いっしょに戦う / ついてきて（攻撃しない） */
 
 /**
  * 経験値の配分（GD 5 章）: 得る経験値 = floor(基本経験値 × 割合)、最低 min。
@@ -203,7 +203,7 @@ export const HIGH_SCORES = Object.freeze({ key: SAVE_KEYS.highscores, version: 1
 export const RUN_CLOCK = Object.freeze({ key: SAVE_KEYS.runTime, version: 1, idleMs: 60000 });
 
 /** 途中セーブ（GD 12.1）: 保存先のキーと形の版。state の形を変えたら version を上げ、core/save.js の SAVE_STEPS に直し方を足す */
-export const SAVE = Object.freeze({ key: SAVE_KEYS.save, version: 21 });
+export const SAVE = Object.freeze({ key: SAVE_KEYS.save, version: 22 });
 
 /** 能力アップ・ダウンの重ねがけ（GD 63 章）: 合わせた倍率の上限 max（攻撃・防御それぞれ）と下限 min、奮い立ちの上限 boostMax */
 export const BUFF_STACK = Object.freeze({ max: 2.5, min: 0.3, boostMax: 2 });

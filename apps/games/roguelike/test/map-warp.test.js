@@ -158,13 +158,16 @@ test("確認でやめると何も変わらず地図に戻り、決めると地�
   assert.deepEqual([g.state(), g.view.mapOpen, g.view.mapAsk, g.sounds], [far, true, null, ["blocked", "cancel"]]);
 });
 
-test("印は指で押せる大きさで、離れた所は今までどおり拡大に使える。小さい地図に輪は出ない", () => {
+test("印は指で押せる大きさで、地図が大きいときは輪の内側すべて。小さい地図に輪は出ない", () => {
   const s = floor(), cell = 4;
   const at = { x: (STAIRS.x + 0.5) * cell, y: (STAIRS.y + 0.5) * cell };
   assert.ok(MAP_WARP.touchPx >= 44);
   assert.equal(pressedSpot(floor({ chests: [] }), { x: at.x + 21, y: at.y }, cell, true)?.kind, "stairs");
   assert.equal(pressedSpot(floor({ chests: [] }), { x: at.x + 23, y: at.y }, cell, true), null);
   assert.equal(pressedSpot(floor({ chests: [] }), { x: at.x + 13, y: at.y }, cell, false), null);
+  const big = { x: (STAIRS.x + 0.5) * 12, y: (STAIRS.y + 0.5) * 12 };
+  assert.equal(pressedSpot(floor({ chests: [] }), { x: big.x - 25, y: big.y }, 12, false)?.kind, "stairs", "輪の内側");
+  assert.equal(pressedSpot(floor({ chests: [] }), { x: big.x - 26, y: big.y }, 12, false), null);
   assert.equal(pressedSpot(s, { x: (BOX.x + 0.5) * cell, y: (BOX.y + 0.5) * cell }, cell, true)?.kind, "chest", "近いほう");
   assert.equal(mapMarks(s, true).filter((m) => m.sign === "warp").length, 2, "階段と宝箱。道しるべは隣にいる");
   assert.ok(!mapMarks(s, false).some((m) => m.sign === "warp"));

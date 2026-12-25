@@ -98,7 +98,6 @@ for (const [row, rate] of /** @type {[string, number][]} */ ([["#M@k..#", 0.7], 
   test("援護の威力は従来の" + rate + "倍 " + row, () => {
     const s = fromAscii(["#######", row, "#######"], { level: 10 });
     s.monsters[0].hp = 9999;
-    s.allies[0].tactic = "free";
     const ref = structuredClone(s);
     allyAttack(ref, createRng(7), ref.allies[0], 0, ALLY_MOVE.supportRate * rate);
     allyTurn(s, createRng(7), s.allies[0], 0);

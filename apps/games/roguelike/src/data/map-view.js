@@ -3,12 +3,12 @@ import { COLOR } from "@kit/styles";
 
 /**
  * ミニマップの 1 マスの最大（CSS px）と盤面の幅に対する最大の割合・不透明度、印の大きさ（マスに対する割合）、色。phoneWidthRatio はスマホの 1 マスを決める割合（階の全体を並べたときの幅が、盤面の幅のここまで）。phoneSize はスマホの小さい地図の大きさ、phoneGap はログの文とのすき間（CSS px。GD 253 章）。
- * 拡大（GD 61 章）: 全体マップの 1 マスを fit（画面に収まる大きさ）の zoomRate 倍、少なくとも zoomCellPx（CSS px）にする。fullWidth・fullHeight は狭い画面での地図の枠の最大（盤面に対する割合）、dragPx はこれより動いたらドラッグとみなす長さ。
+ * 拡大（GD 61 章）: 全体マップの 1 マスを、全体が画面に収まる大きさの maxZoom 倍まで大きくできる。keyZoom は地図を選んで Enter を押したときの倍率。wheel はスクロールの 1 目盛り（notchPx。行で数えるブラウザでは 1 行 linePx）で掛ける倍率。fullWidth・fullHeight は狭い画面での地図の枠の最大（盤面に対する割合）、dragPx（マウス）・touchDragPx（指）は、これより動いたらなぞったとみなす長さ（画面の px。それまでは手ぶれ）。
  * colors.bossRoom は地図のアイテムを使ったあとの、大ボスの部屋の床（GD 254 章）。
- * framePx は地図を囲む白い枠の太さ（CSS px、色は colors.frame）、gapPx は広い画面での、見出し・地図・凡例・ボタンの間と盤面の端とのすき間、wideZoomRate は広い画面での拡大の倍率。numberPx は道しるべの番号の大きさ（CSS px）、numberGap は印とのすき間（マス）
+ * framePx は地図を囲む白い枠の太さ（CSS px、色は colors.frame）、gapPx は広い画面での、見出し・地図・凡例・ボタンの間と盤面の端とのすき間。numberPx は道しるべの番号の大きさ（CSS px）、numberGap は印とのすき間（マス）
  */
 export const MAP_VIEW = Object.freeze({
-  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, phoneWidthRatio: 0.4, phoneSize: Object.freeze({ width: 64, height: 38 }), phoneGap: 6, zoomRate: 2.5, zoomCellPx: 10, fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, framePx: 2, gapPx: 4, wideZoomRate: 2,
+  miniCellPx: 3, miniWidthRatio: 0.3, miniOpacity: 0.85, phoneWidthRatio: 0.4, phoneSize: Object.freeze({ width: 64, height: 38 }), phoneGap: 6, maxZoom: 4, keyZoom: 2, wheel: Object.freeze({ rate: 1.25, notchPx: 100, linePx: 33 }), fullWidth: 0.95, fullHeight: 0.62, dragPx: 5, touchDragPx: 10, framePx: 2, gapPx: 4,
   numberPx: 18, numberGap: 0.3,
   colors: Object.freeze({ background: COLOR.void, frame: COLOR.text, number: COLOR.white, outline: COLOR.void, bossRoom: COLOR.blood }),
 });

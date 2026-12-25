@@ -3,7 +3,7 @@
 /** 印の種類。地図に印の出る、動かない場所 @typedef {"stairs" | "waypoint" | "chest"} SpotKind */
 
 export const MAP_WARP = Object.freeze({
-  /** 印を押したとみなす大きさ（画面の px、直径）。指は太いので大きく、マウスは地図の拡大のじゃまをしないように小さく */
+  /** 印を押したとみなす大きさの最小（画面の px、直径）。指は太いので大きく。印の輪がこれより大きければ、輪の内側すべて */
   touchPx: 44, mousePx: 24,
 });
 

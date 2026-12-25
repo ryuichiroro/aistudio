@@ -275,7 +275,7 @@ test("仲間は、飛び出しの予告のどの赤いマスからも 1 歩で�
   const red = riseCells(base, base.monsters[0]);
   const isRed = (/** @type {{ x: number, y: number }} */ p) => red.some((c) => c.x === p.x && c.y === p.y);
   const body = { ...rise, size: sizeOf(base.monsters[0]) };
-  for (const tactic of /** @type {const} */ (["follow", "free"])) for (let y = 1; y <= 6; y++) for (let x = 2; x <= 8; x++) {
+  for (const tactic of /** @type {const} */ (["follow", "together"])) for (let y = 1; y <= 6; y++) for (let x = 2; x <= 8; x++) {
     if (distance(body, { x, y }) < 1) continue; // 浮かぶマスには、予告のとき誰もいない
     const s = structuredClone(base);
     Object.assign(s.allies[0], { x, y, tactic, hp: 999 });

@@ -90,17 +90,15 @@ test("回復を始める HP は、眠っている間だけ 75%（サポート役
 
 test("状態異常の主人公へ近づいて治す", () => {
   const s = scene([EMPTY, EMPTY, "#M...@...m.#", EMPTY, EMPTY], ["brookchime"]);
-  s.allies[0].tactic = "free";
   s.player.ail.bind = 9;
   run(s, 3);
   assert.equal(s.player.ail.bind, 0);
 });
 
 test("強化は、主人公にも届く位置で使う（敵が遠いときも、主人公が遠いときも）", () => {
-  for (const [row, role] of /** @type {const} */ ([["#...M@...m.#", "attacker"], ["#M..@.m....#", "support"], ["#..@...M.m.#", "support"]])) {
+  for (const [row, role] of /** @type {const} */ ([["#...M@...m.#", "attacker"], ["#M..@.m....#", "support"], ["#...@..M.m.#", "support"]])) {
     const s = scene([EMPTY, EMPTY, row, EMPTY, EMPTY], ["rally"]);
     s.allies[0].role = role;
-    s.allies[0].tactic = "free";
     run(s, 5);
     assert.ok((s.allies[0].buff?.atk ?? 1) > 1, `使う ${row}`);
     assert.ok((s.player.buff?.atk ?? 1) > 1, `主人公にも ${row}`);
@@ -193,7 +191,6 @@ test("起きている敵がいるとき・ついてきて・撤退中・HP が�
     (s) => { s.allies[0].tactic = "follow"; },
     (s) => { s.allies[0].hp = Math.floor(allyPower(s.allies[0]).hp * 0.25); },
     (s) => { s.retreat.turns = 9; },
-    (s) => { s.retreat.turns = 9; s.allies[0].tactic = "free"; },
     (s) => { s.allies[0].ail.bind = 9; },
   ])) {
     const s = cells(change);

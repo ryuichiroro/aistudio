@@ -26,9 +26,9 @@ export function fakeContext() {
     out: /** @type {any[]} */ ([]), gain: fakeParam(ctx), frequency: fakeParam(ctx),
     connect(to) { this.out.push(to); }, disconnect() { this.out = []; },
   });
-  /** 鳴らし始めた音（止めたら stopped） */
+  /** 鳴らし始めた音（when は鳴り始める時刻、calledAt は予約した時刻、止めたら stopped） */
   const sources = [];
-  const source = () => ({ ...node(), start() { sources.push(this); }, stop(at) { if (at === undefined) this.stopped = true; }, onended: null });
+  const source = () => ({ ...node(), start(when = 0) { this.when = when; this.calledAt = ctx.currentTime; sources.push(this); }, stop(at) { if (at === undefined) this.stopped = true; }, onended: null });
   const ctx = {
     /** 止めると、running のまま時計だけが進まない（Safari の不具合） */
     frozen: false,
@@ -38,7 +38,7 @@ export function fakeContext() {
       calls.push("osc");
       const osc = source();
       const start = osc.start;
-      return Object.assign(osc, { detune: fakeParam(ctx), type: "", start() { notes.push(this.frequency.value); start.call(this); } });
+      return Object.assign(osc, { detune: fakeParam(ctx), type: "", start(when) { notes.push(this.frequency.value); start.call(this, when); } });
     },
     createStereoPanner: () => ({ ...node(), pan: fakeParam(ctx) }),
     createBiquadFilter: () => node(),

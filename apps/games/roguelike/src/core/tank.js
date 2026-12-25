@@ -81,7 +81,7 @@ export function advanceTank(state, tank) {
     front.sort((a, b) => gap(a) - gap(b));
     // 敵の隣まで届かないときも、離れすぎない範囲で前に出る。
     const next = stepTo(state, tank, front, () => true) ?? around(tank, 1)
-      .filter(p => canStep(state.map, tank, p) && allowed(state, tank, p) && !isOccupied(state, p)
+      .filter(p => canStep(state.map, tank, p) && allowed(state, p) && !isOccupied(state, p)
         && distance(p, enemy) < distance(tank, enemy) && !unsafe(state, p))
       .sort((a, b) => gap(a) - gap(b))[0];
     if (next && !unsafe(state, next)) {
@@ -90,7 +90,7 @@ export function advanceTank(state, tank) {
     }
     if (state.tankSwapTurn !== undefined && state.turn - state.tankSwapTurn < CLASS_RULES.tankSwapInterval) continue;
     const other = state.allies.filter(a => a.role !== "tank" && !a.ail.bind && !a.ail.sleep
-      && canStep(state.map, tank, a) && canStep(state.map, a, tank) && allowed(state, tank, a)
+      && canStep(state.map, tank, a) && canStep(state.map, a, tank) && allowed(state, a)
       && distance(a, enemy) < distance(tank, enemy) && canSee(state.map, a, enemy)
       && !unsafe(state, a) && safer(state, tank, a))
       .sort((a, b) => priority(a) - priority(b))[0];

@@ -1,9 +1,9 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
-import { createSound, shouldPause, watchPage } from "@kit/sound";
+import { createSound, effectiveVolume, shouldPause, watchPage } from "@kit/sound";
 import { AUDIO_DEBUG, MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
-import { chooseMusic, createSoundSettingsStore, hasten, isMeal, songMs, soundCues } from "./sound-cues.js";
+import { chooseMusic, createSoundSettingsStore, hasten, isMeal, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { showAudioDebug } from "./audio-debug.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
@@ -12,10 +12,15 @@ import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.
 /** @typedef {import("../core/reduce.js").Action} Action */
 /** @typedef {import("./sound-cues.js").MusicChoice} MusicChoice */
 
+/** ゲームで流す曲（id → 曲） @type {Readonly<Record<string, import("@kit/sound").Song>>} */
+const SONGS = Object.freeze({ titleTheme: TITLE_SONG, ...NORMAL_SONGS, ...BOSS_SONGS, ...EVENT_SONGS });
+/** @param {Exclude<MusicChoice, null | { kind: "stop" }>} choice */
+const songId = (choice) => (choice.kind === "title" ? "titleTheme" : choice.song);
+
 /**
  * 音の係を作り、設定画面を root に置く。
  * @param {HTMLElement} root
- * @param {{ onClose: () => void, lead?: HTMLElement[], extra?: HTMLElement[] }} handlers onClose は設定画面を閉じた、lead は設定画面の上、extra は設定画面に足す行
+ * @param {{ onClose: () => void, lead?: HTMLElement[], extra?: HTMLElement[], onSong?: (id: string) => void }} handlers onSong はゲームの場面で曲が流れ始めた（音量 0 や消音でも。図鑑の聞き直しでは呼ばない）、onClose は設定画面を閉じた、lead は設定画面の上、extra は設定画面に足す行
  */
 export function createGameSound(root, handlers) {
   const engine = createSound();
@@ -27,8 +32,10 @@ export function createGameSound(root, handlers) {
   /** @type {MusicChoice} */
   let current = null;
   let panelOpen = false;
-  /** 出来事の曲が流れている間のタイマー（終わったら current に戻す） @type {ReturnType<typeof setTimeout> | null} */
-  let eventTimer = null;
+  /** 出来事の曲が流れている間か（終わったら current に戻す） */
+  let eventOn = false;
+  /** 図鑑で聞き直している曲の id（GD 269 章。終わったら current に戻す） @type {string | null} */
+  let listening = null;
 
   let page = { visible: true, focused: true };
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
@@ -68,21 +75,36 @@ export function createGameSound(root, handlers) {
 
   /** current の曲を流す（止めるなら止める） */
   const playCurrent = () => {
-    const fadeMs = eventTimer !== null ? MUSIC_FADE_MS : 0;
-    if (eventTimer !== null) clearTimeout(eventTimer);
-    eventTimer = null;
+    const fadeMs = eventOn || listening ? MUSIC_FADE_MS : 0;
+    eventOn = false;
+    listening = null;
     if (!current || current.kind === "stop") engine.stopMusic({ fadeMs });
-    else if (current.kind === "title") engine.playMusic(TITLE_SONG, { fadeMs: MUSIC_FADE_MS });
-    else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
+    else engine.playMusic(SONGS[songId(current)], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
   };
   /** 出来事の曲を 1 周流し、終わったら current に戻す @param {import("@kit/sound").Song} song */
   const playEvent = (song) => {
-    if (eventTimer !== null) clearTimeout(eventTimer);
-    engine.playMusic(song, { fadeMs: MUSIC_FADE_MS });
-    eventTimer = setTimeout(playCurrent, songMs(song));
+    eventOn = true;
+    listening = null;
+    engine.playMusic(song, { fadeMs: MUSIC_FADE_MS, onEnd: playCurrent });
   };
 
   return {
+    /** 図鑑の聞き直し（GD 269 章）。場面の曲が変わったら、そちらが勝つ */
+    listen: {
+      /** 曲をくり返し流す。ほかの曲を聞いていれば切り替える @param {string} id */
+      play(id) {
+        if (!SONGS[id]) return;
+        eventOn = false;
+        listening = id;
+        engine.playMusic(SONGS[id], { fadeMs: MUSIC_FADE_MS });
+      },
+      /** やめて、今の場面の曲に戻す */
+      stop() { if (listening) playCurrent(); },
+      /** @returns {string | null} 聞いている曲の id */
+      playing: () => listening,
+      /** @returns {boolean} BGM の音量が 0 か消音か */
+      silent: () => effectiveVolume(settings.bgm) === 0,
+    },
     element: panel.element,
     closeAs: panel.closeAs,
     selection,
@@ -94,7 +116,9 @@ export function createGameSound(root, handlers) {
      */
     effects(prev, next, action, speed) {
       for (const c of soundCues(prev, next, action, speed)) engine.playEffect(hasten(SFX[c.name], c.speed), c.delay);
-      if (isMeal(prev, next, action)) playEvent(EVENT_SONGS.darkMeal);
+      if (!isMeal(prev, next, action)) return;
+      playEvent(EVENT_SONGS.darkMeal);
+      handlers.onSong?.("darkMeal");
     },
     /**
      * 描き直すたびに BGM の切り替えと設定画面の表示を更新する。
@@ -104,10 +128,13 @@ export function createGameSound(root, handlers) {
      */
     update(state, started, soundOpen) {
       const choice = chooseMusic(seen, state, started, current);
+      const moved = seen !== null && (seen.seed !== state.seed || seen.floor !== state.floor || state.turn < seen.turn);
       seen = state;
-      if (choice) {
-        current = choice;
-        if (choice.kind !== "stop" || eventTimer === null) playCurrent(); // 食べて倒れたときは、不気味な曲が終わってから止める
+      if (choice) current = choice;
+      // 出来事の曲の間は、階を移れば同じ曲の階でもすぐ替える。食べて倒れたときは、不気味な曲が終わってから止める
+      if (eventOn ? moved || (choice && choice.kind !== "stop") : choice) {
+        playCurrent();
+        if (current && current.kind !== "stop") handlers.onSong?.(songId(current));
       }
       panelOpen = soundOpen;
       panel.update(settings, soundOpen);

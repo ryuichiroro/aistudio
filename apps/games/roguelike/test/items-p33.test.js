@@ -55,13 +55,13 @@ test("命つなぎの灯: 空腹で倒れるときも効き、仲間には効か
 test("帰り鈴: 最後に倒れた仲間が主人公より 1 Lv 低く、個体値・スキル・作戦そのままに HP 半分で戻り、二度は戻らない", () => {
   const s = setup("@M.U.....", ["homebell", "homebell"], { level: 6, ivs: 9 });
   s.player.level = 10;
-  Object.assign(s.allies[1], { role: "tank", exp: 250, skills: [{ id: "whirl", cd: 3 }], tactic: "free", equipment: { ...NONE, weapon: "club" } });
+  Object.assign(s.allies[1], { role: "tank", exp: 250, skills: [{ id: "whirl", cd: 3 }], tactic: "follow", equipment: { ...NONE, weapon: "club" } });
   hurtParty(s, s.allies[0], 999);
   hurtParty(s, s.allies[0], 999);
   assert.equal(s.allies.length, 0);
   const after = reduce(s, { type: "use", index: 0 });
   const a = after.allies[0];
-  assert.deepEqual([a.species, a.level, a.exp, a.ivs.atk, a.tactic, a.skills.map((k) => k.id)], ["tsunousa", 9, 230, 9, "free", ["whirl"]]);
+  assert.deepEqual([a.species, a.level, a.exp, a.ivs.atk, a.tactic, a.skills.map((k) => k.id)], ["tsunousa", 9, 230, 9, "follow", ["whirl"]]);
   assert.deepEqual(a.equipment, NONE, "装備は倒れたときに戻っている");
   assert.ok(a.hp >= Math.floor(monsterStats(a).hp / 2) && a.hp < monsterStats(a).hp);
   assert.deepEqual(JSON.parse(JSON.stringify(after)), after, "保存できる形");

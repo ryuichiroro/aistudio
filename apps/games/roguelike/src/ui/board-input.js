@@ -19,6 +19,7 @@ export function bindBoard(root, board, handlers, { ready, redraw, onLook }) {
   const pan = createPan(element, {
     threshold: LOOK.threshold,
     allowed: () => ready() && handlers.canLook(),
+    ignore: (e) => Boolean(/** @type {Partial<Element> | null} */ (e.target)?.closest?.('[data-map="full"]')), // 大きい地図の二本指は、地図の拡大（map-gesture.js）
     onStart: onLook,
     onMove(x, y) { board.setLook({ x, y }); redraw(); },
     onEnd() { board.setLook(null); redraw(); },
