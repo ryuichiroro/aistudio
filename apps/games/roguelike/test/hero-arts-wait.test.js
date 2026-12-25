@@ -6,7 +6,7 @@ import { artAim, artWait, encoreLeft, isArtSlot } from "../src/core/hero-arts.js
 import { skillAction } from "../src/core/art-choice.js";
 import { createGame, reduce } from "../src/core/reduce.js";
 import { isSavedGame } from "../src/core/save.js";
-import { PASSIVES } from "../src/data/passives.js";
+import { CHAIN, PASSIVES } from "../src/data/passives.js";
 import { HERO_KITS, heroKit } from "../src/data/heroes.js";
 import { heroKitRows } from "../src/ui/hero-kit.js";
 import { pickModel } from "../src/ui/pick-card.js";
@@ -102,7 +102,7 @@ test("腕力・技つなぎ・癒やしの高ぶりは、主人公の攻撃の�
     const up = total(open(hero, art, ["might"]), art) / base;
     assert.ok(up > 1.04 && up < (1 + amount("might")) ** 2 - 0.02, `${art} ${up}`);
     const flow = (/** @type {object} */ f, /** @type {string} */ id) => { const s = open(hero, art, [id]); s.player.flow = { id: "rockbreak", turn: s.turn - 1, ...f }; return total(s, art) / base; };
-    about(flow({}, "chain"), 1 + amount("chain"), `${art} 技つなぎ`);
+    about(flow({}, "chain"), 1 + CHAIN.up[0], `${art} 技つなぎ`);
     about(flow({ fervor: true }, "fervor"), 1 + amount("fervor"), `${art} 癒やしの高ぶり`);
   }
 });

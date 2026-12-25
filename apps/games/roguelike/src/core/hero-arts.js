@@ -199,7 +199,7 @@ function breathe(draft) {
   let healed = false;
   for (const unit of [draft.player, ...draft.allies]) {
     const max = unit === draft.player ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (unit)).hp;
-    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, healPower(draft.player, max * breath.rate))) : 0;
+    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, healPower(draft.player, max * breath.rate, unit))) : 0;
     if (amount <= 0) continue;
     unit.hp += amount;
     healed = true;

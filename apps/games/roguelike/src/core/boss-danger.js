@@ -1,4 +1,5 @@
 // 大ボス・ぬしの予告つきの攻撃で共通に使うもの: よけられるかの判定、予告したマスへのダメージ、突進と一緒に落ちてくる岩のマス（GD 115 章）。
+import { brinkGuardRate } from "./passive-effects.js";
 import { DIRECTIONS, step } from "@kit/grid";
 import { distanceField } from "@kit/pathfinding";
 import { ROCKFALL } from "../data/bosses.js";
@@ -77,7 +78,7 @@ export function strikeCells(draft, rng, m, cells, power, allyRate = 1) {
     if (draft.status !== "playing" || !cells.some((c) => c.x === u.x && c.y === u.y)) continue;
     const isPlayer = u === draft.player;
     const def = isPlayer ? playerPower(draft).def : allyPower(/** @type {Ally} */ (u)).def;
-    const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? 1 : allyRate)));
+    const damage = Math.max(1, Math.round(rollDamage(rng, atk, def) * (isPlayer ? brinkGuardRate(draft, u) : allyRate)));
     pushEvent(draft, { kind: "attack", ...contact(m, u), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (u).id, hit: true, damage });
     pushLog(draft, isPlayer ? MESSAGES.enemyHit(unitName(draft, m), damage) : MESSAGES.enemyHitAlly(unitName(draft, m), unitName(draft, /** @type {Ally} */ (u)), damage));
     hurtParty(draft, u, damage, blame(m, "omen"));

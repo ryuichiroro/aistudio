@@ -36,7 +36,7 @@ test("skill= の技が候補に出たら、6 個埋まっていても選び、�
 });
 
 test("skill= は HERO_SKILLS.learn の技だけを、hero= がなくても受け付ける", () => {
-  assert.deepEqual(takeHero(["trial", "skill=detonate", "x"]), { hero: undefined, art: undefined, skill: "detonate", args: ["trial", "x"] });
+  assert.deepEqual(takeHero(["trial", "skill=detonate", "x"]), { hero: undefined, art: undefined, skill: "detonate", passive: undefined, args: ["trial", "x"] });
   assert.equal(takeHero(["hero=B", "skill=firering"]).skill, "firering");
   for (const id of ["unknown", "", "fanflame", "stepslash"]) assert.throws(() => takeHero([`skill=${id}`]), /skill/, id);
 });

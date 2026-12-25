@@ -82,7 +82,7 @@ const MEASURED = {
   ailHunt: (ids) => { const s = field(ids); return (ailHuntRate(s, s.player, ailing) - 1) * 100; },
   ailGuard: (ids) => { const s = field(ids); return (1 - ailGuardRate(s, ailing, s.player)) * 100; },
   nushiCall: (ids) => nushiCallRate(field(ids)),
-  chain: (ids) => { const s = field(ids); s.player.flow = { id: "shell", turn: s.turn }; return surge(s); },
+  chain: (ids) => { const s = field(ids); s.player.flow = { id: "shell", turn: s.turn - 1 }; return surge(s); },
   fervor: (ids) => { const s = field(ids); beforeSkill(s, skillById("soothe"), []); return surge(s); },
   brink(ids) { const s = field(ids); s.player.hp = 1; return (synergyRate(s, s.player, s.monsters[0]) - 1) * 100; },
   bastion(ids) { const s = field(ids); s.player.buff = { atk: 1, def: 1.5, turns: 5 }; return (synergyRate(s, s.player, s.monsters[0]) - 1) * 100; },

@@ -3,7 +3,7 @@
 import { skillDesc } from "./skill-desc.js";
 
 /**
- * @typedef {"poison" | "bind" | "sleep" | "haze" | "burn" | "guard" | "far" | "push" | "heal" | "mend" | "strike"} Tag 毒・足止め・眠り（ひるみ）・かすみ・炎上・防御アップ・離れた敵・押し出し・回復（吸収の技も）・早い治りで効き目の上がる回復・大技
+ * @typedef {"poison" | "bind" | "sleep" | "haze" | "burn" | "guard" | "far" | "push" | "heal" | "mend" | "strike" | "link" | "drain" | "band"} Tag 毒・足止め・眠り（ひるみ）・かすみ・炎上・防御アップ・離れた敵・押し出し・回復（吸収の技も）・早い治りで効き目の上がる回復・大技・技を続けやすくする（技つなぎ）・回復攻撃と噛み合う・仲間を強くする（導き手）
  * @typedef {object} Synergy
  * @property {readonly Tag[]} [gives]
  * @property {readonly Tag[]} [wants]
@@ -30,11 +30,11 @@ export const HERO_SYNERGY = Object.freeze({
   glare: { gives: ["sleep"] },
   shove: { gives: ["push", "bind", "far"], push: { foe: 3, mid: 2, boss: 1, bind: 3, strongBind: 1 }, note: "壁や駒にぶつけると、3 ターン足を止める（中ボス・大ボスは 1 ターン）" },
   shell: { gives: ["guard"] },
-  bulwark: { gives: ["guard"] },
+  bulwark: { gives: ["guard", "band"] },
   soothe: { gives: ["heal", "mend"] },
   kinship: { gives: ["heal", "mend"] },
   purebreeze: { gives: ["heal", "mend"] },
-  rally: { gives: ["strike"], rush: 2, note: "ほかの攻撃の技の待ちを 2 ターン縮める（縮まない技を除く）" },
+  rally: { gives: ["strike", "link", "band"], rush: 2, note: "ほかの攻撃の技の待ちを 2 ターン縮める（縮まない技を除く）" },
   // 状況を活かす技
   crimsoncut: { wants: ["poison", "burn", "strike"] },
   detonate: { wants: ["burn"] },
@@ -45,11 +45,11 @@ export const HERO_SYNERGY = Object.freeze({
   firering: { gives: ["burn"], wants: ["poison"], when: "poison", rate: 0.5, note: "毒の敵にはダメージ 1.5 倍" },
   windblade: { gives: ["push"], wants: ["far"], when: "far", rate: 0.12, most: 4, push: { foe: 1, mid: 0, boss: 0, bind: 1, strongBind: 1 }, note: "1 マス離れるごとにダメージ +12%。当たった敵を 1 マス押し、壁や駒にぶつけると 1 ターン足を止める（中ボス・大ボスは押せない）" },
   boltthrust: { wants: ["haze"], when: "haze", rate: 0.5, note: "かすみの敵にはダメージ 1.5 倍" },
-  leechfang: { gives: ["heal"], wants: AILS, drainUp: 2, note: "状態異常の敵からは、与えたダメージをすべて吸い取る" },
+  leechfang: { gives: ["heal", "drain"], wants: AILS, drainUp: 2, note: "状態異常の敵からは、与えたダメージをすべて吸い取る" },
   lancelight: { wants: AILS, when: "ails", rate: 0.25, most: 3, note: "敵の状態異常 1 種類ごとにダメージ +25%（3 種類まで）" },
 });
 
-/** パッシブの id → 相性。core なら、噛み合う技を持つまで候補に出ない @type {Readonly<Record<string, Readonly<{ wants: readonly Tag[], core?: boolean }>>>} */
+/** パッシブの id → 相性。core なら、噛み合う技を持つまで候補に出ない（パッシブどうしの好相性だけでは出ない） @type {Readonly<Record<string, Readonly<{ gives?: readonly Tag[], wants?: readonly Tag[], core?: boolean }>>>} */
 export const PASSIVE_SYNERGY = Object.freeze({
   ailHunt: { wants: AILS },
   ailGuard: { wants: AILS },
@@ -61,17 +61,22 @@ export const PASSIVE_SYNERGY = Object.freeze({
   fervor: { wants: ["heal"], core: true },
   fortune: { wants: ["haze"] },
   recovery: { wants: ["mend"] },
-  rhythm: { wants: AILS, core: true },
+  rhythm: { gives: ["link"], wants: AILS, core: true },
+  chain: { wants: ["link"] },
+  focus: { gives: ["link"] },
+  leech: { wants: ["drain"] },
+  brink: { gives: ["drain"] },
+  leader: { wants: ["band"] },
 });
 
 /** 1 つ取ると、次も候補に出やすくなるパッシブ → そのときの重み（ほかは 1。GD 170 章） @type {Readonly<Record<string, number>>} */
 export const STACKING_PASSIVES = Object.freeze({ fortune: 2 });
 
 /**
- * 決まり。weight 好相性のものが候補に出る重み（ほかは 1）、chainTurns 技つなぎが続くターン、brinkHp 背水の HP の割合、plagueTurns 毒の連鎖の毒のターン、wildfireUp 燃え広がりで上がる炎上の段階、strongTurns 広がる毒の中ボス・ボスへの上限、rhythmCut 決め技で縮む待ち、
+ * 決まり。weight 好相性のものが候補に出る重み（ほかは 1）、brinkHp 背水の HP の割合、brinkLeech 背水の間の回復攻撃の倍率、plagueTurns 毒の連鎖の毒のターン、wildfireUp 燃え広がりで上がる炎上の段階、strongTurns 広がる毒の中ボス・ボスへの上限、rhythmCut 決め技で縮む待ち、
  * pushOut 中ボスを持ち場の範囲（MIDBOSS.leash）より外へ押し出せるマス数、slamTurns 壁当てで移る毒と炎上のターン、catchPower 壁当てで受け止めた仲間の追撃の威力
  */
-export const SYNERGY_RULES = Object.freeze({ weight: 3, chainTurns: 3, brinkHp: 0.5, plagueTurns: 5, wildfireUp: 1, strongTurns: 3, rhythmCut: 1, pushOut: 2, slamTurns: 3, catchPower: 1 });
+export const SYNERGY_RULES = Object.freeze({ weight: 3, brinkHp: 0.5, brinkLeech: 1.5, plagueTurns: 5, wildfireUp: 1, strongTurns: 3, rhythmCut: 1, pushOut: 2, slamTurns: 3, catchPower: 1 });
 
 /** ログと画面の文 */
 export const SYNERGY_TEXT = Object.freeze({

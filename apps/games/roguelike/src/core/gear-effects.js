@@ -1,7 +1,7 @@
 // 装備の特殊効果のうち、攻撃に効くもの（GD 19 章）と、運による会心・回避（GD 54 章）。actions.js の攻撃から呼ぶ。量は data/items.js。
 // 乱数は、その効果の確率が 0 より大きいときだけ進む。
 import { heroName } from "./hero-name.js";
-import { ailHuntRate } from "./passive-effects.js";
+import { ailHuntRate, healPower, passiveFull } from "./passive-effects.js";
 import { comboRate } from "./combo.js";
 import { COMBAT, EQUIP_SLOTS, GEAR_RULES, LUCK } from "../data/rules.js";
 import { CLASS_RULES, classById } from "../data/classes.js";
@@ -109,7 +109,7 @@ export function activeLuck(state, unit) {
 }
 
 /**
- * 攻撃の会心率: 自分の運（上限つき）＋ 装備 ＋ 相手のかすみ（主人公と仲間だけ。GD 264 章）。敵はぬしだけが会心を出す。
+ * 攻撃の会心率: 自分の運（上限つき）＋ 装備 ＋ 3 個そろえた腕力（主人公だけ。GD 265 章）＋ 相手のかすみ（主人公と仲間だけ。GD 264 章）。敵はぬしだけが会心を出す。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 攻撃する者
  * @param {{ ail: import("./skills.js").Ailments }} [target] 主人公か仲間が打つ敵（ステータスに出すときは省く）
@@ -119,7 +119,7 @@ export function critChance(state, unit, target) {
   const inParty = "equipment" in unit;
   if (!inParty && !unit.nushi) return 0;
   const haze = inParty && (target?.ail.haze ?? 0) > 0 ? SKILL_RULES.hazeCrit : 0;
-  return Math.max(0, Math.min(LUCK.critMax, activeLuck(state, unit) * LUCK.crit + (inParty ? specialAmount(unit.equipment, "crit") : 0) + haze)); // 運が負なら、ほかの会心率も減る（GD 151 章）
+  return Math.max(0, Math.min(LUCK.critMax, activeLuck(state, unit) * LUCK.crit + (inParty ? specialAmount(unit.equipment, "crit") : 0) + (unit === state.player ? passiveFull(unit, "atk") : 0) + haze)); // 運が負なら、ほかの会心率も減る（GD 151 章）
 }
 
 /**
@@ -179,7 +179,7 @@ export function rollCritical(draft, rng, unit, damage, name, result, target) {
 export function afterStrike(draft, rng, unit, maxHp, name, target, damage) {
   const drain = specialAmount(unit.equipment, "drain") + talentAmount(unit, "leech"); // 特性の夜の渇き（GD 86 章）
   if (drain > 0 && unit.hp > 0) {
-    const amount = Math.min(maxHp - unit.hp, Math.max(1, Math.floor(damage * drain)));
+    const amount = Math.min(maxHp - unit.hp, Math.max(1, healPower(draft.player, damage * drain, unit, false)));
     if (amount > 0) {
       unit.hp += amount;
       pushLog(draft, MESSAGES.drained(name, amount));

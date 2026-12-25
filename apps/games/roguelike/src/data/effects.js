@@ -7,7 +7,7 @@ const rate = (/** @type {number} */ n) => `${Math.round(n * 1000) / 10}%`;
 
 /**
  * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色、brief は盤面で乗せたときと敵のメニューに出す短い効果、tip は詳しい説明。どちら の引数も量（倍率・割合・毒のダメージ）、2 つ目は、炎上なら受けるダメージの増える割合、かすみなら受ける会心の増える割合（どちらも敵だけ。味方は 0）。
- * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "burn" | "charm" | "recruit" | "lure" | "gale" | "quarry" | "beat" | "breath" | "ward" | "fervor", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number, hurt: number) => string, tip: (amount: number, hurt: number) => string }>>>}
+ * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "burn" | "charm" | "recruit" | "lure" | "gale" | "quarry" | "beat" | "breath" | "ward" | "fervor" | "spur" | "chain", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number, hurt: number) => string, tip: (amount: number, hurt: number) => string }>>>}
  */
 export const EFFECTS = Object.freeze({
   boost: { name: "奮い立ち", good: true, color: COLOR.hot, brief: (n) => `攻撃 ${n} 倍`, tip: (n) => `攻撃が ${n} 倍（自分と仲間）` },
@@ -29,7 +29,20 @@ export const EFFECTS = Object.freeze({
   breath: { name: "若葉の息吹", good: true, color: COLOR.success, brief: (n) => `ターンの終わりに HP ${rate(n)} 回復`, tip: (n) => `ターンの終わりに、自分と仲間全員の HP が最大の ${rate(n)} 回復する` },
   ward: { name: "清め", good: true, color: COLOR.cold, brief: () => "状態異常にかからない", tip: () => "毒・眠り・足止め・かすみ・魅了・炎上にかからない" },
   fervor: { name: "高ぶり", good: true, color: COLOR.hot, brief: (n) => `次の攻撃の技 +${rate(n)}`, tip: (n) => `次の攻撃の技のダメージが ${rate(n)} 増える（使うまで残り、外れても使い切る）` },
+  spur: { name: "高ぶり", good: true, color: COLOR.hot, brief: (n) => `次の攻撃 +${rate(n)}`, tip: (n) => `次の攻撃 1 回のダメージが ${rate(n)} 増える（使うまで残り、外れても使い切る）` },
+  chain: { name: "技つなぎ", good: true, color: COLOR.accent, brief: (n) => `攻撃と攻撃の技 +${rate(n)}`, tip: (n) => `自分の攻撃と攻撃の技のダメージが ${rate(n)} 増える` },
   quarry: { name: "標的", good: false, color: COLOR.hot, brief: (n) => `仲間が狙う。ダメージ +${rate(n)}`, tip: (n) => `仲間が優先して狙い、与えるダメージが ${rate(n)} 増える` },
+});
+
+/** 技つなぎの札（GD 265 章） */
+export const CHAIN_TEXT = Object.freeze({
+  /** 札に出す今の倍率 @param {number} n */
+  rate: (n) => `+${rate(n)}`,
+  /** @param {string} name @param {number} n @param {number} turns */
+  head: (name, n, turns) => `${name} +${rate(n)}・あと ${turns} ターン`,
+  /** 今の連続の回数と、次に続けたとき @param {import("../core/skill-chain.js").ChainView} v */
+  view: ({ count, rate: n, turns, held }) => (count === 0 ? "。連続は途切れていて、次の技は 1 回目から"
+    : `。今は連続 ${count} 回。${held ? "次に技を続けても、倍率とターンは変わらない" : `次に技を続けると +${rate(n)}・あと ${turns} ターン`}`),
 });
 
 /** 毒のダメージの文言（GD 121 章） */

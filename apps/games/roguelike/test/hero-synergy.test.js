@@ -138,7 +138,7 @@ test("攻防一体と背水は、条件を満たす間だけ通常の攻撃に�
   near(synergyRate(s, s.player, m), 1.6);
 });
 
-test("技つなぎはちがう技だけ、3 ターン以内だけ。癒やしの高ぶりは次の攻撃の技 1 回だけ", () => {
+test("癒やしの高ぶりは次の攻撃の技 1 回だけ。技つなぎとは足し算（連続の数え方は skill-chain.test.js）", () => {
   const s = field(ROW, [], ["chain", "fervor"]);
   const [m] = s.monsters;
   const use = (/** @type {string} */ id) => {
@@ -146,16 +146,12 @@ test("技つなぎはちがう技だけ、3 ターン以内だけ。癒やしの
     const plan = beforeSkill(s, skill, [m]);
     const rate = synergyRate(s, s.player, m, skill);
     afterSkill(s, skill, [m], plan);
+    s.turn += 1;
     return rate;
   };
-  near(use("crimsoncut"), 1);
-  near(use("crimsoncut"), 1, "同じ技");
-  near(use("allout"), 1.2, "つながった");
-  s.turn += SYNERGY_RULES.chainTurns + 1;
-  near(use("crimsoncut"), 1, "間があいた");
   use("soothe");
-  near(use("allout"), 1.6, "つなぎ +20% と高ぶり +40%");
-  near(use("crimsoncut"), 1.2, "高ぶりは 1 回だけ");
+  near(use("allout"), 1.5, "つなぎ +10% と高ぶり +40%");
+  near(use("crimsoncut"), 1.15, "高ぶりは 1 回だけ");
   assert.equal(s.player.flow?.surge, undefined);
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(s))));
   assert.ok(!isSavedGame({ ...JSON.parse(JSON.stringify(s)), player: { ...s.player, flow: 3 } }));

@@ -21,10 +21,10 @@ if (!isMainThread && workerData === "balance-run") parentPort?.on("message", (/*
  * シード first〜count の冒険を慎重な遊び方で回し、シードの順で返す。同じゲームなら、いつ何スレッドで回しても同じ記録。
  * @param {number} count
  * @param {DungeonId} [dungeon] 挑むダンジョン（既定は通常）
- * @param {{ condition?: import("./balance-conditions.js").Condition, stock?: boolean, halfThreads?: boolean, hero?: import("../src/data/hero-look.js").HeroId, art?: string, skill?: string, first?: number }} [options] 仲間のクラスのロックなどの条件（既定は解放済み）、終盤種の同行、通常の半分の並列数、必ず覚える大技、候補に出たら必ず覚える技。first は最初のシード（既定は 1）
+ * @param {{ condition?: import("./balance-conditions.js").Condition, stock?: boolean, halfThreads?: boolean, hero?: import("../src/data/hero-look.js").HeroId, art?: string, skill?: string, passive?: string, first?: number }} [options] 仲間のクラスのロックなどの条件（既定は解放済み）、終盤種の同行、通常の半分の並列数、必ず覚える大技、候補に出たら必ず覚える技、候補に出たら必ず選ぶパッシブ。first は最初のシード（既定は 1）
  * @returns {Promise<RunFile>}
  */
-export async function runAll(count, dungeon = "normal", { condition = "open", stock = false, halfThreads = false, hero, art, skill, first = 1 } = {}) {
+export async function runAll(count, dungeon = "normal", { condition = "open", stock = false, halfThreads = false, hero, art, skill, passive, first = 1 } = {}) {
   const started = Date.now();
   const queue = Array.from({ length: count - first + 1 }, (_, i) => first + i);
   /** @type {RunRecord[]} */
@@ -34,7 +34,7 @@ export async function runAll(count, dungeon = "normal", { condition = "open", st
   const threads = Math.min(queue.length, halfThreads ? Math.max(1, Math.floor(usual / 2)) : usual);
   await Promise.all(Array.from({ length: threads }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: "balance-run" });
-    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon, condition, hero, art, skill, species: stock ? stockSpeciesFor(seed) : undefined }); else worker.terminate().then(resolve, reject); };
+    const next = () => { const seed = queue.shift(); if (seed !== undefined) worker.postMessage({ seed, dungeon, condition, hero, art, skill, passive, species: stock ? stockSpeciesFor(seed) : undefined }); else worker.terminate().then(resolve, reject); };
     worker.on("message", (record) => {
       runs.push(record);
       if (runs.length % PROGRESS === 0) console.log(`balance: ${runs.length} / ${count - first + 1} 回（${Math.round((Date.now() - started) / 1000)} 秒）`);

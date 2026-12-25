@@ -76,9 +76,9 @@
 /**
  * 仲間。fuse は合成値（GD 176 章）。累計経験値・自然回復の端数・プレイヤーから見えずに離れているターン数（ワープの判定）・装備・スキルを使うか を持つ。
  * warned は HP が少ないと知らせたか（GD 216 章）。joinedIvs は迎えた時点の個体値、stockId は同行元のストック ID（GD 12.2）、mastery は仲間の極意の倍率（state.allyRate と同じ。GD 195 章）。
- * galeUp は風の交代で次の攻撃のダメージに足す割合（使うまで残る）、galeTurn はそれが前に働いたターン、ward は清めの風で状態異常にかからない残りのターン数（GD 264 章）（GD 249.3）。
+ * galeUp は風の交代で次の攻撃のダメージに足す割合（使うまで残る）、galeTurn はそれが前に働いたターン、spurUp は癒やしの高ぶりで次の攻撃のダメージに足す割合（使うまで残る。GD 265 章）、ward は清めの風で状態異常にかからない残りのターン数（GD 264 章）（GD 249.3）。
  * down は倒れた階・ターン・大ボス戦の最中だったか（倒れた仲間だけ。GD 261 章）。
- * @typedef {Monster & { ward?: number, down?: { floor: number, turn: number, boss: boolean }, exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, warned?: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, name?: string, mastery?: number, marbleAt?: Point & { turn: number }, galeUp?: number, galeTurn?: number, beat?: import("./beat.js").Beat }} Ally
+ * @typedef {Monster & { ward?: number, down?: { floor: number, turn: number, boss: boolean }, exp: number, regen: number, hidden: number, equipment: import("./equipment.js").Equipment, useSkills: boolean, warned?: boolean, tactic: import("../data/rules.js").Tactic, fuse?: number, joinedIvs?: Stats, stockId?: number, name?: string, mastery?: number, marbleAt?: Point & { turn: number }, galeUp?: number, spurUp?: number, galeTurn?: number, beat?: import("./beat.js").Beat }} Ally
  */
 
 export {};

@@ -178,7 +178,7 @@ export const MESSAGES = Object.freeze({
   /** @param {string} item */
   healedFull: (item) => `${item}を食べた。HP がすべて回復した。`,
   /** @param {string} item @param {number} amount */
-  healedParty: (item, amount) => `${item}を飲んだ。みんなの HP が ${amount} 回復した。`,
+  healedParty: (item, amount, own = amount) => `${item}を飲んだ。みんなの HP が ${amount} 回復した${own === amount ? "" : `（自分は ${own}）`}。`,
   /** @param {string} item */
   thrown: (item) => `${item}を投げた。`,
   /** @param {string} item */

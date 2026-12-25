@@ -1,4 +1,5 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
+import { tickLink } from "./skill-chain.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
@@ -207,6 +208,7 @@ export function answerLearn(draft, forget) {
  */
 export function tickStatus(draft) {
   if (draft.player.artCd) draft.player.artCd -= 1; // 大技の待ち（GD 249.5）
+  tickLink(draft.player);
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);

@@ -20,6 +20,7 @@ import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { blastSkill } from "./bot-burn.js";
+import { chainSkill } from "./bot-chain.js";
 import { slamSkill } from "./bot-push.js";
 import { inciteFoes } from "../src/core/quarry.js";
 import { isStrongFoe } from "../src/core/monster.js";
@@ -67,13 +68,14 @@ function classPick(s, id) {
  * @param {Style} [style]
  * @param {string} [art] 必ず覚える大技の id（省けばシードで半々）
  * @param {string} [skill] レベルアップの候補に出たら必ず覚える技の id
+ * @param {string} [passive] レベルアップか授けの石の候補に出たら必ず選ぶパッシブの id
  * @returns {Action}
  */
-export function decide(s, style = STYLES.basic, art, skill) {
+export function decide(s, style = STYLES.basic, art, skill, passive) {
   if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
   if (s.artChoice) return artPick(s, art);
-  if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options, skill) };
+  if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options, skill, passive) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   const points = autoPlan(s.player);
   if (canApply(s.player, points)) return { type: "allot", points }; // 能力ポイントはおまかせで振る（GD 172 章）
@@ -149,6 +151,9 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
+  const healing = hurt && p.skills.some((k) => k.cd === 0 && ["heal", "partyHeal"].includes(skillById(k.id).kind));
+  const chained = healing ? undefined : chainSkill(s, [() => blastSkill(s), () => slamSkill(s), () => inciteSkill(s), () => stepInSkill(s)]);
+  if (chained !== undefined) return chained;
   const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s) ?? slamSkill(s);
   if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {

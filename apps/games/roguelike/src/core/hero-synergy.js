@@ -1,11 +1,13 @@
-// 主人公の技とパッシブの相性（GD 165 章）: ダメージの倍率、毒の広がり・技つなぎ・決め技のあとの待ち、候補の重み。数値と組み合わせは data/hero-synergy.js。
+// 主人公の技とパッシブの相性（GD 165 章）: ダメージの倍率、毒の広がり・癒やしの高ぶり・決め技のあとの待ち、候補の重み。数値と組み合わせは data/hero-synergy.js。技つなぎは skill-chain.js（GD 265 章）。
 import { HERO_SYNERGY, PASSIVE_SYNERGY, STACKING_PASSIVES, SYNERGY_RULES, SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { passiveById } from "../data/passives.js";
 import { skillById } from "../data/skills.js";
 import { centerOf, distance } from "./body.js";
 import { buffParts } from "./buffs.js";
 import { openingFor } from "./combo.js";
-import { passiveAmount, playerPower } from "./effective.js";
+import { passiveAmount } from "./effective.js";
+import { cornered, passiveSide } from "./passive-effects.js";
+import { chainUp, linkSkill } from "./skill-chain.js";
 import { wardsAilments } from "./gear-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
@@ -20,7 +22,7 @@ import { addAilment, burnStage, isAiling } from "./skills.js";
 /** @typedef {Readonly<import("../data/skills.js").Skill>} Skill */
 /** @typedef {import("../data/hero-synergy.js").Tag} Tag */
 
-/** @typedef {{ id: string, turn: number, fervor?: boolean, surge?: number }} Flow 最後に使った技とそのターン、fervor 回復の技のあとで次の攻撃の技が強い、surge 使っている最中の技に掛かる倍率（使い終わると消す） */
+/** @typedef {{ id: string, turn: number, n?: number, fervor?: boolean, surge?: number }} Flow 最後に使った技とそのターン、n 続けて技を使っている回数（パッシブがなくても数える。省略は 1）、fervor 回復の技のあとで次の攻撃の技が強い、surge 使っている最中の技に掛かる倍率（使い終わると消す） */
 
 /** ダメージを与える技か @param {Skill} skill */
 export const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.kind);
@@ -60,13 +62,13 @@ function matchBonus(state, m, skill) {
 export function synergyRate(draft, unit, m, skill) {
   const p = draft.player;
   if (unit !== p) return 1;
-  const stance = 1 + (guarded(p) ? passiveAmount(p, "bastion") : 0) + (p.hp <= playerPower(draft).hp * SYNERGY_RULES.brinkHp ? passiveAmount(p, "brink") : 0);
-  if (!skill) return stance;
+  const stance = 1 + (guarded(p) ? passiveAmount(p, "bastion") : 0) + (cornered(draft) ? passiveAmount(p, "brink") : 0);
+  if (!skill) return stance * (1 + chainUp(p));
   const bonus = matchBonus(draft, m, skill);
   const when = HERO_SYNERGY[skill.id]?.when;
   if (bonus > 0 && when === "guard") pushLog(draft, SYNERGY_TEXT.guard(skill.name));
   else if (bonus > 0 && when !== "far") pushLog(draft, SYNERGY_TEXT.ail(unitName(draft, m), skill.name));
-  return stance * (1 + bonus) * (p.flow?.surge ?? 1);
+  return stance * (1 + bonus) * (p.flow?.surge ?? 1 + chainUp(p));
 }
 
 /**
@@ -99,7 +101,7 @@ export function heroOpening(state, m, skill) {
 /** 技を使う前に決めておくこと @typedef {{ finisher: boolean, poisoned: boolean }} Plan finisher 決め技になるか、poisoned 当てる敵に毒の者がいるか */
 
 /**
- * 主人公が技を使う直前: 技つなぎと癒やしの高ぶりの倍率を surge に入れ、決め技になるかを調べる。
+ * 主人公が技を使う直前: 連続の回数を進め、技つなぎと癒やしの高ぶりの倍率（足し算）を surge に入れ、決め技になるかを調べる。回復の技なら、受ける仲間にも高ぶりを付ける。
  * @param {GameState} draft
  * @param {Skill} skill
  * @param {readonly object[]} targets
@@ -108,13 +110,16 @@ export function heroOpening(state, m, skill) {
 export function beforeSkill(draft, skill, targets) {
   const p = draft.player;
   const before = p.flow;
-  const linked = before !== undefined && before.id !== skill.id && draft.turn - before.turn <= SYNERGY_RULES.chainTurns;
-  p.flow = { id: skill.id, turn: draft.turn, ...(before?.fervor ? { fervor: true } : {}) };
+  p.flow = { id: skill.id, turn: draft.turn, n: linkSkill(draft), ...(before?.fervor ? { fervor: true } : {}) };
   const foes = draft.monsters.filter((m) => targets.includes(m));
   if (attacks(skill)) {
-    p.flow.surge = 1 + (linked ? passiveAmount(p, "chain") : 0) + fervorUp(p);
+    p.flow.surge = 1 + chainUp(p) + fervorUp(p);
     delete p.flow.fervor;
-  } else if (["heal", "partyHeal"].includes(skill.kind)) p.flow.fervor = true;
+  } else if (["heal", "partyHeal"].includes(skill.kind)) {
+    p.flow.fervor = true;
+    const spur = passiveSide(p, "fervor");
+    if (spur > 0) for (const a of draft.allies) if (targets.includes(a)) a.spurUp = spur;
+  }
   return { finisher: attacks(skill) && foes.some((m) => m.ail.sleep > 0 || heroOpening(draft, m, skill) !== null), poisoned: foes.some((m) => m.ail.poison > 0) };
 }
 
@@ -197,13 +202,14 @@ export function pairsFor(p, id) {
 }
 
 /**
- * 候補に出る重み: 好相性なら weight、もう持っている重ねるパッシブ（幸運）なら STACKING_PASSIVES の値、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
+ * 候補に出る重み: 好相性なら weight（core のパッシブは、噛み合う技があるときだけ）、もう持っている重ねるパッシブ（幸運）なら STACKING_PASSIVES の値、ほかは 1。噛み合う技がまだない核のパッシブは 0（出さない）。
  * @param {Pick<Player, "skills" | "passives">} p
  * @param {string} id
  * @returns {number}
  */
 export function offerWeight(p, id) {
+  if (PASSIVE_SYNERGY[id]?.core && pairsFor({ skills: p.skills }, id).length === 0) return 0;
   if (pairsFor(p, id).length > 0) return SYNERGY_RULES.weight;
   if (p.passives?.includes(id) && STACKING_PASSIVES[id]) return STACKING_PASSIVES[id];
-  return PASSIVE_SYNERGY[id]?.core ? 0 : 1;
+  return 1;
 }

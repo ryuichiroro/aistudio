@@ -1,7 +1,7 @@
 // バランスの計測。慎重に進む自動プレイをシード 1 から回し、記録を .balance/<名前>.json に残す。
 // npm run balance                       … 最終確認。400 回を latest に残し、docs/BALANCE.md の自動の部分を作り直す（手で書いた部分は残す）
-// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。どこかに hero=A と書くと主人公を指定できる（省くと、特性・専用技・弱点のない性能）。hero= と一緒に art=<大技の id> を書くと、必ずその大技を覚える（省くと、シードの偶数・奇数で選ぶ）。skill=<技の id> は、レベルアップの候補に出たら必ずその技を覚える（hero= がなくてもよい）。docs は変えない
-// npm run balance extend <名前> <回数> [ダンジョン] [条件] … 試しの記録に、足りないシードだけを足して <回数> にする（ダンジョン・条件・hero・art・skill は、前と同じものを書く）
+// npm run balance trial <名前> [回数] [ダンジョン] [条件] … 試し（既定 200 回・normal。強敵は hard、ぬしの巣窟は nushiDen。条件は仲間のクラス: 既定の open は解放済み、locked はロックして始める。切り分け用は balance-conditions.js）。どこかに hero=A と書くと主人公を指定できる（省くと、特性・専用技・弱点のない性能）。hero= と一緒に art=<大技の id> を書くと、必ずその大技を覚える（省くと、シードの偶数・奇数で選ぶ）。skill=<技の id> は、レベルアップの候補に出たら必ずその技を覚える（hero= がなくてもよい）。passive=<パッシブの id> も同じ。docs は変えない
+// npm run balance extend <名前> <回数> [ダンジョン] [条件] … 試しの記録に、足りないシードだけを足して <回数> にする（ダンジョン・条件・hero・art・skill・passive は、前と同じものを書く）
 // npm run balance compare <前> <後>      … 2 つの記録を同じシードどうしで比べ、表を出して <前>-<後>.json に残す
 // npm run balance arts <A> <B>           … 同じ主人公で art= だけを変えた 2 つの記録から、大技の強さと使い方を比べる
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -45,7 +45,7 @@ function today() {
 }
 
 try {
-  const { hero, art, skill, args: [mode, ...args] } = takeHero(process.argv.slice(2));
+  const { hero, art, skill, passive, args: [mode, ...args] } = takeHero(process.argv.slice(2));
   if (mode === undefined) {
     const runs = await measure("latest", FULL_RUNS);
     const text = existsSync(REPORT) ? readFileSync(REPORT, "utf8") : "# バランスの分析\n";
@@ -60,7 +60,7 @@ try {
     if (!condition) throw new Error(`4 つ目は ${CONDITIONS.join("・")} のどれか: ${args[3]}`);
     const done = mode === "extend" ? readRuns(fileOf(args[0])).runs.length : 0;
     if (count <= done) throw new Error(`もう ${done} 回あります`);
-    await measure(args[0], count, dungeon.id, { condition, hero, art, skill, ...(done > 0 ? { first: done + 1 } : {}) });
+    await measure(args[0], count, dungeon.id, { condition, hero, art, skill, passive, ...(done > 0 ? { first: done + 1 } : {}) });
   } else if (mode === "stock-list") {
     console.log(["| 名前 | 系統 | 出る階 | クラス | Lv / HP / 攻撃 / 防御 / 速さ | 初期技 | 各ダンジョンの回数 |", "| --- | --- | --- | --- | --- | --- | ---: |", ...stockRows(TRIAL_RUNS)].join("\n"));
   } else if (mode === "survey" && args[0] && ["normal", "special"].includes(args[1])) {

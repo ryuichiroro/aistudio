@@ -1,6 +1,6 @@
 // スキルの攻撃が相手に当たったときの効果（GD 16・117 章）: ダメージ、吸収・状態異常・押し飛ばしと、連続攻撃・飛び込み・引き寄せ・反動・弱体など。使う判断は skill-ai.js。
 import { addBuff } from "./buffs.js";
-import { ailGuardRate } from "./passive-effects.js";
+import { healPower, heroGuardRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
@@ -74,7 +74,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
   if (landed) {
     kindleFervor(draft, user, skill);
     if (fire > 0 && !isEnemy) kindleNear(draft, /** @type {Monster} */ (t), skill.id, skill.detonate?.spread);
-    if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain * thirst));
+    if (skill.drain) drainHp(draft, user, total * skill.drain * thirst);
     if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));
     if (alive(draft, t) && t.hp > 0) {
       if (skill.stagger && !isEnemy) {
@@ -126,7 +126,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const hit = roll.hit && !evaded;
   const result = { critical: false };
   const full = !hit ? 0 : isEnemy
-    ? Math.max(1, Math.floor(roll.damage * ailGuardRate(draft, user, t) * bossGuardRate(draft, user, t)))
+    ? Math.max(1, Math.floor(roll.damage * heroGuardRate(draft, user, t) * bossGuardRate(draft, user, t)))
     : partyDamage(draft, rng, /** @type {Player | Ally} */ (user), /** @type {Monster} */ (t), roll.damage, skill, result);
   const damage = skill.kind === "area" ? full : shareHit(draft, rng, t, full, user); // 隣にかばう者がいれば分け合う（範囲の技は除く）
   const dealt = isEnemy ? damage : realDamage(draft, /** @type {Monster} */ (t), damage);
@@ -165,9 +165,9 @@ export function afflict(draft, user, t, ail, skill) {
   pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
 }
 
-/** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */
+/** 与えたダメージの分だけ回復する（切り捨て。主人公には体力の効果も掛かる） @param {GameState} draft @param {Unit} user @param {number} gain */
 function drainHp(draft, user, gain) {
-  const amount = Math.min(unitPower(draft, user).hp - user.hp, gain);
+  const amount = Math.min(unitPower(draft, user).hp - user.hp, healPower(draft.player, gain, user, false));
   if (amount <= 0 || user.hp <= 0) return;
   user.hp += amount;
   pushLog(draft, MESSAGES.drained(nameOf(draft, user), amount));
