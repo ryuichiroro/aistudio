@@ -25,8 +25,8 @@ class Context {
   phaseError = 0;
   maxVoices = 0;
   step = 0;
-  suspend() { this.state = "suspended"; }
-  resume() { this.state = "running"; }
+  suspend() { this.state = "suspended"; return Promise.resolve(); }
+  resume() { this.state = "running"; return Promise.resolve(); }
   createBuffer(_, size) {
     const data = new Float32Array(size);
     return { getChannelData: () => data };

@@ -1,6 +1,7 @@
-// Web Audio API の再生部分: 効果音の合成と、先読みで予約してループする BGM。BGM と効果音は別々の音量。
-import { parseTrack, songLength, notesBetween, stepSeconds } from "./notes.js";
-import { VOICE_GAIN, createMix, createNoiseBuffer, playNote } from "./instrument.js";
+// Web Audio API の再生部分: 効果音の合成と、BGM の切り替え（曲 1 回分の再生は playback.js）。BGM と効果音は別々の音量。
+import { parseTrack } from "./notes.js";
+import { VOICE_GAIN, createNoiseBuffer } from "./instrument.js";
+import { startPlayback } from "./playback.js";
 import { effectiveVolume } from "./settings.js";
 import { createClockWatch } from "./recovery.js";
 import { applyAudioSession, audioSessionType } from "./session.js";
@@ -14,21 +15,8 @@ import { applyAudioSession, audioSessionType } from "./session.js";
  * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number }} Tone
  */
 
-/** 先読みの間隔と先読みする長さ（秒） */
-const LOOKAHEAD = Object.freeze({ intervalMs: 50, aheadSec: 0.25 });
 /** 効果音の立ち上がりと音の切れ目（秒） */
 const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03 });
-/**
- * フェードの音量（0〜1、直線）。elapsedMs は始まってからの時間、fadeMs が 0 以下なら即座に終わった値。
- * @param {number} elapsedMs
- * @param {number} fadeMs
- * @param {"in" | "out"} direction in は 0 → 1、out は 1 → 0
- * @returns {number}
- */
-export function fadeLevel(elapsedMs, fadeMs, direction) {
-  const t = fadeMs <= 0 ? 1 : Math.max(0, Math.min(1, elapsedMs / fadeMs));
-  return direction === "in" ? t : 1 - t;
-}
 
 /**
  * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
@@ -47,11 +35,13 @@ export function createSound(options = {}) {
   let settings = { bgm: { volume: 1, muted: false }, se: { volume: 1, muted: false } };
   /** @type {Song | null} */
   let song = null;
-  /**
-   * 流している曲。bus はこの曲だけの音量（フェード用）、inputs はトラックごとの入口、voices は予約した音
-   * @type {{ tracks: ParsedTrack[], loop: number, start: number, nextStep: number, timer: ReturnType<typeof setInterval>, bus: GainNode, inputs: AudioNode[], voices: Set<AudioScheduledSourceNode> } | null}
-   */
+  /** 今の曲の 1 周が終わったときに呼ぶもの（ループする曲なら undefined） @type {(() => void) | undefined} */
+  let onSongEnd;
+  /** @typedef {ReturnType<typeof startPlayback>} Playback */
+  /** 流している曲 @type {Playback | null} */
   let playing = null;
+  /** 片付けていない再生のすべて（流している曲と、フェードアウト中の前の曲） @type {Set<Playback>} */
+  const alive = new Set();
   let paused = false;
   let recreated = 0;
   const watch = createClockWatch(() => ctx);
@@ -114,59 +104,26 @@ export function createSound(options = {}) {
     return source;
   };
 
-  const schedule = () => {
-    const c = ctx;
-    if (!c || !playing || !song) return;
-    const now = playing;
-    const buffer = noiseBuffer(c);
-    const secs = stepSeconds(song.bpm, song.stepsPerBeat);
-    const until = Math.floor((c.currentTime + LOOKAHEAD.aheadSec - now.start) / secs) + 1;
-    if (until <= now.nextStep) return;
-    const { tracks } = song;
-    tracks.forEach((spec, i) => {
-      for (const n of notesBetween(now.tracks[i], now.loop, now.nextStep, until)) {
-        for (const v of playNote(c, now.inputs[i], spec, n, now.start + n.step * secs, n.length * secs, buffer)) {
-          now.voices.add(v);
-          v.onended = () => now.voices.delete(v);
-        }
-      }
-    });
-    now.nextStep = until;
-  };
-
   /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする @param {number} [elapsed] 曲を再開する位置（秒） */
   const startMusic = (fadeMs = 0, elapsed = 0) => {
     if (!ctx || !gains || !song) return;
     let tracks = parsed.get(song);
     if (!tracks) { tracks = song.tracks.map((t) => parseTrack(t.notes)); parsed.set(song, tracks); }
-    const bus = ctx.createGain();
-    bus.connect(gains.bgm);
-    bus.gain.setValueAtTime(fadeLevel(0, fadeMs, "in"), ctx.currentTime);
-    if (fadeMs > 0) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeMs / 1000);
-    const step = stepSeconds(song.bpm, song.stepsPerBeat);
-    const loop = songLength(tracks);
-    const offset = loop > 0 ? elapsed % (loop * step) : 0;
-    const inputs = createMix(ctx, bus, song.tracks, step);
-    playing = { tracks, loop, start: ctx.currentTime + 0.05 - offset, nextStep: Math.ceil(offset / step), timer: setInterval(schedule, LOOKAHEAD.intervalMs), bus, inputs, voices: new Set() };
-    schedule();
+    const notify = onSongEnd;
+    const onEnd = notify && (() => {
+      notify();
+      if (playing === playback) { haltMusic(); song = null; } // 次の曲が決まらなければ止める
+    });
+    const playback = startPlayback(ctx, gains.bgm, song, tracks, noiseBuffer(ctx), { fadeMs, elapsed, onEnd, onDispose: () => alive.delete(playback) });
+    alive.add(playback);
+    playing = playback;
   };
 
-  /** @param {number} [fadeMs] 0 より大きければフェードアウトしてから止める（その間に次の曲を始めてよい） */
+  /** @param {number} [fadeMs] 0 より大きければフェードアウトしてから止める（その間に次の曲を始めてよい）。0 なら、フェードアウト中の前の曲もすぐ止める */
   const haltMusic = (fadeMs = 0) => {
-    const old = playing;
+    if (fadeMs > 0) playing?.fadeOut(fadeMs);
+    else for (const p of alive) p.dispose();
     playing = null;
-    if (!old) return;
-    clearInterval(old.timer);
-    const stop = () => {
-      for (const v of old.voices) { try { v.stop(); } catch { /* もう止まっている */ } }
-      old.voices.clear();
-      old.bus.disconnect();
-    };
-    if (!ctx || fadeMs <= 0) { stop(); return; }
-    old.bus.gain.cancelScheduledValues(ctx.currentTime);
-    old.bus.gain.setValueAtTime(old.bus.gain.value, ctx.currentTime);
-    old.bus.gain.linearRampToValueAtTime(0, ctx.currentTime + fadeMs / 1000);
-    setTimeout(stop, fadeMs + LOOKAHEAD.aheadSec * 1000);
   };
 
   return {
@@ -187,7 +144,7 @@ export function createSound(options = {}) {
       applyAudioSession(settings, options.nav);
       let replacement;
       try { replacement = createContext(); } catch { if (!paused) resume(); return false; }
-      const elapsed = previous && playing ? Math.max(0, previous.currentTime - playing.start) : 0;
+      const elapsed = playing?.position() ?? 0;
       haltMusic();
       gains?.bgm.disconnect();
       gains?.se.disconnect();
@@ -232,7 +189,7 @@ export function createSound(options = {}) {
      */
     status: () => ({
       state: ctx?.state ?? "none", time: ctx?.currentTime ?? 0, session: audioSessionType(options.nav), song: playing ? song : null,
-      volume: gains?.bgm.gain.value ?? 0, fade: playing?.bus.gain.value ?? 0, recreated,
+      volume: gains?.bgm.gain.value ?? 0, fade: playing?.level() ?? 0, recreated,
     }),
     /**
      * 効果音を delayMs 後に鳴らす。unlock 前は鳴らさない。
@@ -247,18 +204,21 @@ export function createSound(options = {}) {
     /**
      * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。
      * fadeMs を渡すと、前の曲をフェードアウトしながら次の曲をフェードインする（重ねて切り替える）。
+     * onEnd を渡すと、頭から 1 周だけ流し、終わったら呼ぶ（この中で次の曲を流す。流さなければ止まる）。1 周は音の時計で測り、一時停止中は進まない。途中でほかの曲に替えるか止めたら呼ばない。
      * @param {Song} next
-     * @param {{ fadeMs?: number }} [options]
+     * @param {{ fadeMs?: number, onEnd?: () => void }} [options]
      */
     playMusic(next, options = {}) {
-      if (song === next && playing) return;
-      const fade = playing ? options.fadeMs ?? 0 : 0;
-      haltMusic(fade);
+      if (song === next && playing && !playing.once && !options.onEnd) return;
+      const fadeMs = options.fadeMs ?? 0;
+      const fadeIn = playing ? fadeMs : 0;
+      haltMusic(fadeMs);
       song = next;
-      startMusic(fade);
+      onSongEnd = options.onEnd;
+      startMusic(fadeIn);
     },
     /**
-     * BGM を止める。fadeMs を渡すとフェードアウトしてから止める。
+     * BGM を止める。fadeMs を渡すとフェードアウトしてから止める。渡さなければ、切り替え中の前の曲もすぐ止める。
      * @param {{ fadeMs?: number }} [options]
      */
     stopMusic(options = {}) { haltMusic(options.fadeMs ?? 0); song = null; },

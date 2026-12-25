@@ -3,7 +3,7 @@
 import { createSound, shouldPause, watchPage } from "@kit/sound";
 import { AUDIO_DEBUG, MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
-import { chooseMusic, createSoundSettingsStore, hasten, isMeal, songMs, soundCues } from "./sound-cues.js";
+import { chooseMusic, createSoundSettingsStore, hasten, isMeal, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { showAudioDebug } from "./audio-debug.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
@@ -27,8 +27,8 @@ export function createGameSound(root, handlers) {
   /** @type {MusicChoice} */
   let current = null;
   let panelOpen = false;
-  /** 出来事の曲が流れている間のタイマー（終わったら current に戻す） @type {ReturnType<typeof setTimeout> | null} */
-  let eventTimer = null;
+  /** 出来事の曲が流れている間か（終わったら current に戻す） */
+  let eventOn = false;
 
   let page = { visible: true, focused: true };
   const applyPause = () => engine.setPaused(shouldPause({ ...page, pauseOnBlur: settings.pauseOnBlur ?? true }));
@@ -68,18 +68,16 @@ export function createGameSound(root, handlers) {
 
   /** current の曲を流す（止めるなら止める） */
   const playCurrent = () => {
-    const fadeMs = eventTimer !== null ? MUSIC_FADE_MS : 0;
-    if (eventTimer !== null) clearTimeout(eventTimer);
-    eventTimer = null;
+    const fadeMs = eventOn ? MUSIC_FADE_MS : 0;
+    eventOn = false;
     if (!current || current.kind === "stop") engine.stopMusic({ fadeMs });
     else if (current.kind === "title") engine.playMusic(TITLE_SONG, { fadeMs: MUSIC_FADE_MS });
     else engine.playMusic(current.kind === "boss" ? BOSS_SONGS[current.song] : NORMAL_SONGS[current.song], { fadeMs: MUSIC_FADE_MS }); // 階を移るときは重ねて切り替える（GD 23 章）
   };
   /** 出来事の曲を 1 周流し、終わったら current に戻す @param {import("@kit/sound").Song} song */
   const playEvent = (song) => {
-    if (eventTimer !== null) clearTimeout(eventTimer);
-    engine.playMusic(song, { fadeMs: MUSIC_FADE_MS });
-    eventTimer = setTimeout(playCurrent, songMs(song));
+    eventOn = true;
+    engine.playMusic(song, { fadeMs: MUSIC_FADE_MS, onEnd: playCurrent });
   };
 
   return {
@@ -104,11 +102,11 @@ export function createGameSound(root, handlers) {
      */
     update(state, started, soundOpen) {
       const choice = chooseMusic(seen, state, started, current);
+      const moved = seen !== null && (seen.seed !== state.seed || seen.floor !== state.floor || state.turn < seen.turn);
       seen = state;
-      if (choice) {
-        current = choice;
-        if (choice.kind !== "stop" || eventTimer === null) playCurrent(); // 食べて倒れたときは、不気味な曲が終わってから止める
-      }
+      if (choice) current = choice;
+      // 出来事の曲の間は、階を移れば同じ曲の階でもすぐ替える。食べて倒れたときは、不気味な曲が終わってから止める
+      if (eventOn ? moved || (choice && choice.kind !== "stop") : choice) playCurrent();
       panelOpen = soundOpen;
       panel.update(settings, soundOpen);
     },
