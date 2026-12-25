@@ -35,8 +35,8 @@ export function createNoiseBuffer(ctx) {
 }
 
 /**
- * 太鼓の音: tone は音程のある胴（from → to Hz）、noise は皮や金物の鳴り（高域だけを通す Hz）、length は秒
- * @type {Readonly<Record<Drum, Readonly<{ length: number, gain: number, tone?: readonly [number, number], noise?: number }>>>}
+ * 太鼓の音: tone は音程のある胴（from → to Hz）、noise は皮や金物の鳴り（高域だけを通す Hz）、length は秒。claps があれば、その秒数だけずらして重ねて打つ
+ * @type {Readonly<Record<Drum, Readonly<{ length: number, gain: number, tone?: readonly [number, number], noise?: number, claps?: readonly number[] }>>>}
  */
 const DRUMS = Object.freeze({
   k: Object.freeze({ length: 0.2, gain: 2.4, tone: Object.freeze(/** @type {[number, number]} */ ([150, 45])) }),
@@ -44,6 +44,9 @@ const DRUMS = Object.freeze({
   t: Object.freeze({ length: 0.26, gain: 1.7, tone: Object.freeze(/** @type {[number, number]} */ ([190, 80])) }),
   h: Object.freeze({ length: 0.045, gain: 0.55, noise: 7000 }),
   o: Object.freeze({ length: 0.22, gain: 0.5, noise: 6000 }),
+  c: Object.freeze({ length: 0.13, gain: 0.95, noise: 1100, claps: Object.freeze([0.011, 0.024]) }),
+  p: Object.freeze({ length: 0.1, gain: 1.1, tone: Object.freeze(/** @type {[number, number]} */ ([430, 310])), noise: 2600 }),
+  b: Object.freeze({ length: 0.42, gain: 2.5, tone: Object.freeze(/** @type {[number, number]} */ ([105, 42])) }),
 });
 
 /**
@@ -172,6 +175,10 @@ function playDrum(ctx, out, kind, when, volume, noise) {
     const env = ctx.createGain();
     env.gain.value = 0; // 既定の 1 のままだと、鳴り始めの一瞬に漏れて雑音になる
     env.gain.setValueAtTime(volume * d.gain * level, when);
+    for (const at of d.claps ?? []) { // 何人かの手が少しずつずれて鳴る
+      env.gain.exponentialRampToValueAtTime(volume * d.gain * level * 0.15, when + at - 0.001);
+      env.gain.linearRampToValueAtTime(volume * d.gain * level, when + at);
+    }
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     env.connect(out);
     return env;

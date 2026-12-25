@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseTrack } from "@kit/sound";
 import { MUSIC_CATALOG, OLD_MUSIC_CATALOG } from "../src/data/music-catalog.js";
-import { NORMAL_SONGS } from "../src/data/music/index.js";
+import { BOSS_SONGS, NORMAL_SONGS } from "../src/data/music/index.js";
 
 const sha = (/** @type {unknown} */ v) => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
 
@@ -50,9 +50,10 @@ const NUMBERS = {
   37: "darkMeal",
   38: "finalBattle",
 };
-/** BGM2・RUINS2 で書き直した 3 曲の今のデータ（ほかの曲は song-rework.test.js） @type {Record<string, string>} */
-const REWORKED = { spring: "12bcb7b1c5c2a08e", rootbeat: "c1686b4aea722d80", ruins: "9e7672a6b30d186a" };
-/** Git の履歴（Old1 は 9f4288a、Old2 は 92f6fab、ruinsOld3 は 8aef727 の 1 つ前）から取り出した曲データの SHA-256（先頭 16 桁） @type {Record<string, string>} */
+/** BGM2・RUINS2・BGM3 で書き直した 6 曲の今のデータ（ほかの曲は song-rework.test.js） @type {Record<string, string>} */
+const REWORKED = { spring: "12bcb7b1c5c2a08e", rootbeat: "c1686b4aea722d80", ruins: "9e7672a6b30d186a",
+  ember: "9783a82d31c9f766", nushiAlarm: "af60a26429f94c02", mirage: "1f72066e7eaab2a1" };
+/** Git の履歴（Old1 は 9f4288a、Old2 は 92f6fab、ruinsOld3 は 8aef727 の 1 つ前、BGM3 の 3 曲は f9c5857）から取り出した曲データの SHA-256（先頭 16 桁） @type {Record<string, string>} */
 const OLD = {
   corridorOld1: "cb5bcd2eebb729ba",
   springOld1: "aafec4301bc549dd",
@@ -86,6 +87,9 @@ const OLD = {
   rootbeatOld2: "78dceecf4cdbe9f0",
   ruinsOld2: "7c78f32277e01619",
   ruinsOld3: "9e37579ffcb64490",
+  emberOld2: "4395a20486a04d1f",
+  nushiAlarmOld2: "87ce523140201017",
+  mirageOld2: "bd1dbf96c02d4659",
 };
 
 test("全曲に番号があり、番号と id の組は決めたときのまま", () => {
@@ -93,8 +97,8 @@ test("全曲に番号があり、番号と id の組は決めたときのまま"
   assert.deepEqual(Object.fromEntries(MUSIC_CATALOG.map((e) => [e.no, e.id])), NUMBERS);
 });
 
-test("書き直した 3 曲の今のデータは変わっていない", () => {
-  assert.deepEqual(Object.fromEntries(Object.keys(REWORKED).map((id) => [id, sha(NORMAL_SONGS[id])])), REWORKED);
+test("書き直した曲の今のデータは変わっていない", () => {
+  assert.deepEqual(Object.fromEntries(Object.keys(REWORKED).map((id) => [id, sha(NORMAL_SONGS[id] ?? BOSS_SONGS[id])])), REWORKED);
 });
 
 test("昔の版は、履歴から取り出した当時の曲と一致し、どのトラックも解釈できる", () => {
@@ -137,8 +141,8 @@ test("昔の版は今の型や楽器を参照せず、ゲーム本体（main.js�
   assert.deepEqual(game.filter((href) => /music-archive|music-catalog/.test(href)), []);
 });
 
-test("5 階の 2 曲の低音と伴奏は、役割の名前で出る", () => {
-  for (const id of ["starwheel", "ironclock"]) {
+test("拍子の違う曲と大物の影の低音と伴奏は、役割の名前で出る", () => {
+  for (const id of ["starwheel", "ironclock", "ember", "nushiAlarm", "mirage"]) {
     const roles = MUSIC_CATALOG.find((e) => e.id === id)?.parts.map((p) => p.role) ?? [];
     assert.ok(roles.includes("低音") && !roles.includes("旋律の重ね"), `${id} ${roles}`);
   }

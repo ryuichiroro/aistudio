@@ -18,6 +18,9 @@ import { THEMES, floorSong } from "./themes/index.js";
 const PART_ROLES = Object.freeze({
   starwheel: ["主旋律", "対旋律・持続音", "対旋律・持続音", "分散和音・伴奏", "低音", "太鼓"],
   ironclock: ["主旋律", "低音", "刻み・伴奏", "分散和音・伴奏", "刻み・伴奏", "太鼓", "金物"],
+  ember: ["主旋律", "太鼓", "太鼓", "金物", "分散和音・伴奏", "分散和音・伴奏", "低音", "対旋律・持続音"],
+  nushiAlarm: ["主旋律", "太鼓", "太鼓", "低音", "対旋律・持続音", "分散和音・伴奏"],
+  mirage: ["主旋律", "対旋律・持続音", "太鼓", "手拍子", "手拍子", "金物", "分散和音・伴奏", "低音"],
 });
 
 const VOICE_SHAPES = Object.entries(VOICES);

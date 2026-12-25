@@ -1,7 +1,8 @@
 // あとから足した通常の BGM 5 曲（オリジナル。GD 55 章）。王道 RPG や狩りのゲームの作風（古典ふうの対旋律・分散和音・太鼓の刻み）を参考にした。旋律は書き下ろしで、既存の曲の引用はしない。
-// 1 周は 25〜33 秒。1 ステップ = 16 分音符、1 小節（| の間）= 16 ステップ。一覧 NORMAL_SONGS は normal.js。楽器の形は dress で前から順に当てる（GD 168 章）。
+// 1 周は 25〜33 秒。1 ステップ = 16 分音符、1 小節（| の間）= 16 ステップ。一覧 NORMAL_SONGS は normal.js。砂の蜃気楼だけは拍子が違い、roam.js にある。楽器の形は dress で前から順に当てる（GD 168 章）。
 
 import { dress } from "./arrange.js";
+import { mirage } from "./roam.js";
 
 /** @typedef {import("@kit/sound").Song} Song */
 
@@ -38,17 +39,6 @@ const lantern = dress({
     { wave: "drum", volume: 0.44, notes: "k:2 h:2 s:2 h h k h h:2 s:2 h h" },
   ],
 }, ["reed", "harp", "bass", "hat"]);
-
-/** 砂の蜃気楼（砂の神殿。ニ調の異国風の音階。くり返す細かな音型の上を、長い旋律が歌う冒険の旅の曲） @type {Song} */
-const mirage = dress({
-  bpm: 130,
-  tracks: [
-    { wave: "square", volume: 0.46, notes: "A5:6 Bb5:2 A5:4 F#5:4 | G5:2 F#5:2 Eb5:2 F#5:2 D5:8 | G5:6 F#5:2 G5:2 Bb5:2 A5:2 G5:2 | F#5:4 G5:2 F#5:2 D5:8 | A5:6 Bb5:2 C6:4 A5:4 | D6:4 C6:2 Bb5:2 A5:8 | G5:4 Eb5:2 F#5:2 G5:4 Eb5:4 | D5:12 r:4 | Bb5:6 A5:2 G5:4 D5:4 | C6:6 Bb5:2 A5:4 F5:4 | Bb5:4 G5:2 A5:2 Bb5:2 A5:2 G5:4 | A5:6 F#5:2 Eb5:2 D5:6" },
-    { wave: "triangle", volume: 0.35, notes: "D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | Eb4 Bb4 Eb4 C5 Bb4 Eb4 G4 Bb4 Eb4 Bb4 Eb4 C5 Bb4 Eb4 G4 Bb4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | C4 G4 C4 A4 G4 C4 Eb4 G4 C4 G4 C4 A4 G4 C4 Eb4 G4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4 | G3 D4 G3 Eb4 D4 G3 Bb3 D4 G3 D4 G3 Eb4 D4 G3 Bb3 D4 | F3 C4 F3 D4 C4 F3 A3 C4 F3 C4 F3 D4 C4 F3 A3 C4 | Eb4 Bb4 Eb4 C5 Bb4 Eb4 G4 Bb4 Eb4 Bb4 Eb4 C5 Bb4 Eb4 G4 Bb4 | D4 A4 D4 Bb4 A4 D4 F#4 A4 D4 A4 D4 Bb4 A4 D4 F#4 A4" },
-    { wave: "triangle", volume: 0.75, notes: "D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | Eb2:3 Eb2:3 Eb2:2 Eb2:3 Eb2:3 Eb2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | C2:3 C2:3 C2:2 C2:3 C2:3 C2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2 | G2:3 G2:3 G2:2 G2:3 G2:3 G2:2 | F2:3 F2:3 F2:2 F2:3 F2:3 F2:2 | Eb2:3 Eb2:3 Eb2:2 Eb2:3 Eb2:3 Eb2:2 | D2:3 D2:3 D2:2 D2:3 D2:3 D2:2" },
-    { wave: "drum", volume: 0.5, notes: "k:2 h t:2 h s:2 k:2 h t s:2 t h" },
-  ],
-}, ["reed", "harp", "bass", "kit"]);
 
 /** 骨鳴り（骨の谷。ニ短調。3・3・2 の太鼓と低い金管ふうの旋律で、大きな獣を追う狩りの曲） @type {Song} */
 const marrow = dress({

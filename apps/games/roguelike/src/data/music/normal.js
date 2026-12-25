@@ -3,8 +3,9 @@ import { BACKING } from "./backing.js";
 import { MORE_NORMAL_SONGS } from "./normal2.js";
 import { FIRST_FLOOR_SONGS } from "./normal3.js";
 import { LAST_FLOOR_SONGS } from "./normal4.js";
+import { ember } from "./roam.js";
 
-// 通常の BGM（足した 5 曲は normal2.js、1 階の 4 曲は normal3.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。
+// 通常の BGM（足した 5 曲は normal2.js、1 階の 4 曲は normal3.js、灼ける裂け目は roam.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。
 // 1 ステップ = 16 分音符、1 小節 = 16 ステップ。16 小節 = 主題・主題のくり返し（終わり方を変える）・中間部 8 小節（GD 168 章）。伴奏は和音の進行から作る（arrange.js・backing.js）。
 
 /** @typedef {import("@kit/sound").Song} Song */
@@ -77,20 +78,6 @@ const crystal = compose({
       + "G5:4 B5:4 D6:8 | C#6:6 B5:2 A5:4 E5:4 | G5:4 E5:4 B5:6 A5:2 | A#5:6 C#6:2 F#5:4 r:4",
   },
   ...BACKING.glass,
-});
-
-/** 灼ける裂け目（ハ短調、速く激しい） @type {Song} */
-const ember = compose({
-  bpm: 166,
-  chords: "Cm G | Fm G | Cm Fm | Cm G | Cm G | Fm G | Cm Fm | G Cm | Ab | Bb | Cm | Cm | Fm | Cm | Ab | G",
-  lead: {
-    voice: "brass", volume: 0.42,
-    notes: "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | Eb5 D5 C5 B4 C5 D5 Eb5 F5 G5:4 G4:4 | "
-      + "C5:2 Eb5 C5 G5:2 F5 Eb5 D5:2 Eb5 F5 G5:4 | Ab5:2 G5 F5 Eb5:2 D5 C5 B4:2 C5 D5 G4:4 | C5:2 Eb5 C5 G5:2 Ab5 G5 F5:2 Eb5 D5 C5:4 | D5 C5 B4 C5 D5:2 G5:2 C5:4 r:4 | "
-      + "C6:6 Bb5:2 Ab5:4 Eb5:4 | D6:6 C6:2 Bb5:4 F5:4 | Eb6:6 D6:2 C6:4 G5:4 | G5:2 Ab5:2 G5:2 F5:2 Eb5:4 C5:4 | "
-      + "Ab5:6 G5:2 F5:4 C5:4 | Eb5:2 F5:2 G5:4 C6:8 | C6:2 Bb5:2 Ab5:4 F5:2 Eb5:2 Ab5:4 | B5:4 D6:4 G5:6 r:2",
-  },
-  ...BACKING.battle,
 });
 
 /** 木漏れ日の小径（ト長調、明るく歩く。苔むす洞の 2 曲目） @type {Song} */

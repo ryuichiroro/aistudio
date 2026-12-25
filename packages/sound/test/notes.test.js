@@ -172,8 +172,9 @@ test("fadeLevel: 直線で 0 → 1（in）/ 1 → 0（out）。範囲外は端�
   assert.equal(fadeLevel(0, 0, "out"), 0);
 });
 
-test("太鼓: k・s・t・h・o は太鼓の音符になり、長さと位置は音名と同じ", () => {
+test("太鼓: k・s・t・h・o と手拍子 c・手太鼓 p・心音 b は太鼓の音符になり、長さと位置は音名と同じ", () => {
   const t = parseTrack("k:2 s h o:4 t");
   assert.deepEqual(t.notes.map((n) => [n.step, n.length, n.drum, n.freq]), [[0, 2, "k", 0], [2, 1, "s", 0], [3, 1, "h", 0], [4, 4, "o", 0], [8, 1, "t", 0]]);
+  assert.deepEqual(parseTrack("c:2 p b:3 Bb4").notes.map((n) => [n.step, n.drum]), [[0, "c"], [2, "p"], [3, "b"], [6, undefined]]);
   assert.equal(parseTrack("x C4").notes[0].drum, undefined);
 });

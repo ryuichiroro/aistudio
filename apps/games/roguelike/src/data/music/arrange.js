@@ -62,6 +62,14 @@ export function follow(bars, patterns, oct) {
   }).join(" | ");
 }
 
+/** 小節ごとの和音に、小節の長さを決めない型を当てる（拍子の違う曲用）。型は "1:4 5:8" の形（r は休符）。和音ごとに patterns の同じ番目を使う @param {readonly string[]} chords @param {readonly string[]} patterns @param {number} oct */
+export const lay = (chords, patterns, oct) => chords.map((chord, i) => patterns[i].split(" ").map((token) => {
+  const [degree, length = "1"] = token.split(":");
+  return `${degree === "r" ? "r" : chordNote(chord, Number(degree), oct)}:${length}`;
+}).join(" ")).join(" | ");
+/** 型を n 小節ずつ並べる @param {...[number, string]} runs */
+export const runs = (...runs) => runs.flatMap(([n, pattern]) => Array.from({ length: n }, () => pattern));
+
 /** 太鼓の型を 16 ステップになるまで繰り返す @param {string} pattern */
 const fillBar = (pattern) => {
   const length = pattern.split(" ").reduce((sum, token) => sum + Number(token.split(":")[1] ?? 1), 0);
