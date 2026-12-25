@@ -27,7 +27,7 @@ import { uniqueMidBoss } from "../data/midbosses.js";
 import { lookCount, themeById, themeKey } from "../data/themes/index.js";
 import { enlarge } from "./units.js";
 import { placeLord } from "./lords.js";
-import { makeSureNushi } from "./nushi.js";
+import { makeSureNushi, nushiRule } from "./nushi.js";
 import { isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -108,7 +108,7 @@ export function enterFloor(draft, rng, options = {}) {
   const before = draft.monsters.length;
   const goal = before + count; // 群れも 1 体ずつ数える
   for (let i = 0; i < count && draft.monsters.length < goal; i++) addMonster(draft, rng, goal - draft.monsters.length);
-  for (const m of isLast ? [] : makeSureNushi(rng, draft.monsters.slice(before), dungeonById(draft.dungeon).nushiSure)) {
+  for (const m of isLast ? [] : makeSureNushi(rng, draft.monsters.slice(before), nushiRule(draft).sure, draft.dungeon)) {
     enlarge(draft, m);
     pushLog(draft, MESSAGES.nushiOmen);
   }
