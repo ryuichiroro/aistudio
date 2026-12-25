@@ -66,7 +66,7 @@ const LEARNERS = Object.freeze({
   acidspit: { kiraragumo: 3, dokuga: 4, sunabasami: 3, karatoge: 3, yoroimushi: 4, hikuimushi: 4 },
   divebomb: { haigarasu: 4, kawasen: 3, hashibuto: 3, yorukou: 5, honedori: 4, nagaashi: 4, hayabusagiri: 1, yaminotsubasa: 1, yorunokuchi: 1, chibitsuno: 2, sakasamaga: 4 },
   gustwing: { kazekiri: 4, akenotori: 3, kirabane: 3, homurabane: 4, yukifukuro: 3, tejinapen: 4, oriduru: 4 },
-  peckaway: { kokehiyo: 2, yorubasa: 3, karehane: 4, watasuzume: 4, hanehiraki: 2 },
+  peckaway: { kokehiyo: 2, yorubasa: 3, karehane: 4, watasuzume: 4, hanehiraki: 2, hayabusagiri: 3 },
   bodyslam: { koroishi: 2, tsuchikure: 4, yakeiwa: 4, kokedaruma: 3, kabaigame: 3, tsurugiiwa: 4, hakamori: 4, konpeigoro: 4, jabaramori: 4 },
   tremor: { sunamori: 4, ishibane: 4, houryuu: 4, neishi: 3, harisui: 3, tomuraigane: 4, iwanokiba: 4, honekago: 4 },
   vinepull: { tsutamaki: 2, kuchibana: 4, shidagakure: 3, dongryuu: 4, tsurugibana: 4, karekiba: 1 },

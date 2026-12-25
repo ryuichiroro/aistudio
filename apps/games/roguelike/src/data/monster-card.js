@@ -5,7 +5,7 @@ import { COLOR } from "@kit/styles";
 export const RANK_COLORS = Object.freeze({ SS: COLOR.hot, S: COLOR.accent, A: COLOR.rare, B: COLOR.success, C: COLOR.text, D: COLOR.muted });
 
 /** 個体の印（合成の頂・色違い・ぬし・中ボス）の色 */
-export const BADGE_COLORS = Object.freeze({ peak: COLOR.accent, shiny: COLOR.accent, nushi: COLOR.rare, boss: COLOR.danger, form1: COLOR.danger, form2: COLOR.danger, form3: COLOR.danger }); // form1〜3 は大ボスの仲間の形態（GD 184 章）
+export const BADGE_COLORS = Object.freeze({ peak: COLOR.accent, shiny: COLOR.accent, nushi: COLOR.rare, elite: COLOR.rare, boss: COLOR.danger, form1: COLOR.danger, form2: COLOR.danger, form3: COLOR.danger }); // form1〜3 は大ボスの仲間の形態（GD 184 章）
 
 /** 新しい仲間と比べた印（高い / 低い）の形と色 */
 export const DIFF_MARKS = Object.freeze({
@@ -34,7 +34,7 @@ export const MONSTER_CARD = Object.freeze({
 export const CARD_TEXT = Object.freeze({
   /** 種族名（二つ名などで名前と違うときだけ） @param {string} species */
   species: (species) => `（${species}）`,
-  badges: Object.freeze({ peak: "頂", shiny: "色違い", nushi: "ぬし", boss: "中ボス", form1: "大ボス", form2: "大ボス・第2形態", form3: "大ボス・第3形態" }),
+  badges: Object.freeze({ peak: "頂", shiny: "色違い", nushi: "ぬし", elite: "特殊個体", boss: "中ボス", form1: "大ボス", form2: "大ボス・第2形態", form3: "大ボス・第3形態" }),
   /** @param {number} level */
   level: (level) => `Lv ${level}`,
   /** @param {number} total */

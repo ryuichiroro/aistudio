@@ -12,7 +12,7 @@ import { withSsAura } from "./ss-aura-dom.js";
 /**
  * 倍率だけで大きさが決まる絵の枠を作る。体はどの個体も 16 ドット分 × 倍率で、枠の中央の同じ場所に描く（32 ドットの大物は 1 ドットを半分にする）。
  * ぬしの角・炎・輪・キラキラは枠に重ねた層で、並びに影響しない。枠からのはみ出しは、上だけ少し残して切る（カードの枠の中に収まる）。
- * @param {{ species: string, shiny?: boolean, nushi?: boolean }} monster
+ * @param {{ species: string, shiny?: boolean, nushi?: boolean, elite?: boolean }} monster
  * @param {number} scale
  * @param {{ silhouette?: boolean, aura?: import("../core/stats.js").AuraKind | null, sparkle?: boolean, glow?: string }} [effects]
  */

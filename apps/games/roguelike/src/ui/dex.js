@@ -1,4 +1,5 @@
 // 図鑑の画面（GD 31 章）: 一覧（見つけていない種族はシルエットと ？？？）・系統の絞り込み・達成率と、種族ごとの詳しいページ。描画のみ。
+import { ELITES } from "../data/elites.js";
 import { createButton } from "./button.js";
 import { Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
@@ -37,7 +38,7 @@ const TABS = /** @type {const} */ (["monster", "map", "bgm", "weapon", "armor", 
  * @returns {HTMLElement}
  */
 function picture(id, form, silhouette, scale, rank) {
-  const sprite = monsterPortrait({ species: id, shiny: form === "shiny", nushi: form === "nushi" }, scale, {
+  const sprite = monsterPortrait({ species: id, shiny: form === "shiny", ...(form === "nushi" ? (ELITES[id] ? { elite: true } : { nushi: true }) : {}) }, scale, {
     silhouette, aura: silhouette ? null : auraOf(rank),
     glow: form === "nushi" ? `drop-shadow(0 0 6px ${MIGHTY_AURA.color})` : "",
   });

@@ -52,6 +52,7 @@
 - `src/data/burn-aura.js`・`ui/burn-aura.js` … 炎上の足元の炎（GD 262 章）。試すときは fx-lab の「炎上比較」。炎上の effect の出来事には stage と unit を必ず付ける
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
+- `src/data/elites.js`・`core/elite.js`・`core/elite-fury.js` … 特殊個体のぬし（巣窟の中ボス。印は nushi でなく elite）と、本気の予告（GD 277 章）。中ボスを足したら ELITES に 1 件書く。ぬしの数に入れるかは countsAsNushi で見る
 - `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける
 - `src/core/collection.js`・`data/collection.js`・`input/collection.js`・`ui/dex-collect.js`・`dex.css` … 図鑑のマップと BGM（GD 269 章）。景色を足したら MAP_DESC、曲を足したら `data/music/names.js` に 1 件書く。聞き直しは `ui/sound.js` の listen
 - `src/core/map-warp.js`・`data/map-warp.js`・`input/map-warp.js`・`ui/map-warp.js` … 大きい地図の印を押して、一度着いた場所のそばへ飛ぶ（GD 257 章）。地図に印の出る動かない場所を足したら、mapSpots と noteArrival に足す
@@ -74,7 +75,7 @@
 - `test/` … core と data（と ui の DOM を使わない計算 `ui/cell-names.js`・`ui/camera.js`・`ui/sheet-text.js`・`ui/phrase.js`・`ui/fx.js`・`ui/fx-timing.js`・`ui/hero.js`・`ui/facing.js`・`ui/scenery.js`・`ui/play-text.js`・`ui/key-text.js`・`ui/layout.js`・`ui/ground.js` の groundAt・`ui/map-marks.js` の markRows・`ui/title-list.js` の titleRows・`ui/title-menu.js`・`ui/title-paths.js`・`ui/card-model.js`・`ui/ally-phone.js`・`ui/log-view.js`・`ui/rank-aura.js`・`ui/ss-aura.js` の ssEmbers・`ui/burn-aura.js`・`ui/status-bar.js` の hpBar・`ui/effects.js` の一覧と文・`ui/gear-list.js` の gearRows・`ui/nushi-look.js`・`ui/changelog.js` の changelogDays・`ui/achievements.js` の achievementRows・`ui/achievement-queue.js`・`ui/records.js` の scoreRows と runHeading・`ui/dungeon-pick.js` の nextChoice・`ui/foe-hp.js` の foeBar と bossBar）のテスト
 - `scripts/perf.js` … 視界・経路探索・描画ループの処理時間の目安（`node apps/games/roguelike/scripts/perf.js [シードの数]`）
 - `scripts/simulate.js` … 自動プレイのシミュレーション（`node apps/games/roguelike/scripts/simulate.js [N] [最初のシード] [boss [Lv]]`。core だけを使う調整の目安。boss を付けるとボス戦だけを各ボス N 回）
-- `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`、主人公の特性・技・大技を使えた数は `balance-hero.js`、技つなぎを続けた数は `balance-chain.js`
+- `scripts/balance.js` … バランスの計測（`npm run balance`）。慎重に進む自動プレイを回し、`docs/BALANCE.md` の自動の部分を作り直す。試しと前後の比較は `trial`・`compare`（使い方はスキル `/balance`）。スレッドと JSON は `balance-run.js`、差の判定は `balance-compare.js`。遊び方は `bot.js`・`bot-items.js`、目標値は `balance-targets.js`、仲間のクラスのロックなどの条件は `balance-conditions.js`、1 階の敵の 1 ターンの最大ダメージは `balance-threat.js`、主人公の特性・技・大技を使えた数は `balance-hero.js`、技つなぎを続けた数は `balance-chain.js`、優秀な仲間を連れて行く条件（`mates=best`）は `balance-mates.js`、記録のまとめ（`sum`）は `balance-sum.js`
 - `sprites.html` … 全部の絵と色違いを並べる開発用ページ（ゲーム本体・アプリ一覧からはリンクしない）
 - `monster-gallery/` … 公開用のモンスター素材一覧。系統ごとに通常色の代表コマを掲載する
 

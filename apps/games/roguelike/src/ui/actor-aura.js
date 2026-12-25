@@ -8,7 +8,7 @@ import { drawStars, sparkleStars } from "./sparkle.js";
 import { drawSsBack, drawSsFront } from "./ss-aura.js";
 
 /** @typedef {import("./rank-aura.js").AuraStyle} AuraStyle */
-/** @typedef {import("../core/body.js").Body & { id: number, species: string, shiny?: boolean, nushi?: boolean, home?: unknown, ivs: Readonly<import("../core/stats.js").Stats> }} Wearer */
+/** @typedef {import("../core/body.js").Body & { id: number, species: string, shiny?: boolean, nushi?: boolean, elite?: boolean, home?: unknown, ivs: Readonly<import("../core/stats.js").Stats> }} Wearer */
 
 /**
  * その時刻のオーラを描く道具を作る。踏み込みにも付いていく。

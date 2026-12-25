@@ -1,6 +1,7 @@
 // スキルとアイテムの演出の見た目（GD 46 章）: 属性ごとの色と形、スキル → 属性、系統ごとの血しぶきの色。スキルを足したら SKILL_ELEMENTS に 1 行足す。
 import { COLOR } from "@kit/styles";
 import { BOSS_ALLY_ELEMENTS } from "./boss-allies.js";
+import { ELITES } from "./elites.js";
 import { HERO_ONLY_ELEMENTS } from "./heroes.js";
 import { NEW_ELEMENTS } from "./skills2.js";
 import { TRICK_ELEMENTS } from "./skills3.js";
@@ -28,8 +29,8 @@ export const ELEMENTS = Object.freeze({
   thunder: { colors: [COLOR.accent, COLOR.cold], hit: "shards", shot: "needle" },
 });
 
-/** スキルの id → 属性 @type {Readonly<Record<string, Element>>} */
-export const SKILL_ELEMENTS = Object.freeze({
+/** @type {Record<string, Element>} */
+const PLAIN_ELEMENTS = {
   claymantle: "earth", hushbell: "sound", rootcircle: "leaf", twinspur: "blade", emberarc: "fire", shellsplit: "earth",
   reedshaft: "leaf", duskseed: "dark", starfall: "light", buddew: "leaf", brookchime: "water", dawnsong: "sound",
   rockbreak: "earth", mochislam: "earth", toll: "sound", shadebolt: "dark", silkbind: "blade", lidbite: "dark", mirrorbeam: "light",
@@ -52,7 +53,10 @@ export const SKILL_ELEMENTS = Object.freeze({
   crimsoncut: "fire", frostlance: "ice", boltthrust: "thunder", venomstab: "spore", legsweep: "earth", mistcut: "water", lullblow: "dark",
   flamethrust: "fire", detonate: "fire", fanflame: "fire",
   kinship: "light", beckon: "sound", glare: "sound",
-});
+};
+
+/** スキルの id → 属性。特殊個体の強化技は、もとの技と同じ @type {Readonly<Record<string, Element>>} */
+export const SKILL_ELEMENTS = Object.freeze({ ...PLAIN_ELEMENTS, ...Object.fromEntries(Object.values(ELITES).map((e) => [e.id, PLAIN_ELEMENTS[e.from]])) });
 
 /** 攻撃が当たったときに飛ぶしぶきの色（系統ごと。生き物は血、石は破片、霊は靄、機械と悪魔は火花） @type {Readonly<Record<string, string>>} */
 export const BLOOD_COLORS = Object.freeze({

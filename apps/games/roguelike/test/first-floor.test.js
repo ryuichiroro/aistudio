@@ -6,6 +6,7 @@ import { monsterStats, foePower, speciesForFloor } from "../src/core/monster.js"
 import { allyFromOffer } from "../src/core/allies.js";
 import { createGame } from "../src/core/new-game.js";
 import { playerStats } from "../src/core/stats.js";
+import { speciesById } from "../src/data/monsters.js";
 import { FOE_POWER } from "../src/data/rules.js";
 
 test("HP 満タンの Lv1 の主人公は、1 階の通常の敵 1 体の 1 ターンの攻撃では倒れない（中ボスとぬしは除く）", () => {
@@ -27,9 +28,10 @@ test("敵の底上げは通常ダンジョンの 3〜5 階だけ。1・2 階と�
     for (const dungeon of ["hard", "nushiDen"]) assert.equal(foePower(floor, dungeon), power, `${dungeon} ${floor}F`);
   });
   for (const seed of [1, 2, 3]) {
-    const [usual, den] = [createGame(seed, { startFloor: 5 }), createGame(seed, { startFloor: 5, dungeon: "nushiDen" })];
-    const boss = (/** @type {typeof usual} */ s) => /** @type {NonNullable<ReturnType<typeof s.monsters.find>>} */ (s.monsters.find((m) => m.species === usual.monsters[0].species));
-    assert.ok(monsterStats(boss(usual)).atk > monsterStats(boss(den)).atk);
+    for (const [dungeon, rate] of /** @type {const} */ ([["normal", 1.1], ["nushiDen", 1]])) {
+      const mobs = createGame(seed, { startFloor: 5, dungeon }).monsters.filter((x) => !speciesById(x.species).boss);
+      assert.ok(mobs.length > 0 && mobs.every((x) => x.power === FOE_POWER[4] * rate), dungeon);
+    }
     for (const m of createGame(seed, { startFloor: 2 }).monsters.filter((x) => !x.home && !x.lair)) assert.equal(m.power, FOE_POWER[1]);
   }
 });

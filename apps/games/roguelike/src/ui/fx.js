@@ -133,7 +133,7 @@ export function createFx(options) {
           case "allyDown": {
             const ally = prev.allies.find(a => a.id === e.id);
             const duration = FX.defeat.duration;
-            if (ally) add({ kind: "fallen", at: e.at, species: ally.species, size: 1, duration, fade: true, shiny: ally.shiny, nushi: ally.nushi }, duration, FX.lunge.duration / 2);
+            if (ally) add({ kind: "fallen", at: e.at, species: ally.species, size: 1, duration, fade: true, shiny: ally.shiny, nushi: ally.nushi, elite: ally.elite }, duration, FX.lunge.duration / 2);
             add({ kind: "particles", at: e.at, seed: e.id }, duration, FX.lunge.duration / 2);
             break;
           }
@@ -141,7 +141,7 @@ export function createFx(options) {
             const ghost = prev.monsters.find(m => m.id === e.id) ?? (e.species ? { species: e.species, size: e.size } : undefined);
             const unit = prev.monsters.find(m => m.id === e.id);
             if (ghost && prev !== next && hit > 0 && !unit?.disguised && !unit?.under) {
-              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, home: unit?.home }, hit, now, { speed });
+              timeline.add({ kind: "fallen", at: e.at, species: ghost.species, size: ghost.size ?? 1, waiting: true, shiny: unit?.shiny, nushi: unit?.nushi, elite: unit?.elite, home: unit?.home }, hit, now, { speed });
             }
             add({ kind: "particles", at: e.at, seed: e.id, light, ghost }, FX.defeat.duration, FX.lunge.duration / 2);
             if (e.boss) {

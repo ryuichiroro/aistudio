@@ -10,13 +10,27 @@ import { monsterStats } from "./monster.js";
 /** @typedef {import("./monster.js").Monster} Monster */
 
 /**
+ * いまの階のぬしの出方。nushiFrom より浅い階は、通常ダンジョンと同じ（GD 279 章）。
+ * @param {{ floor: number, dungeon?: string }} state
+ * @returns {{ scale: number, sure: number }} 出現率の倍率と、入ったときに必ずぬしにする数
+ */
+export function nushiRule({ floor, dungeon }) {
+  const own = dungeonById(dungeon);
+  const { nushiScale, nushiSure } = floor < (own.nushiFrom ?? 1) ? dungeonById() : own;
+  return { scale: nushiScale, sure: nushiSure };
+}
+
+/**
  * いまの階で 1 体がぬしになる確率: rate × (1 + perFloor × (階 − 1)) × 香炉の倍率 × ぬし寄せの倍率（GD 158 章） × ダンジョンの倍率（GD 188 章） × 開発用の倍率（1 を超えない）。
  * @param {{ floor: number, dungeon?: string, nushiLure?: number, nushiScale?: number, player?: object }} state
  * @returns {number}
  */
 export function nushiChance(state) {
-  return Math.min(1, NUSHI.rate * (1 + NUSHI.perFloor * (state.floor - 1)) * (state.nushiLure ?? 1) * nushiCallRate(state) * dungeonById(state.dungeon).nushiScale * (state.nushiScale ?? 1));
+  return Math.min(1, NUSHI.rate * (1 + NUSHI.perFloor * (state.floor - 1)) * (state.nushiLure ?? 1) * nushiCallRate(state) * nushiRule(state).scale * (state.nushiScale ?? 1));
 }
+
+/** ダンジョンの、ふつうのぬしの能力の倍率 @param {string} [dungeon] なければ通常 @returns {number} */
+export const nushiStat = (dungeon) => dungeonById(dungeon).nushiStat ?? NUSHI.statScale;
 
 /**
  * ぬしになれる種族か（雑魚だけ。大ボス・専用の中ボスはならない）。
@@ -39,7 +53,7 @@ export function canBeNushi(species) {
 export function rollNushi(rng, state, m) {
   const roll = rng.float();
   if (m.home || !canBeNushi(m.species) || roll >= nushiChance(state)) return false;
-  makeNushi(m, rng.int(0, NUSHI_TITLES.length - 1));
+  makeNushi(m, rng.int(0, NUSHI_TITLES.length - 1), nushiStat(state.dungeon));
   return true;
 }
 
@@ -48,24 +62,26 @@ export function rollNushi(rng, state, m) {
  * @param {Rng} rng
  * @param {readonly Monster[]} mobs
  * @param {number} count
+ * @param {string} [dungeon] なければ通常
  * @returns {Monster[]}
  */
-export function makeSureNushi(rng, mobs, count) {
+export function makeSureNushi(rng, mobs, count, dungeon) {
   if (count <= 0) return [];
   const chosen = rng.shuffle(mobs.filter((m) => !m.nushi && !m.home && canBeNushi(m.species))).slice(0, count);
-  for (const m of chosen) makeNushi(m, rng.int(0, NUSHI_TITLES.length - 1));
+  for (const m of chosen) makeNushi(m, rng.int(0, NUSHI_TITLES.length - 1), nushiStat(dungeon));
   return chosen;
 }
 
 /**
- * m をぬしにする: 印と二つ名、能力値 × statScale、専用の特技（スキルが埋まっていれば最後のものと入れ替える）。HP は最大に。
+ * m をぬしにする: 印と二つ名、能力値 × stat、専用の特技（スキルが埋まっていれば最後のものと入れ替える）。HP は最大に。
  * @param {Monster} m
  * @param {number} title NUSHI_TITLES の番号
+ * @param {number} [stat] 能力の倍率
  */
-export function makeNushi(m, title) {
+export function makeNushi(m, title, stat = NUSHI.statScale) {
   m.nushi = true;
   m.title = title;
-  m.scale *= NUSHI.statScale;
+  m.scale *= stat;
   const skill = { id: NUSHI_SKILLS[m.species], cd: 0 };
   if (!m.skills.some((s) => s.id === skill.id)) {
     if (m.skills.length < SKILL_RULES.max) m.skills.push(skill);

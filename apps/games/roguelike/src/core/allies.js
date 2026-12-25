@@ -1,4 +1,5 @@
 // 仲間（GD 10 章）: 倒したときの判定、申し出への返事（入れ替えを含む）、お別れ、置き場所。
+import { countsAsNushi, eliteSlots } from "./elite.js";
 import { queueOffer } from "./choices.js";
 import { speciesById } from "../data/monsters.js";
 import { ALLY, ALLY_TACTICS, MIDBOSS, MIDBOSS_ALLY, RARE_ALLY, RECRUIT } from "../data/rules.js";
@@ -25,7 +26,7 @@ import { askClass } from "./class-lock.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {import("@kit/grid").Point} Point */
-/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title"> & { name?: string }} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
+/** @typedef {Pick<Monster, "species" | "level" | "ivs" | "shiny" | "x" | "y" | "skills" | "nushi" | "title" | "elite"> & { name?: string }} Offer 仲間に加わりたい個体（倒した敵のまま。スキル・ぬしの二つ名も引き継ぐ） */
 
 /**
  * 仲間になる確率 = 種族の仲間率（専用の中ボスは MIDBOSS.recruitRate）+ プレイヤー Lv × 0.5% + 招き笛の補正、上限 75%。大ボスは 0。
@@ -70,12 +71,12 @@ export function rollRecruit(draft, rng, m) {
   if (!rng.chance(sure || charmed || lord ? 1 : chance)) return;
   const name = monsterName(m);
   const level = recruitLevel(draft.player.level);
-  const skills = m.skills.map((s) => ({ id: s.id, cd: 0 }));
+  const skills = eliteSlots(m, m.skills.map((s) => ({ id: s.id, cd: 0 }))); // 特殊個体の強化技は残る（GD 277 章）
   for (let l = m.level + 1; l <= level && skills.length < SKILL_RULES.max; l++) { // Lv が上がって加わるときは、その間の習得判定もする
     const id = rollLearn(rng, m.species, l, skills);
     if (id) skills.push({ id, cd: 0 });
   }
-  queueOffer(draft, { species: m.species, level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills, ...(m.nushi ? { nushi: true, title: m.title } : {}) }, lord);
+  queueOffer(draft, { species: m.species, level, ivs: { ...m.ivs }, shiny: m.shiny, x: m.x, y: m.y, skills, ...(m.nushi ? { nushi: true, title: m.title } : {}), ...(m.elite ? { elite: true } : {}) }, lord);
   pushLog(draft, draft.allies.length >= RECRUIT.maxAllies ? MESSAGES.recruitOfferFull(name) : MESSAGES.recruitOffer(name));
 }
 
@@ -108,6 +109,7 @@ export function allyFromOffer(state, offer) {
     skills: offer.skills.map((s) => ({ id: s.id, cd: 0, ...(s.plus ? { plus: s.plus } : {}) })), ail: noAilments(), buff: null, useSkills: true, tactic: ALLY_TACTICS.tactics[0],
     ...(offer.name === undefined ? {} : { name: offer.name }),
     ...(offer.nushi ? { nushi: true, title: offer.title } : {}),
+    ...(offer.elite ? { elite: true } : {}),
     ...(boost.hpRate > 1 ? boost : {}),
     ...(state.allyRate ? { mastery: state.allyRate } : {}),
   };
@@ -175,7 +177,7 @@ export function answerOffer(draft, accept, replaceId, merge = (fresh) => fresh) 
   else draft.allies.push(ally);
   draft.nextId += 1;
   draft.recruits += 1;
-  pushEvent(draft, { kind: "recruit", id: ally.id, nushi: ally.nushi === true });
+  pushEvent(draft, { kind: "recruit", id: ally.id, nushi: countsAsNushi(ally) });
   pushLog(draft, MESSAGES.recruitJoin(name));
   askClass(draft, { who: ally.id, kind: "class" });
   if (draft.classLocked) nextAllyPick(draft); // クラスを選ばないので、すぐスキルの 2 択へ

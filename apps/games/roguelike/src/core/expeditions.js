@@ -1,4 +1,5 @@
 // クリア記録とストックの保存データ、冒険開始時の仲間。純粋関数（GD 12.2）。
+import { eliteSlots } from "./elite.js";
 import { createRng } from "@kit/rng";
 import { BOSS_ALLY_SPECIES } from "../data/boss-allies.js";
 import { BOSS_CHOICES, formsOf } from "../data/bosses.js";
@@ -21,7 +22,7 @@ import { expForNext } from "./progress.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {import("./stats.js").Stats} Stats */
 /** @typedef {import("../data/classes.js").ClassId} ClassId */
-/** @typedef {{ id: number, species: string, ivs: Stats, shiny: boolean, nushi?: boolean, title?: number, name: string }} StockEntry */
+/** @typedef {{ id: number, species: string, ivs: Stats, shiny: boolean, nushi?: boolean, title?: number, elite?: boolean, name: string }} StockEntry */
 /** @typedef {{ run: string, at: number, boss: string | null, level: number, turns: number, time: number | null, seed: number, party: { name: string, equipment: string[] }[], equipment: string[], registered?: boolean, hero?: string, final?: import("./final-party.js").FinalParty }} ClearEntry hero は使った主人公の id、final は最終パーティー（どちらも前の記録にはない） */
 /** @typedef {{ stock: StockEntry[], clears: ClearEntry[], nextId: number }} Expeditions */
 
@@ -44,7 +45,8 @@ function isStock(value) {
   return object(value) && nonnegative(value.id) && value.id > 0 && typeof value.species === "string" &&
     [...SPECIES, ...BOSS_ALLY_SPECIES].some((species) => species.id === value.species && !species.boss) &&
     typeof value.name === "string" && validIvs(value.ivs) && typeof value.shiny === "boolean" &&
-    (value.nushi === undefined || typeof value.nushi === "boolean") && (value.title === undefined || nonnegative(value.title));
+    (value.nushi === undefined || typeof value.nushi === "boolean") && (value.title === undefined || nonnegative(value.title)) &&
+    (value.elite === undefined || typeof value.elite === "boolean");
 }
 
 /** @param {unknown} value @returns {value is ClearEntry} */
@@ -146,7 +148,7 @@ export function registerStock(data, state, allyId, replaceId, limit = EXPEDITION
     stock = [...data.stock.filter((entry) => entry.id !== replaceId), {
       id: nextId, species: ally.species, ivs, shiny: ally.shiny,
       name: ally.name ?? speciesById(ally.species).name,
-      ...(ally.nushi ? { nushi: true, title: ally.title } : {}),
+      ...(ally.nushi ? { nushi: true, title: ally.title } : {}), ...(ally.elite ? { elite: true } : {}),
     }];
     nextId += 1;
   }
@@ -164,7 +166,7 @@ export function releaseStock(data, id) {
  * @returns {Ally}
  */
 export function stockAlly(entry, id = entry.id, position = { x: 0, y: 0 }, level = EXPEDITIONS.startLevel) {
-  const ally = allyFromOffer({ nextId: id }, { ...entry, ...position, level, skills: initialSkills(createRng(entry.id), entry.species, level) });
+  const ally = allyFromOffer({ nextId: id }, { ...entry, ...position, level, skills: eliteSlots(entry, initialSkills(createRng(entry.id), entry.species, level)) });
   trimSkills(ally);
   return { ...ally, exp: expForNext(level - 1), stockId: entry.id, joinedIvs: { ...entry.ivs } };
 }

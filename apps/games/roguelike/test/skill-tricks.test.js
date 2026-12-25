@@ -45,7 +45,7 @@ test("20 個あり、どれかの種族が覚える。ふつうの種族はみ�
   for (const k of TRICK_SKILLS) assert.ok(Object.keys(TRICK_LEARNERS[k.id] ?? {}).length > 0, k.id);
   for (const s of SPECIES) {
     const n = (LEARNSETS[s.id].learn ?? []).filter((c) => TRICK_SKILLS.some((k) => k.id === c.id)).length;
-    assert.equal(n, s.boss || s.unique || BOSS_CHOICES.includes(s.id) || LEARNSETS[s.id].fixed || isSupportOnly(s.id) ? 0 : 1, s.id);
+    assert.equal(n, s.boss || s.unique || BOSS_CHOICES.includes(s.id) || LEARNSETS[s.id].fixed || isSupportOnly(s.id) ? 0 : s.id === "hayabusagiri" ? 2 : 1, s.id); // ハヤブサギリは、つつき逃げも覚える（GD 276 章）
   }
   for (const learners of Object.values(TRICK_LEARNERS)) for (const id of Object.keys(learners)) assert.ok(speciesById(id));
   assert.ok(Array.from({ length: 40 }, (_, i) => initialSkills(createRng(i + 1), "kamagiri", 5)).some((l) => l.some((k) => k.id === "twinclaw")));

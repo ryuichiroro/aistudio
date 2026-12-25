@@ -39,7 +39,7 @@ function foretell(draft, m, cells, wait, text, then) {
  * @param {number} far
  * @returns {Point[]}
  */
-function ring(draft, m, near, far) {
+export function ring(draft, m, near, far) {
   return cellsOf({ x: m.x - far, y: m.y - far, size: (m.size ?? 1) + far * 2 }).filter((p) => distance(p, m) >= near && isWalkable(draft.map, p));
 }
 
@@ -108,7 +108,7 @@ export function tossTurn(draft, rng, m, u) {
 }
 
 /** 体の中のマス from から dir へまっすぐ、体の外 range マスまでの床 @param {GameState} draft @param {Monster} m @param {Point} from @param {import("@kit/grid").Dir} dir @param {number} range @returns {Point[]} */
-function ray(draft, m, from, dir, range) {
+export function ray(draft, m, from, dir, range) {
   /** @type {Point[]} */
   const cells = [];
   let at = from;

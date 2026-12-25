@@ -10,7 +10,7 @@ import { lostAllies } from "./revive.js";
 /** @typedef {import("./monster.js").Ally} Ally */
 /** @typedef {Partial<Record<import("./equipment.js").EquipSlot, string>>} FinalGear 枠 → アイテム id（空の枠は書かない） */
 /** hero は使った主人公の id（決まる前の冒険にはない）、name は決めた名前。skills には大技も入る @typedef {{ hero?: string, name?: string, level: number, skills: string[], passives: string[], equipment: FinalGear }} FinalHero */
-/** name と title と nushi は表示名の材料（monsterName に渡せる）。fuse は合成値、fallen は最後の戦いで倒れたか、swallowed は中ボスに飲み込まれたまま終わったか（どちらも当てはまるときだけ） @typedef {{ species: string, name?: string, nushi?: boolean, title?: number, shiny: boolean, level: number, ivs: import("./stats.js").Stats, fuse?: number, role?: import("../data/classes.js").ClassId, skills: string[], equipment: FinalGear, fallen?: boolean, swallowed?: boolean }} FinalAlly */
+/** name と title と nushi と elite は表示名の材料（monsterName に渡せる）。fuse は合成値、fallen は最後の戦いで倒れたか、swallowed は中ボスに飲み込まれたまま終わったか（どちらも当てはまるときだけ） @typedef {{ species: string, name?: string, nushi?: boolean, title?: number, elite?: boolean, shiny: boolean, level: number, ivs: import("./stats.js").Stats, fuse?: number, role?: import("../data/classes.js").ClassId, skills: string[], equipment: FinalGear, fallen?: boolean, swallowed?: boolean }} FinalAlly */
 /** @typedef {{ hero: FinalHero, allies: FinalAlly[] }} FinalParty */
 
 /** @param {import("./equipment.js").Equipment} gear @returns {FinalGear} */
@@ -18,7 +18,7 @@ const worn = (gear) => Object.fromEntries(EQUIP_SLOTS.flatMap((slot) => (gear[sl
 
 /** @param {Ally} a @param {"fallen" | "swallowed"} [fate] 生き残っていなければ、その印 @returns {FinalAlly} */
 const member = (a, fate) => ({
-  species: a.species, ...(a.name === undefined ? {} : { name: a.name }), ...(a.nushi ? { nushi: true } : {}), ...(a.title === undefined ? {} : { title: a.title }),
+  species: a.species, ...(a.name === undefined ? {} : { name: a.name }), ...(a.nushi ? { nushi: true } : {}), ...(a.elite ? { elite: true } : {}), ...(a.title === undefined ? {} : { title: a.title }),
   shiny: a.shiny, level: a.level, ivs: { ...a.ivs }, ...(a.fuse ? { fuse: a.fuse } : {}), ...(a.role ? { role: a.role } : {}),
   skills: a.skills.map((s) => s.id), equipment: worn(a.equipment), ...(fate ? { [fate]: true } : {}),
 });
@@ -63,7 +63,7 @@ export function isFinalParty(v) {
   if (!obj(v) || !obj(v.hero) || !Array.isArray(v.allies)) return false;
   const h = v.hero;
   return (h.hero === undefined || HERO_CHOICES.some((c) => c.id === h.hero)) && maybe(h.name, "string") && level(h.level) && ids(h.skills) && ids(h.passives) && gear(h.equipment)
-    && v.allies.every((a) => obj(a) && [...SPECIES, ...BOSS_ALLY_SPECIES].some((s) => s.id === a.species) && maybe(a.name, "string") && maybe(a.nushi, "boolean") && maybe(a.title, "number")
+    && v.allies.every((a) => obj(a) && [...SPECIES, ...BOSS_ALLY_SPECIES].some((s) => s.id === a.species) && maybe(a.name, "string") && maybe(a.nushi, "boolean") && maybe(a.elite, "boolean") && maybe(a.title, "number")
       && typeof a.shiny === "boolean" && level(a.level) && obj(a.ivs) && STAT_KEYS.every((k) => Number.isFinite(/** @type {any} */ (a.ivs)[k])) && maybe(a.fuse, "number") && maybe(a.role, "string")
       && ids(a.skills) && gear(a.equipment) && maybe(a.fallen, "boolean") && maybe(a.swallowed, "boolean"));
 }

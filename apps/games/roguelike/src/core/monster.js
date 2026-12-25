@@ -15,8 +15,10 @@ import { covers } from "./body.js";
 import { isWalkable } from "./map.js";
 import { enlarge } from "./units.js";
 import { initialSkills, noAilments } from "./skills.js";
+import { makeElite } from "./elite.js";
 import { rollNushi } from "./nushi.js";
 import { NUSHI_TITLES } from "../data/nushi.js";
+import { ELITES } from "../data/elites.js";
 import { LORD_TEXT } from "../data/lords.js";
 
 /** @typedef {import("@kit/rng").Rng} Rng */
@@ -42,7 +44,7 @@ export function createMonster(rng, spec) {
 }
 
 /**
- * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale（HP と強さは中ボスごとの倍率も。GD 116 章）、個体値は高めに出る、色違いにならない、持ち場はいるマス。
+ * 中ボスを作る（GD 4.1）: Lv = 階 + levelBonus、能力値 × 階層の倍率 × statScale（HP と強さは中ボスごとの倍率も。GD 116 章）、個体値は高めに出る、色違いにならない、持ち場はいるマス。eliteMidboss のダンジョンでは必ず特殊個体（GD 277 章）。
  * @param {Rng} rng
  * @param {{ id: number, species: string, floor: number, x: number, y: number, dungeon?: string }} spec dungeon がなければ通常
  * @returns {Monster}
@@ -57,6 +59,7 @@ export function createMidBoss(rng, spec) {
     goal: null, sleep: 0, scale: floorScale(spec.floor) * MIDBOSS.statScale, hpRate: enemyHpRate(spec.floor) * (own?.hpRate ?? MIDBOSS.hpRate), power: foePower(spec.floor, spec.dungeon) * (own?.might ?? 1), home: { x: spec.x, y: spec.y },
     skills: initialSkills(rng, spec.species, level), ail: noAilments(), buff: null,
   };
+  if (dungeonById(spec.dungeon).eliteMidboss) makeElite(m);
   m.hp = monsterStats(m).hp;
   return m;
 }
@@ -106,13 +109,14 @@ export function createBoss(spec) {
 }
 
 /**
- * 表示名（ぬしは二つ名が前に付く。色違い・中ボスは印つき。住みかのぬし専用モンスターは、対面の窓を読むまで伏せる: GD 225 章）。
- * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null, nushi?: boolean, title?: number, name?: string, lair?: unknown, told?: "sign" | "met" }} m
+ * 表示名（ぬしと特殊個体は二つ名が前に付く。色違い・中ボスは印つき。住みかのぬし専用モンスターは、対面の窓を読むまで伏せる: GD 225 章）。
+ * @param {Pick<Monster, "species" | "shiny"> & { home?: Point | null, nushi?: boolean, elite?: boolean, title?: number, name?: string, lair?: unknown, told?: "sign" | "met" }} m
  * @returns {string}
  */
 export function monsterName(m) {
   if (m.lair && m.told !== "met") return LORD_TEXT.unknown;
-  return (m.nushi && m.title !== undefined ? NUSHI_TITLES[m.title] ?? "" : "") + (m.name ?? speciesById(m.species).name) + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
+  const own = m.elite ? ELITES[m.species] : undefined;
+  return (own ? `${own.title} ` : m.nushi && m.title !== undefined ? NUSHI_TITLES[m.title] ?? "" : "") + (m.name ?? speciesById(m.species).name) + (m.shiny ? SHINY_MARK : "") + (m.home ? MIDBOSS_MARK : "");
 }
 
 /**

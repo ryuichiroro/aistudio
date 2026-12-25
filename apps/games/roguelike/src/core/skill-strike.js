@@ -31,6 +31,7 @@ import { shareHit, stanceBack } from "./foe-guard.js";
 import { drainUp, kindleFervor } from "./hero-synergy.js";
 import { braced, heroPush } from "./hero-push.js";
 import { spendGale } from "./hero-swap.js";
+import { bumpInto, strikePower, tradePlaces } from "./skill-extras.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -84,13 +85,14 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
       if (skill.ail) afflict(draft, user, t, skill.ail, skill);
       if (skill.weaken) weaken(draft, t, skill);
       if (user === draft.player) heroPush(draft, rng, /** @type {Monster} */ (t), skill, held);
-      else if (skill.push) pushAway(draft, user, t, skill.push);
+      else if (skill.push) pushAway(draft, user, t, skill);
       const magnet = !isEnemy && skill.kind === "ranged" ? talentAmount(user, "magnetPull") : 0;
       const extra = magnet && "species" in t && speciesById(t.species).lineage === "machine" ? magnet : 0;
       const pull = (skill.pull ? skill.pull + formationPullBonus(draft, user) : 0) + extra;
       if (pull) pullNear(draft, user, t, pull);
     }
   }
+  if (landed && skill.trade) tradePlaces(draft, user, skill);
   if (skill.retreat) hopBack(draft, user, t, skill.retreat);
 }
 
@@ -118,7 +120,7 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
   const blast = 1 + (skill.detonate?.rate ?? 0) * burnStage(t);
-  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * blast * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
+  const atk = unitPower(draft, user).atk * strikePower(draft, user, t, skill) * blast * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const hitRate = isEnemy ? skill.hitRate : legendHitRate(draft, user, skillHitRate(/** @type {Monster} */ (t), skill));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, hitRate);
@@ -159,7 +161,8 @@ export function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
   if (skill.stoke && burnStage(t) === 0) return;
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id, skill.burnUp);
+  const onFoe = draft.monsters.includes(/** @type {Monster} */ (t));
+  addAilment(t, ail, onFoe ? ailTurns(skill, isStrongFoe(/** @type {Monster} */ (t))) : skill.foeTurns ?? ailTurns(skill, false), skill.id, skill.burnUp);
   const stage = ail === "burn" ? burnStage(t) : 0;
   pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage, unit: refOf(draft, t) } : {}) });
   pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
@@ -175,18 +178,18 @@ function drainHp(draft, user, gain) {
 }
 
 /**
- * t を user から見て奥へ cells マスまで押す（壁・ほかの駒で止まる）。主人公の押す技は hero-push.js。中ボス・大ボスと、潜っている敵は動かない。
+ * t を user から見て奥へ skill.push マスまで押す（壁・ほかの駒で止まる。bump があれば、ぶつかって足も止まる）。主人公の押す技は hero-push.js。中ボス・大ボスと、潜っている敵は動かない。
  * @param {GameState} draft
  * @param {Unit} user
  * @param {Unit} t
- * @param {number} cells
+ * @param {Skill} skill
  */
-function pushAway(draft, user, t, cells) {
+function pushAway(draft, user, t, skill) {
   if (rooted(draft, t)) return;
   const v = bearing(user, t);
-  for (let i = 0; i < cells; i++) {
+  for (let i = 0; i < (skill.push ?? 0); i++) {
     const to = { x: t.x + v.x, y: t.y + v.y };
-    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) return;
+    if (!canStepBody(draft.map, t, to) || isBlocked(draft, t, to)) { if (skill.bump) bumpInto(draft, t, skill.bump, skill.id); return; }
     t.x = to.x;
     t.y = to.y;
   }
@@ -211,7 +214,7 @@ function pullNear(draft, user, t, cells) {
 }
 
 /** 押しも引きもできない敵か @param {GameState} draft @param {Unit} t @returns {boolean} */
-function rooted(draft, t) {
+export function rooted(draft, t) {
   return draft.monsters.includes(/** @type {Monster} */ (t)) && (isStrongFoe(/** @type {Monster} */ (t)) || !aimable(/** @type {Monster} */ (t)));
 }
 

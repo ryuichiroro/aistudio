@@ -41,7 +41,7 @@ export function pushLog(draft, text) {
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
  *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "burn" | "weaken", stage?: number, unit?: UnitRef, from?: Point, skill?: string, partySize?: number }
  *   | { kind: "venom", at: Point, unit: UnitRef, amount: number, burn?: number }
- *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point, unit?: number, into?: "wall" | "foe" | "ally" }
+ *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point, unit?: UnitRef, into?: "wall" | "foe" | "ally" }
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "swap", from: Point, to: Point, unit?: number, wind: boolean }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章。name はぬし専用モンスターの名前）。danger はその住みかに近づいた（stars は危険度。GD 91 章）。floor は階に入った（景色の名前を出す）。
