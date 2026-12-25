@@ -62,12 +62,13 @@ function classPick(s, id) {
  * 1 手を決める。
  * @param {GameState} s
  * @param {Style} [style]
+ * @param {string} [art] 必ず覚える大技の id（省けばシードで半々）
  * @returns {Action}
  */
-export function decide(s, style = STYLES.basic) {
+export function decide(s, style = STYLES.basic, art) {
   if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
-  if (s.artChoice) return artPick(s);
+  if (s.artChoice) return artPick(s, art);
   if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   const points = autoPlan(s.player);

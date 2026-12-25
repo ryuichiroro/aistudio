@@ -17,6 +17,7 @@ npm run balance trial after         # 調整の後。同じシードで回す
 npm run balance trial hard 200 hard # 強敵ダンジョンを測る（3 つ目はダンジョンの id）
 npm run balance trial first 200 normal locked # まっさらな保存データ（クラスのロックあり）で測る
 npm run balance extend after 400    # 足りないシードだけを足して 400 回にする（条件と hero= は前と同じものを書く）
+npm run balance arts a b            # hero= と art= を付けて測った 2 つの記録から、大技の強さと使い方を比べる
 npm run balance compare before after  # 表を出し、.balance/before-after.json に残す
 npm run balance                     # 最終確認。400 回を .balance/latest.json に残し、docs/BALANCE.md の自動の部分を作り直す
 ```

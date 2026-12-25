@@ -16,7 +16,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
-/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId }} RunOptions */
+/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、art は必ず覚える大技の id（省けばシードで半々）、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId, art?: string }} RunOptions */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
@@ -71,7 +71,7 @@ const STALL_TURNS = 400;
  * @param {RunOptions} [options]
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero } = {}) {
+export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero, art } = {}) {
   let s = startWith(measurementStart(seed, dungeon, species, hero), condition);
   let full = false;
   const stockId = species ? s.allies[0].stockId : undefined;
@@ -93,7 +93,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
   while (s.status === "playing" && s.turn < TURN_LIMIT && s.turn - since < STALL_TURNS) {
     const before = s;
     /** @type {Action} */
-    let action = decide(s, STYLES[style]);
+    let action = decide(s, STYLES[style], art);
     const from = during(before, action, condition, full);
     s = reduce(from, action);
     if (s === from) { action = { type: "wait" }; s = reduce(during(before, action, condition, full), action); }

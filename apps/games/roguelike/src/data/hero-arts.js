@@ -1,4 +1,4 @@
-// 主人公の大技（GD 249.5）: 専用技のあとに、同じボタンをもう一度押すと 1 回だけ出る技。主人公ごとに 2 つあり、1 つだけ覚える。2 つの強さの細かい比較は、これから（docs/BALANCE.md の HERO4D）。
+// 主人公の大技（GD 249.5）: 専用技のあとに、同じボタンをもう一度押すと 1 回だけ出る技。主人公ごとに 2 つあり、1 つだけ覚える。2 つの強さの比較は docs/BALANCE.md の HERO5。
 // 枠（player.skills）には入らず、覚えた id は player.art、使ったあとの待ちの残りは player.artCd に持つ。どう効くかは art.kind で決まり（core/hero-arts.js）、主人公の id は見ない。
 
 /** 大技の効き方: strike 向きの隣の 1 体、around 隣り合う敵すべて、gale 追い風の仲間の隣の敵を 2 人で、breath 続く回復、beat 最大 HP を増やす、hunt けしかけた敵へ仲間全員で @typedef {"strike" | "around" | "gale" | "breath" | "beat" | "hunt"} ArtKind */
@@ -17,7 +17,7 @@ const MOON = art({ id: "fullmoon", name: "円月", kind: "area", range: 1, power
 const CHAIN = art({ id: "galechain", name: "風の連撃", kind: "strike", power: 1.2, cooldown: 12, art: { kind: "gale", ally: 1.8 }, desc: "追い風で入れ替わった仲間の隣の敵 1 体を、自分（攻撃 ×1.2）、仲間（攻撃 ×1.8）の順に斬る。離れていても届き、反撃は受けない。仲間が眠っていれば、自分だけが斬る" });
 const BREATH = art({ id: "leafbreath", name: "若葉の息吹", kind: "partyHeal", power: 0.2, turns: 3, cooldown: 18, art: { kind: "breath" }, desc: "使ったターンから 3 回、ターンの終わりに自分と仲間全員の HP を最大の 20% 回復する。重ねがけはしない" });
 const BEAT = art({ id: "packbeat", name: "群れの鼓動", kind: "buff", turns: 5, cooldown: 20, art: { kind: "beat", rate: 2 }, desc: "5 ターンの間、自分と仲間全員の最大 HP と今の HP を 2 倍にする。切れると、減り具合の割合のまま元に戻る。途中で加わった仲間には掛からない" });
-const HUNT = art({ id: "huntcall", name: "狩りの号令", kind: "strike", power: 1.0, cooldown: 15, art: { kind: "hunt" }, desc: "けしかけた敵に、眠っていない仲間全員が並び順に 1 回ずつ攻撃する（攻撃 ×1.0）。距離や壁は問わず、反撃は受けない。作戦が「ついてきて」の仲間も加わる" });
+const HUNT = art({ id: "huntcall", name: "狩りの号令", kind: "strike", power: 1.8, cooldown: 15, art: { kind: "hunt" }, desc: "けしかけた敵に、眠っていない仲間全員が並び順に 1 回ずつ攻撃する（攻撃 ×1.8）。距離や壁は問わず、反撃は受けない。作戦が「ついてきて」の仲間も加わる" });
 
 /** @type {readonly HeroArt[]} */
 export const SWORD_ARTS = Object.freeze([

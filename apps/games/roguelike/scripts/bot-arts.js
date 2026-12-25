@@ -10,8 +10,12 @@ import { skillById } from "../src/data/skills.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 
-/** 選ぶ大技 @param {GameState} s @returns {Action} */
-export const artPick = (s) => ({ type: "artPick", index: s.seed % 2 });
+/** 選ぶ大技。art を指定すれば必ずそれを、省けばシードの偶数・奇数で選ぶ @param {GameState} s @param {string} [art] @returns {Action} */
+export function artPick(s, art) {
+  const index = art === undefined ? s.seed % 2 : (s.artChoice?.options.indexOf(art) ?? -1);
+  if (index < 0) throw new Error(`選べない大技: ${art}`);
+  return { type: "artPick", index };
+}
 
 /** 回復の大技を使う目安（誰かの HP がこの割合を下回ったら）と、敵が近いとみなす距離 */
 const HURT = 0.75, NEAR = 3;
