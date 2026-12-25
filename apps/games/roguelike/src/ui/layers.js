@@ -90,6 +90,8 @@ export function createLayers(root, doc = document) {
   };
 
   return {
+    /** 開いている窓があるか */
+    isOpen: () => stack.length > 0,
     /** 画面を描き直す前に呼ぶ: 今選んでいる部品を覚える（描き直すと消えることがある） */
     remember() {
       const now = active();

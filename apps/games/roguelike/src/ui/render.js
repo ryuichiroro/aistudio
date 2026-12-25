@@ -27,6 +27,7 @@ import { createNameEntry } from "./name-entry.js";
 import { createBossBar } from "./foe-hp.js";
 import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
+import { createNushiOmen } from "./nushi-omen.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
 import { menuSpace, slotSpace, windowSpace, markSpace } from "./menu-place.js";
@@ -78,6 +79,7 @@ export function createRenderer(root, handlers) {
   const openAlly = (/** @type {number} */ id) => handlers.onUi({ type: "openSheet", target: id });
   const board = createBoard(() => { redrawBoard(); for (const d of [foot, stairs, offer, nushi, hunger]) d.place(); notes.place(); });
   const mind = createMindView(board.element); // 空腹の演出（GD 236 章）
+  const omen = createNushiOmen(board.element); // ぬしがいる階の縁（GD 272 章）
   board.element.style.touchAction = "none";
   main.append(status.element, board.element);
   const tooltip = createTooltip({ onHold: handlers.onHold });
@@ -289,6 +291,7 @@ export function createRenderer(root, handlers) {
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);
       updateLayers(view);
+      omen.update(state, view, quality, motion.matches, held || layers.isOpen());
       expeditions.settle();
       nameEntry.settle(); screens.settle();
     },
