@@ -27,6 +27,8 @@ const UNTOUCHED = {
   goldvein: "f560d0b3414f50b7",
   palmshade: "1cf2f9cc54b1ac90",
   coralwave: "7abe5a7a6e7f2550",
+  starwheel: "dd932e4b8987282d",
+  ironclock: "542c55441856eaa2",
   ironLord: "70c86e7a59b0a7b5",
   deepPulse: "1d77275d28f088ad",
   galeSong: "62f5e244967fbfff",

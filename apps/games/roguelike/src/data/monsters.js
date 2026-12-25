@@ -130,14 +130,14 @@ export const SPECIES = Object.freeze([
     base: Object.freeze({ hp: 22, atk: 8, def: 8, spd: 4, luk: 5 }),
     growth: Object.freeze({ hp: 3.4, atk: 1.5, def: 1.5, spd: 0.4, luk: 0.6 }),
     recruitRate: 0.08, exp: 9, floors: Object.freeze({ min: 5, max: 5 }),
-    themes: Object.freeze(["oldCastle"]),
+    themes: Object.freeze(["gearKeep", "oldCastle"]),
   }),
   Object.freeze({
     id: "yorubasa", name: "ヨルバサ", lineage: "bird",
     base: Object.freeze({ hp: 10, atk: 7, def: 3, spd: 10, luk: 5 }),
     growth: Object.freeze({ hp: 2.2, atk: 1.3, def: 0.5, spd: 1.0, luk: 0.6 }),
     recruitRate: 0.10, exp: 5, floors: Object.freeze({ min: 5, max: 5 }),
-    themes: Object.freeze(["oldCastle"]), trait: "pack",
+    themes: Object.freeze(["starShrine", "oldCastle"]), trait: "pack",
   }),
   Object.freeze({
     id: "tsutamaki", name: "ツタマキ", lineage: "plant",

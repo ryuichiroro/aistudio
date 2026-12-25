@@ -14,6 +14,7 @@
 | 主人公 2 人の以前の 32×32 の元絵（剣士は `art-archive/hero-32x32/swordsman.js` の SILVER、旅人は `art-archive/hero-32x32/traveler.js` の AMBER） | 2026-12-18 の G11 で、比較画面（sprites.html#design）と一緒に追加。開発に使った AI が描いた。Codex と Claude Code のどちらが描いたかは分からない | 制作者の確認。`7ed9f2e`（追加） | 確認済み |
 | 主人公 2 人の以前の横顔・背面・歩きなど（`art-archive/hero-32x32/hero-frames.js`、旅人は `art-archive/hero-32x32/traveler.js`） | 上の元絵の色と形に、横顔と背面の専用の絵を重ねて作る。開発に使った AI が描いた。どちらが描いたかは分からない | 制作者の確認。`cdafe5c`（追加）・`99b168f`・`657c64b`・`b760987` | 確認済み |
 | 王家の宝石庫とヤシの浜辺の絵（`src/data/themes/gem-vault.js`・`palm-shore.js`）と BGM 4 曲（`src/data/music/normal3.js`） | 2 景色の絵と BGM 4 曲。2026-12-23 に制作者りゅうの依頼で Claude（claude.ai のプロジェクトのスレッド）が作った。外部の素材と既存の曲は使っていない | 制作者の確認と STAGE1 のコミット | 確認済み |
+| 星見の神殿と歯車の機関城の絵（`src/data/themes/star-shrine.js`・`gear-keep.js`）と BGM 2 曲（`src/data/music/normal4.js`） | 2 景色の絵と BGM 2 曲。2026-12-25 に制作者りゅうの依頼で Claude（claude.ai のプロジェクトのスレッド）が作った。外部の素材と既存の曲は使っていない | 制作者の確認と STAGE2 のコミット | 確認済み |
 | そのほかのドット絵（モンスター・景色・道具など）と合成音 | 元になる画像は渡していない。絵は開発に使った AI が描いた。音は音声ファイルを使わず、コードで合成する。全コミット文を「提供」「画像をもとに」「参考画像」で検索し（2026-12-22）、当たったのはヴィンナギ試遊版の `38e0ddc` だけ | 制作者の確認とコミット文の検索 | 確認済み |
 | フォント M PLUS Rounded 1c・DotGothic16（ロゴ） | 公開フォントから、ロゴに使う文字だけを抜き出した。SIL OFL 1.1 | `bb401dd`（表記を追加） | 確認済み |
 | フォント M PLUS Rounded 1c の Medium と Bold（画面の文字。`fonts/game-text-*.woff2`） | Google Fonts の公式 GitHub（google/fonts `bc0a790` の `ofl/mplusrounded1c`、Version 1.060）から、使う文字だけを抜き出した。SIL OFL 1.1 | DESIGN2B のコミット。手順は下 | 確認済み |

@@ -11,6 +11,8 @@ import { SAND_TEMPLE_THEME } from "./sand-temple.js";
 import { BONE_VALE_THEME } from "./bone-vale.js";
 import { GEM_VAULT_THEME } from "./gem-vault.js";
 import { PALM_SHORE_THEME } from "./palm-shore.js";
+import { STAR_SHRINE_THEME } from "./star-shrine.js";
+import { GEAR_KEEP_THEME } from "./gear-keep.js";
 import { THEME_LOOKS, shiftColor } from "./looks.js";
 
 /** @typedef {import("@kit/pixel").Pixmap} Pixmap */
@@ -38,7 +40,7 @@ import { THEME_LOOKS, shiftColor } from "./looks.js";
 export const THEMES = Object.freeze([
   MOSS_CAVE_THEME, SUNKEN_RUINS_THEME, CRYSTAL_MINE_THEME, FROZEN_HOLLOW_THEME, EMBER_RIFT_THEME,
   ROOT_HOLLOW_THEME, MUSHROOM_GROTTO_THEME, SAND_TEMPLE_THEME, BONE_VALE_THEME,
-  GEM_VAULT_THEME, PALM_SHORE_THEME, OLD_CASTLE_THEME,
+  GEM_VAULT_THEME, PALM_SHORE_THEME, OLD_CASTLE_THEME, STAR_SHRINE_THEME, GEAR_KEEP_THEME,
 ]);
 
 /**

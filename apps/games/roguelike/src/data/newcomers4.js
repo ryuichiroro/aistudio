@@ -9,7 +9,7 @@ const species = (s) => Object.freeze({ ...s, base: Object.freeze({ ...s.base }),
 export const NEWCOMER4_SPECIES = Object.freeze([
   species({
     id: "suminagashi", name: "スミナガシ", lineage: "spirit", trait: "coward", base: { hp: 15, atk: 8, def: 4, spd: 9, luk: 6 }, growth: { hp: 2.6, atk: 1.4, def: 0.7, spd: 0.8, luk: 0.6 },
-    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine"],
   }),
   species({
     id: "hoshitsunagi", name: "ホシツナギ", lineage: "insect", base: { hp: 13, atk: 7, def: 5, spd: 5, luk: 6 }, growth: { hp: 2.6, atk: 1.3, def: 0.9, spd: 0.5, luk: 0.6 },
@@ -29,7 +29,7 @@ export const NEWCOMER4_SPECIES = Object.freeze([
   }),
   species({
     id: "nukegaku", name: "ヌケガク", lineage: "spirit", trait: "shooter", base: { hp: 17, atk: 8, def: 5, spd: 3, luk: 6 }, growth: { hp: 2.8, atk: 1.4, def: 0.9, spd: 0.3, luk: 0.6 },
-    recruitRate: 0.09, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle"],
+    recruitRate: 0.09, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle", "starShrine", "gearKeep"],
   }),
   species({
     id: "tokeiro", name: "トケイロ", lineage: "beast", trait: "coward", base: { hp: 12, atk: 5, def: 4, spd: 5, luk: 6 }, growth: { hp: 2.5, atk: 1.2, def: 0.8, spd: 0.5, luk: 0.6 },
@@ -37,7 +37,7 @@ export const NEWCOMER4_SPECIES = Object.freeze([
   }),
   species({
     id: "zuregami", name: "ズレガミ", lineage: "machine", trait: "shooter", base: { hp: 15, atk: 7, def: 6, spd: 6, luk: 4 }, growth: { hp: 2.6, atk: 1.4, def: 1, spd: 0.6, luk: 0.5 },
-    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle"],
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle", "starShrine", "gearKeep"],
   }),
   species({
     id: "obinaga", name: "オビナガ", lineage: "water", base: { hp: 12, atk: 5, def: 3, spd: 6, luk: 4 }, growth: { hp: 2.6, atk: 1.1, def: 0.7, spd: 0.6, luk: 0.5 },

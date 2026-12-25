@@ -30,7 +30,7 @@ export const NEWCOMER2_SPECIES = Object.freeze([
   }),
   species({
     id: "toomegane", name: "トオメガネ", lineage: "machine", style: "snipe", trait: "shooter", base: { hp: 11, atk: 7, def: 4, spd: 3, luk: 5 }, growth: { hp: 2.5, atk: 1.3, def: 0.8, spd: 0.3, luk: 0.6 },
-    recruitRate: 0.12, exp: 6, floors: { min: 3, max: 5 }, themes: ["sandTemple", "oldCastle"],
+    recruitRate: 0.12, exp: 6, floors: { min: 3, max: 5 }, themes: ["sandTemple", "oldCastle", "starShrine", "gearKeep"],
   }),
 ]);
 

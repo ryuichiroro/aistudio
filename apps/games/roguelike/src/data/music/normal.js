@@ -2,6 +2,7 @@ import { compose } from "./arrange.js";
 import { BACKING } from "./backing.js";
 import { MORE_NORMAL_SONGS } from "./normal2.js";
 import { FIRST_FLOOR_SONGS } from "./normal3.js";
+import { LAST_FLOOR_SONGS } from "./normal4.js";
 
 // 通常の BGM（足した 5 曲は normal2.js、1 階の 4 曲は normal3.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。
 // 1 ステップ = 16 分音符、1 小節 = 16 ステップ。16 小節 = 主題・主題のくり返し（終わり方を変える）・中間部 8 小節（GD 168 章）。伴奏は和音の進行から作る（arrange.js・backing.js）。
@@ -135,4 +136,4 @@ const glimmer = compose({
 });
 
 /** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song と songs（data/themes） @type {Readonly<Record<string, Song>>} */
-export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer, ...MORE_NORMAL_SONGS, ...FIRST_FLOOR_SONGS });
+export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer, ...MORE_NORMAL_SONGS, ...FIRST_FLOOR_SONGS, ...LAST_FLOOR_SONGS });
