@@ -33,7 +33,7 @@ export const BGM2_NORMAL = Object.freeze({
     },
   },
   ruinsOld2: {
-    of: "ruins", old: 2, made: "2026-12-18", why: `${REWRITE}。今の曲は、そのあとさらに替えたもの（RUINS2）`,
+    of: "ruins", old: 2, made: "2026-12-18", why: REWRITE,
     roles: ["主旋律", "低音", "刻み・伴奏", "対旋律・持続音", "太鼓", "金物"],
     song: {
       bpm: 108, tracks: [

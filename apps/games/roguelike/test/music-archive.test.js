@@ -52,7 +52,7 @@ const NUMBERS = {
 };
 /** BGM2・RUINS2 で書き直した 3 曲の今のデータ（ほかの曲は song-rework.test.js） @type {Record<string, string>} */
 const REWORKED = { spring: "12bcb7b1c5c2a08e", rootbeat: "c1686b4aea722d80", ruins: "9e7672a6b30d186a" };
-/** Git の履歴（Old1 は 9f4288a、Old2 は 92f6fab の 1 つ前）から取り出した曲データの SHA-256（先頭 16 桁） @type {Record<string, string>} */
+/** Git の履歴（Old1 は 9f4288a、Old2 は 92f6fab、ruinsOld3 は 8aef727 の 1 つ前）から取り出した曲データの SHA-256（先頭 16 桁） @type {Record<string, string>} */
 const OLD = {
   corridorOld1: "cb5bcd2eebb729ba",
   springOld1: "aafec4301bc549dd",
@@ -85,6 +85,7 @@ const OLD = {
   springOld2: "0ae237a81c08907e",
   rootbeatOld2: "78dceecf4cdbe9f0",
   ruinsOld2: "7c78f32277e01619",
+  ruinsOld3: "9e37579ffcb64490",
 };
 
 test("全曲に番号があり、番号と id の組は決めたときのまま", () => {
