@@ -2,7 +2,7 @@
 import { createButton, setLine } from "./button.js";
 import { WINDOW, WINDOW_TEXT, Z } from "../data/design.js";
 import { BOSS_BAR_INSET } from "../data/board-view.js";
-import { currentUiScale, pixelRatio } from "./ui-scale.js";
+import { pixelRatio } from "./ui-scale.js";
 import { setKeyText } from "./key-text.js";
 import { themeKey } from "../data/themes/index.js";
 import { MAP_SIGNS, MAP_VIEW } from "../data/map-view.js";
@@ -11,6 +11,8 @@ import { TILE } from "../data/dungeon.js";
 import { chartedBossRoom } from "../core/objective.js";
 import { warpBlocked } from "../core/waypoints.js";
 import { createMapLegend, drawMapSign, mapMarks } from "./map-marks.js";
+import { bindMapGesture } from "./map-gesture.js";
+import { clampRate, fromLens, lookWith, mapLens, toLens, wholeMap } from "./map-lens.js";
 import { pressedSpot } from "./map-warp.js";
 import { mapColors } from "./scenery.js";
 
@@ -22,7 +24,7 @@ import { mapColors } from "./scenery.js";
  * @param {GameState} state
  * @param {number} cellPx 1 以上の整数
  * @param {boolean} full
- * @param {{ width: number, height: number }} [frame] 主人公を真ん中にして、この大きさ（デバイスピクセル）に入る周りだけを描く。省けば階の全体
+ * @param {{ width: number, height: number, left?: number, top?: number }} [frame] この大きさ（デバイスピクセル）に入る所だけを描く。left・top は映す所の左上（map-lens.js）で、省けば主人公を真ん中にする。frame ごと省けば階の全体
  */
 export function drawMap(canvas, state, cellPx, full, frame) {
   const { width, height, tiles } = state.map;
@@ -32,7 +34,9 @@ export function drawMap(canvas, state, cellPx, full, frame) {
     canvas.height = size.height;
   }
   const { player } = state;
-  const [ox, oy] = frame ? [Math.round(size.width / 2 - (player.x + 0.5) * cellPx), Math.round(size.height / 2 - (player.y + 0.5) * cellPx)] : [0, 0];
+  const corner = frame ? { left: -Math.round(size.width / 2 - (player.x + 0.5) * cellPx), top: -Math.round(size.height / 2 - (player.y + 0.5) * cellPx) } : { left: 0, top: 0 };
+  const lens = { cell: cellPx, ...corner, ...size };
+  const { x: ox, y: oy } = toLens(lens, { x: 0, y: 0 });
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -51,40 +55,16 @@ export function drawMap(canvas, state, cellPx, full, frame) {
   const { colors, numberPx, numberGap } = MAP_VIEW;
   const px = Math.round(numberPx * pixelRatio());
   for (const m of marks) {
-    if (m.number === undefined) continue;
+    const { x: mx, y: my } = toLens(lens, m);
+    if (m.number === undefined || mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) continue; // 映していない印の番号を、端に残さない
     const reach = (MAP_SIGNS[m.sign].parts[0].size / 2 + numberGap) * cellPx;
-    const right = m.x * cellPx + reach + px <= canvas.width; // 右の端では左に書く
+    const right = mx + reach + px <= canvas.width; // 右の端では左に書く
     ctx.font = `bold ${px}px ${THEME.font}`;
     Object.assign(ctx, { textAlign: right ? "left" : "right", textBaseline: "middle", lineJoin: "round", lineWidth: Math.max(3, px / 4), strokeStyle: colors.outline, fillStyle: colors.number });
-    const [x, y] = [m.x * cellPx + (right ? reach : -reach), Math.max(px / 2, Math.min(canvas.height - px / 2, m.y * cellPx))];
+    const [x, y] = [mx + (right ? reach : -reach), Math.max(px / 2, Math.min(canvas.height - px / 2, my))];
     ctx.strokeText(String(m.number), x, y);
     ctx.fillText(String(m.number), x, y);
   }
-}
-
-/**
- * 狭い画面（スマホ）の全体マップの 1 マスの大きさ（CSS px、1 以上の整数）。普段は枠に収まる最大、zoomed ならそれより大きく（はみ出した分は枠の中で動かして見る。GD 61 章）。
- * @param {{ width: number, height: number }} board 盤面の大きさ（CSS px）
- * @param {{ width: number, height: number }} map マス数
- * @param {boolean} zoomed
- * @returns {number}
- */
-export function fullCellPx(board, map, zoomed) {
-  const fit = Math.max(1, Math.floor(Math.min((board.width * MAP_VIEW.fullWidth) / map.width, (board.height * MAP_VIEW.fullHeight) / map.height)));
-  return zoomed ? Math.max(MAP_VIEW.zoomCellPx, Math.round(fit * MAP_VIEW.zoomRate)) : fit;
-}
-
-/**
- * 広い画面の全体マップの 1 マスの大きさ（GD 238 章）。見出し・凡例・ボタンを除いた広さいっぱいで、マスの形が崩れないように、デバイスピクセルの整数にする。
- * @param {{ width: number, height: number }} room 地図に使える広さ（CSS px）
- * @param {{ width: number, height: number }} map マス数
- * @param {number} ratio CSS px あたりのデバイスピクセル
- * @param {boolean} zoomed 地図を押して拡大しているか（はみ出した分は枠の中で動かして見る）
- * @returns {number} デバイスピクセル（1 以上の整数）
- */
-export function wideCellPx(room, map, ratio, zoomed) {
-  const fit = Math.max(1, Math.floor(Math.min((room.width * ratio) / map.width, (room.height * ratio) / map.height)));
-  return zoomed ? Math.max(Math.round(MAP_VIEW.zoomCellPx * ratio), fit * MAP_VIEW.wideZoomRate) : fit;
 }
 
 /**
@@ -100,8 +80,8 @@ export function miniCellPx(boardWidth, columns, ratio, phone) {
 /**
  * ミニマップ（広い画面は盤面の右上、スマホは盤面の下の端のログの右端）と、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
- * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void, onSpot?: (at: import("@kit/grid").Point) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した・行き先になる印を押した（GD 257 章）
- * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void, spotRect: (at: import("@kit/grid").Point) => { left: number, top: number, right: number, bottom: number } }} element は全体マップ。spotRect は地図のマスの、画面上の位置。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
+ * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void, onSpot?: (at: import("@kit/grid").Point) => void, asking?: () => boolean }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した・行き先になる印を押した（GD 257 章）。asking の間（ワープの確認が出ている間）は、地図を動かさない
+ * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void, spotRect: (at: import("@kit/grid").Point) => { left: number, top: number, right: number, bottom: number } }} element は全体マップ。spotRect は地図のマスの、画面上の位置。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。スクロールと二本指で拡大する（GD 61 章）
  */
 export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
@@ -126,13 +106,13 @@ export function createMapViews(board, handlers) {
   const title = document.createElement("div");
   Object.assign(title.style, { color: THEME.accent, flex: "none" });
   const fullCanvas = document.createElement("canvas");
-  fullCanvas.dataset.choiceSound = "cursor";
+  fullCanvas.dataset.choiceSound = "none";
   fullCanvas.setAttribute("role", "button");
   fullCanvas.tabIndex = 0;
   fullCanvas.style.imageRendering = "pixelated";
-  const frame = document.createElement("div"); // 拡大した地図を動かして見る枠
+  const frame = document.createElement("div"); // 地図を囲む枠
   frame.dataset.choiceSound = "none";
-  Object.assign(frame.style, { overflow: "auto", flex: "none", touchAction: "pan-x pan-y", overscrollBehavior: "contain", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
+  Object.assign(frame.style, { overflow: "hidden", flex: "none", boxSizing: "border-box", outline, background: MAP_VIEW.colors.background });
   Object.assign(fullCanvas.style, { display: "block" });
   frame.append(fullCanvas);
   const back = createButton(WINDOW_TEXT.close, undefined, { kind: "cancel", sound: "cancel" }); // 右上の「閉じる」。押すと fullBox の click で閉じる（GD 84 章）
@@ -174,16 +154,17 @@ export function createMapViews(board, handlers) {
   // 盤面のスワイプ・クリックと取り違えない
   for (const el of [mini, fullBox]) el.addEventListener("pointerdown", (e) => e.stopPropagation());
   mini.addEventListener("click", (e) => { e.stopPropagation(); handlers.onOpen(); });
-  fullBox.addEventListener("click", (e) => { e.stopPropagation(); handlers.onClose(); }); // 「閉じる」も同じ
-  let zoomed = false, compact = false;
+  fullBox.addEventListener("click", (e) => { e.stopPropagation(); if (!pushedOnly(e)) return; handlers.onClose(); }); // 「閉じる」も同じ
+  let compact = false, look = wholeMap();
   /** @type {GameState | null} */
   let last = null;
-  const drawFull = () => {
-    if (!last) return;
-    const { width, height } = last.map;
-    const ratio = pixelRatio(), { gapPx, framePx } = MAP_VIEW;
-    setKeyText(title, zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle); // 高さを測る前に入れる
-    legend.update(mapMarks(last, true), compact);
+  /** 今の映し方。描くときも、押した所を調べるときもこれを使う */
+  let lens = mapLens(look, { width: 1, height: 1 }, { width: 1, height: 1 }, 1);
+  /** 並べ直して、使える広さと見ている所から映し方を決める @param {GameState} state */
+  const arrange = (state) => {
+    const ratio = pixelRatio(), { gapPx, framePx } = MAP_VIEW, zoomed = look.rate > 1;
+    setKeyText(title, compact ? TEXT.mapTitleTouch : TEXT.mapTitle); // 高さを測る前に入れる
+    legend.update(mapMarks(state, true), compact);
     fullBox.style.gap = compact ? "6px" : `${gapPx}px`;
     legend.element.style.display = compact && zoomed ? "none" : "block";
     title.style.lineHeight = compact ? "" : `${back.offsetTop + back.offsetHeight}px`; // 地図を「閉じる」の下から始める
@@ -192,48 +173,62 @@ export function createMapViews(board, handlers) {
     const room = compact
       ? { width: Math.floor(area.width * MAP_VIEW.fullWidth), height: Math.floor(area.height * MAP_VIEW.fullHeight) }
       : { width: area.width - (gapPx + framePx) * 2, height: area.height - used - gapPx - framePx * 2 };
-    const css = compact ? fullCellPx(area, last.map, zoomed) : wideCellPx(room, last.map, ratio, zoomed) / ratio;
-    drawMap(fullCanvas, last, Math.max(1, Math.round(css * ratio)), true);
-    Object.assign(fullCanvas.style, { width: `${width * css}px`, height: `${height * css}px`, cursor: zoomed ? "zoom-out" : "zoom-in" });
-    Object.assign(frame.style, { width: `${Math.min(width * css, room.width)}px`, height: `${Math.min(height * css, room.height)}px` });
+    lens = mapLens(look, room, state.map, ratio);
+    const size = { width: `${lens.width / ratio}px`, height: `${lens.height / ratio}px` };
+    Object.assign(fullCanvas.style, size, { cursor: zoomed ? "grab" : "default" });
+    Object.assign(frame.style, size);
     if (fullBox.scrollHeight > fullBox.clientHeight) legend.element.style.display = "none"; // 低い画面では、地図とボタンを優先する
-    fullCanvas.setAttribute("aria-label", zoomed ? TEXT.mapTitleZoomed : TEXT.mapTitle);
+    fullCanvas.setAttribute("aria-label", compact ? TEXT.mapTitleTouch : TEXT.mapTitle);
   };
-  /** マウスで地図をつかんで動かす（指は枠のスクロールにまかせる） @type {{ x: number, y: number, left: number, top: number, moved: boolean } | null} */
-  let drag = null;
-  frame.addEventListener("pointerdown", (e) => {
-    fullCanvas.dataset.choiceSound = "cursor";
-    drag = e.pointerType === "mouse" && zoomed ? { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop, moved: false } : null;
-  });
-  fullCanvas.addEventListener("keydown", () => { fullCanvas.dataset.choiceSound = "cursor"; drag = null; });
-  frame.addEventListener("pointermove", (e) => {
-    if (!drag || e.buttons === 0) return;
-    const [dx, dy] = [(e.clientX - drag.x) / currentUiScale(), (e.clientY - drag.y) / currentUiScale()];
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > MAP_VIEW.dragPx) drag.moved = true;
-    if (drag.moved) {
-      fullCanvas.dataset.choiceSound = "none";
-      frame.scrollTo(drag.left - dx, drag.top - dy);
-    }
-  });
+  const drawFull = () => {
+    if (!last) return;
+    arrange(last);
+    drawMap(fullCanvas, last, lens.cell, true, lens);
+  };
+  /** 画面の px と、映す所のデバイスピクセルの関わり */
+  const onScreen = () => { const { left, top, width } = fullCanvas.getBoundingClientRect(); return { left, top, scale: width / lens.width }; };
+  /** 画面の位置を、映す所の左上からの位置に直す @param {import("@kit/grid").Point} p */
+  const inLens = (p) => { const { left, top, scale } = onScreen(); return { x: (p.x - left) / scale, y: (p.y - top) / scale }; };
+  /** @param {import("@kit/grid").Point} from */
+  const zoomFrom = (from) => {
+    const at = fromLens(lens, inLens(from)), { rate } = look;
+    return (/** @type {number} */ ratio, /** @type {import("@kit/grid").Point} */ to) => {
+      if (!last) return;
+      look = { ...look, rate: clampRate(rate * ratio) };
+      arrange(last); // 枠の大きさと場所が変わるので、置いてから位置を測る
+      look = lookWith(lens, look.rate, at, inLens(to));
+      drawFull();
+    };
+  };
+  const panFrom = () => {
+    const start = lens, { scale } = onScreen();
+    return (/** @type {number} */ dx, /** @type {number} */ dy) => {
+      look = { ...look, x: start.left / start.cell - dx / scale / start.cell, y: start.top / start.cell - dy / scale / start.cell };
+      drawFull();
+    };
+  };
+  const gesture = bindMapGesture(fullBox, frame, { locked: () => handlers.asking?.() === true, zoomFrom, panFrom });
+  /** 押しただけの click か（なぞった・つまんだあとの click ではないか）。キーで押したもの（detail が 0）は、いつも押した扱い @param {MouseEvent} e */
+  const pushedOnly = (e) => !e.detail || !gesture.moved();
   frame.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (drag?.moved) { fullCanvas.dataset.choiceSound = "cursor"; drag = null; return; }
-    if (e.target !== fullCanvas) return; // スクロールバー
-    const rect = fullCanvas.getBoundingClientRect();
-    const [x, y] = e.detail === 0 ? [0.5, 0.5] : [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height];
-    const spot = e.detail === 0 || !last ? null : pressedSpot(last, { x: e.clientX - rect.left, y: e.clientY - rect.top }, rect.width / last.map.width, /** @type {PointerEvent} */ (e).pointerType !== "mouse");
-    if (spot && handlers.onSpot) { fullCanvas.dataset.choiceSound = "none"; handlers.onSpot(spot); return; }
-    zoomed = !zoomed;
-    drawFull();
-    if (zoomed) frame.scrollTo(x * fullCanvas.offsetWidth - frame.clientWidth / 2, y * fullCanvas.offsetHeight - frame.clientHeight / 2); // 押した場所を真ん中に
+    if (e.detail === 0) { // 地図を選んで Enter: 真ん中を拡大し、もう一度で戻す
+      const { left, top, width, height } = fullCanvas.getBoundingClientRect(), middle = { x: left + width / 2, y: top + height / 2 };
+      zoomFrom(middle)(look.rate > 1 ? 0 : MAP_VIEW.keyZoom, middle);
+      return;
+    }
+    if (!last || !pushedOnly(e)) return;
+    const at = fromLens(lens, inLens({ x: e.clientX, y: e.clientY })), cell = lens.cell * onScreen().scale;
+    const spot = pressedSpot(last, { x: at.x * cell, y: at.y * cell }, cell, /** @type {PointerEvent} */ (e).pointerType !== "mouse");
+    if (spot) handlers.onSpot?.(spot);
   });
   board.append(mini, fullBox);
 
   return {
     element: fullBox,
     spotRect(at) {
-      const rect = fullCanvas.getBoundingClientRect(), cell = rect.width / (last?.map.width ?? 1);
-      const [left, top] = [rect.left + at.x * cell, rect.top + at.y * cell];
+      const box = onScreen(), p = toLens(lens, at), cell = lens.cell * box.scale;
+      const [left, top] = [box.left + p.x * box.scale, box.top + p.y * box.scale];
       return { left, top, right: left + cell, bottom: top + cell };
     },
     update(state, open, narrow = false) {
@@ -241,7 +236,7 @@ export function createMapViews(board, handlers) {
       drawMini(state, narrow);
       mini.style.display = open ? "none" : "block";
       fullBox.style.display = open ? "flex" : "none";
-      if (!open) { zoomed = false; return; } // 次に開くときは全体から
+      if (!open) { look = wholeMap(); gesture.reset(); return; } // 次に開くときは全体から
       showWarps(state);
       last = state;
       drawFull();

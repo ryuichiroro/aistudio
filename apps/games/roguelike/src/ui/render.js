@@ -130,7 +130,7 @@ export function createRenderer(root, handlers) {
   motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
   const wait = createWindowWait({ running: () => fx.acting(performance.now()), onEnd: handlers.onSettled });
   const showBanner = createBanner(board.element);
-  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp, onSpot: handlers.onMapSpot });
+  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp, onSpot: handlers.onMapSpot, asking: () => Boolean(lastView?.mapAsk) });
   const mapWarp = createMapWarpDialog({ onAnswer: handlers.onMapAnswer, space: () => (lastView?.mapAsk ? markSpace(root, board.element, maps.spotRect(lastView.mapAsk)) : null) });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);

@@ -2,12 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createPan, createSwipe } from "@kit/input";
 
-/** 要素と window の代わり。ブラウザと同じく、window の capture のあとに要素へ届ける @param {() => boolean} [allowed] */
-function setup(allowed) {
+/** 要素と window の代わり。ブラウザと同じく、window の capture のあとに要素へ届ける @param {() => boolean} [allowed] @param {() => boolean} [ignore] */
+function setup(allowed, ignore) {
   const target = new EventTarget(), win = new EventTarget();
   /** @type {(string | number[])[]} */
   const log = [];
-  const pan = createPan(target, { window: win, allowed, onStart: () => log.push("start"), onMove: (x, y) => log.push([x, y]), onEnd: () => log.push("end") });
+  const pan = createPan(target, { window: win, allowed, ignore, onStart: () => log.push("start"), onMove: (x, y) => log.push([x, y]), onEnd: () => log.push("end") });
   createSwipe(target).subscribe((dir) => log.push(`swipe:${dir}`));
   for (const type of ["click", "pointerdown", "pointercancel"]) target.addEventListener(type, () => log.push(type));
   /** @param {string} type @param {number} id @param {number} x @param {number} y @param {object} [more] */
@@ -108,4 +108,12 @@ test("allowed が false なら、ずらさずに操作だけを取り消す。�
   pan.check();
   assert.deepEqual([take(), pan.active()], [["end"], false]);
   pan.dispose();
+});
+
+test("ignore が true の押し方は見渡す操作にせず、2 本目の指もそのまま届く", () => {
+  const { fire, take } = setup(undefined, () => true);
+  fire("pointerdown", 1, 100, 100);
+  fire("pointerdown", 2, 200, 100);
+  fire("pointermove", 2, 240, 100);
+  assert.deepEqual(take(), ["pointerdown", "pointerdown"]);
 });

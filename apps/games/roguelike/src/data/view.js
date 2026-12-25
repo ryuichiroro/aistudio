@@ -197,8 +197,8 @@ export const TEXT = Object.freeze({
   stairsSealedTitle: "階段は封印されている\nこの階の中ボス◆を倒すと封印が解け、降りられる",
   /** @param {number} n @param {boolean} used 加護を使ったか（GD 59 章） */
   mapWarp: (n, used) => `道しるべ ${n} へ飛ぶ{（${n}）}${used ? "" : "　加護あり"}`,
-  mapTitle: "全体マップ（地図を押すと拡大）",
-  mapTitleZoomed: "全体マップ（動かして見る・押すと戻る）",
+  mapTitle: "全体マップ（スクロールで拡大）",
+  mapTitleTouch: "全体マップ（二本指で拡大）",
   mapOpen: "地図を大きく見る",
   stairsGo: "進む{（Enter）}",
   stairsStay: "とどまる{（Esc）}",
