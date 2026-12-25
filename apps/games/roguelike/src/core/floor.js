@@ -69,6 +69,7 @@ export function enterFloor(draft, rng, options = {}) {
   delete draft.marks;
   delete draft.quarry;
   delete draft.graves;
+  delete draft.charted;
   draft.bossRoom = null;
   draft.bossMet = false;
   draft.midRoom = null;

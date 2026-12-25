@@ -8,6 +8,7 @@ import { themeKey } from "../data/themes/index.js";
 import { MAP_SIGNS, MAP_VIEW } from "../data/map-view.js";
 import { THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
+import { chartedBossRoom } from "../core/objective.js";
 import { warpBlocked } from "../core/waypoints.js";
 import { createMapLegend, drawMapSign, mapMarks } from "./map-marks.js";
 import { mapColors } from "./scenery.js";
@@ -35,10 +36,13 @@ export function drawMap(canvas, state, cellPx, full, frame) {
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const ground = mapColors(themeKey(state.theme, state.look)); // 床・壁は景色の色（GD 22.2）
+  const red = chartedBossRoom(state);
+  const inRed = (/** @type {number} */ x, /** @type {number} */ y) => red !== null && x >= red.x && x < red.x + red.w && y >= red.y && y < red.y + red.h;
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
-    ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
-    ctx.fillRect(ox + (i % width) * cellPx, oy + Math.floor(i / width) * cellPx, cellPx, cellPx);
+    const x = i % width, y = Math.floor(i / width);
+    ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : inRed(x, y) ? MAP_VIEW.colors.bossRoom : ground.floor;
+    ctx.fillRect(ox + x * cellPx, oy + y * cellPx, cellPx, cellPx);
   }
   const marks = mapMarks(state, full);
   for (const m of marks) drawMapSign(ctx, m.sign, ox + m.x * cellPx, oy + m.y * cellPx, cellPx * m.size);

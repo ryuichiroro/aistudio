@@ -74,6 +74,7 @@
  * @property {boolean} [quiet] true ならログを残さない（画面のない自動プレイ用。遊びの結果は変わらない）
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
+ * @property {boolean} [charted] true なら大ボスのいる階で地図のアイテムを使った（なければ無い。階に入ると消える。GD 254 章）
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
  * @property {import("./dungeon.js").Room | null} midRoom 中ボスのいる部屋（階段の部屋。中ボスがいない階は null）と、その予兆を出したか omen（GD 26.5）
  * @property {boolean} omen

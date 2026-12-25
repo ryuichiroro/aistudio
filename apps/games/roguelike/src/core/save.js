@@ -115,7 +115,7 @@ function isMap({ map, seen }) {
 
 /** 階の景色とボスの部屋 @param {Raw} v @returns {boolean} */
 const isFloor = (v) => typeof v.theme === "string" && optional(v.look, int) && optional(v.pastThemes, strings)
-  && objOrNull(v.midRoom) && objOrNull(v.bossRoom) && typeof v.omen === "boolean" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
+  && objOrNull(v.midRoom) && objOrNull(v.bossRoom) && optional(v.charted, (c) => typeof c === "boolean") && typeof v.omen === "boolean" && typeof v.bossMet === "boolean" && typeof v.stairsPrompt === "boolean";
 
 /** 床に置かれたもの @param {Raw} v @returns {boolean} */
 const isPlaced = (v) => list(v.items, (it) => optional(it.own, (own) => typeof own === "boolean"))
@@ -179,6 +179,7 @@ const SAVE_STEPS = Object.freeze({
   16: (state) => state, // 17 で主人公の id（hero）が増えた。前の冒険には足さず、特性・専用技・弱点のない性能のまま続ける（GD 249 章）
   17: withHeroSkill, // 18 で旅人の戦い方が増えた。17 で始めた旅人は、専用技をまだ持っていない（GD 249.3）
   18: (state) => state, // 19 で大技が増えた。選ぶ Lv を過ぎていれば、次のレベルアップで選ぶ（GD 249.5）
+  19: (state) => state, // 20 で地図のアイテムを使った印（charted）が増えた。前に使ったかは分からないので、赤くせずに続ける（GD 254 章）
 });
 
 /** 主人公の専用技を持っていなければ、空いている枠に足す（埋まっていれば足さない） @param {Raw} state @returns {Raw} */
