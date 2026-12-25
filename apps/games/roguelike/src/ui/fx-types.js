@@ -24,8 +24,8 @@
  *   | { kind: "blood", at: Point, dx: number, dy: number, color: string, count: number, seed: number, velocity?: number }
  *   | { kind: "shake", amplitude: number, angle?: number }
  *   | { kind: "flash", peak: number }
- *   | { kind: "banner", text: string, color: string, band?: string }
- *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。dim は盤面を暗くし、hold までの割合を過ぎると戻す（大技。rim は大技の数字の縁、shift は数字を横へずらす幅、band は名前の帯の色、trail は残像）。hold はクリア / ゲームオーバー画面を出すのを待つ間
+ *   | { kind: "banner", text: string, color: string, band?: string, by?: number }
+ *   | { kind: "hold" }} Effect strike の flip は逆向きの斬撃、shot は at から to へ飛ぶもの（item は投げたアイテム）、wave は周りに広がる波、burst は属性の当たり（size は大きさの倍率）、blood は (dx, dy) へ飛ぶ血しぶき（GD 46 章）。dim は盤面を暗くし、hold までの割合を過ぎると戻す（大技。rim は大技の数字の縁、shift は数字を横へずらす幅、band は名前の帯の色、by は案内の元の敵の id（見えなくなったら消す）、trail は残像）。hold はクリア / ゲームオーバー画面を出すのを待つ間
  */
 /** @typedef {Extract<Effect, { kind: "strike" | "slash" | "wind" | "art" | "critical" | "popup" | "particles" | "glow" | "fallen" | "shot" | "wave" | "burst" | "blood" }>} Overlay 盤面の上に重ねて描くもの */
 /**

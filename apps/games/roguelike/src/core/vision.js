@@ -222,6 +222,28 @@ export function heroSight(state) {
 }
 
 /**
+ * 面の案内やヒントを知らせてよいか: 主人公から大ボス・中ボス m が見えるか（heroSight と同じ範囲。暗い部屋の中では、暗さで隠れていても見えているものとして扱う。GD 255 章）。
+ * @param {Parameters<typeof partyView>[0]} state
+ * @param {import("./body.js").Body} m
+ * @returns {boolean}
+ */
+export function bossInView(state, m) {
+  return heroSight({ ...state, bossRoom: null })(m);
+}
+
+/**
+ * m がこのターンに、見えない所から見える所へ戻ったか。before はターンの初めの state。
+ * @param {Parameters<typeof partyView>[0]} state
+ * @param {{ id: number } & import("./body.js").Body} m
+ * @param {import("./reduce.js").GameState} before
+ * @returns {boolean}
+ */
+export function cameIntoView(state, m, before) {
+  const was = before.monsters.find((x) => x.id === m.id);
+  return bossInView(state, m) && !(was && bossInView(before, was));
+}
+
+/**
  * 既知マップに origin から見えるマスを足した新しい配列（1 = 見たことがある）。変わらなければ同じ配列を返す。
  * @param {readonly number[]} seen
  * @param {DungeonMap} map

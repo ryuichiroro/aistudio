@@ -8,6 +8,7 @@ import { pushEvent, pushLog } from "./log.js";
 import { canStep, isWalkable } from "./map.js";
 import { unitName } from "./unit-name.js";
 import { canStand } from "./units.js";
+import { bossInView, cameIntoView } from "./vision.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -121,7 +122,7 @@ function ray(draft, m, from, dir, range) {
 }
 
 /**
- * 面: interval ターンごとに、怒り面（通常の攻撃が通りにくい）と笑い面（技が通りにくい）を付けかえる。番は使わない。
+ * 面: interval ターンごとに、怒り面（通常の攻撃が通りにくい）と笑い面（技が通りにくい）を付けかえる。番は使わない。知らせるのは、主人公から見えるときだけ（GD 255 章）。
  * @param {GameState} draft
  * @param {Monster} m
  * @param {UniqueMidBoss} u
@@ -130,9 +131,30 @@ export function maskTurn(draft, m, u) {
   if (m.mask && resting(m)) return;
   m.mask = m.mask === "anger" ? "smile" : "anger";
   m.charge = (u.interval ?? 1) - 1;
-  const text = MIDBOSS_TEXT.mask[m.mask];
-  pushLog(draft, `${unitName(draft, m)}${text}`);
-  pushEvent(draft, { kind: "hint", text: MIDBOSS_TEXT.maskHint[m.mask] });
+  if (bossInView(draft, m)) tellMask(draft, m, m.mask);
+}
+
+/**
+ * 今の面を、ログと大きな文字で知らせる。
+ * @param {GameState} draft
+ * @param {Monster} m
+ * @param {NonNullable<Monster["mask"]>} mask
+ */
+function tellMask(draft, m, mask) {
+  pushLog(draft, `${unitName(draft, m)}${MIDBOSS_TEXT.mask[mask]}`);
+  pushEvent(draft, { kind: "hint", text: MIDBOSS_TEXT.maskHint[mask], by: m.id });
+}
+
+/**
+ * ターンの終わりに呼ぶ: 見えない所から戻って面のボスがまた見えたら、今の面を 1 回だけ知らせる（このターンに知らせていれば出さない）。
+ * @param {GameState} draft
+ * @param {GameState} before ターンの初めの state
+ */
+export function tickMaskHint(draft, before) {
+  for (const m of draft.monsters) {
+    if (!m.mask || draft.events.some((e) => e.kind === "hint" && e.by === m.id)) continue;
+    if (cameIntoView(draft, m, before)) tellMask(draft, m, m.mask);
+  }
 }
 
 /**

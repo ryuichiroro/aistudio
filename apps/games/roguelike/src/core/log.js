@@ -31,7 +31,7 @@ export function pushLog(draft, text) {
  *   | { kind: "allyDown", at: Point, id: number, cause?: import("./ally-danger.js").DownCause } | { kind: "allyDanger", id: number } | { kind: "recruit", id: number, nushi: boolean }
  *   | { kind: "levelUp", unit: UnitRef, level: number, before: import("./stats.js").Stats, after: import("./stats.js").Stats, learned: string | null }
  *   | { kind: "heal", unit: UnitRef, amount: number }
- *   | { kind: "bossRoom", name: string } | { kind: "hint", text: string }
+ *   | { kind: "bossRoom", name: string } | { kind: "hint", text: string, by: number }
  *   | { kind: "notice", at: Point, id: number }
  *   | { kind: "danger", at: Point, id: number, stars: number }
  *   | { kind: "waypoint", at: Point, index: number } | { kind: "chest", at: Point }
@@ -45,6 +45,7 @@ export function pushLog(draft, text) {
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "swap", from: Point, to: Point, unit?: number, wind: boolean }
  *   | { kind: "skill", at: Point, unit: UnitRef, skill: string }} GameEvent skill はスキルを使った（効果は attack・heal・effect で続く）。notice は中ボスが相手に気づいた（頭上に「！」）。nushi はぬしが現れた（GD 32 章。name はぬし専用モンスターの名前）。danger はその住みかに近づいた（stars は危険度。GD 91 章）。floor は階に入った（景色の名前を出す）。
+ * hint は戦い方の案内（by は案内の元の敵の id。見えなくなったら文字を消す。GD 255 章）。
  * levelUp は 1 レベルごとに 1 つ（level は上がった先、before・after は装備の補正込みの能力、learned はそのとき仲間が覚えたスキルの id（主人公は選ぶので null。GD 47 章）。GD 35.1）。
  * allyDown は仲間が倒れた（GD 43 章。cause は原因）。allyDanger は仲間の HP が少なくなった（GD 216 章）。recruit は仲間に加わった（nushi はぬしか。GD 192 章）。waypoint は道しるべを灯した（GD 53 章）。hunger は満腹度の警告（GD 67 章）。
  * guard は from の者が to の者をかばった、counter は from の者が to の者へ反撃した、crash は突進して（突き飛ばされて）壁にぶつかった（GD 164 章。ダメージは attack・damage で続く）。

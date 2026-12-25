@@ -73,6 +73,10 @@ test("タイムライン: 遅れ・早送り・終わったものの取り除き
   assert.deepEqual(tl.active(300), []);
   assert.equal(tl.busy(300), false);
   tl.add("d", 100, 0);
+  tl.add("e", 100, 0, { delay: 50 });
+  tl.add("f", 100, 0);
+  tl.remove((x) => x !== "f");
+  assert.deepEqual(tl.active(60).map((x) => x.data), ["f"], "始まる前のものも取り除く");
   tl.clear();
   assert.equal(tl.busy(0), false);
 });

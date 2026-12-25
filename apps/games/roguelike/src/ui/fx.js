@@ -8,7 +8,7 @@ import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
 import { slashEffect } from "./fx-slash.js"; import { windEffects } from "./fx-wind.js"; import { breathLight, playArt } from "./art-show.js"; import { artShow } from "./art-timing.js";
-import { eventTimes, isShot } from "./fx-timing.js";
+import { eventTimes, isShot } from "./fx-timing.js"; import { hintStays } from "./fx-hint.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -40,7 +40,7 @@ export function createFx(options) {
      * @param {GameState} [prev] 前の state（このターンに倒れた者の種族を知るため）
      */
     play(next, now, speed, prev = next) {
-      if (!next.events.length) return;
+      timeline.remove((e) => e.kind === "banner" && e.by !== undefined && !hintStays(next, prev, e.by)); if (!next.events.length) return;
       const visible = options.visibility?.(next) ?? (() => true);
       const light = options.reduced();
       const times = eventTimes(next.events);
@@ -269,7 +269,7 @@ export function createFx(options) {
             add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             break;
           }
-          case "hint": add({ kind: "banner", text: e.text, color: FX_COLORS.hint }, FX.hint.banner); break;
+          case "hint": if (hintStays(next, prev, e.by)) add({ kind: "banner", text: e.text, color: FX_COLORS.hint, by: e.by }, FX.hint.banner); break;
           case "bossRoom": {
             const shake = tune(FX.bossEnter.shake);
             add({ kind: "shake", amplitude: shake.amplitude }, shake.duration);

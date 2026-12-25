@@ -21,6 +21,7 @@ import { lightWaypoints } from "./waypoints.js";
 import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickBossHint } from "./boss-hint.js";
+import { tickMaskHint } from "./midboss-styles2.js";
 import { tickPoison } from "./poison.js";
 import { tickStatus } from "./skills.js";
 import { tickQuarry } from "./quarry.js";
@@ -109,13 +110,16 @@ export function playTurn(state, playerAction) {
   }
   tickArts(draft);
   if (draft.status === "playing") watchAllies(draft);
-  if (draft.status === "playing") tickBossHint(draft);
   const { interval, max } = dungeonById(draft.dungeon);
   if (draft.status === "playing" && draft.turn % interval === 0 && draft.monsters.length < max) {
     addMonster(draft, rng);
   }
   if (draft.status === "playing") restockItems(draft, rng);
   draft.seen = revealFrom(draft.seen, draft.map, draft.player, sightLimit(draft));
+  if (draft.status === "playing") { // 既知マップを更新したあと（画面と同じ見え方で決める。GD 255 章）
+    tickBossHint(draft, state);
+    tickMaskHint(draft, state);
+  }
   markMet(draft);
   if (draft.status === "playing") nextAllyPick(draft, rng);
   rollBossRecruit(draft, rng);

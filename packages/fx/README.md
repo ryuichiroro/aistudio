@@ -14,6 +14,7 @@
   - `glowState(t): { radius, alpha }` … 光るエフェクト（広がる半径の割合と明るさ）
 - `createTimeline<T>()` … 演出の並び
   - `add(data, duration, now, { delay?, speed? }?)` … speed は早送りの倍率（長さと遅れを 1/speed）
+  - `remove(match)` … match(data) が真のものを取り除く（始まる前のものも）
   - `active(now): { data, t }[]` … 始まっていて終わっていないもの（足した順） / `busy(now)` / `clear()`
 - `reduceMotion(spec, reduced, { strength, durationScale }): spec` … 「動きを減らす」設定なら amplitude・peak を弱め、duration を短く、times を 1 に
 - `createHitStop()` … `add(start, duration)` で停止を登録し、`time(now)` で盤面を描く時刻を取得（時刻順に呼ぶ）。`clear()` で解除
