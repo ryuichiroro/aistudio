@@ -16,7 +16,7 @@ import { fromAscii } from "./helpers.js";
  */
 function scene(row, skills = []) {
   const s = fromAscii(["########", row, "#......#", "########"], { rooms: [{ x: 1, y: 1, w: 6, h: 2 }] });
-  const ally = /** @type {Ally} */ ({ ...createMonster(createRng(2), { id: 90, species: "mokori", level: 10, x: 2, y: 1 }), exp: 0, regen: 0, hidden: 0, equipment: { weapon: null, armor: null, accessory: null }, useSkills: true, tactic: "free" });
+  const ally = /** @type {Ally} */ ({ ...createMonster(createRng(2), { id: 90, species: "mokori", level: 10, x: 2, y: 1 }), exp: 0, regen: 0, hidden: 0, equipment: { weapon: null, armor: null, accessory: null }, useSkills: true, tactic: "together" });
   ally.skills = skills.map((id) => ({ id, cd: 0 }));
   s.allies = [ally];
   for (const m of s.monsters) m.hp = 9999;

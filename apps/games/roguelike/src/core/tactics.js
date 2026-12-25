@@ -131,7 +131,7 @@ export function retreatSpot(state, a) {
 
 /**
  * 仲間がこのターンどう動くか。HP が lowHpRatio を切っていれば下がる（作戦によらない）。
- * ついてきて: 攻撃しない。いっしょに戦う: 撤退モード中か主人公から farDistance 以上（けしかけた敵を追う間は engageRange より遠くへ。GD 249.4）離れたら追従を優先、それ以外は戦う。自由に戦う: いつも戦う。
+ * ついてきて: 攻撃しない。いっしょに戦う: 撤退モード中か主人公から farDistance 以上（けしかけた敵を追う間は engageRange より遠くへ。GD 249.4）離れたら追従を優先、それ以外は戦う。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {AllyMode}
@@ -139,7 +139,6 @@ export function retreatSpot(state, a) {
 export function allyMode(state, a) {
   if (a.hp < allyPower(a).hp * ALLY_TACTICS.lowHpRatio) return "fallBack";
   if (a.tactic === "follow") return "stay";
-  if (a.tactic === "free") return "fight";
   const far = quarryOf(state) ? ALLY_MOVE.engageRange + 1 : ALLY_TACTICS.farDistance;
   if (state.retreat.turns > 0 || distance(a, state.player) >= far) return "follow";
   return "fight";

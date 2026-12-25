@@ -23,14 +23,13 @@ import { pushLog } from "./log.js";
 /** 仲間の 1 回の行動の結果: 攻撃かスキル / 敵へ向かって動いた / 敵はいるのに近づけない / 戦っていない @typedef {"acted" | "moved" | "stuck" | "idle"} AllyResult */
 
 /**
- * 仲間 a が戦う敵: 主人公から engageRange 以内（作戦が「自由に戦う」なら a から）で、a か主人公から見えているもの。眠っている敵は起こさないよう除く（GD 134 章）。
+ * 仲間 a が戦う敵: 主人公から engageRange 以内で、a か主人公から見えているもの。眠っている敵は起こさないよう除く（GD 134 章）。
  * @param {GameState} state
  * @param {Ally} a
  * @returns {Monster[]}
  */
 export function foesFor(state, a) {
-  const center = a.tactic === "free" ? a : state.player;
-  return state.monsters.filter((m) => allyMayHit(m) && distance(m, center) <= ALLY_MOVE.engageRange
+  return state.monsters.filter((m) => allyMayHit(m) && distance(m, state.player) <= ALLY_MOVE.engageRange
     && (canSee(state.map, a, m) || canSee(state.map, state.player, m)));
 }
 
@@ -116,7 +115,7 @@ export function canShootFrom(state, a, p, foes, range) {
 
 /**
  * a が空いているマスだけを通って行けるマスのうち、ok を満たす一番近いもの（後ろをふさぐマスは 1 歩遠いとみなす）への 1 歩目。なければ null。
- * 「自由に戦う」以外は主人公から離れすぎないマス（allowed）だけを通る。
+ * 主人公から離れすぎないマス（allowed）だけを通る。
  * @param {GameState} state
  * @param {Ally} a
  * @param {readonly Point[]} cells 調べるマス
@@ -129,7 +128,7 @@ export function stepTo(state, a, cells, ok, ignore, reach = allowed) {
   const { width, height } = state.map;
   const world = ignore ? { ...state, allies: state.allies.filter((o) => o !== ignore) } : state;
   /** @param {Point} from @param {Point} to */
-  const canPass = (from, to) => canStep(state.map, from, to) && reach(state, a, to) && !isOccupied(world, to);
+  const canPass = (from, to) => canStep(state.map, from, to) && reach(state, to) && !isOccupied(world, to);
   const dist = distanceField(a, { width, height, canPass, limit: ALLY_MOVE.detourLimit });
   /** @type {Point | null} */
   let best = null;
@@ -144,9 +143,9 @@ export function stepTo(state, a, cells, ok, ignore, reach = allowed) {
   return best && (findPath(a, best, { canPass })?.[0] ?? null);
 }
 
-/** @param {GameState} state @param {Ally} a @param {Point} p @returns {boolean} 主人公から離れすぎないマスか（farDistance まで離れると追従に切り替わって行き来するので、その手前まで） */
-export function allowed(state, a, p) {
-  return (a.tactic === "free" && a.role !== "tank") || distance(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
+/** @param {GameState} state @param {Point} p @returns {boolean} 主人公から離れすぎないマスか（farDistance まで離れると追従に切り替わって行き来するので、その手前まで） */
+export function allowed(state, p) {
+  return distance(p, state.player) <= Math.min(ALLY_MOVE.chaseLeash, ALLY_TACTICS.farDistance - 1);
 }
 
 /**
@@ -181,7 +180,7 @@ export function huntStep(state, a) {
   const shoots = (/** @type {Point} */ p) => !canHitFrom(state, p, foes) && canShootFrom(state, a, p, [foe], range); // 隣に敵がいると撃たない
   if (shoots(a) || (!canHitFrom(state, a, foes) && supportTarget(state, a) === foe)) return null;
   return stepTo(state, a, around(foe, Math.max(1, range)), (p) => canHitFrom(state, p, [foe]) || shoots(p),
-    undefined, (s, ally, p) => allowed(s, ally, p) || distance(p, s.player) <= ALLY_MOVE.engageRange);
+    undefined, (s, p) => allowed(s, p) || distance(p, s.player) <= ALLY_MOVE.engageRange);
 }
 
 /** @param {GameState} state @param {Ally} a @returns {Point | null} 味方越しに援護できるマスへ向かう 1 歩目 */
@@ -216,7 +215,7 @@ export function blockedBy(state, a) {
 
 /** @param {GameState} state @param {Ally} a @returns {Point[]} a が 1 歩で動ける空きマス */
 function freeSteps(state, a) {
-  return around(a, 1).filter((p) => canStep(state.map, a, p) && allowed(state, a, p) && !isOccupied(state, p));
+  return around(a, 1).filter((p) => canStep(state.map, a, p) && allowed(state, p) && !isOccupied(state, p));
 }
 
 /** 入口の a のすぐ後ろ（部屋の外）に、戦うか主人公を追いたいのに攻撃できない仲間がいるか @param {GameState} state @param {Ally} a @returns {boolean} */

@@ -33,7 +33,7 @@ const asleep = (m) => m.ail.sleep > 0;
  */
 export function sleepWatch(state, a) {
   if (a.ail.bind > 0 || state.retreat.turns > 0) return null;
-  const foes = state.monsters.filter((m) => aimable(m) && inFight(state, a, a, m));
+  const foes = state.monsters.filter((m) => aimable(m) && inFight(state, a, m));
   if (foes.length === 0 || !foes.every(asleep)) return null;
   const hold = ready(a, "buff").some((k) => (k.range ?? 1) > 0 && wantsBuff(state.player, k) && !near(state, a, state.player, k.range ?? 1))
     && buffStep(state, a, foes, walker(state, a, foes)) !== null;
@@ -52,9 +52,9 @@ export function watchStep(state, a, { foes, healBelow }) {
   return aidStep(state, a, healBelow, go) ?? hinderStep(state, a, foes, go) ?? buffStep(state, a, foes, go) ?? standStep(state, a, foes, go);
 }
 
-/** p にいるとき、敵 m が a の戦える範囲にいて見えているか（foesFor と同じ決まり） @param {GameState} state @param {Ally} a @param {Point} p @param {Monster} m */
-function inFight(state, a, p, m) {
-  return distance(m, a.tactic === "free" ? p : state.player) <= ALLY_MOVE.engageRange && (canSee(state.map, state.player, m) || canSee(state.map, p, m));
+/** p にいるとき、敵 m が仲間の戦える範囲にいて見えているか（foesFor と同じ決まり） @param {GameState} state @param {Point} p @param {Monster} m */
+function inFight(state, p, m) {
+  return distance(m, state.player) <= ALLY_MOVE.engageRange && (canSee(state.map, state.player, m) || canSee(state.map, p, m));
 }
 
 /** 今使える kind の技 @param {Ally} a @param {string} kind */
@@ -82,7 +82,7 @@ function walker(state, a, foes) {
   return (cells, ok) => {
     /** @type {Cell} */
     const rest = (p) => ok(p) && mayRest(state, p, kept);
-    const pass = (/** @type {boolean} */ clear) => (/** @type {GameState} */ s, /** @type {Ally} */ b, /** @type {Point} */ p) => allowed(s, b, p) && !danger(s, p) && !(clear && inside(kept, p)) && foes.every((m) => inFight(s, a, p, m));
+    const pass = (/** @type {boolean} */ clear) => (/** @type {GameState} */ s, /** @type {Point} */ p) => allowed(s, p) && !danger(s, p) && !(clear && inside(kept, p)) && foes.every((m) => inFight(s, p, m));
     return stepTo(state, a, cells, rest, undefined, pass(true)) ?? stepTo(state, a, cells, rest, undefined, pass(false));
   };
 }

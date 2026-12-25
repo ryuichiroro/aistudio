@@ -182,12 +182,22 @@ const SAVE_STEPS = Object.freeze({
   18: (state) => state, // 19 で大技が増えた。選ぶ Lv を過ぎていれば、次のレベルアップで選ぶ（GD 249.5）
   19: (state) => state, // 20 で地図のアイテムを使った印（charted）が増えた。前に使ったかは分からないので、赤くせずに続ける（GD 254 章）
   20: withReached, // 21 で一度着いた場所（reached）が増えた（GD 257 章）
+  21: withoutFree, // 22 で作戦「自由に戦う」（free）がなくなった（GD 26.6）
 });
 
 /** 灯した道しるべは、乗ったことが分かるので着いた所にする。階段と宝箱は分からないので、まだ着いていない扱い @param {Raw} state @returns {Raw} */
 function withReached(state) {
   const lit = Array.isArray(state.waypoints) ? state.waypoints.filter((w) => w?.lit === true).map(({ x, y }) => ({ x, y })) : [];
   return lit.length > 0 ? { ...state, reached: lit } : state;
+}
+
+/** 作戦が「自由に戦う」の仲間を「いっしょに戦う」にする。帰り鈴などで戻る、倒れた仲間も同じ @param {Raw} state @returns {Raw} */
+function withoutFree(state) {
+  const fix = (/** @type {any} */ a) => (a?.tactic === "free" ? { ...a, tactic: "together" } : a);
+  const out = { ...state };
+  for (const key of ["allies", "lost"]) if (Array.isArray(out[key])) out[key] = out[key].map(fix);
+  if (out.fallen) out.fallen = fix(out.fallen);
+  return out;
 }
 
 /** 主人公の専用技を持っていなければ、空いている枠に足す（埋まっていれば足さない） @param {Raw} state @returns {Raw} */

@@ -87,8 +87,6 @@ test("離れたら追従を優先: 主人公から farDistance 以上離れた�
   assert.equal(allyMode(s, s.allies[0]), "follow");
   const after = reduce(s, { type: "wait" });
   assert.equal(after.monsters[0].hp, s.monsters[0].hp);
-  s.allies[0].tactic = "free";
-  assert.equal(allyMode(s, s.allies[0]), "fight", "自由に戦うなら離れても戦う");
 });
 
 test("HP が lowHpRatio を切った仲間は、回復スキルがあれば先に使い、なければ主人公の後ろへ下がる", () => {
@@ -106,7 +104,7 @@ test("HP が lowHpRatio を切った仲間は、回復スキルがあれば先�
   assert.equal(healed.allies[0].x, 7, "回復したターンは動かない");
 });
 
-test("作戦: ついてきては攻撃しない、自由に戦うは主人公から離れても敵を追う、切り替えはターンを使わずログに出る", () => {
+test("作戦: ついてきては攻撃しない、いっしょに戦うは主人公から離れすぎない、切り替えはターンを使わずログに出る", () => {
   const s = fromAscii(["####################", "#@M m..............#", "####################"], corridor);
   s.monsters[0].sleep = 99;
   const follow = reduce(s, { type: "tactic", id: s.allies[0].id, tactic: "follow" });
@@ -118,15 +116,11 @@ test("作戦: ついてきては攻撃しない、自由に戦うは主人公か
   assert.equal(f.monsters[0].hp, s.monsters[0].hp, "ついてきては攻撃しない");
   const far = fromAscii(["####################", "#@M....m...........#", "####################"], corridor);
   far.monsters[0].sleep = 99;
-  const free = reduce(far, { type: "tactic", id: null, tactic: "free" });
-  assert.match(free.log.at(-1) ?? "", /全員の作戦: 自由に戦う/);
-  let g = free;
-  for (let i = 0; i < 6; i++) g = reduce(g, { type: "wait" });
-  assert.ok(chebyshev(g.allies[0], g.player) > 4, "自由に戦うは離れて追う");
+  assert.match(reduce(far, { type: "tactic", id: null, tactic: "follow" }).log.at(-1) ?? "", /全員の作戦: ついてきて/);
   let t = far;
   for (let i = 0; i < 6; i++) t = reduce(t, { type: "wait" });
   assert.ok(chebyshev(t.allies[0], t.player) <= 4, "いっしょに戦うは主人公から離れすぎない");
-  assert.equal(reduce(s, { type: "tactic", id: 999, tactic: "free" }), s, "いない仲間は何もしない");
+  assert.equal(reduce(s, { type: "tactic", id: 999, tactic: "follow" }), s, "いない仲間は何もしない");
   assert.equal(nextTactic("together"), "follow");
-  assert.equal(nextTactic("free"), "together");
+  assert.equal(nextTactic("follow"), "together");
 });

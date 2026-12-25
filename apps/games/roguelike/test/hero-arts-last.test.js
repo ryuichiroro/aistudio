@@ -152,7 +152,7 @@ test("受付中と効果中に保存して再開しても、続きが同じ。�
 });
 
 test("前の版の途中セーブも読める。大技はまだ覚えていない", () => {
-  assert.equal(SAVE.version, 21);
+  assert.equal(SAVE.version, 22);
   for (const hero of [undefined, /** @type {const} */ ("A")]) {
     const old = JSON.parse(JSON.stringify(reduce(createGame(5, { hero }), { type: "choose", index: 0 })));
     const next = migrateSavedGame(old, 18);

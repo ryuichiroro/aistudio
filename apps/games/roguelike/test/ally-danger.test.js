@@ -48,7 +48,7 @@ test("味方が範囲に入る場所で技を使っても、仲間は主人公�
 });
 
 test("予告の範囲から出られる仲間は、敵の種類・作戦・HP によらず出る。出た先は赤くない", () => {
-  for (const species of ["mokori", "nagihara", "haratsuzumi"]) for (const tactic of /** @type {const} */ (["together", "follow", "free"])) for (const low of [false, true]) {
+  for (const species of ["mokori", "nagihara", "haratsuzumi"]) for (const tactic of /** @type {const} */ (["together", "follow"])) for (const low of [false, true]) {
     const s = room(["#########", "#.......#", "#.@.M...#", "#.....m.#", "#.......#", "#########"]);
     const a = s.allies[0], red = cells([[3, 2], [4, 2], [5, 2], [4, 1], [4, 3]]);
     Object.assign(s.monsters[0], { species, hp: 999, skills: [], omen: { cells: red, turn: s.turn - 1 } });
