@@ -22,7 +22,7 @@ import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { afterSkill, beforeSkill } from "./hero-synergy.js";
 import { useSkill } from "./skill-ai.js";
-import { ailTurns } from "./skill-strike.js";
+import { ailTurns, refOf } from "./skill-strike.js";
 import { isStrongFoe } from "./monster.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -208,7 +208,7 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
     for (const m of targets) {
       if (wardsAilments(m)) continue;
       addAilment(m, ail, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))), skill.id, skill.burnUp);
-      pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail, ...(ail === "burn" ? { stage: burnStage(m) } : {}) });
+      pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail, ...(ail === "burn" ? { stage: burnStage(m), unit: refOf(draft, m) } : {}) });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));
   }

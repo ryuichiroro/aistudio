@@ -95,7 +95,7 @@ export function bloodOf(next, prev, unit) {
 /** 現在の描画指示を組み立てる。 @param {readonly {data:import("./fx.js").Effect,t:number}[]} active */
 export function frameOf(active) {
   /** @type {import("./fx.js").FxFrame} */
-  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, blinks: {}, poses: {}, dim: 0, trails: {}, overlays: [], banner: null };
+  const out = { shake: { x: 0, y: 0 }, flash: 0, offsets: {}, recoil: {}, flares: {}, burnHold: {}, blinks: {}, poses: {}, dim: 0, trails: {}, overlays: [], banner: null };
   const hurtMs = CLIP_TIMING.hurt[0] + CLIP_TIMING.hurt[1];
   for (const { data: e, t } of active) {
     switch (e.kind) {
@@ -107,6 +107,8 @@ export function frameOf(active) {
         if (trail) out.trails[String(e.unit)] = Array.from({ length: trail.count }, (_, i) => ({ at: offset(Math.max(0, t - trail.step * (i + 1))), alpha: trail.alpha * (1 - i / trail.count) }));
         break;
       }
+      case "flare": out.flares = { ...out.flares, [String(e.unit)]: { t, up: e.up } }; break;
+      case "burnHold": out.burnHold = { [String(e.unit)]: e.stage, ...out.burnHold }; break; // 同じ駒は先に入れたほうを優先
       case "dim": out.dim = e.peak * (t < e.hold ? Math.min(1, t / e.rise) : 1 - (t - e.hold) / (1 - e.hold)); break;
       case "attackPose": {
         const elapsed = t * e.duration;

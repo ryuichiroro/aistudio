@@ -131,7 +131,7 @@ export function afflict(draft, user, t, ail, skill) {
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
   addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id, skill.burnUp);
   const stage = ail === "burn" ? burnStage(t) : 0;
-  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage } : {}) });
+  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage, unit: refOf(draft, t) } : {}) });
   pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
 }
 

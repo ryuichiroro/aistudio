@@ -1,8 +1,9 @@
-// 駒にまとわせるオーラ（SS の炎・S ランクの金・大物の赤・エピックの赤・色違いのキラキラ）。盤面と fx-lab で共有する。描画のみ。
+// 駒にまとわせるオーラ（SS の炎・S ランクの金・大物の赤・エピックの赤・炎上の足元の炎・色違いのキラキラ）。盤面と fx-lab で共有する。描画のみ。
 import { sizeOf } from "../core/body.js";
 import { auraOf, rankOf } from "../core/stats.js";
 import { CROWN_AURA, MIGHTY_AURA } from "../data/board-view.js";
 import { auraMotes, drawAuraGlow, drawCrown, drawMotes, hasAura, isCrowned, isMighty } from "./rank-aura.js";
+import { burnPainter } from "./burn-aura.js";
 import { drawStars, sparkleStars } from "./sparkle.js";
 import { drawSsBack, drawSsFront } from "./ss-aura.js";
 
@@ -17,7 +18,7 @@ import { drawSsBack, drawSsFront } from "./ss-aura.js";
  * @param {number} timeMs
  * @param {import("./fx.js").FxFrame | null} fx
  * @param {boolean} reduced 動きを減らす
- * @param {import("./ss-aura.js").Quality} quality 「戦闘演出」の設定（SS のオーラだけに効く）
+ * @param {import("./ss-aura.js").Quality} quality 「戦闘演出」の設定（SS のオーラと炎上の炎に効く）
  */
 export function auraPainter(ctx, cell, scale, timeMs, fx, reduced, quality) {
   /** @param {Wearer} m */
@@ -26,6 +27,8 @@ export function auraPainter(ctx, cell, scale, timeMs, fx, reduced, quality) {
     return { left: (m.x + o.x) * cell, top: (m.y + o.y) * cell, body: cell * sizeOf(m), dot: scale * sizeOf(m) };
   };
   return {
+    /** 炎上の足元の炎（GD 262 章） */
+    burn: burnPainter(ctx, cell, timeMs, fx, reduced, quality),
     /** 色違いのキラキラ @param {Wearer} m */
     shiny(m) {
       if (!m.shiny) return;

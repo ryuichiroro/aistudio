@@ -39,7 +39,7 @@ export function pushLog(draft, text) {
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
- *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "burn" | "weaken", stage?: number, from?: Point, skill?: string, partySize?: number }
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "burn" | "weaken", stage?: number, unit?: UnitRef, from?: Point, skill?: string, partySize?: number }
  *   | { kind: "venom", at: Point, unit: UnitRef, amount: number, burn?: number }
  *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point }
  *   | { kind: "throw", from: Point, to: Point, item: string }

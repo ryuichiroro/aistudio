@@ -10,6 +10,8 @@
  *   | import("./fx-slash.js").SlashEffect
  *   | import("./fx-wind.js").WindEffect
  *   | import("./art-show.js").ArtEffect
+ *   | { kind: "flare", unit: UnitRef, up: boolean }
+ *   | { kind: "burnHold", unit: UnitRef, stage: number }
  *   | { kind: "dim", peak: number, rise: number, hold: number }
  *   | { kind: "critical", at: Point, angle: number, seed: number, light: boolean }
  *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
@@ -36,6 +38,8 @@
  * @property {Record<string, Point>} offsets 駒（String(UnitRef)）のずれ（マス）
  * @property {Record<string, Point>} recoil 被弾だけの変位
  * @property {import("./hunger-mind.js").MindFrame | null} [mind] 空腹の幻と反応（GD 236 章）
+ * @property {Record<string, import("./burn-aura.js").Flare>} [flares] 炎上の炎が燃え上がっている駒（GD 262 章）
+ * @property {Record<string, number>} [burnHold] 当たるまで炎を前の段階で見せる駒
  * @property {Record<string, true>} blinks 白く描く駒
  * @property {Record<string, import("./actor-motion.js").ActionPose>} poses 駒の戦闘ポーズと経過時間
  * @property {{ effect: Overlay, t: number }[]} overlays

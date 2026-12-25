@@ -194,6 +194,9 @@ export function createBoard(onResize) {
         const o = fx?.offsets[u === state.player ? "player" : String(/** @type {import("../core/monster.js").Ally} */ (u).id)] ?? { x: 0, y: 0 };
         if (u.beat) drawBeatAura(ctx, u.x + o.x, u.y + o.y, cell, timeMs, reduced || quality === "light", ART_LINGER.beat);
       }
+      const hero = { ...state.player, id: /** @type {const} */ ("player") };
+      const inSight = (/** @type {import("@kit/grid").Point} */ p) => visible.has(p.y * width + p.x);
+      for (const u of [...foes.map(({ m }) => m), ...state.allies.filter(inSight), hero]) aura.burn(u, true); // 状態異常の印と同じ相手だけ
       for (const { a, actor } of allies) if (unitMark(state, a) === "ally") actor.ring();
       fallen("draw");
       for (const m of seenMonsters) if (m.under) drawMound(ctx, m, cell);
@@ -202,6 +205,7 @@ export function createBoard(onResize) {
         if (m.aloft) ctx.globalAlpha = MIDBOSS_MARKS.aloftAlpha;
         actor.draw();
         ctx.globalAlpha = 1;
+        aura.burn(m, false);
         aura.rank(m, actor.figure, false, style);
         aura.shiny(m);
         if (m.facing) drawMirror(ctx, m, cell, scale);
@@ -225,6 +229,7 @@ export function createBoard(onResize) {
           actor.draw();
         }
         aura.rank(a, actor.figure, false);
+        if (inSight(a)) aura.burn(a, false);
         if (epic) aura.epic(x, y, a.id, false, EPIC_GEAR.wornAura);
         aura.shiny(a);
         drawGearMarks(ctx, a.equipment, a.x * cell, a.y * cell, cell, scale);
@@ -233,9 +238,10 @@ export function createBoard(onResize) {
       const step = fx?.offsets.player ?? { x: 0, y: 0 };
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, true, EPIC_GEAR.wornAura);
       player.draw();
+      aura.burn(hero, false);
       if (heroEpic) aura.epic(state.player.x + step.x, state.player.y + step.y, 0, false, EPIC_GEAR.wornAura);
       if (asker) drawOfferHeart(ctx, asker.figure); // 上のマスの駒に隠れないよう、駒のあとに描く
-      for (const u of [...foes.map(({ m }) => m), ...state.allies.filter((a) => visible.has(a.y * width + a.x)), state.player]) {
+      for (const u of [...foes.map(({ m }) => m), ...state.allies.filter(inSight), state.player]) {
         if ("species" in u && u.id === state.quarry?.id) drawQuarryMark(ctx, u, cell, scale);
         drawEffectMarks(ctx, unitEffects(state, u), u.x * cell, u.y * cell, scale); // 一時的な効果の印（GD 62 章）
       }
@@ -249,6 +255,7 @@ export function createBoard(onResize) {
         ctx.globalAlpha = 1;
         ctx.setTransform(1, 0, 0, 1, Math.round(-view.ox + shake.x * cell), Math.round(-view.oy + shake.y * cell));
         player.draw();
+        aura.burn(hero, false);
       }
       if (preview) drawReach(ctx, preview, cell, scale);
       ctx.setTransform(1, 0, 0, 1, 0, 0);

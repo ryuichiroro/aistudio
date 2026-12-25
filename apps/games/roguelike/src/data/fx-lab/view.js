@@ -1,6 +1,7 @@
 // 開発画面の文言と静的な配置。ユーザー入力は HTML に埋め込まない。
 import { COLOR } from "@kit/styles";
-import { AURA_SAMPLES, DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
+import { BURN_STAGES } from "../burn-aura.js";
+import { AURA_SAMPLES, BURN_SAMPLES, DIRS, RANGES, LIMITS, SPEEDS } from "./config.js";
 import { HERO_ARTS } from "../hero-look.js";
 
 export const TEXT = {
@@ -37,6 +38,8 @@ const heroFrameRows = Object.entries(DIRS).map(([dir, label]) =>
   `<tr data-dir="${dir}"><th scope="row">${label}</th>${frameNames.map((name) => `<td><canvas aria-label="${label} ${name}"></canvas></td>`).join("")}</tr>`).join("");
 const auraSamples = AURA_SAMPLES.map(({ name }) =>
   `<figure><canvas aria-label="${name}のオーラ"></canvas><div data-card></div><figcaption>${name}</figcaption></figure>`).join("");
+const burnSamples = BURN_SAMPLES.flatMap(({ id, name }) => BURN_STAGES.map((_, i) =>
+  `<figure data-who="${id}" data-stage="${i + 1}"><canvas aria-label="${name} 炎上+${i + 1}"></canvas><figcaption>${name}　炎上+${i + 1}</figcaption></figure>`)).join("");
 export const VIEW = `
 <header><div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M15 1h2v6h3v4h4v3h7v3h-7v3h-4v4h-3v7h-2v-7h-3v-4H8v-3H1v-3h7v-3h4V7h3z"/><path fill="var(--background)" d="M13 13h6v6h-6z"/></svg></div>
 <h1>戦闘エフェクト検証室</h1><span class="tag">G10</span><span class="local">LOCAL</span>
@@ -87,6 +90,16 @@ ${heroSamples}
 <summary>オーラ比較（上は盤面、下はカード。「戦闘演出」で切り替え）</summary>
 <div class="hero-comparison-grid">
 ${auraSamples}
+</div></details>
+<details class="hero-comparison burn-comparison" id="burn-comparison">
+<summary>炎上比較（「戦闘演出」で切り替え）</summary>
+<div class="hero-comparison-controls">
+<label>段階<select id="burn-stage"><option value="">すべて</option>${BURN_STAGES.map((_, i) => `<option value="${i + 1}">+${i + 1}</option>`).join("")}</select></label>
+<label>姿<select id="burn-who"><option value="">すべて</option>${BURN_SAMPLES.map(({ id, name }) => `<option value="${id}">${name}</option>`).join("")}</select></label>
+<button id="burn-up">段階が上がる</button><button id="burn-again">+3 のままかけ直す</button>
+</div>
+<div class="hero-comparison-grid">
+${burnSamples}
 </div></details></div>
 </section>
 <aside class="right panel">
