@@ -13,6 +13,7 @@ import { trySkill } from "./skill-ai.js";
 import { helpStep, safeAt } from "./ally-gimmick.js";
 import { allyMode, retreatSpot } from "./tactics.js";
 import { advanceTank, rankThreats } from "./tank.js";
+import { eliteTurn } from "./elite-fury.js";
 import { keepsDistance, midBossLine, uniqueTurn } from "./midboss-ai.js";
 import { lurkTurn, puppetTurn, styleTurn } from "./midboss-styles.js";
 import { allyMayHit } from "./combo.js";
@@ -52,6 +53,7 @@ export function enemyTurn(draft, rng, m) {
   if (m.lair) { if (!lordTurn(draft, rng, m, stepToward) && !trySkill(draft, rng, m)) bossTurn(draft, rng, m, m.lair); return; }
   if (m.home && lurkTurn(draft, m)) return;
   if (m.home && holdOnNotice(draft, m)) return;
+  if (m.elite && eliteTurn(draft, rng, m)) return; // 特殊個体の本気（GD 277 章）
   if (m.home && (uniqueTurn(draft, rng, m) || styleTurn(draft, rng, m))) return;
   if (draft.bossRoom && speciesById(m.species).boss && yieldDoor(draft, m, draft.bossRoom)) return;
   if (draft.bossRoom && speciesById(m.species).boss && bossAction(draft, rng, m)) return;

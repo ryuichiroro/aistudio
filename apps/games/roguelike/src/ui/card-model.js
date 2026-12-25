@@ -24,7 +24,7 @@ import { ivStars } from "./sheet-text.js";
  * @typedef {object} CardModel
  * @property {string} name
  * @property {string | null} species
- * @property {("peak" | "shiny" | "nushi" | "boss" | "form1" | "form2" | "form3")[]} badges
+ * @property {("peak" | "shiny" | "nushi" | "elite" | "boss" | "form1" | "form2" | "form3")[]} badges
  * @property {string | null} role クラスの印と名前（まだ選んでいなければ null。GD 157 章）
  * @property {string} rank
  * @property {number} level
@@ -70,7 +70,7 @@ export function cardModel(ally, rival) {
     name,
     species: species === name ? null : species,
     role: ((c) => (c ? `${c.mark} ${c.name}` : null))(classById(ally.role)),
-    badges: [...(isFusePeak(ally) ? [/** @type {const} */ ("peak")] : []), ...(bossFormNumber(ally.species) ? [/** @type {"form1" | "form2" | "form3"} */ (`form${bossFormNumber(ally.species)}`)] : []), ...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
+    badges: [...(isFusePeak(ally) ? [/** @type {const} */ ("peak")] : []), ...(bossFormNumber(ally.species) ? [/** @type {"form1" | "form2" | "form3"} */ (`form${bossFormNumber(ally.species)}`)] : []), ...(ally.shiny ? [/** @type {const} */ ("shiny")] : []), ...(ally.nushi ? [/** @type {const} */ ("nushi")] : []), ...(ally.elite ? [/** @type {const} */ ("elite")] : []), ...(speciesById(ally.species).unique && !speciesById(ally.species).lord ? [/** @type {const} */ ("boss")] : [])],
     rank: rankOf(ally.ivs),
     level: ally.level,
     fuse: ally.fuse ?? 0,

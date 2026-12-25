@@ -17,9 +17,9 @@
  *   | { kind: "blink", unit: UnitRef, times: number, push?: Point }
  *   | { kind: "attackPose", unit: UnitRef, duration: number, leadMs: number, direction: Point }
  *   | { kind: "popup", at: Point, text: string, color: string, lane?: number, critical?: boolean, light?: boolean, rim?: string, shift?: number }
- *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean, disguised?:boolean, under?:number }, light?:boolean }
+ *   | { kind: "particles", at: Point, seed: number, ghost?: { species:string, size?:number, shiny?:boolean, nushi?:boolean, elite?:boolean, disguised?:boolean, under?:number }, light?:boolean }
  *   | { kind: "glow", at: Point, color?: string }
- *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, home?: Point | null }
+ *   | { kind: "fallen", at: Point, species: string, size: number, waiting?: boolean, duration?: number, fade?: boolean, shiny?:boolean, nushi?:boolean, elite?:boolean, home?: Point | null }
  *   | { kind: "shot", light?: boolean, at: Point, to: Point, look?: Look, item?: string }
  *   | { kind: "wave", light?: boolean, at: Point, look: Look, radius: number }
  *   | { kind: "burst", light?: boolean, at: Point, look: Look, seed: number, size?: number }

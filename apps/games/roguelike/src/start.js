@@ -16,7 +16,7 @@ export function randomSeed() {
 
 /**
  * ?debug=boss: ボス部屋の入口から始める。?debug=theme-<id>: その景色の階から。?debug=midboss-<種族 id>: その中ボスの部屋の入口から。
- * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=nushi: ぬしが出やすい。?debug=art-<主人公の id>: その主人公で、大技を選ぶところから（仲間つき。GD 249.5）。?debug=art-<大技の id>: その大技をすぐ出せるところから（専用技のボタンを押す）。?satiety=<数>: 満腹度をその値にして始める（ほかと組み合わせられる。開発時だけ）。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
+ * ?debug=boss-<種族 id>: その大ボスで ?debug=boss と同じく。?debug=lord-<種族 id>: そのぬし専用モンスターの住みかの入口から。?debug=elite-<種族 id>: ぬしの巣窟で、その特殊個体の中ボスの部屋の入口から（GD 277 章）。?debug=nushi: ぬしが出やすい。?debug=art-<主人公の id>: その主人公で、大技を選ぶところから（仲間つき。GD 249.5）。?debug=art-<大技の id>: その大技をすぐ出せるところから（専用技のボタンを押す）。?satiety=<数>: 満腹度をその値にして始める（ほかと組み合わせられる。開発時だけ）。どれもハイスコア・図鑑に記録せず、途中セーブも使わない。
  * @param {string} search location.search
  * @returns {{ debug: boolean, hasSeed: boolean, firstSeed: () => number, newGame: (seed: number, hero?: import("./data/hero-look.js").HeroId) => import("./core/reduce.js").GameState }}
  * newGame の hero は前に選んだ主人公（?debug では選ぶ画面を出さず、その主人公で始める。GD 249 章）。firstSeed は ?seed= があればそれ、なければランダム
@@ -26,7 +26,7 @@ export function readStart(search) {
   const debug = params.get("debug") ?? "";
   const after = (/** @type {string} */ head) => (debug.startsWith(head) ? debug.slice(head.length) : null);
   const theme = THEMES.find((t) => t.id === after("theme-")) ?? null;
-  const midboss = UNIQUE_MIDBOSSES.find((u) => u.species === after("midboss-")) ?? null;
+  const midboss = UNIQUE_MIDBOSSES.find((u) => u.species === (after("midboss-") ?? after("elite-"))) ?? null;
   const boss = BOSS_CHOICES.find((id) => id === after("boss-"));
   const lord = LORDS.find((l) => l.species === after("lord-"));
   const nushi = debug === "nushi";
@@ -50,7 +50,7 @@ export function readStart(search) {
     if (nushi) return createGame(s, { hero, nushiScale: NUSHI.debugScale });
     if (lord) return createGame(s, { hero, startFloor: LORD.debug.floor, startLevel: LORD.debug.level, lord: lord.species });
     if (theme) return createGame(s, { hero, startFloor: theme.floors[0], theme: theme.id });
-    if (midboss) return createGame(s, { hero, startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true });
+    if (midboss) return createGame(s, { hero, startFloor: midboss.floors.min, startLevel: midboss.floors.min + DEBUG_BOSS.midbossLevelBonus, midboss: midboss.species, nearMidboss: true, ...(debug.startsWith("elite-") ? { dungeon: /** @type {const} */ ("nushiDen") } : {}) });
     if (debug === "boss" || boss !== undefined) return createGame(s, { hero, startFloor: FLOORS.last, startLevel: DEBUG_BOSS.level, nearBoss: true, boss });
     return createGame(s, { hero });
   }

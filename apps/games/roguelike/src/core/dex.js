@@ -5,6 +5,7 @@ import { LINEAGES } from "../data/lineages.js";
 import { FLOORS, RANKS } from "../data/rules.js";
 import { THEMES } from "../data/themes/index.js";
 import { inCells } from "./body.js";
+import { countsAsNushi } from "./elite.js";
 import { markItems } from "./dex-items.js";
 import { partyView } from "./vision.js";
 import { rankOf } from "./stats.js";
@@ -43,12 +44,12 @@ export function isDex(v) {
 }
 
 /**
- * 個体の姿（ぬしを先に見る）。
- * @param {{ shiny: boolean, nushi?: boolean }} m
+ * 個体の姿（ぬしを先に見る。特殊個体もぬしの姿に数える）。
+ * @param {{ shiny: boolean, nushi?: boolean, elite?: boolean }} m
  * @returns {DexForm}
  */
 export function formOf(m) {
-  return m.nushi ? "nushi" : m.shiny ? "shiny" : "normal";
+  return countsAsNushi(m) ? "nushi" : m.shiny ? "shiny" : "normal";
 }
 
 /**

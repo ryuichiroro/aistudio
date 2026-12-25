@@ -36,6 +36,8 @@
  * @property {number} [metTurn] 中ボス・大ボスを主人公が初めて見たターン（図鑑の撃破ターン数の起点。GD 31 章）
  * @property {boolean} [reborn] 特性の暁のよみがえりをもう使ったか（仲間は階が変わると戻る。GD 86 章）
  * @property {boolean} [nushi] ぬしか（GD 32 章。能力値の倍率は scale に入っている）
+ * @property {boolean} [elite] 特殊個体のぬしか（GD 277 章。巣窟の中ボスと、その仲間。nushi とは別）
+ * @property {"ready" | "done"} [fury] 特殊個体の本気: ready 予告した、done もう使った（なければまだ）
  * @property {"sign" | "met"} [told] ぬしの知らせ（GD 225 章）をどこまで読んだか: sign 気配、met 対面。なければまだ
  * @property {number} [title] ぬしの二つ名（data/nushi.js の NUSHI_TITLES の番号）
  * @property {import("./dungeon.js").Room} [lair] ぬし専用モンスターの住みか（GD 91 章。この部屋から出ない。続く 4 つも同じ章）
@@ -44,7 +46,7 @@
  * @property {boolean} [enraged] 怒ったことを知らせたか
  * @property {boolean} [diagonal] 次の光線が斜めか
  * @property {boolean} [fled] 逃げ出したことをログに出したか（HP が減ると逃げる種族）
- * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], rocks?: import("@kit/grid").Point[], turn: number, at?: number, then?: "again" | "swap" | "back" }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。at は打つターン、then は続きの動き（GD 167 章）。rocks は cells のうち岩が落ちるマス。path は突進で体の左上が通るマス
+ * @property {{ cells: import("@kit/grid").Point[], path?: import("@kit/grid").Point[], rocks?: import("@kit/grid").Point[], turn: number, at?: number, then?: "again" | "swap" | "back" | "fury" }} [omen] 大ボスが予告したマスと、予告したターン（GD 25 章）。at は打つターン、then は続きの動き（GD 167 章）。rocks は cells のうち岩が落ちるマス。path は突進で体の左上が通るマス
  * @property {number} [fuse] 点火した敵が爆発するまでの残りターン（GD 164 章。下の 2 つも。戦い方のクールタイムは charge）
  * @property {number} [stance] 反撃の構えの残りターン
  * @property {number} [aim] 狙撃する仲間が狙いをつけたターン

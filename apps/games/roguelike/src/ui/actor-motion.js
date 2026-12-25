@@ -23,14 +23,14 @@ function cardinal(step) {
 }
 
 /** 元の正面絵と配色を使い、方向別の絵や専用コマがあれば読み替える。
- * @param {{ species: string, shiny?: boolean, nushi?: boolean }} unit @param {Dir} [facing]
+ * @param {{ species: string, shiny?: boolean, nushi?: boolean, elite?: boolean }} unit @param {Dir} [facing]
  * @returns {Animation} */
 export function monsterAnimation(unit, facing = "s") {
   const dir = cardinal(delta(facing));
   const wanted = dir === "w" ? "e" : dir;
   const view = MONSTER_SPRITES[unit.species].views?.[wanted] ? wanted : "s";
   const flip = dir === "w" && view === "e";
-  const key = `${unit.species}/${view}/${flip}/${!!unit.shiny}/${!!unit.nushi}`;
+  const key = `${unit.species}/${view}/${flip}/${!!unit.shiny}/${!!unit.nushi}/${!!unit.elite}`;
   let animation = monsters.get(key);
   if (!animation) {
     const look = monsterLook(unit, view);

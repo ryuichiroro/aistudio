@@ -10,6 +10,7 @@ import { createGame } from "../src/core/new-game.js";
 import { isSavedGame, migrateSavedGame } from "../src/core/save.js";
 import { chooseSkill, trySkill, useSkill } from "../src/core/skill-ai.js";
 import { slotSkill, tickStatus } from "../src/core/skills.js";
+import { ELITES } from "../src/data/elites.js";
 import { SKILLS, skillById } from "../src/data/skills.js";
 import { skillDesc } from "../src/data/skill-desc.js";
 import { fromAscii } from "./helpers.js";
@@ -170,7 +171,7 @@ test("途中セーブの仲間は、覚えた技をそのまま使える", () =>
   }
 });
 
-test("役割を分けた技のほかは、数値が変わっていない（わざと変えたときは、この印も直す）", () => {
-  const rest = SKILLS.filter((k) => ![...ROLES, ...AIMED].includes(k.id)).map(({ name, desc, ...numbers }) => numbers);
+test("役割を分けた技と特殊個体の強化技（GD 277 章）のほかは、数値が変わっていない（わざと変えたときは、この印も直す）", () => {
+  const rest = SKILLS.filter((k) => ![...ROLES, ...AIMED].includes(k.id) && !Object.values(ELITES).some((e) => e.id === k.id)).map(({ name, desc, ...numbers }) => numbers);
   assert.equal(createHash("sha256").update(JSON.stringify(rest)).digest("hex").slice(0, 16), "fe834b13cb7a8953");
 });

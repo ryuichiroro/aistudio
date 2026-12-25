@@ -1,5 +1,6 @@
 // ぬしの見た目を、もとの絵から作る（GD 88 章）。DOM を使わない。形と色は data/nushi-look.js。
 import { HORN_AT, HORNS, LINEAGE_HORNS, NUSHI_COLORS, NUSHI_PAD, NUSHI_TINT, SCARS } from "../data/nushi-look.js";
+import { ELITES } from "../data/elites.js";
 import { speciesById } from "../data/monsters.js";
 import { MONSTER_SPRITES } from "../data/sprites/index.js";
 import { paletteFor } from "../data/actor-animation.js";
@@ -14,7 +15,7 @@ const made = new Map();
 
 /**
  * 駒の絵とパレット。ぬしなら、ぬしの見た目（まわりに NUSHI_PAD の余白つき。ぬし専用モンスターは、もとの絵のまま）。
- * @param {{ species: string, shiny?: boolean, nushi?: boolean }} m @param {View} [view]
+ * @param {{ species: string, shiny?: boolean, nushi?: boolean, elite?: boolean }} m @param {View} [view]
  * @returns {import("../data/sprites/index.js").MonsterArt & { palette: Palette, padded: boolean }}
  */
 export function monsterLook(m, view = "s") {
@@ -24,7 +25,19 @@ export function monsterLook(m, view = "s") {
     const look = nushiLook(m.species, sprite.views?.[view] ? view : "s");
     return { ...look, palette: m.shiny ? look.shinyPalette : look.palette };
   }
-  return { ...art, palette: normalPalette(sprite, m.shiny), padded: false };
+  return { ...art, palette: m.elite ? elitePalette(m.species, sprite) : normalPalette(sprite, m.shiny), padded: false };
+}
+
+/** @type {Map<string, Palette>} */
+const elitePalettes = new Map();
+
+/** 特殊個体の色（GD 277 章）。もとの絵の色だけを替える @param {string} id 種族 @param {import("../data/sprites/index.js").MonsterSprite} sprite @returns {Palette} */
+function elitePalette(id, sprite) {
+  const kept = elitePalettes.get(id);
+  if (kept) return kept;
+  const palette = Object.freeze({ ...sprite.palette, ...ELITES[id]?.colors });
+  elitePalettes.set(id, palette);
+  return palette;
 }
 
 /** @param {import("../data/sprites/index.js").MonsterSprite} sprite @param {boolean} [shiny] */

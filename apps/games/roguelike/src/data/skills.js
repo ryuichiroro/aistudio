@@ -4,6 +4,7 @@ import { NEW_LEARNSETS, NEW_SKILLS } from "./skills2.js";
 import { TRICK_LEARNERS, TRICK_SKILLS } from "./skills3.js";
 import { ALLY_SKILLS } from "./ally-skills.js";
 import { HERO_ONLY_SKILLS } from "./heroes.js";
+import { eliteSkills } from "./elites.js";
 import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
 
 /**
@@ -58,7 +59,7 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  */
 
 /** @type {readonly Readonly<Skill>[]} */
-export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
+const PLAIN_SKILLS = /** @type {Skill[]} */ ([
   { id: "rockbreak", name: "岩くだき", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵へ力をためた一撃（攻撃 ×1.6）" },
   { id: "mochislam", name: "もち落とし", kind: "strike", power: 1.3, weaken: { atk: 0.8, def: 1 }, turns: 2, cooldown: 3, desc: "隣の敵へ重たい体を落とし（攻撃 ×1.3）、攻撃を 2 ターン 0.8 倍に下げる。ワカレモチ専用" },
   { id: "toll", name: "しばり鐘", kind: "status", ail: "bind", range: 3, turns: 2, forAlly: { range: 2, all: true, turns: 1 }, cooldown: 6, desc: "2 マス以内の敵すべてを鐘の音で 1 ターン足止めする（敵が使うと 3 マス以内の敵 1 体を 2 ターン）。ヨビガネ専用" },
@@ -171,7 +172,9 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "legsweep", name: "足払い", kind: "strike", power: 1.2, stagger: true, ail: "bind", turns: 4, strongTurns: 2, cooldown: 8, steady: true, desc: "隣の敵の足を払い（攻撃 ×1.2）、1 ターンひるませて何もできなくし、4 ターン足を止める（ひるんだあとは攻撃できる。中ボス・ボスの足止めは 2 ターン）。クールタイムは縮まない" },
   { id: "mistcut", name: "霞斬り", kind: "strike", power: 1.2, ail: "haze", turns: 5, strongTurns: 4, cooldown: 8, steady: true, desc: "隣の敵を斬り（攻撃 ×1.2）、5 ターンかすみにする（通常の攻撃が当たりにくい。中ボス・ボスは 4 ターン）。クールタイムは縮まない" },
   { id: "lullblow", name: "まどろみ打ち", kind: "strike", power: 1.0, ail: "sleep", turns: 4, strongTurns: 2, cooldown: 8, steady: true, desc: "隣の敵を打ち（攻撃 ×1.0）、4 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 2 ターン）。クールタイムは縮まない" },
-]).map((s) => Object.freeze(s)));
+]);
+/** 全部のスキル。終わりは特殊個体の強化技（GD 277 章） @type {readonly Skill[]} */
+export const SKILLS = Object.freeze([...PLAIN_SKILLS, ...eliteSkills(PLAIN_SKILLS)].map((s) => Object.freeze(s)));
 
 /** 種族ごとの習得候補（覚えられる Lv）。fixed は出現時に必ず持つスキル（ボス）。中ボスの learn は、仲間になってから覚えるもの */
 export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly { id: string, level: number }[], fixed?: readonly string[] }>} */ ({

@@ -35,6 +35,7 @@ export function strengthOf(species) {
  * @property {number} bossLevelBonus 5 階の大ボスの Lv（BOSS.level）に足す値
  * @property {number} bossPower 5 階の大ボスの HP・攻撃・防御の倍率
  * @property {number} bossHpRate 5 階の大ボスの HP にさらに掛ける倍率
+ * @property {boolean} [eliteMidboss] 中ボスが必ず特殊個体のぬしになるか（GD 277 章。倍率は data/elites.js）
  * @property {Readonly<Record<Strength, number>>} weights 強さの区分ごとの、出現の重みの倍率（0 にはしない）
  */
 
@@ -58,9 +59,12 @@ export const DUNGEONS = Object.freeze([
     expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),
+  // いちばん難しい、やりこみ用（GD 277 章）。強さは強敵と同じ値から始め、あとで巣窟だけを調整できるように、ここに書く
   Object.freeze({
-    ...NORMAL, id: "nushiDen", name: "ぬしの巣窟", note: "1〜4階のどの階にも必ずぬしがいて、ほかのぬしやぬし専用モンスターも現れやすくなります。それ以外は通常ダンジョンとほぼ同じです。",
-    foePowerUp: PLAIN_POWER, nushiScale: 10, nushiSure: 1, lordScale: 3,
+    id: "nushiDen", name: "ぬしの巣窟", note: "いちばん難しい。中ボスは特別なぬし。連れて帰った強い仲間と行くのがおすすめ。",
+    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: PLAIN_POWER, nushiScale: 10, nushiSure: 1, lordScale: 3, shinyScale: 1,
+    expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5, eliteMidboss: true,
+    weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),
 ]);
 

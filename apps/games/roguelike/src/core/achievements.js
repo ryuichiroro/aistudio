@@ -1,4 +1,5 @@
 // 実績の判定（GD 188・245 章）。純粋関数だけ。保存と通知は input/achievements.js。
+import { countsAsNushi } from "./elite.js";
 import { ACHIEVEMENTS, ALLY_ORDER_ID, CRIT_STREAK, DECLINE_GOAL, FUSE_GOALS, TOP_ALLY_RANK } from "../data/achievements.js";
 import { DUNGEONS } from "../data/dungeons.js";
 import { EXPEDITIONS } from "../data/expeditions.js";
@@ -149,12 +150,12 @@ export function recordsOf(expeditions, scores, dex, run = null) {
   const heroes = [...expeditions.clears, ...scores, ...(run ? [run.player] : [])];
   const facts = dexFacts(run ? updateDex(dex, run, run) : dex); // 図鑑に残っていなくても、途中セーブで見えている敵と持ち物は分かる
   const { bossKinds } = facts;
-  const members = [...expeditions.stock, ...(run ? partyOf(run) : [])].map((m) => ({ shiny: !m.nushi && m.shiny, nushi: m.nushi === true && !speciesById(m.species).lord, lord: m.nushi === true && speciesById(m.species).lord === true }));
+  const members = [...expeditions.stock, ...(run ? partyOf(run) : [])].map((m) => ({ shiny: !m.nushi && m.shiny, nushi: countsAsNushi(m) && !speciesById(m.species).lord, lord: m.nushi === true && speciesById(m.species).lord === true }));
   const mate = (/** @type {"shiny" | "nushi" | "lord"} */ kind) => members.some((m) => m[kind]);
   const cleared = expeditions.clears.length > 0 || scores.some((s) => s.cleared) || bossKinds > 0;
   const firstGuard = (run?.floor === 1 && run.midRoom != null && !stairsSealed(run)) || UNIQUE_MIDBOSSES.some(({ species, floors }) =>
     floors.min === 1 && floors.max === 1 && (dex.bosses[species]?.defeated ?? 0) > 0);
-  return { cleared, ...clearCounts(expeditions.clears), topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter((m) => m.nushi).length, fuse: run ? topFuse(run) : 0,
+  return { cleared, ...clearCounts(expeditions.clears), topAlly: hasTopAlly(expeditions.stock), topTeam: run !== null && isTopTeam(run), nushi: expeditions.stock.filter(countsAsNushi).length, fuse: run ? topFuse(run) : 0,
     heroMax: heroes.some(isMax), allyMax: run !== null && partyOf(run).some(isMax), ...facts,
     shinyMet: facts.shinyMet || mate("shiny"), shinyAlly: facts.shinyAlly || mate("shiny"), nushiMet: facts.nushiMet || mate("nushi"), nushiAlly: facts.nushiAlly || mate("nushi"),
     lordMet: facts.lordMet || mate("lord"), lordAlly: facts.lordAlly || mate("lord"),

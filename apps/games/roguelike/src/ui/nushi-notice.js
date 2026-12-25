@@ -3,6 +3,7 @@ import { dangerOf } from "../core/lords.js";
 import { monsterName } from "../core/monster.js";
 import { MIGHTY_AURA } from "../data/board-view.js";
 import { WINDOW, Z } from "../data/design.js";
+import { ELITE_TEXT } from "../data/elites.js";
 import { NUSHI_NOTICE as N, NUSHI_NOTICE_TEXT as T } from "../data/nushi-notice.js";
 import { THEME } from "../data/view.js";
 import { createButton } from "./button.js";
@@ -24,6 +25,7 @@ export function noticeView(state, { kind, ids }) {
   const [m] = foes;
   const danger = m.lair ? dangerOf(state, m) : null;
   const name = monsterName({ ...m, told: "met" }); // ここで初めて名乗る
+  if (m.elite) return { title: ELITE_TEXT.meet, lines: [name, T.level(m.level), ELITE_TEXT.note], monster: m };
   return { title: T.meet, lines: [name, ...(danger ? [T.danger(danger.stars), danger.label] : [T.level(m.level), T.mate])], monster: m };
 }
 

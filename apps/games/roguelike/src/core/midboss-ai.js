@@ -63,7 +63,7 @@ export function uniqueTurn(draft, rng, m) {
     if (!cell) return false;
     m.hpRate = (m.hpRate ?? 1) * (u.splitHp ?? 1);
     m.hp = monsterStats(m).hp;
-    draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, goal: null, skills: m.skills.map((s) => ({ ...s })), ail: noAilments(), buff: null, home: { ...m.home } });
+    draft.monsters.push({ ...m, id: draft.nextId, x: cell.x, y: cell.y, goal: null, skills: m.skills.map((s) => ({ ...s })), ail: noAilments(), buff: null, home: { ...m.home }, ...(m.elite ? { fury: /** @type {const} */ ("done") } : {}) }); // 本気は、もとの体の 1 回だけ
     draft.nextId += 1;
     pushLog(draft, MESSAGES.midbossSplit(unitName(draft, m)));
     pushEvent(draft, { kind: "effect", at: centerOf({ ...cell, size: m.size }), effect: "warp" });

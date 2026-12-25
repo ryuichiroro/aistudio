@@ -52,6 +52,7 @@
 - `src/data/burn-aura.js`・`ui/burn-aura.js` … 炎上の足元の炎（GD 262 章）。試すときは fx-lab の「炎上比較」。炎上の effect の出来事には stage と unit を必ず付ける
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
+- `src/data/elites.js`・`core/elite.js`・`core/elite-fury.js` … 特殊個体のぬし（巣窟の中ボス。印は nushi でなく elite）と、本気の予告（GD 277 章）。中ボスを足したら ELITES に 1 件書く。ぬしの数に入れるかは countsAsNushi で見る
 - `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける
 - `src/core/collection.js`・`data/collection.js`・`input/collection.js`・`ui/dex-collect.js`・`dex.css` … 図鑑のマップと BGM（GD 269 章）。景色を足したら MAP_DESC、曲を足したら `data/music/names.js` に 1 件書く。聞き直しは `ui/sound.js` の listen
 - `src/core/map-warp.js`・`data/map-warp.js`・`input/map-warp.js`・`ui/map-warp.js` … 大きい地図の印を押して、一度着いた場所のそばへ飛ぶ（GD 257 章）。地図に印の出る動かない場所を足したら、mapSpots と noteArrival に足す

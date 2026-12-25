@@ -88,8 +88,8 @@ const at = (v) => int(v.x) && int(v.y);
 const unit = (v) => obj(v) && at(v) && int(v.level) && typeof v.hp === "number" && v.hp > 0 && obj(v.ail) && list(v.skills, (s) => typeof s.id === "string" && int(s.cd));
 /** @param {unknown} v @returns {boolean} ぬしの知らせの印（GD 225 章） */
 const isTold = (v) => v === "sign" || v === "met";
-/** @param {Raw} u @returns {boolean} モンスターと仲間に共通の、なくてもよい数 */
-const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int));
+/** @param {Raw} u @returns {boolean} モンスターと仲間に共通の、なくてもよい数と特殊個体の印 */
+const unitExtras = (u) => [u.fuse, u.stance, u.aim].every((n) => optional(n, int)) && optional(u.elite, (e) => typeof e === "boolean");
 
 /** 群れの鼓動の印 @param {unknown} v @returns {boolean} */
 const isBeat = (v) => obj(v) && typeof v.rate === "number" && v.rate >= 1 && int(v.turns);
