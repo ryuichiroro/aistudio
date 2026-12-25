@@ -35,7 +35,7 @@ export function isAiling(unit) {
 export function slotSkill(slot) {
   const skill = skillById(slot.id);
   if (!slot.plus || skill.power === undefined) return skill;
-  return { ...skill, power: skill.power * (1 + FUSE.skillRate * slot.plus), name: FUSE_TEXT.skillName(skill.name, slot.plus), desc: FUSE_TEXT.skillDesc(skill.desc, slot.plus) };
+  return { ...skill, power: skill.power * (1 + FUSE.skillRate * slot.plus), ...(skill.pincer ? { pincer: skill.pincer * (1 + FUSE.skillRate * slot.plus) } : {}), name: FUSE_TEXT.skillName(skill.name, slot.plus), desc: FUSE_TEXT.skillDesc(skill.desc, slot.plus) };
 }
 
 /** @returns {Ailments} 状態異常なし */

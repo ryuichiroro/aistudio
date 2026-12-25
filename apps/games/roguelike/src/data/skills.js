@@ -31,6 +31,9 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {Ailment | readonly Ailment[]} [prey] 相手がこの状態異常（並べればどれか）のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
+ * @property {number} [bump] 押した相手が壁か駒にぶつかったときに、足を止めるターン数（仲間と敵が使う push の攻撃。GD 275 章）
+ * @property {number} [pincer] 相手をはさんで反対側のマスに味方がいるときの威力（power の代わり。GD 275 章）
+ * @property {{ buff: { atk: number, def: number }, range: number, turns: number }} [brace] 使ったあと、自分と range マス以内の味方の能力を上げる（攻撃。GD 275 章）
  * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged）
  * @property {number} [hits] 続けて打つ回数（1 回ずつ命中を決める。ここから weaken まで GD 117 章）
  * @property {number} [pierceDef] 相手の防御のこの割合を無視する（攻撃。ここから spread まで GD 163 章）
@@ -59,20 +62,20 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
 /** @type {readonly Readonly<Skill>[]} */
 export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "rockbreak", name: "岩くだき", kind: "strike", power: 1.6, cooldown: 4, desc: "隣の敵へ力をためた一撃（攻撃 ×1.6）" },
-  { id: "mochislam", name: "もち落とし", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵へ重たい体を落とす（攻撃 ×1.5）。ワカレモチ専用" },
+  { id: "mochislam", name: "もち落とし", kind: "strike", power: 1.3, weaken: { atk: 0.8, def: 1 }, turns: 2, cooldown: 3, desc: "隣の敵へ重たい体を落とし（攻撃 ×1.3）、攻撃を 2 ターン 0.8 倍に下げる。ワカレモチ専用" },
   { id: "toll", name: "しばり鐘", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵 1 体を鐘の音で 2 ターン足止めする。ヨビガネ専用" },
   { id: "shadebolt", name: "影の矢", kind: "ranged", power: 1.0, range: 4, cooldown: 2, desc: "まっすぐ 4 マス先までの敵を射る（攻撃 ×1.0）。ユラギ専用" },
   { id: "silkbind", name: "糸しばり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 5, desc: "3 マス以内の敵 1 体に糸を吐き、2 ターン足を止める。イトマキグモ専用" },
-  { id: "lidbite", name: "ふた噛み", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵をふたで挟む（攻撃 ×1.5）。ツヅラバケ専用" },
+  { id: "lidbite", name: "ふた噛み", kind: "strike", power: 1.3, pincer: 1.8, cooldown: 3, desc: "隣の敵をふたで挟む（攻撃 ×1.3）。相手の反対側に味方がいれば ×1.8。ツヅラバケ専用" },
   { id: "mirrorbeam", name: "鏡の光", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ光を返す（攻撃 ×1.0）。ウツシミ専用" },
-  { id: "shellpress", name: "甲羅おし", kind: "strike", power: 1.5, cooldown: 3, desc: "隣の敵を甲羅で押しつぶす（攻撃 ×1.5）。マルノミガメ専用" },
+  { id: "shellpress", name: "甲羅おし", kind: "strike", power: 1.2, brace: { buff: { atk: 1, def: 1.3 }, range: 1, turns: 2 }, cooldown: 3, desc: "隣の敵を甲羅で押し（攻撃 ×1.2）、自分と隣の味方の防御を 2 ターン 1.3 倍。マルノミガメ専用" },
   { id: "pollen", name: "花粉まき", kind: "status", ail: "sleep", range: 2, turns: 2, cooldown: 7, desc: "2 マス以内の敵 1 体を 2 ターン眠らせる。ハナモリ専用" },
-  { id: "dustup", name: "土けむり", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてに土を浴びせる（攻撃 ×1.0）。アシモグリ専用" },
+  { id: "dustup", name: "土けむり", kind: "area", power: 0.8, ail: "haze", turns: 2, cooldown: 4, desc: "周りの敵すべてに土を浴びせ（攻撃 ×0.8）、2 ターンかすみにする。アシモグリ専用" },
   { id: "shadowpin", name: "影ぬい針", kind: "ranged", power: 1.0, range: 3, cooldown: 3, desc: "まっすぐ 3 マス先までの敵へ影の針を飛ばす（攻撃 ×1.0）。フタツカゲ専用" },
-  { id: "hammer", name: "鎚打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を鎚で打つ（攻撃 ×1.4）。タメヅチ専用" },
+  { id: "hammer", name: "鎚打ち", kind: "strike", power: 1.2, pierceDef: 1, cooldown: 3, desc: "隣の敵を鎚で打つ（攻撃 ×1.2）。相手の防御を無視する。タメヅチ専用" },
   { id: "stringpull", name: "糸たぐり", kind: "status", ail: "bind", range: 3, turns: 2, cooldown: 6, desc: "3 マス以内の敵 1 体を糸で 2 ターン足止めする。アヤツリコ専用" },
-  { id: "bellybump", name: "腹打ち", kind: "strike", power: 1.4, cooldown: 3, desc: "隣の敵を腹ではじく（攻撃 ×1.4）。ハラツヅミ専用" },
-  { id: "strawsweep", name: "わら払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを腕で払う（攻撃 ×1.0）。カカシガマ専用" },
+  { id: "bellybump", name: "腹打ち", kind: "strike", power: 1.2, push: 1, bump: 2, cooldown: 3, desc: "隣の敵を 1 マスはじく（攻撃 ×1.2）。ぶつかると 2 ターン足止め。中ボス・ボスは動かない。ハラツヅミ専用" },
+  { id: "strawsweep", name: "わら払い", kind: "area", power: 0.8, push: 1, bump: 2, cooldown: 4, desc: "周りの敵すべてを 1 マス払う（攻撃 ×0.8）。ぶつかると 2 ターン足止め。中ボス・ボスは動かない。カカシガマ専用" },
   { id: "maskcurse", name: "面の呪い", kind: "ranged", power: 0.9, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵をにらみつける（攻撃 ×0.9）。オモテガエ専用" },
   { id: "cardthrow", name: "からくり札", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ札を飛ばす（攻撃 ×1.0）。イレカワリ専用" },
   { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, hitRate: 1, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。必ず当たる。味方越しにも届く" },

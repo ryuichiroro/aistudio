@@ -20,6 +20,7 @@ import { quarryFirst } from "./quarry.js";
 import { attacks } from "./hero-synergy.js";
 import { healPower } from "./passive-effects.js";
 import { spendGale } from "./hero-swap.js";
+import { braceUp, pincered, strikeOrder } from "./skill-extras.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./reduce.js").Player} Player */
@@ -60,7 +61,7 @@ export function trySkill(draft, rng, user, kinds = KIND_ORDER, stay = false, sup
  * 使うスキルと相手を決める（使えるもの = クールタイム 0）。優先順:
  * 1 回復（HP が healBelow を切った味方がいる） 2 治す（状態異常の味方がいる） 3 範囲（届く敵が 2 体以上） 4 状態異常（届く敵がまだかかっていない） 5 弱らせる（届く敵がまだ弱っていない）
  * 6 能力アップ（buffWithin マス以内に敵が見えていて、まだ上がっていない） 7 強い一撃（隣に敵） 8 遠距離（隣に敵がいない＝前が詰まっている・離れている）
- * 条件つきの攻撃（finish・grudge・prey）は、条件を満たすものから先に使う。満たさない打撃（finish・grudge）は温存して通常の攻撃に任せる（GD 163 章）。
+ * 条件つきの攻撃（finish・grudge・prey・pincer）は、条件を満たすものから先に使う。満たさない打撃（finish・grudge）は温存して通常の攻撃に任せる（GD 163 章）。
  * サポートの仲間は早めに回復し、敵が見えたらすぐ能力アップする（data/classes.js の CLASS_RULES.ai。GD 157 章）。
  * 仲間は、眠っている敵に攻撃のスキル（2・5・6）を使わない。状態異常は眠りを覚まさないので使う（GD 134 章）。
  * @param {GameState} state
@@ -111,7 +112,9 @@ export function chooseSkill(state, user, foes, friends, kinds = KIND_ORDER, stay
         const near = seen.some((f) => distance(user, f) <= ai.buffWithin);
         targets = near && wantsBuff(user, r.skill) ? friends.filter((f) => f === user || (distance(user, f) <= range && wantsBuff(f, r.skill))) : [];
       } else if (kind === "strike") {
-        targets = adjacent.filter((f) => conditionOf(state, user, f, r.skill) !== "unmet").slice(0, 1);
+        const able = adjacent.filter((f) => conditionOf(state, user, f, r.skill) !== "unmet");
+        const caught = r.skill.pincer ? able.find((f) => pincered(state, user, f)) : undefined; // はさめる相手を先に（GD 275 章）
+        targets = caught ? [caught] : able.slice(0, 1);
       } else if (adjacent.length === 0) {
         const shots = support && !prey.includes(support) ? [...prey, support] : prey;
         targets = shots.filter((f) => inLine(state, user, f, range, foes)).slice(0, 1);
@@ -136,7 +139,7 @@ export function canAil(f, skill) {
 }
 
 /**
- * 条件つきの攻撃が、今 target に対して条件を満たすか。prey は足りなくても損がないので、満たさなければ none（GD 163 章）。
+ * 条件つきの攻撃が、今 target に対して条件を満たすか。prey と pincer は足りなくても損がないので、満たさなければ none（GD 163 章）。
  * @param {GameState} state
  * @param {Unit} user
  * @param {Unit} target
@@ -147,6 +150,7 @@ function conditionOf(state, user, target, skill) {
   const half = (/** @type {Unit} */ u) => u.hp <= unitPower(state, u).hp * HALF;
   if (skill.finish) return half(target) ? "met" : "unmet";
   if (skill.grudge) return half(user) ? "met" : "unmet";
+  if (skill.pincer) return pincered(state, user, target) ? "met" : "none";
   return !state.monsters.includes(/** @type {Monster} */ (user)) && hasAnyAil(target, skill.prey) ? "met" : "none";
 }
 
@@ -229,7 +233,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
   pushLog(draft, MESSAGES.skillUsed(nameOf(draft, user), skill.name));
   pushEvent(draft, { kind: "skill", at: centerOf(user), unit: refOf(draft, user), skill: skill.id });
   const excluded = new Set(/** @type {object[]} */ (choice.targets));
-  for (const t of choice.targets) {
+  for (const t of strikeOrder(user, choice.targets, skill)) {
     const name = nameOf(draft, t);
     switch (skill.kind) {
       case "heal": {
@@ -270,6 +274,7 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
       }
     }
   }
+  braceUp(draft, user, skill);
   if (attacks(skill)) spendGale(user); // 全部の当たりに掛けてから使い切る（GD 249.3）
 }
 
