@@ -16,6 +16,7 @@ import { roomAt } from "./vision.js";
 import { speciesById } from "../data/monsters.js";
 import { placeAlliesNearPlayer } from "./allies.js";
 import { placeWaypoints } from "./waypoints.js";
+import { noteArrival } from "./map-warp.js";
 import { planMidBoss } from "./midboss-place.js";
 import { pickTheme, placeBlockers } from "./scenery.js";
 import { pickMidBoss } from "./midboss-ai.js";
@@ -69,6 +70,8 @@ export function enterFloor(draft, rng, options = {}) {
   delete draft.marks;
   delete draft.quarry;
   delete draft.graves;
+  delete draft.charted;
+  delete draft.reached;
   draft.bossRoom = null;
   draft.bossMet = false;
   draft.midRoom = null;
@@ -111,6 +114,7 @@ export function enterFloor(draft, rng, options = {}) {
   }
   placeLord(draft, options.lord);
   draft.seen = revealFrom(draft.seen, map, draft.player);
+  noteArrival(draft);
   markMet(draft);
 }
 

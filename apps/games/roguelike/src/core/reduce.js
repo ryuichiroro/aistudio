@@ -20,7 +20,7 @@ import { answerLearn, canForget } from "./skills.js";
 import { enterCell } from "./step-in.js"; import { swapPlaces } from "./hero-swap.js";
 import { chooseLevel } from "./level-choice.js"; import { applyAllot, canApply } from "./allot.js";
 import { answerAllyPick, canAnswerPick } from "./ally-class.js";
-import { createGame } from "./new-game.js";
+import { createGame } from "./new-game.js"; import { declineNew } from "./no-join.js";
 import { heroSkillTargets, noTargetText, useHeroSkill } from "./hero-skills.js";
 import { artAim, pickArt, useArt } from "./hero-arts.js";
 import { skillById } from "../data/skills.js";
@@ -34,13 +34,14 @@ import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
 import { markTold, nextNotice } from "./nushi-notice.js";
+import { mapWarpBlocked, warpToSpot } from "./map-warp.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 export { createGame };
 /** @typedef {import("./game-state.js").Player} Player */
 /** @typedef {import("./game-state.js").GameState} GameState */
 /** @typedef {import("./game-state.js").Action} Action */
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "art", "swap", "eat", "warp", "rest"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "art", "swap", "eat", "warp", "mapWarp", "rest"]);
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
  * @param {GameState} state
@@ -59,6 +60,11 @@ function instant(state, change) {
  * @returns {GameState}
  */
 export function reduce(state, action) {
+  const next = advance(state, action);
+  return action.noJoin ? declineNew(state, next) : next;
+}
+/** reduce の中身。設定「仲間にしない」は、このあとに reduce が見る @param {GameState} state @param {Action} action @returns {GameState} */
+function advance(state, action) {
   if (state.status !== "playing") {
     if (action.type === "recruit" && state.bossOffer) return answerBossOffer(state, action.accept === true); // GD 184 章
     return action.type === "restart" && Number.isFinite(action.seed) ? createGame(action.seed, { hero: state.hero }) : state;
@@ -89,7 +95,7 @@ export function reduce(state, action) {
   if (state.stairsPrompt && action.type !== "descend") {
     const closed = { ...state, stairsPrompt: false, events: [] };
     if (action.type === "stay") return closed;
-    const next = reduce(closed, action);
+    const next = advance(closed, action);
     return next === closed ? state : next;
   }
   if (action.type === "pickup" && action.free) {
@@ -180,6 +186,11 @@ export function reduce(state, action) {
     case "warp": {
       const why = warpBlocked(state, action.index);
       return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft) => warpToWaypoint(draft, action.index));
+    }
+    case "mapWarp": { // GD 257 章
+      const why = mapWarpBlocked(state, action);
+      if (why === undefined) return state;
+      return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft, rng) => warpToSpot(draft, rng, action));
     }
     case "rest":
       return restAllowed(state, action.ally) ? playTurn(state, (draft) => rest(draft, action.ally)) : state;

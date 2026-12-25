@@ -71,10 +71,10 @@ function facing(extra) {
   return s;
 }
 
-test("足した 11 件は、息を合わせてと初踏破の間に決めた順で並び、ごほうびは称号だけ。全部で 32 件", () => {
-  assert.equal(ACHIEVEMENTS.length, 32);
+test("足した 11 件は、息を合わせてのあとに決めた順で並び、ごほうびは称号だけ。そのあとに「ひとりが好き」。全部で 33 件", () => {
+  assert.equal(ACHIEVEMENTS.length, 33);
   const from = ACHIEVEMENTS.findIndex((a) => a.id === "allySupport") + 1;
-  assert.deepEqual(ACHIEVEMENTS.slice(from, from + 12).map((a) => a.id), [...FIRSTS, "firstClear"]);
+  assert.deepEqual(ACHIEVEMENTS.slice(from, from + 13).map((a) => a.id), [...FIRSTS, "loner", "firstClear"]);
   for (const a of ACHIEVEMENTS.slice(from, from + 11)) {
     assert.ok(a.heroTitle && !a.condition.includes(a.heroTitle) && !a.brief.includes(a.heroTitle), a.id);
     assert.ok(!a.reward && !a.passive && !a.unlocks && !a.feature, a.id);

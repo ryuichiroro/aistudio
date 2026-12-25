@@ -22,7 +22,7 @@ function roomAtCell(state, p, kind) {
 }
 
 /** アイテムを重ねない置物のあるマスか @param {GameState} state @param {Point} p @returns {boolean} */
-function hasFixture(state, p) {
+export function hasFixture(state, p) {
   return [state.graves, state.chests, state.waypoints, state.shrines, state.candles].some((list) => list?.some((o) => o.x === p.x && o.y === p.y));
 }
 

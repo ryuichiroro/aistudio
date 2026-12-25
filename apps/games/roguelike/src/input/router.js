@@ -28,7 +28,7 @@ import { skillAction } from "../core/art-choice.js";
  * @property {() => void} redraw
  * @property {import("../ui/selection-sound.js").Select} select 選択操作の結果を描画側へ伝える
  * @property {() => void} closeMenus 盤面のメニューを閉じる
- * @property {(index: number) => void} warp 道しるべへ飛ぶ
+ * @property {ReturnType<typeof import("./map-warp.js").createMapWarp>} mapWarp 大きい地図から飛ぶ
  * @property {() => boolean} closeCheer 見えている達成のバナーを 1 つ閉じる。閉じたら true
  * @property {() => boolean} closeNushi ぬしの知らせを閉じる
  * @property {() => boolean} closeSign ぬしの気配の札を閉じる。出ていなければ false
@@ -42,7 +42,7 @@ import { skillAction } from "../core/art-choice.js";
  * @returns {(input: KeyAction) => void} どの入力も自動移動を止める
  */
 export function createInputRouter(ctx) {
-  const { view, screen, clicks, commands, expeditions, ending, title, pause, order, dispatch, redraw, select, closeMenus, warp, openGuide } = ctx;
+  const { view, screen, clicks, commands, expeditions, ending, title, pause, order, dispatch, redraw, select, closeMenus, mapWarp, openGuide } = ctx;
   /** 押しっぱなしの判定: 直前の入力とその時刻 */
   let lastInput = { key: "", at: -Infinity };
   return (input) => {
@@ -93,9 +93,10 @@ export function createInputRouter(ctx) {
       else screen.titleInput(input);
       return;
     }
-    if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ
-      if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
-      else if (input.type === "slot") warp(input.index);
+    if (view.mapOpen) { // 全体マップの表示中: 閉じる操作と、番号キーで道しるべへ飛ぶ。印を押した窓（GD 257 章）が出ていれば、その答えだけ
+      if (view.mapAsk) { if (input.type === "confirm" || input.type === "close" || input.type === "map") mapWarp.answer(input.type === "confirm"); }
+      else if (input.type === "map" || input.type === "close") { select("cancel"); view.mapOpen = false; redraw(); }
+      else if (input.type === "slot") mapWarp.warp(input.index);
       return;
     }
     if (view.cheerFirst) { // クラスの選択の前に出ている達成のバナー: 決定か閉じるで先へ（GD 220 章）。上にステータスなどを重ねていれば、そちらを先に閉じる

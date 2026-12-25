@@ -1,5 +1,6 @@
 // 今の目的（GD 214 章）。state から毎回決めるので、途中セーブには何も足さない。見ていないものの場所は漏らさない。
 import { TILE } from "../data/dungeon.js";
+import { speciesById } from "../data/monsters.js";
 import { stairsSealed } from "./units.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -18,6 +19,15 @@ export function metMidBosses(state) {
 export function stairsFound(state) {
   const at = state.map.tiles.indexOf(TILE.stairs);
   return at >= 0 && state.seen[at] === 1;
+}
+
+/**
+ * 地図で赤く塗る、大ボスの部屋（GD 254 章）。地図のアイテムを使ってから、大ボスを倒すまで。部屋は階を作ったときに置いた所で、大ボスが動いても変わらない。
+ * @param {GameState} state
+ * @returns {import("./dungeon.js").Room | null} なければ null
+ */
+export function chartedBossRoom(state) {
+  return state.charted && state.monsters.some((m) => speciesById(m.species).boss) ? state.bossRoom : null;
 }
 
 /**

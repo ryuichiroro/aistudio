@@ -14,6 +14,17 @@ import { createWindow } from "./window.js";
 /** やめる選択肢か @param {import("../input/foot.js").FootOption} option */
 const isLeave = (option) => Boolean(option.back || option.close);
 
+/** 「今後表示しない」の行: 左に小さい補足、右下に小さいボタン（狭ければ、補足が上に回る。windows.css） @param {HTMLElement} button */
+function autoRow(button) {
+  const row = document.createElement("div"), note = document.createElement("div");
+  row.className = "foot-auto";
+  note.className = "win-note";
+  note.textContent = PLAY_TEXT.askAutoNote;
+  button.setAttribute("aria-label", PLAY_TEXT.askAutoName);
+  row.append(note, button);
+  return row;
+}
+
 /**
  * 画面を作る。foot が null でないときだけ出す（ほかの確認に答えるまでは待つ）。menu ではアイテムの説明と装備の差も出す。やめる選択肢は、中身を送っても見えるように下に分ける。
  * @param {{ onChoose: (index: number) => void, space: () => import("./menu-place.js").WindowSpace | null }} handlers index は選択肢の番目、space は置いてよい範囲と隠さない所
@@ -40,12 +51,15 @@ export function createFootDialog(handlers) {
       const detail = document.createElement("div");
       Object.assign(detail.style, { whiteSpace: "pre-wrap", fontSize: "0.92em" });
       detail.textContent = text;
+      // 乗った直後の確認の「拾わない」は、ほかの選択肢と同じ重さなので、ふつうの色にする（GD 35.5）
+      const asking = foot.asked && foot.step === "menu";
       const buttons = options.map((o, i) => createButton(TEXT.footOption(i, o.label), () => handlers.onChoose(i), {
-        layout: "row", current: i === foot.cursor, disabled: o.disabled, ...(isLeave(o) ? { kind: /** @type {const} */ ("cancel"), sound: "cancel" } : {}),
+        ...(o.auto ? { kind: /** @type {const} */ ("small") } : { layout: /** @type {const} */ ("row"), kind: isLeave(o) && !asking ? /** @type {const} */ ("cancel") : /** @type {const} */ ("normal") }),
+        current: i === foot.cursor, disabled: o.disabled, ...(isLeave(o) ? { sound: "cancel" } : {}),
       }));
       // 最後の「やめる」だけを下の列に固定する。途中にあれば（「拾わない」）、番号キーの順のまま並べる
       const fixed = isLeave(options[options.length - 1]) ? buttons.length - 1 : buttons.length;
-      body.replaceChildren(...(text ? [detail] : []), ...buttons.slice(0, fixed));
+      body.replaceChildren(...(text ? [detail] : []), ...buttons.slice(0, fixed).map((b, i) => (options[i].auto ? autoRow(b) : b)));
       win.actions(buttons.slice(fixed));
       buttons[foot.cursor]?.scrollIntoView?.({ block: "nearest" });
       step = foot.step;

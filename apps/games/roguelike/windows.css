@@ -54,6 +54,9 @@
 .win-foot > .btn-decide + .btn-danger { margin-left: calc(3 * var(--space-lg)); }
 .win-foot > .btn-row { flex: 1 1 100%; }
 
+/* 足元の確認の「今後表示しない」（ui/foot.js）: 右下に小さく置く。補足は左、入らなければ上。上下の空きは、指で押せる範囲（buttons.css の .btn-small::after）の分も含む */
+.foot-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs) var(--space-md); padding: calc(14 * var(--px, 1px)) 0 calc(8 * var(--px, 1px)); }
+
 /* 窓の後ろを覆う幕 */
 .win-backdrop { position: absolute; inset: 0; align-items: center; justify-content: center; background: var(--win-dim); }
 .win-backdrop > .win { position: relative; left: auto; top: auto; transform: none; }

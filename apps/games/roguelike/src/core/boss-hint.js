@@ -2,6 +2,7 @@
 import { GALE, BOSS_HINT, BOSS_TEXT, bossInfo } from "../data/bosses.js";
 import { isExposed } from "./boss-gate.js";
 import { pushEvent, pushLog } from "./log.js";
+import { bossInView, cameIntoView } from "./vision.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("./monster.js").Monster} Monster */
@@ -51,19 +52,21 @@ export function bossHint(state, m) {
 
 /**
  * ターンの終わりに呼ぶ: ギミックが進まないまま first ターンたったら、ヒントを大きな文字とログで出し、あとは every ターンごとに繰り返す。
- * 守りが固まる・解ける、残りが減るたびに数え直す。draft を書き換える。
+ * 守りが固まる・解ける、残りが減るたびに数え直す。大ボスが見えない間は数えるだけで出さず、また見えたら今のヒントを 1 回出して、そこから数える（GD 255 章）。draft を書き換える。
  * @param {GameState} draft
+ * @param {GameState} before ターンの初めの state
  */
-export function tickBossHint(draft) {
+export function tickBossHint(draft, before) {
   const m = draft.bossMet ? draft.monsters.find((x) => bossInfo(x.species) !== null) : undefined;
   if (!m) return;
   const hint = bossHint(draft, m);
   const last = m.hint;
   if (!hint) { delete m.hint; return; }
   const fresh = !last || last.locked !== hint.locked;
-  const turns = fresh ? 1 : hint.left < last.left ? BOSS_HINT.first + 1 : last.turns + 1; // 進んでいる間は、しばらく出さない
+  const again = !fresh && last.turns >= BOSS_HINT.first && cameIntoView(draft, m, before);
+  const turns = fresh ? 1 : again ? BOSS_HINT.first : hint.left < last.left ? BOSS_HINT.first + 1 : last.turns + 1; // 進んでいる間は、しばらく出さない
   m.hint = { locked: hint.locked, left: hint.left, turns };
-  if (turns < BOSS_HINT.first || (turns - BOSS_HINT.first) % BOSS_HINT.every !== 0) return;
+  if (turns < BOSS_HINT.first || (turns - BOSS_HINT.first) % BOSS_HINT.every !== 0 || !bossInView(draft, m)) return;
   pushLog(draft, BOSS_TEXT.hintLog(hint.text));
-  pushEvent(draft, { kind: "hint", text: hint.text });
+  pushEvent(draft, { kind: "hint", text: hint.text, by: m.id });
 }

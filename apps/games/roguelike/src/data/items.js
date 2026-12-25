@@ -11,7 +11,7 @@ import { LORD_GEAR } from "./lord-gear.js";
  * heal: HP +amount / healFull: HP 全回復 / healParty: 自分と仲間全員の HP +amount / food: 満腹度 +amount /
  * throw: 方向を選んで投げ、直線上（range マスまで）の最初の敵に amount ダメージ（仲間は飛び越える） / blast: 見えている敵すべてに amount ダメージ /
  * sleep: 見えている敵すべてが turns ターン動けない / boost: turns ターン、自分と仲間の攻撃 ×amount / warp: 同じ階の空いた床へ跳ぶ /
- * recruit: この階の仲間率 +amount / reveal: この階の地形をすべて表示 / equip: 装備品（slot に着ける） /
+ * recruit: この階の仲間率 +amount / reveal: この階の地形をすべて表示し、大ボスの部屋を地図で赤くする / equip: 装備品（slot に着ける） /
  * （P16）cure: 自分と仲間の状態異常を治す / guard: turns ターン、自分と仲間の防御 ×amount / weaken: 見えている敵の攻撃を turns ターン ×amount /
  * poisonFog: 見えている敵すべてを turns ターン毒に / pierce: 投げて直線上（range マスまで）の敵すべてに amount ダメージ /
  * bomb: 投げて最初に当たった敵とその周り radius マスの敵に amount ダメージ / banish: 見えている敵（中ボス・ボスを除く）を同じ階のどこかへ飛ばす /
@@ -71,7 +71,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "incense", name: "奮い立ちの香", description: "30 ターンの間、自分と仲間の攻撃が 1.5 倍になる", effect: "boost", amount: 1.5, turns: 30, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "leap", name: "跳び札", description: "同じ階の空いた床へどこかに跳ぶ（仲間はあとで追いつく）", effect: "warp", amount: 0, weight: 3 }),
   Object.freeze({ id: "flute", name: "招き笛", description: "この階にいる間、倒したモンスターが仲間になりやすくなる（+25%）", effect: "recruit", amount: 0.25, weight: 5, rarity: "rare" }),
-  Object.freeze({ id: "chart", name: "見通しの紙", description: "この階の地形をすべて明らかにする", effect: "reveal", amount: 0, weight: 3 }),
+  Object.freeze({ id: "chart", name: "見通しの紙", description: "この階の地形をすべて明らかにする。大ボスの部屋は地図に赤く出る", effect: "reveal", amount: 0, weight: 3 }),
   Object.freeze({ id: "club", name: "樫の棍", description: "武器。攻撃 +3", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 3 }), amount: 0, weight: 4 }),
   Object.freeze({ id: "dagger", name: "鋼の短刀", description: "武器。攻撃 +6", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 6 }), amount: 0, weight: 12, rarity: "rare" }),
   Object.freeze({ id: "greatsword", name: "黒鉄の大剣", description: "武器。攻撃 +11", effect: "equip", slot: "weapon", bonus: Object.freeze({ atk: 11 }), amount: 0, weight: 3, rarity: "legendary" }),

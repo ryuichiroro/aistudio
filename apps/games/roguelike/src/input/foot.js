@@ -16,7 +16,7 @@ import { canSwap, canWear, footInBag } from "../core/footing.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
-/** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean, offerAuto?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5）、offerAuto は「これからは自動で拾う」を出すか */
+/** @typedef {{ step: "menu" | "swap" | "rest" | "revive", cursor: number, asked?: boolean, offerAuto?: boolean }} FootView 足元の画面（menu: 拾う / 交換する / そのまま、swap: 手放すものを選ぶ、rest: 道しるべの加護、revive: よみがえらせる仲間を選ぶ。GD 59 章）。asked は乗った直後の確認（GD 35.5）、offerAuto は「今後表示しない」（これからは自動で拾う）を出すか */
 /**
  * 1 つの選択肢。use なら足元のアイテムをその場で使う（向きや相手を選ぶものはその画面へ。GD 156 章）。action があれば選ぶとそれを渡して閉じる。next ならその画面へ、close なら閉じるだけ、back なら最初の選択へ戻る。equip なら持ち物からと同じ、装備する相手を選ぶ画面を開く（GD 78 章）。auto なら、その場で拾い、設定も「自動で拾う」に変える（GD 35.5）。
  * @typedef {{ label: string, disabled: boolean, action?: Action, next?: FootView["step"], close?: true, back?: true, equip?: true, use?: true, auto?: true }} FootOption
@@ -113,7 +113,7 @@ export function footTitle(state, foot) {
 
 /**
  * 選択肢の並び。menu は 拾う（いっぱいなら選べない）/ 交換する（手放せるものがなければ選べない）/ そのまま。
- * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない / これからは自動で拾う（offerAuto で、いっぱいでないとき）。
+ * 乗った直後の確認（asked）では 拾う（ターンを使わない。いっぱいなら代わりに 交換する）/ 拾わない / 今後表示しない（その場で拾い、これからは自動で拾う。offerAuto で、いっぱいでないとき）。
  * 足元が装備品なら、どちらも 2 番目に 装備する（持ち物がいっぱいでも選べる）が入る（相手を選ぶ画面へ）。
  * rest は みんなの HP を回復 / 仲間をよみがえらせる / （アイテムもあれば）足元のアイテム / あとで。revive は倒れた仲間（新しい順）→ 戻る。
  * swap は持ち物（位置の順）→ 装備しているもの（枠の順）→ 戻る。選べないものは disabled。

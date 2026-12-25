@@ -1,4 +1,4 @@
-// レベルアップを 1 枚にまとめた窓（GD 35.1）: 能力の変化と選択、能力ポイント、続けて選ぶとき、途中セーブ、選ぶもののないレベルアップの札。足元の「これからは自動で拾う」（GD 35.5）。
+// レベルアップを 1 枚にまとめた窓（GD 35.1）: 能力の変化と選択、能力ポイント、続けて選ぶとき、途中セーブ、選ぶもののないレベルアップの札。足元の「今後表示しない」（GD 35.5）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pointsLeft } from "../src/core/allot.js";
@@ -189,17 +189,20 @@ function byBread(bag = []) {
 }
 const EAST = /** @type {const} */ ({ type: "move", dir: "e", pickup: false });
 
-test("「これからは自動で拾う」: その場で拾って設定も変わり、次から窓が出ない。すでに自動・持ち物がいっぱい・足元ボタンでは出さない", () => {
+test("「今後表示しない」: その場で拾って設定も変わり、次から窓が出ない。すでに自動・持ち物がいっぱい・足元ボタンでは出さない", () => {
   const g = play(byBread());
   g.dispatch(EAST);
   const options = footOptions(g.state(), g.view.foot);
   const at = options.findIndex((o) => o.auto);
-  assert.match(options[at].label, /自動で拾う（設定で戻せる）/);
+  assert.equal(options[at].label, "今後表示しない");
+  assert.equal(at, options.length - 1, "順番の最後");
+  assert.equal(g.view.foot.cursor, 0, "最初に選ばれているのは「拾う」");
   assert.equal(options.findIndex((o) => o.close), at - 1, "「拾わない」はこの 1 つ前（番号キーの順を変えない）");
   const turn = g.state().turn;
   g.input(slot(at));
   assert.deepEqual([g.view.foot, g.settings.itemStep, g.state().inventory, g.state().items, g.state().turn], [null, "auto", ["bread"], [], turn]);
   assert.equal(asksFoot(byBread(), reduce(byBread(), { ...EAST, pickup: true }), EAST, g.settings.itemStep), false);
+  assert.equal(asksFoot(byBread(), reduce(byBread(), EAST), EAST, "ask"), true, "設定で戻すと、また聞く");
   const on = reduce(byBread(), EAST);
   const auto = (/** @type {GameState} */ s, /** @type {any} */ foot) => footOptions(s, foot).some((o) => o.auto);
   assert.equal(auto(on, openingFoot(on, true, "auto")), false);
@@ -207,4 +210,15 @@ test("「これからは自動で拾う」: その場で拾って設定も変わ
   const full = reduce(byBread(Array(INVENTORY_MAX).fill("club")), EAST);
   assert.equal(auto(full, openingFoot(full, true, "ask")), false, "いっぱいなら今までどおり");
   assert.deepEqual(footOptions(full, openingFoot(full, true, "ask")), footOptions(full, openingFoot(full, true, "auto")));
+});
+
+test("足元の確認で「拾う」「使う」「拾わない」を選んでも、設定は変わらない。「拾わない」は、拾わずにターンも進めない", () => {
+  for (const pick of /** @type {const} */ (["action", "use", "close"])) {
+    const g = play(byBread());
+    g.dispatch(EAST);
+    const turn = g.state().turn;
+    g.input(slot(footOptions(g.state(), g.view.foot).findIndex((o) => o[pick])));
+    assert.deepEqual([g.view.foot, g.settings.itemStep], [null, "ask"], pick);
+    if (pick === "close") assert.deepEqual([g.state().inventory, g.state().items.length, g.state().turn], [[], 1, turn]);
+  }
 });

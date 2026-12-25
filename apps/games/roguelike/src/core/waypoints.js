@@ -7,6 +7,7 @@ import { distance } from "./body.js";
 import { roomCenter } from "./dungeon.js";
 import { pushEvent, pushLog } from "./log.js";
 import { isWalkable, tileAt } from "./map.js";
+import { bossFightBlocked } from "./map-warp.js";
 import { walkDistances } from "./midboss-place.js";
 import { visibleEnemies } from "./walk.js";
 
@@ -89,6 +90,8 @@ export function warpBlocked(state, index) {
   const w = state.waypoints?.[index];
   if (!w || !w.lit) return MESSAGES.waypointUnlit;
   if (distance(w, state.player) === 0) return MESSAGES.waypointHere;
+  const boss = bossFightBlocked(state);
+  if (boss) return boss;
   if (state.player.ail.bind > 0) return MESSAGES.waypointBound;
   return visibleEnemies(state).length > 0 ? MESSAGES.waypointFoe : null;
 }

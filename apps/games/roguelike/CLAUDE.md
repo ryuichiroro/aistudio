@@ -44,12 +44,16 @@
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
+- `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける
+- `src/core/map-warp.js`・`data/map-warp.js`・`input/map-warp.js`・`ui/map-warp.js` … 大きい地図の印を押して、一度着いた場所のそばへ飛ぶ（GD 257 章）。地図に印の出る動かない場所を足したら、mapSpots と noteArrival に足す
+- `src/ui/window-wait.js`・`input/wait-block.js` … 戦いの演出が終わるまで、自動で開く窓を待たせる（GD 256 章）。自動で開く窓を足したら windowDue で分かるようにし、`screen.holding()` の間は出さない
 - `src/core/crit-streak.js` … 主人公の会心が続いた数（実績用。GD 245 章）
 - `src/core/nushi-notice.js`・`data/nushi-notice.js`・`input/nushi-notice.js`・`ui/nushi-notice.js` … ぬしの登場の知らせ（GD 225 章。対面は窓、気配は操作を止めない札）。出たばかりの窓を連打で閉じない待ちは `input/open-guard.js`
 - `src/core/hunger.js`・`core/hunger-mind.js`・`data/hunger-mind.js`・`input/hunger.js`・`ui/hunger-guide.js`・`ui/hunger-mind.js` … 満腹度の案内の窓と、空腹の演出（GD 236 章）。演出は state を変えず、`view.mind` に置く。窓や演出を待たせる条件は `input/free-screen.js`
 - `src/input/level-pick.js`・`ui/level-choice.js` … レベルアップの窓（能力の変化・選択・能力ポイントを 1 枚で。GD 35.1・227 章）。選ぶものがないときの札は `ui/ally-growth.js`、消える時計と盤面に届かせない処理は `ui/growth-clock.js`（GD 240 章）
 - `src/ui/pick-card.js`・`data/pick-text.js` … 身につけるものを選ぶ 2 行の選択肢（GD 241 章）。主人公が覚える技かパッシブを足したら、pick-text.js に短い文も 1 つ書く
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
+- `src/core/no-join.js`・`data/no-join.js` … 設定「仲間にしない」（GD 258 章）。行動の noJoin を見て、そのターンに出た申し出を窓と同じ処理で断る。申し出の種類を足したら declineAll にも足す
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
 - `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も書く
 - `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう

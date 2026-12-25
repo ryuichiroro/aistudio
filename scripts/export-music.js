@@ -69,7 +69,7 @@ try {
   await new Promise((ready, fail) => server.once("error", fail).listen(0, "127.0.0.1", ready));
   const url = `http://127.0.0.1:${server.address().port}/`;
   browser = spawn(chrome, [
-    "--headless", "--disable-gpu", "--disable-extensions", "--no-first-run", "--no-default-browser-check",
+    "--headless", "--mute-audio", "--disable-gpu", "--disable-extensions", "--no-first-run", "--no-default-browser-check",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
     `--user-data-dir=${profile}`, url,
   ], { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });

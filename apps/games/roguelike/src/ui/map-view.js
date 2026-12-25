@@ -8,8 +8,10 @@ import { themeKey } from "../data/themes/index.js";
 import { MAP_SIGNS, MAP_VIEW } from "../data/map-view.js";
 import { THEME, TEXT } from "../data/view.js";
 import { TILE } from "../data/dungeon.js";
+import { chartedBossRoom } from "../core/objective.js";
 import { warpBlocked } from "../core/waypoints.js";
 import { createMapLegend, drawMapSign, mapMarks } from "./map-marks.js";
+import { pressedSpot } from "./map-warp.js";
 import { mapColors } from "./scenery.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
@@ -35,10 +37,13 @@ export function drawMap(canvas, state, cellPx, full, frame) {
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const ground = mapColors(themeKey(state.theme, state.look)); // 床・壁は景色の色（GD 22.2）
+  const red = chartedBossRoom(state);
+  const inRed = (/** @type {number} */ x, /** @type {number} */ y) => red !== null && x >= red.x && x < red.x + red.w && y >= red.y && y < red.y + red.h;
   for (let i = 0; i < tiles.length; i++) {
     if (state.seen[i] !== 1) continue;
-    ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : ground.floor;
-    ctx.fillRect(ox + (i % width) * cellPx, oy + Math.floor(i / width) * cellPx, cellPx, cellPx);
+    const x = i % width, y = Math.floor(i / width);
+    ctx.fillStyle = tiles[i] === TILE.wall ? ground.wall : inRed(x, y) ? MAP_VIEW.colors.bossRoom : ground.floor;
+    ctx.fillRect(ox + x * cellPx, oy + y * cellPx, cellPx, cellPx);
   }
   const marks = mapMarks(state, full);
   for (const m of marks) drawMapSign(ctx, m.sign, ox + m.x * cellPx, oy + m.y * cellPx, cellPx * m.size);
@@ -95,8 +100,8 @@ export function miniCellPx(boardWidth, columns, ratio, phone) {
 /**
  * ミニマップ（広い画面は盤面の右上、スマホは盤面の下の端のログの右端）と、盤面いっぱいに重ねる全体マップを作る（どちらも盤面の枠 board の中に置く）。
  * @param {HTMLElement} board
- * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した
- * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void }} element は全体マップ。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
+ * @param {{ onOpen: () => void, onClose: () => void, onWarp: (index: number) => void, onSpot?: (at: import("@kit/grid").Point) => void }} handlers ミニマップを押した・閉じた（ボタンか地図の外）・道しるべへ飛ぶボタンを押した・行き先になる印を押した（GD 257 章）
+ * @returns {{ element: HTMLElement, update: (state: GameState, open: boolean, compact?: boolean) => void, spotRect: (at: import("@kit/grid").Point) => { left: number, top: number, right: number, bottom: number } }} element は全体マップ。spotRect は地図のマスの、画面上の位置。open は全体マップを出すか。compact は狭い画面（スマホ）の並べ方か。地図を押すとその場所を拡大し、もう一度押すと戻る（GD 61 章）
  */
 export function createMapViews(board, handlers) {
   const outline = `${MAP_VIEW.framePx}px solid ${MAP_VIEW.colors.frame}`; // 黒い背景でも地図の範囲が分かるように囲む（GD 77 章）
@@ -216,6 +221,8 @@ export function createMapViews(board, handlers) {
     if (e.target !== fullCanvas) return; // スクロールバー
     const rect = fullCanvas.getBoundingClientRect();
     const [x, y] = e.detail === 0 ? [0.5, 0.5] : [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height];
+    const spot = e.detail === 0 || !last ? null : pressedSpot(last, { x: e.clientX - rect.left, y: e.clientY - rect.top }, rect.width / last.map.width, /** @type {PointerEvent} */ (e).pointerType !== "mouse");
+    if (spot && handlers.onSpot) { fullCanvas.dataset.choiceSound = "none"; handlers.onSpot(spot); return; }
     zoomed = !zoomed;
     drawFull();
     if (zoomed) frame.scrollTo(x * fullCanvas.offsetWidth - frame.clientWidth / 2, y * fullCanvas.offsetHeight - frame.clientHeight / 2); // 押した場所を真ん中に
@@ -224,6 +231,11 @@ export function createMapViews(board, handlers) {
 
   return {
     element: fullBox,
+    spotRect(at) {
+      const rect = fullCanvas.getBoundingClientRect(), cell = rect.width / (last?.map.width ?? 1);
+      const [left, top] = [rect.left + at.x * cell, rect.top + at.y * cell];
+      return { left, top, right: left + cell, bottom: top + cell };
+    },
     update(state, open, narrow = false) {
       compact = narrow;
       drawMini(state, narrow);

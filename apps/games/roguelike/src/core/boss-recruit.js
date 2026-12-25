@@ -6,7 +6,7 @@ import { EXPEDITIONS } from "../data/expeditions.js";
 import { allyFromOffer } from "./allies.js";
 import { copyState } from "./copy.js";
 import { rankIndex } from "./dex.js";
-import { pushLog } from "./log.js";
+import { pushEvent, pushLog } from "./log.js";
 import { monsterName } from "./monster.js";
 import { initialSkills } from "./skills.js";
 import { rankOf, rollIvs } from "./stats.js";
@@ -63,7 +63,7 @@ export function answerBossOffer(state, accept) {
   if (accept) {
     draft.bossMate = { ...mate, joinedIvs: { ...mate.ivs } };
     draft.nextId += 1;
-  }
+  } else pushEvent(draft, { kind: "decline" });
   pushLog(draft, (accept ? BOSS_RECRUIT_TEXT.accept : BOSS_RECRUIT_TEXT.decline)(monsterName(mate)));
   return draft;
 }

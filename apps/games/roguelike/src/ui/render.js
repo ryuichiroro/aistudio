@@ -8,6 +8,7 @@ import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
 import { AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
+import { createWindowWait } from "./window-wait.js";
 import { createStairsDialog } from "./stairs.js";
 import { createNushiDialog } from "./nushi-notice.js";
 import { createHungerGuideDialog } from "./hunger-guide.js";
@@ -16,6 +17,7 @@ import { createLearnDialog } from "./learn.js";
 import { createChoiceDialog } from "./level-choice.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
+import { createMapWarpDialog } from "./map-warp.js";
 import { bindBoard } from "./board-input.js";
 import { createTooltip } from "@kit/tooltip";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
@@ -27,7 +29,7 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
-import { menuSpace, slotSpace, windowSpace } from "./menu-place.js";
+import { menuSpace, slotSpace, windowSpace, markSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
@@ -59,7 +61,9 @@ import { createLayers } from "./layers.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, dexMove: (dir: import("@kit/grid").Dir) => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement, closeAs: (kind: import("./window.js").CloseKind) => void) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。dexMove は図鑑のタブを左右に動かす（動いたら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+ * @returns {{ begin: (state: GameState, view: ViewState) => void, draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, acting: () => boolean, settle: () => boolean, dexBack: () => boolean, dexMove: (dir: import("@kit/grid").Dir) => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement, closeAs: (kind: import("./window.js").CloseKind) => void) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。dexMove は図鑑のタブを左右に動かす（動いたら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+
+ * begin は state の演出を始める（draw と、窓を出すかの判断より先に呼ぶ）。acting は戦いの演出の間か、holding はそのために窓を待たせているか、settle は終わっていれば窓を出してから、呼ぶ前に待たせていたかを返す（GD 256 章）
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -123,8 +127,10 @@ export function createRenderer(root, handlers) {
   let quality = "normal";
   const fx = createFx({ visibility: visibleAt, reduced: () => motion.matches || quality === "light", off: () => quality === "off" });
   motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
+  const wait = createWindowWait({ running: () => fx.acting(performance.now()), onEnd: handlers.onSettled });
   const showBanner = createBanner(board.element);
-  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
+  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp, onSpot: handlers.onMapSpot });
+  const mapWarp = createMapWarpDialog({ onAnswer: handlers.onMapAnswer, space: () => (lastView?.mapAsk ? markSpace(root, board.element, maps.spotRect(lastView.mapAsk)) : null) });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const screens = createScreens({
@@ -138,7 +144,7 @@ export function createRenderer(root, handlers) {
   const titleWindow = createTitleWindow();
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, ...Object.values(screens.askElements), titleWindow.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, mapWarp.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, ...Object.values(screens.askElements), titleWindow.element);
   for (const [key, element] of Object.entries({ name: nameEntry.element, help: help.element, dex: dex.element, expeditions: expeditions.element, ...screens.askElements })) titleWindow.register(/** @type {import("./title-window.js").TitlePane} */ (key), element);
   const layers = createLayers(root);
   /** @type {HTMLElement | null} */
@@ -152,7 +158,7 @@ export function createRenderer(root, handlers) {
     const kind = expeditions.element.dataset.view;
     const pane = titleWindowPane(view, handlers.expeditions.isOpen());
     const all = [
-      at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
+      at("map", maps.element, { soft: true }), at("mapWarp", mapWarp.element), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
       at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
       at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("hub", view.started ? screens.askElements.hub : null, { under: view.titleMenu === "hub", back: "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
       at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame, ...(pane === "hub" ? { back: "always" } : {}) }),
@@ -175,6 +181,7 @@ export function createRenderer(root, handlers) {
     if (!last || !lastView) return;
     updateLists(last, lastView);
     maps.update(last, lastView.mapOpen, tabs); // 並べ方が変わると、小さい地図の場所も変わる（GD 253 章）
+    mapWarp.place();
   };
 
   /** @type {GameState | null} */
@@ -182,7 +189,6 @@ export function createRenderer(root, handlers) {
   /** @type {ViewState | null} */
   let lastView = null;
   let lastIdleFrame = -1; // 待機アニメか舞う粒のコマ
-  let wasHolding = false;
   /** 盤面と名前の表示を now の演出つきで描く */
   const redrawBoard = () => {
     if (!last) return;
@@ -192,23 +198,15 @@ export function createRenderer(root, handlers) {
     board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook, quality);
     showBanner(frame.banner);
   };
-  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。終了画面の待ちが明けたら出す */
+  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。窓を待たせた演出が終わっていたら出す */
   const tick = () => {
+    requestAnimationFrame(tick); // 描画でつまずいても、次のフレームで窓を出せるように、先に頼む
+    wait.check();
     const now = performance.now();
     const idleFrame = Math.floor(now / Math.min(IDLE_FRAME_MS, AMBIENT.frameMs));
     if (last && lastView?.started && (fx.busy(now) || mind.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     else if (!lastView?.started) screens.drawTitle(now);
     lastIdleFrame = idleFrame;
-    const holding = fx.holding(now);
-    if (wasHolding && !holding && last && lastView) {
-      layers.remember();
-      screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
-      if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
-      updateLayers(lastView);
-      if (last.bossOffer) handlers.onOfferShown();
-    }
-    wasHolding = holding;
-    requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
   /** @param {GameState} state @param {ViewState} view */
@@ -227,15 +225,15 @@ export function createRenderer(root, handlers) {
     board: board.element,
     menu,
     popup,
-    holding: () => fx.holding(performance.now()),
+    holding: wait.holding, acting: wait.acting,
+    settle: () => { const held = wait.holding(); wait.check(); return held; },
     dexBack: dex.back, dexMove: dex.move,
     titleInput: screens.titleInput,
     titleSettings: (element, closeAs) => { settings = element; settingsCloseAs = closeAs; titleWindow.register("sound", element); },
     summaryMove: screens.summaryMove,
     flashTitle: status.flashTitle,
     flashOffer: () => offer.flash(motion.matches || quality !== "normal"),
-    draw(state, view) {
-      layers.remember();
+    begin(state, view) {
       if (inRun !== view.started) { inRun = view.started; layout(); }
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -248,8 +246,14 @@ export function createRenderer(root, handlers) {
         else fx.play(state, now, view.fxSpeed, last);
       }
       if (state !== last) { tooltip.hide(); effects.update(state); }
+      wait.turn(state, view, last);
       last = state;
       lastView = view;
+    },
+    draw(state, view) {
+      layers.remember();
+      const now = performance.now();
+      const held = wait.holding();
       press.check(); // 窓が開いたら、見渡すのをやめる（GD 251 章）
       showKeys(view.keys);
       notes.update(state, view);
@@ -265,9 +269,9 @@ export function createRenderer(root, handlers) {
       help.update(view.help, view.phone, closeKind);
       dex.update(view.dexOpen, view.dex, closeKind);
       settingsCloseAs(closeKind);
-      const front = currentChoice(state);
-      growth.update(state, front !== null || view.foot !== null, view.started);
-      offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
+      const front = held ? null : currentChoice(state); // 戦いの演出が終わるまで、どの窓も出さない（GD 256 章）
+      growth.update(state, held || front !== null || view.foot !== null, view.started);
+      offer.update(state, state.bossOffer ? held : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       hunger.update(view.hungerGuide ?? null);
       nushi.update(state, view.nushi ?? null, quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -277,9 +281,10 @@ export function createRenderer(root, handlers) {
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
-      foot.update(state, view.equipPick !== null ? null : view.foot);
+      foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen, tabs);
-      screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
+      mapWarp.update(state, view.mapOpen ? view.mapAsk ?? null : null);
+      screens.update(state, view, held || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);
       updateLayers(view);

@@ -44,8 +44,8 @@ test("外れは「ミス」、回復は緑の数字、倒すとパーティク�
   assert.deepEqual(texts.sort(), ["+12", "ミス"].sort());
   assert.ok(f.overlays.some((o) => o.effect.kind === "particles"));
   assert.ok(f.flash > 0);
-  assert.equal(fx.holding(10), true);
-  assert.equal(fx.holding(FX.bossDefeat.endDelay + 1), false);
+  assert.equal(fx.acting(FX.bossDefeat.endDelay - 1), true);
+  assert.equal(fx.acting(3 * FX.bossDefeat.endDelay), false);
 });
 
 test("ボス部屋に入ると揺れと名前の表示", () => {

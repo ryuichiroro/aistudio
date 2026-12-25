@@ -28,7 +28,7 @@ import { createOfferPick } from "./offer-pick.js";
  * @property {import("../ui/selection-sound.js").Select} [select] 選択操作の結果を描画側へ伝える
  * @property {() => void} [autoPickup] 設定「アイテムに乗ったとき」を「自動で拾う」に変える
  * @property {ReturnType<typeof import("./open-guard.js").createOpenGuard>} [guard] レベルアップの選択と申し出が出た直後の待ち
- * @property {() => boolean} [holding] 倒した演出の間か
+ * @property {() => boolean} [holding] 戦いの演出のために、窓を待たせているか（GD 256 章）
  * @property {() => void} [flashOffer] 申し出の枠を短く光らせる
  */
 

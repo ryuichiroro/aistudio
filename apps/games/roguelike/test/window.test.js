@@ -25,7 +25,7 @@ const fake = (/** @type {unknown} */ el) => /** @type {El} */ (/** @type {any} *
 
 /** 共通の枠を使う窓。足したらここにも書く */
 const FRAMED = [
-  "aim.js", "dex.js", "expeditions.js", "foot.js", "help.js", "hunger-guide.js", "learn.js", "level-choice.js", "menu.js",
+  "aim.js", "dex.js", "expeditions.js", "foot.js", "help.js", "hunger-guide.js", "learn.js", "level-choice.js", "map-warp.js", "menu.js",
   "name-entry.js", "nushi-notice.js", "offer.js", "overlay.js", "pause.js", "popup.js", "sound-panel.js", "stairs.js", "title-asks.js",
 ];
 
@@ -150,7 +150,7 @@ test("ボタンの印は、どれも同じ大きさで 2 色までのドット�
   assert.equal(Object.values(ICON_PALETTE).filter(Boolean).length, 2);
 });
 
-test("足元の窓のボタンは、番号キーと同じ順に並ぶ（「拾わない」は「これからは自動で拾う」の前）", () => {
+test("足元の窓のボタンは、番号キーと同じ順に並ぶ（「拾わない」は「今後表示しない」の前）", () => {
   const s = fromAscii(["#####", "#@..#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
   s.items = [{ x: s.player.x, y: s.player.y, kind: "herb" }];
   const foot = /** @type {const} */ ({ step: "menu", cursor: 0, asked: true, offerAuto: true });
@@ -158,5 +158,32 @@ test("足元の窓のボタンは、番号キーと同じ順に並ぶ（「拾�
   dialog.update(s, foot);
   const labels = fake(dialog.element).querySelectorAll().map((b) => b.textContent);
   assert.deepEqual(labels.map((l) => l.replace(/^\d+\. /, "")), footOptions(s, foot).map((o) => o.label));
-  assert.ok(labels.findIndex((l) => l.includes("拾わない")) < labels.findIndex((l) => l.includes("自動で拾う")));
+  assert.ok(labels.findIndex((l) => l.includes("拾わない")) < labels.findIndex((l) => l.includes("今後表示しない")));
+});
+
+test("足元の確認: 「拾わない」は「使う」と同じ見た目。「今後表示しない」は最後の小さいボタンで、補足と読み上げの名前が付く。ほかの窓の「やめる」は変えない", () => {
+  const s = fromAscii(["#####", "#@..#", "#####"], { rooms: [{ x: 1, y: 1, w: 3, h: 1 }] });
+  s.items = [{ x: s.player.x, y: s.player.y, kind: "herb" }];
+  const chosen = /** @type {number[]} */ ([]);
+  const buttons = (/** @type {import("../src/input/foot.js").FootView} */ foot) => {
+    const dialog = createFootDialog({ onChoose: (i) => { chosen.push(i); }, space: () => null });
+    dialog.update(s, foot);
+    return { all: /** @type {any[]} */ (fake(dialog.element).querySelectorAll()), text: fake(dialog.element).textContent };
+  };
+  const { all, text } = buttons({ step: "menu", cursor: 0, asked: true, offerAuto: true });
+  const [, use, leave, never] = all;
+  assert.equal(all.length, 4);
+  assert.match(leave.textContent, /拾わない/);
+  assert.equal(leave.className, use.className);
+  assert.equal(leave.getAttribute("aria-disabled"), null);
+  assert.deepEqual(all.map((b) => b.dataset.current), ["true", undefined, undefined, undefined], "最初は「拾う」");
+  assert.match(never.textContent, /今後表示しない$/);
+  assert.equal(never.className, "btn btn-small");
+  assert.match(never.getAttribute("aria-label"), /今後表示しない.*自動で拾う/);
+  assert.match(text, /自動で拾う・設定で戻せる/);
+  leave.click();
+  never.click();
+  assert.deepEqual(chosen, [2, 3]);
+  assert.equal(buttons({ step: "menu", cursor: 2, asked: true }).all[2].dataset.current, "true");
+  for (const foot of /** @type {const} */ ([{ step: "menu", cursor: 0 }, { step: "swap", cursor: 0, asked: true }])) assert.match(buttons(foot).all.at(-1).className, /btn-cancel/);
 });

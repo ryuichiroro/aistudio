@@ -222,6 +222,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       break;
     case "reveal":
       draft.seen = revealAll(draft.map, draft.seen);
+      if (draft.bossRoom) draft.charted = true; // 地図で大ボスの部屋を赤くする（GD 254 章）
       pushLog(draft, MESSAGES.revealed(item.name));
       break;
     default:

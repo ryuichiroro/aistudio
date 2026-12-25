@@ -176,7 +176,7 @@ test("「神」の印はこの 1 件だけに、未達成・達成済み・バ�
     assert.deepEqual(badges.map((e) => e.textContent), [ACHIEVEMENT_TEXT.tiers.god]);
   }
   const locked = achievementRows([]).find((r) => r.id === ID);
-  assert.ok(locked && !locked.done && locked.condition.includes("ストック"));
+  assert.ok(locked && !locked.done && locked.condition.includes("連れて帰った仲間"));
   assert.equal(ACHIEVEMENT_STORE.version, 2);
 });
 

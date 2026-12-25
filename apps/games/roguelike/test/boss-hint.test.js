@@ -9,11 +9,12 @@ import { FLOORS } from "../src/data/rules.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 
-/** 出会ったあとの、ほかの敵がいない大ボス戦 @param {string} id */
-function fight(id) {
+/** 出会ったあとの、ほかの敵がいない大ボス戦。inside なら大ボスの見える所に立つ（GD 255 章。そうでなければ部屋の入口） @param {string} id */
+function fight(id, inside = true) {
   const s = createGame(5, { startFloor: FLOORS.last, boss: id, nearBoss: true, startLevel: 18 });
   const boss = /** @type {import("../src/core/monster.js").Monster} */ (s.monsters.find((m) => speciesById(m.species).boss));
-  return { ...s, bossMet: true, monsters: [{ ...boss, sleep: 999 }] };
+  const room = /** @type {import("../src/core/dungeon.js").Room} */ (s.bossRoom);
+  return { ...s, player: inside ? { ...s.player, x: room.x, y: room.y } : s.player, bossMet: true, monsters: [{ ...boss, sleep: 999 }] };
 }
 /** 待つだけで n ターン進め、ヒントの出たターンを集める @param {GameState} s @param {number} n */
 function hintTurns(s, n) {
@@ -46,5 +47,5 @@ test("ボスごとのヒント: 攻撃がふつうに通るときは出ない。
   assert.equal(text("mayunonushi"), null);
   assert.match(text("mayunonushi", {}, { marks: [{ kind: "egg", x: 1, y: 1, t: 3 }] }) ?? "", /卵/);
   assert.equal(text("sumikui", { exposed: 99 }), null, "ひるんでいる間");
-  assert.deepEqual(hintTurns({ ...fight("sumikui"), bossMet: false }, 8).out, []);
+  assert.deepEqual(hintTurns({ ...fight("sumikui", false), bossMet: false }, 8).out, []);
 });
