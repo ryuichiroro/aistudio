@@ -18,8 +18,21 @@ import { addAilment, burnStage } from "./skills.js";
  */
 export function kindleNear(draft, m, source, up = SYNERGY_RULES.wildfireUp) {
   const lit = draft.monsters.filter((o) => o !== m && distance(o, m) <= 1 && aimable(o) && !wardsAilments(o) && o.litTurn !== draft.turn);
+  catchFire(draft, lit, source, up);
+}
+
+/**
+ * foes に炎上を移す（防ぐ敵は除く）。このターンは、燃え広がりなどでもう段階が上がらない。
+ * @param {GameState} draft
+ * @param {readonly Monster[]} foes
+ * @param {string} source 技かパッシブの id
+ * @param {number} up 上がる段階
+ * @param {number} [turns] 続くターン数（省けばふつうの炎上と同じ）
+ */
+export function catchFire(draft, foes, source, up, turns) {
+  const lit = foes.filter((o) => !wardsAilments(o));
   for (const o of lit) {
-    addAilment(o, "burn", 0, source, up);
+    addAilment(o, "burn", 0, source, up, turns);
     o.litTurn = draft.turn;
     pushEvent(draft, { kind: "effect", at: centerOf(o), effect: "burn", stage: burnStage(o), unit: o.id });
   }

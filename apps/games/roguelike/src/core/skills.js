@@ -1,4 +1,5 @@
 // スキルの習得・状態異常と能力アップの時間（GD 16 章）。使う判断と効果は skill-ai.js。
+import { tickLink } from "./skill-chain.js";
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
@@ -69,11 +70,12 @@ export function hasAnyAil({ ail }, ails) {
  * @param {number} turns
  * @param {string} source かけたスキルか、装備・アイテムの id
  * @param {number} [burnUp] 炎上で上がる段階
+ * @param {number} [burnTurns] 炎上の残りのターン数（省けば BURN.turns。もっと長く残っていれば縮めない）
  */
-export function addAilment(unit, ail, turns, source, burnUp = 1) {
+export function addAilment(unit, ail, turns, source, burnUp = 1, burnTurns = BURN.turns) {
   if (ail === "burn") {
     unit.ail.burnStage = Math.min(BURN.max, burnStage(unit) + burnUp);
-    unit.ail.burn = BURN.turns;
+    unit.ail.burn = Math.max(unit.ail.burn ?? 0, burnTurns);
     return;
   }
   if (ail === "poison") {
@@ -200,15 +202,20 @@ export function answerLearn(draft, forget) {
 }
 
 /**
- * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみの残りターン −1。
+ * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみと清めの守りの残りターン −1。
  * 眠りは本人の手番で減らす。毒と炎上は poison.js。
  * @param {GameState} draft
  */
 export function tickStatus(draft) {
   if (draft.player.artCd) draft.player.artCd -= 1; // 大技の待ち（GD 249.5）
+  tickLink(draft.player);
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);
+    if ("equipment" in u && u.ward) {
+      if (u.ward > 1) u.ward -= 1;
+      else delete u.ward;
+    }
     if (u.ail.bind > 0) u.ail.bind -= 1;
     for (const k of /** @type {const} */ (["enchant", "haze"])) {
       const left = (u.ail[k] ?? 0) - 1;

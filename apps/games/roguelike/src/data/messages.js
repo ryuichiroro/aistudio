@@ -178,7 +178,7 @@ export const MESSAGES = Object.freeze({
   /** @param {string} item */
   healedFull: (item) => `${item}を食べた。HP がすべて回復した。`,
   /** @param {string} item @param {number} amount */
-  healedParty: (item, amount) => `${item}を飲んだ。みんなの HP が ${amount} 回復した。`,
+  healedParty: (item, amount, own = amount) => `${item}を飲んだ。みんなの HP が ${amount} 回復した${own === amount ? "" : `（自分は ${own}）`}。`,
   /** @param {string} item */
   thrown: (item) => `${item}を投げた。`,
   /** @param {string} item */
@@ -199,7 +199,7 @@ export const MESSAGES = Object.freeze({
   // P17 主人公のスキル
   /** @param {string} skill */
   skillNoTarget: (skill) => `${skill}が届く相手がいない。`,
-  partyCleansed: "澄んだ風が吹き抜け、みんなの体が軽くなった。",
+  partyCleansed: "澄んだ風が吹き抜け、みんなの体が軽くなった。しばらく状態異常にかからない。",
   /** @param {string} name */
   passiveGained: (name) => `パッシブ「${name}」を身につけた。`,
   partyHealed: "温かな灯がみんなを包み、傷が癒えた。",

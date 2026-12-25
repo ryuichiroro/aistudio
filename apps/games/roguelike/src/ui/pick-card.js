@@ -3,7 +3,7 @@ import { BUTTON } from "../data/design.js";
 import { SYNERGY_TEXT } from "../data/hero-synergy.js";
 import { passiveById } from "../data/passives.js";
 import { PHONE_QUERY } from "../data/panel.js";
-import { PASSIVE_BRIEFS, PICK_TEXT as T, SKILL_BRIEFS } from "../data/pick-text.js";
+import { PASSIVE_BRIEFS, PASSIVE_LAST_BRIEFS, PICK_TEXT as T, SKILL_BRIEFS } from "../data/pick-text.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { skillById } from "../data/skills.js";
 import { THEME } from "../data/view.js";
@@ -38,7 +38,7 @@ export function pickModel(player, { kind, id }, label) {
   if (kind === "passive") {
     const p = passiveById(id);
     const n = countOf(player?.passives ?? [], id);
-    return { ...shared, name: p.name, tags: [T.count(n, p.max)], brief: PASSIVE_BRIEFS[id] ?? p.desc, detail: [T.detail(T.kinds.passive, p.name), p.desc, PLAY_TEXT.choiceRank(n, p.max), ...own].join("\n") };
+    return { ...shared, name: p.name, tags: [T.count(n, p.max)], brief: (n === p.max - 1 ? PASSIVE_LAST_BRIEFS[id] : undefined) ?? PASSIVE_BRIEFS[id] ?? p.desc, detail: [T.detail(T.kinds.passive, p.name), p.desc, PLAY_TEXT.choiceRank(n, p.max), ...own].join("\n") };
   }
   const s = skillById(id);
   if (s.art && !label) shared.label = ART_TEXT.label;

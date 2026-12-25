@@ -165,3 +165,35 @@ test("distanceField の until: 見つけた歩数までは全部そろい、そ�
   const all = { width: 9, height: 1, canPass: () => true };
   assert.deepEqual(distanceField({ x: 4, y: 0 }, { ...all, until: (p) => p.x === 6 }), [-1, -1, 2, 1, 0, 1, 2, -1, -1]);
 });
+
+test("canPass の中から別の findPath を呼んでも、両方の結果が基準と同じ", () => {
+  const rng = createRng(11);
+  for (let n = 0; n < 60; n++) {
+    const size = rng.int(6, 16);
+    const open = Array.from({ length: size * size }, () => !rng.chance(0.25));
+    /** @param {unknown} _ @param {{x:number,y:number}} to */
+    const canPass = (_, to) => to.x >= 0 && to.y >= 0 && to.x < size && to.y < size && open[to.y * size + to.x];
+    const at = () => ({ x: rng.int(0, size - 1), y: rng.int(0, size - 1) });
+    const [start, goal, start2, goal2] = [at(), at(), at(), at()];
+    const inner = reference.findPath(start2, goal2, { canPass });
+    const path = findPath(start, goal, {
+      canPass: (from, to) => {
+        const before = [from.x, from.y, to.x, to.y];
+        assert.deepEqual(findPath(start2, goal2, { canPass }), inner, `${n} 回目の内側`);
+        assert.deepEqual([from.x, from.y, to.x, to.y], before, "外側の座標は変わらない");
+        return canPass(from, to);
+      },
+    });
+    assert.deepEqual(path, reference.findPath(start, goal, { canPass }), `${n} 回目の外側`);
+  }
+});
+
+test("返した道の座標を書き換えても、次の結果は変わらない", () => {
+  const canPass = (/** @type {unknown} */ _, /** @type {{x:number,y:number}} */ to) => to.y >= 0 && to.y < 5 && to.x !== 3 || to.y === 4;
+  const [start, goal] = [{ x: 0, y: 0 }, { x: 7, y: 1 }];
+  const expected = reference.findPath(start, goal, { canPass });
+  const path = findPath(start, goal, { canPass }) ?? [];
+  assert.deepEqual(path, expected);
+  for (const p of path) { p.x = -99; p.y = 99; }
+  assert.deepEqual(findPath(start, goal, { canPass }), expected);
+});

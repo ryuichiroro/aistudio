@@ -17,10 +17,12 @@
  * @property {number} [luckUp] レベルアップで運が余分に伸びた分（GD 60 章）
  * @property {import("./allot.js").Allot} [allot] 能力ポイントを振った数（GD 172 章）
  * @property {string} [name] 決めた名前（GD 58 章。なければ「あなた」）
- * @property {import("./hero-synergy.js").Flow} [flow] 技のつながり（技つなぎ・癒やしの高ぶり。GD 165 章）
+ * @property {import("./hero-synergy.js").Flow} [flow] 技のつながり（続けた回数・癒やしの高ぶり。GD 165・265 章）
+ * @property {import("./skill-chain.js").Link} [link] 技つなぎのバフ（なければ無い。GD 265 章）
  * @property {string} [art] 覚えた大技の id（枠は使わない。GD 249.5）
  * @property {number} [artCd] 大技がまた使えるまでの残りのターン数（ないか 0 なら使える。GD 249.5）
  * @property {import("./beat.js").Beat} [beat] 群れの鼓動で増えている最大 HP（GD 249.5）
+ * @property {number} [ward] 清めの風で、状態異常にかからない残りのターン数（GD 264 章）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 /**

@@ -4,7 +4,7 @@ import { HERO_ONLY_SKILLS, heroKit } from "../data/heroes.js";
 import { HERO_SKILLS } from "../data/skills.js";
 import { HERO_ARTS } from "../data/hero-look.js";
 import { cleanHeroName } from "./hero-name.js";
-import { LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
+import { CHAIN, LEVEL_CHOICE, PASSIVE_FINDS, PASSIVES, RETIRED_PASSIVES, passiveById } from "../data/passives.js";
 import { CLASS_RULES } from "../data/classes.js";
 import { SAVE } from "../data/rules.js";
 import { nextAllyPick } from "./ally-class.js";
@@ -129,16 +129,17 @@ const isPlaced = (v) => list(v.items, (it) => optional(it.own, (own) => typeof o
 /** 主人公 @param {Raw} v @returns {boolean} */
 function isPlayer({ player: p }) {
   return unit(p) && typeof p.satiety === "number" && typeof p.exp === "number" && obj(p.equipment)
-    && optional(p.art, isArt) && optional(p.artCd, (n) => int(n) && n >= 0) && optional(p.beat, isBeat)
+    && optional(p.art, isArt) && optional(p.artCd, (n) => int(n) && n >= 0) && optional(p.beat, isBeat) && optional(p.ward, int)
     && optional(p.luckUp, int) && isAllot(p.allot, /** @type {number} */ (p.level))
     && optional(p.name, (name) => typeof name === "string" && name !== "" && cleanHeroName(name) === name)
-    && optional(p.flow, (f) => obj(f) && typeof f.id === "string" && int(f.turn))
+    && optional(p.flow, (f) => obj(f) && typeof f.id === "string" && int(f.turn) && optional(f.n, (n) => int(n) && n >= 1))
+    && optional(p.link, (l) => obj(l) && int(l.turns) && l.turns >= 1 && int(l.step) && l.step >= 2 && l.step <= CHAIN.up.length + 1)
     && optional(p.passives, (ids) => strings(ids) && ids.every((id) => Object.hasOwn(RETIRED_PASSIVES, id) || PASSIVES.some((q) => q.id === id)));
 }
 
 /** モンスター・仲間・倒れた仲間 @param {Raw} v @returns {boolean} */
 const isUnits = (v) => list(v.monsters, (m) => unit(m) && unitExtras(m) && optional(m.told, isTold))
-  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int) && optional(a.galeUp, (n) => typeof n === "number") && optional(a.galeTurn, int) && optional(a.beat, isBeat))
+  && list(v.allies, (a) => unit(a) && unitExtras(a) && obj(a.equipment) && typeof a.useSkills === "boolean" && typeof a.tactic === "string" && optional(a.luckUp, int) && optional(a.galeUp, (n) => typeof n === "number") && optional(a.spurUp, (n) => typeof n === "number") && optional(a.galeTurn, int) && optional(a.beat, isBeat) && optional(a.ward, int))
   && optional(v.fallen, objOrNull)
   && optional(v.lost, (lost) => list(lost, (a) => int(a.id) && int(a.level) && typeof a.species === "string" && obj(a.ivs) && Array.isArray(a.skills)));
 

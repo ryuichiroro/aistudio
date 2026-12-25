@@ -7,7 +7,7 @@ import { equipBonus, playerPower } from "../core/effective.js";
 import { critChance, evadeChance, hitChance } from "../core/gear-effects.js";
 import { expForNext } from "../core/progress.js";
 import { countOf } from "../core/level-choice.js";
-import { passiveTotal } from "../core/passive-effects.js";
+import { passiveFull, passiveSide, passiveTotal } from "../core/passive-effects.js";
 import { passiveById } from "../data/passives.js";
 import { effectLines } from "./effects.js";
 import { PLAY_TEXT } from "../data/play-text.js";
@@ -60,7 +60,7 @@ export function allyNotes(ally) {
 }
 
 /**
- * 主人公のパッシブの表の中身（身につけた順）。合計は実際に効く量（core の passiveTotal）から作る。
+ * 主人公のパッシブの表の中身（身につけた順）。合計は実際に効く量（core の passiveTotal と passiveSide）から作る。
  * @param {string[]} [passives]
  * @returns {PassiveRow[]}
  */
@@ -68,7 +68,7 @@ export function passiveRows(passives = []) {
   return [...new Set(passives)].map((id) => {
     const p = passiveById(id);
     const count = countOf(passives, id);
-    const total = p.total?.(passiveTotal({ passives }, id)) ?? "";
+    const total = p.total?.(passiveTotal({ passives }, id), passiveSide({ passives }, p.effect), passiveFull({ passives }, p.effect)) ?? "";
     return { id, name: p.name, short: p.short, total, count, max: p.max, mark: PLAY_TEXT.passiveCount(count, p.max), tip: PLAY_TEXT.passiveTip(p.name, count, p.max, p.desc, total) };
   });
 }

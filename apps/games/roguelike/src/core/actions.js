@@ -1,6 +1,6 @@
 // 攻撃と、敵を倒したときの処理（経験値・仲間判定・クリア）。draft（reduce 内で複製した state）を直接書き換える。
 import { heroName } from "./hero-name.js";
-import { ailGuardRate, harvest, leechHeal } from "./passive-effects.js";
+import { heroGuardRate, harvest, leechHeal } from "./passive-effects.js";
 import { speciesById } from "../data/monsters.js";
 import { MESSAGES } from "../data/messages.js";
 import { PARTY_CLEAR_SIZE } from "../data/achievements.js";
@@ -169,7 +169,7 @@ export function enemyAttack(draft, rng, m, target) {
   const hit = roll.hit && !evaded;
   const guard = guardRate(target.equipment, target.hp / unitPower(draft, target).hp);
   const result = { critical: false };
-  const damage = hit ? shareHit(draft, rng, target, rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * ailGuardRate(draft, m, target) * bossGuardRate(draft, m, target))), name, result), m) : 0;
+  const damage = hit ? shareHit(draft, rng, target, rollCritical(draft, rng, m, Math.max(1, Math.floor(roll.damage * guard * heroGuardRate(draft, m, target) * bossGuardRate(draft, m, target))), name, result), m) : 0;
   if (evaded) pushLog(draft, MESSAGES.evaded(isPlayer ? heroName(draft) : unitName(draft, /** @type {Ally} */ (target))));
   pushEvent(draft, { kind: "attack", ...contact(m, target), attacker: m.id, target: isPlayer ? "player" : /** @type {Ally} */ (target).id, hit, damage, ...result });
   const allyName = isPlayer ? "" : unitName(draft, /** @type {Ally} */ (target));

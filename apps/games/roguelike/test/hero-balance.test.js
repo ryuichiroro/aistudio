@@ -78,12 +78,12 @@ const artsOf = (/** @type {import("../src/data/hero-look.js").HeroId} */ hero) =
 
 test("art= は hero= の大技だけを受け付ける", () => {
   for (const hero of IDS) for (const art of artsOf(hero)) {
-    assert.deepEqual(takeHero(["trial", `art=${art}`, "x", `hero=${hero}`]), { hero, art, args: ["trial", "x"] });
+    assert.deepEqual(takeHero(["trial", `art=${art}`, "x", `hero=${hero}`]), { hero, art, skill: undefined, passive: undefined, args: ["trial", "x"] });
     for (const other of IDS) if (other !== hero) assert.throws(() => takeHero([`hero=${other}`, `art=${art}`]), /art/);
     assert.throws(() => takeHero([`art=${art}`]), /hero=/);
   }
   assert.throws(() => takeHero(["hero=A", "art="]), /art/);
-  assert.deepEqual(takeHero(["hero=A"]), { hero: "A", art: undefined, args: [] });
+  assert.deepEqual(takeHero(["hero=A"]), { hero: "A", art: undefined, skill: undefined, passive: undefined, args: [] });
 });
 
 test("指定した大技を必ず覚え、省けばシードの偶数・奇数で選ぶ", () => {

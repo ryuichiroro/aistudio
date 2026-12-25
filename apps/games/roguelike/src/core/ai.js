@@ -100,9 +100,9 @@ function holdOnNotice(draft, m) {
 function guardTurn(draft, rng, m, home) {
   const target = nearestVisible(draft, m, [draft.player, ...draft.allies]);
   if (target && approach(draft, m, target, () => enemyAttack(draft, rng, m, target))) return;
-  /** @param {Point} p */
-  const nearHome = (p) => distance(p, home) <= MIDBOSS.leash;
-  if (target && keepsDistance(m)) return; // ワープする中ボスは自分から寄らず、相手が見えている間は持ち場へも戻らない
+  const away = distance({ x: m.x, y: m.y }, home);
+  const nearHome = (/** @type {Point} */ p) => distance(p, home) <= Math.max(MIDBOSS.leash, away - 1); // 外へ押し出されていたら、持ち場に近づく動きは許す（GD 263 章）
+  if (target && keepsDistance(m) && away <= MIDBOSS.leash) return; // ワープする中ボスは自分から寄らず、相手が見えている間は持ち場へも戻らない
   if (target && stepToward(draft, m, target, nearHome)) return;
   if (m.x !== home.x || m.y !== home.y) stepToward(draft, m, home);
 }

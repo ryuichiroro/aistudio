@@ -11,11 +11,11 @@ import { allyMayHit } from "./combo.js";
 import { allyPower, playerPower } from "./effective.js";
 import { cooldownOf } from "./gear-effects.js";
 import { heroName } from "./hero-name.js";
-import { spendGale } from "./hero-swap.js";
 import { afterSkill, beforeSkill } from "./hero-synergy.js";
+import { healPower } from "./passive-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep } from "./map.js";
-import { strikeWith } from "./skill-strike.js";
+import { followUp, strikeWith } from "./skill-strike.js";
 import { unitName } from "./unit-name.js";
 import { heroSight } from "./vision.js";
 
@@ -165,10 +165,10 @@ function perform(draft, rng, art, foes, ally) {
     }
     case "gale":
       strikeWith(draft, rng, p, foes[0], art, false);
-      if (ally && ally.ail.sleep <= 0) follow(draft, rng, ally, foes[0], { ...art, power: art.art.ally });
+      if (ally && ally.ail.sleep <= 0) followUp(draft, rng, ally, foes[0], { ...art, power: art.art.ally });
       return;
     case "hunt":
-      for (const a of hunters(draft)) follow(draft, rng, a, foes[0], art);
+      for (const a of hunters(draft)) followUp(draft, rng, a, foes[0], art);
       return;
     case "breath":
       draft.breath = { turns: art.turns ?? 1, rate: art.power ?? 0 };
@@ -185,13 +185,6 @@ function perform(draft, rng, art, foes, ally) {
   }
 }
 
-/** 仲間 1 体が、その場から foe を打つ。ふだんの行動とは別で、位置は変えない。相手が倒れたか、攻撃してはいけなくなっていれば出さない @param {GameState} draft @param {import("@kit/rng").Rng} rng @param {Ally} ally @param {Monster} foe @param {Skill} skill */
-function follow(draft, rng, ally, foe, skill) {
-  if (draft.status !== "playing" || !draft.allies.includes(ally) || !draft.monsters.includes(foe) || foe.hp <= 0 || !allyMayHit(foe)) return;
-  strikeWith(draft, rng, ally, foe, skill, false);
-  spendGale(ally);
-}
-
 /** ターンの終わり: 息吹の回復、鼓動の残り、受付の期限（毒のあとに呼ぶ） @param {GameState} draft */
 export function tickArts(draft) {
   if (draft.status === "playing") breathe(draft);
@@ -206,7 +199,7 @@ function breathe(draft) {
   let healed = false;
   for (const unit of [draft.player, ...draft.allies]) {
     const max = unit === draft.player ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (unit)).hp;
-    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, Math.floor(max * breath.rate))) : 0;
+    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, healPower(draft.player, max * breath.rate, unit))) : 0;
     if (amount <= 0) continue;
     unit.hp += amount;
     healed = true;

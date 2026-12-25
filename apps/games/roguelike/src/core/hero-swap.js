@@ -54,10 +54,11 @@ export function swapSkill(draft, ally, to, pickup) {
   }
 }
 
-/** 風の交代で付いた、次の攻撃のダメージの倍率（なければ 1） @param {object} unit @returns {number} */
-export const galeRate = (unit) => 1 + (/** @type {Ally} */ (unit).galeUp ?? 0);
+/** 風の交代と、癒やしの高ぶり（主人公の回復の技を受けた仲間。GD 265 章）で付いた、次の攻撃のダメージの倍率（なければ 1。両方なら掛け算） @param {object} unit @returns {number} */
+export const galeRate = (unit) => (1 + (/** @type {Ally} */ (unit).galeUp ?? 0)) * (1 + (/** @type {Ally} */ (unit).spurUp ?? 0));
 
-/** 攻撃を 1 回終えた（外れても）ので、風の交代の上乗せを使い切る @param {object} unit */
+/** 攻撃を 1 回終えた（外れても）ので、風の交代と高ぶりの上乗せを使い切る @param {object} unit */
 export function spendGale(unit) {
   delete /** @type {Ally} */ (unit).galeUp;
+  delete /** @type {Ally} */ (unit).spurUp;
 }

@@ -191,13 +191,46 @@ const BURN = [
   ".cryyrc..",
   "..cccc...",
 ];
+const WARD = [
+  "..ccccc..",
+  ".cccwccc.",
+  ".cccwccc.",
+  ".cwwwwwc.",
+  ".cccwccc.",
+  ".cccwccc.",
+  "..ccccc..",
+  "...ccc...",
+  "....c....",
+];
+const HEART = [
+  ".......",
+  ".cc.cc.",
+  "cwwcccc",
+  "cwccccc",
+  "ccccccc",
+  ".ccccc.",
+  "..ccc..",
+  "...c...",
+  ".......",
+];
+const LINK = [
+  ".cccc....",
+  "cw...c...",
+  "c....c...",
+  "c..cccc..",
+  ".cccc..c.",
+  "...c....c",
+  "...c...wc",
+  "....cccc.",
+  ".........",
+];
 /** 絵の横に矢印を並べる @param {readonly string[]} art @param {readonly string[]} arrow @returns {Pixmap} */
 const beside = (art, arrow) => art.map((row, i) => `${row}.${arrow[i]}`);
 
 /** @type {Readonly<Record<keyof typeof EFFECTS, Pixmap>>} */
 const ROWS = Object.freeze({
   boost: FLAME, atkUp: beside(SWORD, UP), atkDown: beside(SWORD, DOWN), defUp: beside(SHIELD, UP), defDown: beside(SHIELD, DOWN),
-  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, burn: BURN, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE, quarry: QUARRY, beat: BEAT, breath: BREATH,
+  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, burn: BURN, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE, quarry: QUARRY, beat: BEAT, breath: BREATH, ward: WARD, fervor: beside(HEART, UP), spur: HEART, chain: LINK,
 });
 
 /** 効果 → 絵とパレット（c は効果の色） @type {Readonly<Record<keyof typeof EFFECTS, { rows: Pixmap, palette: import("@kit/pixel").Palette }>>} */

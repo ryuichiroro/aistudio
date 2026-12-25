@@ -12,6 +12,16 @@ export const SKILL_PREVIEW = Object.freeze({
   color: COLOR.accent, alpha: 0.22, edgeAlpha: 0.55, rim: COLOR.void,
   hit: Object.freeze({ color: COLOR.accent, arm: 0.25, width: 1 }),
   land: Object.freeze({ color: COLOR.cold, alpha: 0.35, inset: 0.16, width: 1 }),
+  /** 押す技の行き先（GD 263 章）: 止まるマスは land と同じ枠。trail は敵からそこまでの点線、marks は何にぶつかるか（wall・foe・ally）と、動かない敵（fixed）の印 */
+  push: Object.freeze({
+    trail: Object.freeze({ width: 1, dash: 2 }), rimWidth: 1,
+    marks: Object.freeze({
+      wall: Object.freeze({ color: COLOR.text, rows: Object.freeze(["###.###", ".......", "#.###.#", ".......", "###.###"]) }),
+      foe: Object.freeze({ color: COLOR.hot, rows: Object.freeze(["#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "#..#..#"]) }),
+      ally: Object.freeze({ color: COLOR.accent, rows: Object.freeze([".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]) }),
+      fixed: Object.freeze({ color: COLOR.text, rows: Object.freeze(["..###..", ".#...#.", ".#...#.", "#######", "###.###", "#######"]) }),
+    }),
+  }),
   miss: Object.freeze({ shade: 0.45, color: COLOR.text, size: 0.34, width: 1 }),
 });
 
@@ -121,6 +131,9 @@ export const BOARD_TEXT = Object.freeze({
   reachHint: (/** @type {number} */ hits) => (hits > 0 ? `枠の付いた敵 ${hits} 体に当たる` : "ここからは、どの敵にも届かない"),
   reachMiss: "× の敵には届かない",
   reachStep: "水色の枠は、踏み込む先のマス",
+  reachPush: "水色の枠まで押す",
+  /** 押した先でぶつかる相手と、動かない敵の印の説明 */
+  reachInto: Object.freeze({ wall: "れんが: 壁にぶつかる", foe: "火花: 敵にぶつかる", ally: "ハート: 仲間にぶつかる", fixed: "錠前: 動かない" }),
   reachUse: "使う{（Enter）}",
   /** @param {string} name 最初から眠っている敵（GD 28 章） */
   sleeping: (name) => `${name}（眠っている）`,

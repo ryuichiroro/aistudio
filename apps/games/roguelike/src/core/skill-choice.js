@@ -1,7 +1,9 @@
 // 敵をクリックしたときのスキル一覧（GD 27.1）: スキルごとに、その敵に対して今使えるか・使えない理由・使う向き・効果の範囲のマス。
 import { DIRECTIONS, isDir, step } from "@kit/grid";
+import { HERO_SYNERGY } from "../data/hero-synergy.js";
 import { skillById } from "../data/skills.js";
 import { covers, distance } from "./body.js";
+import { pushViews } from "./hero-push.js";
 import { heroOpening } from "./hero-synergy.js";
 import { aimable } from "./midboss-guard.js";
 import { canStep, isWalkable } from "./map.js";
@@ -87,7 +89,7 @@ export function skillOpening(state, slot) {
 export function hasArea(id) {
   const skill = skillById(id);
   if (skill.kind === "buff") return (skill.range ?? 0) > 0;
-  return skill.stepIn !== undefined || ["ranged", "status", "area", "daunt", "dash"].includes(skill.kind);
+  return skill.stepIn !== undefined || HERO_SYNERGY[id]?.push !== undefined || ["ranged", "status", "area", "daunt", "dash"].includes(skill.kind);
 }
 
 /** 敵に当てるスキルの種類（当たる敵と当たらない敵を盤面に出す） @type {readonly import("../data/skills.js").SkillKind[]} */
@@ -103,8 +105,8 @@ export function skillConfirms(id) {
 }
 
 /**
- * 使う前に盤面に出すもの: 届くマスと、当たる敵・見えているのに当たらない敵、踏み込む技で詰める先のマス（landings）。
- * @typedef {{ landings?: Point[], cells: Point[], hits: import("./monster.js").Monster[], misses: import("./monster.js").Monster[] }} SkillReach
+ * 使う前に盤面に出すもの: 届くマスと、当たる敵・見えているのに当たらない敵、踏み込む技で詰める先のマス（landings）、押す技で当たる敵の行き先（pushes。GD 263 章）。
+ * @typedef {{ landings?: Point[], pushes?: import("./hero-push.js").PushView[], cells: Point[], hits: import("./monster.js").Monster[], misses: import("./monster.js").Monster[] }} SkillReach
  */
 
 /**
@@ -128,7 +130,9 @@ export function skillReach(state, slot, dir) {
   const foes = state.monsters.filter((m) => aimable(m) && heroSight(state)(m)); // 化けた敵や土の中の敵は、いることを知らせない
   const { stepIn } = skillById(s.id);
   const landings = stepIn ? dirs.flatMap((d) => { const { foe, to } = stepInPath(state, stepIn, /** @type {Dir} */ (d)); return to && foe && aimable(foe) ? [to] : []; }) : [];
-  return { ...(landings.length > 0 ? { landings } : {}), cells: [...cells.values()], hits: foes.filter((m) => reached.has(m)), misses: foes.filter((m) => !reached.has(m)) };
+  const hits = foes.filter((m) => reached.has(m));
+  const pushes = pushViews(state, s.id, hits);
+  return { ...(landings.length > 0 ? { landings } : {}), ...(pushes.length > 0 ? { pushes } : {}), cells: [...cells.values()], hits, misses: foes.filter((m) => !reached.has(m)) };
 }
 
 /**

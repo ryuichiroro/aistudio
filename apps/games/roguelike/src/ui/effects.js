@@ -1,11 +1,15 @@
 // 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 効果の一覧（DOM を使わない）と、札・盤面の印。描画のみ。
 import { createSpriteCanvas } from "@kit/pixel";
-import { EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } from "../data/effects.js";
+import { CHAIN_TEXT, EFFECTS, EFFECT_ICON_SCALE, EFFECT_MARK, EFFECT_TEXT, POISON_TEXT } from "../data/effects.js";
 import { BURN, BURN_TEXT } from "../data/burn.js";
 import { EFFECT_ICONS, SPRITE_SIZE } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
 import { burnLoss, poisonLoss } from "../core/poison.js";
+import { fervorUp } from "../core/hero-synergy.js";
+import { mendRate, takenRate } from "../core/passive-effects.js";
+import { chainUp, chainView } from "../core/skill-chain.js";
 import { burnStage, venomsOf } from "../core/skills.js";
+import { SKILL_RULES } from "../data/skills.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
 import { OBJECTIVE_VIEW } from "../data/first-steps.js";
@@ -13,7 +17,7 @@ import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/skill-ai.js").Unit} Unit 主人公・仲間・敵 */
-/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章。毒なら重なっている数）、stage は炎上の段階、hurt はそれで受けるダメージの増える割合（味方は 0。GD 262 章） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number, stage?: number, hurt?: number }} Effect */
+/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章。毒なら重なっている数）、stage は炎上の段階、hurt は受けるダメージ（炎上）か会心（かすみ）の増える割合（味方は 0。GD 262・264 章）、chain は技つなぎの今の連続と次の見込み @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number, stage?: number, hurt?: number, chain?: import("../core/skill-chain.js").ChainView }} Effect */
 
 /**
  * unit にかかっている効果（良いもの → 悪いものの順。能力アップは重ねた分を 1 つずつ）。主人公だけ、この階の間の効果なども入る。奮い立ちは主人公と仲間。
@@ -36,7 +40,11 @@ export function unitEffects(state, unit) {
   }
   if ("galeUp" in unit && unit.galeUp) add("gale", null, unit.galeUp);
   if ("beat" in unit && unit.beat) add("beat", unit.beat.turns, unit.beat.rate);
-  if (state.breath && (hero || state.allies.some((a) => a === unit))) add("breath", state.breath.turns, state.breath.rate);
+  if (state.breath && (hero || state.allies.some((a) => a === unit))) add("breath", state.breath.turns, state.breath.rate * mendRate(state.player) * (hero ? takenRate(state.player) : 1)); // 早い治りと体力も入れた、実際の割合
+  if ("ward" in unit && unit.ward) add("ward", unit.ward);
+  if ("spurUp" in unit && unit.spurUp) add("spur", null, unit.spurUp);
+  if (hero && state.player.link) out.push({ id: "chain", turns: state.player.link.turns, amount: chainUp(state.player), chain: chainView(state) });
+  if (hero && fervorUp(state.player) > 0) add("fervor", null, fervorUp(state.player));
   if (state.quarry && "species" in unit && unit.id === state.quarry.id) add("quarry", state.quarry.turns, state.quarry.rate);
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
@@ -44,7 +52,8 @@ export function unitEffects(state, unit) {
   const stage = burnStage(unit);
   if (stage > 0) out.push({ id: "burn", turns: unit.ail.burn ?? 0, amount: burnLoss(state, unit), stage, hurt: state.monsters.some((m) => m === unit) ? BURN.hurt[stage - 1] : 0 });
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
-  for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
+  if (unit.ail.enchant) add("enchant", unit.ail.enchant);
+  if (unit.ail.haze) out.push({ id: "haze", turns: unit.ail.haze, amount: 0, hurt: state.monsters.some((m) => m === unit) ? SKILL_RULES.hazeCrit : 0 });
   if (hero) {
     if (state.charm) add("charm", null);
     if (state.recruitBonus > 0) add("recruit", null, state.recruitBonus);
@@ -56,8 +65,12 @@ export function unitEffects(state, unit) {
 /** 名前（炎上は段階つき） @param {Effect} e @returns {string} */
 const nameOf = (e) => (e.stage ? BURN_TEXT.name(e.stage) : EFFECTS[e.id].name);
 
+/** 技つなぎの見出し: 名前・今の倍率・残り @param {Effect} e @returns {string} */
+const headOf = (e) => CHAIN_TEXT.head(EFFECTS[e.id].name, e.amount, e.turns ?? 0);
+
 /** 札の読み上げの短い文（名前と残りターン） @param {Effect} e @returns {string} */
 export function effectChip(e) {
+  if (e.chain) return headOf(e);
   return EFFECT_TEXT.chip(nameOf(e), e.turns) + (e.id === "poison" || e.id === "burn" ? POISON_TEXT.chip(e.amount) : "");
 }
 
@@ -66,12 +79,13 @@ export const effectBriefs = (state, unit) => unitEffects(state, unit).map((e) =>
 
 /** 効果の説明。重なっていれば合わせた倍率も @param {Effect} e @returns {string} */
 function describe(e) {
+  if (e.chain) return EFFECTS[e.id].tip(e.amount, 0) + CHAIN_TEXT.view(e.chain);
   return EFFECTS[e.id].tip(e.amount, e.hurt ?? 0) + (e.id === "poison" ? POISON_TEXT.stack(e.total ?? 1) : e.total === undefined ? "" : EFFECT_TEXT.total(e.total));
 }
 
 /** 乗せたときの説明 @param {Effect} e @returns {string} */
 export function effectTip(e) {
-  return EFFECT_TEXT.tip(nameOf(e), e.turns, describe(e));
+  return e.chain ? EFFECT_TEXT.tip(headOf(e), null, describe(e)) : EFFECT_TEXT.tip(nameOf(e), e.turns, describe(e));
 }
 
 /**
@@ -81,11 +95,11 @@ export function effectTip(e) {
  * @returns {string[]}
  */
 export function effectLines(state, unit) {
-  return unitEffects(state, unit).map((e) => EFFECT_TEXT.row(nameOf(e), e.turns, describe(e)));
+  return unitEffects(state, unit).map((e) => (e.chain ? EFFECT_TEXT.row(headOf(e), null, describe(e)) : EFFECT_TEXT.row(nameOf(e), e.turns, describe(e))));
 }
 
 /**
- * 効果の札: アイコンと残りターンの数字（ターンで切れないものはアイコンだけ）。枠と数字は、良い効果なら緑、悪い効果なら赤。
+ * 効果の札: アイコンと残りターンの数字（ターンで切れないものはアイコンだけ）。技つなぎは今の倍率も出す。枠と数字は、良い効果なら緑、悪い効果なら赤。
  * @param {Effect} e
  * @returns {HTMLElement}
  */
@@ -96,8 +110,8 @@ export function createEffectChip(e) {
   const icon = createSpriteCanvas(rows, palette, EFFECT_ICON_SCALE);
   makePixelated(icon);
   icon.style.flex = "none";
-  const stage = e.stage ? [document.createElement("b")] : []; // 炎上の段階は、残りターンと見分けられるように効果の色で
-  for (const b of stage) { b.textContent = BURN_TEXT.stage(e.stage ?? 1); b.style.color = EFFECTS[e.id].color; }
+  const stage = e.stage || e.chain ? [document.createElement("b")] : []; // 炎上の段階と技つなぎの倍率は、残りターンと見分けられるように効果の色で
+  for (const b of stage) { b.textContent = e.chain ? CHAIN_TEXT.rate(e.amount) : BURN_TEXT.stage(e.stage ?? 1); b.style.color = EFFECTS[e.id].color; }
   el.append(icon, ...stage, ...(e.turns === null ? [] : [String(e.turns)]));
   el.setAttribute("aria-label", effectChip(e));
   el.dataset.effect = e.id;

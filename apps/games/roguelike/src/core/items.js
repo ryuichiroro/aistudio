@@ -10,6 +10,7 @@ import { canReach, centerOf } from "./body.js";
 import { isWalkable } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
+import { healPower } from "./passive-effects.js";
 import { wearerOf } from "./equipment.js";
 import { unitName } from "./unit-name.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
@@ -133,7 +134,8 @@ export function useItem(draft, rng, index, dir, target = "player") {
   const item = itemById(takeOne(draft, index));
   const p = draft.player;
   const maxHp = playerPower(draft).hp;
-  const dose = Math.floor(item.amount * Math.max(1, partySpecial(draft, "potionUp"))); // 薬師の指輪で増えた回復量（GD 70 章）
+  const potion = item.amount * Math.max(1, partySpecial(draft, "potionUp")); // 薬師の指輪で増えた回復量（GD 70 章）
+  const dose = (/** @type {object} */ unit) => healPower(p, potion, unit); // 早い治りと体力。食べ物には効かない（GD 264・265 章）
   switch (item.effect) {
     case "heal":
     case "healFull": {
@@ -141,7 +143,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
       const unit = ally ?? p;
       const before = unit.hp;
       const max = unitPower(draft, unit).hp;
-      unit.hp = item.effect === "heal" ? Math.min(max, before + dose) : max;
+      unit.hp = item.effect === "heal" ? Math.min(max, before + dose(unit)) : max;
       const amount = unit.hp - before;
       if (ally) pushLog(draft, MESSAGES.healedAlly(item.name, unitName(draft, ally), amount));
       else pushLog(draft, item.effect === "heal" ? MESSAGES.healed(item.name, amount) : MESSAGES.healedFull(item.name));
@@ -150,14 +152,14 @@ export function useItem(draft, rng, index, dir, target = "player") {
     }
     case "healParty": {
       const before = p.hp;
-      p.hp = Math.min(maxHp, p.hp + dose);
+      p.hp = Math.min(maxHp, p.hp + dose(p));
       pushEvent(draft, { kind: "heal", unit: "player", amount: p.hp - before });
       for (const a of draft.allies) {
         const was = a.hp;
-        a.hp = Math.min(allyPower(a).hp, a.hp + dose);
+        a.hp = Math.min(allyPower(a).hp, a.hp + dose(a));
         pushEvent(draft, { kind: "heal", unit: a.id, amount: a.hp - was });
       }
-      pushLog(draft, MESSAGES.healedParty(item.name, dose));
+      pushLog(draft, MESSAGES.healedParty(item.name, dose({}), dose(p)));
       break;
     }
     case "food": {
@@ -168,7 +170,7 @@ export function useItem(draft, rng, index, dir, target = "player") {
     }
     case "snack": {
       const [hp, satiety] = [p.hp, p.satiety];
-      p.hp = Math.min(maxHp, hp + dose);
+      p.hp = Math.min(maxHp, hp + Math.floor(potion));
       p.satiety = Math.min(SATIETY.max, satiety + item.amount);
       pushLog(draft, MESSAGES.fed(item.name, p.satiety - satiety));
       pushLog(draft, MESSAGES.healed(item.name, p.hp - hp));

@@ -20,6 +20,8 @@ import { CLASSES, CLASS_RULES } from "../src/data/classes.js";
 import { forgetSlots } from "../src/core/hero-kit.js";
 import { heroSkillTargets } from "../src/core/hero-skills.js";
 import { blastSkill } from "./bot-burn.js";
+import { chainSkill } from "./bot-chain.js";
+import { slamSkill } from "./bot-push.js";
 import { inciteFoes } from "../src/core/quarry.js";
 import { isStrongFoe } from "../src/core/monster.js";
 import { speciesById } from "../src/data/monsters.js";
@@ -27,6 +29,7 @@ import { TILE } from "../src/data/dungeon.js";
 import { FLOORS, INVENTORY_MAX, RECRUIT } from "../src/data/rules.js";
 import { isFrontal } from "../src/core/midboss-guard.js";
 import { artPick, artSkill, openArt } from "./bot-arts.js";
+import { levelPick } from "./bot-level.js";
 import { answerOffer, battleItem, quietItem, restAction, restSpot } from "./bot-items.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -64,13 +67,15 @@ function classPick(s, id) {
  * @param {GameState} s
  * @param {Style} [style]
  * @param {string} [art] 必ず覚える大技の id（省けばシードで半々）
+ * @param {string} [skill] レベルアップの候補に出たら必ず覚える技の id
+ * @param {string} [passive] レベルアップか授けの石の候補に出たら必ず選ぶパッシブの id
  * @returns {Action}
  */
-export function decide(s, style = STYLES.basic, art) {
+export function decide(s, style = STYLES.basic, art, skill, passive) {
   if (s.skillOffer) return { type: "learn", forget: s.skillOffer.who === "player" ? forgetSlots(s.player.skills)[0] : 0 }; // 埋まっていたら、忘れられる最初のスキルを忘れる
   if (s.allyPick) return { type: "allyPick", index: s.allyPick.kind === "class" ? classPick(s, s.allyPick.who) : 0 }; // スキルは 1 つ目の候補（GD 157 章）
   if (s.artChoice) return artPick(s, art);
-  if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options) };
+  if (s.levelChoice) return { type: "choose", index: levelPick(s, s.levelChoice.options, skill, passive) };
   if (s.offer) return style.items ? answerOffer(s) : { type: "recruit", accept: s.allies.length < RECRUIT.maxAllies };
   const points = autoPlan(s.player);
   if (canApply(s.player, points)) return { type: "allot", points }; // 能力ポイントはおまかせで振る（GD 172 章）
@@ -87,8 +92,8 @@ export function decide(s, style = STYLES.basic, art) {
   if (blessing) return blessing;
   const item = style.items ? battleItem(s, style.danger) ?? quietItem(s) : null;
   if (item) return item;
-  const skill = artSkill(s) ?? openArt(s) ?? (s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style)); // 笑いの面には技が通りにくい
-  if (skill) return skill;
+  const act = artSkill(s) ?? openArt(s) ?? (s.monsters.some((m) => m.mask === "smile" && distance(m, p) <= 1) ? null : heroSkill(s, style)); // 笑いの面には技が通りにくい
+  if (act) return act;
   const gear = style.items ? -1 : s.inventory.findIndex((k) => { const it = itemById(k); return it.effect === "equip" && it.slot && !p.equipment[it.slot]; });
   if (gear >= 0) return { type: "equip", index: gear, target: "player" };
   const hittable = (/** @type {GameState["monsters"][number]} */ m) => !m.shade && !m.disguised && !m.under && !m.locked && !m.aloft && !isFrontal(m, p); // 人が見分けるもの（影・鏡の正面・土の中）は打たない
@@ -107,21 +112,6 @@ export function decide(s, style = STYLES.basic, art) {
 
 /** 自分の隣にも敵がいるとき、仲間の代わりに前へ出る HP の割合 */
 const SWAP_HP = 0.7;
-
-/** 自動プレイが持つスキルの数（これだけ持つまではスキル、あとはパッシブを選ぶ） */
-const BOT_SKILLS = 4;
-
-/**
- * レベルアップで選ぶもの: 使えるスキルを BOT_SKILLS 個まで、そのあとはパッシブ。
- * @param {GameState} s
- * @param {readonly import("../src/core/level-choice.js").LevelOption[]} options
- * @returns {number}
- */
-function levelPick(s, options) {
-  const skill = options.findIndex((o) => o.kind === "skill" && !["dash", "summon"].includes(skillById(o.id).kind));
-  const passive = options.findIndex((o) => o.kind === "passive");
-  return Math.max(0, s.player.skills.length < BOT_SKILLS && skill >= 0 ? skill : passive);
-}
 
 /**
  * HP が減っていて、敵が見えず、満腹度に余裕があれば休む。
@@ -161,7 +151,10 @@ function heroSkill(s, style) {
   const p = s.player;
   const hurt = p.hp < playerPower(s).hp * style.healAt;
   const foe = s.monsters.find((m) => !m.shade && !m.under && !m.locked && !m.aloft && attackDir(s, m.id));
-  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s);
+  const healing = hurt && p.skills.some((k) => k.cd === 0 && ["heal", "partyHeal"].includes(skillById(k.id).kind));
+  const chained = healing ? undefined : chainSkill(s, [() => blastSkill(s), () => slamSkill(s), () => inciteSkill(s), () => stepInSkill(s)]);
+  if (chained !== undefined) return chained;
+  const order = hurt ? null : inciteSkill(s) ?? (foe ? rescueSwap(s, style, SWAP_HP) : null) ?? blastSkill(s) ?? slamSkill(s);
   if (order) return order;
   for (let slot = 0; slot < p.skills.length; slot++) {
     const { kind, detonate } = skillById(p.skills[slot].id);
