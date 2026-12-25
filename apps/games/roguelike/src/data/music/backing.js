@@ -1,7 +1,7 @@
 // 伴奏の型（GD 168 章）: 曲の雰囲気ごとの低音・分散和音・対の声・太鼓。読み方は arrange.js の先頭。
 // walk 力強く歩く・calm 流れる・still 忍び寄る・glass 澄んだ分散和音で駆ける・spark 細かくきらめいて走る・run 軽快に走る・battle 激しい戦い・heavy 重い戦い・rush 風のように速い戦い・limp 3・3・2 で引きずる・wave うねる・alarm 警報
 // court 気品のある宮廷ふう・hunt 太鼓と低い刻みで進む狩り・reel 弦をはじく踊り・island 3・3・2 でゆれる海辺（この 4 つは 1 階の新しい景色の曲。GD 242 章）
-// stream 流れて先へ誘う（地下の泉）・quest 低い弦の刻みと小太鼓の謎めいた行進（眠る遺跡）（GD 266 章）
+// stream 流れて先へ誘う（地下の泉）（GD 266 章）・relic オルゴールで静かに始まり、3・3・2 の太鼓で開く（眠る遺跡。GD 268 章）
 
 /** @typedef {import("./arrange.js").Part} Part */
 
@@ -168,13 +168,14 @@ export const BACKING = Object.freeze({
     kit: { volume: 0.46, patterns: ["k:4 s:4 k:3 k s:4", "k:4 s:4 k:3 k s:2 s s", "k:4 s:3 k k:2 k:2 s:4", "k:4 s:3 k k:2 k:2 s:2 s s"], fill: "k:4 s:4 t:2 t:2 s s s:2" },
     hat: { volume: 0.28, patterns: ["h:2", "h:2", "h:2 h h"] },
   },
-  quest: {
+  relic: {
     parts: [
-      { voice: "bass", volume: 0.85, oct: 2, patterns: ["1:2 r:2 5:2 r:2 1:2 r:2 5:2 r:2", "1:2 r:2 5:2 r:2 1:2 r:2 5:2 3:2", "1:2 1:2 5:2 r:2 1:2 1:2 5:2 3:2"] },
-      { voice: "drive", volume: 0.3, oct: 3, patterns: ["1:2 1 1 1:2 1 1 1:2 1 1 1:2 1 1", "1:2 1 1 1:2 1 1 1:2 1 1 3:2 3 3", "1:2 1 1 5:2 5 5 1:2 1 1 5:2 5 5"] },
-      { voice: "strings", volume: 0.16, oct: 3, patterns: ["5:16", "3:8 5:8", "5:8 8:8", "8:8 5:8"] },
+      { voice: "bass", volume: 0.73, oct: 2, patterns: ["1:12 5:4", "1:3 1:3 8:2 r:2 1:2 5:2 8:2", "1:3 1:3 5:2 8:3 5:3 3:2", "1:3 1:3 8:2 1:3 1 5:2 8:2"] },
+      { voice: "bell", volume: 0.3, oct: 5, patterns: ["1:3 5:3 10:2 8:3 5:3 3:2", "r:3 5:3 8:2 r:3 5:3 10:2", "8:6 5:2 10:8", "1:3 5:3 10:2 8:3 5:3 3:2"] },
+      { voice: "harp", volume: 0.37, oct: 4, patterns: ["r:16", "1 5 8 5 r 8 5 8 1 5 8 5 r 10 8 5", "1 3 5 8 10 8 5 3 1 3 5 8 12 10 8 5"] },
+      { voice: "strings", volume: 0.14, oct: 3, patterns: ["1:16", "5:16", "3:8 5:8", "8:8 10:8"] },
     ],
-    kit: { volume: 0.44, patterns: ["k:4 s:3 s k:4 s:4", "k:4 s:3 s k:4 s:2 s s", "k:4 s:2 s s k:4 s:3 s", "k:4 s:2 s s k:2 k:2 s:2 s s"], fill: "k:4 s:2 s s t:2 t:2 s s s s" },
-    hat: { volume: 0.26, patterns: ["r:2 h:2", "h:2"] },
+    kit: { volume: 0.44, patterns: ["k:6 t:2 r:4 t:4", "k:3 t:3 k:2 s:4 t:2 k:2", "k:3 k:3 k:2 s:4 k:2 t:2", "k:3 k:3 s:2 k:3 k s:2 s s"], fill: "k:3 t:3 s:2 t:2 t:2 s s s:2" },
+    hat: { volume: 0.23, patterns: ["r:4 h:4", "h:3 h:3 h:2", "h:2 h h"] },
   },
 });

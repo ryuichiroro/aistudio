@@ -1,4 +1,4 @@
-// 1 階の 3 曲（地下の泉・根の鼓動・眠る遺跡）の手直し（GD 266 章）: ほかの曲を変えていないことと、3 曲の長さ。
+// 1 階の 3 曲（地下の泉・根の鼓動・眠る遺跡）の手直し（GD 266・268 章）: ほかの曲を変えていないことと、3 曲の長さ。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

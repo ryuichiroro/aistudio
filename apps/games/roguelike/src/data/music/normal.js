@@ -51,18 +51,18 @@ const draft = compose({
   ...BACKING.run,
 });
 
-/** 眠る遺跡（ト短調。小太鼓と低い弦の刻みにのって、笛が先へ誘う謎めいた行進。GD 266 章） @type {Song} */
+/** 眠る遺跡（嬰ヘ調のドリア旋法。古いオルゴールと笛だけで静かに目を覚まし、3・3・2 のリズムにのって大きく開く。GD 268 章） @type {Song} */
 const ruins = compose({
-  bpm: 128,
-  chords: "Gm | Eb | F | D7 | Gm | Eb | F D7 | Gm | Bb | F | Eb | F | Gm | Eb | F | D7",
+  bpm: 120,
+  chords: "F#m | B | F#m | E | F#m | B | A E | F#m | D | E | C#m | F#m | D | E | B | C#7",
   lead: {
-    voice: "flute", volume: 0.5,
-    notes: "G4:3 A4 Bb4:4 D5:6 Eb5:2 | Eb5:3 D5 Bb4:4 G5:8 | A5:3 G5 F5:4 C5:4 F5:4 | F#5:3 G5 A5:4 D5:8 | "
-      + "G5:3 F5 D5:4 Bb4:4 D5:4 | Eb5:3 F5 G5:4 Bb5:6 G5:2 | F5:2 G5:2 A5:4 F#5:4 A5:4 | G5:8 D5:4 r:4 | "
-      + "F5:3 G5 F5:2 D5:2 Bb5:8 | C6:6 A5:2 F5:4 A5:4 | G5:3 F5 Eb5:4 Bb5:4 G5:4 | A5:4 C6:4 F5:4 r:4 | "
-      + "Bb5:6 A5:2 G5:4 D5:4 | Bb5:6 C6:2 Bb5:4 G5:4 | C6:3 Bb5 A5:4 F5:4 C6:4 | D6:6 C6:2 A5:4 F#5:4",
+    voice: "pipe", volume: 0.44,
+    notes: "r:2 C#5:2 F#5:3 G#5 A5:4 G#5:2 F#5:2 | D#5:6 F#5:2 B4:8 | r:2 C#5:2 F#5:3 G#5 A5:2 B5:2 C#6:4 | B5:6 G#5:2 E5:8 | "
+      + "C#6:3 B5:3 A5:2 F#5:3 A5:3 C#6:2 | D#6:3 C#6:3 B5:2 F#5:8 | E5:3 A5:3 C#6:2 B5:3 G#5:3 E5:2 | F#5:10 r:2 C#5:2 E5:2 | "
+      + "F#5:6 A5:2 D6:8 | E6:6 D6:2 B5:4 G#5:4 | C#6:6 B5:2 G#5:4 E5:4 | F#5:3 G#5:3 A5:2 C#6:8 | "
+      + "D6:3 C#6:3 A5:2 F#5:3 A5:3 D6:2 | E6:3 D6:3 B5:2 G#5:3 B5:3 E6:2 | D#6:6 C#6:2 B5:4 F#5:4 | C#6:4 B5:2 G#5:2 F5:4 r:4",
   },
-  ...BACKING.quest,
+  ...BACKING.relic,
 });
 
 /** 水晶のきらめき（ロ短調、澄んだ分散和音） @type {Song} */

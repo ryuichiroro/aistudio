@@ -8,6 +8,7 @@
 export const VOICES = Object.freeze({
   reed: Object.freeze({ wave: "square", cutoff: 4800, attack: 0.004, decay: 0.22, sustain: 0.6, release: 0.06, vibrato: 6, echo: 0.16, pan: -0.08 }), // 主旋律。張りのある管
   flute: Object.freeze({ wave: "triangle", cutoff: 7000, attack: 0.008, decay: 0.3, sustain: 0.7, release: 0.1, vibrato: 8, detune: 4, echo: 0.22, pan: -0.08 }), // 澄んだ曲の主旋律
+  pipe: Object.freeze({ wave: "square", cutoff: 2200, attack: 0.018, decay: 0.3, sustain: 0.75, release: 0.14, vibrato: 10, echo: 0.3, pan: -0.06 }), // うつろな古い笛
   brass: Object.freeze({ wave: "sawtooth", cutoff: 4200, attack: 0.007, decay: 0.2, sustain: 0.68, release: 0.06, vibrato: 6, detune: 8, echo: 0.12, pan: -0.06 }), // 戦いの主旋律
   bell: Object.freeze({ wave: "sine", attack: 0.004, decay: 0.5, sustain: 0.12, release: 0.5, echo: 0.45, pan: 0.3 }), // 澄んだ分散和音
   harp: Object.freeze({ wave: "triangle", cutoff: 6000, attack: 0.003, decay: 0.2, sustain: 0.15, release: 0.12, echo: 0.18, pan: 0.32 }), // はじく伴奏
