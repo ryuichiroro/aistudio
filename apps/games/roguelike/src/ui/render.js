@@ -17,6 +17,7 @@ import { createLearnDialog } from "./learn.js";
 import { createChoiceDialog } from "./level-choice.js";
 import { createAimHint } from "./aim.js";
 import { createMapViews } from "./map-view.js";
+import { createMapWarpDialog } from "./map-warp.js";
 import { bindBoard } from "./board-input.js";
 import { createTooltip } from "@kit/tooltip";
 import { IDLE_FRAME_MS } from "../data/sprites/index.js";
@@ -28,7 +29,7 @@ import { createBoard } from "./board.js";
 import { createMindView } from "./hunger-mind.js";
 import { setSsAuraQuality } from "./ss-aura-dom.js";
 import { createMonsterMenu } from "./menu.js";
-import { menuSpace, slotSpace, windowSpace } from "./menu-place.js";
+import { menuSpace, slotSpace, windowSpace, markSpace } from "./menu-place.js";
 import { cellNames } from "./cell-names.js";
 import { createOfferDialog } from "./offer.js";
 import { createAllyPanel } from "./ally-panel.js";
@@ -128,7 +129,8 @@ export function createRenderer(root, handlers) {
   motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
   const wait = createWindowWait({ running: () => fx.acting(performance.now()), onEnd: handlers.onSettled });
   const showBanner = createBanner(board.element);
-  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
+  const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp, onSpot: handlers.onMapSpot });
+  const mapWarp = createMapWarpDialog({ onAnswer: handlers.onMapAnswer, space: () => (lastView?.mapAsk ? markSpace(root, board.element, maps.spotRect(lastView.mapAsk)) : null) });
   const toolbar = createToolbar(handlers.onInput);
   const skillBar = createSkillBar(handlers.onInput, tooltip);
   const screens = createScreens({
@@ -142,7 +144,7 @@ export function createRenderer(root, handlers) {
   const titleWindow = createTitleWindow();
   const side = document.createElement("div");
   side.append(toolbar.element, skillBar.element, panel.element);
-  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, ...Object.values(screens.askElements), titleWindow.element);
+  root.replaceChildren(main, side, menu.element, popup.element, offer.element, stairs.element, mapWarp.element, nushi.element, hunger.element, learn.element, choice.element, foot.element, aim.element, overlay.element, pause.element, help.element, dex.element, screens.element, nameEntry.element, expeditions.element, ...Object.values(screens.askElements), titleWindow.element);
   for (const [key, element] of Object.entries({ name: nameEntry.element, help: help.element, dex: dex.element, expeditions: expeditions.element, ...screens.askElements })) titleWindow.register(/** @type {import("./title-window.js").TitlePane} */ (key), element);
   const layers = createLayers(root);
   /** @type {HTMLElement | null} */
@@ -156,7 +158,7 @@ export function createRenderer(root, handlers) {
     const kind = expeditions.element.dataset.view;
     const pane = titleWindowPane(view, handlers.expeditions.isOpen());
     const all = [
-      at("map", maps.element, { soft: true }), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
+      at("map", maps.element, { soft: true }), at("mapWarp", mapWarp.element), at("offer", offer.element, { soft: true, under: Boolean(last?.offer && (view.compare || view.fuse)) }), at("stairs", stairs.element), at("nushi", nushi.element), at("hunger", hunger.element), at("foot", foot.element), at(`overlay:${inside}`, overlay.element),
       at("learn", learn.element, { soft: true }), at(view.levelAllot ? "choice:allot" : "choice", choice.element, { soft: true }), at("pause", pause.element, { under: view.pause !== null }),
       at("screens", screens.element, { base: true, back: view.started ? "never" : "always" }), at("hub", view.started ? screens.askElements.hub : null, { under: view.titleMenu === "hub", back: "always" }), at("help", help.element), at("dex", dex.element), at("settings", settings, { under: view.soundOpen }), at("name", nameEntry.element), at(`expeditions:${kind}`, expeditions.element),
       at(`title:${pane}:${kind}`, titleWindow.element, { frame: titleWindow.frame, ...(pane === "hub" ? { back: "always" } : {}) }),
@@ -179,6 +181,7 @@ export function createRenderer(root, handlers) {
     if (!last || !lastView) return;
     updateLists(last, lastView);
     maps.update(last, lastView.mapOpen, tabs); // 並べ方が変わると、小さい地図の場所も変わる（GD 253 章）
+    mapWarp.place();
   };
 
   /** @type {GameState | null} */
@@ -280,6 +283,7 @@ export function createRenderer(root, handlers) {
       toolbar.update(state);
       foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen, tabs);
+      mapWarp.update(state, view.mapOpen ? view.mapAsk ?? null : null);
       screens.update(state, view, held || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);

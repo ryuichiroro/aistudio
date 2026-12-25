@@ -25,6 +25,7 @@ const LANTERN_HOLE = Object.freeze({ shape: /** @type {const} */ ("square"), col
  * @type {Readonly<Record<string, Readonly<{ label: string, parts: readonly MarkPart[] }>>>}
  */
 const SIGNS = {
+  warp: { label: "押すとワープ", parts: [{ shape: "circle", color: COLOR.success, size: 4.2 }, { shape: "circle", color: RIM, size: 3.2 }] },
   self: { label: "自分", parts: [{ shape: "circle", color: COLOR.white, size: 2 }, { shape: "circle", color: RIM, size: 1.2 }, { shape: "circle", color: COLOR.white, size: 0.6 }] },
   ally: { label: "仲間", parts: [{ shape: "circle", color: COLOR.success, size: 1.5 }] },
   stairs: { label: "階段", parts: [{ shape: "down", color: COLOR.accent, size: 2.2 }] },
@@ -37,7 +38,7 @@ const SIGNS = {
   chest: { label: "宝箱", parts: [{ shape: "square", color: COLOR.accent, size: 2, height: 1.5 }, { shape: "square", color: RIM, size: 2, height: 0.3, dy: -0.1 }] },
   item: { label: "アイテム", parts: [{ shape: "square", color: COLOR.text, size: 1.1 }] },
 };
-/** 印の種類 @typedef {"self" | "ally" | "stairs" | "way" | "waypointDark" | "waypoint" | "midboss" | "guardian" | "nushi" | "chest" | "item"} MapSign */
+/** 印の種類 @typedef {"warp" | "self" | "ally" | "stairs" | "way" | "waypointDark" | "waypoint" | "midboss" | "guardian" | "nushi" | "chest" | "item"} MapSign */
 /** 並びは凡例の並び */
 export const MAP_SIGNS = Object.freeze(/** @type {Readonly<Record<MapSign, Readonly<{ label: string, parts: readonly MarkPart[] }>>>} */ (SIGNS));
 

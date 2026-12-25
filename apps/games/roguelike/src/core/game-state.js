@@ -75,6 +75,7 @@
  * @property {import("./log.js").GameEvent[]} events 直前の reduce で起きた事実（演出の材料。reduce のたびに作り直す）
  * @property {import("./dungeon.js").Room | null} bossRoom ボスのいる部屋（最後の階だけ）
  * @property {boolean} [charted] true なら大ボスのいる階で地図のアイテムを使った（なければ無い。階に入ると消える。GD 254 章）
+ * @property {Point[]} [reached] この階で主人公が一度着いた、階段・道しるべ・宝箱の場所（なければ無い。階に入ると消える。GD 257 章）
  * @property {boolean} bossMet ボス部屋に入ったか（入ったときの台詞は 1 回だけ）
  * @property {import("./dungeon.js").Room | null} midRoom 中ボスのいる部屋（階段の部屋。中ボスがいない階は null）と、その予兆を出したか omen（GD 26.5）
  * @property {boolean} omen
@@ -111,7 +112,7 @@
  *   | { type: "skillToggle", id: number } | { type: "tactic", id: number | null, tactic: import("../data/rules.js").Tactic }
  *   | { type: "skill", slot: number, dir?: Dir, target?: "player" | number, pickup?: boolean }
  *   | { type: "art", dir?: Dir, target?: number } | { type: "artPick", index: number }
-   | { type: "warp", index: number }
+   | { type: "warp", index: number } | { type: "mapWarp", x: number, y: number }
  *   | { type: "rest", ally?: number }
  *   | { type: "restart", seed: number }} Action
  * move は乗った先のアイテムを自動で拾う（pickup: false なら拾わずにログで知らせる。GD 35.5）。敵のいるマスへの move は攻撃になる（bump: false なら何も起きず、ターンも使わない。GD 35.4）。
@@ -120,6 +121,7 @@
  * recruit で満員のときに加えるなら replace（素材にする仲間の id）が要る。plan は受け継ぐ個体値とスキル（GD 177 章。なければ合成値だけ）。
  * use は index が FOOT_INDEX なら足元のアイテム。投げるアイテムなら dir が要り、装備品には使えない（equip で着ける）。use と skill の target は使う相手（1 人を回復するものなど。省けば主人公。GD 45 章）。equip / unequip はターンを使わない（GD 44 章。外せないときはログだけ）。handOver は着けている装備を渡すか入れ替える（ターンも持ち物の欄も使わない。GD 244 章）。
  * warp は灯した index 番目の道しるべへ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。GD 53 章）。
+ * mapWarp は、一度着いた階段・道しるべ・宝箱の隣へ仲間ごと飛ぶ（1 ターン。飛べないときは理由をログに出すだけ。印のない所は無効。GD 257 章）。
  * rest は加護の残った道しるべの上で、みんなの HP を回復する。ally があれば、倒れたその id の仲間をよみがえらせる（1 ターン。GD 59 章）。
  * nushiTold はいま出ているぬしの知らせを読み終えた（ターンも乱数も進まない。知らせがなければ無効。知らせが残っていても、ほかの行動は止めない。GD 225 章）。
  * learn は仲間がスキルを覚えようとしているときだけ（そのときはほかの行動は無効。forget 番目を忘れて覚える、null なら覚えない）。skillToggle は id の仲間の「スキルを使う」を切り替える。tactic は id の仲間（null なら全員）の作戦を変える。どれもターンを使わない。

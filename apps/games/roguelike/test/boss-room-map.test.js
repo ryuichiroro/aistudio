@@ -9,7 +9,7 @@ import { isSavedGame, migrateSavedGame } from "../src/core/save.js";
 import { TILE } from "../src/data/dungeon.js";
 import { MAP_RIM, MAP_VIEW } from "../src/data/map-view.js";
 import { speciesById } from "../src/data/monsters.js";
-import { FLOORS, SAVE } from "../src/data/rules.js";
+import { FLOORS } from "../src/data/rules.js";
 import { drawMap } from "../src/ui/map-view.js";
 
 before(installDom);
@@ -84,7 +84,7 @@ test("保存して再開しても赤いまま。前の形式のセーブは、�
   assert.equal(isSavedGame({ ...used, charted: 1 }), false);
   const { charted: _, ...old } = used;
   for (const before of [old, { ...old, bossRoom: null }]) {
-    const next = migrateSavedGame(JSON.parse(JSON.stringify(before)), SAVE.version - 1);
+    const next = migrateSavedGame(JSON.parse(JSON.stringify(before)), 19);
     assert.ok(isSavedGame(next));
     assert.deepEqual(redCells(next, true), []);
     assert.equal(reduce(next, { type: "wait" }).turn, next.turn + 1);

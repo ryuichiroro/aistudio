@@ -6,7 +6,7 @@ import { recordBossMate } from "./core/boss-recruit.js";
 import { reduce } from "./core/reduce.js";
 import { randomSeed, readStart } from "./start.js";
 import { updateDex } from "./core/dex.js";
-import { warpBlocked } from "./core/waypoints.js";
+import { createMapWarp } from "./input/map-warp.js";
 import { openSaves } from "./input/saves.js";
 import { PLAY_KEYS } from "./data/save-keys.js";
 import { KEY_BINDINGS } from "./data/keys.js";
@@ -115,8 +115,8 @@ const screen = createRenderer(root, {
   onFootChoose: (i) => commands.chooseFoot(i),
   onPauseChoose: (i) => pause.choose(i),
   onCancelAim: () => { view.aiming = view.skillAim = null; view.turning = false; redraw(); },
-  onCloseMap: () => { view.mapOpen = false; redraw(); },
-  onWarp: warp,
+  onCloseMap: () => mapWarp.close(),
+  onWarp: (index) => mapWarp.warp(index), onMapSpot: (at) => mapWarp.ask(at), onMapAnswer: (go) => mapWarp.answer(go),
   onGuide: openGuide,
   onOpenDex: () => { closeMenus(); view.dexOpen = true; redraw(); },
   onCloseDex: () => { view.dexOpen = false; redraw(); },
@@ -188,8 +188,9 @@ const nushiSign = createNushiSign(closeSign);
 screen.board.querySelector("[data-bar=tip]")?.before(nushiSign.element);
 function closeNushi() { const closed = nushi.close(); if (closed) select("cancel"); return closed; }
 function closeSign() { const open = nushi.closeSign(); if (open && !view.nushiSign) select("cancel"); return open; }
+const mapWarp = createMapWarp({ state: () => state, view, dispatch, redraw, select });
 /** 入力を、開いている画面に合わせて振り分ける */
-const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, order, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, warp, openGuide, closeNushi, closeSign, closeHunger, closeCheer: () => cheer.close() });
+const route = createInputRouter({ state: () => state, setState: (s) => { state = s; }, view, screen, clicks, commands, expeditions, ending, title, pause, order, achieved: achievements.done, save: saveRun, dispatch, redraw, select, closeMenus, mapWarp, openGuide, closeNushi, closeSign, closeHunger, closeCheer: () => cheer.close() });
 /** 称号を名乗る（GD 221 章）。ターンは進まない @param {string | null} id null は称号なし @returns {boolean} 名乗れたか */
 function wear(id) {
   if (!achievements.wear(id)) { select("blocked"); return false; }
@@ -266,15 +267,9 @@ function leave() { cheer.drop(); closePanels(); view.soundOpen = false; clock.pa
 function closePanels() {
   view.inventoryOpen = view.alliesOpen = view.turning = view.mapOpen = false;
   view.notice = null;
-  view.sheet = view.fuse = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = view.levelAllot = view.pause = null;
+  view.sheet = view.fuse = view.compare = view.equipPick = view.givePick = view.aiming = view.skillAim = view.foot = view.levelUp = view.levelAllot = view.pause = view.mapAsk = null;
   closeMenus();
   clicks.stop();
-}
-/** 全体マップから index 番目の道しるべへ飛ぶ。飛べなければ地図を開いたまま（理由は地図に出ている） @param {number} index */
-function warp(index) {
-  if (warpBlocked(state, index)) { select("blocked"); return; }
-  view.mapOpen = false;
-  dispatch({ type: "warp", index });
 }
 /** 遊び方の章を開く。null なら閉じて、見たことを覚える（GD 49 章） @param {number | null} page */
 function openGuide(page) {

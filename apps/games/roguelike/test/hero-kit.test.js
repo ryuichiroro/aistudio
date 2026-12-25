@@ -182,7 +182,7 @@ test("主人公はダンジョン選び・行動・やり直し・再開で変�
   assert.ok(isSavedGame(JSON.parse(JSON.stringify(walked))));
   assert.equal(isSavedGame({ ...walked, hero: "Z" }), false);
   const old = JSON.parse(JSON.stringify(createGame(8)));
-  assert.equal(SAVE.version, 20);
+  assert.equal(SAVE.version, 21);
   const kept = migrateSavedGame(old, 16);
   assert.deepEqual(kept, old);
   assert.ok(isSavedGame(kept));

@@ -5,6 +5,7 @@ import { TILE } from "../data/dungeon.js";
 import { speciesById } from "../data/monsters.js";
 import { centerOf, sizeOf } from "../core/body.js";
 import { metMidBosses } from "../core/objective.js";
+import { mapSpots, mapWarpBlocked } from "../core/map-warp.js";
 import { openWays } from "../core/ways.js";
 import { pixelRatio } from "./ui-scale.js";
 
@@ -65,6 +66,7 @@ export function drawMapSign(ctx, sign, cx, cy, cellPx) {
  * 今の地図に出す印（描く順）。まだ見つけていないものは入れない。小さい地図には、アイテム・宝箱・大ボスを出さない。
  * 中ボスの印は、実際に見てから（metMidBosses）倒すまで。予兆が出ても場所は分からない（GD 35.3）。化けた中ボスは、アイテムとまったく同じ印。
  * ぬし（GD 32 章）と道しるべ（GD 53 章）は、見ていなくても出す。
+ * 全体マップでは、今ワープできる印の後ろに輪を敷く（ほかの印を隠さないように、いちばん先に描く。GD 257 章）。
  * @param {import("../core/reduce.js").GameState} state
  * @param {boolean} full 全体マップか
  * @returns {MapMark[]}
@@ -78,6 +80,7 @@ export function mapMarks(state, full) {
     out.push({ sign, x: p.x + 0.5, y: p.y + 0.5, size: sizeOf(b), ...(number === undefined ? {} : { number }) });
   };
   const seenAt = (/** @type {{ x: number, y: number }} */ p) => state.seen[p.y * width + p.x] === 1;
+  if (full) for (const s of mapSpots(state)) if (mapWarpBlocked(state, s) === null) add("warp", { x: s.x, y: s.y });
   for (const w of openWays(state)) add("way", w.at);
   if (full) {
     for (const it of state.items) if (seenAt(it)) add("item", { x: it.x, y: it.y });
@@ -110,7 +113,8 @@ function legendItem(sign, ratio, cellPx) {
   canvas.width = canvas.height = side;
   Object.assign(canvas.style, { width: `${side / ratio}px`, height: `${side / ratio}px`, flex: "none" });
   const ctx = canvas.getContext("2d");
-  if (ctx) drawMapSign(ctx, sign, side / 2, side / 2, cell);
+  const wide = Math.max(...MAP_SIGNS[sign].parts.map((p) => p.size ?? 0)); // ほかの印を囲む輪は、欄に収まる大きさに縮める
+  if (ctx) drawMapSign(ctx, sign, side / 2, side / 2, wide > 3.2 ? (cell * 2.6) / wide : cell);
   const item = document.createElement("span");
   item.dataset.sign = sign;
   Object.assign(item.style, { display: "inline-flex", alignItems: "center", gap: "2px", whiteSpace: "nowrap" });

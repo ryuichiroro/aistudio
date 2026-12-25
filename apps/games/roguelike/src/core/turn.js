@@ -18,6 +18,7 @@ import { warnLord } from "./lords.js";
 import { openChest } from "./chests.js";
 import { touchShrine } from "./shrines.js";
 import { lightWaypoints } from "./waypoints.js";
+import { noteArrival } from "./map-warp.js";
 import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickBossHint } from "./boss-hint.js";
@@ -62,6 +63,7 @@ export function playTurn(state, playerAction) {
   else if (draft.player.x !== start.x || draft.player.y !== start.y) draft.trail = [start, ...draft.trail].slice(0, ALLY_MOVE.trailLength);
   meetBoss(draft);
   lightWaypoints(draft);
+  noteArrival(draft);
   openChest(draft, rng);
   touchShrine(draft, rng);
   lightCandles(draft);
@@ -124,6 +126,7 @@ export function playTurn(state, playerAction) {
   if (draft.status === "playing") nextAllyPick(draft, rng);
   rollBossRecruit(draft, rng);
   draft.rngState = rng.getState();
+  noteArrival(draft); // 敵に動かされて着いた所も覚える
   keepCheckpoint(draft, state);
   return draft;
 }

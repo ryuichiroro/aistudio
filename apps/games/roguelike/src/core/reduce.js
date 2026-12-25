@@ -34,13 +34,14 @@ import { copyState } from "./copy.js";
 import { reveal } from "./midboss-guard.js";
 import { rest, restAllowed } from "./rest.js";
 import { markTold, nextNotice } from "./nushi-notice.js";
+import { mapWarpBlocked, warpToSpot } from "./map-warp.js";
 import { warpBlocked, warpToWaypoint } from "./waypoints.js";
 export { createGame };
 /** @typedef {import("./game-state.js").Player} Player */
 /** @typedef {import("./game-state.js").GameState} GameState */
 /** @typedef {import("./game-state.js").Action} Action */
 /** プレイヤーが眠っていると、眠ったまま 1 ターン過ぎる行動 @type {readonly Action["type"][]} */
-const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "art", "swap", "eat", "warp", "rest"]);
+const TURN_ACTIONS = Object.freeze(["move", "wait", "use", "attack", "pickup", "drop", "skill", "art", "swap", "eat", "warp", "mapWarp", "rest"]);
 /**
  * ターンを使わずに変える（敵も仲間も動かず、乱数も進まない）。
  * @param {GameState} state
@@ -180,6 +181,11 @@ export function reduce(state, action) {
     case "warp": {
       const why = warpBlocked(state, action.index);
       return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft) => warpToWaypoint(draft, action.index));
+    }
+    case "mapWarp": { // GD 257 章
+      const why = mapWarpBlocked(state, action);
+      if (why === undefined) return state;
+      return why ? instant(state, (draft) => pushLog(draft, why)) : playTurn(state, (draft, rng) => warpToSpot(draft, rng, action));
     }
     case "rest":
       return restAllowed(state, action.ally) ? playTurn(state, (draft) => rest(draft, action.ally)) : state;

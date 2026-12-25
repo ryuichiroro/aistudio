@@ -121,6 +121,13 @@ export function windowSpace(root, board, state) {
 }
 
 /**
+ * 地図の印を隠さずに窓を置く範囲（GD 257 章）。
+ * @param {HTMLElement} root @param {HTMLElement} board 盤面（地図はこの中） @param {{ left: number, top: number, right: number, bottom: number }} mark 印の画面上の位置
+ * @returns {WindowSpace}
+ */
+export const markSpace = (root, board, mark) => ({ areas: [inside(root, board.getBoundingClientRect()), { left: 0, top: 0, width: root.clientWidth, height: root.clientHeight }], hero: inside(root, mark), allies: [] });
+
+/**
  * 窓を置く。開いている間は動かさず、中身（key）か範囲が変わったときだけ、必要なら置き直す。
  * @param {HTMLElement} element @param {() => WindowSpace | null} space null なら置かず、CSS の位置に戻す（PC の申し出など）
  * @returns {(key: string | null) => void} key は出している中身。null は閉じた
