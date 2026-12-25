@@ -28,7 +28,7 @@ import { partyHit, hurtParty } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
 import { realDamage } from "./boss-gate.js";
 import { shareHit, stanceBack } from "./foe-guard.js";
-import { drainUp } from "./hero-synergy.js";
+import { drainUp, kindleFervor } from "./hero-synergy.js";
 import { braced, heroPush } from "./hero-push.js";
 import { spendGale } from "./hero-swap.js";
 
@@ -72,6 +72,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
     total += damage;
   }
   if (landed) {
+    kindleFervor(draft, user, skill);
     if (fire > 0 && !isEnemy) kindleNear(draft, /** @type {Monster} */ (t), skill.id, skill.detonate?.spread);
     if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain * thirst));
     if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));

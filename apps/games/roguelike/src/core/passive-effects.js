@@ -53,6 +53,30 @@ export function passiveTotal(player, id) {
 }
 
 /**
+ * パッシブの 2 つめの効果の合計（data/passives.js の side。GD 264 章）。
+ * @param {{ passives?: string[] }} player
+ * @param {import("../data/passives.js").PassiveEffect} effect
+ * @returns {number}
+ */
+export function passiveSide(player, effect) {
+  return (player.passives ?? []).map(passiveById).reduce((sum, p) => sum + (p.effect === effect ? p.side ?? 0 : 0), 0);
+}
+
+/** 早い治りで、主人公が使う回復の技とアイテムの量に掛ける倍率 @param {{ passives?: string[] }} player @returns {number} */
+export const mendRate = (player) => 1 + passiveSide(player, "regen");
+
+/**
+ * 主人公が使う回復の技とアイテムの回復量: 元の量に早い治りを掛けて切り捨てる（なければ元の量の切り捨てのまま）。
+ * @param {{ passives?: string[] }} player
+ * @param {number} base 掛ける前の量
+ * @returns {number}
+ */
+export function healPower(player, base) {
+  const rate = mendRate(player);
+  return rate === 1 ? Math.floor(base) : Math.floor(base * rate + 1e-9);
+}
+
+/**
  * 回復攻撃: 主人公が与えたダメージの合計の割合だけ HP を回復する（切り捨て。最大 HP まで。上限は設けない）。draft を書き換える。
  * @param {GameState} draft
  * @param {object} dealer 与えた者（主人公でなければ何もしない）
@@ -77,13 +101,17 @@ export function nushiCallRate(state) {
   return state.player ? Math.min(PASSIVE_LIMITS.nushiMax, 1 + passiveAmount(state.player, "nushiCall")) : 1;
 }
 
-/** 倒した者の HP を少し回復する: 主人公の勝ちどき（パッシブ）と、暁の聖鎧 @param {GameState} draft @param {Player | Ally} killer */
+/** 倒した者の HP を少し回復する: 主人公の勝ちどき（パッシブ）と、暁の聖鎧。仲間が倒したら、勝ちどきは主人公の HP も少し回復する（GD 264 章） @param {GameState} draft @param {Player | Ally} killer */
 export function harvest(draft, killer) {
-  const p = killer;
-  const max = unitPower(draft, p).hp;
-  const rate = passiveAmount(p, "harvest") + specialAmount(p.equipment, "killHeal");
-  const amount = rate > 0 && p.hp > 0 ? Math.min(max - p.hp, Math.max(1, Math.floor(max * rate))) : 0;
+  restore(draft, killer, passiveAmount(killer, "harvest") + specialAmount(killer.equipment, "killHeal"));
+  if (killer !== draft.player) restore(draft, draft.player, passiveSide(draft.player, "harvest"));
+}
+
+/** HP を最大の rate だけ回復する（切り捨て、最低 1。倒れていれば何もしない） @param {GameState} draft @param {Player | Ally} unit @param {number} rate */
+function restore(draft, unit, rate) {
+  const max = unitPower(draft, unit).hp;
+  const amount = rate > 0 && unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, Math.floor(max * rate))) : 0;
   if (amount <= 0) return;
-  p.hp += amount;
-  pushEvent(draft, { kind: "heal", unit: p === draft.player ? "player" : /** @type {Ally} */ (p).id, amount });
+  unit.hp += amount;
+  pushEvent(draft, { kind: "heal", unit: unit === draft.player ? "player" : /** @type {Ally} */ (unit).id, amount });
 }

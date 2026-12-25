@@ -109,15 +109,17 @@ export function activeLuck(state, unit) {
 }
 
 /**
- * 攻撃の会心率: 自分の運（上限つき）＋ 装備。敵はぬしだけが会心を出す。
+ * 攻撃の会心率: 自分の運（上限つき）＋ 装備 ＋ 相手のかすみ（主人公と仲間だけ。GD 264 章）。敵はぬしだけが会心を出す。
  * @param {GameState} state
  * @param {PartyUnit | Monster} unit 攻撃する者
+ * @param {{ ail: import("./skills.js").Ailments }} [target] 主人公か仲間が打つ敵（ステータスに出すときは省く）
  * @returns {number} 0〜1
  */
-export function critChance(state, unit) {
+export function critChance(state, unit, target) {
   const inParty = "equipment" in unit;
   if (!inParty && !unit.nushi) return 0;
-  return Math.max(0, Math.min(LUCK.critMax, activeLuck(state, unit) * LUCK.crit + (inParty ? specialAmount(unit.equipment, "crit") : 0))); // 運が負なら、ほかの会心率も減る（GD 151 章）
+  const haze = inParty && (target?.ail.haze ?? 0) > 0 ? SKILL_RULES.hazeCrit : 0;
+  return Math.max(0, Math.min(LUCK.critMax, activeLuck(state, unit) * LUCK.crit + (inParty ? specialAmount(unit.equipment, "crit") : 0) + haze)); // 運が負なら、ほかの会心率も減る（GD 151 章）
 }
 
 /**
@@ -152,10 +154,11 @@ export function hitChance(state, unit) {
  * @param {number} damage
  * @param {string} name 攻撃した者の名前
  * @param {{ critical: boolean }} [result] 今回の判定結果を攻撃イベントに渡すための出力先
+ * @param {Monster} [target] 主人公か仲間が打った敵
  * @returns {number} 最終のダメージ
  */
-export function rollCritical(draft, rng, unit, damage, name, result) {
-  const chance = critChance(draft, unit);
+export function rollCritical(draft, rng, unit, damage, name, result, target) {
+  const chance = critChance(draft, unit, target);
   const critical = chance > 0 && rng.chance(chance);
   if (result) result.critical = critical;
   if (!critical) return damage;
@@ -232,12 +235,12 @@ export function endures(equipment, hp, maxHp, damage) {
 }
 
 /**
- * 状態異常を防ぐ装備を着けているか。
+ * 状態異常を防いでいるか: 防ぐ装備を着けているか、清めの風の守り（ward。GD 264 章）が残っている。
  * @param {object} unit 駒（敵は装備を持たない）
  * @returns {boolean}
  */
 export function wardsAilments(unit) {
-  return "equipment" in unit && specialAmount(/** @type {Equipment} */ (unit.equipment), "ailWard") > 0;
+  return "equipment" in unit && (specialAmount(/** @type {Equipment} */ (unit.equipment), "ailWard") > 0 || (/** @type {{ ward?: number }} */ (unit).ward ?? 0) > 0);
 }
 
 /**
@@ -284,5 +287,5 @@ export function partyDamage(draft, rng, unit, target, base, skill, result) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
   const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * heroKitRate(draft, unit, target, skill, result) * galeRate(unit) * burnRate(target) * toughRate(target, skill)
     * formationAttackRate(draft, unit, target, skill);
-  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? unitName(draft, unit) : heroName(draft), result);
+  return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? unitName(draft, unit) : heroName(draft), result, target);
 }

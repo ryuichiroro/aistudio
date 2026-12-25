@@ -112,7 +112,7 @@ export function beforeSkill(draft, skill, targets) {
   p.flow = { id: skill.id, turn: draft.turn, ...(before?.fervor ? { fervor: true } : {}) };
   const foes = draft.monsters.filter((m) => targets.includes(m));
   if (attacks(skill)) {
-    p.flow.surge = 1 + (linked ? passiveAmount(p, "chain") : 0) + (p.flow.fervor ? passiveAmount(p, "fervor") : 0);
+    p.flow.surge = 1 + (linked ? passiveAmount(p, "chain") : 0) + fervorUp(p);
     delete p.flow.fervor;
   } else if (["heal", "partyHeal"].includes(skill.kind)) p.flow.fervor = true;
   return { finisher: attacks(skill) && foes.some((m) => m.ail.sleep > 0 || heroOpening(draft, m, skill) !== null), poisoned: foes.some((m) => m.ail.poison > 0) };
@@ -150,6 +150,20 @@ export function infect(draft, foes, turns, source) {
   }
   return hit.length > 0;
 }
+
+/**
+ * 回復の印を持つ攻撃の技（命すすり）を主人公が当てたら、癒やしの高ぶりを付ける（GD 264 章）。前からの分は beforeSkill で使い切っているので、この一撃には乗らない。
+ * @param {GameState} draft
+ * @param {object} user
+ * @param {Skill} skill
+ */
+export function kindleFervor(draft, user, skill) {
+  const { flow } = draft.player;
+  if (user === draft.player && flow && attacks(skill) && HERO_SYNERGY[skill.id]?.gives?.includes("heal")) flow.fervor = true;
+}
+
+/** 高ぶりが付いている間の、次の攻撃の技に足す割合（付いていないか、パッシブがなければ 0） @param {Pick<Player, "flow" | "passives">} p @returns {number} */
+export const fervorUp = (p) => (p.flow?.fervor ? passiveAmount(p, "fervor") : 0);
 
 /**
  * 毒の連鎖と燃え広がり（パッシブ）: 毒か炎上の敵が、主人公の攻撃か毒・炎上で倒れると、隣の敵へ移る。敵を取り除いたあとに呼ぶ。

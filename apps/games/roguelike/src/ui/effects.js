@@ -5,7 +5,10 @@ import { BURN, BURN_TEXT } from "../data/burn.js";
 import { EFFECT_ICONS, SPRITE_SIZE } from "../data/sprites/index.js";
 import { boostParts, buffParts } from "../core/buffs.js";
 import { burnLoss, poisonLoss } from "../core/poison.js";
+import { fervorUp } from "../core/hero-synergy.js";
+import { mendRate } from "../core/passive-effects.js";
 import { burnStage, venomsOf } from "../core/skills.js";
+import { SKILL_RULES } from "../data/skills.js";
 import { THEME } from "../data/view.js";
 import { belowBossBar } from "../data/board-view.js";
 import { OBJECTIVE_VIEW } from "../data/first-steps.js";
@@ -13,7 +16,7 @@ import { makePixelated } from "./sprite-cache.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/skill-ai.js").Unit} Unit 主人公・仲間・敵 */
-/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章。毒なら重なっている数）、stage は炎上の段階、hurt はそれで受けるダメージの増える割合（味方は 0。GD 262 章） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number, stage?: number, hurt?: number }} Effect */
+/** 効果 1 つ。turns は残りターン（ターンで切れなければ null）、total は同じ能力に重なっているときの合わせた倍率（GD 63 章。毒なら重なっている数）、stage は炎上の段階、hurt は受けるダメージ（炎上）か会心（かすみ）の増える割合（味方は 0。GD 262・264 章） @typedef {{ id: keyof typeof EFFECTS, turns: number | null, amount: number, total?: number, stage?: number, hurt?: number }} Effect */
 
 /**
  * unit にかかっている効果（良いもの → 悪いものの順。能力アップは重ねた分を 1 つずつ）。主人公だけ、この階の間の効果なども入る。奮い立ちは主人公と仲間。
@@ -36,7 +39,9 @@ export function unitEffects(state, unit) {
   }
   if ("galeUp" in unit && unit.galeUp) add("gale", null, unit.galeUp);
   if ("beat" in unit && unit.beat) add("beat", unit.beat.turns, unit.beat.rate);
-  if (state.breath && (hero || state.allies.some((a) => a === unit))) add("breath", state.breath.turns, state.breath.rate);
+  if (state.breath && (hero || state.allies.some((a) => a === unit))) add("breath", state.breath.turns, state.breath.rate * mendRate(state.player)); // 早い治りも入れた、実際の割合
+  if ("ward" in unit && unit.ward) add("ward", unit.ward);
+  if (hero && fervorUp(state.player) > 0) add("fervor", null, fervorUp(state.player));
   if (state.quarry && "species" in unit && unit.id === state.quarry.id) add("quarry", state.quarry.turns, state.quarry.rate);
   const sleep = unit.ail.sleep + ("sleep" in unit ? unit.sleep : 0);
   if (sleep > 0) add("sleep", sleep);
@@ -44,7 +49,8 @@ export function unitEffects(state, unit) {
   const stage = burnStage(unit);
   if (stage > 0) out.push({ id: "burn", turns: unit.ail.burn ?? 0, amount: burnLoss(state, unit), stage, hurt: state.monsters.some((m) => m === unit) ? BURN.hurt[stage - 1] : 0 });
   if (unit.ail.bind > 0) add("bind", unit.ail.bind);
-  for (const k of /** @type {const} */ (["enchant", "haze"])) if (unit.ail[k]) add(k, unit.ail[k] ?? 0);
+  if (unit.ail.enchant) add("enchant", unit.ail.enchant);
+  if (unit.ail.haze) out.push({ id: "haze", turns: unit.ail.haze, amount: 0, hurt: state.monsters.some((m) => m === unit) ? SKILL_RULES.hazeCrit : 0 });
   if (hero) {
     if (state.charm) add("charm", null);
     if (state.recruitBonus > 0) add("recruit", null, state.recruitBonus);

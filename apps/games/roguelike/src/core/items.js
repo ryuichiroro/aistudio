@@ -10,6 +10,7 @@ import { canReach, centerOf } from "./body.js";
 import { isWalkable } from "./map.js";
 import { pushEvent, pushLog } from "./log.js";
 import { allyPower, partySpecial, playerPower, unitPower } from "./effective.js";
+import { healPower } from "./passive-effects.js";
 import { wearerOf } from "./equipment.js";
 import { unitName } from "./unit-name.js";
 import { applyExtraEffect, itemDamage, randomFreeFloor, throwItem, turnsOn, visibleFoes } from "./item-effects.js";
@@ -133,7 +134,8 @@ export function useItem(draft, rng, index, dir, target = "player") {
   const item = itemById(takeOne(draft, index));
   const p = draft.player;
   const maxHp = playerPower(draft).hp;
-  const dose = Math.floor(item.amount * Math.max(1, partySpecial(draft, "potionUp"))); // 薬師の指輪で増えた回復量（GD 70 章）
+  const potion = item.amount * Math.max(1, partySpecial(draft, "potionUp")); // 薬師の指輪で増えた回復量（GD 70 章）
+  const dose = item.effect === "snack" ? Math.floor(potion) : healPower(p, potion); // 早い治り。食べ物には効かない（GD 264 章）
   switch (item.effect) {
     case "heal":
     case "healFull": {

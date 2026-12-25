@@ -12,6 +12,7 @@ import { allyPower, playerPower } from "./effective.js";
 import { cooldownOf } from "./gear-effects.js";
 import { heroName } from "./hero-name.js";
 import { afterSkill, beforeSkill } from "./hero-synergy.js";
+import { healPower } from "./passive-effects.js";
 import { pushEvent, pushLog } from "./log.js";
 import { canStep } from "./map.js";
 import { followUp, strikeWith } from "./skill-strike.js";
@@ -198,7 +199,7 @@ function breathe(draft) {
   let healed = false;
   for (const unit of [draft.player, ...draft.allies]) {
     const max = unit === draft.player ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (unit)).hp;
-    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, Math.floor(max * breath.rate))) : 0;
+    const amount = unit.hp > 0 ? Math.min(max - unit.hp, Math.max(1, healPower(draft.player, max * breath.rate))) : 0;
     if (amount <= 0) continue;
     unit.hp += amount;
     healed = true;

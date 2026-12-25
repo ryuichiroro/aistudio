@@ -18,6 +18,7 @@ import { byTaunt } from "./ally-class.js";
 import { rankThreats } from "./tank.js";
 import { quarryFirst } from "./quarry.js";
 import { attacks } from "./hero-synergy.js";
+import { healPower } from "./passive-effects.js";
 import { spendGale } from "./hero-swap.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -233,7 +234,8 @@ export function useSkill(draft, rng, user, choice, isEnemy) {
     switch (skill.kind) {
       case "heal": {
         const max = unitPower(draft, t).hp;
-        const amount = Math.max(0, Math.min(max - t.hp, Math.floor(max * (skill.power ?? 0))));
+        const base = max * (skill.power ?? 0);
+        const amount = Math.max(0, Math.min(max - t.hp, user === draft.player ? healPower(draft.player, base) : Math.floor(base)));
         t.hp += amount;
         pushEvent(draft, { kind: "heal", unit: refOf(draft, t), amount });
         pushLog(draft, MESSAGES.skillHeal(name, amount));

@@ -21,6 +21,7 @@
  * @property {string} [art] 覚えた大技の id（枠は使わない。GD 249.5）
  * @property {number} [artCd] 大技がまた使えるまでの残りのターン数（ないか 0 なら使える。GD 249.5）
  * @property {import("./beat.js").Beat} [beat] 群れの鼓動で増えている最大 HP（GD 249.5）
+ * @property {number} [ward] 清めの風で、状態異常にかからない残りのターン数（GD 264 章）
  * @property {string[]} [passives] 身につけたパッシブの id（重ねた分だけ並ぶ。GD 47 章）
  */
 /**

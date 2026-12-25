@@ -20,6 +20,7 @@ import { allyPower, playerPower } from "./effective.js";
 import { pushEvent, pushLog } from "./log.js";
 import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
+import { healPower } from "./passive-effects.js";
 import { afterSkill, beforeSkill } from "./hero-synergy.js";
 import { useSkill } from "./skill-ai.js";
 import { ailTurns, refOf } from "./skill-strike.js";
@@ -173,9 +174,10 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
   if (skill.kind === "partyHeal") {
     for (const u of /** @type {(import("./reduce.js").Player | Ally)[]} */ (targets)) {
       const max = u === p ? playerPower(draft).hp : allyPower(/** @type {Ally} */ (u)).hp;
-      const amount = Math.max(0, Math.min(max - u.hp, Math.floor(max * (skill.power ?? 0))));
+      const amount = Math.max(0, Math.min(max - u.hp, healPower(p, max * (skill.power ?? 0))));
       u.hp += amount;
       if (skill.cure) u.ail = noAilments();
+      if (skill.ward) u.ward = skill.ward + 1; // このターンの終わりにも 1 減る
       pushEvent(draft, { kind: "heal", unit: u === p ? "player" : /** @type {Ally} */ (u).id, amount });
     }
     pushLog(draft, skill.cure ? MESSAGES.partyCleansed : MESSAGES.partyHealed);

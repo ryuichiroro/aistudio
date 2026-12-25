@@ -201,7 +201,7 @@ export function answerLearn(draft, forget) {
 }
 
 /**
- * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみの残りターン −1。
+ * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみと清めの守りの残りターン −1。
  * 眠りは本人の手番で減らす。毒と炎上は poison.js。
  * @param {GameState} draft
  */
@@ -210,6 +210,10 @@ export function tickStatus(draft) {
   for (const u of [draft.player, ...draft.allies, ...draft.monsters]) {
     if ("skills" in u) for (const s of u.skills) if (s.cd > 0) s.cd -= 1;
     if (u.buff) u.buff = tickBuff(u.buff);
+    if ("equipment" in u && u.ward) {
+      if (u.ward > 1) u.ward -= 1;
+      else delete u.ward;
+    }
     if (u.ail.bind > 0) u.ail.bind -= 1;
     for (const k of /** @type {const} */ (["enchant", "haze"])) {
       const left = (u.ail[k] ?? 0) - 1;

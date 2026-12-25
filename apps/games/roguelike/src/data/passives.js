@@ -2,16 +2,18 @@
 
 /**
  * @typedef {"atk" | "def" | "hp" | "regen" | "fortune" | "shieldcraft" | "haste" | "recruit" | "lead" | "harvest" | "leech" | "ailHunt" | "ailGuard" | "nushiCall" | "plague" | "wildfire" | "slam" | "bastion" | "fervor" | "chain" | "brink" | "rhythm"} PassiveEffect
- * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） / shieldcraft: 攻撃 +防御（装備・パッシブ・一時効果込み）×量（GD 171 章） /
- * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ回復 /
+ * atk・def・hp: 能力値 ×(1 + 量)（装備込み） / regen: 自然回復 ×(1 + 量)、主人公が使う回復の技とアイテム ×(1 + side) / fortune: 運 +量（会心と回避に効く運の上限も LUCK.capUp 上がる。GD 170 章） / shieldcraft: 攻撃 +防御（装備・パッシブ・一時効果込み）×量（GD 171 章） /
+ * haste: スキルのクールタイム −量（最低 1） / recruit: 仲間率 +量 / lead: 仲間の攻撃とスキルの威力 ×(1 + 量) / harvest: 自分で敵を倒すと HP を最大の量だけ、仲間が倒すと side だけ回復 /
  * （GD 158 章）leech: 与えたダメージの量だけ回復 / ailHunt: 状態異常の敵へのダメージ ×(1 + 量) / ailGuard: 状態異常の敵から受けるダメージ ×(1 − 量) / nushiCall: ぬしの出現率 ×(1 + 量)
  * （GD 165 章。処理は core/hero-synergy.js）plague: 毒の敵を倒すと隣の敵も毒 / wildfire: 炎上の敵を倒すと隣の敵も炎上（GD 262 章） / slam: 押した敵がぶつかると攻撃 ×量のダメージ / bastion: 防御が上がっている間、ダメージ ×(1 + 量) / fervor: 回復の技のあと、次の攻撃の技 +量 / chain: ちがう技を続けると +量 / brink: HP が半分以下で ×(1 + 量) / rhythm: 決め技のあと、ほかの技の待ちが縮む
- * @typedef {{ id: string, name: string, desc: string, short: string, total: ((n: number) => string) | null, effect: PassiveEffect, amount: number, max: number }} Passive amount は 1 つ分の量、max は重ねられる数。desc は選ぶ画面と説明に出す全文
- * short と total はステータスの表（GD 235 章）: short は短い効果（数字を入れない。全角 17 字まで）、total は今の合計（core/passive-effects.js の passiveTotal）の書き方。数字のないものは null
+ * @typedef {{ id: string, name: string, desc: string, short: string, total: TotalText | null, effect: PassiveEffect, amount: number, side?: number, max: number }} Passive amount は 1 つ分の量、side は 2 つめの効果の 1 つ分の量（早い治りは回復の技とアイテム、勝ちどきは仲間が倒したとき。GD 264 章）、max は重ねられる数。desc は選ぶ画面と説明に出す全文
+ * short と total はステータスの表（GD 235 章）: short は短い効果（数字を入れない。全角 17 字まで）、total は今の合計（core/passive-effects.js の passiveTotal と passiveSide）の書き方。数字のないものは null
  */
 
+/** 小数 1 桁まで @param {number} n */
+const fine = (n) => `${Math.round(n * 1000) / 10}%`;
 const percent = (/** @type {number} */ n) => `${Math.round(n * 100)}%`;
-/** 合計の数字の書き方 @typedef {(n: number) => string} TotalText */
+/** 合計の数字の書き方（side は 2 つめの効果の合計。なければ 0） @typedef {(n: number, side: number) => string} TotalText */
 const PLUS = /** @type {TotalText} */ ((n) => `+${percent(n)}`);
 const MINUS = /** @type {TotalText} */ ((n) => `−${percent(n)}`);
 const RATE = /** @type {TotalText} */ ((n) => percent(n));
@@ -26,13 +28,13 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "might", name: "腕力", desc: "攻撃 +8%", short: "攻撃", total: PLUS, effect: "atk", amount: 0.08, max: 3 },
   { id: "guard", name: "頑丈", desc: "防御 +8%", short: "防御", total: PLUS, effect: "def", amount: 0.08, max: 3 },
   { id: "vigor", name: "体力", desc: "最大 HP +10%", short: "最大 HP", total: PLUS, effect: "hp", amount: 0.1, max: 3 },
-  { id: "recovery", name: "早い治り", desc: "自然回復が 50% 速くなる", short: "HP が自然に回復する速さ", total: PLUS, effect: "regen", amount: 0.5, max: 2 },
+  { id: "recovery", name: "早い治り", desc: "自然回復が 50% 速くなる。自分が使う回復の技と、HP を決まった量だけ回復するアイテムの効き目も 15% 上がる（吸収と食べ物は除く）", short: "自然回復の速さ・回復の効き目", total: (n, side) => `${PLUS(n, 0)}・${PLUS(side, 0)}`, effect: "regen", amount: 0.5, side: 0.15, max: 2 },
   { id: "fortune", name: "幸運", desc: "運 +6（会心と回避 +6%）。運で上がる会心と回避の上限も 14% ずつ伸びる", short: "運（会心と回避に効く）", total: POINTS, effect: "fortune", amount: 6, max: 5 },
   { id: "shieldcraft", name: "盾の心得", desc: "現在の防御（能力アップ・ダウン込み）の 10% を攻撃に足す", short: "今の防御から攻撃に足す量", total: ofRate("防御"), effect: "shieldcraft", amount: 0.1, max: 3 },
   { id: "focus", name: "集中", desc: "スキルのクールタイムが 1 短くなる（最低 1）", short: "スキルのクールタイム", total: TURNS, effect: "haste", amount: 1, max: 1 },
   { id: "kindly", name: "人なつこさ", desc: "仲間になりやすくなる（+5%）", short: "敵が仲間になる確率", total: PLUS, effect: "recruit", amount: 0.05, max: 2 },
   { id: "leader", name: "導き手", desc: "仲間の攻撃とスキルの威力 +10%", short: "仲間の攻撃とスキルの威力", total: PLUS, effect: "lead", amount: 0.1, max: 3 },
-  { id: "harvest", name: "勝ちどき", desc: "自分で敵を倒すと HP を最大の 5% 回復する", short: "自分で敵を倒したときの HP 回復", total: ofRate("最大"), effect: "harvest", amount: 0.05, max: 2 },
+  { id: "harvest", name: "勝ちどき", desc: "自分で敵を倒すと HP を最大の 5% 回復する。仲間が敵を倒したときも、自分の HP を最大の 2.5% 回復する", short: "倒したときの HP 回復（自分・仲間）", total: (n, side) => `${fine(n)}・${fine(side)}`, effect: "harvest", amount: 0.05, side: 0.025, max: 2 },
   { id: "leech", name: "回復攻撃", desc: "攻撃本体で与えたダメージの 15% だけ HP を回復する", short: "与えたダメージから HP を回復", total: RATE, effect: "leech", amount: 0.15, max: 3 },
   { id: "ailHunt", name: "弱みを突く", desc: "状態異常の敵へのダメージ +10%", short: "状態異常の敵へのダメージ", total: PLUS, effect: "ailHunt", amount: 0.1, max: 5 },
   { id: "ailGuard", name: "乱れを見切る", desc: "状態異常の敵から受けるダメージ −10%", short: "状態異常の敵から受けるダメージ", total: MINUS, effect: "ailGuard", amount: 0.1, max: 5 },
@@ -43,7 +45,7 @@ export const PASSIVES = Object.freeze(/** @type {Passive[]} */ ([
   { id: "wildfire", name: "燃え広がり", desc: "炎上の敵を自分の攻撃か炎上で倒すと、隣の敵が炎上 +1（同じ敵へは 1 ターンに 1 回）", short: "炎上の敵を倒すと、隣の敵も燃える", total: null, effect: "wildfire", amount: 1, max: 1 },
   { id: "slam", name: "壁当て", desc: "突き飛ばしや風きり刃で押した敵が壁や駒にぶつかると、攻撃の 70% のダメージ。ぶつけられた敵にも同じ威力のダメージと足止めを与え、押した敵の毒と炎上を 3 ターン移す。仲間にぶつけると、その仲間が追撃する", short: "ぶつけたとき、両方へのダメージ", total: ofRate("攻撃"), effect: "slam", amount: 0.7, max: 2 },
   { id: "bastion", name: "攻防一体", desc: "自分の防御が上がっている間、与えるダメージ +20%", short: "防御が上がっている間のダメージ", total: PLUS, effect: "bastion", amount: 0.2, max: 2 },
-  { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うと、次の攻撃の技のダメージ +40%", short: "回復の技のあと、次の攻撃の技", total: PLUS, effect: "fervor", amount: 0.4, max: 2 },
+  { id: "fervor", name: "癒やしの高ぶり", desc: "回復の技を使うか、命すすりを当てると、次の攻撃の技のダメージ +40%", short: "回復か命すすりの次の、攻撃の技", total: PLUS, effect: "fervor", amount: 0.4, max: 2 },
   { id: "rhythm", name: "会心の呼吸", desc: "弱った敵への決め技を使うと、ほかの技の待ちが 1 ターン縮む（縮まない技を除く）", short: "決め技のあと、ほかの技の待ち", total: TURNS, effect: "rhythm", amount: 1, max: 1 },
 ]).map((p) => Object.freeze(p)));
 

@@ -21,7 +21,7 @@ export const SKILL_BRIEFS = Object.freeze({
   glare: "周りの敵すべてを 2 ターン眠らせる",
   kinship: "自分と仲間全員の HP を 20% 回復",
   leechfang: "隣の敵を打ち、与えた半分だけ HP を回復",
-  mistcut: "隣の敵を斬り、5 ターン攻撃を外しやすくする",
+  mistcut: "隣の敵を斬り、外しやすく会心を受けやすくする",
   windblade: "まっすぐ 5 マス先までの敵を切り、奥へ押す",
   boltthrust: "まっすぐ 2 マス先までの敵をすべて貫く",
   lullblow: "隣の敵を打ち、4 ターン眠らせる",
@@ -30,7 +30,7 @@ export const SKILL_BRIEFS = Object.freeze({
   firering: "2 マス以内の敵すべてを焼き、炎上 +1",
   bulwark: "自分と 3 マス以内の味方の防御を 1.4 倍",
   allout: "隣の敵を全力で打つ（命中 80%）",
-  purebreeze: "全員の状態異常を治し、HP も回復",
+  purebreeze: "全員の状態異常を治して 5 ターン防ぎ、回復も",
   lancelight: "まっすぐ 5 マス先までの敵をすべて貫く",
 });
 
@@ -39,13 +39,13 @@ export const PASSIVE_BRIEFS = Object.freeze({
   might: "攻撃が 8% 上がる",
   guard: "防御が 8% 上がる",
   vigor: "最大 HP が 10% 上がる",
-  recovery: "HP の自然回復が 50% 速くなる",
+  recovery: "自然回復 +50%、回復の技とアイテム +15%",
   fortune: "運 +6 で、会心と回避が 6% 上がる",
   shieldcraft: "今の防御の 10% を攻撃に足す",
   focus: "スキルの待ちが 1 ターン短くなる",
   kindly: "敵が 5% 仲間になりやすくなる",
   leader: "仲間の攻撃とスキルの威力が 10% 上がる",
-  harvest: "自分で敵を倒すと HP を 5% 回復",
+  harvest: "敵を倒すと HP 5%、仲間が倒すと 2.5% 回復",
   leech: "与えたダメージの 15% だけ HP を回復",
   ailHunt: "状態異常の敵へのダメージが 10% 上がる",
   ailGuard: "状態異常の敵から受けるダメージが 10% 減る",
@@ -56,7 +56,7 @@ export const PASSIVE_BRIEFS = Object.freeze({
   wildfire: "炎上の敵を倒すと、隣の敵も炎上 +1",
   slam: "押してぶつけると、両方に攻撃 70% のダメージ",
   bastion: "防御が上がっている間、ダメージ +20%",
-  fervor: "回復の技のあと、次の攻撃の技が +40%",
+  fervor: "回復の技か命すすりのあと、次の攻撃の技 +40%",
   rhythm: "弱った敵への決め技で、ほかの待ちが 1 縮む",
 });
 

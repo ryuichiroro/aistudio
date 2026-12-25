@@ -45,6 +45,7 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {number} [pull] 当たった相手を、このマス数まで自分のほうへ引き寄せる（中ボス・大ボスは動かない）
  * @property {{ atk: number, def: number }} [weaken] 当たった相手の能力を turns ターン下げる倍率
  * @property {boolean} [cure] 状態異常も治す（partyHeal）
+ * @property {number} [ward] 使ったあと、自分と仲間全員が状態異常にかからないターン数（使ったターンは数えない。partyHeal。GD 264 章）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
  * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns の半分。GD 262 章）
  * @property {number} [stepIn] まっすぐこのマス数以内の敵へ、手前のマスまで詰めてから打つ（主人公の strike。GD 249 章）
@@ -159,7 +160,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "fanflame", name: "あおぎ火", kind: "status", ail: "burn", stoke: true, range: 3, cooldown: 6, desc: "3 マス以内の、燃えている敵 1 体の火をあおぎ、炎上 +1。燃えていない敵には使えない" },
   { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
   { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, pinned: true, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）。足止め中か眠っている敵には必ず当たる" },
-  { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の状態異常をすべて治し、HP を最大の 10% 回復" },
+  { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, ward: 5, cooldown: 9, desc: "自分と仲間全員の状態異常をすべて治し、HP を最大の 10% 回復。そのあと 5 ターン、状態異常にかからない" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
   // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 4 つ（足払いは GD 134 章。クールタイムは縮まない）
   { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, prey: ["poison", "burn"], cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）。毒か炎上の敵にはダメージ 1.5 倍" },
@@ -247,9 +248,9 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
 
 /**
  * スキルの決まり（敵と仲間）: max 持てる数、learnChance レベルが 1 上がるごとに覚える確率（P17 で 0.4 → 0.8）、minAtSpawn 出現したときに最低限持つ数、healBelow AI が回復を使う HP の割合、
- * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスとぬし専用モンスター・boss 大ボス。GD 118・166 章。HP が尽きれば倒れる。ちがう技の毒は max 個まで重なり、1 つごとに減る。GD 123 章）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
+ * poison 毒の 1 ターンの減り（最大 HP × 割合を四捨五入、最低 min。割合は foe ふつうの敵とぬし・party 主人公と仲間・strong 中ボスとぬし専用モンスター・boss 大ボス。GD 118・166 章。HP が尽きれば倒れる。ちがう技の毒は max 個まで重なり、1 つごとに減る。GD 123 章）、enchantRate 魅了された者が味方を打つ威力の倍率、hazeHit かすみで下がる命中率、hazeCrit かすみの敵への、主人公と仲間の会心率に足す量（GD 264 章）、foeGuardFrom 敵が防御の上がるスキルを使い始める階（GD 103 章）、foeGuard そのスキルを敵が使ったときの、続くターン数とクールタイムの増減（GD 104 章）
  */
-export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, boss: 0.03, min: 2, max: 3, extra: 0.5 }), enchantRate: 0.5, hazeHit: 0.3, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
+export const SKILL_RULES = Object.freeze({ max: 4, learnChance: 0.6, minAtSpawn: 1, healBelow: 0.5, poison: Object.freeze({ foe: 0.1, party: 0.08, strong: 0.06, boss: 0.03, min: 2, max: 3, extra: 0.5 }), enchantRate: 0.5, hazeHit: 0.3, hazeCrit: 0.15, foeGuardFrom: 2, foeGuard: Object.freeze({ turns: -1, cooldown: 1 }) });
 
 /**
  * 主人公のスキル（GD 21 章）: max 持てる数、learn はレベルアップの選択肢に出る候補（覚えられる Lv）。候補から外した beckon・venomdrop・shadowstep などは、前に覚えた冒険の続きのために SKILLS には残す。
