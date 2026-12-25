@@ -1,15 +1,15 @@
-// 作り直した曲（1 階の 3 曲。GD 266・268 章 ／ 灼ける裂け目・大物の影・砂の蜃気楼。GD 270 章）: ほかの曲を変えていないことと、作り直した曲の拍子と長さ。1 階の 3 曲の今のデータは music-archive.test.js が照合する。
+// 作り直した曲（1 階の 3 曲。GD 266・268 章 ／ 灼ける裂け目・大物の影・砂の蜃気楼。GD 270 章 ／ 進化した大ボスの 2 曲。GD 271 章）: ほかの曲を変えていないことと、作り直した曲の拍子と長さ。作り直した曲の今のデータは music-archive.test.js が照合する。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { parseTrack } from "@kit/sound";
+import { parseTrack, stepSeconds } from "@kit/sound";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../src/data/music/index.js";
 import { FINAL_BATTLE_SONG } from "../src/data/music/final-battle.js";
 import { songMs } from "../src/ui/sound-cues.js";
 import { barSteps } from "./helpers.js";
 
 /** 作り直した曲と小節の数 @type {Record<string, number>} */
-const REWORKED = { spring: 16, rootbeat: 16, ruins: 16, ember: 28, nushiAlarm: 12, mirage: 28 };
+const REWORKED = { spring: 16, rootbeat: 16, ruins: 16, ember: 28, nushiAlarm: 12, mirage: 28, ironLordRise: 24, galeSongRise: 36 };
 /** 作り直した曲以外の曲データの SHA-256（先頭 16 桁）。曲をわざと直したときだけ書き換える @type {Record<string, string>} */
 const UNTOUCHED = {
   titleTheme: "d3839b15a0314371",
@@ -38,8 +38,6 @@ const UNTOUCHED = {
   nushiDuel: "9fa69540cbf8091d",
   gatekeeper: "1b3b2894cff786f9",
   nushiDuelRise: "7a70fc1cafbc82c2",
-  ironLordRise: "7fdd72719af0f32b",
-  galeSongRise: "ed6c4331b7b2cae2",
   wingSongRise: "569355ad4426b04f",
   sootDanceRise: "8478ed195eb982ed",
   abyssTideRise: "f61d0c85bfd72bfe",
@@ -59,5 +57,31 @@ test("作り直した曲は、どのトラックも曲の拍子の小節が決�
     const ms = songMs(song);
     assert.ok(ms >= 18000 && ms <= 50000, `${id} ${ms}`);
     for (const track of song.tracks) assert.deepEqual(track.notes.split("|").map((bar) => parseTrack(bar).length), Array(bars).fill(barSteps(id)), id);
+  }
+});
+
+/** 小節ごとの形（打つ所・長さ・最初の音からの半音の差）。速さや調が違うだけなら同じになる @param {import("@kit/sound").TrackSpec} track */
+const shapes = (track) => track.notes.split("|").map((bar) => parseTrack(bar).notes).filter((notes) => notes.length > 0)
+  .map((notes) => notes.map((n) => `${n.step}:${n.length}:${n.drum ?? Math.round(12 * Math.log2(n.freq / notes[0].freq))}`).join(" "));
+
+test("進化した大ボスの 2 曲は、進化前の曲と旋律も伴奏も 1 小節も重ならず、2 曲どうしも拍子が違う", () => {
+  for (const [before, after] of [["ironLord", "ironLordRise"], ["galeSong", "galeSongRise"]]) {
+    const old = BOSS_SONGS[before].tracks;
+    const now = BOSS_SONGS[after].tracks;
+    const lead = new Set(shapes(old[0]));
+    assert.deepEqual(shapes(now[0]).filter((s) => lead.has(s)), [], `${after} 旋律`);
+    const backing = new Set(old.slice(1).flatMap(shapes));
+    assert.deepEqual(now.slice(1).flatMap(shapes).filter((s) => backing.has(s)), [], `${after} 伴奏`);
+  }
+  assert.notEqual(barSteps("ironLordRise"), barSteps("galeSongRise"));
+});
+
+test("進化した大ボスの 2 曲の「間」は、どれも 1 秒より短い（曲が止まったと誤解されない）", () => {
+  for (const id of ["ironLordRise", "galeSongRise"]) {
+    const song = BOSS_SONGS[id];
+    const tracks = song.tracks.map((t) => parseTrack(t.notes));
+    const starts = [...new Set(tracks.flatMap((t) => t.notes.map((n) => n.step)))].sort((a, b) => a - b);
+    const gaps = starts.map((at, i) => ((starts[i + 1] ?? tracks[0].length + starts[0]) - at) * stepSeconds(song.bpm));
+    assert.ok(Math.max(...gaps) < 1, `${id} ${Math.max(...gaps)}`);
   }
 });

@@ -1,5 +1,6 @@
 import { compose, dress } from "./arrange.js";
 import { BACKING } from "./backing.js";
+import { galeSongRise, ironLordRise } from "./rise.js";
 import { nushiAlarm } from "./roam.js";
 
 // 大ボスの BGM（オリジナル。GD 25 章: ボスごとに専用、マユノヌシは羽化で曲が変わる）。1 ステップ = 16 分音符、1 小節 = 16 ステップ。組み立て方は normal.js と同じ（GD 168 章）。
@@ -117,7 +118,7 @@ const gatekeeper = dress({
   ],
 }, ["brass", "pluck", "bass", "kit", "hat"]);
 
-/** 曲を速くして、高い旋律を重ねたもの（進化したボスの曲。GD 57 章） @param {Song} song @param {number} rate @returns {Song} */
+/** 曲を速くして、高い旋律を重ねたもの（羽ばたく主・煤の舞・満ちる潮の進化と、ぬし専用の対決の曲。GD 57 章） @param {Song} song @param {number} rate @returns {Song} */
 const rise = (song, rate) => {
   const lead = song.tracks[0];
   const higher = lead.notes.replace(/([A-G][#b]?)(\d)/g, (_, n, o) => `${n}${Number(o) + 1}`);
@@ -126,4 +127,4 @@ const rise = (song, rate) => {
 
 /** 大ボスの曲（data/bosses.js の song から引く）と、中ボス戦の曲（data/midbosses.js の MIDBOSS_MUSIC）、ぬしの緊急曲と対決の曲（data/nushi.js） @type {Readonly<Record<string, Song>>} */
 export const BOSS_SONGS = Object.freeze({ ironLord, deepPulse, galeSong, wingSong, sootDance, abyssTide, nushiAlarm, nushiDuel, gatekeeper, nushiDuelRise: rise(nushiDuel, 1.08),
-  ironLordRise: rise(ironLord, 1.14), galeSongRise: rise(galeSong, 1.16), wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });
+  ironLordRise, galeSongRise, wingSongRise: rise(wingSong, 1.1), sootDanceRise: rise(sootDance, 1.16), abyssTideRise: rise(abyssTide, 1.15) });

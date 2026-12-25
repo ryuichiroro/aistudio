@@ -63,7 +63,7 @@ export function fromAscii(rows, options = {}) {
 }
 
 /** 4 拍子でない曲の、1 小節のステップ数（16 分音符の数） @type {Readonly<Record<string, number>>} */
-const ODD_BARS = Object.freeze({ starwheel: 12, ironclock: 20, ember: 14, mirage: 12 });
+const ODD_BARS = Object.freeze({ starwheel: 12, ironclock: 20, ember: 14, mirage: 12, galeSongRise: 12 });
 /** 曲の 1 小節のステップ数（書いていない曲は 4 拍子の 16） @param {string} id */
 export const barSteps = (id) => ODD_BARS[id] ?? 16;
 
