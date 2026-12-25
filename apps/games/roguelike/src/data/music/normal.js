@@ -2,6 +2,7 @@ import { compose } from "./arrange.js";
 import { BACKING } from "./backing.js";
 import { MORE_NORMAL_SONGS } from "./normal2.js";
 import { FIRST_FLOOR_SONGS } from "./normal3.js";
+import { LAST_FLOOR_SONGS } from "./normal4.js";
 
 // 通常の BGM（足した 5 曲は normal2.js、1 階の 4 曲は normal3.js）。この 9 曲（オリジナル。P19 で 2 曲を足し、景色ごとに 1 曲を割り当てた。何階も出る 3 景色に 2 曲目を足し、階ごとに交互に流す）。
 // 1 ステップ = 16 分音符、1 小節 = 16 ステップ。16 小節 = 主題・主題のくり返し（終わり方を変える）・中間部 8 小節（GD 168 章）。伴奏は和音の進行から作る（arrange.js・backing.js）。
@@ -22,18 +23,18 @@ const corridor = compose({
   ...BACKING.walk,
 });
 
-/** 地下の泉（ニ調のドリア、流れるように） @type {Song} */
+/** 地下の泉（ニ長調。水のような分散和音の上を、明るい旋律が駆け上がる旅立ちの曲。GD 266 章） @type {Song} */
 const spring = compose({
-  bpm: 118,
-  chords: "Dm C | Dm C | Dm F | G Dm | Dm C | Dm C | Dm F | G Dm | F | C | G | Dm | F | C | G | Am",
+  bpm: 138,
+  chords: "D | A | Bm | G | D | A | G A | D | Bm | G | D | A | G | A | Bm G | A",
   lead: {
     voice: "reed", volume: 0.46,
-    notes: "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:4 A5:8 | "
-      + "D5:3 E5 F5:4 A5:4 G5:4 | F5:2 E5:2 D5:4 C5:4 r:4 | D5:3 E5 F5:4 G5:2 A5:2 C6:4 | B5:2 A5:2 G5:2 E5:2 D5:8 | "
-      + "C6:6 A5:2 F5:4 A5:4 | G5:6 E5:2 C5:4 E5:4 | D5:4 G5:4 B5:6 A5:2 | A5:8 F5:4 D5:4 | "
-      + "F5:2 G5:2 A5:4 C6:6 A5:2 | G5:4 C6:4 E5:4 G5:4 | B5:4 A5:2 G5:2 D5:4 G5:4 | E5:6 C5:2 A4:4 r:4",
+    notes: "D5:3 E5 F#5:2 A5:6 G5:2 F#5:2 | E5:3 F#5 E5:2 C#5:2 A4:4 C#5:2 E5:2 | D5:3 E5 F#5:2 B5:6 A5:2 F#5:2 | G5:4 B5:2 D6:6 C#6:2 B5:2 | "
+      + "A5:3 B5 A5:2 F#5:2 D6:4 A5:4 | C#6:3 B5 A5:2 E5:2 A5:4 C#6:4 | B5:2 A5:2 G5:2 B5:2 C#6:2 B5:2 A5:2 C#6:2 | D6:6 A5:2 F#5:4 r:4 | "
+      + "F#5:6 G5:2 F#5:4 D5:4 | B5:6 A5:2 G5:4 D5:4 | A5:4 F#5:2 A5:2 D6:6 C#6:2 | C#6:4 B5:2 A5:2 E5:8 | "
+      + "G5:2 A5:2 B5:4 D6:6 B5:2 | A5:2 B5:2 C#6:4 E6:6 C#6:2 | D6:4 B5:2 F#5:2 G5:2 A5:2 B5:2 D6:2 | C#6:4 A5:2 E5:2 C#5:2 E5:2 A4:4",
   },
-  ...BACKING.calm,
+  ...BACKING.stream,
 });
 
 /** 風の抜け道（ホ短調、軽快） @type {Song} */
@@ -50,18 +51,18 @@ const draft = compose({
   ...BACKING.run,
 });
 
-/** 眠る遺跡（ト短調、忍び寄る足どり） @type {Song} */
+/** 眠る遺跡（ト短調。小太鼓と低い弦の刻みにのって、笛が先へ誘う謎めいた行進。GD 266 章） @type {Song} */
 const ruins = compose({
-  bpm: 108,
-  chords: "Gm | Gm | Eb Cm | D7 Gm | Gm | Gm | Eb Cm | D7 Gm | Eb | Bb | Cm | Gm | Eb | F | Cm | D7",
+  bpm: 128,
+  chords: "Gm | Eb | F | D7 | Gm | Eb | F D7 | Gm | Bb | F | Eb | F | Gm | Eb | F | D7",
   lead: {
     voice: "flute", volume: 0.5,
-    notes: "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 F#4:4 G4:8 | "
-      + "G4:4 Bb4:4 D5:6 C5:2 | Bb4:4 A4:4 G4:8 | Eb5:4 D5:4 C5:4 Bb4:4 | A4:4 C5:4 Bb4:4 G4:4 | "
-      + "G4:4 Bb4:4 Eb5:8 | D5:6 C5:2 Bb4:4 F4:4 | Eb5:6 D5:2 C5:4 G4:4 | Bb4:4 A4:4 G4:8 | "
-      + "Bb4:4 Eb5:4 G5:8 | F5:6 Eb5:2 C5:4 A4:4 | C5:4 Eb5:4 G5:4 Eb5:4 | D5:6 C5:2 A4:4 F#4:4",
+    notes: "G4:3 A4 Bb4:4 D5:6 Eb5:2 | Eb5:3 D5 Bb4:4 G5:8 | A5:3 G5 F5:4 C5:4 F5:4 | F#5:3 G5 A5:4 D5:8 | "
+      + "G5:3 F5 D5:4 Bb4:4 D5:4 | Eb5:3 F5 G5:4 Bb5:6 G5:2 | F5:2 G5:2 A5:4 F#5:4 A5:4 | G5:8 D5:4 r:4 | "
+      + "F5:3 G5 F5:2 D5:2 Bb5:8 | C6:6 A5:2 F5:4 A5:4 | G5:3 F5 Eb5:4 Bb5:4 G5:4 | A5:4 C6:4 F5:4 r:4 | "
+      + "Bb5:6 A5:2 G5:4 D5:4 | Bb5:6 C6:2 Bb5:4 G5:4 | C6:3 Bb5 A5:4 F5:4 C6:4 | D6:6 C6:2 A5:4 F#5:4",
   },
-  ...BACKING.still,
+  ...BACKING.quest,
 });
 
 /** 水晶のきらめき（ロ短調、澄んだ分散和音） @type {Song} */
@@ -135,4 +136,4 @@ const glimmer = compose({
 });
 
 /** 通常の階の曲（名前 → 曲）。どの景色でどれを流すかは景色の song と songs（data/themes） @type {Readonly<Record<string, Song>>} */
-export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer, ...MORE_NORMAL_SONGS, ...FIRST_FLOOR_SONGS });
+export const NORMAL_SONGS = Object.freeze({ corridor, spring, draft, ruins, crystal, ember, grove, tide, glimmer, ...MORE_NORMAL_SONGS, ...FIRST_FLOOR_SONGS, ...LAST_FLOOR_SONGS });

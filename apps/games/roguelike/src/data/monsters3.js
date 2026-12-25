@@ -17,7 +17,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "yorugitsune", name: "ヨルギツネ", lineage: "beast", base: { hp: 14, atk: 8, def: 3, spd: 9, luk: 6 }, growth: { hp: 2.6, atk: 1.5, def: 0.6, spd: 0.9, luk: 0.7 },
-    recruitRate: 0.1, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.1, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine"],
   }),
   species({
     id: "mureari", name: "ムレアリ", lineage: "insect", base: { hp: 7, atk: 4, def: 4, spd: 5, luk: 2 }, growth: { hp: 1.9, atk: 0.9, def: 0.9, spd: 0.5, luk: 0.3 },
@@ -29,7 +29,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "dokuga", name: "ドクガ", lineage: "insect", base: { hp: 13, atk: 6, def: 3, spd: 8, luk: 5 }, growth: { hp: 2.5, atk: 1.2, def: 0.6, spd: 0.8, luk: 0.6 },
-    recruitRate: 0.1, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.1, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "gearKeep"],
   }),
   species({
     id: "kawasen", name: "カワセン", lineage: "bird", base: { hp: 9, atk: 5, def: 2, spd: 9, luk: 5 }, growth: { hp: 2.2, atk: 1.1, def: 0.5, spd: 0.8, luk: 0.6 },
@@ -53,7 +53,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "ishibane", name: "イシバネ", lineage: "stone", base: { hp: 20, atk: 8, def: 8, spd: 4, luk: 2 }, growth: { hp: 3.5, atk: 1.4, def: 1.5, spd: 0.4, luk: 0.2 },
-    recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"], trait: "sleeper",
+    recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine", "gearKeep"], trait: "sleeper",
   }),
   species({
     id: "donkoro", name: "ドンコロ", lineage: "plant", base: { hp: 10, atk: 4, def: 4, spd: 4, luk: 4 }, growth: { hp: 2.5, atk: 0.9, def: 0.9, spd: 0.4, luk: 0.5 },
@@ -89,7 +89,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "furufumi", name: "フルフミ", lineage: "spirit", base: { hp: 14, atk: 8, def: 4, spd: 5, luk: 6 }, growth: { hp: 2.6, atk: 1.5, def: 0.8, spd: 0.5, luk: 0.7 },
-    recruitRate: 0.1, exp: 7, floors: { min: 5, max: 5 }, themes: ["oldCastle"], trait: "shooter",
+    recruitRate: 0.1, exp: 7, floors: { min: 5, max: 5 }, themes: ["oldCastle", "starShrine", "gearKeep"], trait: "shooter",
   }),
   species({
     id: "tobigoma", name: "トビゴマ", lineage: "machine", base: { hp: 9, atk: 5, def: 4, spd: 9, luk: 1 }, growth: { hp: 2.1, atk: 1.1, def: 0.9, spd: 0.8, luk: 0.2 },
@@ -101,7 +101,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "mutsuashi", name: "ムツアシ", lineage: "machine", base: { hp: 19, atk: 8, def: 8, spd: 5, luk: 1 }, growth: { hp: 3.2, atk: 1.4, def: 1.4, spd: 0.5, luk: 0.2 },
-    recruitRate: 0.09, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"],
+    recruitRate: 0.09, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle", "gearKeep"],
   }),
   species({
     id: "chibimaga", name: "チビマガ", lineage: "demon", base: { hp: 8, atk: 5, def: 2, spd: 6, luk: 4 }, growth: { hp: 2, atk: 1.1, def: 0.5, spd: 0.6, luk: 0.5 },
@@ -121,7 +121,7 @@ export const NEW_SPECIES = Object.freeze([
   }),
   species({
     id: "oomaga", name: "オオマガ", lineage: "demon", base: { hp: 24, atk: 10, def: 8, spd: 4, luk: 5 }, growth: { hp: 3.8, atk: 1.7, def: 1.4, spd: 0.4, luk: 0.6 },
-    recruitRate: 0.06, exp: 10, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.06, exp: 10, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine"],
   }),
 ]);
 
@@ -133,7 +133,7 @@ export const ENCHANTER_SPECIES = Object.freeze([
   }),
   species({
     id: "kurobara", name: "クロバラ", lineage: "plant", base: { hp: 17, atk: 7, def: 5, spd: 3, luk: 5 }, growth: { hp: 3.1, atk: 1.4, def: 1, spd: 0.3, luk: 0.6 },
-    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "gearKeep"],
   }),
   species({
     id: "yoiageha", name: "ヨイアゲハ", lineage: "insect", base: { hp: 11, atk: 5, def: 3, spd: 9, luk: 6 }, growth: { hp: 2.4, atk: 1.1, def: 0.6, spd: 0.9, luk: 0.7 },
@@ -145,7 +145,7 @@ export const ENCHANTER_SPECIES = Object.freeze([
   }),
   species({
     id: "madowashi", name: "マドワシ", lineage: "demon", base: { hp: 18, atk: 8, def: 5, spd: 6, luk: 7 }, growth: { hp: 3.1, atk: 1.5, def: 1, spd: 0.6, luk: 0.8 },
-    recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"],
+    recruitRate: 0.08, exp: 8, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle", "starShrine", "gearKeep"],
   }),
 ]);
 
@@ -161,10 +161,10 @@ export const TALENTED_SPECIES = Object.freeze([
   }),
   species({
     id: "houryuu", name: "ホウリュウ", lineage: "stone", base: { hp: 20, atk: 9, def: 7, spd: 4, luk: 4 }, growth: { hp: 3.5, atk: 1.6, def: 1.3, spd: 0.4, luk: 0.5 },
-    recruitRate: 0.05, exp: 10, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle"], trait: "sleeper", talent: "wrath",
+    recruitRate: 0.05, exp: 10, floors: { min: 4, max: 5 }, themes: ["emberRift", "oldCastle", "starShrine", "gearKeep"], trait: "sleeper", talent: "wrath",
   }),
   species({
     id: "yorukou", name: "ヨルコウ", lineage: "demon", base: { hp: 16, atk: 9, def: 4, spd: 8, luk: 6 }, growth: { hp: 2.8, atk: 1.5, def: 0.8, spd: 0.8, luk: 0.7 },
-    recruitRate: 0.06, exp: 9, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"], talent: "leech",
+    recruitRate: 0.06, exp: 9, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine"], talent: "leech",
   }),
 ]);

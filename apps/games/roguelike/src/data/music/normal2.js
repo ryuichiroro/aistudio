@@ -5,14 +5,26 @@ import { dress } from "./arrange.js";
 
 /** @typedef {import("@kit/sound").Song} Song */
 
-/** 根の鼓動（根の張る洞。イ短調。下がっていく低音の上で 2 つの声が追いかけ合う、古典音楽ふうの迷宮曲） @type {Song} */
+/** 根の鼓動（根の張る洞。イ短調。弾んで下がる低音の上で 2 つの声が追いかけ合い、9 小節目から長調に開ける迷宮曲。GD 266 章） @type {Song} */
 const rootbeat = dress({
-  bpm: 114,
+  bpm: 134,
   tracks: [
-    { wave: "square", volume: 0.46, notes: "A4:4 C5:2 B4:2 A4:2 E5:6 | D5:4 B4:2 C5:2 B4:8 | A4:4 C5:2 F5:2 E5:2 D5:2 C5:4 | B4:4 G#4:4 E4:4 r:4 | C5:4 E5:2 D5:2 C5:2 A5:6 | F5:4 A5:2 G5:2 F5:2 E5:2 D5:4 | D5:2 F5:2 G#5:2 F5:2 D5:4 B4:4 | C5:2 B4:2 A4:2 G#4:2 B4:4 r:4 | G5:4 E5:2 F5:2 G5:4 C6:4 | B5:4 G5:2 A5:2 G5:2 D5:6 | F5:2 E5:2 D5:2 C5:2 A4:2 D5:2 F5:4 | E5:6 D5:2 B4:4 G#4:4" },
-    { wave: "square", volume: 0.2, notes: "r:4 A3:4 C4:4 E4:4 | r:4 G3:4 B3:4 E4:4 | r:4 F3:4 A3:4 C4:4 | r:4 E3:4 G#3:4 B3:4 | r:4 A3:4 C4:4 E4:4 | r:4 D4:4 F4:4 A4:4 | r:4 B3:4 D4:4 F4:4 | r:4 E3:4 G#3:4 B3:4 | r:4 C4:4 E4:4 G4:4 | r:4 G3:4 B3:4 D4:4 | r:4 D4:4 F4:4 A4:4 | r:4 E3:4 G#3:4 D4:4" },
-    { wave: "triangle", volume: 0.8, notes: "A2:4 C3:4 B2:4 A2:4 | G2:4 B2:4 A2:4 G2:4 | F2:4 A2:4 G2:4 F2:4 | E2:4 G#2:4 B2:4 E2:4 | A2:4 C3:4 E3:4 A2:4 | D3:4 F3:4 A2:4 D3:4 | B2:4 D3:4 C3:4 B2:4 | E2:4 B2:4 G#2:4 E2:4 | C3:4 E3:4 D3:4 C3:4 | G2:4 B2:4 A2:4 G2:4 | F2:4 A2:4 D3:4 F2:4 | E2:4 G#2:4 B2:4 E2:4" },
-    { wave: "drum", volume: 0.46, notes: "k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 t:2 s:2 t:2" },
+    { wave: "square", volume: 0.5, notes: "A4 r C5 r E5:2 D5 C5 E5:2 A5:4 r:2 | B4 r D5 r G5:2 F5 D5 G5:2 B5:4 r:2 | C5 r F5 r A5:2 G5 F5 A5:2 C6:4 B5:2 | B5:2 G#5:2 E5:2 F5 E5 D5:2 B4:2 E5:4 | "
+      + "A4 r C5 r E5:2 D5 C5 A5:2 G5 E5 C6:4 | B5 r G5 r D5:2 E5 F5 G5:2 A5 B5 D6:4 | C6 r A5 r F5:2 G5 A5 C6:2 B5 C6 A5:4 | G#5:2 B5:2 E5:4 E5 r D5 r B4:2 r:2 | "
+      + "G5:4 E5:2 G5:2 C6:6 B5:2 | D6:4 B5:2 G5:2 B5:6 A5:2 | A5:4 F5:2 A5:2 C6:4 A5:4 | G5:2 E5:2 C5:2 E5:2 G5:4 r:4 | "
+      + "D5 r F5 r A5:2 G5 F5 D5:2 F5:2 A5:4 | C6:4 B5:2 A5:2 E5:2 C5:2 E5:4 | A5 r F5 r C5:2 D5 E5 F5:2 A5:2 B5:4 | G#5:4 E5:2 D5:2 B4:2 G#4:2 r:4" },
+    { wave: "triangle", volume: 0.4, notes: "r:2 C4:2 r:2 E4:2 A3 r C4 r E4:2 D4 C4 | r:2 B3:2 r:2 D4:2 B3 r D4 r G4:2 F4 D4 | r:2 A3:2 r:2 C4:2 C4 r F4 r A4:2 G4 F4 | r:2 G#3:2 r:2 B3:2 G#4:2 E4:2 D4:2 B3:2 | "
+      + "r:2 C4:2 r:2 E4:2 A3 r C4 r E4:2 D4 C4 | r:2 B3:2 r:2 D4:2 B4 r G4 r D4:2 E4 F4 | r:2 A3:2 r:2 C4:2 C5 r A4 r F4:2 G4 A4 | r:2 G#3:2 r:2 B3:2 G#4:2 B4:2 E4:4 | "
+      + "r:2 E4:2 r:2 G4:2 G4:4 E4:2 G4:2 | r:2 D4:2 r:2 G4:2 D5:4 B4:2 G4:2 | r:2 C4:2 r:2 F4:2 A4:4 F4:2 A4:2 | r:2 E4:2 r:2 G4:2 G4:2 E4:2 C4:2 E4:2 | "
+      + "r:2 F4:2 r:2 A4:2 D4 r F4 r A4:2 G4 F4 | r:2 C4:2 r:2 E4:2 C5:4 B4:2 A4:2 | r:2 A3:2 r:2 C4:2 F4:2 D4:2 B3:2 D4:2 | r:2 G#3:2 r:2 B3:2 r:2 D4:2 E4:2 G#4:2" },
+    { wave: "triangle", volume: 0.86, notes: "A2:2 r A2 E3:2 r:2 C3:2 r C3 A2:2 r:2 | G2:2 r G2 D3:2 r:2 B2:2 r B2 G2:2 r:2 | F2:2 r F2 C3:2 r:2 A2:2 r A2 F2:2 r:2 | E2:2 r E2 B2:2 r:2 G#2:2 r G#2 E2:2 r:2 | "
+      + "A2:2 r A2 C3:2 r:2 E3:2 r E3 A2:2 r:2 | G2:2 r G2 B2:2 r:2 D3:2 r D3 G2:2 r:2 | F2:2 r F2 A2:2 r:2 C3:2 r C3 F2:2 r:2 | E2:2 r E2 G#2:2 r:2 B2:2 r B2 E2:2 r:2 | "
+      + "C3:2 r C3 E3:2 r:2 G2:2 r G2 C3:2 r:2 | G2:2 r G2 B2:2 r:2 D3:2 r D3 G2:2 r:2 | F2:2 r F2 A2:2 r:2 C3:2 r C3 F2:2 r:2 | C3:2 r C3 G2:2 r:2 E2:2 r E2 C2:2 r:2 | "
+      + "D3:2 r D3 A2:2 r:2 F2:2 r F2 D2:2 r:2 | A2:2 r A2 E3:2 r:2 C3:2 r C3 A2:2 r:2 | F2:2 r F2 A2:2 r:2 B2:2 r B2 D3:2 r:2 | E2:2 r E2 B2:2 r:2 G#2:2 r G#2 E2:2 r:2" },
+    { wave: "drum", volume: 0.5, notes: "k:2 h:2 s:2 h:2 k:2 h k s:2 h:2 | k:2 h:2 s:2 h:2 k:2 h k s:2 h:2 | k:2 h:2 s:2 h:2 k:2 h k s:2 h:2 | k:2 h:2 s:2 h:2 k:2 h k s:2 h:2 | "
+      + "k:2 h k s:2 h:2 k:2 h k s:2 h h | k:2 h k s:2 h:2 k:2 h k s:2 h h | k:2 h k s:2 h:2 k:2 h k s:2 h h | k:2 h:2 s:2 h:2 t:2 t:2 s s s:2 | "
+      + "k:2 h:2 s:2 k:2 h:2 k:2 s:2 h h | k:2 h:2 s:2 k:2 h:2 k:2 s:2 h h | k:2 h:2 s:2 k:2 h:2 k:2 s:2 h h | k:2 h:2 s:2 k:2 h:2 k:2 s:2 h h | "
+      + "k:2 h k s:2 t:2 k:2 h k s:2 t t | k:2 h k s:2 t:2 k:2 h k s:2 t t | k:2 h k s:2 t:2 k:2 h k s:2 t t | k:2 h:2 s:2 h:2 t:2 t:2 s s s:2" },
   ],
 }, ["reed", "harp", "bass", "kit"]);
 

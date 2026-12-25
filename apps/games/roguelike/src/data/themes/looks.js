@@ -53,6 +53,14 @@ export const THEME_LOOKS = Object.freeze({
     Object.freeze({ name: "紅月の回廊", hue: -40, sat: 1.3, light: 0.95 }),
     Object.freeze({ name: "苔むす回廊", hue: -100, sat: 0.9, light: 1.0 }),
   ]),
+  starShrine: Object.freeze([
+    Object.freeze({ name: "暁の神殿", hue: 95, sat: 1.15, light: 1.0, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m", "h", "k"]) }),
+    Object.freeze({ name: "月影の神殿", hue: -60, sat: 0.9, light: 0.85, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m", "h", "k"]) }),
+  ]),
+  gearKeep: Object.freeze([
+    Object.freeze({ name: "赤銅の機関城", hue: -22, sat: 1.35, light: 0.95, only: Object.freeze(["W", "w", "s", "m"]) }),
+    Object.freeze({ name: "黒鉄の機関城", hue: 170, sat: 0.55, light: 0.9, only: Object.freeze(["a", "b", "c", "W", "w", "s", "m", "h", "k"]) }),
+  ]),
 });
 
 /**

@@ -69,27 +69,27 @@ export const NEWCOMER3_SPECIES = Object.freeze([
   }),
   species({
     id: "hakamori", name: "ハカモリ", lineage: "stone", style: "guard", base: { hp: 21, atk: 6, def: 9, spd: 1, luk: 2 }, growth: { hp: 3.5, atk: 1.1, def: 1.5, spd: 0.1, luk: 0.3 },
-    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "gearKeep"],
   }),
   species({
     id: "odoriginu", name: "オドリギヌ", lineage: "spirit", talent: "leech", base: { hp: 17, atk: 8, def: 5, spd: 8, luk: 7 }, growth: { hp: 2.7, atk: 1.4, def: 0.8, spd: 0.8, luk: 0.7 },
-    recruitRate: 0.1, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle"],
+    recruitRate: 0.1, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle", "starShrine"],
   }),
   species({
     id: "orugorin", name: "オルゴリン", lineage: "machine", base: { hp: 17, atk: 6, def: 6, spd: 4, luk: 6 }, growth: { hp: 2.9, atk: 1.2, def: 1.1, spd: 0.4, luk: 0.6 },
-    recruitRate: 0.11, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle"],
+    recruitRate: 0.11, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle", "gearKeep"],
   }),
   species({
     id: "yoroimaga", name: "ヨロイマガ", lineage: "demon", style: "stance", base: { hp: 21, atk: 8, def: 8, spd: 3, luk: 4 }, growth: { hp: 3.3, atk: 1.4, def: 1.3, spd: 0.3, luk: 0.5 },
-    recruitRate: 0.09, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle"],
+    recruitRate: 0.09, exp: 8, floors: { min: 5, max: 5 }, themes: ["oldCastle", "gearKeep"],
   }),
   species({
     id: "tsukiyomaga", name: "ツキヨマガ", lineage: "demon", trait: "shooter", base: { hp: 13, atk: 8, def: 4, spd: 7, luk: 6 }, growth: { hp: 2.5, atk: 1.4, def: 0.7, spd: 0.7, luk: 0.6 },
-    recruitRate: 0.11, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.11, exp: 6, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine"],
   }),
   species({
     id: "kuchihakishi", name: "クチハキシ", lineage: "spirit", style: "stance", base: { hp: 21, atk: 8, def: 7, spd: 4, luk: 4 }, growth: { hp: 3.2, atk: 1.4, def: 1.2, spd: 0.4, luk: 0.5 },
-    recruitRate: 0.09, exp: 8, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle"],
+    recruitRate: 0.09, exp: 8, floors: { min: 4, max: 5 }, themes: ["boneVale", "oldCastle", "starShrine", "gearKeep"],
   }),
   species({
     id: "koganeibara", name: "コガネイバラ", lineage: "plant", talent: "mirror", base: { hp: 16, atk: 6, def: 6, spd: 2, luk: 4 }, growth: { hp: 3, atk: 1.2, def: 1.2, spd: 0.2, luk: 0.5 },
@@ -101,7 +101,7 @@ export const NEWCOMER3_SPECIES = Object.freeze([
   }),
   species({
     id: "mukuroryuu", name: "ムクロリュウ", lineage: "beast", talent: "wrath", base: { hp: 24, atk: 8, def: 6, spd: 4, luk: 4 }, growth: { hp: 3.5, atk: 1.5, def: 1, spd: 0.4, luk: 0.5 },
-    recruitRate: 0.07, exp: 9, floors: { min: 5, max: 5 }, themes: ["oldCastle"],
+    recruitRate: 0.07, exp: 9, floors: { min: 5, max: 5 }, themes: ["oldCastle", "starShrine"],
   }),
   species({
     id: "tomuraigane", name: "トムライガネ", lineage: "stone", trait: "sleeper", base: { hp: 22, atk: 6, def: 8, spd: 1, luk: 3 }, growth: { hp: 3.6, atk: 1.1, def: 1.4, spd: 0.1, luk: 0.4 },
@@ -125,7 +125,7 @@ export const NEWCOMER3_SPECIES = Object.freeze([
   }),
   species({
     id: "tejinapen", name: "テジナペン", lineage: "bird", trait: "shooter", base: { hp: 15, atk: 7, def: 5, spd: 5, luk: 8 }, growth: { hp: 2.6, atk: 1.3, def: 0.9, spd: 0.5, luk: 0.8 },
-    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle"],
+    recruitRate: 0.1, exp: 7, floors: { min: 4, max: 5 }, themes: ["sandTemple", "oldCastle", "starShrine", "gearKeep"],
   }),
 ]);
 
