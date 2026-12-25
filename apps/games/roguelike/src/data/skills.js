@@ -267,13 +267,16 @@ export const HERO_SKILLS = Object.freeze({
   aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status", "dash"])),
 });
 
+/** id → スキル。何度も引くので表にしておく @type {ReadonlyMap<string, Readonly<Skill>>} */
+const SKILL_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
+
 /**
  * id からスキルを引く。
  * @param {string} id
  * @returns {Readonly<Skill>}
  */
 export function skillById(id) {
-  const found = SKILLS.find((s) => s.id === id);
+  const found = SKILL_BY_ID.get(id);
   if (!found) throw new Error(`skillById: 不明なスキル ${id}`);
   return found;
 }

@@ -218,13 +218,16 @@ export const SPECIES = Object.freeze([
   ...LORD_SPECIES,
 ]);
 
+/** id → 種族。何度も引くので表にしておく（同じ id なら SPECIES が先） @type {ReadonlyMap<string, Readonly<Species>>} */
+const SPECIES_BY_ID = new Map([...BOSS_ALLY_SPECIES, ...SPECIES].map((s) => [s.id, s]));
+
 /**
  * id から種族を引く（SPECIES にない、仲間になった大ボスの種族も。GD 182 章）。
  * @param {string} id
  * @returns {Readonly<Species>}
  */
 export function speciesById(id) {
-  const found = SPECIES.find((s) => s.id === id) ?? BOSS_ALLY_SPECIES.find((s) => s.id === id);
+  const found = SPECIES_BY_ID.get(id);
   if (!found) throw new Error(`speciesById: 不明な種族 ${id}`);
   return found;
 }
