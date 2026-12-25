@@ -109,7 +109,9 @@ export const PLAY_TEXT = Object.freeze({
   askTitle: (item) => `足元: ${item}`,
   askHint: "番号キー / ↑↓ と Enter / Esc で拾わない",
   askLeave: "拾わない",
-  askAuto: "これからは自動で拾う（設定で戻せる）",
+  askAuto: "今後表示しない",
+  askAutoNote: "自動で拾う・設定で戻せる",
+  askAutoName: "今後表示しない（自動で拾う・設定で戻せる）",
   /** @param {string} item */
   askWorn: (item) => `今の装備: ${item}`,
   /** @param {string} diff */
