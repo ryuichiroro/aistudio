@@ -12,6 +12,8 @@ import { MUSIC_START, musicTimeline, renderSeam } from "./music-render.js";
 export function createMusicPreview(finished) {
   /** @type {AudioContext | undefined} */
   let context;
+  /** 仲間になった音の間だけ曲を下げる（GD 274 章） @type {GainNode | undefined} */
+  let ducker;
   /** @type {{ bus: GainNode, gates: GainNode[], voices: Set<AudioScheduledSourceNode>, timer?: number } | undefined} */
   let active;
   let revision = 0;
@@ -46,7 +48,8 @@ export function createMusicPreview(finished) {
 
     const bus = ctx.createGain();
     bus.gain.value = SOUND_SETTINGS.defaults.bgm.volume;
-    bus.connect(ctx.destination);
+    if (!ducker) { ducker = ctx.createGain(); ducker.connect(ctx.destination); }
+    bus.connect(ducker);
     const gates = song.tracks.map((_, i) => {
       const node = ctx.createGain();
       node.gain.value = muted[i] ? 0 : 1;
@@ -101,6 +104,16 @@ export function createMusicPreview(finished) {
   return {
     play,
     stop,
+    /** 流している曲を ms の間だけ level 倍に下げて戻す（ゲームの duck と同じ形） @param {number} level @param {number} ms */
+    duck(level, ms) {
+      if (!context || !ducker) return;
+      const { gain } = ducker, now = context.currentTime, from = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(from, now);
+      gain.linearRampToValueAtTime(level, now + 0.03);
+      gain.setValueAtTime(level, now + ms / 1000);
+      gain.linearRampToValueAtTime(1, now + ms / 1000 + 0.4);
+    },
     /** @param {number} index @param {boolean} muted */
     mute(index, muted) {
       if (active && context) active.gates[index].gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, 0.008);

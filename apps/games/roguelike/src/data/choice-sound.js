@@ -79,7 +79,7 @@ export const CHOICE_SOUNDS = Object.freeze({
   learn: { tier: "big", sfx: "learn", use: "レベルアップなどで技・大技を覚える（主人公と仲間）" },
   passive: { tier: "big", sfx: "passive", use: "レベルアップなどでパッシブを選ぶ" },
   classPick: { tier: "big", sfx: "classPick", use: "仲間のクラスを決める" },
-  join: { tier: "big", sfx: "join", use: "仲間にする、入れ替えて迎える、よみがえらせる、持ち帰る 1 体の決定" },
+  join: { tier: "big", sfx: "join", use: "よみがえらせる、持ち帰る 1 体の決定（仲間になった音は data/join-sound.js）" },
   fuse: { tier: "big", sfx: "fuse", use: "合成" },
   farewell: { tier: "big", sfx: "farewell", use: "お別れ（冒険中と、連れて帰った仲間）" },
   blocked: { tier: "none", sfx: "blocked", use: "選べないものを押した" },

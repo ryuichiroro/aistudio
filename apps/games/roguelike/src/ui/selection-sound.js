@@ -2,8 +2,9 @@ import { wearerOf } from "../core/equipment.js";
 import { footInBag, FOOT_INDEX } from "../core/footing.js";
 import { useBlocked } from "../core/revive.js";
 import { ACTION_SOUNDS, CHOICE_SOUNDS } from "../data/choice-sound.js";
+import { joinSoundOf } from "./join-sound.js";
 
-/** @typedef {import("../data/choice-sound.js").ChoiceSound} SelectionSound */
+/** @typedef {import("../data/choice-sound.js").ChoiceSound | import("../data/join-sound.js").JoinSound} SelectionSound */
 /** @typedef {(sound: SelectionSound) => void} Select */
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -16,13 +17,24 @@ export function actionSelection(prev, next, action) {
   if (!sound) return undefined;
   if (refused(prev, next, action)) return "blocked";
   switch (action.type) {
-    case "recruit": return action.accept ? sound : "cancel";
+    case "recruit": {
+      if (!action.accept) return "cancel";
+      const ally = joinedAlly(prev, next);
+      return ally ? joinSoundOf(ally) : "blocked"; // 置き場所がなければ加わらない
+    }
     case "learn": return action.forget === null ? "cancel" : sound;
     case "allyPick": return action.index === null ? "cancel" : prev.allyPick?.kind === "class" ? "classPick" : sound;
     case "choose": return prev.levelChoice?.options[action.index]?.kind === "passive" ? "passive" : next.skillOffer ? "confirm" : sound; // 枠が埋まっていれば、忘れる技を選んでから
     case "use": case "rest": return next.allies.length > prev.allies.length ? "join" : sound; // よみがえった
   }
   return sound;
+}
+
+/** この返事で仲間になった個体（隊に加わったか、持ち帰る候補になった大ボス）。ならなければ undefined @param {GameState} prev @param {GameState} next */
+function joinedAlly(prev, next) {
+  if (next.bossMate && !prev.bossMate) return next.bossMate;
+  const joined = next.events.find((e) => e.kind === "recruit");
+  return joined?.kind === "recruit" ? next.allies.find((a) => a.id === joined.id) : undefined;
 }
 
 /** 選べなかったか @param {GameState} prev @param {GameState} next @param {Action} action */

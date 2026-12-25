@@ -169,7 +169,7 @@ const settingRows = createSettingRows(changeSettings, phone, () => title.rename(
 const pause = createPause({ view, redraw, select, actions: { settings: () => { view.soundOpen = true; redraw(); }, help: () => openGuide(0), records: () => { view.titleMenu = "hub"; redraw(); }, leave } });
 const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; redraw(); }, lead: settingRows.lead, extra: settingRows.elements, onSong: collection.hear });
 screen.titleSettings(sound.element, sound.closeAs);
-const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
+const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement", sound.joinLeft()), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
 const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, later: screen.acting, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
@@ -203,7 +203,7 @@ function wear(id) {
   redraw();
   return true;
 }
-/** @param {import("./data/choice-sound.js").ChoiceSound} kind */
+/** @param {import("./ui/selection-sound.js").SelectionSound} kind */
 function select(kind) { sound.selection.request(kind); }
 /** 操作ヒントを出すか */
 const tipsOn = () => settings.tips && !start.debug;

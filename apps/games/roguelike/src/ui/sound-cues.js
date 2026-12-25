@@ -88,7 +88,7 @@ export function soundCues(prev, next, action, speed) {
   const sameFloor = prev.floor === next.floor;
   if (next.floor > prev.floor) cue("stairs", after);
   if (sameFloor && stairsSealed(prev) && !stairsSealed(next)) cue("unseal", FX.defeat.duration);
-  if (next.allies.length > prev.allies.length && chosen !== "join") cue("join");
+  if (next.allies.length > prev.allies.length && chosen !== "join" && action.type !== "recruit") cue("join"); // 申し出を受けた音は決定音が兼ねる（GD 274 章）
   if ((action.type === "equip" || action.type === "wear" || action.type === "unequip" || action.type === "handOver") && gearKey(next) !== gearKey(prev)) cue("equip", after);
   if (action.type === "use" && !next.events.some((e) => e.kind === "heal" || e.kind === "effect" || e.kind === "damage" || e.kind === "throw")) cue("use", after);
   if (sameFloor && action.type !== "use" && action.type !== "unequip" && bagTotal(next) > bagTotal(prev)) cue("pickup", after);

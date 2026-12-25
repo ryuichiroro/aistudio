@@ -12,11 +12,17 @@ import { applyAudioSession, audioSessionType } from "./session.js";
 /** @typedef {import("./settings.js").SoundSettings} SoundSettings */
 /**
  * 効果音の 1 音。時間はミリ秒。freqEnd があれば鳴っている間に周波数を滑らせる（ノイズは低域通過の周波数）。decay なら、鐘のように鳴り始めから消えていく。
- * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number, decay?: boolean }} Tone
+ * attack は立ち上がりの長さ、cutoff は音色を丸める低域通過の周波数（ノイズでは使わない）。
+ * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number, decay?: boolean, attack?: number, cutoff?: number }} Tone
  */
 
 /** 効果音の立ち上がりと音の切れ目（秒） */
 const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03, decayTo: 0.06 }); // decayTo は decay の音が消える直前の割合
+/** 効果音の間だけ BGM を下げるときの、下げる長さと戻す長さ（秒） */
+const DUCK = Object.freeze({ down: 0.03, up: 0.4 });
+
+/** 効果音の長さ（ミリ秒。いちばん遅く終わる音まで） @param {readonly Tone[]} tones @returns {number} */
+export const effectMs = (tones) => Math.max(0, ...tones.map((t) => (t.at ?? 0) + t.duration));
 
 /**
  * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
@@ -27,7 +33,7 @@ export function createSound(options = {}) {
   const createContext = options.createContext ?? (() => new AudioContext());
   /** @type {AudioContext | null} */
   let ctx = null;
-  /** @type {{ bgm: GainNode, se: GainNode } | null} */
+  /** @type {{ bgm: GainNode, duck: GainNode, se: GainNode } | null} duck は効果音の間だけ BGM を下げる（音量の設定とは別） */
   let gains = null;
   /** @type {AudioBuffer | null} */
   let noise = null;
@@ -42,8 +48,8 @@ export function createSound(options = {}) {
   let playing = null;
   /** 片付けていない再生のすべて（流している曲と、フェードアウト中の前の曲） @type {Set<Playback>} */
   const alive = new Set();
-  /** 最後に鳴らした solo の効果音のまとまり @type {GainNode | null} */
-  let soloBus = null;
+  /** 最後に鳴らした solo の効果音のまとまり（組の名前ごと） @type {Map<string, GainNode>} */
+  const soloBuses = new Map();
   let paused = false;
   let recreated = 0;
   const watch = createClockWatch(() => ctx);
@@ -67,17 +73,17 @@ export function createSound(options = {}) {
   const noiseBuffer = (c) => (noise ??= createNoiseBuffer(c));
 
   /**
-   * 1 音を when 秒から length 秒鳴らす。
-   * @param {GainNode} out @param {Exclude<Wave, "drum">} wave @param {number} freq @param {number | undefined} freqEnd
-   * @param {number} when @param {number} length @param {number} volume @param {boolean} [decay]
-   * @returns {AudioScheduledSourceNode | null}
+   * 1 音を when 秒から鳴らす。
+   * @param {GainNode} out @param {Tone} tone @param {number} when
    */
-  const voice = (out, wave, freq, freqEnd, when, length, volume, decay = false) => {
-    if (!ctx) return null;
+  const voice = (out, { wave, freq, freqEnd, duration, volume = 1, decay, attack: rise, cutoff }, when) => {
+    if (!ctx) return;
+    const length = duration / 1000;
+    const attack = rise === undefined ? ENVELOPE.attack : Math.min(rise / 1000, length / 2);
     const env = ctx.createGain();
     env.gain.setValueAtTime(0, when);
-    env.gain.linearRampToValueAtTime(volume * VOICE_GAIN, when + ENVELOPE.attack);
-    const release = Math.max(when + ENVELOPE.attack, when + length - ENVELOPE.release);
+    env.gain.linearRampToValueAtTime(volume * VOICE_GAIN, when + attack);
+    const release = Math.max(when + attack, when + length - ENVELOPE.release);
     if (decay) env.gain.exponentialRampToValueAtTime(volume * VOICE_GAIN * ENVELOPE.decayTo, release);
     else env.gain.setValueAtTime(volume * VOICE_GAIN, release);
     env.gain.linearRampToValueAtTime(0, when + length);
@@ -100,12 +106,39 @@ export function createSound(options = {}) {
       osc.type = wave;
       osc.frequency.setValueAtTime(freq, when);
       if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, when + length);
-      osc.connect(env);
+      if (cutoff) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(cutoff, when);
+        osc.connect(filter);
+        filter.connect(env);
+      } else osc.connect(env);
       source = osc;
     }
     source.start(when);
     source.stop(when + length + 0.01);
-    return source;
+  };
+
+  /** solo の組で鳴っている音を、at 秒から fade 秒で消す @param {string} name @param {number} at @param {number} fade */
+  const hushSolo = (name, at, fade) => {
+    const bus = soloBuses.get(name);
+    bus?.gain.setValueAtTime(1, at);
+    bus?.gain.linearRampToValueAtTime(0, at + fade);
+    soloBuses.delete(name);
+  };
+
+  /** BGM を今の大きさから level まで下げ、until 秒に戻し始める。戻すところまで先に予約するので、画面や曲が変わっても必ず戻る @param {number} level @param {number} until */
+  const duckMusic = (level, until) => {
+    if (!ctx || !gains) return;
+    const { gain } = gains.duck;
+    const now = ctx.currentTime, from = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(from, now);
+    if (until > now + DUCK.down) {
+      gain.linearRampToValueAtTime(level, now + DUCK.down);
+      gain.setValueAtTime(level, until);
+    }
+    gain.linearRampToValueAtTime(1, Math.max(now, until) + DUCK.up);
   };
 
   /** @param {number} [fadeMs] 0 より大きければ音量 0 からフェードインする @param {number} [elapsed] 曲を再開する位置（秒） */
@@ -151,14 +184,17 @@ export function createSound(options = {}) {
       const elapsed = playing?.position() ?? 0;
       haltMusic();
       gains?.bgm.disconnect();
+      gains?.duck.disconnect();
       gains?.se.disconnect();
       if (previous && previous.state !== "closed") void previous.close().catch(() => {});
       if (previous) recreated++;
       ctx = replacement;
       noise = null;
-      soloBus = null;
-      gains = { bgm: ctx.createGain(), se: ctx.createGain() };
-      gains.bgm.connect(ctx.destination);
+      soloBuses.clear();
+      gains = { bgm: ctx.createGain(), duck: ctx.createGain(), se: ctx.createGain() };
+      gains.duck.gain.setValueAtTime(1, ctx.currentTime);
+      gains.bgm.connect(gains.duck);
+      gains.duck.connect(ctx.destination);
       gains.se.connect(ctx.destination);
       applyVolumes();
       if (paused) void ctx.suspend().catch(() => {});
@@ -189,31 +225,44 @@ export function createSound(options = {}) {
      */
     setSettings(next) { settings = next; applyAudioSession(settings, options.nav); applyVolumes(); },
     /**
-     * 確認用の今の様子。volume は BGM の音量、fade は今の曲のフェードの音量、recreated は作り直した回数。
-     * @returns {{ state: string, time: number, session: string | null, song: Song | null, volume: number, fade: number, recreated: number }}
+     * 確認用の今の様子。volume は BGM の音量、duck は効果音の間だけ下げる割合（ふだんは 1）、fade は今の曲のフェードの音量、recreated は作り直した回数。
+     * @returns {{ state: string, time: number, session: string | null, song: Song | null, volume: number, duck: number, fade: number, recreated: number }}
      */
     status: () => ({
       state: ctx?.state ?? "none", time: ctx?.currentTime ?? 0, session: audioSessionType(options.nav), song: playing ? song : null,
-      volume: gains?.bgm.gain.value ?? 0, fade: playing?.level() ?? 0, recreated,
+      volume: gains?.bgm.gain.value ?? 0, duck: gains?.duck.gain.value ?? 1, fade: playing?.level() ?? 0, recreated,
     }),
     /**
      * 効果音を delayMs 後に鳴らす。unlock 前は鳴らさない。
-     * solo なら、前の solo の音をすぐ消してから鳴らす（連打しても積み重ならない）。
+     * solo なら、前の solo の音をすぐ消してから鳴らす（連打しても積み重ならない）。文字列なら、その名前の組の中だけで消す。
+     * duck を渡すと、鳴っている間だけ BGM をその割合まで下げ、終わりに戻す。音量の設定は変えない。
      * @param {readonly Tone[]} tones
      * @param {number} [delayMs]
-     * @param {{ solo?: boolean }} [options]
+     * @param {{ solo?: boolean | string, duck?: number }} [options]
      */
-    playEffect(tones, delayMs = 0, { solo = false } = {}) {
+    playEffect(tones, delayMs = 0, { solo = false, duck } = {}) {
       if (!ctx || !gains || paused || effectiveVolume(settings.se) === 0) return;
       const base = ctx.currentTime + delayMs / 1000;
       let out = gains.se;
-      if (solo) {
-        soloBus?.gain.setValueAtTime(1, base);
-        soloBus?.gain.linearRampToValueAtTime(0, base + ENVELOPE.attack);
-        out = soloBus = ctx.createGain();
+      if (solo !== false) {
+        const name = solo === true ? "" : solo;
+        hushSolo(name, base, ENVELOPE.attack);
+        out = ctx.createGain();
         out.connect(gains.se);
+        soloBuses.set(name, out);
       }
-      for (const t of tones) voice(out, t.wave, t.freq, t.freqEnd, base + (t.at ?? 0) / 1000, t.duration / 1000, t.volume ?? 1, t.decay);
+      for (const t of tones) voice(out, t, base + (t.at ?? 0) / 1000);
+      if (duck !== undefined) duckMusic(duck, base + effectMs(tones) / 1000);
+    },
+    /**
+     * solo の組で鳴っている効果音を消し、下げていた BGM を戻し始める。鳴っていなければ何もしない。
+     * @param {string} solo playEffect に渡した組の名前
+     * @param {number} [fadeMs]
+     */
+    stopEffect(solo, fadeMs = 80) {
+      if (!ctx || !soloBuses.has(solo)) return;
+      hushSolo(solo, ctx.currentTime, fadeMs / 1000);
+      if (gains && gains.duck.gain.value < 1) duckMusic(1, ctx.currentTime);
     },
     /**
      * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。

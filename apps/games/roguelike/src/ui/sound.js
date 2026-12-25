@@ -2,12 +2,12 @@
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, effectiveVolume, shouldPause, watchPage } from "@kit/sound";
 import { AUDIO_DEBUG, MUSIC_FADE_MS, SFX } from "../data/sound.js";
-import { CHOICE_SOUNDS } from "../data/choice-sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, hasten, isMeal, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
 import { showAudioDebug } from "./audio-debug.js";
 import { bindSelectionSounds, createSelectionFeedback } from "./selection-sound.js";
+import { createChoicePlayer } from "./join-sound.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -56,7 +56,8 @@ export function createGameSound(root, handlers) {
     engine.unlock({ recreate: event.isTrusted && event.type !== "pointerdown" });
   };
   for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
-  const selection = createSelectionFeedback(kind => engine.playEffect(SFX[CHOICE_SOUNDS[kind].sfx], 0, { solo: true }));
+  const choices = createChoicePlayer(engine);
+  const selection = createSelectionFeedback(choices.play);
   bindSelectionSounds(root, selection);
 
   const panel = createSoundPanel({
@@ -111,6 +112,8 @@ export function createGameSound(root, handlers) {
     selection,
     /** 効果音を 1 つ鳴らす @param {import("../data/sound.js").SfxName} name @param {number} [delay] ミリ秒 */
     play: (name, delay = 0) => engine.playEffect(SFX[name], delay),
+    /** 仲間になった音の残り（ミリ秒）。重ねたくない音は、これだけ遅らせる（GD 274 章） */
+    joinLeft: choices.joinLeft,
     /**
      * reduce の前後で効果音を鳴らす。仲間を食べたら不気味な曲を 1 周流す（GD 48.1）。speed は早送りの倍率。
      * @param {GameState} prev @param {GameState} next @param {Action} action @param {number} speed

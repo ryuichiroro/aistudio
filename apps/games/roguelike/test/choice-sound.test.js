@@ -71,7 +71,7 @@ test("選べないときは決定音にならず、大事な決定では結果�
   const yes = /** @type {const} */ ({ type: "recruit", accept: true });
   const joined = reduce(offered, yes);
   assert.equal(joined.allies.length, 1);
-  assert.equal(actionSelection(offered, joined, yes), "join");
+  assert.equal(actionSelection(offered, joined, yes), "joinNormal");
   assert.deepEqual(soundCues(offered, joined, yes, 1), []);
   assert.equal(actionSelection(offered, reduce(offered, { type: "recruit", accept: false }), { type: "recruit", accept: false }), "cancel");
   const free = { ...joined, allyPick: null, classQueue: [] };
