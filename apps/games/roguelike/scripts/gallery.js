@@ -46,7 +46,7 @@ async function renderSheets(sections) {
   const temp = mkdtempSync(join(tmpdir(), "gallery-"));
   const page = join(temp, "sheet.html");
   writeFileSync(page, sheetPage(sections));
-  const child = spawn(browser, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--hide-scrollbars", `--user-data-dir=${join(temp, "profile")}`, pathToFileURL(page).href], { stdio: "ignore" });
+  const child = spawn(browser, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--mute-audio", "--hide-scrollbars", `--user-data-dir=${join(temp, "profile")}`, pathToFileURL(page).href], { stdio: "ignore" });
   const exited = new Promise((done) => { child.once("exit", done); child.once("error", done); });
   const timer = setTimeout(() => { console.error("gallery: 時間切れ"); child.kill(); process.exit(1); }, TIMEOUT_MS);
   try {
