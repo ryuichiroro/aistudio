@@ -1,4 +1,4 @@
-/* 実績画面（GD 239 章。作るのは src/ui/achievement-view.js）。並べ方は、画面でなく置かれた幅（.ach）で決める。
+/* 実績画面（GD 239・259 章。作るのは src/ui/achievement-view.js）。並べ方は、画面でなく置かれた幅（.ach）で決める。
    広い: 左に効果、右に一覧の 2 列 / 狭い: 上のタブで替える。一覧の行は、一覧の幅で 1 行か 2 行にする。 */
 .ach { outline: none; container: ach / inline-size; display: flex; flex: 1 1 0; flex-direction: column; gap: var(--space-md); min-height: 0; font-size: var(--text-lg); line-height: 1.4; }
 .ach-head { display: flex; flex: none; align-items: center; gap: var(--space-xl); }
@@ -49,6 +49,17 @@
 .ach-gift { white-space: nowrap; }
 .ach-full { padding: var(--space-xs) var(--space-md) var(--space-md) calc(1.5em + var(--space-xs)); background: var(--color-background); font-size: var(--text-md); }
 .ach-line + .ach-line { margin-top: var(--space-xs); }
+/* 続きもの（GD 259 章）: 行の右端に段ごとの印と数、開いた中に全部の段 */
+.ach-steps { align-items: baseline; gap: 0 var(--space-md); }
+.ach-step-marks { color: var(--color-accent); letter-spacing: 0.1em; white-space: nowrap; }
+.ach-step-count { color: var(--color-white); font-size: var(--text-md); font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ach-step + .ach-step { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-border); }
+.ach-step-head { display: flex; align-items: baseline; gap: var(--space-xs); }
+.ach-step-head > .ach-name { min-width: 0; }
+.ach-step-state { flex: none; margin-left: auto; font-size: var(--text-sm); }
+.ach-step[data-done="true"] :is(.ach-mark, .ach-name, .ach-step-state) { color: var(--color-accent); }
+.ach-step[data-done="false"] .ach-name { color: var(--color-white); }
+.ach-step[data-done="false"] :is(.ach-mark, .ach-step-state) { color: var(--color-text); }
 @media (hover: hover) { .ach .ach-row:hover { background: var(--color-background); } }
 
 @container ach (min-width: 720px) {

@@ -55,7 +55,7 @@
 - `src/input/offer-pick.js`・`ui/offer.js` … 仲間の申し出の入力と窓（GD 231 章）。Esc では閉じない。選択肢と並びは offerChoices
 - `src/core/no-join.js`・`data/no-join.js` … 設定「仲間にしない」（GD 258 章）。行動の noJoin を見て、そのターンに出た申し出を窓と同じ処理で断る。申し出の種類を足したら declineAll にも足す
 - `src/ui/passive-table.js`・`data/passives.js` の short と total … ステータスのパッシブの表（GD 235 章）。パッシブを足したら short と total も書く。長い文の折り返しは `ui/phrase.js`
-- `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も書く
+- `src/ui/achievement-view.js`・`ui/achievements.js`・`achievements.css` … 実績画面の中身（窓の枠を知らない部品。GD 239 章）。実績を足したら短い条件 brief、ON / OFF できる効果なら passive も、続きものなら `data/achievement-chains.js` の組にも書く（GD 259 章）
 - `src/ui/monster-card.js` … 仲間のカード（GD 200・237 章）。並べるときは aligned を付けて cardGrid に入れると、段とボタンがそろう
 - `src/ui/title-screen.js`・`title-menu.js`・`title-asks.js`・`title-stage.js` … タイトルのメニュー、「仲間と記録」と続きが消える確認の窓、歩く隊列（GD 247 章）。開いている窓は `view.titleMenu`。「仲間と記録」は冒険中も「記録」ボタンで開き、見るだけ（GD 252 章）
 - `src/ui/window.js`・`tabs.js`・`windows.css` … 窓の共通の枠とタブ（GD 243 章）。**窓を足すときは createWindow を使い**、test/window.test.js の一覧にも足す。盤面の上の小さな窓の位置は `ui/menu-place.js` の createSpot、ボタンの印の絵は `data/ui-icons.js`
