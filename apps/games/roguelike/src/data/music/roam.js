@@ -38,16 +38,16 @@ export const ember = {
 export const nushiAlarm = {
   bpm: 64,
   tracks: [
-    { wave: "sawtooth", cutoff: 900, attack: 0.35, decay: 0.8, sustain: 0.6, release: 0.7, vibrato: 14, detune: 6, echo: 0.45, pan: 0.15, volume: 0.45,
+    { wave: "sawtooth", cutoff: 900, attack: 0.35, decay: 0.8, sustain: 0.6, release: 0.7, vibrato: 14, detune: 6, echo: 0.45, pan: 0.15, volume: 0.61,
       notes: "r:16 | r:16 | r:16 | r:4 A3:5 Bb3:7 | r:16 | r:16 | r:16 | r:4 Eb4:9 r:3 | r:16 | r:16 | r:2 Bb3:6 A3:8 | r:16" },
-    { wave: "drum", volume: 0.66, notes: "b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:6 b:2 b:6 | b:2 b:14 | "
+    { wave: "drum", volume: 0.89, notes: "b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:14 | b:2 b:6 b:2 b:6 | b:2 b:6 b:2 b:6 | b:2 b:14 | "
       + "b:2 b:6 b:2 b:6 | b:2 b:4 b:2 b:4 b:2 b:2 | b:2 b:4 b:2 b:4 b:2 b:2 | b:16" },
-    { wave: "drum", volume: 0.25, echo: 0.6, pan: -0.45, notes: "r:16 | r:12 t:4 | r:16 | r:16 | r:12 t:4 | r:16 | r:4 t:8 t:4 | r:16 | r:12 t:4 | r:4 t:8 t:4 | r:4 t:6 t:6 | r:16" },
-    { wave: "sawtooth", cutoff: 420, attack: 0.9, decay: 1.5, sustain: 0.75, release: 0.9, detune: 8, volume: 0.66,
+    { wave: "drum", volume: 0.34, echo: 0.6, pan: -0.45, notes: "r:16 | r:12 t:4 | r:16 | r:16 | r:12 t:4 | r:16 | r:4 t:8 t:4 | r:16 | r:12 t:4 | r:4 t:8 t:4 | r:4 t:6 t:6 | r:16" },
+    { wave: "sawtooth", cutoff: 420, attack: 0.9, decay: 1.5, sustain: 0.75, release: 0.9, detune: 8, volume: 0.89,
       notes: "A1:10 r:6 | A1:12 r:4 | A1:10 r:6 | A1:12 r:4 | Bb1:10 r:6 | Bb1:12 r:4 | A1:10 r:6 | A1:12 r:4 | A1:16 | Bb1:16 | Bb1:8 A1:8 | A1:10 r:6" },
-    { wave: "sawtooth", cutoff: 750, attack: 1.2, decay: 1.5, sustain: 0.7, release: 1, detune: 13, echo: 0.3, pan: -0.3, volume: 0.25,
+    { wave: "sawtooth", cutoff: 750, attack: 1.2, decay: 1.5, sustain: 0.7, release: 1, detune: 13, echo: 0.3, pan: -0.3, volume: 0.34,
       notes: "r:16 | E3:14 r:2 | r:16 | Eb3:14 r:2 | r:16 | F3:14 r:2 | E3:14 r:2 | r:16 | Eb3:16 | E3:16 | F3:8 E3:8 | r:16" },
-    { wave: "sine", attack: 0.01, decay: 0.7, sustain: 0.05, release: 0.8, echo: 0.7, pan: 0.5, volume: 0.14,
+    { wave: "sine", attack: 0.01, decay: 0.7, sustain: 0.05, release: 0.8, echo: 0.7, pan: 0.5, volume: 0.19,
       notes: "r:10 E5:6 | r:16 | r:6 Bb5:10 | r:16 | r:10 F5:6 | r:16 | r:16 | r:12 A5:4 | r:16 | r:6 Bb5:10 | r:16 | r:10 Eb5:6" },
   ],
 };

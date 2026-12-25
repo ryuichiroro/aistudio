@@ -52,7 +52,7 @@ const NUMBERS = {
 };
 /** BGM2・RUINS2・BGM3・BGM4 で書き直した 8 曲の今のデータ（ほかの曲は song-rework.test.js） @type {Record<string, string>} */
 const REWORKED = { spring: "12bcb7b1c5c2a08e", rootbeat: "c1686b4aea722d80", ruins: "9e7672a6b30d186a",
-  ember: "9783a82d31c9f766", nushiAlarm: "af60a26429f94c02", mirage: "1f72066e7eaab2a1",
+  ember: "9783a82d31c9f766", nushiAlarm: "6652b902da547cb9", mirage: "1f72066e7eaab2a1",
   ironLordRise: "3d26a65470e67852", galeSongRise: "795122b316c5073d" };
 /** Git の履歴（Old1 は 9f4288a、Old2 は 92f6fab、ruinsOld3 は 8aef727 の 1 つ前、BGM3 の 3 曲は f9c5857、BGM4 の 2 曲は a7fdb0d）から取り出した曲データの SHA-256（先頭 16 桁） @type {Record<string, string>} */
 const OLD = {
