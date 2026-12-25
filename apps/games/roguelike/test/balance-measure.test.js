@@ -4,6 +4,7 @@ import { classAdvice } from "../src/core/class-advice.js";
 import { createRng } from "@kit/rng";
 import { allyDowns, heroKiller, recordZap } from "../scripts/balance-events.js";
 import { LATE_SPECIES, measurementStart, stockSpeciesFor } from "../scripts/balance-stock.js";
+import { MATE_SLOTS, matesFor, withBestMates } from "../scripts/balance-mates.js";
 import { measureRun } from "../scripts/measure.js";
 import { during, settle, startWith } from "../scripts/balance-conditions.js";
 import { quickDowns } from "../scripts/balance-quick.js";
@@ -153,4 +154,19 @@ test("しびれ放電の付与を駒ごとに数え、次のターンだけ足�
   recordZap(after, next, targets, tally);
   assert.equal(tally.partyHits, 2);
   assert.equal(tally.friendlyHits, 0);
+});
+
+test("優秀な仲間（mates=best）は上位 2 段階の個体値・Lv1 で上限の 2 体。付けなければ、ふつうの計測と同じ", () => {
+  assert.equal(MATE_SLOTS, 2);
+  const pairs = new Set();
+  for (let seed = 1; seed <= 25; seed++) {
+    const start = measurementStart(seed, "nushiDen", undefined, "A");
+    const { allies, ...rest } = withBestMates(start, seed);
+    assert.equal(start.allies.length, 0, "もとの state は変えない");
+    assert.deepEqual(allies.map((a) => [a.species, a.level, a.ivs]), matesFor(seed).map((m) => [m.species, 1, m.ivs]));
+    assert.deepEqual(matesFor(seed).map((m) => m.rank), ["SS", "S"]);
+    assert.deepEqual([rest.player, rest.monsters], [start.player, start.monsters]);
+    pairs.add(allies.map((a) => a.species).join());
+  }
+  assert.equal(pairs.size, 25);
 });

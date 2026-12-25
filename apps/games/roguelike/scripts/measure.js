@@ -10,6 +10,8 @@ import { pushCount, recordPush } from "./balance-push.js";
 import { heroCount, recordHero } from "./balance-hero.js";
 import { chainTally, recordChain } from "./balance-chain.js";
 import { heroDown, quickDowns } from "./balance-quick.js";
+import { matesFor, withBestMates } from "./balance-mates.js";
+import { recordSkills } from "./balance-sum.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
 import { bagTotal } from "../src/core/bag.js";
 import { canSee } from "../src/core/vision.js";
@@ -19,7 +21,7 @@ import { STYLES, decide } from "./bot.js";
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
 /** @typedef {import("../src/core/reduce.js").Action} Action */
 /** @typedef {import("../src/core/monster.js").Monster} Monster */
-/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、art は必ず覚える大技の id（省けばシードで半々）、skill は候補に出たら必ず覚える技の id、passive は候補に出たら必ず選ぶパッシブの id、species はストックから同行する種族の id @typedef {{ condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId, art?: string, skill?: string, passive?: string }} RunOptions */
+/** condition は仲間のクラスのロックなどの条件（既定は解放済み）、art は必ず覚える大技の id（省けばシードで半々）、skill は候補に出たら必ず覚える技の id、passive は候補に出たら必ず選ぶパッシブの id、species はストックから同行する種族の id、best は優秀な仲間を上限まで連れて行くか（balance-mates.js） @typedef {{ best?: boolean, condition?: import("./balance-conditions.js").Condition, species?: string, hero?: import("../src/data/hero-look.js").HeroId, art?: string, skill?: string, passive?: string }} RunOptions */
 /** @typedef {{ floor: number, turn: number, level: number, allies: number, satiety: number, hp: number, atk: number, def: number, items: number }} FloorEntry 階に着いたときの様子（items は床のアイテムの数） */
 /** @typedef {{ species: string, level: number, allies: number, won: boolean, turns: number }} MidFight 中ボス戦（気づかれてから） */
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
@@ -52,6 +54,8 @@ import { STYLES, decide } from "./bot.js";
  * @property {import("./balance-events.js").ZapRecord} [zap]
  * @property {string | null} [killer] とどめを刺した種族。不明なら null
  * @property {{ species: string, firstDown: number | null, atEnd: boolean }} [stock]
+ * @property {import("./balance-mates.js").Mate[]} [mates] 連れて行った優秀な仲間（best の計測だけ）
+ * @property {import("./balance-sum.js").SkillUses} [skills] 技の使用回数（前の版の記録には無い）
  * @property {number} alliesLost
  * @property {number} [alliesLost1F] 1 階で仲間が倒れた回数（前の版の記録には無い。partyFull も）
  * @property {{ floor: number, turn: number } | null} [partyFull] 仲間が初めて枠いっぱいそろった階とターン
@@ -77,8 +81,9 @@ const STALL_TURNS = 400;
  * @param {RunOptions} [options]
  * @returns {RunRecord}
  */
-export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero, art, skill, passive } = {}) {
-  let s = startWith(measurementStart(seed, dungeon, species, hero), condition);
+export function measureRun(seed, style, quiet = true, dungeon = "normal", { condition = "open", species, hero, art, skill, passive, best } = {}) {
+  const start = measurementStart(seed, dungeon, species, hero);
+  let s = startWith(best ? withBestMates(start, seed) : start, condition);
   let full = false;
   const stockId = species ? s.allies[0].stockId : undefined;
   /** @type {Set<import("../src/core/log.js").UnitRef>} */
@@ -92,6 +97,8 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
     burn: burnCount(),
     push: pushCount(),
+    skills: {},
+    ...(best ? { mates: matesFor(seed) } : {}),
     chain: chainTally(),
     ...(hero ? { hero: heroCount() } : {}),
   };
@@ -110,6 +117,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     full ||= isFull(s);
     record(r, before, s, action, met);
     if (r.burn && s !== before) recordBurn(r.burn, before, s);
+    if (r.skills && s !== before) recordSkills(r.skills, before, s);
     if (r.push && s !== before) recordPush(r.push, before, s);
     if (r.chain && s !== before) recordChain(r.chain, before, s);
     if (r.hero && s !== before) recordHero(r.hero, before, s, action);
