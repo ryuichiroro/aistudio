@@ -43,7 +43,7 @@ function historyEntry(record) {
     ...record.party.filter((member) => member.equipment.length).map((member) => `${member.name}　${T.equipment(gearNames(member.equipment))}`),
   ];
   entry.append(summary, ...rows.map((text) => line(text, THEME.muted)));
-  Object.assign(entry.style, { padding: "8px", borderBottom: `1px solid ${THEME.border}`, overflowWrap: "anywhere" });
+  Object.assign(entry.style, { padding: "0 8px 8px", borderBottom: `1px solid ${THEME.border}`, overflowWrap: "anywhere" });
   return entry;
 }
 
@@ -51,7 +51,7 @@ function historyEntry(record) {
 function heading(text) {
   const el = document.createElement("h3");
   el.textContent = text;
-  Object.assign(el.style, { margin: "14px 0 4px", fontSize: "1em", color: THEME.accent });
+  Object.assign(el.style, { margin: "6px 0 0", fontSize: "1em", color: THEME.accent });
   return el;
 }
 
@@ -63,7 +63,7 @@ function heading(text) {
 export function recordList(scores, clears, dex) {
   return [heading(TEXT.highScoresTitle), ...scoreRows(scores).map((text) => {
     const row = line(text, scores.length ? THEME.text : THEME.muted);
-    Object.assign(row.style, { whiteSpace: "pre-wrap", padding: "2px 0 2px 2em", textIndent: "-2em", overflowWrap: "anywhere" }); // 折り返した行は順位の分だけ下げる
+    Object.assign(row.style, { whiteSpace: "pre-wrap", paddingLeft: "2em", textIndent: "-2em", overflowWrap: "anywhere" }); // 折り返した行は順位の分だけ下げる
     return row;
   }), heading(T.history), line(T.bossCount(bossesCleared(dex), BOSS_CHOICES.length), THEME.muted),
   ...(clears.length ? clears.map(historyEntry) : [line(T.noClears, THEME.muted)])];

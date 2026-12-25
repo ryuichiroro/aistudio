@@ -11,6 +11,7 @@ import { BADGE_COLORS, CARD_TEXT } from "../data/monster-card.js";
 import { isFusePeak } from "../core/fuse.js";
 import { ALLY_SKILLS, PANEL } from "../data/panel.js";
 import { keysShown, plainText, setKeyText } from "./key-text.js";
+import { phrases } from "./phrase.js";
 import { allyNews } from "./play-text.js";
 import { THEME, TEXT, ALLY_CARD, HP_DANGER_RATIO } from "../data/view.js";
 import { ALLY_DANGER_TEXT } from "../data/ally-danger.js";
@@ -114,7 +115,7 @@ export function createAllyCards(onSelect, onTactic, onOrder, tooltip) {
       const chips = effects.map((e) => { // 一時的な効果の札（GD 62 章）
         const chip = createEffectChip(e);
         chip.style.padding = ALLY_CARD.chipPadding;
-        tooltip.attach(chip, () => effectTip(e));
+        tooltip.attach(chip, () => phrases(effectTip(e)), { keepWords: true });
         return chip;
       });
       return card(a, `${selected ? `{${i + 1}. }` : ""}${a.warned ? ALLY_DANGER_TEXT.mark : ""}${name}`, maxHp, news.get(a.id) ?? null, chips, skillChips(a, tooltip), picked, picked ? onOrder.press : onSelect, onTactic);
@@ -200,7 +201,7 @@ function skillChips(a, tooltip) {
     const chip = document.createElement("span");
     chip.textContent = TALENT_TEXT.chip(name);
     Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.accent}`, borderRadius: `${THEME.radius}px`, color: THEME.accent });
-    tooltip.attach(chip, () => TALENT_TEXT.tip(name, desc));
+    tooltip.attach(chip, () => phrases(TALENT_TEXT.tip(name, desc)), { keepWords: true });
     row.append(chip);
   }
   row.append(...a.skills.map((s) => {
@@ -208,7 +209,7 @@ function skillChips(a, tooltip) {
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
     Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.disabled : THEME.text });
-    tooltip.attach(chip, () => CARD_TEXT.skillTip(skill.name, skill.desc, s.cd));
+    tooltip.attach(chip, () => phrases(CARD_TEXT.skillTip(skill.name, skill.desc, s.cd)), { keepWords: true });
     return chip;
   }));
   if (!a.useSkills) for (const chip of row.children) /** @type {HTMLElement} */ (chip).style.opacity = ALLY_SKILLS.offOpacity; // 効果の札は薄くしない

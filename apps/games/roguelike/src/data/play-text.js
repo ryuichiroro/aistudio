@@ -79,8 +79,6 @@ export const PLAY_TEXT = Object.freeze({
   passiveTip: (name, n, max, desc, total) => `${name}（${n}/${max}）\n${desc}${total && n > 1 ? `\n今の合計: ${total}` : ""}`,
   learnNew: "新しいスキル",
   learnCurrent: "今のスキル",
-  /** @param {number} i @param {string} skill */
-  learnForget: (i, skill) => `{${i + 1}. }${skill}を忘れる`,
   learnSkip: "覚えない{（Esc）}",
   ranges: RANGES,
   /** @param {string} text */

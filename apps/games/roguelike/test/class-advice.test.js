@@ -13,7 +13,7 @@ import { SKILLS } from "../src/data/skills.js";
 import { TALENTS } from "../src/data/talents.js";
 import { pickRows } from "../src/ui/learn.js";
 import { createOverlay } from "../src/ui/overlay.js";
-import { installDom, removeDom } from "./fake-dom.js";
+import { installDom, removeDom, seen } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
 
 /** @typedef {import("../src/core/reduce.js").GameState} GameState */
@@ -100,13 +100,13 @@ test("素材を選ぶ画面: ロック中は出ず、解放後は新しい仲間
     const show = (/** @type {GameState} */ s) => {
       const overlay = createOverlay(() => {}, tooltip);
       overlay.update(s, view);
-      return overlay.element.textContent ?? "";
+      return seen(overlay.element.textContent);
     };
     const s = offered("naoshigani", ["repair"]);
     const open = show(s);
     assert.ok(open.includes(CARD_TEXT.giveUp));
     assert.equal(open.split("おすすめ").length, 2, "1 か所だけ");
-    assert.ok(open.includes(ADVICE_TEXT.recommend(CLASSES.filter((c) => c.id === "support"))) && open.includes(ADVICE_TEXT.reasons(offerAdvice(s)?.reasons ?? [])), open);
+    assert.ok(open.includes(seen(ADVICE_TEXT.recommend(CLASSES.filter((c) => c.id === "support")))) && open.includes(seen(ADVICE_TEXT.reasons(offerAdvice(s)?.reasons ?? []))), open);
     const locked = { ...s, classLocked: true };
     assert.equal(offerAdvice(locked), null);
     assert.ok(show(locked).includes(CARD_TEXT.giveUp) && !show(locked).includes("おすすめ"));

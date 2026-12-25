@@ -61,9 +61,6 @@
 .win-backdrop { position: absolute; inset: 0; align-items: center; justify-content: center; background: var(--win-dim); }
 .win-backdrop > .win { position: relative; left: auto; top: auto; transform: none; }
 
-/* 記録・ストックなど（ui/expeditions.js）: 中身は、すき間を自分で持つ */
-[data-dialog="expedition"] > .win-body { display: block; }
-
 /* 小さなメニュー: 置く所は ui/menu-place.js か、押した所 */
 .win-menu { left: auto; top: auto; transform: none; width: max-content; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
 

@@ -26,16 +26,14 @@ export function createTitleList(titles, onWear, select) {
   const buttons = rows.map(({ id, title, worn }) => {
     const b = createButton("", () => onWear(id), { layout: "row", pressed: worn, sound: "none" }); // 音は名乗れたかどうかで main.js が決める
     b.dataset.heroTitle = id ?? "";
-    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px", marginTop: "8px" });
+    Object.assign(b.style, { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", width: "100%", minHeight: "48px" });
     if (worn) setLine(b, THEME.success);
     b.append(title === null ? line(T.none, THEME.text) : createTitleBadge(title), ...(worn ? [line(T.worn, THEME.success)] : []));
     ownKeys(b);
     return b;
   });
-  const rest = line(T.rest(titles.missing), THEME.muted);
-  rest.style.marginTop = "12px";
   return {
-    elements: [line(T.note, THEME.muted), ...buttons, ...(titles.missing > 0 ? [rest] : [])],
+    elements: [line(T.note, THEME.muted), ...buttons, ...(titles.missing > 0 ? [line(T.rest(titles.missing), THEME.muted)] : [])],
     focus: (id) => (buttons.find((b) => b.dataset.heroTitle === id) ?? buttons[rows.findIndex((r) => r.worn)])?.focus({ preventScroll: true }),
     key(e) {
       if (e.ctrlKey || e.altKey || e.metaKey) return;

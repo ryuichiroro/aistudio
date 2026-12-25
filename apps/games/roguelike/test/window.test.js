@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fromAscii } from "./helpers.js";
-import { El, installDom, removeDom } from "./fake-dom.js";
+import { El, installDom, removeDom, seen } from "./fake-dom.js";
 import { ICON_PALETTE, UI_ICONS } from "../src/data/ui-icons.js";
 import { TOOLBAR } from "../src/data/keys.js";
 import { WINDOW } from "../src/data/design.js";
@@ -180,7 +180,7 @@ test("足元の確認: 「拾わない」は「使う」と同じ見た目。「
   assert.match(never.textContent, /今後表示しない$/);
   assert.equal(never.className, "btn btn-small");
   assert.match(never.getAttribute("aria-label"), /今後表示しない.*自動で拾う/);
-  assert.match(text, /自動で拾う・設定で戻せる/);
+  assert.match(seen(text), /自動で拾う・設定で戻せる/);
   leave.click();
   never.click();
   assert.deepEqual(chosen, [2, 3]);

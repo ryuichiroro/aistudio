@@ -7,9 +7,10 @@ import { CARD_TEXT } from "../src/data/monster-card.js";
 import { STAT_KEYS } from "../src/data/rules.js";
 import { TEXT } from "../src/data/view.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";
+import { createAllyCompare } from "../src/ui/ally-compare.js";
 import { createExpeditionPanel } from "../src/ui/expeditions.js";
 import { phrases, twoLineWidth } from "../src/ui/phrase.js";
-import { El, installDom, removeDom } from "./fake-dom.js";
+import { El, installDom, removeDom, seen } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
 
 beforeEach(installDom);
@@ -19,7 +20,7 @@ const flat = (/** @type {number} */ n) => ({ hp: n, atk: n, def: n, spd: n, luk:
 const stock = [1, 2].map((id) => ({ id, species: "nehori", name: `前の子${id}`, shiny: false, ivs: flat(6) }));
 
 /** クリアした冒険と 2 体のストックで画面を作る。仲間は 新しい子・更新できる子・伸びていない子 */
-function open(/** @type {"register" | "stock"} */ kind, /** @type {(allies: any[]) => void} */ change = () => {}) {
+function open(/** @type {"register" | "stock"} */ kind, /** @type {(allies: any[]) => void} */ change = () => {}, limit = 10) {
   const state = fromAscii(["#######", "#@MUK.#", "#######"]);
   const [fresh, grown, same] = state.allies;
   Object.assign(fresh, { ivs: flat(5) });
@@ -32,7 +33,7 @@ function open(/** @type {"register" | "stock"} */ kind, /** @type {(allies: any[
   const entry = clearEntry(state, 1, 1);
   assert.ok(entry);
   store.save(recordClear({ ...emptyExpeditions(), stock, nextId: 3 }, entry));
-  const flow = createExpeditionFlow(/** @type {any} */ ({ store, state: () => state, redraw() {}, select() {}, enabled: true, slots: () => 1, stockLevel: () => 1, dungeons: () => [], achieved: () => [], classLocked: () => false }));
+  const flow = createExpeditionFlow(/** @type {any} */ ({ store, state: () => state, redraw() {}, select() {}, enabled: true, slots: () => 1, stockLevel: () => 1, stockLimit: () => limit, dungeons: () => [], achieved: () => [], classLocked: () => false }));
   flow.cleared(1);
   flow.open(kind);
   const panel = createExpeditionPanel(flow, /** @type {any} */ ({ attach() {} }), /** @type {any} */ (() => {}), () => {}, () => {});
@@ -57,7 +58,7 @@ test("連れて帰る画面: 条件に合った文言のボタンが 1 つだけ
   assert.ok(only(cards[0]).getAttribute("aria-label").includes("モコリ"), state.allies[0].species);
   const unknown = open("register", (allies) => { allies[0].fuse = 2; delete allies[0].joinedIvs; }).cards[0];
   assert.equal(only(unknown).getAttribute("aria-disabled"), "true");
-  assert.ok(unknown.textContent.includes(T.registerUnknownIvs));
+  assert.ok(seen(unknown.textContent).includes(T.registerUnknownIvs));
 });
 
 test("連れて帰るボタンで、そのカードの仲間が保存される", () => {
@@ -71,8 +72,8 @@ test("連れて帰るボタンで、そのカードの仲間が保存される",
 test("更新の前後の数字は、更新で実際に保存される個体値と同じ（上限で止まる能力も、下がった能力も）", () => {
   const { store, cards } = open("register");
   const card = cards[1];
-  assert.ok(card.textContent.includes(T.updateNote));
-  const own = card.all().map((e) => e.own);
+  assert.ok(seen(card.textContent).includes(T.updateNote));
+  const own = card.all().map((e) => seen(e.own));
   only(card).click();
   const after = store.load().stock.find((e) => e.id === 1)?.ivs;
   assert.deepEqual(after, { hp: 7, atk: 6 + EXPEDITIONS.ivGain, def: 6, spd: 6, luk: 8 });
@@ -96,6 +97,33 @@ test("「ステータスを見る」は通常のボタンで、そのカード�
     assert.ok(details.textContent.replaceAll("\u200b", "").includes(stock[at].name));
     assert.ok(root.querySelectorAll().some((b) => b.textContent === TEXT.sheetFarewell));
   }
+});
+
+test("入れ替えと素材選び: どのカードもボタンが最後にあり、押すとその仲間が選ばれる。見出しの有無が違っても段の数がそろう", () => {
+  const [fresh, ...allies] = fromAscii(["#######", "#@MUK.#", "#######"]).allies;
+  /** @type {(number | string)[]} */
+  const picked = [];
+  const grid = /** @type {any} */ (createAllyCompare(fresh, allies, /** @type {any} */ ({ attach() {} }), { decline: () => { picked.push("やめる"); }, choose: (id) => { picked.push(id); }, under: ["おすすめ"] }));
+  const cards = /** @type {El[]} */ (grid.children);
+  assert.equal(cards.length, 3);
+  assert.ok(cards[0].textContent.startsWith(CARD_TEXT.fresh));
+  assert.ok(cards.slice(1).every((c) => !c.textContent.includes(CARD_TEXT.fresh)));
+  for (const c of cards) {
+    only(c).click();
+    assert.equal(c.children.length, cards[0].children.length, "中身の段");
+    assert.equal(c.style.gridRow, `span ${c.children.length}`, "取る段");
+  }
+  assert.deepEqual(picked, ["やめる", ...allies.map((a) => a.id)]);
+});
+
+test("枠がいっぱいのときの入れ替え: 候補のボタンで、その仲間との入れ替えを聞く", () => {
+  const { flow, draw, cards: own } = open("register", () => {}, stock.length);
+  only(own[0]).click();
+  const cards = draw();
+  assert.equal(cards.length, 3);
+  assert.ok(cards[0].textContent.startsWith(CARD_TEXT.fresh));
+  only(cards[2]).click();
+  assert.equal(/** @type {any} */ (flow.view().panel).target, stock[1].id);
 });
 
 test("名前は語の切れ目で 2 行に分け、広いほうの行の幅で文字の大きさを決める", () => {

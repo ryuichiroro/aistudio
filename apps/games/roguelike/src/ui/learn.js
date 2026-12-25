@@ -1,4 +1,4 @@
-// スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルの中身を並べ（主人公はレベルアップと同じ 2 行の選択肢。GD 241 章）、忘れるもの（か覚えない）を選ぶ。描画のみ。
+// スキルの入れ替え画面（GD 35.2）: 枠が埋まった主人公か仲間が新しいスキルを覚えたがっているとき、新しいスキルと今のスキルを、レベルアップと同じ 2 行の選択肢で並べ（GD 241 章）、忘れるもの（か覚えない）を選ぶ。描画のみ。
 import { createButton, setLine } from "./button.js";
 import { BUTTON, Z } from "../data/design.js";
 import { THEME } from "../data/view.js";
@@ -10,7 +10,6 @@ import { monsterName } from "../core/monster.js";
 import { learnerOf } from "../core/skills.js";
 import { setKeyText } from "./key-text.js";
 import { createPickCard, fitPairs, moreHint, pickModel } from "./pick-card.js";
-import { skillFacts } from "./play-text.js";
 import { createSpriteCanvas } from "@kit/pixel";
 import { CLASSES, CLASS_TEXT, RECOMMEND_BADGE } from "../data/classes.js";
 import { ADVICE_TEXT } from "../data/class-advice.js";
@@ -26,7 +25,7 @@ import { createWindow } from "./window.js";
 /**
  * 画面を作る。state.skillOffer のときだけ出す（hidden なら出さない）。
  * @param {{ onLearn: (forget: number | null) => void }} handlers forget は忘れる番目、null は覚えない
- * @param {import("@kit/tooltip").Tooltip} [tooltip] 仲間のカードのスキルの説明（クラスを選ぶ画面。GD 157 章）と、主人公のスキルの詳しい説明
+ * @param {import("@kit/tooltip").Tooltip} [tooltip] 仲間のカードのスキルの説明（クラスを選ぶ画面。GD 157 章）と、スキルの選択肢の詳しい説明
  * @returns {{ element: HTMLElement, update: (state: GameState, hidden: boolean) => void }}
  */
 export function createLearnDialog(handlers, tooltip) {
@@ -44,10 +43,11 @@ export function createLearnDialog(handlers, tooltip) {
         win.show(true);
         if (key === shown) return;
         shown = key;
+        tooltip?.hide(); // 説明を出していた選択肢が消えるため
         const head = pickHead(state, pick);
         win.heading(head.title, head.note);
         win.actions(pick.kind === "skill" ? [skipButton(CLASS_TEXT.skip)] : []);
-        body.replaceChildren(...pickRows(state, pick, handlers.onLearn, tooltip));
+        body.replaceChildren(...pickRows(state, pick, handlers.onLearn, tooltip, element));
         body.scrollTop = 0;
         return;
       }
@@ -62,23 +62,15 @@ export function createLearnDialog(handlers, tooltip) {
       const name = hero ? heroName(state) : monsterName(/** @type {import("../core/monster.js").Ally} */ (unit));
       const grid = document.createElement("div");
       Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "6px" });
-      const heroCard = (/** @type {string} */ id, /** @type {number | null} */ index, slot = 0) =>
-        createPickCard(pickModel(state.player, { kind: "skill", id }), { index, onPick: index === null ? undefined : () => handlers.onLearn(slot), tooltip, beside: element });
+      const model = (/** @type {string} */ id) => pickModel(hero ? state.player : null, { kind: "skill", id });
       const slots = forgetSlots(unit.skills); // 専用技は忘れられないので並べない（GD 249 章）
-      grid.append(...slots.map((slot, i) => {
-        const s = unit.skills[slot];
-        if (hero) return heroCard(s.id, i, slot);
-        const b = card(T.learnForget(i, skillById(s.id).name), skillFacts(s.id, false).lines, "button");
-        b.addEventListener("click", () => handlers.onLearn(slot));
-        return b;
-      }));
-      const fresh = hero ? heroCard(offer.skill, null) : card(skillById(offer.skill).name, skillFacts(offer.skill, false).lines, "div");
-      fresh.style.borderColor = THEME.accent;
+      grid.append(...slots.map((slot, i) => createPickCard(model(unit.skills[slot].id), { index: i, onPick: () => handlers.onLearn(slot), tooltip, beside: element })));
+      const fresh = createPickCard(model(offer.skill), { index: null, tooltip, beside: element });
       tooltip?.hide(); // 説明を出していた選択肢が消えるため
       win.heading(T.learnTitle(name, skillById(offer.skill).name));
       win.actions([skipButton(T.learnSkip)]);
-      body.replaceChildren(line(T.learnNew, THEME.muted), fresh, line(`${T.learnCurrent} — ${T.learnHint}${hero ? `　${moreHint()}` : ""}`, THEME.muted), grid);
-      if (hero) fitPairs(element);
+      body.replaceChildren(line(T.learnNew, THEME.muted), fresh, line(`${T.learnCurrent} — ${T.learnHint}　${moreHint()}`, THEME.muted), grid);
+      if (hero) fitPairs(element); // 仲間には好相性の札がない
       body.scrollTop = 0;
     },
   };
@@ -93,27 +85,14 @@ export function line(text, color) {
   return el;
 }
 
-/**
- * スキルかパッシブ 1 つの枠: 見出しと中身の行。
- * @param {string} title
- * @param {readonly string[]} lines
- * @param {"button" | "div"} tag
- * @returns {HTMLElement}
- */
-export function card(title, lines, tag) {
-  const el = tag === "button" ? createButton("", undefined, { layout: "card" }) : document.createElement("div");
-  if (tag === "div") Object.assign(el.style, { border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, padding: "6px 12px" });
-  const body = line([lines[0], lines.slice(1).join("　")].join("\n"), tag === "button" ? BUTTON.note : THEME.muted); // 範囲・威力・クールタイムは 1 行に詰める（スマホ幅では折り返す）
-  Object.assign(body.style, { whiteSpace: "pre-wrap", fontSize: "0.86em", fontWeight: "normal" });
-  const head = line(title, THEME.strong);
-  head.style.fontWeight = "bold";
-  el.append(head, ...(lines.length > 0 ? [body] : []));
-  return el;
-}
-
 /** クラス 1 つの枠: 説明と、選ぶ前と後の能力 @param {number} i @param {typeof CLASSES[number]} c @param {import("../core/monster.js").Ally | undefined} ally */
 function classCard(i, c, ally) {
-  const el = card(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), [c.desc], "button");
+  const el = createButton("", undefined, { layout: "card" });
+  const head = line(CLASS_TEXT.option(i, `[${c.mark}] ${c.name}`), THEME.strong);
+  const about = line(c.desc, BUTTON.note);
+  head.style.fontWeight = "bold";
+  Object.assign(about.style, { whiteSpace: "pre-wrap", fontSize: "0.86em", fontWeight: "normal" });
+  el.append(head, about);
   if (!ally) return el;
   const stats = createStatChanges(CLASS_TEXT.stats(allyPower({ ...ally, role: undefined }), allyPower({ ...ally, role: c.id })));
   Object.assign(stats.style, { fontSize: "0.86em", marginTop: "4px" });
@@ -153,17 +132,18 @@ export function pickHead(state, pick) {
  * @param {Pick<GameState, "allies" | "allyPick" | "classQueue">} state
  * @param {import("../core/ally-class.js").AllyPick} pick
  * @param {(index: number) => void} onPick
- * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときに仲間の今のカード（能力・スキル・装備）を出す
+ * @param {import("@kit/tooltip").Tooltip} [tooltip] あれば、クラスを選ぶときは仲間の今のカード（能力・スキル・装備）を、スキルを選ぶときは全文を出す
+ * @param {HTMLElement} [beside] スキルの全文を、できればこの要素（窓）の横に出す
  * @returns {HTMLElement[]}
  */
-export function pickRows(state, pick, onPick, tooltip) {
+export function pickRows(state, pick, onPick, tooltip, beside) {
   const ally = state.allies.find((a) => a.id === pick.who);
   const grid = document.createElement("div");
-  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "6px" });
+  Object.assign(grid.style, { display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${pick.kind === "class" ? 200 : 300}px), 1fr))`, gap: "6px" });
   const options = pick.kind === "class"
     ? CLASSES.map((c, i) => classCard(i, c, ally)) // 今の Lv までの伸びにも効く（GD 157 章）
-    : pick.options.map((id, i) => card(CLASS_TEXT.option(i, skillById(id).name), skillFacts(id, false).lines, "button"));
-  options.forEach((b, i) => b.addEventListener("click", () => onPick(i)));
+    : pick.options.map((id, i) => createPickCard(pickModel(null, { kind: "skill", id }), { index: i, onPick: () => onPick(i), tooltip, beside }));
+  if (pick.kind === "class") options.forEach((b, i) => b.addEventListener("click", () => onPick(i))); // スキルは createPickCard が付ける（長押しでは選ばない）
   const advice = pick.kind === "class" && ally ? classAdvice(ally) : null;
   if (advice?.classes.length) {
     grid.style.rowGap = "12px"; // はみ出した札が上のカードに重ならないように
@@ -173,5 +153,5 @@ export function pickRows(state, pick, onPick, tooltip) {
   const now = pick.kind === "class" && ally && tooltip ? [createMonsterCard(ally, tooltip, { compact: true, heading: CLASS_TEXT.current })] : []; // 今の能力を見て決められるように
   const about = pick.kind === "class" ? [line(CLASS_TEXT.about, THEME.muted)] : [];
   const why = advice ? [line(ADVICE_TEXT.line(advice.balanced, ADVICE_TEXT.reasons(advice.reasons)), THEME.accent)] : []; // カードのすぐ上（GD 232 章）
-  return [...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : CLASS_TEXT.skillHint, THEME.muted), ...why, grid];
+  return [...about, ...now, line(pick.kind === "class" ? CLASS_TEXT.hint : `${moreHint()}${CLASS_TEXT.skillHint}`, THEME.muted), ...why, grid];
 }

@@ -24,7 +24,8 @@ import { createDepartureParty } from "./departure-party.js";
 import { createDungeonPick } from "./dungeon-pick.js";
 import { createHeroPick } from "./hero-pick.js";
 import { line, pickHead, pickRows } from "./learn.js";
-import { cardGrid, createMonsterCard } from "./monster-card.js";
+import { cardGrid, cardRowWidth, createMonsterCard } from "./monster-card.js";
+import { setPhrases } from "./phrase.js";
 import { recordList } from "./records.js";
 import { createStatChanges } from "./stat-changes.js";
 import { createTitleList } from "./title-list.js";
@@ -57,7 +58,7 @@ function cardButton(label, ally, onClick, options) {
 const updateNotes = (before, after) => [
   line(T.updateTitle, THEME.muted),
   createStatChanges(STAT_KEYS.filter((k) => after[k] !== before[k]).map((k) => ({ label: CARD_TEXT.statLabels[k], before: before[k], after: after[k] }))),
-  line(T.updateNote, THEME.accent),
+  setPhrases(line("", THEME.accent), T.updateNote),
 ];
 
 /**
@@ -191,10 +192,9 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
           return createMonsterCard(ally, tooltip, { compact: true, aligned: true, action: choose, notes: registration.kind === "unknownIvs" ? [T.registerUnknownIvs] : registration.kind === "update" && stored ? updateNotes(stored.ivs, registration.ivs) : [] });
         });
         const skip = createButton(T.skipRegister, flow.skipRegistration, { kind: "cancel", sound: "cancel" });
-        const { font, cardWidth, minWidth } = MONSTER_CARD.register;
-        dialog.style.width = `min(calc(94 * var(--vw, 1vw)), ${Math.max(minWidth, cards.length * cardWidth)}px)`;
+        dialog.style.width = cardRowWidth(cards.length);
         const list = cardGrid(cards);
-        Object.assign(list.style, { fontSize: font, margin: "0 auto" });
+        Object.assign(list.style, { fontSize: MONSTER_CARD.row.font, margin: "0 auto" });
         show(T.registerTitle, [line(T.registerHint(stockLevel), THEME.muted), list], [skip], false);
       } else if (panel.kind === "replace") {
         const ally = withBossMate(state).allies.find((entry) => entry.id === panel.ally);
@@ -206,6 +206,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
           const compare = createAllyCompare(ally, data.stock.map((entry) => fromStock(entry)), tooltip, {
             decline: flow.skipRegistration, choose: flow.pickReplacement, skipLabel: T.skipRegister,
           });
+          dialog.style.width = cardRowWidth(data.stock.length + 1);
           show(T.stockFull, [compare]);
         }
       } else if ("id" in panel) {
