@@ -31,7 +31,7 @@ export function offerChoices(state) {
  * @param {(cmd: import("../ui/overlay.js").UiCommand) => void} ctx.handleUi
  * @param {() => boolean} ctx.overlayOpen 比較・合成・ステータスなどを重ねているか
  * @param {import("../ui/selection-sound.js").Select} ctx.select
- * @param {() => boolean} [ctx.holding] 倒した演出の間か（大ボスの申し出は、終わってから出る）
+ * @param {() => boolean} [ctx.holding] 戦いの演出のために、窓を待たせているか（GD 256 章）
  * @param {() => void} [ctx.flashOffer] 申し出の枠を短く光らせる
  * @param {ReturnType<typeof createOpenGuard>} [ctx.guard]
  * @returns {{ front: () => boolean, update: () => void, choose: (choice: OfferChoice) => void, input: (input: import("../data/keys.js").KeyAction) => void }}
@@ -41,8 +41,8 @@ export function createOfferPick({ state, view, dispatch, redraw, handleUi, overl
   let shown = "";
   const front = () => {
     const s = state();
-    if (!view.started) return false;
-    if (s.bossOffer) return !holding();
+    if (!view.started || holding()) return false;
+    if (s.bossOffer) return true;
     return s.status === "playing" && currentChoice(s) === "recruit" && !overlayOpen()
       && (view.help ?? null) === null && (view.pause ?? null) === null && !view.soundOpen && !view.dexOpen && !view.titleMenu && !view.mapOpen;
   };

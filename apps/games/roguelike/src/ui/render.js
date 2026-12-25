@@ -8,6 +8,7 @@ import { createPopupMenu } from "./popup.js";
 import { createHelp } from "./help.js";
 import { AMBIENT } from "../data/fx.js";
 import { createFx } from "./fx.js";
+import { createWindowWait } from "./window-wait.js";
 import { createStairsDialog } from "./stairs.js";
 import { createNushiDialog } from "./nushi-notice.js";
 import { createHungerGuideDialog } from "./hunger-guide.js";
@@ -59,7 +60,9 @@ import { createLayers } from "./layers.js";
  * 情報パネルには、よく使う操作のボタン・主人公のスキルのボタン・ログ・持ち物・仲間のカードを常に出し、設定で選べば 8 方向パッドも出す。
  * @param {HTMLElement} root
  * @param {Handlers} handlers
- * @returns {{ draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, dexBack: () => boolean, dexMove: (dir: import("@kit/grid").Dir) => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement, closeAs: (kind: import("./window.js").CloseKind) => void) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。dexMove は図鑑のタブを左右に動かす（動いたら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+ * @returns {{ begin: (state: GameState, view: ViewState) => void, draw: (state: GameState, view: ViewState) => void, board: HTMLElement, menu: ReturnType<typeof createMonsterMenu>, popup: ReturnType<typeof createPopupMenu>, holding: () => boolean, acting: () => boolean, settle: () => boolean, dexBack: () => boolean, dexMove: (dir: import("@kit/grid").Dir) => boolean, titleInput: ReturnType<typeof createScreens>["titleInput"], titleSettings: (element: HTMLElement, closeAs: (kind: import("./window.js").CloseKind) => void) => void, flashTitle: () => void, flashOffer: () => void, summaryMove: (dir: import("@kit/grid").Dir) => boolean }} dexBack は図鑑の詳しいページから一覧に戻る（戻ったら true）。dexMove は図鑑のタブを左右に動かす（動いたら true）。holding は倒した演出などで終了画面を待たせているか。flashTitle は称号の札を 1 回光らせる。summaryMove は「今回獲得した実績」のボタンの間を移る
+
+ * begin は state の演出を始める（draw と、窓を出すかの判断より先に呼ぶ）。acting は戦いの演出の間か、holding はそのために窓を待たせているか、settle は終わっていれば窓を出してから、呼ぶ前に待たせていたかを返す（GD 256 章）
  */
 export function createRenderer(root, handlers) {
   // スマホで長押ししても文字の選択・コピーのメニュー・画像の保存メニューが出ないようにする（ゲームの画面に選んで写す文字はない）
@@ -123,6 +126,7 @@ export function createRenderer(root, handlers) {
   let quality = "normal";
   const fx = createFx({ visibility: visibleAt, reduced: () => motion.matches || quality === "light", off: () => quality === "off" });
   motion.addEventListener("change", () => { fx.clear(); redrawBoard(); });
+  const wait = createWindowWait({ running: () => fx.acting(performance.now()), onEnd: handlers.onSettled });
   const showBanner = createBanner(board.element);
   const maps = createMapViews(board.element, { onOpen: () => handlers.onInput({ type: "map" }), onClose: handlers.onCloseMap, onWarp: handlers.onWarp });
   const toolbar = createToolbar(handlers.onInput);
@@ -182,7 +186,6 @@ export function createRenderer(root, handlers) {
   /** @type {ViewState | null} */
   let lastView = null;
   let lastIdleFrame = -1; // 待機アニメか舞う粒のコマ
-  let wasHolding = false;
   /** 盤面と名前の表示を now の演出つきで描く */
   const redrawBoard = () => {
     if (!last) return;
@@ -192,23 +195,15 @@ export function createRenderer(root, handlers) {
     board.draw(last, fx.boardTime(now), frame, lastView?.facing ?? HERO_START_FACING, motion.matches, lastView?.foeHp, lastView?.heroLook, quality);
     showBanner(frame.banner);
   };
-  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。終了画面の待ちが明けたら出す */
+  /** 毎フレーム: 演出中・ボス部屋のある階は描き直し、それ以外は待機アニメのコマか景色の舞う粒のコマ（AMBIENT.frameMs）が変わったときだけ。窓を待たせた演出が終わっていたら出す */
   const tick = () => {
+    requestAnimationFrame(tick); // 描画でつまずいても、次のフレームで窓を出せるように、先に頼む
+    wait.check();
     const now = performance.now();
     const idleFrame = Math.floor(now / Math.min(IDLE_FRAME_MS, AMBIENT.frameMs));
     if (last && lastView?.started && (fx.busy(now) || mind.busy(now) || last.bossRoom || idleFrame !== lastIdleFrame)) redrawBoard();
     else if (!lastView?.started) screens.drawTitle(now);
     lastIdleFrame = idleFrame;
-    const holding = fx.holding(now);
-    if (wasHolding && !holding && last && lastView) {
-      layers.remember();
-      screens.update(last, lastView, Boolean(last.bossOffer), handlers.expeditions.view());
-      if (last.bossOffer) offer.update(last, false); // 倒した演出のあとに、大ボスの申し出（GD 184 章）
-      updateLayers(lastView);
-      if (last.bossOffer) handlers.onOfferShown();
-    }
-    wasHolding = holding;
-    requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
   /** @param {GameState} state @param {ViewState} view */
@@ -227,15 +222,15 @@ export function createRenderer(root, handlers) {
     board: board.element,
     menu,
     popup,
-    holding: () => fx.holding(performance.now()),
+    holding: wait.holding, acting: wait.acting,
+    settle: () => { const held = wait.holding(); wait.check(); return held; },
     dexBack: dex.back, dexMove: dex.move,
     titleInput: screens.titleInput,
     titleSettings: (element, closeAs) => { settings = element; settingsCloseAs = closeAs; titleWindow.register("sound", element); },
     summaryMove: screens.summaryMove,
     flashTitle: status.flashTitle,
     flashOffer: () => offer.flash(motion.matches || quality !== "normal"),
-    draw(state, view) {
-      layers.remember();
+    begin(state, view) {
       if (inRun !== view.started) { inRun = view.started; layout(); }
       if (quality !== (view.quality ?? "normal")) {
         quality = view.quality ?? "normal";
@@ -248,8 +243,14 @@ export function createRenderer(root, handlers) {
         else fx.play(state, now, view.fxSpeed, last);
       }
       if (state !== last) { tooltip.hide(); effects.update(state); }
+      wait.turn(state, view, last);
       last = state;
       lastView = view;
+    },
+    draw(state, view) {
+      layers.remember();
+      const now = performance.now();
+      const held = wait.holding();
       press.check(); // 窓が開いたら、見渡すのをやめる（GD 251 章）
       showKeys(view.keys);
       notes.update(state, view);
@@ -265,9 +266,9 @@ export function createRenderer(root, handlers) {
       help.update(view.help, view.phone, closeKind);
       dex.update(view.dexOpen, view.dex, closeKind);
       settingsCloseAs(closeKind);
-      const front = currentChoice(state);
-      growth.update(state, front !== null || view.foot !== null, view.started);
-      offer.update(state, state.bossOffer ? fx.holding(now) : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
+      const front = held ? null : currentChoice(state); // 戦いの演出が終わるまで、どの窓も出さない（GD 256 章）
+      growth.update(state, held || front !== null || view.foot !== null, view.started);
+      offer.update(state, state.bossOffer ? held : front !== "recruit" || view.compare !== null || Boolean(view.fuse));
       overlay.update(state, view);
       hunger.update(view.hungerGuide ?? null);
       nushi.update(state, view.nushi ?? null, quality === "light" || matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -277,9 +278,9 @@ export function createRenderer(root, handlers) {
       aim.update(state, view.aiming, view.skillAim, view.turning);
       skillBar.update(state, view.skillAim);
       toolbar.update(state);
-      foot.update(state, view.equipPick !== null ? null : view.foot);
+      foot.update(state, held || view.equipPick !== null ? null : view.foot);
       maps.update(state, view.mapOpen, tabs);
-      screens.update(state, view, fx.holding(now) || Boolean(state.bossOffer), handlers.expeditions.view());
+      screens.update(state, view, held || Boolean(state.bossOffer), handlers.expeditions.view());
       expeditions.update(state, { dex: view.dex, highScores: view.highScores, achieved: handlers.achieved(), perksOff: handlers.perksOff(), titles: handlers.titles() });
       nameEntry.update(view);
       updateLayers(view);

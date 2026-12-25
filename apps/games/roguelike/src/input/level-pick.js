@@ -23,13 +23,14 @@ export function offersPoints(state) {
  * @param {(action: import("../core/reduce.js").Action) => void} ctx.dispatch
  * @param {(cmd: import("../ui/overlay.js").UiCommand) => void} ctx.handleUi 画面の操作（振る欄のボタンと同じ道を通す）
  * @param {import("../ui/selection-sound.js").Select} ctx.select
+ * @param {() => boolean} [ctx.holding] 戦いの演出のために、窓を待たせているか（GD 256 章）
  * @param {ReturnType<typeof createOpenGuard>} [ctx.guard]
  * @returns {{ update: () => void, choose: (index: number) => void, input: (input: import("../data/keys.js").KeyAction) => void }} update は描く前に呼ぶ（新しい選択が見えたら、待ち時間を数え始める）
  */
-export function createLevelPick({ state, view, dispatch, handleUi, select, guard = createOpenGuard() }) {
+export function createLevelPick({ state, view, dispatch, handleUi, select, holding = () => false, guard = createOpenGuard() }) {
   let shown = "";
   const choose = (/** @type {number} */ index) => {
-    if (view.levelAllot || !guard.ready()) return;
+    if (view.levelAllot || holding() || !guard.ready()) return;
     dispatch({ type: currentChoice(state()) === "art" ? "artPick" : "choose", index });
   };
   return {
@@ -39,7 +40,7 @@ export function createLevelPick({ state, view, dispatch, handleUi, select, guard
       const front = currentChoice(s);
       const choosing = view.started && s.status === "playing" && (front === "choose" || front === "art");
       if (view.levelAllot && !(choosing && offersPoints(s))) view.levelAllot = null;
-      const key = choosing && view.help === null && !view.soundOpen && !view.dexOpen && !view.titleMenu ? JSON.stringify(front === "art" ? s.artChoice : s.levelChoice) : "";
+      const key = choosing && !holding() && view.help === null && !view.soundOpen && !view.dexOpen && !view.titleMenu ? JSON.stringify(front === "art" ? s.artChoice : s.levelChoice) : "";
       if (key && key !== shown) guard.open();
       shown = key;
     },

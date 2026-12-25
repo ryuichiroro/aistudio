@@ -9,6 +9,9 @@ import { artShow } from "./art-timing.js";
 /** @typedef {import("@kit/grid").Point} Point */
 /** @typedef {{ start: number, hit: number }} EventTime ターンの初めからのミリ秒。hit は当たる・着く時刻（飛ばないものは踏み込みの半分） */
 
+/** 窓を待たせる演出か。階の名前や警告のような文字だけの知らせは含めず、大技の名前の帯は含める（GD 256 章） @param {import("./fx-types.js").Effect} effect @returns {boolean} */
+export const isAct = (effect) => effect.kind !== "banner" || effect.band !== undefined;
+
 /** @param {Point} from @param {Point} to @returns {number} 飛ぶ時間 */
 export const flightMs = (from, to) => chebyshev(from, to) * SKILL_FX.shot.perCell;
 

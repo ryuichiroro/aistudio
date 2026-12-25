@@ -33,7 +33,7 @@ import { bossBar } from "./ui/foe-hp.js";
 import { cheerFirst, omenShown } from "./ui/achievement-queue.js";
 import { createAchievements } from "./input/achievements.js";
 import { createNushiNotice, holdBehind } from "./input/nushi-notice.js";
-import { createNushiSign } from "./ui/nushi-notice.js";
+import { blockWhile } from "./input/wait-block.js"; import { createNushiSign } from "./ui/nushi-notice.js";
 import { createHungerGuide, createHungerMind } from "./input/hunger.js";
 import { createCommands } from "./input/commands.js";
 import { asksFoot, asksRest, awaitsAnswer, hasFoot, openingFoot } from "./input/foot.js";
@@ -105,7 +105,7 @@ const screen = createRenderer(root, {
   onUse: (index, left, top, from) => { clicks.item(index, left, top, from); if (order.active()) redraw(); },
   onUi: (cmd) => { if (!view.nushi && !view.hungerGuide) commands.handleUi(cmd); },
   onAnswer: (choice) => commands.offerPick.choose(choice),
-  onOfferShown: () => commands.offerPick.update(),
+  onSettled() { block.release(); redraw(); roared = false; },
   onDescend: () => dispatch({ type: "descend" }),
   onChoose: (index) => commands.levelPick.choose(index),
   onLearn: (forget) => dispatch(!state.skillOffer && state.allyPick ? { type: "allyPick", index: forget } : { type: "learn", forget }),
@@ -156,7 +156,7 @@ const ending = createEnding({ view, redraw, clock, state: () => state, setState:
 const clicks = createClicks({
   state: () => state, dispatch, input: handleInput, screen, select, notice, chooseItem: (i) => commands.chooseItem(i), aiming: () => view.aiming !== null || view.skillAim !== null || view.turning, confirming: () => view.skillAim !== null && skillConfirms(state.player.skills[view.skillAim]?.id),
   face(cell) { const f = faceToward(view.facing, state.player, cell); if (f !== view.facing) { view.facing = f; redraw(); } },
-  canAct: () => view.started && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !view.titleMenu && !awaitsAnswer(state) && !view.foot && !view.nushi && !view.hungerGuide && view.pause === null,
+  canAct: () => view.started && !screen.holding() && state.status === "playing" && !commands.overlayOpen() && !view.mapOpen && !view.soundOpen && view.help === null && !view.dexOpen && !view.titleMenu && !awaitsAnswer(state) && !view.foot && !view.nushi && !view.hungerGuide && view.pause === null,
 });
 /** 操作の設定を変えて保存する @param {Partial<import("./ui/control-settings.js").ControlSettings>} change */
 const changeSettings = (change) => { Object.assign(settings, change); view.showPad = settings.showPad; view.foeHp = settings.foeHp; view.quality = settings.quality; controlStore.save(settings); redraw(); };
@@ -167,13 +167,13 @@ const sound = createGameSound(root, { onClose: () => { view.soundOpen = false; r
 screen.titleSettings(sound.element, sound.closeAs);
 const cheer = createAchievementCheer(root, screen.board, { busy: () => screen.holding() || omenShown(state) || bossBar(state) !== null || nushiHere(state), first: () => cheerFirst(state, cheer.pending()), held: () => screen.holding() || commands.overlayOpen() || view.help !== null || view.soundOpen || view.dexOpen || Boolean(view.titleMenu) || view.pause !== null || view.mapOpen, onDone: redraw, ended: () => state.status !== "playing", play: () => sound.play("achievement"), wear: (id) => { const worn = wear(id); if (worn) screen.flashTitle(); return worn; } }); // 実績達成のお知らせ（GD 197 章）
 /** ぬしの知らせ（GD 225 章）。近づいた警告などが同じ音を鳴らしたばかりなら、重ねて鳴らさない */
-const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
+const nushi = createNushiNotice({ state: () => state, view, overlayOpen: commands.overlayOpen, dispatch, later: screen.acting, onOpen() { closeMenus(); if (!roared) sound.play("bossAppear"); } });
 let roared = false;
 /** 満腹度の案内の窓と、空腹の演出（GD 236 章）。?debug では、見たことを保存しない */
 const frontOpen = () => commands.overlayOpen() || Boolean(view.nushi || view.hungerGuide || view.cheerFirst) || screen.menu.isOpen() || screen.popup.isOpen(), windowOpen = () => frontOpen() || screen.holding();
 const hungerSeen = tip.window("hunger");
 let hungerShown = false;
-const hungerGuide = createHungerGuide({ state: () => state, view, busy: windowOpen, memory: start.debug ? { seen: () => hungerShown, mark: () => { hungerShown = true; } } : hungerSeen, onOpen: () => { clicks.stop(); } });
+const hungerGuide = createHungerGuide({ state: () => state, view, busy: windowOpen, later: screen.acting, memory: start.debug ? { seen: () => hungerShown, mark: () => { hungerShown = true; } } : hungerSeen, onOpen: () => { clicks.stop(); } });
 const hungerMind = createHungerMind({ state: () => state, view, busy: windowOpen, play: (name, delay) => sound.play(name, delay) });
 /** @param {boolean} open 続けて持ち物を開くか */
 function closeHunger(open) {
@@ -205,9 +205,9 @@ const tipsOn = () => settings.tips && !start.debug;
 function redraw() {
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
-  nushi.update();
-  hungerGuide.update();
-  hungerMind.update();
+  view.noticeDue = false;
+  screen.begin(state, view); // 演出を先に始め、窓を出すか待たせるかを決める（GD 256 章）
+  nushi.update(); hungerGuide.update(); hungerMind.update();
   commands.levelPick.update();
   order.sync();
   view.tip = tip(state, view, tipsOn(), settings.bumpAttack, settings.itemStep === "auto");
@@ -215,7 +215,7 @@ function redraw() {
   sound.update(state, view.started, view.soundOpen && !view.naming); // 設定の窓の開閉。手前の窓は screen.draw が決めるので、先に済ませる
   settingRows.update(settings, view.heroName, view.started && state.status === "playing");
   screen.draw(state, view);
-  commands.offerPick.update(); // 演出を始めたあとに見る（大ボスの申し出は、演出が終わるまで出ない）
+  commands.offerPick.update();
 }
 
 /**
@@ -223,7 +223,7 @@ function redraw() {
  * @param {Action} action
  */
 function dispatch(action) {
-  if (!view.started) return;
+  if (!view.started || screen.holding()) return;
   if (action.type === "move") action = { ...action, pickup: settings.itemStep === "auto", bump: settings.bumpAttack }; else if (action.type === "skill") action = { ...action, pickup: settings.itemStep === "auto" }; // 設定は action に載せる（GD 35.4・35.5）
   const facing = facingAfter(view.facing, action, state);
   const turned = facing !== view.facing;
@@ -258,7 +258,7 @@ function dispatch(action) {
   }
   roared = state.events.some((e) => e.kind === "danger" || e.kind === "bossRoom");
   redraw();
-  roared = false;
+  roared = roared && screen.holding(); // 待たせた窓が出るまで覚えておく
 }
 /** セーブしてタイトルへ（設定と冒険中のメニューから。GD 90 章） */
 function leave() { cheer.drop(); closePanels(); view.soundOpen = false; clock.pause(); title.leave(); }
@@ -283,14 +283,14 @@ function openGuide(page) {
   redraw();
 }
 /** キー・パッド・ボタンの列・スワイプ・クリックのメニューの入力 @param {KeyAction} input */
-function handleInput(input) { notice(null); route(input); }
+function handleInput(input) { if (screen.holding()) return; notice(null); route(input); }
 /** 動けない・止まった理由を盤面の下に出す。次の操作で消える（GD 214 章） @param {string | null} text */
 function notice(text) {
   if (view.notice === text) return;
   view.notice = text;
   redraw();
 }
-ignoreHeldEscape(window);
+ignoreHeldEscape(window); const block = blockWhile(window, () => screen.settle());
 holdBehind(window, () => Boolean(view.nushi || view.hungerGuide));
 createKeyboard(KEY_BINDINGS).subscribe(handleInput);
 bindOutsideNudge(document, { front: () => commands.offerPick.front(), nudge: () => screen.flashOffer() });

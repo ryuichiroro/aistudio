@@ -21,16 +21,18 @@ import { createOpenGuard } from "./open-guard.js";
  * @param {() => GameState} ctx.state
  * @param {ViewState} ctx.view hungerGuide を書き換える
  * @param {() => boolean} ctx.busy ほかの窓やメニューが開いているか
+ * @param {() => boolean} [ctx.later] 戦いの演出の間か。終わるまで待ち、view.noticeDue を立てる（GD 256 章）
  * @param {{ seen: () => boolean, mark: () => void }} ctx.memory 見たことの保存
  * @param {() => void} ctx.onOpen 出した（自動移動を止める）
  * @param {ReturnType<typeof createOpenGuard>} [ctx.guard]
  * @returns {{ update: () => void, close: () => boolean }} update は描く前に呼ぶ。close は閉じたら true（出ていない・出た直後は false）
  */
-export function createHungerGuide({ state, view, busy, memory, onOpen, guard = createOpenGuard() }) {
+export function createHungerGuide({ state, view, busy, later = () => false, memory, onOpen, guard = createOpenGuard() }) {
   return {
     update() {
       if (!view.started || state().status !== "playing") { view.hungerGuide = null; return; }
       if (view.hungerGuide || memory.seen() || covered(view) || busy() || !hungerGuideDue(state())) return;
+      if (later()) { view.noticeDue = true; return; }
       memory.mark();
       view.hungerGuide = { food: heldFood(state()) };
       guard.open();

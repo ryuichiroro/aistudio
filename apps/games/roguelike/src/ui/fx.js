@@ -8,7 +8,7 @@ import { ELEMENTS, SKILL_FX, lookOf } from "../data/skill-fx.js";
 import { EPIC_STRIKE, epicLook } from "../data/epic-gear.js";
 import { epicWeaponOf, leadsHits } from "./epic.js";
 import { slashEffect } from "./fx-slash.js"; import { windEffects } from "./fx-wind.js"; import { breathLight, playArt } from "./art-show.js"; import { artShow } from "./art-timing.js";
-import { eventTimes, isShot } from "./fx-timing.js"; import { hintStays } from "./fx-hint.js";
+import { eventTimes, isAct, isShot } from "./fx-timing.js"; import { hintStays } from "./fx-hint.js";
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/log.js").UnitRef} UnitRef */
 /** @typedef {import("@kit/grid").Point} Point */
@@ -293,8 +293,8 @@ export function createFx(options) {
     busy: (now) => timeline.busy(now) || actors.busy(now),
     /** @param {number} now 現在時刻 @returns {number} 表示中の演出数 */
     count: (now) => actors.active(hitStop.time(now)).filter(a => a.data.kind !== "attackPose").length + timeline.active(now).filter(a => a.data.kind !== "hold").length,
-    /** @param {number} now @returns {boolean} 終了画面を出すのを待っているか */
-    holding: (now) => timeline.active(now).some((a) => a.data.kind === "hold"),
+    /** @param {number} now @returns {boolean} 窓を待たせる演出が残っているか（始まる前も、ヒットストップで延びた分も含む。戦闘演出 OFF なら光は待たない。GD 256 章） */
+    acting: (now) => timeline.busy(now, options.off?.() ? (e) => isAct(e) && e.kind !== "glow" : isAct) || actors.busy(hitStop.time(now)),
     clear() { timeline.clear(); actors.clear(); hitStop.clear(); },
   };
 }
