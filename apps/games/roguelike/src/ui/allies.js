@@ -3,6 +3,7 @@ import { createButton } from "./button.js";
 import { numText } from "./num-text.js";
 import { FOCUS_ROOM } from "../data/design.js";
 import { speciesById } from "../data/monsters.js";
+import { skillDesc } from "../data/skill-desc.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { ALLY_NEWS_MS } from "../data/play-text.js";
 import { createEffectChip, effectTip, unitEffects } from "./effects.js";
@@ -209,7 +210,7 @@ function skillChips(a, tooltip) {
     const chip = document.createElement("span");
     chip.textContent = CARD_TEXT.skillName(skill.name, s.cd);
     Object.assign(chip.style, { padding: "0 3px", whiteSpace: "nowrap", border: `1px solid ${THEME.border}`, borderRadius: `${THEME.radius}px`, color: s.cd > 0 ? THEME.disabled : THEME.text });
-    tooltip.attach(chip, () => phrases(CARD_TEXT.skillTip(skill.name, skill.desc, s.cd)), { keepWords: true });
+    tooltip.attach(chip, () => phrases(CARD_TEXT.skillTip(skill.name, skillDesc(skill), s.cd)), { keepWords: true });
     return chip;
   }));
   if (!a.useSkills) for (const chip of row.children) /** @type {HTMLElement} */ (chip).style.opacity = ALLY_SKILLS.offOpacity; // 効果の札は薄くしない

@@ -9,7 +9,7 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
 /**
  * @typedef {"strike" | "ranged" | "area" | "heal" | "buff" | "status" | "cure" | "hex" | "partyHeal" | "summon" | "daunt" | "dash" | "swap" | "incite"} SkillKind
  * partyHeal・summon・daunt・dash・swap・incite は主人公専用（GD 21・47 章。使い方は core/hero-skills.js）
- * @typedef {"sleep" | "poison" | "bind" | "enchant" | "haze"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）・魅了（敵と味方を間違える）・かすみ（通常の攻撃が当たりにくい。GD 83 章）
+ * @typedef {"sleep" | "poison" | "bind" | "enchant" | "haze" | "burn"} Ailment 眠り（動けない。攻撃を受けると起きる）・毒（毎ターン HP が減る）・足止め（動けないが攻撃はできる）・魅了（敵と味方を間違える）・かすみ（通常の攻撃が当たりにくい。GD 83 章）・炎上（毎ターン HP が減り、受けるダメージが増える。GD 262 章）
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
@@ -23,9 +23,12 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {number} [range] 届く距離（マス）
  * @property {{ atk: number, def: number }} [buff] 能力アップの倍率
  * @property {Ailment} [ail] 状態異常の種類（strike に付けると、当たった相手にかかる）
+ * @property {number} [burnUp] 炎上の技を 1 回使うごとに上がる段階（無ければ 1。残りターンはいつも BURN.turns。GD 262 章）
+ * @property {{ rate: number, spread: number }} [detonate] 当たると相手の炎上を使い切る（攻撃）。威力に 1 段階ごと rate を足し、燃えていれば隣の敵の炎上を spread 上げる（GD 262 章）
+ * @property {boolean} [stoke] もう燃えている敵だけに使える（炎上の status。GD 262 章）
  * @property {boolean} [stagger] 当たった敵はひるみ、そのターンは何もできない（主人公が使う攻撃。GD 144 章）
  * @property {boolean} [pinned] 足止め中か眠っている敵には必ず当たる（味方が使ったときだけ。GD 137 章）
- * @property {Ailment} [prey] 相手がこの状態異常のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
+ * @property {Ailment | readonly Ailment[]} [prey] 相手がこの状態異常（並べればどれか）のとき、ダメージが COMBO.rate 倍になる（味方が使ったときだけ。GD 133 章）
  * @property {number} [drain] 与えたダメージのこの割合だけ使った者の HP を回復（攻撃）
  * @property {number} [push] 当たった相手をこのマス数まで押し飛ばす（攻撃。中ボス・大ボスは動かない）
  * @property {boolean} [pierce] 直線上の敵すべてに当たる（ranged）
@@ -43,7 +46,7 @@ import { BOSS_ALLY_LEARNSETS, BOSS_ALLY_SKILLS } from "./boss-allies.js";
  * @property {{ atk: number, def: number }} [weaken] 当たった相手の能力を turns ターン下げる倍率
  * @property {boolean} [cure] 状態異常も治す（partyHeal）
  * @property {number} [turns] 能力アップ・状態異常の続くターン数
- * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns と同じ）
+ * @property {number} [strongTurns] 中ボス・大ボスにかかる状態異常のターン数（無ければ turns の半分。GD 262 章）
  * @property {number} [stepIn] まっすぐこのマス数以内の敵へ、手前のマスまで詰めてから打つ（主人公の strike。GD 249 章）
  * @property {number} [alone] 仲間が 1 体もいないときに、自分が移れるマス数（swap。GD 249 章）
  * @property {number} [incite] けしかけた敵へ、仲間が与えるダメージに足す割合（incite。GD 249 章）
@@ -72,7 +75,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "maskcurse", name: "面の呪い", kind: "ranged", power: 0.9, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵をにらみつける（攻撃 ×0.9）。オモテガエ専用" },
   { id: "cardthrow", name: "からくり札", kind: "ranged", power: 1.0, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ札を飛ばす（攻撃 ×1.0）。イレカワリ専用" },
   { id: "needle", name: "飛び針", kind: "ranged", power: 0.9, range: 3, hitRate: 1, cooldown: 3, desc: "まっすぐ 3 マス先までの敵を撃つ（攻撃 ×0.9）。必ず当たる。味方越しにも届く" },
-  { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, cooldown: 3, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。味方越しにも届く" },
+  { id: "sparks", name: "火の粉まき", kind: "ranged", power: 1.2, range: 2, ail: "burn", cooldown: 3, desc: "まっすぐ 2 マス先の敵に熱い粉を浴びせる（攻撃 ×1.2）。当たると炎上 +1。味方越しにも届く" },
   { id: "whirl", name: "つむじ払い", kind: "area", power: 1.0, cooldown: 4, desc: "周りの敵すべてを払う（攻撃 ×1.0）" },
   { id: "soothe", name: "いやしの息", kind: "heal", power: 0.35, range: 2, cooldown: 6, desc: "自分か 2 マス以内の味方の HP を最大の 35% 回復" },
   { id: "rally", name: "たけり声", kind: "buff", buff: { atk: 1.5, def: 1 }, range: 2, turns: 3, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 3 ターンだけ 1.5 倍" },
@@ -96,7 +99,7 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nMokori", name: "ふわもこ大回転", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてを転がって払う（攻撃 ×1.3）。ぬし専用" },
   { id: "nTsunousa", name: "大角突き", kind: "strike", power: 2.2, cooldown: 3, desc: "隣の敵を大きな角で突き上げる（攻撃 ×2.2）。ぬし専用" },
   { id: "nKaratoge", name: "千棘の甲羅", kind: "buff", buff: { atk: 1, def: 2 }, range: 0, turns: 6, cooldown: 8, desc: "自分の防御を 6 ターン 2 倍。ぬし専用" },
-  { id: "nHibachi", name: "業火の羽音", kind: "ranged", power: 1.6, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵を焼く（攻撃 ×1.6）。ぬし専用" },
+  { id: "nHibachi", name: "業火の羽音", kind: "ranged", power: 1.6, range: 4, ail: "burn", cooldown: 3, desc: "まっすぐ 4 マス先までの敵を焼く（攻撃 ×1.6）。当たると炎上 +1。ぬし専用" },
   { id: "nTsuchikure", name: "大地ゆすり", kind: "area", power: 1.2, cooldown: 4, desc: "周りの敵すべてを揺さぶる（攻撃 ×1.2）。ぬし専用" },
   { id: "nKazekiri", name: "真空の刃", kind: "ranged", power: 1.8, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で裂く（攻撃 ×1.8）。ぬし専用" },
   { id: "nNemuritake", name: "深い眠りの胞子", kind: "status", ail: "sleep", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を 4 ターン眠らせる。ぬし専用" },
@@ -106,8 +109,8 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nTogemi", name: "棘の嵐", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてに棘を浴びせる（攻撃 ×1.3）。ぬし専用" },
   { id: "nKirabane", name: "極光の矢", kind: "ranged", power: 1.6, range: 5, cooldown: 2, desc: "まっすぐ 5 マス先までの敵を光で射る（攻撃 ×1.6）。ぬし専用" },
   { id: "nKageboushi", name: "影縫い", kind: "status", ail: "bind", range: 2, turns: 3, cooldown: 5, desc: "2 マス以内の敵 1 体の影を縫いとめ、3 ターン足を止める。ぬし専用" },
-  { id: "nYakeiwa", name: "噴火", kind: "area", power: 1.5, cooldown: 5, desc: "周りの敵すべてを溶岩で焼く（攻撃 ×1.5）。ぬし専用" },
-  { id: "nHitodamari", name: "鬼火の群れ", kind: "ranged", power: 1.5, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ鬼火を飛ばす（攻撃 ×1.5）。ぬし専用" },
+  { id: "nYakeiwa", name: "噴火", kind: "area", power: 1.5, ail: "burn", cooldown: 5, desc: "周りの敵すべてを溶岩で焼く（攻撃 ×1.5）。当たると炎上 +1。ぬし専用" },
+  { id: "nHitodamari", name: "鬼火の群れ", kind: "ranged", power: 1.5, range: 4, ail: "burn", cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ鬼火を飛ばす（攻撃 ×1.5）。当たると炎上 +1。ぬし専用" },
   { id: "nHyougaeru", name: "氷河の舌", kind: "ranged", power: 1.7, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵を凍る舌で打つ（攻撃 ×1.7）。ぬし専用" },
   { id: "nYukifukuro", name: "吹雪の羽", kind: "status", ail: "sleep", range: 2, turns: 3, cooldown: 6, desc: "2 マス以内の敵 1 体を吹雪で 3 ターン凍えさせる（動けない。攻撃を受けると動ける）。ぬし専用" },
   { id: "nShimonoke", name: "永久凍土の牙", kind: "strike", power: 2.0, cooldown: 3, desc: "隣の敵に凍てつく牙を立てる（攻撃 ×2.0）。ぬし専用" },
@@ -124,16 +127,16 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   { id: "nDorome", name: "底なし沼", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を泥に沈め、4 ターン足を止める。ぬし専用" },
   { id: "nHarisui", name: "水晶の針山", kind: "area", power: 1.3, cooldown: 4, desc: "周りの敵すべてを水晶の針で突く（攻撃 ×1.3）。ぬし専用" },
   { id: "nSunabasami", name: "大あごの処刑", kind: "strike", power: 2.0, drain: 0.5, cooldown: 4, desc: "隣の敵を大あごではさみ、与えたダメージの半分だけ回復（攻撃 ×2.0）。ぬし専用" },
-  { id: "nHomurao", name: "九重の炎", kind: "ranged", power: 1.7, range: 4, cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ炎の尾を放つ（攻撃 ×1.7）。ぬし専用" },
+  { id: "nHomurao", name: "九重の炎", kind: "ranged", power: 1.7, range: 4, ail: "burn", cooldown: 3, desc: "まっすぐ 4 マス先までの敵へ炎の尾を放つ（攻撃 ×1.7）。当たると炎上 +1。ぬし専用" },
   { id: "nUzuhebi", name: "大渦巻き", kind: "strike", power: 1.8, push: 4, cooldown: 4, desc: "隣の敵を大渦で打ち、4 マスまで押し流す（攻撃 ×1.8）。中ボス・ボスは動かない。ぬし専用" },
   { id: "nHonekatari", name: "千の骨の雨", kind: "ranged", power: 1.6, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵へ骨を降らせる（攻撃 ×1.6）。ぬし専用" },
   { id: "nKuchibana", name: "底なしの食欲", kind: "strike", power: 1.8, drain: 1, cooldown: 4, desc: "隣の敵にかぶりつき、与えたダメージと同じだけ回復（攻撃 ×1.8）。ぬし専用" },
-  { id: "nRouzuka", name: "百年の炎", kind: "area", power: 1.5, cooldown: 5, desc: "周りの敵すべてを燃えさかる炎で包む（攻撃 ×1.5）。ぬし専用" },
+  { id: "nRouzuka", name: "百年の炎", kind: "area", power: 1.5, ail: "burn", cooldown: 5, desc: "周りの敵すべてを燃えさかる炎で包む（攻撃 ×1.5）。当たると炎上 +1。ぬし専用" },
   { id: "nNejimaru", name: "ぜんまい全開", kind: "buff", buff: { atk: 1.5, def: 1.2 }, range: 2, turns: 5, cooldown: 8, desc: "自分と 2 マス以内の味方の攻撃を 5 ターン 1.5 倍、防御を 1.2 倍。ぬし専用" },
   { id: "nHorikarakuri", name: "岩盤貫通", kind: "strike", power: 2.4, cooldown: 4, desc: "隣の敵を全力のドリルで貫く（攻撃 ×2.4）。ぬし専用" },
   { id: "nNaoshigani", name: "総点検", kind: "heal", power: 0.7, range: 2, cooldown: 7, desc: "自分か 2 マス以内の味方の HP を最大の 70% 回復。ぬし専用" },
   { id: "nMiharime", name: "殲滅の眼光", kind: "ranged", power: 1.7, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を太い熱線で焼く（攻撃 ×1.7）。ぬし専用" },
-  { id: "nTetsumori", name: "炉心解放", kind: "area", power: 1.6, cooldown: 5, desc: "周りの敵すべてを胸の炉の熱で焼く（攻撃 ×1.6）。ぬし専用" },
+  { id: "nTetsumori", name: "炉心解放", kind: "area", power: 1.6, ail: "burn", cooldown: 5, desc: "周りの敵すべてを胸の炉の熱で焼く（攻撃 ×1.6）。当たると炎上 +1。ぬし専用" },
   ...NEW_SKILLS,
   ...TRICK_SKILLS, // GD 75 章
   ...Object.values(ALLY_SKILLS).flat(),
@@ -142,20 +145,24 @@ export const SKILLS = Object.freeze(/** @type {Skill[]} */ ([
   // 主人公専用（GD 21 章）
   { id: "kinship", name: "絆の灯", kind: "partyHeal", power: 0.2, cooldown: 10, desc: "自分と仲間全員の HP を最大の 20% 回復" },
   { id: "beckon", name: "呼び寄せの合図", kind: "summon", range: 2, cooldown: 8, desc: "2 マスより離れた仲間を、すぐそばへ呼び寄せる" },
-  { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, strongTurns: 1, cooldown: 8, steady: true, desc: "周りの敵すべてを 2 ターンひるませる（動けない。攻撃を受けると我に返る。中ボス・ボスは 1 ターン）。クールタイムは縮まない" },
+  { id: "glare", name: "にらみ据え", kind: "daunt", ail: "sleep", range: 1, turns: 2, strongTurns: 1, cooldown: 8, steady: true, desc: "周りの敵すべてを 2 ターン眠らせる（攻撃を受けると起きるが、その一撃はダメージ 1.5 倍。中ボス・ボスは 1 ターン）。クールタイムは縮まない" },
   // GD 47 章で足した主人公用のスキル
   { id: "shadowstep", name: "影渡り", kind: "dash", range: 3, cooldown: 6, desc: "選んだ向きへ 3 マスまで跳ぶ。敵も仲間も飛び越え、足止め中でも使える" },
   { id: "shove", name: "突き飛ばし", kind: "strike", power: 1.0, push: 3, cooldown: 4, desc: "隣の敵を打って 3 マスまで押し飛ばす（攻撃 ×1.0）。中ボス・ボスは動かない" },
   { id: "venomdrop", name: "毒しずく", kind: "status", ail: "poison", range: 4, turns: 6, cooldown: 5, desc: "まっすぐ 4 マス先までの敵を 6 ターン毒にする" },
   { id: "leechfang", name: "命すすり", kind: "strike", power: 1.2, drain: 0.5, cooldown: 5, desc: "隣の敵を打ち、与えたダメージの半分だけ自分の HP を回復（攻撃 ×1.2）" },
   { id: "windblade", name: "風きり刃", kind: "ranged", power: 1.1, range: 5, cooldown: 3, desc: "まっすぐ 5 マス先までの敵を風の刃で切る（攻撃 ×1.1）。味方越しにも届く" },
-  { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）" },
+  { id: "firering", name: "火の輪", kind: "area", power: 0.9, range: 2, ail: "burn", cooldown: 5, desc: "2 マス以内の敵すべてを炎で焼く（攻撃 ×0.9）。当たると炎上 +1" },
+  // 炎上の技（GD 262 章）。あおぎ火は仲間と敵が使う
+  { id: "flamethrust", name: "焔突き", kind: "strike", power: 1.2, ail: "burn", burnUp: 2, cooldown: 8, steady: true, desc: "隣の敵を燃える切っ先で突く（攻撃 ×1.2）。当たると炎上 +2。クールタイムは縮まない" },
+  { id: "detonate", name: "爆炎", kind: "strike", power: 1.2, detonate: { rate: 0.6, spread: 1 }, cooldown: 6, desc: "隣の敵を打ち（攻撃 ×1.2）、相手の炎上を使い切って爆発させる。炎上 1 段階ごとに威力 +60%、燃えていれば隣の敵も炎上 +1" },
+  { id: "fanflame", name: "あおぎ火", kind: "status", ail: "burn", stoke: true, range: 3, cooldown: 6, desc: "3 マス以内の、燃えている敵 1 体の火をあおぎ、炎上 +1。燃えていない敵には使えない" },
   { id: "bulwark", name: "守りの陣", kind: "buff", buff: { atk: 1, def: 1.4 }, range: 3, turns: 5, cooldown: 9, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.4 倍" },
   { id: "allout", name: "渾身の一撃", kind: "strike", power: 2.5, hitRate: 0.8, pinned: true, cooldown: 7, desc: "隣の敵へありったけの力をぶつける（攻撃 ×2.5、命中 80%）。足止め中か眠っている敵には必ず当たる" },
-  { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の毒・眠り・足止めを治し、HP を最大の 10% 回復" },
+  { id: "purebreeze", name: "清めの風", kind: "partyHeal", power: 0.1, cure: true, cooldown: 9, desc: "自分と仲間全員の状態異常をすべて治し、HP を最大の 10% 回復" },
   { id: "lancelight", name: "貫き光", kind: "ranged", power: 1.2, range: 5, pierce: true, cooldown: 5, desc: "まっすぐ 5 マス先まで、並んだ敵すべてを光で貫く（攻撃 ×1.2）" },
   // GD 97 章で足した主人公用のスキル: 属性の強い攻撃 3 つと、状態異常つきの攻撃 4 つ（足払いは GD 134 章。クールタイムは縮まない）
-  { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, prey: "poison", cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）。毒の敵にはダメージ 1.5 倍" },
+  { id: "crimsoncut", name: "紅蓮斬り", kind: "strike", power: 1.8, prey: ["poison", "burn"], cooldown: 5, desc: "炎をまとった刃で隣の敵を斬る（攻撃 ×1.8）。毒か炎上の敵にはダメージ 1.5 倍" },
   { id: "frostlance", name: "氷の大槍", kind: "ranged", power: 1.4, range: 3, prey: "bind", cooldown: 4, desc: "まっすぐ 3 マス先までの敵を氷の槍で突く（攻撃 ×1.4）。足止め中の敵にはダメージ 1.5 倍。味方越しにも届く" },
   { id: "boltthrust", name: "雷光突き", kind: "ranged", power: 1.5, range: 2, pierce: true, cooldown: 5, desc: "まっすぐ 2 マス先まで、並んだ敵すべてを雷で貫く（攻撃 ×1.5）" },
   { id: "venomstab", name: "毒牙突き", kind: "strike", power: 1.2, ail: "poison", turns: 5, strongTurns: 3, cooldown: 8, steady: true, desc: "隣の敵を突き（攻撃 ×1.2）、5 ターン毒にする（中ボス・ボスは 3 ターン）。クールタイムは縮まない" },
@@ -193,7 +200,7 @@ export const LEARNSETS = withTricks(/** @type {Record<string, { learn: readonly 
   sunamori: { learn: [{ id: "rockbreak", level: 1 }, { id: "shell", level: 5 }, { id: "frayweave", level: 8 }] },
   karehane: { learn: [{ id: "whirl", level: 1 }, { id: "thornshot", level: 6 }] },
   kokehiyo: { learn: [{ id: "needle", level: 2 }, { id: "drowse", level: 4 }, { id: "braveflute", level: 6 }] },
-  tomoshimushi: { learn: [{ id: "soothe", level: 1 }, { id: "sparks", level: 4 }, { id: "clearwater", level: 6 }] },
+  tomoshimushi: { learn: [{ id: "soothe", level: 1 }, { id: "sparks", level: 4 }, { id: "fanflame", level: 4 }, { id: "clearwater", level: 6 }] },
   dorome: { learn: [{ id: "venom", level: 1 }, { id: "vines", level: 4 }, { id: "torrent", level: 7 }] },
   harisui: { learn: [{ id: "shell", level: 1 }, { id: "glintshot", level: 4 }, { id: "silverward", level: 6 }] },
   sunabasami: { learn: [{ id: "leechfang", level: 1 }, { id: "vines", level: 4 }, { id: "tailwhip", level: 6 }] },
@@ -252,13 +259,16 @@ export const HERO_SKILLS = Object.freeze({
   max: 6,
   learn: Object.freeze([
     { id: "rockbreak", level: 2 }, { id: "frostlance", level: 2 }, { id: "shove", level: 2 },
-    { id: "crimsoncut", level: 3 }, { id: "venomstab", level: 3 }, { id: "legsweep", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
+    { id: "crimsoncut", level: 3 }, { id: "flamethrust", level: 3 }, { id: "venomstab", level: 3 }, { id: "legsweep", level: 3 }, { id: "shell", level: 3 }, { id: "whirl", level: 3 },
     { id: "glare", level: 4 }, { id: "kinship", level: 4 }, { id: "leechfang", level: 4 }, { id: "mistcut", level: 4 }, { id: "windblade", level: 4 },
-    { id: "boltthrust", level: 5 }, { id: "lullblow", level: 5 }, { id: "rally", level: 5 }, { id: "soothe", level: 6 },
+    { id: "boltthrust", level: 5 }, { id: "detonate", level: 5 }, { id: "lullblow", level: 5 }, { id: "rally", level: 5 }, { id: "soothe", level: 6 },
     { id: "firering", level: 5 }, { id: "bulwark", level: 5 }, { id: "allout", level: 6 }, { id: "purebreeze", level: 6 }, { id: "lancelight", level: 7 },
   ].map((c) => Object.freeze(c))),
   aimed: Object.freeze(/** @type {SkillKind[]} */ (["strike", "ranged", "status", "dash"])),
 });
+
+/** id → スキル。何度も引くので表にしておく @type {ReadonlyMap<string, Readonly<Skill>>} */
+const SKILL_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 /**
  * id からスキルを引く。
@@ -266,7 +276,7 @@ export const HERO_SKILLS = Object.freeze({
  * @returns {Readonly<Skill>}
  */
 export function skillById(id) {
-  const found = SKILLS.find((s) => s.id === id);
+  const found = SKILL_BY_ID.get(id);
   if (!found) throw new Error(`skillById: 不明なスキル ${id}`);
   return found;
 }

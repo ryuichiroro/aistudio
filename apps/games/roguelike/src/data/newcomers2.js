@@ -102,7 +102,7 @@ export const NEWCOMER2_SKILLS = [
   { id: "nKabaigame", name: "千年甲羅の陣", kind: "buff", buff: { atk: 1, def: 1.7 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の防御を 5 ターン 1.7 倍。ぬし専用" },
   { id: "nTsuppashiri", name: "岩砕きの大突進", kind: "strike", power: 2, push: 2, cooldown: 4, desc: "隣の敵を岩の額で突き上げ、2 マス押し飛ばす（攻撃 ×2）。ぬし専用" },
   { id: "nHarikaeshi", name: "千本針の扇", kind: "area", power: 1.5, cooldown: 4, desc: "周りの敵すべてに広げた針を突き立てる（攻撃 ×1.5）。ぬし専用" },
-  { id: "nHazebozu", name: "終わらない花火", kind: "area", power: 1.6, cooldown: 5, desc: "周りの敵すべてを火花の渦に巻き込む（攻撃 ×1.6）。ぬし専用" },
+  { id: "nHazebozu", name: "終わらない花火", kind: "area", power: 1.6, ail: "burn", cooldown: 5, desc: "周りの敵すべてを火花の渦に巻き込む（攻撃 ×1.6）。当たると炎上 +1。ぬし専用" },
   { id: "nToomegane", name: "地平の果ての一射", kind: "ranged", power: 1.8, range: 5, cooldown: 4, desc: "まっすぐ 5 マス先までの敵を撃ちぬく（攻撃 ×1.8）。ぬし専用" },
 ];
 

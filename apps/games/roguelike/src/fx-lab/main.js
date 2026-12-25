@@ -13,6 +13,7 @@ import { compareView, createStage } from "./stage.js";
 import { createHeroComparison } from "./hero-comparison.js";
 import { createHeroFramesSheet } from "./hero-frames-sheet.js";
 import { createAuraComparison } from "./aura-comparison.js";
+import { createBurnComparison } from "./burn-comparison.js";
 import { el, input, select, settings, notify } from "./settings.js";
 
 /** @typedef {import("../data/fx-lab/config.js").Config} Config */
@@ -31,15 +32,14 @@ const heroComparePose = select("hero-compare-pose");
 const heroCompareDirection = select("hero-compare-direction");
 const drawHeroComparison = createHeroComparison(el("hero-comparison"));
 const drawHeroFrames = createHeroFramesSheet(el("hero-frames"));
-createAuraComparison(el("aura-comparison"), () => /** @type {keyof typeof QUALITY} */ (select("quality").value || "normal"), () => motion.matches);
+for (const [id, create] of /** @type {const} */ ([["aura-comparison", createAuraComparison], ["burn-comparison", createBurnComparison]])) create(el(id), () => /** @type {keyof typeof QUALITY} */ (select("quality").value || "normal"), () => motion.matches);
 for (const { id, name } of HERO_ARTS) heroSelect.add(new Option(id + "　" + name, id));
 const weaponSelect = select("hero-weapon");
 for (const { id, name, slot } of ITEMS) if (slot === "weapon" && WORN_GEAR[id]) weaponSelect.add(new Option(name, id));
 heroSelect.onchange = () => draw();
 weaponSelect.onchange = () => draw();
 input("actor-shiny").onchange = () => draw();
-heroComparePose.onchange = () => draw();
-heroCompareDirection.onchange = () => draw();
+heroComparePose.onchange = heroCompareDirection.onchange = () => draw();
 /** @type {Config} */
 let config = { ...DEFAULTS };
 let scene = buildScene(config);

@@ -4,6 +4,8 @@ import { ailGuardRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
+import { BURN_TEXT } from "../data/burn.js";
+import { strongAilTurns } from "../data/skill-desc.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
@@ -11,6 +13,7 @@ import { skillHitRate } from "./combo.js";
 import { countCrit } from "./crit-streak.js";
 import { boosted, leadRate, specialAmount, unitPower } from "./effective.js";
 import { bossGuardRate } from "./boss-talents.js";
+import { kindleNear } from "./kindle.js";
 import { formationPullBonus } from "./formation-talents.js";
 import { legendHitRate } from "./legend-talents.js";
 import { leech, talentAmount } from "./talents.js";
@@ -19,7 +22,7 @@ import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe } from "./monster.js";
 import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
-import { addAilment } from "./skills.js";
+import { addAilment, burnStage } from "./skills.js";
 import { blame, blameSkill } from "./ally-danger.js";
 import { partyHit, hurtParty } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
@@ -56,6 +59,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
   if (skill.leap) leapTo(draft, user, t);
   let total = 0;
   let landed = false;
+  const fire = skill.detonate ? burnStage(t) : 0; // 打つ前の段階で決める（GD 262 章）
   const thirst = drainUp(draft, user, t, skill);
   for (let i = 0; i < (skill.hits ?? 1) && alive(draft, t) && t.hp > 0; i++) {
     const damage = hitOnce(draft, rng, user, t, skill, isEnemy, excluded);
@@ -65,6 +69,7 @@ export function strikeWith(draft, rng, user, t, skill, isEnemy, excluded = new S
     total += damage;
   }
   if (landed) {
+    if (fire > 0 && !isEnemy) kindleNear(draft, /** @type {Monster} */ (t), skill.id, skill.detonate?.spread);
     if (skill.drain) drainHp(draft, user, Math.floor(total * skill.drain * thirst));
     if (skill.recoil) recoil(draft, user, Math.floor(total * skill.recoil));
     if (alive(draft, t) && t.hp > 0) {
@@ -91,7 +96,8 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   const gear = "equipment" in user ? 1 + specialAmount(user.equipment, "skillUp") : 1; // 双星の首飾り（GD 70 章）
   const finish = skill.finish && t.hp <= unitPower(draft, t).hp * HALF ? skill.finish : 1;
   const grudge = skill.grudge && user.hp <= unitPower(draft, user).hp * HALF ? skill.grudge : 1;
-  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
+  const blast = 1 + (skill.detonate?.rate ?? 0) * burnStage(t);
+  const atk = unitPower(draft, user).atk * (skill.power ?? 1) * blast * lead * gear * finish * grudge * (1 + (skill.reach ?? 0) * Math.max(0, distance(user, t) - 1));
   const defense = unitPower(draft, t).def * ("equipment" in user ? defFactor(user.equipment) : 1) * (1 - (skill.pierceDef ?? 0));
   const hitRate = isEnemy ? skill.hitRate : legendHitRate(draft, user, skillHitRate(/** @type {Monster} */ (t), skill));
   const roll = rollAttack(rng, isEnemy ? atk : boosted(draft, atk), defense, hitRate);
@@ -106,6 +112,10 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
   pushEvent(draft, { kind: "attack", ...contact(user, t), attacker: refOf(draft, user), target: refOf(draft, t), hit, damage: dealt, skill: skill.id, ...result, ...(user === draft.player ? countCrit(draft, result.critical) : {}) });
   if (!hit) { pushLog(draft, evaded ? MESSAGES.evaded(name) : MESSAGES.skillMiss(name)); return null; }
   pushLog(draft, MESSAGES.skillHit(name, dealt));
+  if (skill.detonate) { // 当たったら炎上を使い切る。先に消すので、この一撃で倒しても燃え広がりとは重ならない
+    delete t.ail.burn;
+    delete t.ail.burnStage;
+  }
   if (isEnemy) {
     hurtParty(draft, /** @type {Player | Ally} */ (t), damage, blameSkill(/** @type {Monster} */ (user), skill.id));
     leech(draft, /** @type {Monster} */ (user), damage, unitPower(draft, user).hp, nameOf(draft, user));
@@ -114,22 +124,24 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
 }
 
 /**
- * 状態異常の続くターン数（中ボス・大ボスには strongTurns）。
+ * 状態異常の続くターン数（中ボス・大ボスには strongTurns か、半分。GD 262 章）。
  * @param {Readonly<import("../data/skills.js").Skill>} skill
  * @param {boolean} strong
  * @returns {number}
  */
 export function ailTurns(skill, strong) {
-  return (strong ? skill.strongTurns : undefined) ?? skill.turns ?? 1;
+  return strong ? strongAilTurns(skill) : skill.turns ?? 1;
 }
 
 /** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
 export function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
+  if (skill.stoke && burnStage(t) === 0) return;
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id);
-  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
-  pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
+  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id, skill.burnUp);
+  const stage = ail === "burn" ? burnStage(t) : 0;
+  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage, unit: refOf(draft, t) } : {}) });
+  pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
 }
 
 /** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */

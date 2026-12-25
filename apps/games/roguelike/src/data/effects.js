@@ -1,12 +1,13 @@
 // 一時的な効果（バフ・デバフ）の表示（GD 62 章）: 名前・説明・色と、盤面の印の大きさ。
 import { COLOR } from "@kit/styles";
+import { BURN_TEXT } from "./burn.js";
 import { SKILL_RULES } from "./skills.js";
 
 const rate = (/** @type {number} */ n) => `${Math.round(n * 1000) / 10}%`;
 
 /**
- * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色、brief は盤面で乗せたときと敵のメニューに出す短い効果、tip は詳しい説明。どちら の引数も量（倍率・割合・毒のダメージ）。
- * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "charm" | "recruit" | "lure" | "gale" | "quarry" | "beat" | "breath", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number) => string, tip: (amount: number) => string }>>>}
+ * 効果の名前と説明。good は良い効果か、color は盤面の印と枠の色、brief は盤面で乗せたときと敵のメニューに出す短い効果、tip は詳しい説明。どちら の引数も量（倍率・割合・毒のダメージ）、炎上だけは 2 つ目に受けるダメージの増える割合。
+ * @type {Readonly<Record<"boost" | "atkUp" | "defUp" | "atkDown" | "defDown" | "sleep" | "poison" | "bind" | "enchant" | "haze" | "burn" | "charm" | "recruit" | "lure" | "gale" | "quarry" | "beat" | "breath", Readonly<{ name: string, good: boolean, color: string, brief: (amount: number, hurt: number) => string, tip: (amount: number, hurt: number) => string }>>>}
  */
 export const EFFECTS = Object.freeze({
   boost: { name: "奮い立ち", good: true, color: COLOR.hot, brief: (n) => `攻撃 ${n} 倍`, tip: (n) => `攻撃が ${n} 倍（自分と仲間）` },
@@ -19,6 +20,7 @@ export const EFFECTS = Object.freeze({
   bind: { name: "足止め", good: false, color: COLOR.earth, brief: () => "移動できない", tip: () => "移動できない。攻撃はできる" },
   enchant: { name: "魅了", good: false, color: COLOR.rare, brief: () => "敵味方を間違えて攻撃", tip: () => "敵と味方を間違えて攻撃する（通常の攻撃だけ）" },
   haze: { name: "かすみ", good: false, color: COLOR.muted, brief: () => `通常攻撃の命中 −${rate(SKILL_RULES.hazeHit)}`, tip: () => `通常の攻撃の命中率が ${rate(SKILL_RULES.hazeHit)} 下がる` },
+  burn: { name: "炎上", good: false, color: COLOR.hot, brief: BURN_TEXT.brief, tip: BURN_TEXT.tip },
   charm: { name: "なつき", good: true, color: COLOR.accent, brief: () => "次に倒した敵が仲間になりたがる", tip: () => "次に倒した普通の敵が、必ず仲間になりたがる" },
   recruit: { name: "招き笛", good: true, color: COLOR.accent, brief: (n) => `仲間になる確率 +${rate(n)}`, tip: (n) => `この階にいる間、仲間になる確率 +${rate(n)}` },
   lure: { name: "ぬし寄せ", good: true, color: COLOR.rare, brief: (n) => `ぬしの出現率 ${n} 倍`, tip: (n) => `この階にいる間、ぬしの出現率が ${n} 倍` },

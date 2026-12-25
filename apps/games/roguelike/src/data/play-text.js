@@ -98,9 +98,11 @@ export const PLAY_TEXT = Object.freeze({
   /** @param {string} ail @param {number} turns */
   powerAil: (ail, turns) => `${ail} ${turns} ターン`,
   /** @param {number} turns */
-  powerDaunt: (turns) => `ひるませる ${turns} ターン`,
+  powerDaunt: (turns) => `眠らせる ${turns} ターン`,
   /** @param {number} rate @param {number} turns */
   powerIncite: (rate, turns) => `仲間のダメージ +${Math.round(rate * 100)}%・${turns} ターン`,
+  /** @param {number} up */
+  powerBurn: (up) => `炎上 +${up}`,
   powerNone: "なし",
 
   /** @param {string} item */

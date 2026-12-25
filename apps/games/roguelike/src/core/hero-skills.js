@@ -9,7 +9,7 @@ import { TILE } from "../data/dungeon.js";
 import { canReach, centerOf, covers, distance } from "./body.js";
 import { canStep, tileAt } from "./map.js";
 import { isOccupied } from "./units.js";
-import { addAilment, noAilments } from "./skills.js";
+import { addAilment, burnStage, noAilments } from "./skills.js";
 import { noticeFoot } from "./items.js";
 import { enterCell, stepInPath } from "./step-in.js";
 import { swapSkill } from "./hero-swap.js";
@@ -22,7 +22,7 @@ import { freeCellNear } from "./allies.js";
 import { cooldownOf, wardsAilments } from "./gear-effects.js";
 import { afterSkill, beforeSkill } from "./hero-synergy.js";
 import { useSkill } from "./skill-ai.js";
-import { ailTurns } from "./skill-strike.js";
+import { ailTurns, refOf } from "./skill-strike.js";
 import { isStrongFoe } from "./monster.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -207,8 +207,8 @@ export function useHeroSkill(draft, rng, slot, dir, friend, pickup) {
     const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
     for (const m of targets) {
       if (wardsAilments(m)) continue;
-      addAilment(m, ail, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))), skill.id);
-      pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail });
+      addAilment(m, ail, ailTurns(skill, isStrongFoe(/** @type {import("./monster.js").Monster} */ (m))), skill.id, skill.burnUp);
+      pushEvent(draft, { kind: "effect", at: centerOf(m), effect: ail, ...(ail === "burn" ? { stage: burnStage(m), unit: refOf(draft, m) } : {}) });
     }
     pushLog(draft, MESSAGES.daunted(targets.length));
   }

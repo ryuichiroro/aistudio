@@ -2,6 +2,7 @@
 import { addBuff, buffParts, wantsBuff } from "./buffs.js";
 import { CLASS_RULES, CLASS_TEXT } from "../data/classes.js";
 import { SKILL_RULES } from "../data/skills.js";
+import { BURN } from "../data/burn.js";
 import { MESSAGES } from "../data/messages.js";
 import { canReach, cellsOf, centerOf, contact, covers, distance } from "./body.js";
 import { unitPower } from "./effective.js";
@@ -9,7 +10,7 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canEnvenom, isAiling, noAilments, slotSkill } from "./skills.js";
+import { burnStage, canEnvenom, hasAnyAil, isAiling, noAilments, slotSkill } from "./skills.js";
 import { HALF, afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
@@ -129,6 +130,7 @@ export function canHex(f) {
 /** skill の状態異常に、まだかかっていない相手か @param {Unit} f @param {Readonly<import("../data/skills.js").Skill>} skill @returns {boolean} */
 export function canAil(f, skill) {
   const ail = /** @type {import("../data/skills.js").Ailment} */ (skill.ail);
+  if (skill.stoke) return burnStage(f) > 0 && (burnStage(f) < BURN.max || (f.ail.burn ?? 0) <= BURN.stokeAt); // 強まるか、消えかけのときだけあおぐ（GD 262 章）
   return (ail === "poison" ? canEnvenom(f.ail, skill.id) : !f.ail[ail]) && !(ail === "enchant" && resistsEnchant(f));
 }
 
@@ -144,7 +146,7 @@ function conditionOf(state, user, target, skill) {
   const half = (/** @type {Unit} */ u) => u.hp <= unitPower(state, u).hp * HALF;
   if (skill.finish) return half(target) ? "met" : "unmet";
   if (skill.grudge) return half(user) ? "met" : "unmet";
-  return skill.prey && !state.monsters.includes(/** @type {Monster} */ (user)) && (target.ail[skill.prey] ?? 0) > 0 ? "met" : "none";
+  return !state.monsters.includes(/** @type {Monster} */ (user)) && hasAnyAil(target, skill.prey) ? "met" : "none";
 }
 
 /**

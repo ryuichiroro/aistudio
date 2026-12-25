@@ -11,6 +11,7 @@ import { galeRate } from "./hero-swap.js";
 import { synergyRate } from "./hero-synergy.js";
 import { toughRate } from "./midboss-styles2.js";
 import { talentAmount, talentRate } from "./talents.js";
+import { BURN } from "../data/burn.js";
 import { SKILL_RULES } from "../data/skills.js";
 import { MESSAGES } from "../data/messages.js";
 import { centerOf } from "./body.js";
@@ -18,7 +19,7 @@ import { passiveAmount, specialAmount, unitPower } from "./effective.js";
 import { isStrongFoe, monsterStats } from "./monster.js";
 import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
-import { addAilment } from "./skills.js";
+import { addAilment, burnStage } from "./skills.js";
 import { formationAttackRate } from "./formation-talents.js";
 import { legendHitRate } from "./legend-talents.js";
 
@@ -271,6 +272,9 @@ function specialItem(equipment, special) {
   return null;
 }
 
+/** 炎上の敵が、主人公と仲間の攻撃と技から受けるダメージの倍率（GD 262 章） @param {Monster} target @returns {number} */
+const burnRate = (target) => 1 + (BURN.hurt[burnStage(target) - 1] ?? 0);
+
 /** 味方の命中ごとに倍率・会心を一度適用する。
  * @param {GameState} draft @param {Rng} rng @param {PartyUnit} unit @param {Monster} target
  * @param {number} base @param {Readonly<import("../data/skills.js").Skill>} [skill]
@@ -278,7 +282,7 @@ function specialItem(equipment, special) {
  */
 export function partyDamage(draft, rng, unit, target, base, skill, result) {
   const gear = strikeRate(unit.equipment, target, unit.hp / unitPower(draft, unit).hp);
-  const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * heroKitRate(draft, unit, target, skill, result) * galeRate(unit) * toughRate(target, skill)
+  const rate = comboRate(draft, target, skill) * ailHuntRate(draft, unit, target) * synergyRate(draft, unit, target, skill) * heroKitRate(draft, unit, target, skill, result) * galeRate(unit) * burnRate(target) * toughRate(target, skill)
     * formationAttackRate(draft, unit, target, skill);
   return rollCritical(draft, rng, unit, Math.max(1, Math.floor(base * gear * rate)), "species" in unit ? unitName(draft, unit) : heroName(draft), result);
 }

@@ -1,5 +1,6 @@
 // クリックのコマンド（GD 3 章）: 見えているモンスターを選び、攻撃・調べる。
 import { DIRECTIONS, delta, step, toIndex, inBounds } from "@kit/grid";
+import { skillDesc } from "../data/skill-desc.js";
 import { canReach, cellsOf, contact, covers, inCells } from "./body.js";
 import { canStep } from "./map.js";
 import { aimable } from "./midboss-guard.js";
@@ -88,7 +89,7 @@ export function bumpsBraced(state, dir) {
  * @returns {{ name: string, level: number, rank: string, shiny: boolean, skills: { name: string, desc: string, cd: number }[] }}
  */
 export function examine(m) {
-  const skills = m.skills.map((s) => { const k = slotSkill(s); return { name: k.name, desc: k.desc, cd: s.cd }; });
+  const skills = m.skills.map((s) => { const k = slotSkill(s); return { name: k.name, desc: skillDesc(k), cd: s.cd }; });
   return { name: monsterName(m), level: m.level, rank: rankOf(m.ivs), shiny: m.shiny, skills };
 }
 

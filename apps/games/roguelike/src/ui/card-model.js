@@ -3,6 +3,7 @@ import { EQUIP_SLOTS, STAT_KEYS } from "../data/rules.js";
 import { classById } from "../data/classes.js";
 import { CARD_TEXT } from "../data/monster-card.js";
 import { TEXT } from "../data/view.js";
+import { skillDesc } from "../data/skill-desc.js";
 import { speciesById } from "../data/monsters.js";
 import { TALENTS, TALENT_TEXT } from "../data/talents.js";
 import { itemById } from "../data/items.js";
@@ -78,7 +79,7 @@ export function cardModel(ally, rival) {
       key, label: CARD_TEXT.statLabels[key], stars: ivStars(ally.ivs[key]), iv: ally.ivs[key], ivDiff: diff(ally.ivs[key], rival?.ivs[key]),
       value: key === "hp" ? `${ally.hp}/${power.hp}` : String(power[key]), bonus: CARD_TEXT.bonus(bonus[key] ?? 0), valueDiff: diff(power[key], other?.[key]),
     })),
-    skills: [...(talent ? [{ name: TALENT_TEXT.chip(TALENTS[talent].name), tip: TALENT_TEXT.tip(TALENTS[talent].name, TALENTS[talent].desc), title: TALENT_TEXT.chip(TALENTS[talent].name), desc: TALENTS[talent].desc, cd: null }] : []), ...ally.skills.map((s) => { const k = slotSkill(s); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, k.desc, s.cd), title: k.name, desc: k.desc, cd: s.cd }; })],
+    skills: [...(talent ? [{ name: TALENT_TEXT.chip(TALENTS[talent].name), tip: TALENT_TEXT.tip(TALENTS[talent].name, TALENTS[talent].desc), title: TALENT_TEXT.chip(TALENTS[talent].name), desc: TALENTS[talent].desc, cd: null }] : []), ...ally.skills.map((s) => { const k = slotSkill(s); return { name: CARD_TEXT.skillName(k.name, s.cd), tip: CARD_TEXT.skillTip(k.name, skillDesc(k), s.cd), title: k.name, desc: skillDesc(k), cd: s.cd }; })],
     equipment: EQUIP_SLOTS.flatMap((slot) => {
       const kind = ally.equipment[slot];
       if (!kind) return [];

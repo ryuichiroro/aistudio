@@ -21,4 +21,5 @@ export const DOWN_CAUSE = Object.freeze({
   /** @param {string} by */
   counter: (by) => `${by}の反撃`,
   poison: "毒",
+  burn: "炎上",
 });

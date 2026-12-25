@@ -3,6 +3,7 @@ import { CARD_TEXT, DIFF_MARKS } from "../data/monster-card.js";
 import { FUSE_TEXT } from "../data/fuse.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { skillById } from "../data/skills.js";
+import { skillDesc } from "../data/skill-desc.js";
 import { PLAY_TEXT } from "../data/play-text.js";
 import { THEME } from "../data/view.js";
 import { allyPower } from "../core/effective.js";
@@ -43,7 +44,9 @@ export function fusePanel(state, view, onUi, tooltip) {
   const next = fusedAlly(base, material, plan, state.fuseUp);
   const ivs = fuseIvs(base, material).map((k) => choice(FUSE_TEXT.iv(CARD_TEXT.statLabels[k], base.ivs[k], material.ivs[k]), plan.iv === k, () => change({ iv: plan.iv === k ? null : k })));
   const skills = fuseSkills(base, material).map(({ id, up }) => {
-    const { name, desc, cooldown } = skillById(id);
+    const skill = skillById(id);
+    const { name, cooldown } = skill;
+    const desc = skillDesc(skill);
     const b = choice(up ? FUSE_TEXT.skillUp(name) : name, plan.skill === id, () => change({ skill: plan.skill === id ? null : id, forget: null }));
     tooltip.attach(b, () => CARD_TEXT.skillTip(name, desc, 0));
     return { id, b, text: `${name} — ${desc}（クールタイム ${cooldown}）` };
@@ -59,7 +62,7 @@ export function fusePanel(state, view, onUi, tooltip) {
     body.push(section(FUSE_TEXT.forgetHead, base.skills.map((s, i) => {
       const k = slotSkill(s);
       const b = choice(k.name, plan.forget === i, () => change({ forget: plan.forget === i ? null : i }));
-      tooltip.attach(b, () => CARD_TEXT.skillTip(k.name, k.desc, s.cd));
+      tooltip.attach(b, () => CARD_TEXT.skillTip(k.name, skillDesc(k), s.cd));
       return b;
     }), ""));
   }

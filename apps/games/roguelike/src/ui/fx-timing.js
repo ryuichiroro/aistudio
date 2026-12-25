@@ -48,6 +48,7 @@ function turnTimes(events) {
   let thrown = null;
   /** @type {number | null} 毒のダメージの時刻（全員いっしょに出す） */
   let venom = null;
+  let poisoned = false;
   // 同じ攻撃の別の対象は並列。連撃は対象ごとの順番を維持する。
   /** @type {Map<string|number,number>} */
   const rounds = new Map();
@@ -90,6 +91,8 @@ function turnTimes(events) {
         lag += FX.venom.delay; // 毒で倒れる演出は、数字のあと（GD 122 章）
         venom = i * FX.stagger + lag + (thrown?.full ?? 0);
       }
+      else if (e.burn && poisoned) { venom += FX.venom.burnAfter; lag += FX.venom.burnAfter; } // 炎上の数字は、毒の数字に重ならないようにあとから（GD 262 章）
+      poisoned = !e.burn;
       return { start: venom, hit: venom };
     }
     if (e.kind === "damage" && e.again) lag += FX.again.delay; // 2 発目は 1 発目と見分けられるまで待つ（GD 80 章）

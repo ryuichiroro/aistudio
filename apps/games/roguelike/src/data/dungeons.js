@@ -44,7 +44,7 @@ const PLAIN_POWER = Object.freeze([1, 1, 1, 1, 1]);
 /** いつものダンジョン。5 階は、1 階のほかでいちばん倒れにくかったので敵を強める @type {Readonly<Dungeon>} */
 const NORMAL = Object.freeze({
   id: "normal", name: "通常ダンジョン", note: "いつもの冒険です。",
-  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), foePowerUp: Object.freeze([1, 1, 1, 1, 1.1]), nushiScale: 1, nushiSure: 0, lordScale: 1, shinyScale: 1,
+  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), foePowerUp: Object.freeze([1, 1, 1.03, 1.03, 1.1]), nushiScale: 1, nushiSure: 0, lordScale: 1, shinyScale: 1,
   expRate: 1, bossLevelBonus: 0, bossPower: 1, bossHpRate: 1,
   weights: Object.freeze({ weak: 1, normal: 1, strong: 1 }),
 });

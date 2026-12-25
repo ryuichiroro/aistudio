@@ -15,6 +15,13 @@ export const AURA_SAMPLES = Object.freeze([
   { name: "SS＋ぬし", species: "mokori", iv: 15, nushi: true },
   { name: "SS＋エピック", species: "mokori", iv: 15, epic: true },
 ]);
+/** 炎上比較に並べる姿（species がなければ主人公） @type {readonly Readonly<{ id: string, name: string, species?: string, size?: number, iv?: number, ally?: boolean }>[]} */
+export const BURN_SAMPLES = Object.freeze([
+  { id: "foe", name: "ふつうの敵", species: "mokori" },
+  { id: "big", name: "大きい敵", species: "ooguro", size: 2 },
+  { id: "hero", name: "主人公" },
+  { id: "ss", name: "SS の仲間", species: "mokori", iv: 15, ally: true },
+]);
 export const FRAME_MS = 1000 / 60;
 export const SAMPLE_RATIO = 0.47;
 export const NOTIFY_MS = 2400;

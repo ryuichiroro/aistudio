@@ -66,7 +66,7 @@ export const LORD_SPECIES = Object.freeze([
 
 /** 専用の特技（仲間になっても使う） @type {import("./skills.js").Skill[]} */
 export const LORD_SKILLS = [
-  { id: "lordFire", name: "獄炎の大顎", kind: "strike", power: 2.0, cooldown: 4, desc: "隣の敵に燃える大顎で食らいつく（攻撃 ×2.0）。バルグレア専用" },
+  { id: "lordFire", name: "獄炎の大顎", kind: "strike", power: 2.0, ail: "burn", cooldown: 4, desc: "隣の敵に燃える大顎で食らいつく（攻撃 ×2.0）。当たると炎上 +1。バルグレア専用" },
   { id: "lordBeam", name: "天砕砲", kind: "ranged", power: 2.2, range: 5, cooldown: 4, desc: "まっすぐ 5 マス先までの敵を光の砲で撃つ（攻撃 ×2.2）。味方越しにも届く。アルガドン専用" },
   { id: "lordReap", name: "魂刈り", kind: "area", power: 1.8, drain: 0.5, cooldown: 4, desc: "周りの敵すべてを大鎌で刈る（攻撃 ×1.8）。与えたダメージの半分だけ回復。ネクロヴァス専用" },
   { id: "lordTide", name: "深淵の抱擁", kind: "strike", power: 1.8, ail: "poison", turns: 5, drain: 0.3, cooldown: 4, desc: "隣の敵を触手で締め上げ、5 ターン毒にする（攻撃 ×1.8）。与えたダメージの 3 割だけ回復。アビスガル専用" },

@@ -62,7 +62,7 @@ test("かけ続けられない: 主人公が覚える、動きを止める・状
   assert.ok(cooldownOf(hero, 10) < 10, "ふつうのスキルは縮む");
   for (const id of ids) {
     const s = skillById(id);
-    if (!s.ail) continue;
+    if (!s.ail || s.ail === "burn") continue; // 炎上は動きを止めず、10 ターン続く（GD 262 章）
     assert.equal(cooldownOf(hero, s.cooldown, s.steady), 8, id);
     assert.ok(s.cooldown > (s.turns ?? 1), id);
   }

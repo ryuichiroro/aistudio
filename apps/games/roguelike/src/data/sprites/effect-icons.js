@@ -180,17 +180,28 @@ const BREATH = [
   ".wcc.....",
   "w........",
 ];
+const BURN = [
+  "..c......",
+  "..cc...c.",
+  "c.ccc.cc.",
+  "cccrcccc.",
+  "ccrrrccrc",
+  "crryrrrrc",
+  "crryyrrc.",
+  ".cryyrc..",
+  "..cccc...",
+];
 /** 絵の横に矢印を並べる @param {readonly string[]} art @param {readonly string[]} arrow @returns {Pixmap} */
 const beside = (art, arrow) => art.map((row, i) => `${row}.${arrow[i]}`);
 
 /** @type {Readonly<Record<keyof typeof EFFECTS, Pixmap>>} */
 const ROWS = Object.freeze({
   boost: FLAME, atkUp: beside(SWORD, UP), atkDown: beside(SWORD, DOWN), defUp: beside(SHIELD, UP), defDown: beside(SHIELD, DOWN),
-  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE, quarry: QUARRY, beat: BEAT, breath: BREATH,
+  sleep: SLEEP, poison: POISON, bind: BIND, enchant: ENCHANT, haze: HAZE, burn: BURN, charm: CHARM, recruit: WHISTLE, lure: LURE, gale: GALE, quarry: QUARRY, beat: BEAT, breath: BREATH,
 });
 
 /** 効果 → 絵とパレット（c は効果の色） @type {Readonly<Record<keyof typeof EFFECTS, { rows: Pixmap, palette: import("@kit/pixel").Palette }>>} */
 export const EFFECT_ICONS = Object.freeze(/** @type {any} */ (Object.fromEntries(Object.entries(ROWS).map(([id, rows]) => [id, {
   rows,
-  palette: { ".": null, c: EFFECTS[/** @type {keyof typeof EFFECTS} */ (id)].color, w: "#f4f6ff", s: "#9aa4bd", b: "#5b6480", h: "#8a5a34", y: "#ffd36b", o: "#2a1f38" },
+  palette: { ".": null, c: EFFECTS[/** @type {keyof typeof EFFECTS} */ (id)].color, w: "#f4f6ff", s: "#9aa4bd", b: "#5b6480", h: "#8a5a34", y: "#ffd36b", r: "#e0452f", o: "#2a1f38" },
 }]))));

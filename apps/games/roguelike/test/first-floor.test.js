@@ -20,10 +20,10 @@ test("Lv1 の主人公の攻撃は 9", () => {
   assert.equal(playerStats(1).atk, 9);
 });
 
-test("敵の底上げは通常ダンジョンの 5 階だけ。ほかの階と、強敵ダンジョン・ぬしの巣窟は変わらない", () => {
+test("敵の底上げは通常ダンジョンの 3〜5 階だけ。1・2 階と、強敵ダンジョン・ぬしの巣窟は変わらない", () => {
   FOE_POWER.forEach((power, i) => {
     const floor = i + 1;
-    assert.equal(foePower(floor), power * (floor === 5 ? 1.1 : 1));
+    assert.equal(foePower(floor), power * [1, 1, 1.03, 1.03, 1.1][i]);
     for (const dungeon of ["hard", "nushiDen"]) assert.equal(foePower(floor, dungeon), power, `${dungeon} ${floor}F`);
   });
   for (const seed of [1, 2, 3]) {
