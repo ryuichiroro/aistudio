@@ -103,7 +103,7 @@ test("レア度: 合計は 100%。どの枠にもコモンかレアと、レジ�
   }
 });
 
-test("清めの葉: 自分と仲間の毒・眠り・足止めを治す", () => {
+test("清めの葉: 自分と仲間の状態異常をすべて治す", () => {
   const s = withItems(ROWS, ["clearleaf"]);
   s.player.ail = { sleep: 0, poison: 5, bind: 3 };
   s.allies[0].ail = { sleep: 4, poison: 2, bind: 0 };

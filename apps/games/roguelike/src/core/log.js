@@ -39,8 +39,8 @@ export function pushLog(draft, text) {
  *   | { kind: "hunger", level: "hungry" | "famished" | "starving" }
  *   | { kind: "omen", cells: Point[] } | { kind: "blast", cells: Point[] } | { kind: "phase", at: Point, name: string, evolve?: import("../data/skill-fx.js").Element }
  *   | { kind: "damage", at: Point, target: number, amount: number, again?: { unit: UnitRef, from: Point, to: Point } }
- *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "weaken", from?: Point, skill?: string, partySize?: number }
- *   | { kind: "venom", at: Point, unit: UnitRef, amount: number }
+ *   | { kind: "effect", at: Point, effect: "blast" | "sleep" | "boost" | "warp" | "poison" | "bind" | "enchant" | "haze" | "burn" | "weaken", stage?: number, from?: Point, skill?: string, partySize?: number }
+ *   | { kind: "venom", at: Point, unit: UnitRef, amount: number, burn?: number }
  *   | { kind: "guard", from: Point, to: Point } | { kind: "counter", from: Point, to: Point } | { kind: "crash", at: Point }
  *   | { kind: "throw", from: Point, to: Point, item: string }
  *   | { kind: "swap", from: Point, to: Point, unit?: number, wind: boolean }
@@ -50,7 +50,7 @@ export function pushLog(draft, text) {
  * allyDown は仲間が倒れた（GD 43 章。cause は原因）。allyDanger は仲間の HP が少なくなった（GD 216 章）。recruit は仲間に加わった（nushi はぬしか。GD 192 章）。decline は申し出を窓で断った（GD 258 章）。waypoint は道しるべを灯した（GD 53 章）。hunger は満腹度の警告（GD 67 章）。
  * guard は from の者が to の者をかばった、counter は from の者が to の者へ反撃した、crash は突進して（突き飛ばされて）壁にぶつかった（GD 164 章。ダメージは attack・damage で続く）。
  * throw はアイテムを投げた（to は当たったマスか、落ちたマス。当たりは damage・effect で続く）。attack と effect の skill は、スキルによるもの（effect の from は使った者の位置）。
- * venom は毒で HP が減った（ターンの終わり。倒れるなら defeat などが続く。GD 121 章）。
+ * venom は毒で HP が減った（ターンの終わり。倒れるなら defeat などが続く。GD 121 章）。burn があれば炎上のダメージで、その段階（毒の分のあとに続く）。effect の stage は、炎上が何段階になったか（GD 262 章）。
  * swap は入れ替わりの特性を持つ主人公が from から to へ移った（unit は入れ替わった仲間。いなければ 1 人で移った。wind は風の演出を出すか。GD 249.3）。
  * attack の critStreak は、主人公の会心がその 1 発で何発続いたか（会心のときだけ。GD 245 章）。
  * damage はアイテムによるダメージ（踏み込みなし）、effect はアイテムの効果が出た場所

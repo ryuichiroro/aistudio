@@ -180,11 +180,11 @@ export function createFx(options) {
             add({ kind: "popup", at: again ? { x: again.to.x + FX.again.shift, y: again.to.y } : e.at, text: e.amount > 0 ? FX_TEXT.damage(e.amount) : FX_TEXT.blocked, color: e.amount > 0 ? damageColor(e.target, false) : FX_COLORS.miss }, FX.popup.duration, wait);
             break;
           }
-          case "venom": { // 毒のダメージ: 紫に光って点滅し、「毒 −8」を出す（GD 121 章）
-            const blink = tune(FX.blink);
-            add({ kind: "glow", at: e.at, color: FX_COLORS.poison }, FX.venom.glow);
+          case "venom": { // 毒（紫）か炎上（橙）のダメージ: 光って点滅し、「毒 −8」を出す（GD 121・262 章）
+            const blink = tune(FX.blink), color = e.burn ? FX_COLORS.burn : FX_COLORS.poison;
+            add({ kind: "glow", at: e.at, color }, FX.venom.glow);
             add({ kind: "blink", unit: e.unit, times: blink.times }, blink.duration);
-            add({ kind: "popup", at: e.at, text: FX_TEXT.venom(e.amount), color: FX_COLORS.poison }, FX.venom.popup);
+            add({ kind: "popup", at: e.at, text: e.burn ? FX_TEXT.burnt(e.amount) : FX_TEXT.venom(e.amount), color }, FX.venom.popup);
             break;
           }
           case "effect":
@@ -192,12 +192,12 @@ export function createFx(options) {
               add({ kind: "burst", at: e.at, look: SUPPORT.boost, seed: i }, ELEMENT_FX.supportMs);
               break;
             }
-            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze" || e.effect === "weaken") {
+            if (e.effect === "sleep" || e.effect === "poison" || e.effect === "bind" || e.effect === "enchant" || e.effect === "haze" || e.effect === "burn" || e.effect === "weaken") {
               const wait = isShot(e) ? hit - start : 0;
               if (isShot(e)) add({ kind: "shot", at: e.from, to: e.at, look: lookOf(e.skill) }, wait);
               if (e.effect === "weaken") add({ kind: "burst", at: e.at, look: SUPPORT.weaken, seed: i }, ELEMENT_FX.supportMs, wait);
               else if (e.skill) add({ kind: "burst", at: e.at, look: lookOf(e.skill), seed: e.at.x * 31 + e.at.y + i }, SKILL_FX.hit.duration, wait);
-              add({ kind: "popup", at: e.at, text: FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration, wait);
+              add({ kind: "popup", at: e.at, text: e.effect === "burn" ? FX_TEXT.burn(e.stage) : FX_TEXT[e.effect], color: FX_COLORS[e.effect] }, FX.popup.duration, wait);
             }
             else if (e.effect === "warp") add({ kind: "particles", at: e.at, seed: e.at.x * 31 + e.at.y }, FX.defeat.duration);
             else {

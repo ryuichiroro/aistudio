@@ -1,5 +1,6 @@
 // 演出の時間・強さ・色（GD 13 章）。時間はミリ秒、大きさはマス単位。色は @kit/styles のトークンだけ。
 import { COLOR } from "@kit/styles";
+import { BURN_TEXT } from "./burn.js";
 
 export const FX = Object.freeze({
   /** 攻撃する側の踏み込み */
@@ -10,8 +11,8 @@ export const FX = Object.freeze({
   strike: Object.freeze({ duration: 180 }),
   /** 同じ相手への 2 発目（追い風の双剣。GD 80 章）: 1 発目から待つ時間と、数字を横へずらす幅（マス） */
   again: Object.freeze({ delay: 170, shift: 0.4 }),
-  /** 毒のダメージ（GD 121 章）: ほかの演出のあとに待つ時間、光る時間、数字の出ている時間 */
-  venom: Object.freeze({ delay: 260, glow: 420, popup: 800 }),
+  /** 毒のダメージ（GD 121 章）: ほかの演出のあとに待つ時間、光る時間、数字の出ている時間、毒の数字から炎上の数字までの間（GD 262 章） */
+  venom: Object.freeze({ delay: 260, glow: 420, popup: 800, burnAfter: 420 }),
   /** 受けた側の白い点滅 */
   blink: Object.freeze({ duration: 200, times: 2 }),
   /** 数字と文字のポップアップ（マス）。from は出る高さ（マスの中心から下へ）、rise は浮かぶ高さ。頭上の効果の印と、足元の HP バーの間だけを動く（GD 238 章） */
@@ -103,6 +104,7 @@ export const FX_COLORS = Object.freeze({
   bind: COLOR.decor,
   enchant: COLOR.rare,
   haze: COLOR.decor,
+  burn: COLOR.hot,
   weaken: COLOR.rare,
   slash: COLOR.text,
   impact: COLOR.danger,
@@ -125,9 +127,13 @@ export const FX_TEXT = Object.freeze({
   poison: "毒",
   /** @param {number} n 毒のダメージ */
   venom: (n) => `毒 −${n}`,
+  /** @param {number} n 炎上のダメージ */
+  burnt: (n) => `炎上 −${n}`,
   bind: "足止め",
   enchant: "魅了",
   haze: "かすみ",
+  /** @param {number} [stage] 炎上の段階 */
+  burn: (stage) => (stage ? BURN_TEXT.name(stage) : "炎上"),
   weaken: "弱体",
   notice: "！",
   support: "援護！",

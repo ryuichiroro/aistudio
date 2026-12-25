@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALLOT_TEXT } from "../src/data/allot.js";
+import { skillDesc } from "../src/data/skill-desc.js";
 import { reduce } from "../src/core/reduce.js";
 import { expForNext } from "../src/core/progress.js";
 import { monsterStats } from "../src/core/monster.js";
@@ -221,7 +222,7 @@ test("スキルの入れ替え画面: どのスキルにも効果・範囲・威
   for (const s of SKILLS.filter((k) => !k.art)) for (const hero of [true, false]) {
     const f = skillFacts(s.id, hero);
     assert.equal(f.name, s.name);
-    assert.deepEqual([f.lines[0], f.lines[3]], [s.desc, `クールタイム: ${s.cooldown} ターン`]);
+    assert.deepEqual([f.lines[0], f.lines[3]], [skillDesc(s), `クールタイム: ${s.cooldown} ターン`]);
     assert.match(f.lines[1], /^範囲: .+/);
     assert.match(f.lines[2], /^威力: .+/);
     assert.doesNotMatch(f.lines.join(), /undefined|NaN/, s.id);

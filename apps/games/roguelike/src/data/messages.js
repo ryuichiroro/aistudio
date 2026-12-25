@@ -206,7 +206,7 @@ export const MESSAGES = Object.freeze({
   /** @param {number} count */
   summoned: (count) => count > 0 ? `${count} 体の仲間がそばに駆けつけた。` : "呼んだが、駆けつける場所がなかった。",
   /** @param {number} count */
-  daunted: (count) => `${count} 体の敵がひるんだ！`,
+  daunted: (count) => `${count} 体の敵が眠った！`,
   // P16 のアイテムと装備
   /** @param {string} item */
   cured: (item) => `${item}を使った。みんなの体から悪いものが抜けた。`,

@@ -29,7 +29,7 @@ export const attacks = (skill) => ["strike", "ranged", "area"].includes(skill.ki
 /** 防御が上がっているか @param {Player} p */
 const guarded = (p) => buffParts(p.buff).some((b) => b.def > 1);
 /** 敵の状態異常の種類の数 @param {Monster} m */
-const ailCount = (m) => [m.ail.poison, m.ail.bind, m.ail.sleep, m.ail.haze ?? 0, m.ail.enchant ?? 0].filter((n) => n > 0).length;
+const ailCount = (m) => [m.ail.poison, m.ail.bind, m.ail.sleep, m.ail.haze ?? 0, m.ail.enchant ?? 0, m.ail.burn ?? 0].filter((n) => n > 0).length;
 
 /**
  * 主人公の技が、今の敵 m に相性の条件を満たして足される割合（満たさなければ 0）。

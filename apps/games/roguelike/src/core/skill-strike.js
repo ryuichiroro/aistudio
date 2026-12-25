@@ -4,6 +4,8 @@ import { ailGuardRate } from "./passive-effects.js";
 import { heroName } from "./hero-name.js";
 import { MESSAGES } from "../data/messages.js";
 import { speciesById } from "../data/monsters.js";
+import { BURN_TEXT } from "../data/burn.js";
+import { strongAilTurns } from "../data/skill-desc.js";
 import { TRICK_TEXT } from "../data/skills3.js";
 import { bearing, canStepBody, centerOf, contact, distance } from "./body.js";
 import { rollAttack } from "./combat.js";
@@ -19,7 +21,7 @@ import { canStand, isBlocked } from "./units.js";
 import { isStrongFoe } from "./monster.js";
 import { unitName } from "./unit-name.js";
 import { pushEvent, pushLog } from "./log.js";
-import { addAilment } from "./skills.js";
+import { addAilment, burnStage } from "./skills.js";
 import { blame, blameSkill } from "./ally-danger.js";
 import { partyHit, hurtParty } from "./actions.js";
 import { aimable } from "./midboss-guard.js";
@@ -114,22 +116,23 @@ function hitOnce(draft, rng, user, t, skill, isEnemy, excluded) {
 }
 
 /**
- * 状態異常の続くターン数（中ボス・大ボスには strongTurns）。
+ * 状態異常の続くターン数（中ボス・大ボスには strongTurns か、半分。GD 262 章）。
  * @param {Readonly<import("../data/skills.js").Skill>} skill
  * @param {boolean} strong
  * @returns {number}
  */
 export function ailTurns(skill, strong) {
-  return (strong ? skill.strongTurns : undefined) ?? skill.turns ?? 1;
+  return strong ? strongAilTurns(skill) : skill.turns ?? 1;
 }
 
 /** 状態異常にする（防ぐ装備があれば防ぐ。短いもので縮めない） @param {GameState} draft @param {Unit} user @param {Unit} t @param {import("../data/skills.js").Ailment} ail @param {Readonly<import("../data/skills.js").Skill>} skill */
 export function afflict(draft, user, t, ail, skill) {
   const name = nameOf(draft, t);
   if (wardsAilments(t)) { pushLog(draft, MESSAGES.warded(name)); return; }
-  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id);
-  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id });
-  pushLog(draft, MESSAGES.skillAil(name, MESSAGES.ailText[ail]));
+  addAilment(t, ail, ailTurns(skill, draft.monsters.includes(/** @type {Monster} */ (t)) && isStrongFoe(/** @type {Monster} */ (t))), skill.id, skill.burnUp);
+  const stage = ail === "burn" ? burnStage(t) : 0;
+  pushEvent(draft, { kind: "effect", at: contact(user, t).to, effect: ail, from: contact(user, t).from, skill: skill.id, ...(stage ? { stage } : {}) });
+  pushLog(draft, MESSAGES.skillAil(name, ail === "burn" ? BURN_TEXT.caught(stage) : MESSAGES.ailText[ail]));
 }
 
 /** 与えたダメージの分だけ回復する @param {GameState} draft @param {Unit} user @param {number} gain */

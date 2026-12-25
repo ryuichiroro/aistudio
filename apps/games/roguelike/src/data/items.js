@@ -82,7 +82,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ id: "bangle", name: "癒やしの腕輪", description: "装飾。着けた者の自然回復が 2 倍になる", effect: "equip", slot: "accessory", special: "regen", amount: 2, weight: 3, rarity: "rare" }),
   Object.freeze({ id: "pendant", name: "絆の首飾り", description: "装飾。パーティの誰かが着けていれば仲間になりやすくなる（+10%）", effect: "equip", slot: "accessory", special: "recruit", amount: 0.1, weight: 3, rarity: "legendary" }),
   // P16 で足したアイテム（GD 19 章）
-  Object.freeze({ id: "clearleaf", name: "清めの葉", description: "自分と仲間の毒・眠り・足止めを治す", effect: "cure", amount: 0, weight: 4 }),
+  Object.freeze({ id: "clearleaf", name: "清めの葉", description: "自分と仲間の状態異常をすべて治す", effect: "cure", amount: 0, weight: 4 }),
   Object.freeze({ id: "hardincense", name: "堅めの香", description: "20 ターンの間、自分と仲間の防御が 1.5 倍になる", effect: "guard", amount: 1.5, turns: 20, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "witherfog", name: "萎えの霧", description: "見えている敵すべての攻撃が 10 ターンの間 0.6 倍になる", effect: "weaken", amount: 0.6, turns: 10, weight: 6, rarity: "rare" }),
   Object.freeze({ id: "bitterball", name: "苦よもぎ玉", description: "見えている敵すべてを 8 ターン毒にする", effect: "poisonFog", amount: 0, turns: 8, weight: 6, rarity: "rare" }),

@@ -101,14 +101,14 @@ test("主人公専用: 呼び寄せの合図は離れた仲間をそばへ呼ぶ
   assert.equal(reduce(near, { type: "skill", slot: 0 }).turn, 0);
 });
 
-test("主人公専用: にらみ据えは周りの敵すべてをひるませ（動けない）、離れた敵には効かない", () => {
+test("主人公専用: にらみ据えは周りの敵すべてを眠らせ、離れた敵には効かない", () => {
   const s = fromAscii(["########", "#m@k..h#", "########"], { rooms: [{ x: 1, y: 1, w: 6, h: 1 }] });
   s.player.skills = slots(["glare"]);
   const hp = s.player.hp;
   const after = reduce(s, { type: "skill", slot: 0 });
   assert.ok(after.monsters[0].ail.sleep > 0 && after.monsters[1].ail.sleep > 0);
   assert.equal(after.monsters[2].ail.sleep, 0);
-  assert.equal(after.player.hp, hp, "ひるんだ敵は攻撃してこない");
+  assert.equal(after.player.hp, hp, "眠った敵は攻撃してこない");
 });
 
 test("敵と仲間の習得率は 0.6、最大 4 つ。主人公は 6 つ", () => {

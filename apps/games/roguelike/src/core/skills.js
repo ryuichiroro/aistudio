@@ -2,6 +2,7 @@
 import { LEARNSETS, SKILL_RULES, skillById } from "../data/skills.js";
 import { deferLearn, nextAllyPick } from "./ally-class.js";
 import { MESSAGES } from "../data/messages.js";
+import { BURN } from "../data/burn.js";
 import { FUSE, FUSE_TEXT } from "../data/fuse.js";
 import { tickBuff } from "./buffs.js";
 import { forgetSlots } from "./hero-kit.js";
@@ -10,7 +11,7 @@ import { pushLog } from "./log.js";
 /** @typedef {import("./reduce.js").GameState} GameState */
 /** @typedef {import("@kit/rng").Rng} Rng */
 /** @typedef {{ id: string, cd: number, plus?: number }} SkillSlot cd は再び使えるまでの残りターン（0 なら使える）、plus は合成で重ねて強めた段階（GD 176 章） */
-/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[] }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章） */
+/** @typedef {{ sleep: number, poison: number, bind: number, enchant?: number, haze?: number, venoms?: readonly Venom[], burn?: number, burnStage?: number }} Ailments 状態異常の残りターン（poison はいちばん長い毒。毒の技ごとの分は venoms。0 なら無し。魅了とかすみは、かかっている間だけ。GD 83 章。burn は炎上の残りターン、burnStage はその段階。GD 262 章） */
 /** @typedef {{ id: string, turns: number }} Venom 毒 1 つ: かけたスキルか装備・アイテムの id と、残りターン（GD 123 章） */
 /** @typedef {{ atk: number, def: number, turns: number, parts?: Buff[] }} Buff 能力アップ・ダウン（重ねた倍率と、いちばん長い残りターン）。2 つ以上重なっていれば parts に 1 回ずつ（GD 63 章） */
 /** @typedef {{ who: "player" | number, skill: string }} SkillOffer 枠が埋まった主人公（6 つ）か仲間（id、4 つ）が新しいスキルを覚えようとしている（返事待ち） */
@@ -22,7 +23,7 @@ import { pushLog } from "./log.js";
  */
 export function isAiling(unit) {
   const a = unit.ail;
-  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0;
+  return a.sleep > 0 || a.poison > 0 || a.bind > 0 || (a.enchant ?? 0) > 0 || (a.haze ?? 0) > 0 || (a.burn ?? 0) > 0;
 }
 
 /**
@@ -51,14 +52,30 @@ export function venomsOf(ail) {
   return ail.venoms && ail.venoms.length > 0 ? ail.venoms : [{ id: "", turns: ail.poison }];
 }
 
+/** 炎上の段階（1〜BURN.max。燃えていなければ 0）。描画もこれで読む @param {{ ail: Ailments }} unit @returns {number} */
+export function burnStage({ ail }) {
+  return (ail.burn ?? 0) > 0 ? Math.min(BURN.max, Math.max(1, ail.burnStage ?? 1)) : 0;
+}
+
+/** ails（1 つか、並べたもの）のどれかにかかっているか @param {{ ail: Ailments }} unit @param {import("../data/skills.js").Skill["prey"]} ails @returns {boolean} */
+export function hasAnyAil({ ail }, ails) {
+  return ails !== undefined && [ails].flat().some((k) => (ail[k] ?? 0) > 0);
+}
+
 /**
- * 状態異常にする（短いもので縮めない）。毒は、ちがう技なら SKILL_RULES.poison.max まで重なり、同じ技なら残りターンだけ延びる（GD 123 章）。防ぐ装備は、呼ぶ側で調べる。
+ * 状態異常にする（短いもので縮めない）。毒は、ちがう技なら SKILL_RULES.poison.max まで重なり、同じ技なら残りターンだけ延びる（GD 123 章）。炎上は、かけるたびに段階が burnUp 上がり、残りは BURN.turns に戻る（turns は使わない。GD 262 章）。防ぐ装備は、呼ぶ側で調べる。
  * @param {{ ail: Ailments }} unit
  * @param {import("../data/skills.js").Ailment} ail
  * @param {number} turns
  * @param {string} source かけたスキルか、装備・アイテムの id
+ * @param {number} [burnUp] 炎上で上がる段階
  */
-export function addAilment(unit, ail, turns, source) {
+export function addAilment(unit, ail, turns, source, burnUp = 1) {
+  if (ail === "burn") {
+    unit.ail.burnStage = Math.min(BURN.max, burnStage(unit) + burnUp);
+    unit.ail.burn = BURN.turns;
+    return;
+  }
   if (ail === "poison") {
     const before = venomsOf(unit.ail);
     const same = before.find((v) => v.id === source);
@@ -184,7 +201,7 @@ export function answerLearn(draft, forget) {
 
 /**
  * 1 ターンの終わりの時間の経過: クールタイム −1、能力アップの残りターン −1、足止め・魅了・かすみの残りターン −1。
- * 眠りは本人の手番で減らす。毒は poison.js。
+ * 眠りは本人の手番で減らす。毒と炎上は poison.js。
  * @param {GameState} draft
  */
 export function tickStatus(draft) {

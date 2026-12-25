@@ -49,7 +49,7 @@ export const NEWCOMER_SKILLS = [
   { id: "nKiraragumo", name: "水晶の千本糸", kind: "status", ail: "bind", range: 3, turns: 4, cooldown: 7, desc: "3 マス以内の敵 1 体を光る糸で 4 ターン足止めする。ぬし専用" },
   { id: "nHorimaga", name: "大鉱脈掘り", kind: "strike", power: 2.2, cooldown: 4, desc: "隣の敵へつるはしを思いきり振り下ろす（攻撃 ×2.2）。ぬし専用" },
   { id: "nKasanedake", name: "百段がさね", kind: "buff", buff: { atk: 1.3, def: 1.5 }, range: 3, turns: 5, cooldown: 8, desc: "自分と 3 マス以内の味方の攻撃を 5 ターン 1.3 倍、防御を 1.5 倍。ぬし専用" },
-  { id: "nHaigarasu", name: "降りそそぐ熱灰", kind: "area", power: 1.5, cooldown: 4, desc: "周りの敵すべてに焼けた灰を浴びせる（攻撃 ×1.5）。ぬし専用" },
+  { id: "nHaigarasu", name: "降りそそぐ熱灰", kind: "area", power: 1.5, ail: "burn", cooldown: 4, desc: "周りの敵すべてに焼けた灰を浴びせる（攻撃 ×1.5）。当たると炎上 +1。ぬし専用" },
   { id: "nTokimori", name: "止まった砂時計", kind: "status", ail: "bind", range: 4, turns: 3, cooldown: 7, desc: "4 マス以内の敵 1 体の時をせき止め、3 ターン足止めする。ぬし専用" },
 ];
 

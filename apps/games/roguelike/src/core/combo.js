@@ -1,6 +1,7 @@
 // 状態異常の決め技（GD 133 章）: 眠った敵への最初の一撃と、相手の状態異常で強くなるスキル。味方の攻撃だけに効く。
 import { COMBO } from "../data/rules.js";
 import { TRICK_TEXT } from "../data/skills3.js";
+import { hasAnyAil } from "./skills.js";
 import { unitName } from "./unit-name.js";
 import { pushLog } from "./log.js";
 import { aimable } from "./midboss-guard.js";
@@ -28,7 +29,7 @@ export function comboRate(draft, m, skill) {
     rate *= COMBO.rate;
     pushLog(draft, TRICK_TEXT.sleepStrike(unitName(draft, m)));
   }
-  if (skill?.prey && (m.ail[skill.prey] ?? 0) > 0) {
+  if (skill && hasAnyAil(m, skill.prey)) {
     rate *= COMBO.rate;
     pushLog(draft, TRICK_TEXT.preyStrike(unitName(draft, m), skill.name));
   }
@@ -57,6 +58,6 @@ const isPinned = (m) => m.ail.bind > 0 || m.ail.sleep > 0 || m.sleep > 0 || m.do
  */
 export function openingFor(m, skill) {
   if (m.disguised || m.under || m.still || m.aloft) return null; // 影（shade）は除かない: 光らないことで本体が分かってしまうため
-  if (skill.prey && (m.ail[skill.prey] ?? 0) > 0) return "prey";
+  if (hasAnyAil(m, skill.prey)) return "prey";
   return skill.pinned && isPinned(m) ? "pinned" : null;
 }

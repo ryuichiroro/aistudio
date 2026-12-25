@@ -9,7 +9,7 @@ import { cooldownOf, resistsEnchant } from "./gear-effects.js";
 import { canStep } from "./map.js";
 import { canSee } from "./vision.js";
 import { pushEvent, pushLog } from "./log.js";
-import { canEnvenom, isAiling, noAilments, slotSkill } from "./skills.js";
+import { canEnvenom, hasAnyAil, isAiling, noAilments, slotSkill } from "./skills.js";
 import { HALF, afflict, alive, nameOf, refOf, strikeWith, weaken } from "./skill-strike.js";
 import { aimable } from "./midboss-guard.js";
 import { allyMayHit } from "./combo.js";
@@ -144,7 +144,7 @@ function conditionOf(state, user, target, skill) {
   const half = (/** @type {Unit} */ u) => u.hp <= unitPower(state, u).hp * HALF;
   if (skill.finish) return half(target) ? "met" : "unmet";
   if (skill.grudge) return half(user) ? "met" : "unmet";
-  return skill.prey && !state.monsters.includes(/** @type {Monster} */ (user)) && (target.ail[skill.prey] ?? 0) > 0 ? "met" : "none";
+  return !state.monsters.includes(/** @type {Monster} */ (user)) && hasAnyAil(target, skill.prey) ? "met" : "none";
 }
 
 /**

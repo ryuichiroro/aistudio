@@ -43,6 +43,7 @@
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う
 - `src/core/checkpoint.js`・`src/input/ending.js` … 倒れたときに最後に触れた道しるべからやり直す（GD 96 章）
 - `src/core/final-party.js`・`core/defeats.js`・`data/ending.js`・`ui/end-screen.js`・`ui/final-cards.js`・`ending.css` … 最終パーティー、ゲームオーバーの記録、終了画面（GD 261 章）。カードは終了画面と冒険の記録で同じ部品
+- `src/data/burn.js`・`core/poison.js` … 炎上の数値と、毒と炎上のダメージ（GD 262 章）。段階は `core/skills.js` の burnStage で読む。技の説明を画面に出すときは `data/skill-desc.js` の skillDesc（主人公は heroDesc）を通す
 - `src/core/buffs.js` … 能力アップ・ダウンの重ねがけ（GD 63 章）。`unit.buff`・`state.boost` は直接書かず addBuff・addBoost を使う
 - `src/core/lords.js`・`data/lords.js` … ぬし専用モンスター（通常のぬし nushi.js とは別。住みか・警告・予告攻撃。GD 91 章）
 - `src/ui/fx-hint.js`・`core/vision.js` の bossInView … ボスの案内（面・ヒント）は、主人公から見える間だけ出す（GD 255 章）。event の hint には by（元の敵の id）を必ず付ける

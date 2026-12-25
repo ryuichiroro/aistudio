@@ -7,7 +7,7 @@ import { monsterName } from "./monster.js";
 import { unitName } from "./unit-name.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
-/** 倒れた原因。by は打った者の id、name はその名前（毒にはない）、skill は技の id @typedef {{ how: "attack" | "skill" | "omen" | "counter" | "poison", by?: number, name?: string, skill?: string }} DownCause */
+/** 倒れた原因。by は打った者の id、name はその名前（毒と炎上にはない）、skill は技の id @typedef {{ how: "attack" | "skill" | "omen" | "counter" | "poison" | "burn", by?: number, name?: string, skill?: string }} DownCause */
 
 /**
  * m が打った、という原因を作る（hurtParty に渡す）。
@@ -36,7 +36,7 @@ export function blameSkill(m, skill) {
  */
 export function causeText(cause) {
   const name = cause.name ?? "";
-  if (cause.how === "poison") return DOWN_CAUSE.poison;
+  if (cause.how === "poison" || cause.how === "burn") return DOWN_CAUSE[cause.how];
   return cause.how === "skill" ? DOWN_CAUSE.skill(name, skillById(cause.skill ?? "").name) : DOWN_CAUSE[cause.how](name);
 }
 

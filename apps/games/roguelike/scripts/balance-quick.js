@@ -50,7 +50,7 @@ export function quickDowns(before, after, maxHp) {
     if (!ally || ally.hp < maxHp(ally)) return [];
     const hits = hitsOn(before, after, e.id, i);
     const last = hits.at(-1);
-    if (!last || e.cause?.how === "poison") return [{ floor: before.floor, way: /** @type {const} */ ("other"), species: "", skill: "", rank: /** @type {const} */ ("foe") }];
+    if (!last || e.cause?.how === "poison" || e.cause?.how === "burn") return [{ floor: before.floor, way: /** @type {const} */ ("other"), species: "", skill: "", rank: /** @type {const} */ ("foe") }];
     const way = new Set(hits.map((h) => h.foe.id)).size > 1 ? "many" : new Set(hits.map((h) => h.act)).size > 1 ? "double" : "one";
     return [{ floor: before.floor, way, species: last.foe.species, skill: last.skill, rank: rankOf(last.foe) }];
   });

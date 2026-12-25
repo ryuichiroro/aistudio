@@ -23,7 +23,7 @@ import { keepCheckpoint } from "./checkpoint.js";
 import { lightCandles } from "./boss-ai.js";
 import { tickBossHint } from "./boss-hint.js";
 import { tickMaskHint } from "./midboss-styles2.js";
-import { tickPoison } from "./poison.js";
+import { tickBurn, tickPoison } from "./poison.js";
 import { tickStatus } from "./skills.js";
 import { tickQuarry } from "./quarry.js";
 import { tickArts } from "./hero-arts.js";
@@ -105,6 +105,7 @@ export function playTurn(state, playerAction) {
   tickRetreat(draft);
   if (draft.status === "playing") tickSurvival(draft, state.allies);
   if (draft.status === "playing") tickPoison(draft, rng);
+  if (draft.status === "playing") tickBurn(draft, rng);
   if (draft.status === "playing") {
     tickStatus(draft);
     tickQuarry(draft);
