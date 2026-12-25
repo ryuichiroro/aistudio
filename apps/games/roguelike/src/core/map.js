@@ -26,9 +26,12 @@ export function isWalkable(map, p) {
   return walkableAt(map, p.x, p.y);
 }
 
+/** 立てるマスの種類か（種類の番号で引く） @type {readonly boolean[]} */
+const WALKABLE = Object.freeze(Object.values(TILE).reduce((out, t) => { out[t] = WALKABLE_TILES.includes(t); return out; }, /** @type {boolean[]} */ ([])));
+
 /** isWalkable の数値版（何度も呼ぶ所で、座標のオブジェクトを作らない） @param {DungeonMap} map @param {number} x @param {number} y */
 function walkableAt(map, x, y) {
-  return WALKABLE_TILES.includes(x >= 0 && y >= 0 && x < map.width && y < map.height ? map.tiles[y * map.width + x] : TILE.wall);
+  return x >= 0 && y >= 0 && x < map.width && y < map.height && WALKABLE[map.tiles[y * map.width + x]];
 }
 
 /**
@@ -62,7 +65,7 @@ export function canMove(map, from, dir) {
 export function canStep(map, from, to) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !walkableAt(map, to.x, to.y)) return false;
+  if (dx < -1 || dx > 1 || dy < -1 || dy > 1 || (dx === 0 && dy === 0) || !walkableAt(map, to.x, to.y)) return false;
   if (dx === 0 || dy === 0) return true;
   return walkableAt(map, to.x, from.y) && walkableAt(map, from.x, to.y);
 }

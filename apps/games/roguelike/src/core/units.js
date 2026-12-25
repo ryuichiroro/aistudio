@@ -2,7 +2,7 @@
 import { DIRECTIONS, delta, toIndex } from "@kit/grid";
 import { BIG_SIZE } from "../data/rules.js";
 import { TILE } from "../data/dungeon.js";
-import { cellsOf, covers, distance } from "./body.js";
+import { cellsOf, covers, distance, sizeOf } from "./body.js";
 import { canStep, isWalkable, tileAt } from "./map.js";
 
 /** @typedef {import("./reduce.js").GameState} GameState */
@@ -50,8 +50,17 @@ export function isOccupied(state, p) {
  * @returns {(p: Point) => boolean}
  */
 export function occupancy(state) {
-  const taken = new Set([state.player, ...state.allies, ...state.monsters].flatMap((u) => cellsOf(u).map((c) => toIndex(c, state.map.width))));
-  return (p) => taken.has(toIndex(p, state.map.width));
+  const { width, height } = state.map;
+  const taken = new Uint8Array(width * height);
+  /** @param {Body} u */
+  const add = (u) => {
+    const n = sizeOf(u);
+    for (let y = u.y; y < u.y + n; y++) for (let x = u.x; x < u.x + n; x++) taken[y * width + x] = 1;
+  };
+  add(state.player);
+  for (const a of state.allies) add(a);
+  for (const m of state.monsters) add(m);
+  return (p) => taken[p.y * width + p.x] === 1;
 }
 
 /**

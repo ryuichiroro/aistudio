@@ -17,9 +17,10 @@ import { isBlocked, isOccupied, occupancy } from "./units.js";
 export function stepToward(draft, unit, goal, allow = () => true) {
   if ((/** @type {{ ail?: { bind: number } }} */ (unit)).ail?.bind) return false; // 足止め中は動けない
   if (sizeOf(unit) > 1) return bigStep(draft, unit, goal, allow);
+  const { map } = draft;
   const taken = occupancy(draft);
   const path = findPath(unit, goal, {
-    canPass: (from, to) => ((to.x === goal.x && to.y === goal.y) || !taken(to)) && canStep(draft.map, from, to),
+    canPass: (from, to) => canStep(map, from, to) && (!taken(to) || (to.x === goal.x && to.y === goal.y)),
   });
   if (!path || path.length === 0 || isOccupied(draft, path[0]) || !allow(path[0])) return false;
   unit.x = path[0].x;
