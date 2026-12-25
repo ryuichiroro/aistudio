@@ -94,7 +94,7 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『その先へ』を達成！ 称号『探索者』を獲得した",
   }),
   Object.freeze({
-    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（ストックから連れてきた仲間も含む）`, brief: `仲間が${RECRUIT.maxAllies}体そろう`, when: "fullParty", heroTitle: "小さな隊長", feature: true, featureName: "クラス",
+    id: "fullParty", name: "小さなパレード", note: "3体の仲間が同時にそろった証。", condition: `連れている仲間が${RECRUIT.maxAllies}体そろう（連れて帰った仲間も含む）`, brief: `仲間が${RECRUIT.maxAllies}体そろう`, when: "fullParty", heroTitle: "小さな隊長", feature: true, featureName: "クラス",
     reward: "クラスが解放された（仲間の役割を選べる）",
     log: "実績『小さなパレード』を達成！ クラスが解放された。称号『小さな隊長』を獲得した",
   }),
@@ -194,7 +194,7 @@ export const ACHIEVEMENTS = Object.freeze([
     reward: "仲間の順番を変更できる", log: `実績『${ALLY_ORDER_NAME}』を達成！ 仲間の順番を変更できるようになった`,
   }),
   Object.freeze({
-    id: "soloClear", name: "孤高のパレード", note: "たったひとりの行進で、王の間を越えた証。", condition: "一度も仲間を連れずにダンジョンをクリアする（ストックからの同行も数える）", brief: "一度も仲間を連れずにクリア", when: "soloClear", tier: "god", heroTitle: "孤高",
+    id: "soloClear", name: "孤高のパレード", note: "たったひとりの行進で、王の間を越えた証。", condition: "一度も仲間を連れずにダンジョンをクリアする（連れて帰った仲間との出発も数える）", brief: "一度も仲間を連れずにクリア", when: "soloClear", tier: "god", heroTitle: "孤高",
     log: "実績『孤高のパレード』を達成！ 称号『孤高』を獲得した",
   }),
   Object.freeze({
