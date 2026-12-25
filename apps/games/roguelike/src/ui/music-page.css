@@ -50,6 +50,12 @@ body {
   gap: 12px;
 }
 
+.music-stack {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
 .music-track {
   padding: 16px;
   background: var(--music-surface);
@@ -57,9 +63,15 @@ body {
   border-radius: 8px;
 }
 
-.music-track h3 {
+.music-track h3,
+.music-track h4 {
   margin: 0;
   font-size: 1rem;
+}
+
+.music-old {
+  margin-left: 16px;
+  border-style: dashed;
 }
 
 .music-summary,
