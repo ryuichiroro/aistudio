@@ -7,6 +7,7 @@ import { EQUIP_SLOTS, RECRUIT } from "../src/data/rules.js";
 import { itemById } from "../src/data/items.js";
 import { speciesById } from "../src/data/monsters.js";
 import { canStep } from "../src/core/map.js";
+import { burnStage } from "../src/core/skills.js";
 import { canSee } from "../src/core/vision.js";
 import { playerPower } from "../src/core/effective.js";
 import { allyFromOffer } from "../src/core/allies.js";
@@ -22,6 +23,8 @@ const STRONG_WITHIN = 5;
 const CROWD = 3;
 /** 追い詰められたとみなす HP の割合（跳び札・払い札で逃げる） */
 const ESCAPE_AT = 0.25;
+/** 炎上を治す目安（段階と残りターンが、どちらもこれ以上） */
+const BURN_CURE = Object.freeze({ stage: 2, turns: 3 });
 /** 装飾の好み（大きいほど優先） @type {Readonly<Record<string, number>>} */
 const ACCESSORY = Object.freeze({ lordheart: 10, nushicrown: 9, nushipearl: 8, nushicore: 7, talisman: 6, starshard: 5.5, cloverclasp: 3.2, anklet: 5, swiftsocks: 4.5, twinstar: 5.2, vanfeather: 4.2, warfan: 3.8, healring: 3.3, ogremask: 0.8, hourring: 3.5, bangle: 4, earring: 3, pendant: 2, sash: 1 });
 
@@ -53,7 +56,7 @@ export function battleItem(s, danger) {
       case "poisonFog": if (near.some((m) => m.ail.poison === 0)) return use; break;
       case "boost": if (!s.boost) return use; break;
       case "guard": if (!p.buff) return use; break;
-      case "cure": if (p.ail.poison > 2 || p.ail.bind > 1) return use; break;
+      case "cure": if (p.ail.poison > 2 || p.ail.bind > 1 || (burnStage(p) >= BURN_CURE.stage && (p.ail.burn ?? 0) >= BURN_CURE.turns)) return use; break;
       case "refresh": if (p.skills.filter((k) => k.cd > 0).length >= 2) return use; break;
       case "warp": if (ratio < ESCAPE_AT) return use; break;
       case "banish": if (ratio < ESCAPE_AT && near.some((m) => !m.home && !speciesById(m.species).boss)) return use; break;

@@ -17,7 +17,7 @@ const GROUPS = [
   ["回復", (e) => HEALS.includes(e)], ["食べ物", (e) => e === "food"], ["攻撃", (e) => ["throw", "blast", "pierce", "bomb", "poisonFog"].includes(e)],
   ["装備", (e) => e === "equip"], ["補助", () => true],
 ];
-const AIL = /** @type {Record<string, string>} */ ({ sleep: "眠り", poison: "毒", bind: "足止め" });
+const AIL = /** @type {Record<string, string>} */ ({ sleep: "眠り", poison: "毒", bind: "足止め", burn: "炎上" });
 
 /**
  * text の印の間を auto に差し替える。印がなければ末尾に印ごと足す。

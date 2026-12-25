@@ -5,6 +5,7 @@ import { measurementStart } from "./balance-stock.js";
 import { allyDowns, heroKiller, recordZap } from "./balance-events.js";
 import { speciesById } from "../src/data/monsters.js";
 import { during, isFull, settle, startWith } from "./balance-conditions.js";
+import { burnCount, recordBurn } from "./balance-burn.js";
 import { heroCount, recordHero } from "./balance-hero.js";
 import { heroDown, quickDowns } from "./balance-quick.js";
 import { allyPower, playerPower } from "../src/core/effective.js";
@@ -22,7 +23,7 @@ import { STYLES, decide } from "./bot.js";
 /** 大ボス戦（主人公が初めて見てから。turns は終わるまで）。hpLeft は終わったときの主人公の HP の割合 @typedef {{ level: number, won: boolean, turns: number, hpLeft: number }} BossFight */
 /**
  * 1 回の冒険の記録。cause は倒れた原因: kind（foe 普通の敵 / mid 中ボス / boss 大ボス / hunger 空腹 / other）と種族 id、
- * ailed はそのとき毒・眠り・足止めだったもの。picked・used はアイテム id → 数。lowSatiety は満腹度が警告の値まで減った回数、starved は 0 になった回数
+ * ailed はそのとき毒・眠り・足止め・炎上だったもの。picked・used はアイテム id → 数。lowSatiety は満腹度が警告の値まで減った回数、starved は 0 になった回数
  * @typedef {object} RunRecord
  * @property {number} seed
  * @property {"cleared" | "dead" | "stuck"} result
@@ -56,6 +57,7 @@ import { STYLES, decide } from "./bot.js";
  * @property {number} shiny 見かけた色違いの数
  * @property {number} nushi 見かけたぬしの数
  * @property {import("./balance-hero.js").HeroCount} [hero] 主人公の特性・専用技・大技を使えた数（主人公を指定した計測だけ）
+ * @property {import("./balance-burn.js").BurnCount} [burn] 炎上と毒のかかり方と効き目（前の版の記録には無い）
  */
 
 /** 1 回の冒険の上限ターンと、何も進まないまま続けるターン数（どちらも超えたら打ち切り） */
@@ -84,6 +86,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     downs: [], quick: [], last: null, zap: { partyHits: 0, friendlyHits: 0, playerBoundTurns: 0, allyBoundTurns: 0, unmatchedHits: 0 }, killer: null,
     ...(species ? { stock: { species, firstDown: null, atEnd: false } } : {}),
     equipment: { weapon: null, armor: null, accessory: null }, lowSatiety: 0, starved: 0, offers: Array.from({ length: FLOORS.last }, () => 0), recruits: 0, alliesLost: 0, alliesLost1F: 0, partyFull: null, alliesAtEnd: 0, shiny: 0, nushi: 0,
+    burn: burnCount(),
     ...(hero ? { hero: heroCount() } : {}),
   };
   /** @type {Set<number>} 見かけた色違い・ぬしの id */
@@ -100,6 +103,7 @@ export function measureRun(seed, style, quiet = true, dungeon = "normal", { cond
     s = settle(s, condition);
     full ||= isFull(s);
     record(r, before, s, action, met);
+    if (r.burn && s !== before) recordBurn(r.burn, before, s);
     if (r.hero && s !== before) recordHero(r.hero, before, s, action);
     if (s !== before) {
       const downs = allyDowns(before, s);
@@ -192,7 +196,7 @@ function record(r, before, s, action, met) {
  */
 function causeOf(before, starved, by) {
   const ail = before.player.ail;
-  const ailed = /** @type {const} */ (["sleep", "poison", "bind"]).filter((k) => ail[k] > 0);
+  const ailed = /** @type {const} */ (["sleep", "poison", "bind", "burn"]).filter((k) => (ail[k] ?? 0) > 0);
   if (!by) return { kind: starved ? "hunger" : "other", species: "", ailed };
   return { kind: speciesById(by.species).boss ? "boss" : by.home || by.shade ? "mid" : "foe", species: by.species, ailed };
 }
