@@ -85,7 +85,7 @@ export function createClicks(ctx) {
     const state = ctx.state();
     ctx.screen.popup.open(heroName(state), [
       { label: TEXT.menuWait, onClick: () => ctx.input({ type: "wait" }) },
-      { label: BOARD_TEXT.menuSkill, onClick: () => openSkills(left, top), disabled: state.player.skills.length === 0 },
+      { label: BOARD_TEXT.menuSkill, sound: "open", onClick: () => openSkills(left, top), disabled: state.player.skills.length === 0 },
       { label: TEXT.menuFoot, onClick: () => ctx.input({ type: "foot" }), disabled: !hasFoot(state) },
       { label: TEXT.menuStatus, onClick: () => ctx.input({ type: "status" }) },
     ], left, top);
@@ -144,12 +144,12 @@ export function createClicks(ctx) {
       if (touch) cell = touchCell(state, cell, touch);
       ctx.face(cell);
       if (cell.x === p.x && cell.y === p.y) {
-        ctx.select?.("confirm");
+        ctx.select?.("open");
         openSelf(left, top);
         return;
       }
       const m = visibleMonsterAt(state, cell);
-      if (m) { ctx.select?.("confirm"); ctx.screen.menu.open(state, m, left, top); return; }
+      if (m) { ctx.select?.("open"); ctx.screen.menu.open(state, m, left, top); return; }
       const around = cornerWalk(state, cell); // 壁の角をはさんだ斜め隣は、2 歩で回り込む
       if (around === "clear") { start({ goal: cell, target: null }); return; }
       if (around) { ctx.select?.("blocked"); say(around); return; }

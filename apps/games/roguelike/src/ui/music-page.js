@@ -2,6 +2,7 @@
 import { OLD_MUSIC_CATALOG } from "../data/music-catalog.js";
 import { MUSIC_SHEET } from "../data/sound.js";
 import { THEME } from "../data/view.js";
+import { createChoiceSoundList } from "./choice-sound-list.js";
 import { applyDesignVars } from "./design-vars.js";
 import { MUSIC_ROWS, searchMusic } from "./music-list.js";
 import { createMusicPreview } from "./music-preview.js";
@@ -176,4 +177,4 @@ applySearch();
 
 const toolbar = element("div", "music-toolbar");
 toolbar.append(search, count, status, stop);
-root.append(element("h1", "", MUSIC_SHEET.title), toolbar, list);
+root.append(element("h1", "", MUSIC_SHEET.title), createChoiceSoundList(), toolbar, list);

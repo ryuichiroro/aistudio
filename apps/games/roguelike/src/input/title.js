@@ -43,8 +43,9 @@ export const lastHero = (store) => store.load() ?? HERO_LOOK.default;
  * @param {{ load: () => string | null, save: (name: string) => unknown }} ctx.names
  * @param {ReturnType<typeof createHeroLookStore>} [ctx.looks]
  * @param {() => void} ctx.redraw
+ * @param {import("../ui/selection-sound.js").Select} [ctx.select]
  */
-export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, beforeNew, names, looks, redraw }) {
+export function createTitle({ view, state, setState, fresh, discard, keep, onBegin, beforeNew, names, looks, redraw, select = () => {} }) {
   view.heroName = names.load();
   /** 絵は冒険の主人公。主人公の id のない前の途中セーブなら、保存してある見た目（GD 249 章） */
   const showHero = () => { const { hero } = state(); view.heroLook = HERO_CHOICES.find((h) => h.id === hero)?.id ?? looks?.load() ?? undefined; };
@@ -52,6 +53,7 @@ export function createTitle({ view, state, setState, fresh, discard, keep, onBeg
   const begin = () => {
     const resumed = view.resumable;
     Object.assign(view, { started: true, lastRank: -1, resumable: false, naming: null, titleMenu: null });
+    select("depart");
     onBegin(resumed);
   };
   /** @type {import("./expeditions.js").Begin} */

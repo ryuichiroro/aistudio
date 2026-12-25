@@ -26,7 +26,7 @@ export function createSettingRows(onChange, phone, onRename, onLeave) {
   /** @param {string} label @param {(s: ControlSettings) => string} text @param {(s: ControlSettings) => Partial<ControlSettings>} next @param {string} [note] 補足 */
   const row = (label, text, next, note) => {
     const r = createRow(label, () => { if (now) onChange(next(now)); }, note);
-    r.button.dataset.choiceSound = "cursor";
+    r.button.dataset.choiceSound = "confirm";
     return { element: r.element, update: (/** @type {ControlSettings} */ s) => { r.button.textContent = text(s); } };
   };
   const rows = [
@@ -40,6 +40,7 @@ export function createSettingRows(onChange, phone, onRename, onLeave) {
   ];
   const noJoin = row(NO_JOIN_TEXT.setting, (s) => TEXT.onOff(s.noJoin), (s) => ({ noJoin: !s.noJoin }), NO_JOIN_TEXT.note);
   const name = createRow(NAME_TEXT.setting, onRename);
+  name.button.dataset.choiceSound = "open";
   const leave = createRow(PLAY_TEXT.leaveSetting, onLeave);
   leave.button.dataset.choiceSound = "cancel";
   leave.button.textContent = PLAY_TEXT.leave;

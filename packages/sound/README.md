@@ -18,14 +18,14 @@ Web Audio API でその場で合成する効果音と、音符データからル
 - `createSound({ createContext?, nav? })` … 鳴らす係。クリックやキー入力の中で `unlock()` を呼ぶ。初回は音声を作り、以降はブラウザが音声を止めていれば再開を試す（鳴っていれば何もしない）
   - `unlock({ recreate: true })` … 「この操作で作り直してよい」。音の時計が止まったままのときだけ作り直し、再生中の曲の位置と音量設定を引き継ぐ。AudioContext を作ったときは `true`
   - `status()` … 確認用の今の様子 `{ state, time, session, song, volume, fade, recreated }`
-  - `setSettings(settings)` / `playEffect(tones, delayMs = 0)` / `playMusic(song, { fadeMs?, onEnd? })` / `stopMusic({ fadeMs? })` / `ready()` … fadeMs で前の曲をフェードアウトしつつ次の曲をフェードイン。onEnd を渡すと 1 周だけ流し、終わったら呼ぶ（音の時計で測り、一時停止中は進まない。その中で次の曲を流す）
+  - `setSettings(settings)` / `playEffect(tones, delayMs = 0, { solo? })` / `playMusic(song, { fadeMs?, onEnd? })` / `stopMusic({ fadeMs? })` / `ready()` … fadeMs で前の曲をフェードアウトしつつ次の曲をフェードイン。onEnd を渡すと 1 周だけ流し、終わったら呼ぶ（音の時計で測り、一時停止中は進まない。その中で次の曲を流す）
 - `applyAudioSession(settings, nav?)` / `audioSessionType(nav?)` … 音が出る設定なら `navigator.audioSession.type` を "playback"（iPhone のマナーモードでも鳴る）、両方出なければ "ambient"。対応していなければ何もしない。createSound は `setSettings` と AudioContext を作る前に自分で呼ぶ
 - `fadeLevel(elapsedMs, fadeMs, "in" | "out"): number` … フェードの音量（0〜1、直線。fadeMs ≤ 0 なら終わった値）
   - `setPaused(bool)` / `paused()` … 一時停止（AudioContext ごと止めるので BGM は続きから。止めている間の効果音は捨てる）
   - Song: `{ bpm, stepsPerBeat?, tracks: { wave, notes, volume?, 楽器の形? }[] }`、wave は square / triangle / sawtooth / sine / noise / drum（太鼓だけのトラック）
   - 楽器の形（どれも省ける）: `attack` `decay` `sustain` `release`（秒・割合）、`cutoff`（明るさ Hz）、`vibrato` `detune`（セント）、`pan`（−1〜1）、`echo`（残響 0〜1）
 - `createMix(ctx, out, tracks, stepSecs)` / `playNote(ctx, out, spec, note, when, length, noiseBuffer)` / `createNoiseBuffer(ctx)` … 上の曲のミックス・音符・固定ノイズ（OfflineAudioContext での確認にも使える）
-  - Tone: `{ wave, freq, freqEnd?, at?, duration, volume? }`（時間はミリ秒。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
+  - Tone: `{ wave, freq, freqEnd?, at?, duration, volume?, decay? }`（時間はミリ秒。decay は鳴り始めから消えていく。playEffect の solo は、前の solo の音を消してから鳴らす。freqEnd で音程を滑らせる。ノイズの freq は低域通過）
 
 ## 例
 ```js

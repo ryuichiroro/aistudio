@@ -126,7 +126,7 @@ const screen = createRenderer(root, {
   onInput: handleInput,
   playTime: () => clock.seconds() ?? view.runTime,
   onConfirm: () => handleInput({ type: "confirm" }),
-  onRetry: () => ending.retry(),
+  onRetry: () => { select("depart"); ending.retry(); },
   onGiveUp: () => ending.giveUp(),
   expeditions,
   achieved: achievements.done,
@@ -143,7 +143,7 @@ const screen = createRenderer(root, {
 const closeMenus = () => { screen.menu.close(); screen.popup.close(); };
 const commands = createCommands({ state: () => state, view, dispatch, redraw, closeMenus, select, autoPickup: () => changeSettings({ itemStep: "auto" }), holding: () => screen.holding(), flashOffer: () => screen.flashOffer() });
 const title = createTitle({ // タイトル・名前・終了画面の流れ（GD 58 章）
-  view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
+  view, redraw, select, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
     achievements.begin(resumed); view.resumed = resumed;
@@ -203,11 +203,11 @@ function wear(id) {
   redraw();
   return true;
 }
-/** @param {import("./data/sound.js").SelectionSound} kind */
+/** @param {import("./data/choice-sound.js").ChoiceSound} kind */
 function select(kind) { sound.selection.request(kind); }
 /** 操作ヒントを出すか */
 const tipsOn = () => settings.tips && !start.debug;
-function redraw() {
+function redraw() { sound.selection.flush(); // 決定音は、描き終わるのを待たせない
   view.keys = keyHintsVisible(settings.keyHints, phone);
   view.cheerFirst = view.started && cheerFirst(state, cheer.pending());
   view.noticeDue = false;

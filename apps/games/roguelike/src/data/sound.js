@@ -2,6 +2,7 @@
 // Tone: { wave, freq, freqEnd?, at?, duration, volume? }（@kit/sound）。ファミコン風に矩形波・三角波・ノイズだけを使う
 import { SAVE_KEYS } from "./save-keys.js";
 import { ART_SFX } from "./art-sound.js";
+import { CHOICE_SFX } from "./choice-sound.js";
 
 /** @typedef {import("@kit/sound").Tone} Tone */
 
@@ -11,6 +12,7 @@ const sfx = (tones) => Object.freeze(tones.map((t) => Object.freeze(t)));
 /** 効果音の一覧 */
 export const SFX = Object.freeze({
   ...ART_SFX, // 大技（GD 249.7）
+  ...CHOICE_SFX, // 決定音（GD 273 章）
   step: sfx([{ wave: "triangle", freq: 140, freqEnd: 90, duration: 40, volume: 0.35 }]),
   swing: sfx([{ wave: "noise", freq: 3000, freqEnd: 900, duration: 60, volume: 0.25 }]),
   hit: sfx([{ wave: "square", freq: 320, freqEnd: 110, duration: 80, volume: 0.6 }, { wave: "noise", freq: 2500, duration: 60, volume: 0.5 }]),
@@ -26,11 +28,6 @@ export const SFX = Object.freeze({
   heal: sfx([{ wave: "triangle", freq: 660, duration: 90, volume: 0.5 }, { wave: "triangle", freq: 880, at: 90, duration: 160, volume: 0.5 }]),
   blast: sfx([{ wave: "noise", freq: 6000, freqEnd: 120, duration: 420, volume: 0.9 }]),
   equip: sfx([{ wave: "square", freq: 220, duration: 40, volume: 0.45 }, { wave: "noise", freq: 5000, at: 40, duration: 50, volume: 0.4 }, { wave: "square", freq: 330, at: 70, duration: 70, volume: 0.4 }]),
-  join: sfx([
-    { wave: "square", freq: 784, duration: 90, volume: 0.4 }, { wave: "square", freq: 988, at: 90, duration: 90, volume: 0.4 },
-    { wave: "square", freq: 1175, at: 180, duration: 240, volume: 0.4 },
-  ]),
-  farewell: sfx([{ wave: "triangle", freq: 659, duration: 140, volume: 0.45 }, { wave: "triangle", freq: 494, at: 140, duration: 260, volume: 0.45 }]),
   epicHit: sfx([{ wave: "noise", freq: 2600, freqEnd: 180, duration: 260, volume: 0.5 }, { wave: "square", freq: 220, freqEnd: 55, duration: 240, volume: 0.3 }, { wave: "triangle", freq: 880, freqEnd: 440, at: 70, duration: 260, volume: 0.35 }]), // エピックの武器の一撃
   hunger: sfx([{ wave: "triangle", freq: 130, duration: 160, volume: 0.6 }, { wave: "triangle", freq: 98, at: 150, duration: 140, volume: 0.6 }, { wave: "triangle", freq: 123, at: 290, duration: 120, volume: 0.55 }, { wave: "triangle", freq: 82, at: 400, duration: 320, volume: 0.6 }]), // お腹が鳴る
   heartbeat: sfx([{ wave: "triangle", freq: 62, freqEnd: 44, duration: 110, volume: 0.5 }, { wave: "triangle", freq: 54, freqEnd: 38, at: 210, duration: 150, volume: 0.36 }]), // 空腹の限界の心音（1 回分。GD 236 章）
@@ -49,23 +46,6 @@ export const SFX = Object.freeze({
     { wave: "triangle", freq: 262, at: 180, duration: 200, volume: 0.5 },
   ]),
   skill: sfx([{ wave: "square", freq: 660, freqEnd: 1320, duration: 120, volume: 0.4 }, { wave: "triangle", freq: 990, at: 90, duration: 120, volume: 0.4 }]),
-  learn: sfx([ // スキルを覚えた: 駆け上がって光る
-    { wave: "square", freq: 587, duration: 60, volume: 0.4 }, { wave: "square", freq: 880, at: 60, duration: 60, volume: 0.4 },
-    { wave: "square", freq: 1175, at: 120, duration: 60, volume: 0.4 }, { wave: "square", freq: 1760, freqEnd: 1780, at: 180, duration: 240, volume: 0.35 },
-    { wave: "noise", freq: 7000, freqEnd: 3000, at: 180, duration: 160, volume: 0.15 },
-  ]),
-  passive: sfx([ // パッシブが身についた: 低く力がこもり、和音が残る
-    { wave: "triangle", freq: 131, freqEnd: 262, duration: 220, volume: 0.7 }, { wave: "square", freq: 392, at: 180, duration: 320, volume: 0.28 },
-    { wave: "square", freq: 494, at: 220, duration: 280, volume: 0.28 }, { wave: "square", freq: 587, at: 260, duration: 300, volume: 0.28 },
-  ]),
-  menu: sfx([{ wave: "square", freq: 1200, duration: 30, volume: 0.25 }]),
-  confirm: sfx([{ wave: "triangle", freq: 740, freqEnd: 1109, duration: 70, volume: 0.36 }]),
-  classPick: sfx([ // クラスを決めた: 低い一打に続いて、力強い和音が立ち上がる
-    { wave: "triangle", freq: 196, freqEnd: 65, duration: 170, volume: 0.85 }, { wave: "noise", freq: 5000, freqEnd: 700, duration: 90, volume: 0.4 },
-    { wave: "square", freq: 392, at: 60, duration: 80, volume: 0.42 }, { wave: "square", freq: 587, at: 140, duration: 80, volume: 0.42 },
-    { wave: "square", freq: 784, at: 220, duration: 300, volume: 0.4 }, { wave: "square", freq: 988, at: 220, duration: 300, volume: 0.24 }, { wave: "triangle", freq: 196, at: 220, duration: 320, volume: 0.65 },
-  ]),
-  cancel: sfx([{ wave: "triangle", freq: 740, freqEnd: 370, duration: 72, volume: 0.33 }]),
   blocked: sfx([{ wave: "square", freq: 220, freqEnd: 147, duration: 85, volume: 0.24 }]),
   bossAppear: sfx([{ wave: "square", freq: 110, freqEnd: 55, duration: 700, volume: 0.6 }, { wave: "noise", freq: 400, duration: 600, volume: 0.5 }]),
   evolve: sfx([ // 大ボスの進化: 地鳴りから駆け上がって、はじける
@@ -95,8 +75,6 @@ export const SFX = Object.freeze({
 });
 
 /** @typedef {keyof typeof SFX} SfxName */
-export const SELECTION_SFX = Object.freeze({ cursor: "menu", confirm: "confirm", classPick: "classPick", cancel: "cancel", blocked: "blocked" });
-/** @typedef {keyof typeof SELECTION_SFX} SelectionSound */
 
 /** 効果音の鳴らし方: 同じ名前は 1 回の更新で max 回まで（大勢が動いても割れない） */
 export const SFX_LIMIT = Object.freeze({ maxSame: 2 });
@@ -146,4 +124,11 @@ export const MUSIC_SHEET = Object.freeze({
   midboss: "中ボス戦: gatekeeper",
   nushi: "ぬし: nushiAlarm",
   darkMeal: "仲間を食べたとき（darkMeal）",
+});
+
+/** 試聴ページの「決定音」の欄（GD 273 章） */
+export const CHOICE_SHEET = Object.freeze({
+  id: "choice", title: "決定音", note: "下の曲を流したまま、押し比べられます。音量はゲームの初期の設定と同じです。",
+  tiers: Object.freeze({ light: "軽い", normal: "ふつう", big: "大事" }),
+  play: "鳴らす",
 });

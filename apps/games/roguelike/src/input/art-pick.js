@@ -3,14 +3,15 @@ import { artAim, artNeedsDir, artOf, chainFoes, isArtSlot } from "../core/hero-a
 
 /**
  * slot 番目のボタンが今は大技なら、大技として扱う。
- * @param {Pick<import("./commands.js").CommandContext, "state" | "view" | "dispatch" | "redraw">} ctx
+ * @param {Pick<import("./commands.js").CommandContext, "state" | "view" | "dispatch" | "redraw"> & { select?: import("../ui/selection-sound.js").Select }} ctx
  * @param {number} slot
  * @returns {boolean} 大技として扱ったか（false なら、ふだんの技として使う）
  */
-export function chooseArt({ state, view, dispatch, redraw }, slot) {
+export function chooseArt({ state, view, dispatch, redraw, select = () => {} }, slot) {
   const s = state();
   const art = artOf(s);
   if (!art || !isArtSlot(s, slot)) return false;
+  select("confirm");
   if (artNeedsDir(art)) { view.skillAim = slot; view.aiming = null; view.turning = false; redraw(); }
   else if (!artAim(s) && chainFoes(s).length > 1) { view.givePick = { type: "art" }; redraw(); }
   else dispatch({ type: "art" });

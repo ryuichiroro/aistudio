@@ -38,6 +38,7 @@
 - `src/core/hero-swap.js`・`ui/fx-wind.js` … 主人公と仲間の入れ替わり（風の交代・追い風）と、その風（GD 249.3）。主人公が仲間のマスへ入る処理は、必ず swapPlaces を使う
 - `src/core/quarry.js`・`core/hero-mate.js` … けしかけた敵（仲間の狙いの優先。quarryOf・quarryFirst）と、最初から連れている仲間（GD 249.4）
 - `src/data/hero-arts.js`・`core/hero-arts.js`・`core/beat.js`・`core/art-choice.js`・`input/art-pick.js` … 専用技のあとに出せる大技（GD 249.5）。最大 HP を一時的に変える印は beat.js だけが付け外しする。技のボタンから行動を作るときは skillAction を使う
+- `src/data/choice-sound.js`・`ui/selection-sound.js`・`ui/choice-sound-list.js` … 決定音の 3 段階と、操作との対応・試聴（GD 273 章）。行動か窓の操作を足したら ACTION_SOUNDS か UI_SOUNDS に 1 件書く
 - `src/data/art-fx.js`・`data/art-sound.js`・`ui/art-timing.js`・`ui/art-show.js`・`ui/art-draw.js` … 大技の演出と音（GD 249.7）。大技を足したら ART_LOOKS と ART_SFX に 1 件ずつ書く。試すときは `?debug=art-<大技の id>`（`src/debug-art.js`）
 - `src/core/first-skill.js`・`data/first-skill.js` … 冒険の始めに選ぶ最初の技（GD 223 章）。選択は levelChoice（Lv1）で待つ。技を使う前の印（当たる敵・当たらない敵）は `core/skill-choice.js` の skillReach
 - `src/core/hero-title.js`・`data/hero-title.js`・`ui/title-badge.js` … 名乗る称号の判定と札（GD 221 章）。称号を出すときは必ずこの札を使う

@@ -33,7 +33,7 @@ export function createOrderPick({ ids, ready, stamp = () => "", commit, redraw, 
       if (!ready()) { select("blocked"); return; }
       picked = [];
       begun = key();
-      select("confirm");
+      select("open");
       redraw();
     },
     /** カードを押した: 番号を付けるか、付いていれば外して後ろを詰める。全員に付いたら決まる @param {number} id */

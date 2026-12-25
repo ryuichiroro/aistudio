@@ -23,7 +23,7 @@ export function createToolbar(onInput) {
   element.dataset.controls = "toolbar";
   element.addEventListener("click", (e) => e.stopPropagation());
   for (const b of TOOLBAR) {
-    const button = createButton("", () => onInput(b.input), { layout: "tool" });
+    const button = createButton("", () => onInput(b.input), { layout: "tool", ...(["attack", "wait"].includes(b.input.type) ? { sound: "cursor" } : {}) }); // 攻撃と足踏みは決定ではない
     button.title = b.label;
     button.dataset.tool = b.input.type;
     const icon = createSpriteCanvas(UI_ICONS[b.icon], ICON_PALETTE, 4); // 表示倍率を掛けてもぼやけないように、大きめに描いて縮める

@@ -24,7 +24,7 @@ export function createTitleAsks(handlers) {
     createButton(ACHIEVEMENT_TEXT.title, () => handlers.onExpedition("achievements")),
     createButton(EXPEDITION_TEXT.openRecords, () => handlers.onExpedition("history")),
   ];
-  for (const b of hubButtons) b.style.flex = "none";
+  for (const b of hubButtons) { b.style.flex = "none"; b.dataset.choiceSound = "open"; }
   hub.body.append(...hubButtons);
 
   const restart = createWindow("title-restart", { line: "alert" });

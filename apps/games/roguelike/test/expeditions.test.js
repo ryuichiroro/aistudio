@@ -250,12 +250,12 @@ test("クリア結果の確定、見送り、出発前のクラス選びが画�
   flow.cleared(20);
   flow.open("register");
   flow.skipRegistration();
-  assert.deepEqual(sounds.splice(0), ["cancel"]);
+  assert.deepEqual(sounds.splice(0), ["open", "cancel"]);
   assert.equal(store.load().clears.length, 1);
   assert.equal(store.load().stock.length, 0);
   flow.open("register");
   flow.pickRegistration(state.allies[0].id);
-  assert.deepEqual(sounds.splice(0), ["confirm"]);
+  assert.deepEqual(sounds.splice(0), ["open", "join"]);
   assert.equal(store.load().stock.length, 1);
   assert.equal(flow.view().canRegister, false);
   /** @type {import("../src/core/reduce.js").GameState | null} */
@@ -268,17 +268,17 @@ test("クリア結果の確定、見送り、出発前のクラス選びが画�
   flow.input({ type: "slot", index: 2 });
   assert.deepEqual(sounds.splice(0), ["classPick"]);
   flow.depart();
-  assert.deepEqual(sounds.splice(0), ["confirm"]);
+  assert.deepEqual(sounds.splice(0), [], "出発の音は title が鳴らす");
   assert.equal(/** @type {import("../src/core/reduce.js").GameState | null} */ (started)?.allies[0].role, "support");
   flow.open("stock");
   flow.inspect(store.load().stock[0].id);
   flow.askFarewell();
   flow.close();
-  assert.deepEqual(sounds.splice(0), ["cancel"]);
+  assert.deepEqual(sounds.splice(0), ["open", "open", "open", "cancel"]);
   assert.equal(store.load().stock.length, 1);
   flow.askFarewell();
   flow.input({ type: "confirm" });
-  assert.deepEqual(sounds.splice(0), ["confirm"]);
+  assert.deepEqual(sounds.splice(0), ["open", "farewell"]);
   assert.equal(store.load().stock.length, 0);
   assert.equal(store.load().clears.length, 1);
 });

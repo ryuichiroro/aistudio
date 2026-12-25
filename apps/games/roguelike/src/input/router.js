@@ -59,9 +59,8 @@ export function createInputRouter(ctx) {
     if (ended && (input.type === "confirm" || (view.achievementSummaryOpen && input.type === "close")) &&
       !view.soundOpen && !view.dexOpen && !view.titleMenu && view.help === null) {
       if (screen.holding() || expeditions.askRegistration()) return;
-      const choice = view.retry ? "confirm" : "cancel";
+      select(view.retry ? "depart" : view.achievementSummary && !view.achievementSummaryOpen ? "open" : "cancel");
       ending.confirm(title.confirm);
-      select(choice);
       return;
     }
     if (view.achievementSummaryOpen) { if (input.type === "move" && screen.summaryMove(input.dir)) select("cursor"); return; } // 「名乗る」とトップへ戻るを選ぶ（GD 221 章）
@@ -85,9 +84,9 @@ export function createInputRouter(ctx) {
     if (view.nushi) { if (input.type === "confirm" || input.type === "close") ctx.closeNushi(); return; } // ぬしの知らせ: 閉じるまでほかの入力は受けない（GD 225 章）
     if (view.hungerGuide) { if (input.type === "confirm" || input.type === "close") ctx.closeHunger(input.type === "confirm"); return; } // 満腹度の案内（GD 236 章）
     if (view.pause !== null && !["dex", "help", "sound"].includes(input.type)) { pause.input(input); return; }
-    if (input.type === "dex") { select("confirm"); closeMenus(); if (view.started) view.titleMenu = "hub"; else view.dexOpen = true; redraw(); return; } // 冒険中は「仲間と記録」、タイトルでは図鑑
-    if (input.type === "help") { select("confirm"); closeMenus(); openGuide(0); return; }
-    if (input.type === "sound") { select("confirm"); closeMenus(); view.soundOpen = true; redraw(); return; }
+    if (input.type === "dex") { select("open"); closeMenus(); if (view.started) view.titleMenu = "hub"; else view.dexOpen = true; redraw(); return; } // 冒険中は「仲間と記録」、タイトルでは図鑑
+    if (input.type === "help") { select("open"); closeMenus(); openGuide(0); return; }
+    if (input.type === "sound") { select("open"); closeMenus(); view.soundOpen = true; redraw(); return; }
     if (!view.started) { // タイトル。「仲間と記録」と、続きが消えることの確認は、閉じるとメニューに戻る（GD 247 章）
       if (input.type === "close" && view.titleMenu) { select("cancel"); view.titleMenu = null; redraw(); }
       else screen.titleInput(input);
@@ -146,12 +145,12 @@ export function createInputRouter(ctx) {
     }
     switch (input.type) {
       case "status": commands.handleUi({ type: "openSheet", target: "player" }); return;
-      case "map": select("confirm"); closeMenus(); view.mapOpen = true; redraw(); return;
+      case "map": select("open"); closeMenus(); view.mapOpen = true; redraw(); return;
       case "inventory":
       case "allies": {
         const key = input.type === "inventory" ? "inventoryOpen" : "alliesOpen";
         view[key] = !view[key];
-        select(view[key] ? "confirm" : "cancel");
+        select(view[key] ? "open" : "cancel");
         redraw();
         return;
       }

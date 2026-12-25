@@ -200,3 +200,33 @@ body {
     min-height: 36px;
   }
 }
+
+.choice-sounds {
+  margin-top: 12px;
+}
+
+.choice-sounds h2,
+.choice-sounds h3 {
+  margin: 10px 0 4px;
+  font-size: 1.1rem;
+}
+
+.choice-sounds h3 {
+  color: var(--music-accent);
+  font-size: 1rem;
+}
+
+.choice-sounds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice-sounds li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px solid var(--music-line);
+}

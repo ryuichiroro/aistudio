@@ -11,12 +11,12 @@ import { applyAudioSession, audioSessionType } from "./session.js";
 /** @typedef {import("./notes.js").ParsedTrack} ParsedTrack */
 /** @typedef {import("./settings.js").SoundSettings} SoundSettings */
 /**
- * 効果音の 1 音。時間はミリ秒。freqEnd があれば鳴っている間に周波数を滑らせる（ノイズは低域通過の周波数）。
- * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number }} Tone
+ * 効果音の 1 音。時間はミリ秒。freqEnd があれば鳴っている間に周波数を滑らせる（ノイズは低域通過の周波数）。decay なら、鐘のように鳴り始めから消えていく。
+ * @typedef {{ wave: Exclude<Wave, "drum">, freq: number, freqEnd?: number, at?: number, duration: number, volume?: number, decay?: boolean }} Tone
  */
 
 /** 効果音の立ち上がりと音の切れ目（秒） */
-const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03 });
+const ENVELOPE = Object.freeze({ attack: 0.005, release: 0.03, decayTo: 0.06 }); // decayTo は decay の音が消える直前の割合
 
 /**
  * 音を鳴らす係を作る。unlock() を呼ぶまで（最初のクリックかキー入力の中で呼ぶ）は何も鳴らさない。
@@ -42,6 +42,8 @@ export function createSound(options = {}) {
   let playing = null;
   /** 片付けていない再生のすべて（流している曲と、フェードアウト中の前の曲） @type {Set<Playback>} */
   const alive = new Set();
+  /** 最後に鳴らした solo の効果音のまとまり @type {GainNode | null} */
+  let soloBus = null;
   let paused = false;
   let recreated = 0;
   const watch = createClockWatch(() => ctx);
@@ -67,15 +69,17 @@ export function createSound(options = {}) {
   /**
    * 1 音を when 秒から length 秒鳴らす。
    * @param {GainNode} out @param {Exclude<Wave, "drum">} wave @param {number} freq @param {number | undefined} freqEnd
-   * @param {number} when @param {number} length @param {number} volume
+   * @param {number} when @param {number} length @param {number} volume @param {boolean} [decay]
    * @returns {AudioScheduledSourceNode | null}
    */
-  const voice = (out, wave, freq, freqEnd, when, length, volume) => {
+  const voice = (out, wave, freq, freqEnd, when, length, volume, decay = false) => {
     if (!ctx) return null;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0, when);
     env.gain.linearRampToValueAtTime(volume * VOICE_GAIN, when + ENVELOPE.attack);
-    env.gain.setValueAtTime(volume * VOICE_GAIN, Math.max(when + ENVELOPE.attack, when + length - ENVELOPE.release));
+    const release = Math.max(when + ENVELOPE.attack, when + length - ENVELOPE.release);
+    if (decay) env.gain.exponentialRampToValueAtTime(volume * VOICE_GAIN * ENVELOPE.decayTo, release);
+    else env.gain.setValueAtTime(volume * VOICE_GAIN, release);
     env.gain.linearRampToValueAtTime(0, when + length);
     env.connect(out);
     /** @type {AudioScheduledSourceNode} */
@@ -152,6 +156,7 @@ export function createSound(options = {}) {
       if (previous) recreated++;
       ctx = replacement;
       noise = null;
+      soloBus = null;
       gains = { bgm: ctx.createGain(), se: ctx.createGain() };
       gains.bgm.connect(ctx.destination);
       gains.se.connect(ctx.destination);
@@ -193,13 +198,22 @@ export function createSound(options = {}) {
     }),
     /**
      * 効果音を delayMs 後に鳴らす。unlock 前は鳴らさない。
+     * solo なら、前の solo の音をすぐ消してから鳴らす（連打しても積み重ならない）。
      * @param {readonly Tone[]} tones
      * @param {number} [delayMs]
+     * @param {{ solo?: boolean }} [options]
      */
-    playEffect(tones, delayMs = 0) {
+    playEffect(tones, delayMs = 0, { solo = false } = {}) {
       if (!ctx || !gains || paused || effectiveVolume(settings.se) === 0) return;
       const base = ctx.currentTime + delayMs / 1000;
-      for (const t of tones) voice(gains.se, t.wave, t.freq, t.freqEnd, base + (t.at ?? 0) / 1000, t.duration / 1000, t.volume ?? 1);
+      let out = gains.se;
+      if (solo) {
+        soloBus?.gain.setValueAtTime(1, base);
+        soloBus?.gain.linearRampToValueAtTime(0, base + ENVELOPE.attack);
+        out = soloBus = ctx.createGain();
+        out.connect(gains.se);
+      }
+      for (const t of tones) voice(out, t.wave, t.freq, t.freqEnd, base + (t.at ?? 0) / 1000, t.duration / 1000, t.volume ?? 1, t.decay);
     },
     /**
      * BGM を頭から流してループする（同じ曲なら続ける）。unlock 前なら unlock したときに流す。

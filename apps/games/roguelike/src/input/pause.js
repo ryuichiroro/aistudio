@@ -17,13 +17,13 @@ export function createPause({ view, redraw, select, actions }) {
   const choose = (index) => {
     const item = PAUSE_ITEMS[index];
     if (!item) return;
-    select(item.back ? "cancel" : "confirm");
+    select(item.back ? "cancel" : "open");
     view.pause = index;
     if (item.id === "resume") close();
     else actions[item.id]();
   };
   return {
-    open() { select("confirm"); view.pause = 0; redraw(); },
+    open() { select("open"); view.pause = 0; redraw(); },
     choose,
     /** メニューを開いている間の入力（上下は端でつながる） @param {import("../data/keys.js").KeyAction} input */
     input(input) {

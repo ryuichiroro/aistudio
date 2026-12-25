@@ -1,7 +1,8 @@
 // 音（GD 14 章）: @kit/sound で効果音と BGM を鳴らし、設定を保存する。最初のクリックかキー入力までは鳴らさない。
 // 何をいつ鳴らすかは ui/sound-cues.js が決める。曲選びの乱数はゲームの乱数と別（シードに影響しない）。
 import { createSound, effectiveVolume, shouldPause, watchPage } from "@kit/sound";
-import { AUDIO_DEBUG, MUSIC_FADE_MS, SELECTION_SFX, SFX } from "../data/sound.js";
+import { AUDIO_DEBUG, MUSIC_FADE_MS, SFX } from "../data/sound.js";
+import { CHOICE_SOUNDS } from "../data/choice-sound.js";
 import { BOSS_SONGS, EVENT_SONGS, NORMAL_SONGS, TITLE_SONG } from "../data/music/index.js";
 import { chooseMusic, createSoundSettingsStore, hasten, isMeal, soundCues } from "./sound-cues.js";
 import { createSoundPanel } from "./sound-panel.js";
@@ -55,7 +56,7 @@ export function createGameSound(root, handlers) {
     engine.unlock({ recreate: event.isTrusted && event.type !== "pointerdown" });
   };
   for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true });
-  const selection = createSelectionFeedback(kind => engine.playEffect(SFX[SELECTION_SFX[kind]]));
+  const selection = createSelectionFeedback(kind => engine.playEffect(SFX[CHOICE_SOUNDS[kind].sfx], 0, { solo: true }));
   bindSelectionSounds(root, selection);
 
   const panel = createSoundPanel({

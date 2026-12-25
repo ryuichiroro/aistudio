@@ -11,7 +11,7 @@ import { nextTactic } from "../core/tactics.js";
 import { baseOf, defaultPlan, materialOf, planReady } from "../core/fuse.js";
 import { fuseOptions } from "./fuse.js";
 import { createLevelPick } from "./level-pick.js";
-import { createOfferPick } from "./offer-pick.js";
+import { createOfferPick } from "./offer-pick.js"; import { UI_SOUNDS } from "../data/choice-sound.js";
 
 /** @typedef {import("../core/reduce.js").GameState} GameState */
 /** @typedef {import("../core/reduce.js").Action} Action */
@@ -50,7 +50,7 @@ export function createCommands(ctx) {
    */
   function handleUi(cmd) {
     if (!playing()) { select("blocked"); return; }
-    select(["back", "giveUp", "allotClose"].includes(cmd.type) ? "cancel" : cmd.type === "allotPlan" || cmd.type === "fusePlan" ? "cursor" : "confirm");
+    select(UI_SOUNDS[cmd.type]);
     ctx.closeMenus();
     switch (cmd.type) {
       case "openSheet":
@@ -186,7 +186,7 @@ export function createCommands(ctx) {
      */
     chooseSkill(slot, seen = false) {
       const s = ctx.state().player.skills[slot];
-      if (playing() && chooseArt(ctx, slot)) return; else if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
+      if (playing() && chooseArt({ ...ctx, select }, slot)) return; else if (!playing() || !s || s.cd > 0) { select("blocked"); return; }
       select("confirm");
       if (skillNeedsDir(s.id, ctx.state()) || (skillConfirms(s.id) && !seen)) { view.skillAim = slot; view.aiming = null; view.turning = false; ctx.redraw(); return; }
       const foe = skillPicksFoe(s.id);
@@ -237,14 +237,14 @@ export function createCommands(ctx) {
     toggleTurn() {
       if (!playing()) { select("blocked"); return; }
       view.turning = !view.turning;
-      select(view.turning ? "confirm" : "cancel");
+      select(view.turning ? "open" : "cancel");
       view.aiming = view.skillAim = null;
       ctx.redraw();
     },
     /** 足元の画面を開く（アイテムか、加護の残った道しるべの上にいるときだけ。GD 26.2・59） */
     openFoot() {
       if (!playing() || !hasFoot(ctx.state())) { select("blocked"); return; }
-      select("confirm");
+      select("open");
       view.foot = openingFoot(ctx.state());
       ctx.redraw();
     },
