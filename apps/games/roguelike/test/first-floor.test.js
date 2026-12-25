@@ -21,16 +21,15 @@ test("Lv1 の主人公の攻撃は 9", () => {
   assert.equal(playerStats(1).atk, 9);
 });
 
-test("敵の底上げは通常ダンジョンの 3〜5 階だけ。1・2 階と、強敵ダンジョン・ぬしの巣窟は変わらない", () => {
+test("敵の底上げは 3〜5 階だけで、どのダンジョンも同じ（GD 280 章）", () => {
   FOE_POWER.forEach((power, i) => {
     const floor = i + 1;
-    assert.equal(foePower(floor), power * [1, 1, 1.03, 1.03, 1.1][i]);
-    for (const dungeon of ["hard", "nushiDen"]) assert.equal(foePower(floor, dungeon), power, `${dungeon} ${floor}F`);
+    for (const dungeon of [undefined, "hard", "nushiDen"]) assert.equal(foePower(floor, dungeon), power * [1, 1, 1.03, 1.03, 1.1][i], `${dungeon} ${floor}F`);
   });
   for (const seed of [1, 2, 3]) {
-    for (const [dungeon, rate] of /** @type {const} */ ([["normal", 1.1], ["nushiDen", 1]])) {
+    for (const dungeon of /** @type {const} */ (["normal", "hard", "nushiDen"])) {
       const mobs = createGame(seed, { startFloor: 5, dungeon }).monsters.filter((x) => !speciesById(x.species).boss);
-      assert.ok(mobs.length > 0 && mobs.every((x) => x.power === FOE_POWER[4] * rate), dungeon);
+      assert.ok(mobs.length > 0 && mobs.every((x) => x.power === FOE_POWER[4] * 1.1), dungeon);
     }
     for (const m of createGame(seed, { startFloor: 2 }).monsters.filter((x) => !x.home && !x.lair)) assert.equal(m.power, FOE_POWER[1]);
   }

@@ -41,13 +41,13 @@ export function strengthOf(species) {
  * @property {Readonly<Record<Strength, number>>} weights 強さの区分ごとの、出現の重みの倍率（0 にはしない）
  */
 
-/** 敵の強さを足さない階の並び */
-const PLAIN_POWER = Object.freeze([1, 1, 1, 1, 1]);
+/** 階ごとの底上げ（1 階から）。今は全部のダンジョンで共通（GD 280 章） */
+const COMMON_POWER = Object.freeze([1, 1, 1.03, 1.03, 1.1]);
 
-/** いつものダンジョン。5 階は、1 階のほかでいちばん倒れにくかったので敵を強める @type {Readonly<Dungeon>} */
+/** いつものダンジョン @type {Readonly<Dungeon>} */
 const NORMAL = Object.freeze({
   id: "normal", name: "通常ダンジョン", note: "いつもの冒険です。",
-  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), foePowerUp: Object.freeze([1, 1, 1.03, 1.03, 1.1]), nushiScale: 1, nushiSure: 0, lordScale: 1, shinyScale: 1,
+  initial: SPAWN.initial, interval: SPAWN.interval, max: SPAWN.max, floorsAhead: 0, levelBonus: Object.freeze([0]), foePowerUp: COMMON_POWER, nushiScale: 1, nushiSure: 0, lordScale: 1, shinyScale: 1,
   expRate: 1, bossLevelBonus: 0, bossPower: 1, bossHpRate: 1,
   weights: Object.freeze({ weak: 1, normal: 1, strong: 1 }),
 });
@@ -57,14 +57,14 @@ export const DUNGEONS = Object.freeze([
   NORMAL,
   Object.freeze({
     id: "hard", name: "強敵ダンジョン", note: "敵が多く、深い階の敵が早く現れます。ぬしと色違いにも会いやすくなります。",
-    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: PLAIN_POWER, nushiScale: 3, nushiSure: 0, lordScale: 1, shinyScale: 3,
+    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: COMMON_POWER, nushiScale: 3, nushiSure: 0, lordScale: 1, shinyScale: 3,
     expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),
   // いちばん難しい、やりこみ用（GD 277 章）。強さは強敵と同じ値から始め、あとで巣窟だけを調整できるように、ここに書く
   Object.freeze({
     id: "nushiDen", name: "ぬしの巣窟", note: "いちばん難しい。中ボスは特別なぬし。連れて帰った強い仲間と行くのがおすすめ。",
-    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: PLAIN_POWER, nushiScale: 10, nushiSure: 1, nushiFrom: 2, nushiStat: 1.4, lordScale: 3, shinyScale: 1,
+    initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: Object.freeze([0, 1]), foePowerUp: COMMON_POWER, nushiScale: 10, nushiSure: 1, nushiFrom: 2, nushiStat: 1.4, lordScale: 3, shinyScale: 1,
     expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5, eliteMidboss: true,
     weights: Object.freeze({ weak: 0.2, normal: 1, strong: 1.3 }),
   }),

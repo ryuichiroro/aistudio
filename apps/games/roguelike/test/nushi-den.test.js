@@ -149,7 +149,7 @@ test("巣窟の強さの値は、強敵と同じ（GD 277 章）。通常と強�
     const { initial, interval, max, floorsAhead, levelBonus, foePowerUp, expRate, bossLevelBonus, bossPower, bossHpRate, weights } = dungeonById(id);
     return { initial, interval, max, floorsAhead, levelBonus, foePowerUp, expRate, bossLevelBonus, bossPower, bossHpRate, weights };
   };
-  const hard = { initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: [0, 1], foePowerUp: [1, 1, 1, 1, 1], expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5, weights: { weak: 0.2, normal: 1, strong: 1.3 } };
+  const hard = { initial: 14, interval: 32, max: 20, floorsAhead: 1, levelBonus: [0, 1], foePowerUp: [1, 1, 1.03, 1.03, 1.1], expRate: 0.75, bossLevelBonus: 4, bossPower: 1.3, bossHpRate: 1.5, weights: { weak: 0.2, normal: 1, strong: 1.3 } };
   assert.deepEqual(strength("hard"), hard);
   assert.deepEqual(strength("nushiDen"), hard);
   assert.deepEqual(strength("normal"), NORMAL_STRENGTH);

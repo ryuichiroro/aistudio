@@ -14,7 +14,7 @@ import { fromAscii } from "./helpers.js";
 
 const at = { id: 1, x: 2, y: 1 };
 
-test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごとの倍率、大ボスはさらにボスごとの倍率 × 最後の階の 2 倍。ほかの能力は変わらない", () => {
+test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごとの倍率、大ボスはさらにボスごとの倍率 × 最後の階の 2.4 倍。ほかの能力は変わらない", () => {
   assert.equal(ENEMY_HP_RATE, 1.2);
   const nushi = createMonster(createRng(2), { ...at, species: "mokori", level: 3 });
   makeNushi(nushi, 0);
@@ -28,7 +28,7 @@ test("雑魚・ぬしの HP は 1.2 倍、中ボスはさらに中ボスごと�
     const plain = monsterStats({ ...m, hpRate: undefined });
     const now = monsterStats(m);
     const final = m.species === "nagihara" ? 2 : 1;
-    assert.equal(now.hp, final * Math.round(plain.hp / final * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 2 * (bossInfo(m.species)?.hpRate ?? BOSS.hpRate) : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
+    assert.equal(now.hp, final * Math.round(plain.hp / final * ENEMY_HP_RATE * (BOSS_CHOICES.includes(m.species) ? 2.4 * (bossInfo(m.species)?.hpRate ?? BOSS.hpRate) : m.home ? own.hpRate ?? MIDBOSS.hpRate : 1)), m.species);
     assert.equal(m.hp, now.hp, "満タンで現れる");
     assert.deepEqual({ ...now, hp: 0 }, { ...plain, hp: 0 });
   }
@@ -56,9 +56,10 @@ test("大ボスの強さはボスごとの倍率（GD 166 章）: 最初の姿�
   }
 });
 
-test("5 階の敵だけ HP がさらに 2 倍（階に現れる雑魚・ぬし・中ボス）", () => {
-  assert.deepEqual([1, 4, 5, 9].map((f) => enemyHpRate(f) / ENEMY_HP_RATE), [1, 1, 2, 2]);
-  for (const [floor, rate] of [[4, 1.2], [5, 2.4]]) {
+test("3・4 階の敵は HP がさらに 1.2 倍、5 階は 2.4 倍（階に現れる雑魚・ぬし・中ボス）", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map(enemyHpRate), [1, 1, 1.2, 1.2, 2.4, 2.4].map((r) => ENEMY_HP_RATE * r));
+  for (const floor of [2, 3, 4, 5]) {
+    const rate = enemyHpRate(floor);
     const s = createGame(7, { startFloor: floor });
     assert.ok(s.monsters.length > 0);
     for (const m of s.monsters.filter((x) => !x.lair && !x.shade && !BOSS_CHOICES.includes(x.species))) {
@@ -87,7 +88,7 @@ test("仲間は主人公の Lv − 1 で加わる（最低 1）。HP の倍率�
 });
 
 test("敵の底上げ（GD 99 章）: HP・攻撃・防御だけに掛かり、速さは変わらない。雑魚・中ボス・大ボスに付く", () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 9].map((floor) => foePower(floor, "hard")), [1.38, 1.58, 1.8, 1.85, 2.01, 2.01]);
+  for (const id of [undefined, "hard", "nushiDen"]) assert.deepEqual([1, 2, 3, 4, 5, 9].map((floor) => foePower(floor, id)), [1.38, 1.58, 1.8 * 1.03, 1.85 * 1.03, 2.01 * 1.1, 2.01 * 1.1], "底上げは全部のダンジョンで共通（GD 280 章）");
   const foe = createMonster(createRng(1), { ...at, species: "mokori", level: 6, power: foePower(3) });
   const now = monsterStats(foe);
   const plain = monsterStats({ ...foe, power: 1 });

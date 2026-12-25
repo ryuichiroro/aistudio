@@ -74,7 +74,7 @@ test("通常のレベルと装備では負ける強さ。Lv と装備をそろ�
   for (const l of LORDS) {
     const weak = duel(l.species, 6);
     assert.equal(dangerOf(weak, lord(weak)).stars, 5, l.species);
-    const strong = duel(l.species, 18); // 敵を 1.3 倍にした（GD 159 章）ので Lv 14 → 18
+    const strong = duel(l.species, 20); // 敵を 1.3 倍にした（GD 159 章）ので Lv 14 → 18、3 階からの HP を 1.2 倍にした（GD 280 章）ので 20
     strong.player.equipment = { weapon: "nushiclaw", armor: "nushirock", accessory: "nushicore" };
     strong.player.hp = 160;
     assert.ok(dangerOf(strong, lord(strong)).stars < 5, l.species);

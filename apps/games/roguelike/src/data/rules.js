@@ -163,8 +163,8 @@ export const FLOOR_SCALE = Object.freeze([1, 1.45, 1.64, 1.72, 1.88]);
 /** 敵の HP の倍率（GD 52 章）: 雑魚・ぬし・中ボス・大ボスのすべて。階層などの倍率のあとに掛けて四捨五入。仲間になったら外れる */
 export const ENEMY_HP_RATE = 1.2;
 
-/** 階ごとに敵の HP へさらに掛ける倍率（GD 93 章。1 階から。表より深い階は最後の値）。大ボス（最後の階）にも掛かる */
-export const FLOOR_HP_RATE = Object.freeze([1, 1, 1, 1, 2]);
+/** 階ごとに敵の HP へさらに掛ける倍率（GD 93・280 章。1 階から。表より深い階は最後の値）。大ボス（最後の階）にも掛かる */
+export const FLOOR_HP_RATE = Object.freeze([1, 1, 1.2, 1.2, 2.4]);
 
 /**
  * 中ボス（GD 4.1、自動プレイで Lv 階+2・×1.5 → 階+1・×1.25 に調整）: Lv = 階 + levelBonus、能力値 × statScale（階層の倍率にさらに掛ける）。
