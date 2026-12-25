@@ -9,16 +9,16 @@ import { heroSight } from "./vision.js";
 /** 気配（この階のどこかにいる。まとめて 1 つ）か、対面（初めて姿が見えた。1 体ずつ） @typedef {{ kind: "sign" | "meet", ids: number[] }} NushiNotice */
 
 /** 姿を隠していないぬしか（化けている・土の中・影は、正体を明かさない） @param {Monster} m @returns {boolean} */
-const isOpenNushi = (m) => m.nushi === true && !m.disguised && !m.under && !m.shade;
+export const isOpenNushi = (m) => m.nushi === true && !m.disguised && !m.under && !m.shade;
 
-/** 主人公と同じ部屋にいるぬしとぬし専用モンスター（姿を隠しているものも含む。曲と達成のバナーで使う） @param {GameState} state @returns {Monster[]} */
+/** 主人公と同じ部屋にいるぬしとぬし専用モンスター（姿を隠しているものも含む。曲・達成のバナー・縁の演出で使う） @param {GameState} state @returns {Monster[]} */
 export function nushiInRoom(state) {
   const foes = state.monsters.filter((m) => m.nushi);
   const here = foes.length > 0 ? state.map.rooms.filter((r) => inRoom(r, state.player)) : [];
   return foes.filter((m) => here.some((r) => cellsOf(m).some((p) => inRoom(r, p))));
 }
 
-/** 達成のバナーを待たせるか: 姿を現しているぬしが同じ部屋にいる（GD 245 章。隠れているぬしで待つと、いることが分かってしまう） @param {GameState} state @returns {boolean} */
+/** 姿を現しているぬしが同じ部屋にいるか（達成のバナーを待たせる・縁の演出を濃くする。GD 245・272 章。隠れているぬしで待つと、いることが分かってしまう） @param {GameState} state @returns {boolean} */
 export const nushiHere = (state) => nushiInRoom(state).some(isOpenNushi);
 
 /**

@@ -146,7 +146,7 @@ const title = createTitle({ // タイトル・名前・終了画面の流れ（G
   view, redraw, names: stores.heroName, looks: stores.heroLook, state: () => state, setState: (s) => { state = achievements.equip(s); }, fresh: () => newGame(randomSeed()), discard: () => saveRun(null), keep: () => saveRun(state),
   beforeNew: expeditions.beforeNew,
   onBegin(resumed) {
-    achievements.begin(resumed);
+    achievements.begin(resumed); view.resumed = resumed;
     if (!start.debug && !state.adventureId) {
       state = { ...state, adventureId: adventureId() };
       saveRun(state);
