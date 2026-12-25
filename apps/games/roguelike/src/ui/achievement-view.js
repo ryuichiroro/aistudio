@@ -1,7 +1,8 @@
 // 実績画面の中身（GD 239・259 章）: 達成の数、名乗り中の称号とパッシブの切り替え（左）、実績の一覧（右）。狭いときはタブで替える。
 // 窓の枠のことは知らない（並べ方は achievements.css が、置かれた幅で決める）。表示の内容は ui/achievements.js。描画のみ。
 import { CHAIN_TEXT } from "../data/achievement-chains.js";
-import { ACHIEVEMENT_TEXT as T, GIFT_COLORS } from "../data/achievements.js";
+import { ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
+import { GIFT_COLORS } from "../data/achievement-look.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { KEY_BINDINGS } from "../data/keys.js";
 import { TEXT } from "../data/view.js";

@@ -1,7 +1,8 @@
 // 主人公が名乗る称号（GD 221 章）: 選び方・保存・壊れた保存・バナーと一覧の中身。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACHIEVEMENTS, ACHIEVEMENT_CHEER, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_STORE } from "../src/data/achievements.js";
+import { ACHIEVEMENT_CHEER } from "../src/data/achievement-look.js";
 import { TITLE_BADGE, WEAR_BUTTON } from "../src/data/hero-title.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
 import { createExpeditionFlow, createExpeditionStore } from "../src/input/expeditions.js";

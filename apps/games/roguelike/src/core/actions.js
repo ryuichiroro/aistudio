@@ -127,14 +127,15 @@ function mirrorBack(draft, m, unit, damage) {
 }
 
 /**
- * 仲間 ally が monsters[index] を攻撃する。rate は威力の倍率（後ろからの援護は ALLY_MOVE.supportRate。命中すれば最低 1）。
+ * 仲間 ally が monsters[index] を攻撃する。rate は威力の倍率（後ろからの援護は ALLY_MOVE.supportRate。命中すれば最低 1。1 未満なら援護として知らせる）。bonus は知らせ方に関わらない倍率（援護の極意。GD 260 章）。
  * @param {GameState} draft
  * @param {Rng} rng
  * @param {Ally} ally
  * @param {number} index
  * @param {number} [rate]
+ * @param {number} [bonus]
  */
-export function allyAttack(draft, rng, ally, index, rate = 1) {
+export function allyAttack(draft, rng, ally, index, rate = 1, bonus = 1) {
   const target = draft.monsters[index];
   const back = parryAttack(draft, rng, target, ally, boosted(draft, allyPower(ally).atk), allyPower(ally).def);
   if (back !== null) { spendGale(ally); if (back > 0) hurtParty(draft, ally, back, blame(target, "counter")); return; }
@@ -142,7 +143,7 @@ export function allyAttack(draft, rng, ally, index, rate = 1) {
   const evaded = roll.hit && rollEvade(draft, rng, target, ally);
   const hit = roll.hit && !evaded;
   const result = { critical: false };
-  const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, ally, target, roll.damage * rate * leadRate(draft), undefined, result), ally) : 0;
+  const damage = hit ? shareHit(draft, rng, target, partyDamage(draft, rng, ally, target, roll.damage * rate * bonus * leadRate(draft), undefined, result), ally) : 0;
   spendGale(ally);
   const dealt = realDamage(draft, target, damage);
   pushEvent(draft, { kind: "attack", ...contact(ally, target), attacker: ally.id, target: target.id, hit, damage: dealt, ...result, ...(rate < 1 ? { allySupport: true } : {}) });

@@ -1,6 +1,6 @@
-// 実績（GD 188・194・239・245 章）。足すときは ACHIEVEMENTS に 1 件足す。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
-import { COLOR } from "@kit/styles";
+// 実績（GD 188・194・239・245 章）。足すときは ACHIEVEMENTS に 1 件足す（回数や数を重ねる続きの段は achievement-steps.js、見た目の値は achievement-look.js）。新しい種類の条件は core/achievements.js の CONDITIONS にも足す。
 import { SAVE_KEYS } from "./save-keys.js";
+import { MORE_STEPS } from "./achievement-steps.js";
 import { NO_JOIN_TEXT } from "./no-join.js";
 import { FLOORS, LEVEL, RECRUIT } from "./rules.js";
 import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
@@ -12,14 +12,16 @@ import { RETURNED_ALLY_TEXT } from "./strings.ja.js";
  * @property {string} note 達成したあとに出す説明
  * @property {string} condition まだのときに出す条件（ごほうびは書かない）
  * @property {string} brief 一覧の行に出す短い条件（全文は condition）
- * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "shinyMet" | "nushiMet" | "lordMet" | "shinyAlly" | "nushiAlly" | "epicItem" | "lastFloor" | "bigHit" | "critStreak" | "lordAlly" | "declined" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds"} when 達成条件の種類
+ * @property {"recruited" | "firstGuard" | "secondFloor" | "fullParty" | "allySupport" | "shinyMet" | "nushiMet" | "lordMet" | "shinyAlly" | "nushiAlly" | "epicItem" | "lastFloor" | "bigHit" | "critStreak" | "lordAlly" | "declined" | "clear" | "topAlly" | "topTeam" | "nushi" | "fuse" | "heroMax" | "allyMax" | "partyClear" | "soloClear" | "bossKinds" | "clears" | "supports" | "shinyAllies" | "clearHeroes"} when 達成条件の種類
  * @property {"god"} [tier] とくに難しい実績の段階。名前の横に印（ACHIEVEMENT_TEXT.tiers）を出す。なければ普通の実績
- * @property {number} [goal] when が fuse なら合成値、bossKinds なら大ボスの撃破種類数
+ * @property {number} [goal] 条件に届く数。when が fuse なら合成値、bossKinds なら大ボスの撃破種類数、bigHit ならダメージ、ほかは回数か体数
  * @property {import("./dungeons.js").DungeonId} [unlocks] 達成すると選べるようになるダンジョン
  * @property {number} [departSlots] 達成すると、出発時にストックから連れて行ける数（ないうちは EXPEDITIONS.departSlots）
  * @property {number} [allyRate] 達成すると、仲間全員の攻撃・防御に掛かる倍率
  * @property {number} [fuseUp] 達成すると、合成 1 回で上がる合成値に足す数（上限は data/fuse.js の FUSE.max のまま）
  * @property {number} [stockLevel] 達成すると、ストックから連れて行く仲間が始まる Lv（ないうちは EXPEDITIONS.startLevel）
+ * @property {number} [stockSlots] 達成すると、連れて帰った仲間を残しておける数（ないうちは EXPEDITIONS.stockLimit。減らせないので ON / OFF はできない）
+ * @property {number} [supportRate] 達成すると、後ろからの援護のダメージに掛かる倍率
  * @property {string} [heroTitle] 主人公の名前に付く称号（選んでいなければ、達成したもののうち定義順で最後の称号を表示。GD 221 章）
  * @property {true} [feature] 解放するのが機能（称号があっても「機能解放」と出す）
  * @property {Readonly<{ name: string, brief: string }>} [passive] ON / OFF できる効果の名前と短い説明（GD 239 章）。数字は上の項目（allyRate など）から作る
@@ -102,6 +104,7 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "allySupport", name: "息を合わせて", note: "前にいる味方と並び、後ろの仲間が援護した証。", condition: "仲間が前にいる味方越しに援護攻撃をする", brief: "仲間が味方越しに援護する", when: "allySupport", heroTitle: "息ぴったり",
     log: "実績『息を合わせて』を達成！ 称号『息ぴったり』を獲得した",
   }),
+  ...MORE_STEPS.support,
   Object.freeze({
     id: "firstFuse", name: "はじめての合成", note: "仲間の力を、はじめてひとつに合わせた証。", condition: "合成を1回する", brief: "合成を1回する", when: "fuse", goal: FUSE_GOALS.first, heroTitle: "見習い合成師",
     log: "実績『はじめての合成』を達成！ 称号『見習い合成師』を獲得した",
@@ -122,6 +125,7 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "shinyAlly", name: "色違いの仲間", note: "めずらしい色の仲間を隊に迎えた証。", condition: "色違いのモンスターを仲間にする", brief: "色違いのモンスターを仲間にする", when: "shinyAlly", heroTitle: "彩りの友",
     log: "実績『色違いの仲間』を達成！ 称号『彩りの友』を獲得した",
   }),
+  ...MORE_STEPS.shiny,
   Object.freeze({
     id: "nushiAlly", name: "ぬしの仲間", note: "ぬしに認められ、ともに歩き始めた証。", condition: "ぬしを仲間にする", brief: "ぬしを仲間にする", when: "nushiAlly", heroTitle: "ぬしの友",
     log: "実績『ぬしの仲間』を達成！ 称号『ぬしの友』を獲得した",
@@ -135,9 +139,10 @@ export const ACHIEVEMENTS = Object.freeze([
     log: "実績『最深部へ』を達成！ 称号『深層の探索者』を獲得した",
   }),
   Object.freeze({
-    id: "bigHit", name: "渾身の一撃", note: "たった一発で、とてつもない傷を負わせた証。", condition: `1発で${BIG_HIT}以上のダメージを与える（仲間の攻撃も数える）`, brief: `1発で${BIG_HIT}以上のダメージ`, when: "bigHit", heroTitle: "剛腕",
+    id: "bigHit", name: "渾身の一撃", note: "たった一発で、とてつもない傷を負わせた証。", condition: `1発で${BIG_HIT}以上のダメージを与える（仲間の攻撃も数える）`, brief: `1発で${BIG_HIT}以上のダメージ`, when: "bigHit", goal: BIG_HIT, heroTitle: "剛腕",
     log: "実績『渾身の一撃』を達成！ 称号『剛腕』を獲得した",
   }),
+  ...MORE_STEPS.hit,
   Object.freeze({
     id: "critStreak", name: "会心の嵐", note: "会心の手ごたえを、途切れさせずに重ねた証。", condition: `主人公の攻撃が${CRIT_STREAK}発続けて会心になる`, brief: `主人公の会心が${CRIT_STREAK}発続く`, when: "critStreak", heroTitle: "会心の達人",
     log: "実績『会心の嵐』を達成！ 称号『会心の達人』を獲得した",
@@ -146,6 +151,7 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "lordAlly", name: "主に選ばれし者", note: "眠れる主に選ばれ、ともに住みかを出た証。", condition: "ぬし専用モンスターを仲間にする", brief: "ぬし専用モンスターを仲間にする", when: "lordAlly", heroTitle: "主の盟友",
     log: "実績『主に選ばれし者』を達成！ 称号『主の盟友』を獲得した",
   }),
+  ...MORE_STEPS.hero,
   Object.freeze({
     id: LONER_ID, name: "ひとりが好き", note: "差しのべられた手を、何度もそっと断った証。", condition: `仲間になりたがる敵を累計${DECLINE_GOAL}回断る`, brief: `仲間になりたがる敵を累計${DECLINE_GOAL}回断る`, when: "declined", feature: true,
     reward: NO_JOIN_TEXT.reward, log: `実績『ひとりが好き』を達成！ ${NO_JOIN_TEXT.reward}`,
@@ -154,6 +160,7 @@ export const ACHIEVEMENTS = Object.freeze([
     id: "firstClear", name: "初踏破", note: "はじめてダンジョンを踏破した証。", condition: "ダンジョンをクリアする", brief: "ダンジョンをクリアする", when: "clear", unlocks: "hard",
     log: "実績『初踏破』を達成！ 強敵ダンジョンが解放された",
   }),
+  ...MORE_STEPS.clear,
   Object.freeze({
     id: "topAlly", name: "至高の相棒", note: "個体値ランク SS の仲間とめぐり会った証。", condition: "仲間の個体値ランクが SS になる", brief: `仲間が ${TOP_ALLY_RANK} ランクになる`, when: "topAlly", allyRate: ALLY_MASTERY_RATE, passive: Object.freeze({ name: "仲間の極意", brief: "仲間全員の攻撃・防御" }),
     reward: `仲間の極意（仲間全員の攻撃・防御が ${ALLY_MASTERY_RATE} 倍）`,
@@ -164,9 +171,10 @@ export const ACHIEVEMENTS = Object.freeze([
     log: RETURNED_ALLY_TEXT.topTeamLog,
   }),
   Object.freeze({
-    id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, brief: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", unlocks: "nushiDen",
+    id: "nushiTamer", name: "ぬし使い", note: "何体ものぬしに認められた証。", condition: `ぬしを累計${NUSHI_GOAL}体仲間にする`, brief: `ぬしを累計${NUSHI_GOAL}体仲間にする`, when: "nushi", goal: NUSHI_GOAL, unlocks: "nushiDen",
     log: "実績『ぬし使い』を達成！ ぬしの巣窟が解放された",
   }),
+  ...MORE_STEPS.nushi,
   Object.freeze({
     id: "fuseMaster", name: "極みの合成", note: "合成の極意をつかんだ証。", condition: `合成で＋${FUSE_GOALS.master} に到達する`, brief: `合成で＋${FUSE_GOALS.master} にする`, when: "fuse", goal: FUSE_GOALS.master, fuseUp: 1, passive: Object.freeze({ name: "合成の極意", brief: "合成1回で上がる＋" }),
     log: "実績『極みの合成』を達成！ 合成の極意を身につけた",
@@ -252,8 +260,8 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   passivesInRun: "冒険中は変えられない",
   /** 効果も称号もまだないとき */
   noEffects: "実績を達成すると、ここに効果が並ぶ",
-  /** パッシブの数字 @type {Readonly<{ allyRate: (n: number) => string, departSlots: (n: number) => string, fuseUp: (n: number) => string, stockLevel: (n: number) => string }>} */
-  passiveValues: Object.freeze({ allyRate: (n) => `${n}倍`, departSlots: (n) => `${n}体`, fuseUp: (n) => `+${n}`, stockLevel: (n) => `Lv${n}` }),
+  /** パッシブの数字 @type {Readonly<{ allyRate: (n: number) => string, departSlots: (n: number) => string, fuseUp: (n: number) => string, stockLevel: (n: number) => string, supportRate: (n: number) => string }>} */
+  passiveValues: Object.freeze({ allyRate: (n) => `${n}倍`, departSlots: (n) => `${n}体`, fuseUp: (n) => `+${n}`, stockLevel: (n) => `Lv${n}`, supportRate: (n) => `${n}倍` }),
   /** @param {number} n まだ達成していない数 */
   left: (n) => `あと ${n} つ`,
   doneTitle: "達成済み",
@@ -275,21 +283,6 @@ export const ACHIEVEMENT_TEXT = Object.freeze({
   stockLevel: RETURNED_ALLY_TEXT.stockLevel,
   /** @param {string} text */
   condition: (text) => `条件: ${text}`,
-});
-
-/**
- * 達成した瞬間のバナー（GD 197 章）。閉じるまで出したままにする。wornMs は「名乗った」を見せる長さ、pollMs は窓や予告を確かめる間隔、slideMs・slidePx はすべり込む動き（ミリ秒と px）。
- * top は盤面の上からの位置（目的・効果の札の下）、width は最大の幅、iconPx・labelPx・namePx は文字の大きさ、closePx は「×」の一辺、gap は部品の間（px）
- */
-export const ACHIEVEMENT_CHEER = Object.freeze({ pollMs: 100, slideMs: 260, slidePx: 16, top: 58, width: 380, iconPx: 26, labelPx: 13, namePx: 18, wornMs: 900, closePx: 44, gap: 12, padding: "4px 4px 4px 10px" });
-
-/** 一覧の行に出すごほうびの、種類ごとの文字の色（GD 239 章） */
-export const GIFT_COLORS = Object.freeze({ title: COLOR.cold, passive: COLOR.success, dungeon: COLOR.rare, feature: COLOR.accent, monster: COLOR.hot });
-
-/** 段階の印（ui/tier-badge.js）: 薄い金の地と細い金の枠に、名前より小さい金色の文字。gap は名前との間 */
-export const TIER_BADGE = Object.freeze({
-  color: COLOR.accent, background: `color-mix(in srgb, ${COLOR.accent} 13%, transparent)`, border: `1px solid color-mix(in srgb, ${COLOR.accent} 50%, transparent)`,
-  fontSize: "12px", padding: "0 4px", gap: "8px", radius: "3px", lineHeight: "16px",
 });
 
 /** 達成状態の保存先（途中セーブとは別のキー）。version 2 で、2 体連れて行ける効果が「至高の相棒」から「至高の絆」に移った（変換は core/achievements.js の migrateAchieved） */

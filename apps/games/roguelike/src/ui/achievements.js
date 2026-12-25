@@ -56,11 +56,12 @@ function giftsOf(a) {
 }
 
 /** パッシブの数字 @param {Achievement} a @returns {string} */
-function passiveValue({ allyRate, departSlots, fuseUp, stockLevel }) {
+function passiveValue({ allyRate, departSlots, fuseUp, stockLevel, supportRate }) {
   const { passiveValues: v } = T;
   if (allyRate) return v.allyRate(allyRate);
   if (departSlots) return v.departSlots(departSlots);
   if (fuseUp) return v.fuseUp(fuseUp);
+  if (supportRate) return v.supportRate(supportRate);
   return stockLevel ? v.stockLevel(stockLevel) : "";
 }
 

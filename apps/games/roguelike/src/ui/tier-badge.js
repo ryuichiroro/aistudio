@@ -1,5 +1,6 @@
 // 実績の段階の印（GD 233 章）: 名前の横に出す金色の「神」。色だけに頼らず文字で分かる。描画のみ。
-import { ACHIEVEMENT_TEXT, TIER_BADGE as B } from "../data/achievements.js";
+import { ACHIEVEMENT_TEXT } from "../data/achievements.js";
+import { TIER_BADGE as B } from "../data/achievement-look.js";
 
 /** 段階の印。段階のない実績なら空 @param {import("../data/achievements.js").Achievement["tier"]} tier @returns {HTMLElement[]} */
 export function tierBadge(tier) {

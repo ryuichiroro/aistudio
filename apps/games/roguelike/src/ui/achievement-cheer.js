@@ -1,5 +1,6 @@
 // 実績を達成した瞬間のバナー（GD 197 章）: 盤面の上のほうに 1 件ずつ出す。描画のみ。閉じるまで消えず、バナーの外の操作は下に届く。順番と閉じる流れは achievement-queue.js。
-import { ACHIEVEMENT_CHEER as C, ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
+import { ACHIEVEMENT_TEXT as T } from "../data/achievements.js";
+import { ACHIEVEMENT_CHEER as C } from "../data/achievement-look.js";
 import { belowBossBar } from "../data/board-view.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
 import { SWIPE_THRESHOLD } from "../data/keys.js";

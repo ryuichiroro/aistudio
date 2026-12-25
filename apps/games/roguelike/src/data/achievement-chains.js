@@ -15,12 +15,16 @@ const chain = (id, name, ...steps) => Object.freeze({ id: `chain-${id}`, name, s
 export const ACHIEVEMENT_CHAINS = Object.freeze([
   chain("fuse", "合成", "firstFuse", "fuseMaster", "fuseExpert", "fusePeak"),
   chain("dungeon", "ダンジョン", "firstGuard", "secondFloor", "lastFloor"),
-  chain("nushi", "ぬし", "nushiMet", "nushiAlly", "nushiTamer"),
+  chain("nushi", "ぬし", "nushiMet", "nushiAlly", "nushiTamer", "nushiLine", "nushiLoved"),
   chain("lord", "ぬし専用", "lordMet", "lordAlly"),
-  chain("shiny", "色違い", "shinyMet", "shinyAlly"),
+  chain("shiny", "色違い", "shinyMet", "shinyAlly", "shinyTrio", "shinyParade"),
   chain("party", "仲間の数", "firstRecruit", "fullParty"),
   chain("rank", "SS ランク", "topAlly", "topTeam"),
   chain("boss", "大ボス", "bossMonsters1", "bossMonsters2", "bossMonsters3", "bossMonsters4", "bossMonsters5"),
+  chain("clear", "クリア", "firstClear", "clearVeteran", "clearLegend", "clearParade"),
+  chain("support", "援護", "allySupport", "supportTrust", "supportBreath"),
+  chain("hit", "一撃", "bigHit", "hitRock", "hitSky"),
+  chain("hero", "主人公", "heroDuo", "heroTrio"),
 ]);
 
 /** 組の行と、開いた中の文言 */

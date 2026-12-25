@@ -10,7 +10,7 @@ import { CREDITS_TEXT } from "../data/credits.js";
 import { DUNGEON_TEXT } from "../data/dungeons.js";
 import { HERO_KIT_TEXT } from "../data/heroes.js";
 import { CLASSES } from "../data/classes.js";
-import { EXPEDITIONS, EXPEDITION_TEXT as T } from "../data/expeditions.js";
+import { EXPEDITION_TEXT as T } from "../data/expeditions.js";
 import { CARD_TEXT, MONSTER_CARD } from "../data/monster-card.js";
 import { STAT_KEYS } from "../data/rules.js";
 import { HERO_TITLE_TEXT } from "../data/hero-title.js";
@@ -117,7 +117,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
     settle: () => settle?.(),
     /** @param {GameState} state @param {Records} records */
     update(state, { dex, highScores, achieved, perksOff, titles }) {
-      const { panel, data, party, slots, stockLevel, dungeons, hero, resumable, canManage, viewOnly } = flow.view();
+      const { panel, data, party, slots, stockLevel, stockLimit, dungeons, hero, resumable, canManage, viewOnly } = flow.view();
       const fromStock = (/** @type {import("../core/expeditions.js").StockEntry} */ entry) => withMastery(stockAlly(entry, undefined, undefined, stockLevel), state.allyRate);
       element.style.display = panel ? "flex" : "none";
       const before = element.dataset.view;
@@ -128,7 +128,7 @@ export function createExpeditionPanel(flow, tooltip, select, onTogglePerk, onWea
       dialog.style.width = "";
       win.size(SIZES[panel.kind] ?? "medium");
       win.line(panel.kind === "farewell" || (panel.kind === "replace" && panel.target !== undefined) ? "alert" : "normal");
-      const stockTitle = T.stockCount(data.stock.length, EXPEDITIONS.stockLimit);
+      const stockTitle = T.stockCount(data.stock.length, stockLimit);
       if (panel.kind === "history") {
         show(T.openRecords, recordList(highScores, data.clears, dex));
       } else if (panel.kind === "credits") {

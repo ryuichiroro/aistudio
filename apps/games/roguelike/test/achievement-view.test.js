@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { departSlots, isPassive, stockLevel, withPerks } from "../src/core/achievements.js";
-import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT as T, GIFT_COLORS } from "../src/data/achievements.js";
+import { ACHIEVEMENTS, ACHIEVEMENT_STORE, ACHIEVEMENT_TEXT as T } from "../src/data/achievements.js";
+import { GIFT_COLORS } from "../src/data/achievement-look.js";
 import { ACHIEVEMENT_CHAINS as CHAINS, CHAIN_TEXT } from "../src/data/achievement-chains.js";
 import { dungeonById } from "../src/data/dungeons.js";
 import { createAchievements, createAchievementStore } from "../src/input/achievements.js";
@@ -47,12 +48,12 @@ function chainOf(id, done) {
 const headings = (/** @type {El} */ root) => root.all().filter((el) => /** @type {any} */ (el).className === "ach-heading ach-heading-name").map(textOf);
 
 test("まだのものが先、達成済みがあとに、定義の順で並ぶ", () => {
-  const done = ["bossMonsters1", "firstClear", "firstRecruit"]; // 達成した順は、並びに関係しない
+  const done = ["bossMonsters1", "epicItem", "firstRecruit"]; // 達成した順は、並びに関係しない
   const groups = achievementGroups(done);
   assert.deepEqual(groups.map((g) => [g.done, g.title]), [[false, `あと ${ALL.length - 3} つ`], [true, "達成済み"]]);
-  assert.deepEqual(groups[0].rows.map((r) => r.id), ["chain-party", "chain-dungeon", "allySupport", "chain-fuse", "chain-shiny", "chain-nushi", "chain-lord", "epicItem", "bigHit", "critStreak", "loner", "chain-rank", "heroMax", "allyMax", "partyLeader", "soloClear", "chain-boss"]);
-  assert.deepEqual(groups[1].rows.map((r) => r.id), ["firstClear"]);
-  assert.deepEqual(achievementGroups([...done, "fullParty"])[1].rows.map((r) => r.id), ["chain-party", "firstClear"], "全部の段が済んだ組は達成済みへ");
+  assert.deepEqual(groups[0].rows.map((r) => r.id), ["chain-party", "chain-dungeon", "chain-support", "chain-fuse", "chain-shiny", "chain-nushi", "chain-lord", "chain-hit", "critStreak", "chain-hero", "loner", "chain-clear", "chain-rank", "heroMax", "allyMax", "partyLeader", "soloClear", "chain-boss"]);
+  assert.deepEqual(groups[1].rows.map((r) => r.id), ["epicItem"]);
+  assert.deepEqual(achievementGroups([...done, "fullParty"])[1].rows.map((r) => r.id), ["chain-party", "epicItem"], "全部の段が済んだ組は達成済みへ");
 });
 
 test("続きものの組: 段の id は実在し、2 つの組に入らない。組の id は実績と重ならない", () => {
@@ -114,7 +115,7 @@ test("0 件と全部達成のときは、空の見出しを出さない。効果
 test("まだのもののごほうびは、行にも開いた全文にも出ない", () => {
   const all = new Map(steps(ALL).map((r) => [r.id, r]));
   const locked = steps([]);
-  assert.equal(ALL.length, 33);
+  assert.equal(ALL.length, 46);
   for (const row of locked) {
     const a = ACHIEVEMENTS.find((x) => x.id === row.id), got = all.get(row.id);
     assert.ok(a && got?.gifts?.length && got.full.reward, row.id);
@@ -129,7 +130,7 @@ test("まだのもののごほうびは、行にも開いた全文にも出な�
 
 test("達成済みの行を開くと、説明・条件・ごほうびの全文（ダンジョンの説明も）が読める。もう一度押すと閉じる", () => {
   const { find } = screen(ALL);
-  const row = find((el) => el.dataset.row === "firstClear")[0];
+  const row = find((el) => el.dataset.row === "chain-clear")[0];
   const item = find((el) => el.dataset.achievement === "done" && el.children.includes(row))[0];
   const full = /** @type {any} */ (item.children[1]);
   const a = ACHIEVEMENTS.find((x) => x.id === "firstClear");
@@ -159,7 +160,7 @@ test("すべてのパッシブに短い効果があり、数字は実際に効�
   assert.ok(rows.every((r) => r.name && r.brief));
   const real = (/** @type {string} */ id) => {
     const s = withPerks(state, [id]);
-    return /** @type {Record<string, string>} */ ({ topAlly: `${s.allies[0].mastery}倍`, topTeam: `${departSlots([id])}体`, fuseMaster: `+${s.fuseUp}`, fuseExpert: `+${s.fuseUp}`, allyMax: `Lv${stockLevel([id])}` })[id];
+    return /** @type {Record<string, string>} */ ({ topAlly: `${s.allies[0].mastery}倍`, topTeam: `${departSlots([id])}体`, supportBreath: `${s.supportRate}倍`, fuseMaster: `+${s.fuseUp}`, fuseExpert: `+${s.fuseUp}`, allyMax: `Lv${stockLevel([id])}` })[id];
   };
   assert.deepEqual(rows.map((r) => [r.id, r.value]), rows.map((r) => [r.id, real(r.id)]));
   assert.deepEqual(passiveRows([]), []);
@@ -172,7 +173,7 @@ test("ON / OFF を押すと、その効果だけが変わって保存される�
   const switches = () => find((el) => el.dataset.perk !== undefined);
   const states = () => switches().map((b) => [b.dataset.perk, b.getAttribute("aria-checked"), b.textContent]);
   const before = states();
-  assert.deepEqual(before.map(([, on, text]) => [on, text]), Array(5).fill(["true", "ON"]));
+  assert.deepEqual(before.map(([, on, text]) => [on, text]), Array(6).fill(["true", "ON"]));
   switches().find((b) => b.dataset.perk === "fuseMaster")?.click();
   assert.deepEqual(open().off(), ["fuseMaster"]);
   assert.deepEqual(states(), before.map((s) => (s[0] === "fuseMaster" ? [s[0], "false", "OFF"] : s)));

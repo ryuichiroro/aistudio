@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { reduce } from "../src/core/reduce.js";
 import { lockClasses } from "../src/core/class-lock.js";
-import { ACHIEVEMENT_CHEER } from "../src/data/achievements.js";
+import { ACHIEVEMENT_CHEER } from "../src/data/achievement-look.js";
 import { createInputRouter } from "../src/input/router.js";
 import { cheerFirst, createCheerControl } from "../src/ui/achievement-queue.js";
 import { fromAscii } from "./helpers.js";

@@ -67,7 +67,7 @@
  * @property {import("./hero-arts.js").ArtChoice} [artChoice] 大技を選ぶのを待っている（なければ無い。GD 249.5）
  * @property {import("./hero-arts.js").Encore} [encore] 専用技のあとの、大技の受付（なければ無い） @property {import("./hero-arts.js").Breath} [breath] 若葉の息吹の残り（なければ無い）
  * @property {number} [critStreak] 主人公の会心が続いている数（なければ 0。GD 245 章）
- * @property {number} [fuseUp] 実績で増えた、合成 1 回の上がり幅（GD 193 章） @property {string} [heroTitle] 実績で付いた主人公の称号（GD 194 章） @property {number} [allyRate] 実績で付いた、仲間全員の攻撃・防御の倍率（GD 195 章）
+ * @property {number} [fuseUp] 実績で増えた、合成 1 回の上がり幅（GD 193 章） @property {string} [heroTitle] 実績で付いた主人公の称号（GD 194 章） @property {number} [allyRate] 実績で付いた、仲間全員の攻撃・防御の倍率（GD 195 章） @property {number} [supportRate] 実績で付いた、後ろからの援護のダメージの倍率（GD 260 章）
  * @property {number} [bossUnlock] 実績で解放した追加モンスターの弾（GD 205 章）
  * @property {string[]} log 古い順
  * @property {number} [logged] これまでにログへ足した行の数（今増えた行を数える。GD 228 章）
