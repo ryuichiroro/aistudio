@@ -1,7 +1,7 @@
 // 大きい地図の印へのワープ（GD 257 章）: 着いた印だけに飛べる、飛べない理由、確認、階と保存。
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { installDom, removeDom } from "./fake-dom.js";
+import { El, installDom, removeDom } from "./fake-dom.js";
 import { fromAscii } from "./helpers.js";
 import { distance } from "../src/core/body.js";
 import { mapSpots, mapWarpBlocked } from "../src/core/map-warp.js";
@@ -14,6 +14,7 @@ import { closesOutside } from "../src/input/outside.js";
 import { createInputRouter } from "../src/input/router.js";
 import { createMapWarpDialog, pressedSpot } from "../src/ui/map-warp.js";
 import { mapMarks } from "../src/ui/map-marks.js";
+import { createMapViews } from "../src/ui/map-view.js";
 
 before(installDom);
 after(removeDom);
@@ -167,4 +168,31 @@ test("印は指で押せる大きさで、離れた所は今までどおり拡�
   assert.equal(pressedSpot(s, { x: (BOX.x + 0.5) * cell, y: (BOX.y + 0.5) * cell }, cell, true)?.kind, "chest", "近いほう");
   assert.equal(mapMarks(s, true).filter((m) => m.sign === "warp").length, 2, "階段と宝箱。道しるべは隣にいる");
   assert.ok(!mapMarks(s, false).some((m) => m.sign === "warp"));
+});
+
+test("道しるべのボタンと数字キーも、大ボス戦の間は敵が見えていなくても飛べず、理由が出る。始まる前と倒したあとは飛べる", () => {
+  const far = { ...STAIRS, lit: true }, boss = { ...foe({ x: 20, y: 8 }), species: "ooguro" };
+  const press = {
+    key: (/** @type {ReturnType<typeof play>} */ g) => g.input({ type: "slot", index: 0 }),
+    button(/** @type {ReturnType<typeof play>} */ g) {
+      const board = Object.assign(new El(), { clientWidth: 900, clientHeight: 600 });
+      const maps = createMapViews(/** @type {any} */ (board), { onOpen() {}, onClose() {}, onWarp: g.mapWarp.warp });
+      maps.update(g.state(), true);
+      const button = /** @type {any} */ (maps.element).querySelectorAll().find((/** @type {El} */ el) => /道しるべ 1/.test(el.textContent));
+      assert.equal(button.textContent.includes(T.boss), g.state().bossMet && g.state().monsters.length > 0, "ボタンの理由");
+      button.click();
+    },
+  };
+  for (const [name, run] of Object.entries(press)) {
+    const fight = floor({ waypoints: [far], bossMet: true, monsters: [boss] }), g = play(fight);
+    run(g);
+    assert.deepEqual([g.state(), g.view.mapOpen], [fight, true], name);
+    const t = reduce(fight, { type: "warp", index: 0 });
+    assert.deepEqual([t.turn, t.player.x, t.player.y, t.log.at(-1)], [fight.turn, fight.player.x, fight.player.y, T.boss]);
+    for (const more of [{ bossMet: false, monsters: [boss] }, { bossMet: true, monsters: [] }]) {
+      const s = floor({ waypoints: [far], ...more }), ok = play(s);
+      run(ok);
+      assert.deepEqual([ok.state().turn, ok.state().player.x, ok.state().player.y, ok.view.mapOpen], [s.turn + 1, far.x, far.y, false], name);
+    }
+  }
 });

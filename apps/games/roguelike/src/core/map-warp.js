@@ -51,6 +51,13 @@ const landings = (state, spot) => around(spot).filter((p) => canStep(state.map, 
   && !hasFixture(state, p) && !state.items.some((it) => same(it, p)) && !state.monsters.some((m) => covers(m, p)));
 
 /**
+ * 大ボス戦が始まってから倒すまで、飛べない理由。それ以外は null。印からのワープと、道しるべへ飛ぶボタン・数字キー（waypoints.js）で共通。
+ * @param {GameState} state
+ * @returns {string | null}
+ */
+export const bossFightBlocked = (state) => (state.bossMet && state.monsters.some((m) => speciesById(m.species).boss) ? T.boss : null);
+
+/**
  * at の印のそばへ飛べない理由。飛べるなら null。印のない所は undefined。
  * @param {GameState} state
  * @param {Point} at
@@ -61,7 +68,8 @@ export function mapWarpBlocked(state, at) {
   if (!spot) return undefined;
   if (!state.reached?.some((r) => same(r, spot))) return T.unreached;
   if (distance(spot, state.player) <= 1) return T.near;
-  if (state.bossMet && state.monsters.some((m) => speciesById(m.species).boss)) return T.boss;
+  const boss = bossFightBlocked(state);
+  if (boss) return boss;
   if (visibleEnemies(state).length > 0) return T.foe;
   if (state.player.ail.bind > 0) return T.bound;
   return landings(state, spot).length > 0 ? null : T.full;
