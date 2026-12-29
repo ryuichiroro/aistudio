@@ -68,7 +68,7 @@
       const begin = () => {
         if (started || document.readyState === "loading" || ![...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.dataset.loaded)) return;
         started = true;
-        document.body.append(Object.assign(document.createElement("script"), { type: "module", src: "./game.js?v=9aaa146f73" }));
+        document.body.append(Object.assign(document.createElement("script"), { type: "module", src: "./game.js?v=e26682bd22" }));
       };
       document.addEventListener("load", (e) => { if (e.target.tagName === "LINK") { e.target.dataset.loaded = "true"; begin(); } }, true); // 要素の load は window には届かない
       addEventListener("DOMContentLoaded", begin);
