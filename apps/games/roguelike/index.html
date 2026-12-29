@@ -68,7 +68,7 @@
       const begin = () => {
         if (started || document.readyState === "loading" || ![...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.dataset.loaded)) return;
         started = true;
-        document.body.append(Object.assign(document.createElement("script"), { type: "module", src: "./game.js?v=e26682bd22" }));
+        document.body.append(Object.assign(document.createElement("script"), { type: "module", src: "./game.js?v=a81ae7dd69" }));
       };
       document.addEventListener("load", (e) => { if (e.target.tagName === "LINK") { e.target.dataset.loaded = "true"; begin(); } }, true); // 要素の load は window には届かない
       addEventListener("DOMContentLoaded", begin);
@@ -84,11 +84,11 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="./base.css?v=8d98269c06">
-  <link rel="stylesheet" href="./buttons.css?v=4f91b12d86">
+  <link rel="stylesheet" href="./base.css?v=94190d1028">
+  <link rel="stylesheet" href="./buttons.css?v=50e5335031">
   <link rel="stylesheet" href="./windows.css?v=c4e7a22ccb">
   <link rel="stylesheet" href="./dex.css?v=6788b72817">
-  <link rel="stylesheet" href="./title.css?v=57a9aba147">
+  <link rel="stylesheet" href="./title.css?v=1a59d3fb8f">
   <link rel="stylesheet" href="./help.css?v=fe4520262b">
   <link rel="stylesheet" href="./achievements.css?v=e57c10c27f">
   <link rel="stylesheet" href="./ending.css?v=226a7bdcd2">
